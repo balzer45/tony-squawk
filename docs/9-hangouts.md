@@ -31,9 +31,9 @@ It runs on the party engine (`PartySim`), so up to four players roam in split sc
 
 **Sprint** with a click of the left stick, or hold Q or comma. It lasts until you stop, and nobody gets tired. The right trigger works too.
 
-**The court** is a half court with one ball. The hoop stands over the painted key and faces the camp. The rules are the ones in `src/party/hoops.js`; everybody on the court can pass to you or steal from you. The ball goes back if you walk off with it. Your longest run of baskets is remembered.
+**The court** is a half court with one ball. The hoop stands over the painted key and faces the camp. The rules are the ones in `src/party/hoops.js`: Square shoots, Cross passes; everybody on the court can pass to you or steal from you. The ball goes back if you walk off with it. Your longest run of baskets is remembered.
 
-**The arcade** has a cabinet per party game: 3 at The Lily Pad, then 6, 9, 13, and all 17 at The Last Camp (`games` in `places.js`). A cabinet opens the normal party screens for one game (`visit` in `src/party/menu.js`), with the usual pay, and then puts you back in front of it.
+**The arcade** has a cabinet per party game: 3 at The Lily Pad, then 6, 10, 14, and all 18 at The Last Camp (`games` in `places.js`). A cabinet opens the normal party screens for one game (`visit` in `src/party/menu.js`), with the usual pay, and then puts you back in front of it.
 
 ## Who is there
 

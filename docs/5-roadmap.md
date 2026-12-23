@@ -27,6 +27,7 @@
 | 21. Long Shot and sprinting | Five stages, seven pickups and three flights; sprint in the sports and the hangouts | Every stage viewed with one and four players; strobe check of each stage; new tests |
 | 22. The campaign on a LAN | Up to eight players in one story: scenes, hangouts, shops, races, party games and crib night | Played in two windows, two and four players each; new tests. Not yet on two real computers |
 | 23. Solid walls and graphics settings | Everything on the battle royale's island is solid, roofs no longer throw you aside; High, Medium and Low graphics; crisp black light style; Node.js fetched by the launchers | Birds pushed into every wall and roof in tests; 240 matches compared with the old island; strobe check of black light on five biomes; Windows and Linux launchers not tried on real machines |
+| 24. Golf, basketball and triggers | Eighteen holes of Flamingolf; Flamingsketball with clubs, quarters, fouls, box score and replays; Square shoots; DualSense trigger effects | Every hole viewed; one and four players, two windows on a LAN; strobe check of the flights; new tests. The trigger effects have only met a pretend controller |
 
 ## Next
 
@@ -37,7 +38,7 @@
 - Minigame rules are tuned against computer players only. Watch which ones people ask to play again.
 - Done when new players finish a first cup without help and still get beaten in league 4.
 
-**DualSense extras.** Adaptive triggers and light bar through WebHID, Chrome only, behind a permission button. L2 stiffens under braking; R2 kicks on upshifts. Must fall back cleanly to ordinary rumble.
+**DualSense extras.** The light bar in the player's colour, through the same door as the trigger effects.
 
 **True shortcuts.** Separate roads across the infield, with their own spline and a link at each end. `Track.project` needs a notion of which branch a bird is on.
 

@@ -1,6 +1,6 @@
 # Tony Squawk
 
-A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with seventeen minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
+A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with eighteen minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
 
 ## Play it
 
@@ -37,6 +37,12 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Sprint:** hold the right trigger in the sports games, or click the left stick in a hangout. On the keyboard it is Q, or comma for player 2.
 
+**Basketball:** Square shoots (hold it, let go at the top), Cross passes, Triangle jumps on defence. Other controllers use the button in the same place. The rules card sets three or five a side, the length of the quarters and the two clubs.
+
+**Golf:** aim, then press three times: start, power, and a clean hit on the green line. The rules card picks all eighteen holes, either nine, or three.
+
+**DualSense trigger effects:** open the game in Chrome or Edge on the computer it runs on, then click Options, **DualSense trigger effects** and pick the controller. It has to be a real click or Enter. The browser may ask again after the controller was unplugged. On Linux, a controller that does not show up there may need the `steam-devices` package. Computers that joined a LAN game through the browser address do not have the effects.
+
 **Controllers swapped?** Open Controllers from the main menu, the party lobby, quick race, campaign or the pause menu. Everyone presses L + R in turn, player 1 first, then player 1 confirms.
 
 **Runs slowly?** Options, then **Graphics**: High, Medium or Low. *More graphics settings* has sharpness, smooth edges, shadows and a frame rate counter, and names the graphics chip in use. On a laptop with two chips, make sure that is the fast one; on Ubuntu and Kubuntu with an NVIDIA chip, `sudo prime-select nvidia` and a restart switch to it. The settings only make the same picture coarser. Everybody sees the same birds, cover, shadows and distance.
@@ -54,7 +60,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 | [3. Track generation](docs/3-track-generation.md) | Splines, crossing checks, mesh, biomes, hazards, World War Two |
 | [4. Campaign and data](docs/4-campaign-and-data.md) | Leagues, AI, economy, upgrades, garage previews, save format |
 | [5. Roadmap](docs/5-roadmap.md) | What is done, what is next |
-| [6. Party mode](docs/6-party.md) | The seventeen minigames, how upgrades help, points and pay |
+| [6. Party mode](docs/6-party.md) | The eighteen minigames, how upgrades help, points and pay |
 | [7. LAN games](docs/7-lan.md) | Hosting, joining, keeping computers in step |
 | [8. Story](docs/8-story.md) | When scenes play, the cast, adding a scene |
 | [9. Hangouts and fishing](docs/9-hangouts.md) | The five places, their people, money, fish |

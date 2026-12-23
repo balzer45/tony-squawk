@@ -1,7 +1,7 @@
 // Walking about in a hangout: the rules, without a screen. Runs on the party engine, so your upgrades still count and one to four players share a place.
 import { clamp, wrapAngle } from '../core/math.js';
 import { FISH, livesIn, newRod, rodStep, stock, swim } from '../party/fishing.js';
-import { ARC, BALL, ballStep, carries, gait, handle, lose, newBall, readyBird } from '../party/hoops.js';
+import { ARC, BALL, ballStep, buttons, carries, gait, handle, holdAll, lose, newBall, readyBird } from '../party/hoops.js';
 import { GAMES } from '../party/games.js';
 import { COURT_D, COURT_W, NAMES, R } from './places.js';
 
@@ -29,7 +29,7 @@ function courtOf(P) {
   const [cx, cz] = P.court, near = (s, b) => s.birds.filter((q) => q !== b && !q.talk && !q.rod && onCourt(s, q));
   return { hoops: [P.hoop], arc: ARC, hoop: () => 0, foes: near, mates: near,
     keep(o) { for (const [p, v, c, e] of [['x', 'vx', cx, COURT_W / 2 - BALL], ['z', 'vz', cz, COURT_D / 2 - BALL]]) if (Math.abs(o[p] - c) > e) { const k = Math.sign(o[p] - c); o[p] = c + k * e; if (o[v] * k > 0) o[v] *= -0.7; } },
-    score(s, b, pts, how) { const n = b.streak; b.grade = { text: n > 1 ? `${n} in a row!` : how === 'slam' ? 'Slam dunk!' : pts === 3 ? 'Three!' : 'Good!', color: n > 2 ? '#ff9a3d' : '#7ff5c0', t: 1.4 }; s.mark('basket', b.x, 0, b.z, { id: b.id, who: b.human, n }); } };
+    score(s, b, pts, how) { const n = b.streak; b.grade = { text: n > 1 ? `${n} in a row!` : how === 'oop' ? 'Alley-oop!' : how === 'slam' ? 'Slam dunk!' : pts === 3 ? 'Three!' : 'Good!', color: n > 2 ? '#ff9a3d' : '#7ff5c0', t: 1.4 }; s.mark('basket', b.x, 0, b.z, { id: b.id, who: b.human, n }); } };
 }
 /** How the view turns: the right stick, or gently after you without one. */
 function lookRound(b, inp, dt) { const look = Math.abs(inp.ax ?? 0) > 0.1 || Math.abs(inp.ay ?? 0) > 0.1; b.view -= (look ? (inp.ax ?? 0) * 2.7 : b.talk ? 0 : (inp.mx ?? 0) * 1.25) * dt; b.tilt = clamp(b.tilt - (inp.ay ?? 0) * 1.4 * dt, -0.08, 0.8); }
@@ -44,7 +44,7 @@ export const rows = (n, i, gap) => { const back = Math.floor(i / 4), wide = Math
 const hush = (s, b) => { if (b.talk) s.folk[b.talk.n].busy = -1; b.talk = null; };
 
 export const HANG = {
-  name: 'Hangout', keys: ['stroll', 'jogOn', 'lookAbout', 'use', 'jump', 'glide', 'dash', 'dance', 'shoot', 'fishOff'], camera: 'stroll', sprint: { secs: Infinity, more: 0.65 }, time: Infinity, helps: [], unit: '',
+  name: 'Hangout', keys: ['stroll', 'jogOn', 'lookAbout', 'use', 'jump', 'glide', 'dash', 'dance', 'shoot', 'courtPass', 'courtDribble', 'fishOff'], camera: 'stroll', sprint: { secs: Infinity, more: 0.65 }, time: Infinity, helps: [], unit: '',
   /** s.place, s.folk, s.found and s.chat arrive with the simulation. */
   init(s) {
     const P = s.place; Object.assign(s, { phase: 'play', time: 0, solids: P.solids.map(solid), waters: [P.pool, ...(P.waters ?? [])], visits: [], court: courtOf(P), ball: newBall(P.hoop.x, P.hoop.z + 3) }); stock(s, P.pool[0], P.pool[1], P.pool[2], [...livesIn(P.id), 'gold'], 9);
@@ -76,7 +76,7 @@ export const HANG = {
     }
     // the court: with the ball in your wings, the buttons belong to it
     if (b.slam) { b.held.jump = !!inp.jump; b.near = null; return; } if (carries(s, b) && !onCourt(s, b, 1.4)) { const dx = s.place.hoop.x - b.x, dz = s.place.hoop.z + 3 - b.z, d = hyp(dx, dz) || 1; lose(s, b, (dx / d) * 5, 5, (dz / d) * 5); b.grab = 1.5; } const mine = carries(s, b);
-    const N0 = b.near, N1 = b.grounded && !mine ? nearest(s, b) : null; b.near = N0 && N1 && N0.kind === N1.kind && N0.id === N1.id ? N0 : N1; if (mine) b.finished = false; if (!b.near && onCourt(s, b, 0.8)) handle(s, s.court, b, inp); else b.tapped = use;
+    const N0 = b.near, N1 = b.grounded && !mine ? nearest(s, b) : null; b.near = N0 && N1 && N0.kind === N1.kind && N0.id === N1.id ? N0 : N1; if (mine) b.finished = false; const q = buttons(inp); inp.shoot = q.shoot; if (!b.near && onCourt(s, b, 0.8)) handle(s, s.court, b, { ...inp, ...q }); else { holdAll(b, q); b.guarding = false; }
     if (hit && b.near) {
       const N = b.near; b.finished = false; b.vx = b.vz = 0;
       if (N.kind === 'game') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: 'game', game: N.id }); return; }
@@ -85,7 +85,7 @@ export const HANG = {
       const n = s.folk[N.id], c = s.chat(n, b); n.busy = b.id; n.mood = null; b.talk = { n: N.id, lines: c.lines, key: c.key ?? null, shop: c.shop ?? null, end: c.end ?? null, i: 0, t: 0 }; b.held.tri = !!inp.tri; s.tell(b, 'word', { n: N.id }); return;
     }
     if (inp.tri && !b.held.tri && !mine) b.finished = !b.finished; b.held.tri = !!inp.tri; if (hyp(inp.mx, inp.my) > 0.2 || inp.jump) b.finished = false;
-    stroll(s, b, inp, dt); const q = lifted(s, b, dt); if (q) s.mark('boing', q[0], q[3], q[1]);
+    stroll(s, b, inp, dt); const thrown = lifted(s, b, dt); if (thrown) s.mark('boing', thrown[0], thrown[3], thrown[1]);
     if (b.y < -0.2 && b.speed > 3 && (b.wet = (b.wet ?? 0) - dt) <= 0) { b.wet = 0.18; s.mark('drip', b.x, 0, b.z); }
     s.place.feathers.forEach(([x, y, z], i) => { if (!s.found.includes(i) && hyp(b.x - x, b.z - z) < 1.7 && Math.abs(b.y + 1.2 - y) < 2) { s.found.push(i); s.mark('feather', x, y, z, { id: b.id, who: b.human, i }); s.tell(b, 'driftTier', { tier: 3 }); } });
   },

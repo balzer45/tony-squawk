@@ -1,6 +1,6 @@
 # 6. Party mode
 
-Seventeen minigames for six flamingos (twelve in Beak Ops, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
+Eighteen minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
 
 The rules run in Node without a screen, like the racing: `PartySim.js` is the shared engine (run, jump, glide, dash, shove) at 60 steps a second, and each game plugs its own rules and rival brain into it.
 
@@ -10,7 +10,10 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `opsModes.js`, `opsMaps.js`, `opsGuns.js`, `opsStreaks.js` | Beak Ops: modes and twists, maps, guns with attachments and loadouts, killstreaks |
 | `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
 | `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
-| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `fishing.js` | The seventeen games |
+| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `fishing.js` | The eighteen games |
+| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score |
+| `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
+| `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
 | `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
 | `stats.js` | Turns racing parts into party stats |
 | `cup.js` | Line-up, points, pay |
@@ -34,7 +37,8 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | Gone Fishing | Cast, hook, reel without snapping the line; big and gold fish score most | Shared | Reach, balance, recharge |
 | Skip the Beak | Jump two spinning bars | Shared | Jump, gliding, balance, air control |
 | Flamingoal | Two teams, three a side with rivals, first to five | Shared | Dash, speed, balance, steering |
-| Flamingsketball | Two teams, first to 21, dunks and threes | Shared | Speed, jump, reach, balance, dash |
+| Flamingsketball | Full-court basketball with clubs, quarters, fouls and a box score | Shared | Speed, jump, reach, balance, dash |
+| Flamingolf | Eighteen holes, fewest strokes | Split | Dash (distance), balance (a wider clean zone), off-road, grip, speed, reach, boost tank (power shots) |
 | Flamingo Baseball | Two teams, two innings, three outs a side | Shared | Speed, dash, steering, reach |
 | King of the Nest | Hold a moving circle on ice | Shared | Balance, grip, dash, acceleration |
 | Dance-Off | Hit arrows on the beat | Shared | Balance (wider timing), recharge and boost tank (bigger streaks) |
@@ -97,7 +101,19 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 **Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.
 
-**Flamingsketball.** A match and any overtime start with a tip-off: jump as the ball comes down. Hold jump and let go at the top to shoot; jump close to the hoop to dunk. After a basket the other side passes the ball in from behind the baseline, and after a shot clock violation from the sideline; the clock waits for both. Three baskets in a row sets a bird on fire. Level at the end means overtime, next basket wins.
+**Flamingsketball.** Alone it opens with five a side, four quarters of a minute and two of eight clubs, all on the rules card; a party plays a short three-a-side match.
+
+| | Controller | WASD keys | Arrow keys |
+|---|---|---|---|
+| Shoot: hold, let go at the top; run at the hoop to dunk | Square | Space | Right Shift |
+| Pass | Cross | E | . |
+| Jump to block or rebound | Triangle | Space | Right Shift |
+
+The rules card lists the rest: dribble moves, lobs, guarding, steals and sprinting. Everyone has a rating from 60 to 99 that follows their gear. A match starts with a tip-off. Baskets are followed by a pass from the baseline, balls out of bounds and a spent shot clock by one from the sideline. Fouls on a shot give free throws, and so do too many in one quarter. Good plays fill a takeover meter. Breaks show a replay and the box score. A draw means overtime.
+
+**Flamingolf.** Everybody plays at once, each with their own ball. The caddy hands over a club and points the right way; you may change both. Press to start the meter, press for power, press again as it falls back through the green zone. Early and late bend the ball. Putts need two presses, and arrows on the green run downhill. Water and the sea cost a stroke. Holding L2 looks from above. A hole ends at twice par plus two, and when every player is in the rivals finish on the spot.
+
+The holes have windmills, drums, speed strips, hoops, pipes, geysers, ice, low gravity and a crater. `golfCourse.js` describes each in a few lines; the ball, the caddy and the shader that paints the ground all read the same shapes, so an edge is where it looks. On a LAN a press counts from the moment it was made (`ago`), so a delay does not spoil a swing.
 
 **Flamingo Baseball.** Pitchers pick a spot and a speed; batters swing when the closing ring meets the plate. Fielders throw to a base with one button each. Three balls is a walk. A tie goes to as many as two extra innings.
 
@@ -105,7 +121,7 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 With computer rivals off, only the players take part. Flamingoal, Flamingsketball, Beak Ops and Flamingo Baseball split them one against one, two against one, or two against two. Survival games end when one bird is left.
 
-A lone player gets the eight games that work without an opponent; games marked `versus` in the code are hidden. Survival games then run until you fall. Pay is × 0.8, and playing alone always pays fourth place with no party bonus, so there is nothing to farm.
+A lone player gets the nine games that work without an opponent; games marked `versus` in the code are hidden. Survival games then run until you fall. Pay is × 0.8, and playing alone always pays fourth place with no party bonus, so there is nothing to farm.
 
 ## Upgrades
 

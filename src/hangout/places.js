@@ -25,7 +25,7 @@ export const PLACES = [
     bounce: [[0, 2.5, 1.7, 0.7, 13], [-3.5, 8, 1.7, 0.7, 15], [24, 24, 1.8, 0.7, 14]], ice: [], vents: [], feathers: [[-10, 3.9, 14], [-27.5, 5.7, 12.5], [-3.5, 7.2, 8], [18, 4.6, -16], [6.5, 1.2, 28]] },
   { id: 'lagoon', name: 'The Backlot', sub: 'Channel Five, behind the scenery', biome: 'salt', style: 'liquid', land: ['#c98aa8', '#c08098'], water: ['#1f7fc0', '#3fb0e0', '#c8f4ff'], tint: { ink: ['#ff2d86', '#ff7a14', '#ffc61a', '#5b2a7d', '#12b5a6'], horizon: '#ff9a6a' },
     start: [0, -37], court: [14.5, -28.5], fisher: [[13, 0], [15.6, 0]],
-    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond'],
+    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf'],
     pool: [13, 13, 10], shop: 'Hair and Makeup', tuner: 'The prop shop',
     spots: { tune: [-18, -9.5, 3.4], wear: [18.5, -9.5, 3.4], board: [0, -15.5, 2.8] },
     solids: [['garage', -23, -9, 3.6, 3.8, 4.2], ['trailer', 23.4, -9, 2.8, 4.4, 3.3], ['board', 0, -13.8, 2.6, 0.3, 3.4],
@@ -33,7 +33,7 @@ export const PLACES = [
     bounce: [[-27, -18, 2, 0.6, 14], [8, -4.5, 2, 0.6, 14], [27, 20, 2, 0.6, 15]], ice: [], vents: [], feathers: [[8, 6.3, -4.5], [-27, 4.6, 13], [23.4, 4.6, -9], [-13, 1.4, 23.4], [27, 7.2, 20]] },
   { id: 'world', name: 'Federation Square', sub: 'Skates may be required', biome: 'frozen', style: 'glass', land: ['#cfe2f6', '#c4daf2'], water: ['#2f6fb0', '#5aa4dc', '#e8f8ff'],
     start: [0, -37], court: [14.5, -29], fisher: [[21, 3.5], [18.4, 3.5]],
-    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'baseball', 'longShot', 'kingNest', 'hotTiles'],
+    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles'],
     pool: [21, 14, 7.5], shop: 'Ilse, tailor', tuner: 'Sprocket and Blade',
     spots: { tune: [-18.5, -10.5, 3.4], wear: [18.5, -10.5, 3.4], board: [0, -15.5, 2.8] },
     solids: [['garage', -23.5, -10, 3.6, 3.8, 4.2], ['stall', 22.6, -10, 2.6, 1.6, 3.4], ['board', 0, -13.8, 2.6, 0.3, 3.4],
@@ -41,7 +41,7 @@ export const PLACES = [
     bounce: [], ice: [[0, 7, 12.5]], vents: [[13.6, 26.5, 1.8, 8]], feathers: [[0, 1.2, 10.2], [3.2, 7.2, 27.2], [13.6, 8.4, 26.5], [-25.5, 1.2, 20], [-28, 1.2, -6]] },
   { id: 'apex', name: 'The Last Camp', sub: 'One night below the summit', biome: 'salt', style: 'space', land: ['#4a3a72', '#443468'], water: ['#3a1f7a', '#7a3fc0', '#ffc8f4'],
     start: [0, -37], court: [14.5, -30.5], fisher: [[2.6, -0.5], [5.2, -0.5]],
-    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale'],
+    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale'],
     pool: [0, 13, 10.5], shop: 'Duke\'s wardrobe', tuner: 'Joan\'s truck',
     spots: { tune: [-17.5, -8.5, 3.6], wear: [17.5, -8.5, 3.4], board: [0, -14.5, 2.8] },
     solids: [['truck', -22.5, -8, 3.8, 2.2, 3.4], ['stall', 21.6, -8, 2.6, 1.6, 3.4], ['board', 0, -12.8, 2.6, 0.3, 3.4],
@@ -50,7 +50,7 @@ export const PLACES = [
 ];
 /** The arcade: a cabinet per party game, in one row facing the way in, or two rows facing each other. */
 for (const P of PLACES) {
-  const n = P.games.length, a = n > 8 ? Math.ceil(n / 2) : n; P.cabinets = P.games.map((id, i) => (i < a ? { id, x: -8.4 - i * 2.35, z: -24.6, turn: Math.PI } : { id, x: -8.4 - (i - a) * 2.35, z: -37.4, turn: 0 }));
+  const n = P.games.length, a = n > 8 ? Math.ceil(n / 2) : n, x0 = n > 16 ? -7.4 : -8.4, gap = n > 16 ? 2.15 : 2.35; P.cabinets = P.games.map((id, i) => (i < a ? { id, x: x0 - i * gap, z: -24.6, turn: Math.PI } : { id, x: x0 - (i - a) * gap, z: -37.4, turn: 0 }));
   P.hoop = { x: P.court[0], z: P.court[1] - COURT_D / 2 + 3.4, dx: 0, dz: -1 }; P.solids.push(['hoop', P.hoop.x, P.hoop.z - 2.6, 0.35, 0, 6], ['fishstand', ...P.fisher[1], 1.3, 0.6, 1.1], ...P.cabinets.map((c) => ['cabinet', c.x, c.z, 0.85, 0.6, 2.7]));
 }
 export const placeOf = (li) => PLACES[li];

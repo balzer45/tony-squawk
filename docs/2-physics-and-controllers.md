@@ -131,6 +131,16 @@ trigger = clamp((v − 0.04) / 0.92, 0, 1)
 | Boost | 0.8 jolt, then 0.3 | 0.4 |
 | Geyser | 1.0 | 0.8 |
 
-**Not possible through the standard browser API:** adaptive triggers, the light bar, and the DualSense's fine haptics. WebHID could reach them in Chrome; see the roadmap.
+**Trigger effects (DualSense).** The ordinary controller API cannot reach the adaptive triggers, so `dualsense.js` writes to the controller through WebHID, by cable or Bluetooth. `triggers.js` decides what they feel like; it reads the simulation and changes nothing.
+
+| Where | Left trigger | Right trigger |
+|---|---|---|
+| Racing | Stiffer with speed, chatters when the brake bites | A spring; kicks on a gear change, hums in a drift and on nitro |
+| Beak Ops, battle royale | Light pull, heavier with a scope | A click per shot, hammering on automatic, loose when empty |
+| Beak Brawl | Stiffer as your guard wears down | A short snap |
+| Sports | Basketball: firm while guarding | Stiffens as your breath runs out, a wall when it is gone |
+| Golf | | Pulls harder as the swing winds up |
+
+It needs Chrome or Edge, a page on this computer (`localhost`) and one real click to pick the controller. Effects are only sent when they change, never more than the controller can take, and let go on pause, in menus and when switched off. Rumble works without any of this. The light bar and fine haptics are not used.
 
 **Menus: mouse or controller.** Whichever was used last is in charge. The game draws its own highlight (`.lit`), because browsers hide theirs after a click. After the mouse, the first controller press shows where you are and the next one acts; in a cutscene it goes straight to **Next**.
