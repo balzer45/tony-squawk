@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,3 +35,10 @@ test('when it cannot be had, the launcher says why and leaves nothing behind', {
   await Promise.all([[{ offline: true }, /did not answer/], [{ sum: 'a'.repeat(64) }, /damaged/], [{ inside: '#!/bin/bash\nexit 1\n' }, /does not run/]].map(([how, why]) => computer(how, async ({ play, game }) => { for (const f of LAUNCHERS) { const r = await play(f); assert.equal(r.code, 1, r.out); assert.match(r.out, why); assert.match(r.out, /nodejs\.org/); } assert.ok(!existsSync(path.join(game, 'runtime'))); })));
 });
 test('the Windows files keep Windows line ends, and check the fingerprint', () => { for (const f of ['Tony Squawk (Windows).bat', 'get-node.ps1']) { const s = readFileSync(path.join(root, f), 'latin1'); assert.ok(!/[^\r]\n/.test(s), f); assert.ok(!/[^\x00-\x7f]/.test(s), f); } assert.match(readFileSync(path.join(root, 'get-node.ps1'), 'utf8'), /Get-FileHash -Algorithm SHA256/); });
+test('Linux: the menu entry of an older copy is replaced by a new file, the menu is refreshed, and after that it is left alone', { skip }, () => computer({ have: { good: 22 } }, async ({ play, game, top }) => {
+  const menu = path.join(top, 'data', 'applications'), at = path.join(menu, 'tony-squawk.desktop'), log = path.join(top, 'refreshed'), times = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').length : 0);
+  mkdirSync(menu, { recursive: true }); writeFileSync(at, '[Desktop Entry]\nName=Tony Squawk\nExec=bash "/old copy/Tony Squawk (Linux).sh"\n'); utimesSync(menu, 1000, 1000); writeFileSync(path.join(top, 'good', 'kbuildsycoca6'), `#!/bin/bash\necho "$1" >> "${log}"\n`, { mode: 0o755 });
+  const was = statSync(at).ino, a = await play('Tony Squawk (Linux).sh'); assert.equal(a.code, 0, a.out); const text = readFileSync(at, 'utf8'); assert.ok(text.includes(`${path.basename(path.dirname(game))}/the game/Tony Squawk (Linux).sh"\n`), text); assert.match(text, /^\[Desktop Entry\]\nType=Application\n[^]*\nExec=bash "[^"]+"\nIcon=/); assert.doesNotMatch(text, /old copy/);
+  const now = statSync(at).ino; assert.notEqual(now, was, 'a new file, not a changed one'); assert.ok(statSync(menu).mtimeMs > 1e6, 'the folder shows the change, which is what KDE looks at'); assert.equal(times(), 1); assert.deepEqual(readdirSync(menu), ['tony-squawk.desktop']);
+  assert.equal((await play('Tony Squawk (Linux).sh')).code, 0); assert.equal(statSync(at).ino, now); assert.equal(times(), 1, 'nothing to do the second time');
+}));
