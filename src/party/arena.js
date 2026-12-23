@@ -80,7 +80,9 @@ const go = (s, a, b) => (s.tiers ? stroll(s, a, b) : walkable(s, a.x, a.z, b.x, 
 export function walls(s, b) {
   b.x = clamp(b.x, 0.8 - s.hx, s.hx - 0.8); b.z = clamp(b.z, 0.8 - s.hz, s.hz - 0.8);
   for (const k of around(s, b.x, b.z)) {
-    if (b.y > k.h - STEP_UP) continue; if (k.y > 0 && b.y + HEADROOM <= k.y) continue; const cx = clamp(b.x, k.x - k.hx, k.x + k.hx), cz = clamp(b.z, k.z - k.hz, k.z + k.hz), dx = b.x - cx, dz = b.z - cz, d = hyp(dx, dz); if (d >= BODY) continue;
+    if (b.y > k.h - STEP_UP) continue; const up = k.y > 0 ? b.y + HEADROOM - k.y : 9; if (up <= 0) continue; const cx = clamp(b.x, k.x - k.hx, k.x + k.hx), cz = clamp(b.z, k.z - k.hz, k.z + k.hz), dx = b.x - cx, dz = b.z - cz, d = hyp(dx, dz); if (d >= BODY) continue;
+    // A jump under a roof bumps the head on it. Only what comes from the side is pushed aside.
+    if (b.y + 1 < k.y && (d <= 1e-5 || up < 0.4) && k.y - HEADROOM > floor(s, b.x, b.z, b) - 0.01) { b.y = k.y - HEADROOM; if (b.vy > 0) b.vy = 0; continue; }
     if (d > 1e-5) { b.x = cx + (dx / d) * BODY; b.z = cz + (dz / d) * BODY; continue; }
     const ox = k.hx - Math.abs(b.x - k.x), oz = k.hz - Math.abs(b.z - k.z); if (ox < oz) b.x = k.x + Math.sign(b.x - k.x || 1) * (k.hx + BODY); else b.z = k.z + Math.sign(b.z - k.z || 1) * (k.hz + BODY);
   }

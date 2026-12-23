@@ -4,7 +4,7 @@ A story campaign with a hangout for every chapter, split-screen arcade racing, a
 
 ## Play it
 
-You need [Node.js](https://nodejs.org) 22 or newer (free), and Chrome is the browser it has been tested in.
+There is nothing to install first. The game runs on [Node.js](https://nodejs.org) 22 or newer: the launcher looks for it, and when it is missing or too old it fetches the official build from nodejs.org, checks it, and keeps it in `runtime/` inside the game folder (a 50 to 85 MB download, only once). Chrome is the browser it has been tested in.
 
 **Windows:** download the game with the green **Code** button, **Download ZIP**. Unzip it, open the folder and double-click `Tony Squawk (Windows).bat`.
 
@@ -38,6 +38,8 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 **Sprint:** hold the right trigger in the sports games, or click the left stick in a hangout. On the keyboard it is Q, or comma for player 2.
 
 **Controllers swapped?** Open Controllers from the main menu, the party lobby, quick race, campaign or the pause menu. Everyone presses L + R in turn, player 1 first, then player 1 confirms.
+
+**Runs slowly?** Options, then **Graphics**: High, Medium or Low. *More graphics settings* has sharpness, smooth edges, shadows and a frame rate counter, and names the graphics chip in use. On a laptop with two chips, make sure that is the fast one; on Ubuntu and Kubuntu with an NVIDIA chip, `sudo prime-select nvidia` and a restart switch to it. The settings only make the same picture coarser. Everybody sees the same birds, cover, shadows and distance.
 
 **A button does the wrong thing?** Options, then Set up controller buttons.
 

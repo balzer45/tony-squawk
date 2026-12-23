@@ -10,6 +10,10 @@ Every launcher runs `launch.mjs`, which calls `update.mjs` first:
 
 Files that a new version no longer has stay behind, unused. Nothing is updated while this computer hosts a LAN game, while `updates-off.txt` exists (the switch in Options), or with `NO_UPDATE=1`. A folder made with `git clone` updates with `git pull --ff-only`, which never overwrites your own changes.
 
+## Node.js
+
+The game needs Node.js 22 or newer. `get-node.sh` (Mac and Linux) looks in the usual places and takes the first one that is new enough. If there is none, it downloads the newest 22 from nodejs.org into `runtime/`, compares it with the fingerprint published there, and tries it before using it. On Windows the `.bat` looks and `get-node.ps1` downloads. Updates leave `runtime/` alone. To fetch it again, delete that folder. `test/get-node.test.mjs` tests the Mac and Linux side with a stand-in for nodejs.org; the Windows side has not been run on a real machine yet.
+
 ## Releasing one
 
 1. Raise the number in `data/version.json`, `package.json` and `package-lock.json`. Without a higher number nobody gets the update.

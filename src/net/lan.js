@@ -18,7 +18,7 @@ import { GuestWire, HostWire } from './wire.js';
 import { cleanCrew, distinct, numbered, squads, text } from './crew.js';
 import { createCamp } from './camp.js';
 
-export const LAN_VERSION = 4, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 5, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {

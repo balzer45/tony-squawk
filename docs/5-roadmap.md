@@ -26,6 +26,7 @@
 | 20. Last Bird Standing | A battle royale on a 2.2 km island: goose drop, loot, haze, second winds, flocks; crisp space style; the hangout hoop over its key | Every region viewed; frame rate with one, two and four players; whole matches with 6 to 40 birds; two windows on LAN; strobe check of the space style |
 | 21. Long Shot and sprinting | Five stages, seven pickups and three flights; sprint in the sports and the hangouts | Every stage viewed with one and four players; strobe check of each stage; new tests |
 | 22. The campaign on a LAN | Up to eight players in one story: scenes, hangouts, shops, races, party games and crib night | Played in two windows, two and four players each; new tests. Not yet on two real computers |
+| 23. Solid walls and graphics settings | Everything on the battle royale's island is solid, roofs no longer throw you aside; High, Medium and Low graphics; crisp black light style; Node.js fetched by the launchers | Birds pushed into every wall and roof in tests; 240 matches compared with the old island; strobe check of black light on five biomes; Windows and Linux launchers not tried on real machines |
 
 ## Next
 

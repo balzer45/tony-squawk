@@ -9,6 +9,7 @@ import { parseCode, formatCode, CLASSIC } from './track/library.js';
 import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
 import { HEADS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
+import { CHOICES, FLOOR, PRESETS, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
 import { styleFor } from './render/styles.js';
 import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
@@ -33,13 +34,14 @@ import { canFull, keepFull } from './ui/fullscreen.js';
 import { PLACES } from './hangout/places.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
 
-const $ = (s) => document.querySelector(s), panel = $('#panel');
+const $ = (s) => document.querySelector(s), panel = $('#panel'), rate = $('#rate');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), money = (n) => `${Math.round(n).toLocaleString('en-US')} SB`;
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, sound: true, music: 'shuffle', metric: false, rumble: 1, curve: 1.5, deadzone: 0.12, slot: 0, quick: {} };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, sound: true, music: 'shuffle', metric: false, rumble: 1, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
+cleanQuality(settings);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const store = new SaveStore(storage);
@@ -50,9 +52,9 @@ const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true;
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings };
-let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, pixel = 1.5, slowFrames = 0, fastT = 0, raises = 0;
+let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
-function resize() { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, pixel); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
+function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
 addEventListener('resize', resize); resize();
 /** A LAN hangout never stops for one player's shopping: it waits here, still running, while this screen shows something else. */
 let parked = null; const dropParked = () => { parked?.dispose(); parked = null; };
@@ -89,7 +91,15 @@ const OPTIONS = {
   gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
-const optionList = () => `<div class="stack">${Object.entries(OPTIONS).map(([k, [name, , f]]) => `<button class="opt" data-do="opt" data-arg="${k}">${name} <b>${f(settings[k])}</b></button>`).join('')}</div>`;
+/** Graphics. Every choice shows the same birds, cover, shadows and distances, only drawn coarser: see src/render/quality.js. */
+const NAMES = { high: 'High', medium: 'Medium', low: 'Low', custom: 'Your own mix' }, GRAPHICS = {
+  res: ['Sharpness', CHOICES.res, (v) => `${Math.round(v * 100)}%`], steady: ['Lower sharpness when it gets slow', [true, false], (v) => (v ? 'On' : 'Off')], smooth: ['Smooth edges', CHOICES.smooth, (v) => ({ 4: 'Best', 2: 'Good', 0: 'Off' })[v]],
+  shadow: ['Shadows', CHOICES.shadow, (v) => (v === 1 ? 'Fine' : 'Coarse')], fps: ['Show frame rate', [true, false], (v) => (v ? 'On' : 'Off')],
+};
+const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
+const choice = (k, [name, , f]) => `<button class="opt" data-do="opt" data-arg="${k}">${name} <b>${f(settings[k])}</b></button>`, list = (o) => Object.entries(o).map(([k, v]) => choice(k, v)).join('');
+const optionList = () => `<div class="stack"><button class="opt" data-do="opt" data-arg="gfx">Graphics <b>${NAMES[presetOf(settings)]}</b></button>${list(OPTIONS)}</div>
+  <details><summary>More graphics settings</summary><div class="stack">${list(GRAPHICS)}</div><p class="pads">${chip.soft ? SLOW_CHIP : `Graphics chip in use: ${esc(chip.name)}.`} Every setting shows the same birds, cover and distances, so nobody gets an edge.</p></details>`;
 /** Automatic updates belong to the copy of the game on this computer, so a page from a LAN host does not show the switch. */
 let version = '', fresh = false, updates = null;
 fetch('/data/version.json').then((r) => r.json()).then((v) => { version = v.version; try { fresh = !!localStorage.tonyVersion && localStorage.tonyVersion !== version; localStorage.tonyVersion = version; } catch { /* no storage */ } const p = panel.querySelector('#version'); if (p) p.textContent = versionLine(); }).catch(() => {});
@@ -97,8 +107,8 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
-const opt = (k) => { const v = OPTIONS[k][1]; settings[k] = v[(v.indexOf(settings[k]) + 1) % v.length]; savePrefs(); applySettings(); if (k === 'full') full.sync(); redraw(); };
-function applySettings() { audio.setEnabled(settings.sound); audio.setMusic(settings.music); Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
+const opt = (k) => { if (k === 'gfx') { const all = Object.keys(PRESETS); Object.assign(settings, PRESETS[all[(all.indexOf(presetOf(settings)) + 1) % all.length]]); } else { const v = (OPTIONS[k] ?? GRAPHICS[k])[1]; settings[k] = v[(v.indexOf(settings[k]) + 1) % v.length]; } if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); redraw(); };
+function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.setMusic(settings.music); Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
 applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
 /** Who holds what, for the players who are racing plus any extra pad that has checked in. */
 const padText = () => { const keys = input.layouts(); return input.slots.map((s, i) => (i >= Math.max(input.crew, 2) && s.index < 0 ? '' : `Player ${i + 1}: ${s.index >= 0 ? `${s.model} connected` : keys[i] >= 0 ? `keyboard (${LAYOUTS[keys[i]]}). Press any controller button to join` : 'needs a controller. Press any button on one'}`)).filter(Boolean).join('<br>'); };
@@ -112,7 +122,7 @@ function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object
 function menu() {
   state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
-    ${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p><p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+    ${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
   { campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }]);
 }
 function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }]); }
@@ -413,11 +423,13 @@ function tick(dt, time) {
 }
 /** Nobody touching anything: what a hangout hears from players who are busy in a menu. */
 const idle = () => Array.from({ length: SEATS }, () => ({ ...REST, taps: [] }));
+/** The small counter in the corner: frames a second over the last half second, and the size they are drawn at. */
+const seen = { n: 0, t: 0 }; const countFrame = (raw) => { seen.n++; if ((seen.t += raw) < 0.5) return; rate.textContent = `${Math.round(seen.n / seen.t)} FPS at ${post.w} \u00d7 ${post.h}`; seen.n = seen.t = 0; };
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (raw <= 0) return;
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (raw <= 0) return; if (settings.fps) countFrame(raw);
   // Hold the frame rate: after a second of slow frames, render at a lower resolution.
-  if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > 1 / 45 ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && pixel > 0.75) { pixel -= 0.25; slowFrames = 0; fastT = 0; resize(); }
-    fastT = raw < 1 / 55 ? fastT + raw : 0; if (fastT > 8 && pixel < 1.5 && raises < 3) { pixel += 0.25; raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
+  if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > 1 / 45 ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && settings.steady && settings.res * auto > FLOOR + 0.001) { auto = Math.max(FLOOR / settings.res, auto - 0.15); slowFrames = 0; fastT = 0; resize(); }
+    fastT = raw < 1 / 55 ? fastT + raw : 0; if (fastT > 8 && auto < 1 && raises < 3) { auto = Math.min(1, auto + 0.15); raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
   tick(Math.min(raw, 0.1), now / 1000);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -443,4 +455,4 @@ const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, ou
   create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race) => setStage(new PodiumStage(list, race ? parseCode(race.code).biome : 'salt', race ? race.style : 'liquid')),
 });
 menu(); if (lan.visiting) lan.open(); requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
-if (params.has('debug')) window.__game = { get parked() { return parked; }, T, post, get ses() { return ses; }, get sim() { return ses?.sim; }, get track() { return ses?.track; }, get state() { return state; }, get save() { return save; }, set save(s) { save = s; }, get stage() { return stage; }, get pixel() { return pixel; }, tick, input, renderer, settings, quick, startQuick, launch, garage, campaign, C, results, audio, party, lan, seatsMenu, creator, story, crib, hang, S, codec };
+if (params.has('debug')) window.__game = { get parked() { return parked; }, T, post, get ses() { return ses; }, get sim() { return ses?.sim; }, get track() { return ses?.track; }, get state() { return state; }, get save() { return save; }, set save(s) { save = s; }, get stage() { return stage; }, get auto() { return auto; }, set auto(v) { auto = v; resize(); }, resize, opt, chip, tick, input, renderer, settings, quick, startQuick, launch, garage, campaign, C, results, audio, party, lan, seatsMenu, creator, story, crib, hang, S, codec };

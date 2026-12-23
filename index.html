@@ -19,7 +19,7 @@ button{cursor:pointer;text-align:left}button.main{background:var(--pink);color:#
 button.opt{background:var(--plum);color:var(--cream);display:flex;justify-content:space-between;gap:12px;width:100%}button.opt b{font-weight:400;color:var(--gold);text-align:right}
 body:not(.pad) button:hover{filter:brightness(1.1)}body.pad,body.pad *{cursor:none!important}.lit,button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .stack{display:grid;gap:10px}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.row>.fit{flex:0 0 auto}label{font-size:14px;display:grid;gap:6px;margin-top:4px}
-.pads{font-size:14px;line-height:1.55;margin:16px 0 0;color:#ffc9e3}details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--gold);padding:6px 0}
+.pads{font-size:14px;line-height:1.55;margin:16px 0 0;color:#ffc9e3}details{margin-top:12px;font-size:14px}#rate{position:fixed;right:8px;bottom:6px;margin:0;padding:2px 8px;border-radius:8px;background:#0009;color:#fff;font:12px ui-monospace,Menlo,monospace;pointer-events:none;z-index:9}summary{cursor:pointer;color:var(--gold);padding:6px 0}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:6px 8px 6px 0;text-align:left;font-weight:400;vertical-align:top}th{color:#ffc9e3}
 .scroll{overflow-x:auto;margin-bottom:18px}
 .card.tall{scroll-padding:20px 0 76px;max-height:calc(100vh - 2*clamp(16px,4vw,56px));overflow:auto;scrollbar-color:var(--plum) var(--ink)}.card.mid{width:min(560px,100%)}
@@ -57,5 +57,5 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;min-height:
 .aim{margin:0 0 10px}.aim b{font-weight:400;color:var(--gold)}
 </style>
 </head>
-<body><canvas id="gl"></canvas><canvas id="hud"></canvas><p id="radio" hidden></p><main id="panel"></main><script type="module" src="/src/main.js"></script></body>
+<body><canvas id="gl"></canvas><canvas id="hud"></canvas><p id="radio" hidden></p><p id="rate" hidden></p><main id="panel"></main><script type="module" src="/src/main.js"></script></body>
 </html>

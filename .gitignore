@@ -2,6 +2,8 @@
 .claude/
 .update/
 updates-off.txt
+/runtime/
+/runtime.*/
 *.app
 milestone-1/node_modules/
 

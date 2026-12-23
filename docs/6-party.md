@@ -77,6 +77,8 @@ Hold crouch to go prone. You can keep firing on the way down, so drop shots work
 4. *The haze.* Six rings, each inside the last. The purple outside hurts more every time. The white ring on the map is where to be next. Supply crates fall inside it.
 5. *Falling.* In the first two rings you get one second wind and drop back in with a pistol. In a flock, you also return while the ring is still wide and a friend is up.
 
+What stands round the towns (chimneys, crane legs, the cathedral's glass) is listed once in `landmarks.js`; the painter and the walls both read it, so what you see is what is solid. `test/solid.test.mjs` pushes birds into everything on the island and in all Beak Ops maps, and compares every painted surface at body height with the walls.
+
 Rivals choose a town, loot, fight, heal and run from the haze by the same rules, and know their way through every building.
 
 **Long Shot.** A flight is about a kilometre and thirty seconds, and each is harder than the last. Stick up dives for speed, stick down climbs. The dash button flaps: three times, and they grow back. Jump folds the wings, and opens them again.

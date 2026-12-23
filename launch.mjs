@@ -6,7 +6,7 @@ import { update } from './update.mjs';
 const root = import.meta.dirname, port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`, stop = (why) => { console.error(why); process.exit(1); };
 /** 'ours' when the game answers, 'other' when something else has the port, null when nothing does. */
 async function whoIsThere() { try { const r = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1500) }); return (await r.text()).includes('<title>Tony Squawk</title>') ? 'ours' : 'other'; } catch (e) { return e.name === 'TimeoutError' ? 'other' : null; } }
-if (Number(process.versions.node.split('.')[0]) < 22) stop(`Tony Squawk needs Node.js 22 or newer. This computer has ${process.version}. Get the current one from nodejs.org.`);
+if (Number(process.versions.node.split('.')[0]) < 22) stop(`Tony Squawk needs Node.js 22 or newer. This computer has ${process.version}. Start it with the launcher for your computer, which gets a newer one, or see nodejs.org.`);
 if (!existsSync(path.join(root, 'node_modules', 'three', 'build', 'three.module.js'))) stop(`Some of the game is missing. Copy the whole game folder, or open a terminal in it and run: npm install`);
 const about = (o) => fetch(`http://127.0.0.1:${port}/about`, { signal: AbortSignal.timeout(1500), ...o }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 /** Servers from before LAN games cannot be asked. Stop one only if it is plainly this game's: node running server.mjs from this folder, from another copy of it, or from a folder that is gone. */

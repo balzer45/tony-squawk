@@ -3,6 +3,7 @@
 import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { boxAt, mapOut, sortOut, zoneAt } from './arena.js';
+import { landmarks } from './landmarks.js';
 import { Kit, MAPS, raise } from './opsMaps.js';
 
 export const HALF = 1100, STEP = 10, SIDE = (HALF * 2) / STEP, ROAD = 4.6, WADE = -1.1;
@@ -84,13 +85,20 @@ export function isle() {
     else { KINDS[p.kind](K, q); p.local = { boxes: K.boxes, zones: null, pads: null, posts: K.posts }; }
     Object.assign(p.local, { hx: p.hx, hz: p.hz, tiers: true }); const L = p.local;
     if (p.town) { const n = MAPS[p.map].hx < 20 ? 9 : 16, decks = ['trenches', 'mangrove'].includes(p.map) ? [] : L.boxes.filter((b) => b.kind === 'deck'), free = (x, y, z) => !boxAt(L, x, y + 0.1, z, 0.95) && !zoneAt(L, x, z, y) && !K.spots.some((o) => len(o[0] - x, o[2] - z) < 6); for (let t = 0; K.spots.length < n && t < 900; t++) { const d = decks.length && t % 4 === 0 ? q.pick(decks) : null, x = d ? d.x + q.range(-0.7, 0.7) * d.hx : q.range(3 - p.hx, p.hx - 3), z = d ? d.z + q.range(-0.7, 0.7) * d.hz : q.range(3 - p.hz, p.hz - 3), y = d ? d.h : 0; if (d ? !boxAt(L, x, y + 0.1, z, 0.7) && !K.spots.some((o) => len(o[0] - x, o[2] - z) < 5) : free(x, y, z)) K.spots.push([x, y, z, K.spots.length % 3 === 0 ? 1 : 0]); } }
+    // What stands round a town is solid as well. It gives way to a road and to the next place, and it stands on the ground, however that slopes.
+    const all = p.town ? landmarks(p.map, p.hx, p.hz) : [], clash = (x, z) => road(x, z) < ROAD + 2 || height(x, z) < 0.6 || places.some((o) => o !== p && rect(o, x, z, 4) < 0); p.around = [];
+    p.marks = all.map((q) => {
+      const [, , hx, hz] = q.boxes.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a)), pts = []; for (let a = -1; a <= 1; a += 0.5) for (let c = -1; c <= 1; c += 0.5) pts.push([q.x + p.x + a * hx, q.z + p.z + c * hz]); if (pts.some(([x, z]) => clash(x, z))) return null;
+      const y = Math.min(0, ...pts.map(([x, z]) => height(x, z) - p.g)); for (const [dx, dz, bx, bz, h, under = 0] of q.boxes) p.around.push({ x: q.x + dx, z: q.z + dz, hx: bx, hz: bz, h: h + y, y: under ? under + y : 0, kind: 'mark' }); return { y };
+    });
+    for (const b of p.around) boxes.push({ ...b, x: b.x + p.x, z: b.z + p.z, h: b.h + p.g, y: b.y ? b.y + p.g : p.g - 9, at: i });
     for (const b of L.boxes) boxes.push({ ...b, x: b.x + p.x, z: b.z + p.z, h: b.h + p.g, y: (b.y || 0) > 0 ? b.y + p.g : p.g - 2, at: i }); for (const z of L.zones ?? []) zones.push({ ...z, x: z.x + p.x, z: z.z + p.z, g: p.g }); for (const d of L.pads ?? []) pads.push({ ...d, x: d.x + p.x, z: d.z + p.z, y: p.g + (d.y || 0) });
     p.spots = K.spots.map(([x, y, z, c]) => ({ x: x + p.x, y: y + p.g, z: z + p.z, chest: !!c, at: i })).filter((o) => !boxAt(L, o.x - p.x, o.y - p.g + 0.72, o.z - p.z, 0.32)); spots.push(...p.spots);
   });
   zones.push({ x: CONE[0], z: CONE[1], hx: 30, hz: 30, kind: 'lava', g: CONE[5] });
 
   // ---- trees, rocks and the springs that throw you into the sky
-  const wild = [], dry = (x, z, m) => height(x, z) > 1.7 && road(x, z) > ROAD + 2.2 + m && !places.some((p) => rect(p, x, z, 5 + m) < 0);
+  const wild = [], stood = boxes.filter((b) => b.kind === 'mark'), dry = (x, z, m) => !stood.some((b) => Math.abs(b.x - x) < b.hx + 3 + m && Math.abs(b.z - z) < b.hz + 3 + m) && height(x, z) > 1.7 && road(x, z) > ROAD + 2.2 + m && !places.some((p) => rect(p, x, z, 5 + m) < 0);
   const GROWS = [['pine', 0.62, 'rock'], ['stump', 0.3, 'spike'], ['cactus', 0.22, 'mesa'], ['shroom', 0.5, 'reed'], ['crystal', 0.24, 'rock']];
   for (let i = 0; i < 84; i++) for (let j = 0; j < 84; j++) {
     const x = (i + 0.15 + 0.7 * hash(i, j, 5)) * 26.2 - HALF, z = (j + 0.15 + 0.7 * hash(i, j, 6)) * 26.2 - HALF; if (!dry(x, z, 1.5)) continue; const S = share(x, z), h = height(x, z), k = S.w.reduce((b, v, n) => (v > (b < 0 ? 0.45 : S.w[b]) ? n : b), -1), [tree, thick, other] = k < 0 ? ['lolly', 0.5, 'rock'] : GROWS[k], wood = fbm(x / 130, z / 130, 91), luck = hash(i, j, 7), steep = Math.abs(height(x + 6, z) - h) + Math.abs(height(x, z + 6) - h) > 9;

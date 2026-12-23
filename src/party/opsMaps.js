@@ -102,6 +102,7 @@ export const MAPS = {
       K.box(-23, 7, 7, 1.6, 4, 'carriage').box(1.5, 9, 7, 1.6, 4, 'carriage').box(25, 7, 7, 1.6, 4, 'carriage').deck(13, 0, 1.5, 13, 5.4).stairs(13, 13, 0, -1, 5.4).stairs(13, -13, 0, 1, 5.4).rail(14.4, 6.5, 0.12, 5.5, 5.4).rail(11.6, -6.5, 0.12, 5.5, 5.4).box(13, 12, 1.2, 0.35, 5, 'pillar');
       K.box(-12, 17, 13, 2.2, 1.2, 'platform').box(-12, 14.4, 13, 0.4, 0.6, 'step').box(-12, 19.6, 13, 0.4, 0.6, 'step').box(-20, 17, 0.5, 1.6, 2.9, 'bench').box(-6, 17, 0.5, 1.6, 2.9, 'bench').box(32, 17, 1.4, 1.4, 3, 'crate').box(23, 14, 1.9, 0.7, 1.7, 'bags');
       K.deck(-34, 28, 4, 4).stairs(-30, 28, -1, 0).box(-37, 31, 0.45, 0.45, 3.8, 'pillar').box(-31, 31, 0.45, 0.45, 3.8, 'pillar').box(-31, 25, 0.45, 0.45, 3.8, 'pillar').wallX(-38, -33, 24.4, 7, 'house', 4.2).wallZ(23, 30, 5).box(21, 23, 4.6, 1.5, 3.4, 'container').wallX(-16, -8, 27).box(-19, 36, 4.6, 1.5, 3.4, 'container').box(14.5, 32, 4.6, 1.5, 3.4, 'container').wallX(27, 34, 32).box(0, 38, 1.9, 0.7, 1.7, 'bags').box(-4, 32, 1.3, 1.3, 1.6, 'crate');
+      K.box(39, 3.6, 0.15, 0.15, 5, 'lamp').box(39, -3.6, 0.15, 0.15, 5, 'lamp');   // the signals at the crossing
     },
     /** Every half minute or so: a horn, then forty metres of express. */
     ready(s) { s.train = { x: 999, dir: 1, warn: false, at: 22 }; s.boxes.push({ x: 999, z: 0, hx: 20, hz: 1.7, h: 4.4, y: 0, kind: 'train' }); },

@@ -3,6 +3,7 @@
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
 import * as THREE from 'three';
+import { samples, tune } from './quality.js';
 
 const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); };
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn. */
@@ -283,7 +284,7 @@ export function plumage(color, decal = 0, { accent = '#ffffff', finish = 0, tip 
 export function makeSky() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...TRIP },
-    vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
     fragmentShader: `${GLSL} varying vec3 vD; void main(){
       vec3 v=normalize(vD); float up=clamp(v.y,0.,1.);
       vec2 p=v.xz/(.35+up)*1.3; float n=uStyle==0?liquid(p,uTime):0.;
@@ -338,7 +339,7 @@ export function makeSky() {
       c=mix(uHorizon, c, smoothstep(-.02,.16,v.y));
       gl_FragColor=vec4(c*mix(uSkyDim,1.,uStyle==5?1.:uStyle==6?smoothstep(.62,.40,ang):smoothstep(.45,.40,R)),1.); }`,
   }));
-  m.frustumCulled = false; m.renderOrder = -10;
+  m.frustumCulled = false; m.renderOrder = 900;   // painted last and at the very back, so nothing is spent on sky behind a hill
   return m;
 }
 
@@ -434,7 +435,7 @@ export class TripPost {
         float edge(vec2 u, float w){ float m=zi(u); vec2 p=uPx*w*clamp(m/.006,.45,1.)/uRect.zw; float l=zi(u-vec2(p.x,0.)), r=zi(u+vec2(p.x,0.)), d=zi(u-vec2(0.,p.y)), t=zi(u+vec2(0.,p.y));
           float hi=max(m,max(max(l,r),max(d,t))); return smoothstep(.05,.16,(abs(l+r-2.*m)+abs(d+t-2.*m))/max(hi,1e-6))*smoothstep(.0007,.0036,hi); }
         vec3 halo(vec2 u, float w, float cut){ vec3 s=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.7854, k=mod(float(i),2.)<.5?1.:.45; s+=max(texture2D(tNow,at(u+vec2(cos(a),sin(a))*uPx*w*k/uRect.zw)).rgb-cut,0.); } return s*.125; }
-        void main(){ vec2 c=vU-.5; float liq=uStyle==0?1.:uStyle==1||uStyle==6?.6:uStyle==5?0.:.2;   // space stays sharp to the edges: no melt, no split colours, no echo
+        void main(){ vec2 c=vU-.5; float liq=uStyle==0?1.:uStyle==6?.6:uStyle==1||uStyle==5?0.:.2;   // space and black light stay sharp to the edges: no melt, no split colours, no echo
            float e=smoothstep(.22,.62,length(c*vec2(1.,.9))); float amt=e*uTrip*liq*uMelt;
           vec2 melt=vec2(sin(vU.y*9.+uTime*1.1)+sin(vU.y*17.-uTime*.7)*.5, cos(vU.x*8.-uTime*.9))*.011*amt;
           vec2 u=vU+melt; vec2 ca=c*(.004+.014*uRush)*amt;
@@ -443,7 +444,8 @@ export class TripPost {
           vec3 col=mix(now, max(now*.75,old), clamp((.42+.3*uRush)*amt,0.,.72)*(1.-uFree));
           float px=uPx.y>0.?1./(uPx.y*820.):1.;   // line weights hold at any resolution
           float l=dot(col,vec3(.3,.6,.1)); col=mix(vec3(l),col,1.+.22*uTrip);
-          if(uStyle==1){ col+=halo(u,9.*px,.35)*.9; col+=ink(vU.x*.4+vU.y*.3+uTime*.03)*edge(u,1.1*px)*.75; }
+          if(uStyle==1){ // thin bright lines on black: a wide glow shows as copies of each line, so it stays close and soft
+            col+=halo(u,2.6*px,.5)*.4; col+=ink(vU.x*.4+vU.y*.3+uTime*.03)*edge(u,1.1*px)*.75; }
           else if(uStyle==2){ // screen print: few tones, dot screen between them, plates slightly off
             col=max(col,0.); col.r=mix(col.r,texture2D(tNow,at(u+uPx*vec2(1.6,-1.)*px/uRect.zw)).r,.6); float g=pow(max(dot(col,vec3(.3,.6,.1)),1e-4),.4545);
             vec2 q=mat2(.8,-.6,.6,.8)*(vU*uRect.zw/uPx)/(5.*px); float dots=.5+.25*(cos(q.x*6.283)+cos(q.y*6.283)); float gq=(floor(g*5.+.25+.5*dots))/5.; gq=mix(gq,g,.75*smoothstep(.5,.75,g));   // coarse tones only in the darks: big steps on snow would blink
@@ -487,6 +489,8 @@ export class TripPost {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.quad.frustumCulled = false;
     this.qs = new THREE.Scene(); this.qs.add(this.quad);
   }
+  /** Samples per edge pixel. The target is made anew on the next frame. */
+  smooth(n) { if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
   resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); }
   /** Call after a cut to a new scene, so the guard does not fade it in. */
   cut() { this.fresh = true; }
@@ -500,7 +504,7 @@ export class TripPost {
   }
   render(world, panes, keep = null) {   // keep: a part of the window that stays in color when the rest is drained
     this.copy.uniforms.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
-    const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
+    this.smooth(samples()); tune(world); const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
     for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); p.before?.(); r.render(world, p.camera); }
     this.quad.material = this.mat;
     for (const p of panes) {
@@ -512,7 +516,7 @@ export class TripPost {
     const q = this.calm.uniforms; q.tNow.value = this.a.texture; q.tWas.value = this.calmB.texture; q.uDt.value = this.dt; q.uCut.value = this.fresh ? 1 : 0; this.fresh = false;
     const small = (t, p) => { t.viewport.set(Math.round(p.x * 80), Math.round(p.y * 60), Math.round(p.w * 80), Math.round(p.h * 60)); t.scissor.copy(t.viewport); t.scissorTest = true; r.setRenderTarget(t); r.render(this.qs, this.cam); }, S = this.soft.uniforms;
     this.quad.material = this.calm;
-    for (const [i, p] of panes.entries()) { q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 ? 0.85 : 0.5); small(this.calmA, p); }
+    for (const [i, p] of panes.entries()) { q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
     this.quad.material = this.soft;
     for (const p of panes) { S.uRect.value.set(p.x, p.y, p.w, p.h); S.tNow.value = this.calmA.texture; S.uWay.value.set(1 / 80, 0); small(this.softA, p); S.tNow.value = this.softA.texture; S.uWay.value.set(0, 1 / 60); small(this.softB, p); }
     r.setRenderTarget(null); this.quad.material = this.copy; this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.render(this.qs, this.cam);
