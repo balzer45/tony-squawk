@@ -1,0 +1,43 @@
+# 5. Roadmap
+
+## Built
+
+| Milestone | Contents | Checked by |
+|---|---|---|
+| 1. Greybox and handling | Physics, drift, two pads, split screen, seeded tracks | Handling tests; browser run with emulated pads. Frozen in `milestone-1/` |
+| 2. World | Five biomes, split routes, hazards, weather, rally | 300 tracks tested for crossings, bends and slopes |
+| 3. Rivals and modes | Four archetypes, five modes | Full fields on every biome in every league |
+| 4. Campaign | Leagues, economy, upgrades, saves, drop-in co-op | Every league played start to finish; full campaign simulated at three skill levels |
+| 5. Presentation | Garage, cosmetics, podium, audio, HUD | Browser run through each screen |
+| 6. Styles and crowd | Six art styles, upgrade gear, eight songs, previews, four-player split screen | Browser runs with four emulated pads; strobe check on every biome and style |
+| 7. World on Fire | Sixth biome, seventh art style, lava and ash, its own opera | 60 tracks and full rival fields in every league; final boss with four players |
+| 8. Tony Squawk | New name, 125 upgrades, 160 cosmetics, rivals that shop with a budget | Three simulated campaigns; every part, trail and dance checked by eye and by test. |
+| 9. Party mode | Twelve minigames with rivals, split screen, shared wallet; controller seat swapping | Every game viewed with one to four emulated pads; tested for fairness, endings and upgrades; strobe check. |
+| 10. Roads by art style | Seven kinds of road, share codes with a style, original roads kept | Every style on every map for crossings, bends and slopes; rivals race all 42 pairs; three simulated campaigns; drift scores compared with the original roads. |
+| 11. Rivals that drift | Rivals plan drifts around boosts; leagues rebalanced | Drift time, payoff and wall hits measured per league and tested; seven simulated campaigns with strong and weak drifters. |
+| 12. Humans only | Computer rivals can be switched off in Quick race and Party | Every minigame and race event run with one to four players and no rivals. Automated tests for each |
+| 13. Party's big three, and your own bird | Beak Ops, Beak Brawl, Flamingo Baseball; flamingo creator; every kind of controller; Switch-style controller order; Mac, Windows and Linux launchers | Each viewed with emulated pads; strobe check; endings, fairness and rules tested. Windows, Linux and real non-PlayStation pads untested |
+| 14. Sights, songs and hardcore Beak Ops | Generated landmarks, passages, launchers and hazards for every biome; nine songs; gore, prone, drop shots, nest guards | Every biome viewed; strobe and frame rate with one and four players; simulated matches compared with the old rules; new tests |
+| 15. LAN games | Host and join, one to four players per computer, races and all minigames, guest prediction | Simulated delay and jitter; 4 v 4 split screen and seven guest connections in the browser. Two real computers still to try. |
+| 16. The story | Generated rivals, fixed bosses, 57 cutscenes on nine sets, radio, a Beak Ops night, a next-step pointer | Whole story played with two emulated pads; every line shown with four players; 160 simulated campaigns |
+| 17. Hangouts and fishing | Five walkable places with chats, shops, favors, feathers and fishing; Gone Fishing in party mode | Every place viewed with one to four pads at 120 fps; tests reach every feather and catch every fish |
+| 18. World War Two | Seventh biome and eighth art style: bombs, strafing planes, dogfights, trenches, a big band | Every style on the map viewed; strobe check; 120 fps with four players; tests that rivals dodge, computers agree and trenches stay off the road |
+| 19. Beak Ops, the big one | Eleven modes, thirteen maps, ten twists, loadouts, attachments, killstreaks you call in, supply crates, death squawks | Every map, mode and gun viewed; 60 fps or better with four players; every mode played to the end and compared across computers in tests |
+| 20. Last Bird Standing | A battle royale on a 2.2 km island: goose drop, loot, haze, second winds, flocks; crisp space style; the hangout hoop over its key | Every region viewed; frame rate with one, two and four players; whole matches with 6 to 40 birds; two windows on LAN; strobe check of the space style |
+| 21. Long Shot and sprinting | Five stages, seven pickups and three flights; sprint in the sports and the hangouts | Every stage viewed with one and four players; strobe check of each stage; new tests |
+| 22. The campaign on a LAN | Up to eight players in one story: scenes, hangouts, shops, races, party games and crib night | Played in two windows, two and four players each; new tests. Not yet on two real computers |
+
+## Next
+
+**Real hands.** Two people have been playing on DualSense pads. The newest games have not had that yet.
+- Four people, four pads, one evening. Four Bluetooth pads at once is untested.
+- Listen to the music, wind and stomps: they have been measured, not heard. Watch deadzone, rumble strength, drift feel, and motion comfort in Full trip.
+- Retune `tuning.js` and the league table. Drift targets are the least certain numbers.
+- Minigame rules are tuned against computer players only. Watch which ones people ask to play again.
+- Done when new players finish a first cup without help and still get beaten in league 4.
+
+**DualSense extras.** Adaptive triggers and light bar through WebHID, Chrome only, behind a permission button. L2 stiffens under braking; R2 kicks on upshifts. Must fall back cleanly to ordinary rumble.
+
+**True shortcuts.** Separate roads across the infield, with their own spline and a link at each end. `Track.project` needs a notion of which branch a bird is on.
+
+**Desktop app.** Wrap it so it runs without Node or a browser, which Steam would need.

@@ -1,0 +1,57 @@
+// Three save slots in localStorage, with validation, migration, and text export for backups.
+import { UPGRADES, COSMETICS } from '../core/data.js';
+import { cleanForm } from '../core/form.js';
+import { cleanStory, newStory } from '../story/state.js';
+import { cleanHang, newHang } from '../hangout/hang.js';
+import { PLACES } from '../hangout/places.js';
+import { cleanKits } from '../party/opsGuns.js';
+
+export const VERSION = 1, SLOTS = 3, MAX_PLAYERS = 4;
+export const statKeys = Object.keys(UPGRADES.stats);
+// The key keeps the game's first name so that older saves still load.
+const KEY = (n) => `flamingo-gp/save/${n}`;
+
+const STARTERS = ['pink', 'sky', 'tangerine', 'grape'];          // everyone starts in, and owns, a different colour
+const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0, joined: i === 0,
+  upgrades: Object.fromEntries(statKeys.map((k) => [k, 0])), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
+  look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null) });
+
+/** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
+const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
+export const newSave = () => ({ version: VERSION, layouts: 2, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), heat: 0.25 });
+
+const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
+/** Accepts anything, returns a usable save or null. Unknown fields are dropped; bad numbers are reset. */
+export function normalise(raw) {
+  if (!raw || typeof raw !== 'object' || raw.version > VERSION || !Array.isArray(raw.players)) return null;
+  const s = newSave();
+  s.updated = num(raw.updated); s.crew = Math.min(MAX_PLAYERS, Math.max(1, Math.floor(num(raw.crew, raw.p2 ? 2 : 1))));   // p2: saves from before four-player
+  s.team = raw.team === 'coop' ? 'coop' : 'versus'; s.champion = !!raw.champion;
+  s.players.forEach((p, i) => {
+    const q = raw.players[i]; if (!q) return;
+    p.name = String(q.name ?? p.name).slice(0, 14); p.bucks = num(q.bucks); p.earned = num(q.earned); p.xp = num(q.xp); p.joined = !!q.joined || i === 0;
+    for (const k of statKeys) p.upgrades[k] = Math.min(UPGRADES.costs.length, Math.floor(num(q.upgrades?.[k])));
+    p.owned = Array.isArray(q.owned) ? q.owned.filter((x) => typeof x === 'string') : [];
+    for (const k of Object.keys(p.look)) if (COSMETICS.items[k].some((c) => c.id === q.look?.[k])) p.look[k] = q.look[k];
+    p.kits = cleanKits(q.kits); const form = cleanForm(q.look?.form); if (Object.keys(form).length) p.look.form = form;
+  });
+  for (const k of ['events', 'records']) if (raw[k] && typeof raw[k] === 'object') s[k] = raw[k];
+  // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.
+  const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1, Math.max(0, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
+  s.hang = cleanHang(raw.hang, PLACES.map((p) => p.id));
+  s.story = cleanStory(raw.story);   // null: from before there was a story
+  s.active = raw.active?.id && Array.isArray(raw.active.field) ? raw.active : null;
+  s.favorites = Array.isArray(raw.favorites) ? raw.favorites.filter((x) => typeof x === 'string').slice(0, 50) : [];
+  if (raw.layouts !== 2) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [toOriginal(k), v])); s.favorites = s.favorites.map(toOriginal); }
+  return s;
+}
+
+export class SaveStore {
+  constructor(storage) { this.st = storage; }
+  load(n) { try { return normalise(JSON.parse(this.st.getItem(KEY(n)))); } catch { return null; } }
+  write(n, save) { save.updated = Date.now(); try { this.st.setItem(KEY(n), JSON.stringify(save)); return true; } catch { return false; } }
+  erase(n) { try { this.st.removeItem(KEY(n)); } catch { /* nothing stored */ } }
+}
+export const exportSave = (save) => `FGP1.${btoa(encodeURIComponent(JSON.stringify(save)))}`;
+export function importSave(text) { try { const [tag, body] = text.trim().split('.'); return tag === 'FGP1' ? normalise(JSON.parse(decodeURIComponent(atob(body)))) : null; } catch { return null; } }
+export function toggleFavorite(save, code) { const i = save.favorites.indexOf(code); if (i >= 0) save.favorites.splice(i, 1); else save.favorites.unshift(code); return i < 0; }

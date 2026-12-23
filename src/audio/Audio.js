@@ -1,0 +1,163 @@
+// All sound is synthesised: footsteps, squawks, wind, nitro, and the band.
+import { clamp } from '../core/math.js';
+import { Band } from './Band.js';
+import { TRIM, SONGS, SHUFFLE } from './songs.js';
+export class GameAudio {
+  constructor() { this.enabled = true; this.ctx = null; this.choice = 'shuffle'; this.song = SHUFFLE[Math.floor(Math.random() * SHUFFLE.length)]; this.bag = []; this.home = null; this.step = 0; }
+  /** 'shuffle', 'off' or a song key. A change is heard at once, except on a map that has its own song. */
+  setMusic(choice) { if (choice === this.choice) return; this.choice = choice; if (SONGS[choice] && !this.home) this.cue(choice); }
+  cue(key) { this.song = key; this.step = 0; this.tempo = SONGS[key].bpm; this.newBand(); }
+  /** Fade the old band out with its ringing notes and start a fresh one. */
+  newBand() { if (!this.ctx) return; const old = this.band, now = this.ctx.currentTime; if (old) { old.out.gain.cancelScheduledValues(now); old.out.gain.setTargetAtTime(0, now, 0.05); setTimeout(() => old.out.disconnect(), 1200); } this.band = new Band(this.ctx, this.music, this.noise); this.band.out.gain.value = TRIM[this.song] ?? 1; this.nextBeat = now + 0.12; }
+  /** Pick the music for a new race. Shuffle plays every song once before any repeats. home: a map's own song, which always wins. Returns its name, or null when music is off. */
+  nextSong(home = null) {
+    this.home = home; if (home) this.cue(home); if (this.choice === 'off') return null; if (home) return SONGS[home].name; if (SONGS[this.choice]) { this.cue(this.choice); return SONGS[this.choice].name; }
+    if (!this.bag.length) { this.bag = [...SHUFFLE]; for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } if (this.bag.at(-1) === this.song) this.bag.reverse(); }
+    this.cue(this.bag.pop()); return SONGS[this.song].name;
+  }
+  /** Must follow a user gesture. ctx is only passed by tests that render offline. */
+  start(ctx) {
+    if (this.ctx) return this.ctx.resume();
+    const c = (this.ctx = ctx ?? new AudioContext());
+    this.master = c.createGain(); this.master.gain.value = this.enabled ? 0.55 : 0;
+    const comp = c.createDynamicsCompressor(); this.master.connect(comp).connect(c.destination);
+    this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Wind is brown noise: all low rumble, no hiss. The end is blended into the start so the loop has no seam.
+    const len = c.sampleRate * 6, fade = c.sampleRate, raw = new Float32Array(len + fade); for (let i = 1; i < raw.length; i++) raw[i] = raw[i - 1] * 0.985 + (Math.random() * 2 - 1) * 0.1;
+    this.breeze = c.createBuffer(1, len, c.sampleRate); const w = this.breeze.getChannelData(0); for (let i = 0; i < len; i++) { const k = Math.min(1, i / fade); w[i] = raw[i] * Math.sqrt(k) + (i < fade ? raw[len + i] * Math.sqrt(1 - k) : 0); }
+    this.voices = [-0.45, 0.45, -0.3, 0.3].map((p, i) => { // one persistent wind and drift-squeal layer per player, panned to their side of the screen
+      const pan = c.createStereoPanner(); pan.pan.value = p; const vol = c.createGain(); pan.connect(vol).connect(this.master);
+      const src = c.createBufferSource(); src.buffer = this.breeze; src.loop = true;
+      const bp = c.createBiquadFilter(), top = c.createBiquadFilter(), wind = c.createGain(), gust = c.createGain(), sway = c.createOscillator(), depth = c.createGain(); wind.gain.value = 0;
+      for (const f of [bp, top]) { f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = 160; }                       // two in a row: anything bright is gone
+      sway.frequency.value = 0.23 - i * 0.03; depth.gain.value = 0.28; sway.connect(depth).connect(gust.gain); sway.start();   // slow swell, the "whoosh"
+      src.connect(bp).connect(top).connect(gust).connect(wind).connect(pan); src.start(0, i * 1.5);
+      const osc = c.createOscillator(); osc.type = 'sawtooth'; const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 27; lg.gain.value = 45; lfo.connect(lg).connect(osc.frequency);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 4; const sq = c.createGain(); sq.gain.value = 0;
+      osc.connect(f).connect(sq).connect(pan); osc.start(); lfo.start();
+      return { pan, vol, bp, top, wind, osc, sq };
+    });
+    this.music = c.createGain(); this.music.gain.value = 0.32; this.music.connect(this.master); this.nextBeat = c.currentTime + 0.1; this.tempo = SONGS[this.song].bpm; this.newBand();
+  }
+  setEnabled(on) { this.enabled = on; if (this.ctx) this.master.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.05); }
+  tone(out, { f0, f1 = f0, t = 0.1, type = 'square', g = 0.2, at = this.ctx.currentTime, lp }) {
+    const c = this.ctx, o = c.createOscillator(), a = c.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + t);
+    a.gain.setValueAtTime(g, at); a.gain.exponentialRampToValueAtTime(0.001, at + t);
+    let n = o; if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 9; f.frequency.setValueAtTime(lp[0], at); f.frequency.exponentialRampToValueAtTime(lp[1], at + t); n = o.connect(f); }
+    n.connect(a).connect(out); o.start(at); o.stop(at + t + 0.02);
+  }
+  hiss(out, { t = 0.1, f = 1000, g = 0.2, at = this.ctx.currentTime }) {
+    const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f;
+    a.gain.setValueAtTime(g, at); a.gain.exponentialRampToValueAtTime(0.001, at + t); s.connect(b).connect(a).connect(out); s.start(at, Math.random() * 0.5, t + 0.02);
+  }
+  /** Give a seat its bird's own squawk. */
+  tune(i, form = {}) { (this.squawks ??= [])[i] = { up: 2 ** ((form.voice ?? 0) * 0.9), long: 1.7 ** (form.rasp ?? 0) }; }
+  honk(i) { if (!this.ctx) return; const o = this.voices[i].pan, { up = 1, long = 1 } = this.squawks?.[i] ?? {}; for (const k of [0, 0.16 * long]) this.tone(o, { f0: (520 - (k / long) * 500) * up, f1: 260 * up, t: 0.17 * long, type: 'sawtooth', g: 0.3, at: this.ctx.currentTime + k, lp: [2600, 700] }); }
+  /** A few syllables of squawk for somebody who is talking, in their own voice. radio: heard through a small speaker. */
+  chatter(form = {}, radio = false) { if (!this.ctx) return; const up = 2 ** ((form.voice ?? 0) * 0.9) * (0.88 + Math.random() * 0.26), long = 1.4 ** (form.rasp ?? 0); this.tone(this.master, { f0: 330 * up, f1: 250 * up * (0.8 + Math.random() * 0.5), t: 0.075 * long, type: radio ? 'square' : 'sawtooth', g: radio ? 0.035 : 0.055, lp: radio ? [1500, 1100] : [1900, 650] }); }
+  /** Bring the band down while somebody talks. */
+  quiet(on) { if (this.ctx) this.music.gain.setTargetAtTime(on ? 0.13 : 0.32, this.ctx.currentTime, 0.4); }
+  /** One foot landing. u: 0 standing to 1 at top speed. Faster feet land a little louder, deeper and longer; no hiss. */
+  stomp(o, u, gear, rpm, at = this.ctx.currentTime) {
+    this.tone(o, { f0: 118 + 26 * u, f1: 50 - 10 * u, t: 0.07 + 0.05 * u, type: 'sine', g: 0.22 + 0.26 * u, at });
+    this.tone(o, { f0: 105 + gear * 24 + rpm * 45, f1: 58, t: 0.05, type: 'triangle', g: 0.15 + 0.05 * u, at });
+    this.hiss(o, { t: 0.03 + 0.02 * u, f: 260 + 120 * u, g: 0.10 + 0.16 * u, at });
+  }
+  /** pace: speed as a share of a stock bird's top speed. */
+  events(i, evs, pace = 0) {
+    if (!this.ctx) return; const o = this.voices[i].pan;
+    for (const e of evs) {
+      if (e.type === 'step') this.stomp(o, clamp(pace, 0, 1.2), e.gear, e.rpm);
+      else if (e.type === 'shift' && e.up) this.tone(o, { f0: 420 + e.gear * 70, f1: 620 + e.gear * 90, t: 0.08, type: 'triangle', g: 0.13 });
+      else if (e.type === 'driftTier') this.tone(o, { f0: 500 * 1.33 ** e.tier, f1: 760 * 1.33 ** e.tier, t: 0.18, g: 0.12 });
+      else if (e.type === 'boost' || e.type === 'nitro') { this.tone(o, { f0: 170, f1: 38, t: 0.5, type: 'sine', g: 0.7 }); this.hiss(o, { t: 0.6, f: 900, g: 0.4 }); if (e.tier >= 2) this.honk(i); }
+      else if (e.type === 'wall' || e.type === 'bump') { this.tone(o, { f0: 130, f1: 45, t: 0.16, type: 'sine', g: 0.6 * e.force }); this.hiss(o, { t: 0.13, f: 600, g: 0.4 * e.force }); }
+      else if (e.type === 'geyser') { this.hiss(o, { t: 0.9, f: 500, g: 0.6 }); this.tone(o, { f0: 60, f1: 220, t: 0.5, type: 'sine', g: 0.6 }); }
+      else if (e.type === 'bombed') this.blast(i, 1); else if (e.type === 'strafed') { for (let k = 0; k < 3; k++) this.tone(o, { f0: 900 - k * 120, f1: 300, t: 0.07, type: 'triangle', g: 0.22, at: this.ctx.currentTime + k * 0.05 }); this.hiss(o, { t: 0.12, f: 1500, g: 0.3 }); }
+      else if (e.type === 'fling') { this.tone(o, { f0: 90, f1: 420, t: 0.7, type: 'sine', g: 0.5 }); this.hiss(o, { t: 0.7, f: 480, g: 0.3 }); }
+      else if (e.type === 'ring') { const f = 523 * 2 ** ([0, 4, 7, 12, 16][Math.min(e.n, 5) - 1] / 12); this.tone(o, { f0: f, t: 0.3, type: 'triangle', g: 0.24 }); this.tone(o, { f0: f * 2, t: 0.2, type: 'sine', g: 0.1 }); }
+      else if (e.type === 'eliminated') { if (!e.heard) this.squawk(i); }
+      else if (e.type === 'land') this.tone(o, { f0: 110, f1: 50, t: 0.13, type: 'sine', g: 0.45 });
+      else if (e.type === 'count') this.tone(o, { f0: 440, t: 0.2, g: 0.12 }); else if (e.type === 'go') this.tone(o, { f0: 880, t: 0.5, g: 0.14 });
+      else if (e.type === 'lap') this.tone(o, { f0: 660, f1: 990, t: 0.25, type: 'triangle', g: 0.25 });
+      else if (e.type === 'finish') { [0, 4, 7, 12].forEach((n, k) => this.tone(o, { f0: 523 * 2 ** (n / 12), t: 0.35, g: 0.12, at: this.ctx.currentTime + k * 0.11 })); this.hiss(o, { t: 1, f: 1100, g: 0.25 }); }
+    }
+  }
+  /** A gunshot: the crack, the body, the thump, and the echo off the walls. g: loudness, less with distance; far shots lose their crack first. */
+  gun(i, id, g = 1, { quiet = false, ping = false } = {}) {
+    if (!this.ctx || g < 0.03) return; const o = this.voices[i].pan, [crack, body, thump, len] = { ak: [2300, 720, 150, 0.2], mp5: [2900, 1050, 190, 0.12], pump: [1500, 420, 105, 0.36], m24: [1900, 520, 90, 0.5], m249: [2100, 640, 135, 0.17], m1911: [2500, 860, 175, 0.16], m16: [2600, 780, 160, 0.17], fal: [1950, 600, 118, 0.27], garand: [1850, 560, 112, 0.3], mac10: [3100, 1150, 205, 0.09], thompson: [2200, 700, 128, 0.15], p90: [3200, 1250, 215, 0.1], db: [1300, 360, 88, 0.44], svd: [2050, 560, 98, 0.38], python: [1900, 560, 108, 0.32], rpg: [900, 300, 70, 0.6], mini: [2700, 900, 150, 0.08] }[id] ?? [2100, 640, 135, 0.17]; if (quiet) { this.hiss(o, { t: 0.05, f: 1500, g: 0.2 * g }); this.tone(o, { f0: 260, f1: 90, t: 0.05, type: 'sine', g: 0.2 * g }); if (i !== undefined) this.clack(i, 1700, 0.02); return; } if (ping) for (const k of [1, 2.7]) this.tone(o, { f0: 2350 * k, f1: 2290 * k, t: 0.6 / k, type: 'sine', g: (0.16 * g) / k, at: this.ctx.currentTime + 0.05 });
+    this.hiss(o, { t: 0.035, f: crack, g: 0.5 * g * g }); this.hiss(o, { t: len * 0.55, f: body, g: 0.62 * g }); this.tone(o, { f0: thump, f1: 42, t: 0.09 + len * 0.2, type: 'sine', g: 0.55 * g }); this.hiss(o, { t: len * 1.7, f: body * 0.42, g: 0.2 * g, at: this.ctx.currentTime + 0.03 });
+  }
+  blast(i, g = 1) { if (!this.ctx || g < 0.03) return; const o = this.voices[i].pan; this.tone(o, { f0: 95, f1: 28, t: 0.7, type: 'sine', g: 0.8 * g }); this.hiss(o, { t: 0.28, f: 420, g: 0.8 * g }); this.hiss(o, { t: 1.3, f: 170, g: 0.5 * g }); }
+  /** The war around the road. g: how near it is. Kept under the music: there is a lot of it. */
+  war(i, what, g) {
+    if (!this.ctx || g < 0.04) return; const o = this.voices[i].pan;
+    if (what === 'boom') this.blast(i, 0.75 * g); else if (what === 'thud') this.blast(i, 0.22 * g); else if (what === 'guns') { this.hiss(o, { t: 0.05, f: 900, g: 0.22 * g }); this.tone(o, { f0: 150, f1: 60, t: 0.06, type: 'sine', g: 0.25 * g }); }
+    else if (what === 'whistle') this.tone(o, { f0: 1500, f1: 430, t: 2.4, type: 'sine', g: 0.055 * g }); else if (what === 'flyby') { this.tone(o, { f0: 128, f1: 74, t: 2.2, type: 'sawtooth', g: 0.2 * g, lp: [900, 260] }); this.tone(o, { f0: 131, f1: 75, t: 2.2, type: 'sawtooth', g: 0.14 * g, lp: [700, 220] }); }
+  }
+  /** What a flamingo says last: a cracked, rising SKRA, then a long falling ARK. seed: every bird has its own voice. cut: it did not get to finish. */
+  squawk(i, g = 1, seed = 0, cut = false, voice = 0) {
+    if (!this.ctx || g < 0.04) return; const o = this.voices[i].pan, now = this.ctx.currentTime, p = (0.9 + ((seed * 0.37) % 1) * 0.2) * 2 ** (voice * 0.6), r = () => 0.96 + Math.random() * 0.08, S = (f0, f1, at, t, k) => { for (const [m, type, q] of [[1, 'sawtooth', 0.3], [1.52, 'square', 0.1], [2.02, 'sawtooth', 0.12]]) this.tone(o, { f0: f0 * p * m * r(), f1: f1 * p * m, t, type, g: q * k * g, lp: [3400, 1100], at: now + at }); this.hiss(o, { t: t * 0.8, f: 1900 * p, g: 0.2 * k * g, at: now + at }); };
+    S(520, 1080, 0, 0.09, 0.8); if (cut) { S(980, 300, 0.08, 0.1, 0.9); return; } S(1040, 760, 0.09, 0.13, 1); for (let k = 0; k < 4; k++) S(820 - k * 95, 640 - k * 100, 0.21 + k * 0.075, 0.1, 0.9 - k * 0.17);
+  }
+  /** A killstreak is ready: three rising notes nobody can mistake for anything else. */
+  ready(i) { if (!this.ctx) return; const o = this.voices[i].pan, now = this.ctx.currentTime; [0, 7, 12, 19].forEach((n, k) => { this.tone(o, { f0: 392 * 2 ** (n / 12), t: k === 3 ? 0.5 : 0.14, type: 'triangle', g: 0.3, at: now + k * 0.085 }); this.tone(o, { f0: 784 * 2 ** (n / 12), t: 0.12, type: 'square', g: 0.05, at: now + k * 0.085 }); }); }
+  flash(i, g = 1) { if (!this.ctx || g < 0.05) return; const o = this.voices[i].pan; this.hiss(o, { t: 0.2, f: 2600, g: 0.5 * g }); for (const k of [1, 1.5, 2]) this.tone(o, { f0: 1760 * k, f1: 1740 * k, t: 1.6, type: 'sine', g: (0.12 * g) / k }); }
+  /** A wet one. */
+  splat(i, g = 1, big = false) { if (!this.ctx || g < 0.05) return; const o = this.voices[i].pan, at = this.ctx.currentTime; for (const [t, f, k] of [[0.09, 520, 0.5], [0.16, 300, 0.45], [big ? 0.5 : 0.22, 210, 0.4]]) this.hiss(o, { t, f, g: k * g, at: at + (0.22 - t) * 0.2 }); this.tone(o, { f0: big ? 150 : 190, f1: 46, t: big ? 0.3 : 0.16, type: 'sine', g: 0.5 * g }); if (big) for (let k = 0; k < 5; k++) this.hiss(o, { t: 0.05, f: 380 + k * 60, g: 0.16 * g, at: at + 0.25 + k * 0.09 + Math.random() * 0.05 }); }
+  jet() { if (!this.ctx) return; const at = this.ctx.currentTime; for (let k = 0; k < 5; k++) this.hiss(this.master, { t: 0.9, f: 500 + k * 170, g: 0.05 + 0.035 * k, at: at + k * 0.32 }); }
+  /** Metal on metal, for magazines, bolts and switches. */
+  clack(i, f = 1800, at = 0) { if (!this.ctx) return; const o = this.voices[i].pan, t = this.ctx.currentTime + at; this.hiss(o, { t: 0.03, f, g: 0.3, at: t }); this.tone(o, { f0: f * 0.6, f1: f * 0.3, t: 0.03, type: 'triangle', g: 0.12, at: t }); }
+  /** Party cues. i: the player's seat. Beats go to everyone. */
+  party(i, evs) {
+    if (!this.ctx) return; const o = this.voices[i].pan;
+    for (const e of evs) {
+      if (e.type === 'dash') { this.tone(o, { f0: 240, f1: 520, t: 0.14, type: 'triangle', g: 0.2 }); this.hiss(o, { t: 0.16, f: 500, g: 0.12 }); }
+      else if (e.type === 'jump') this.tone(o, { f0: 300, f1: 560, t: 0.13, type: 'sine', g: 0.22 });
+      else if (e.type === 'shot') { if (!e.gun) this.tone(o, { f0: 620, f1: 180, t: 0.07, type: 'triangle', g: 0.13 }); }
+      else if (e.type === 'crack') { this.tone(o, { f0: 1100 + 500 * e.q, f1: 420, t: 0.09, type: 'triangle', g: 0.6 }); this.tone(o, { f0: 240, f1: 120, t: 0.14, type: 'sine', g: 0.5 }); this.hiss(o, { t: 0.04, f: 2600, g: 0.35 }); }
+      else if (e.type === 'swing') this.hiss(o, { t: e.heavy ? 0.3 : 0.15, f: e.heavy ? 380 : 700, g: 0.2 }); else if (e.type === 'thwack') { this.tone(o, { f0: 150, f1: 48, t: 0.12 + 0.08 * e.force, type: 'sine', g: 0.35 + 0.4 * e.force }); this.hiss(o, { t: 0.06, f: 900, g: 0.3 * e.force + 0.1 }); }
+      else if (e.type === 'clang' || e.type === 'parry') { const p = e.type === 'parry'; for (const k of [1, 2.76, 5.4]) this.tone(o, { f0: (p ? 780 : 430) * k, t: (p ? 0.55 : 0.16) / k ** 0.5, type: 'triangle', g: 0.17 / k }); }
+      else if (e.type === 'ready') this.ready(i); else if (e.type === 'click') this.clack(i, 1500); else if (e.type === 'reload') { this.clack(i, 1300, e.t * 0.14); this.clack(i, 1700, e.t * 0.62); } else if (e.type === 'loaded') { this.clack(i, 2100); this.clack(i, 1500, 0.07); }
+      else if (e.type === 'hurt') this.tone(o, { f0: 170, f1: 80, t: 0.12, type: 'sawtooth', g: 0.16, lp: [900, 300] });
+      else if (e.type === 'dribble' || e.type === 'thud') { this.tone(o, { f0: 130, f1: 62, t: 0.1, type: 'sine', g: 0.42 }); this.hiss(o, { t: 0.025, f: 700, g: 0.1 }); }
+      else if (e.type === 'toss') this.hiss(o, { t: 0.12, f: 900, g: 0.1 }); else if (e.type === 'swish') { this.hiss(o, { t: 0.26, f: 2300, g: 0.34 }); this.tone(o, { f0: 700, f1: 1050, t: 0.2, type: 'sine', g: 0.12 }); }
+      else if (e.type === 'clank' || e.type === 'board') { const r = e.type === 'clank'; for (const k of r ? [1, 2.4, 4.1] : [1, 1.7]) this.tone(o, { f0: (r ? 390 : 160) * k, t: (r ? 0.32 : 0.12) / k ** 0.5, type: 'triangle', g: 0.2 / k }); }
+      else if (e.type === 'slam') { this.tone(o, { f0: 120, f1: 38, t: 0.34, type: 'sine', g: 0.8 }); this.hiss(o, { t: 0.3, f: 1500, g: 0.3 }); for (const k of [1, 2.4]) this.tone(o, { f0: 300 * k, t: 0.5, type: 'triangle', g: 0.2 / k }); } else if (e.type === 'swat') { this.tone(o, { f0: 260, f1: 90, t: 0.12, type: 'sine', g: 0.6 }); this.hiss(o, { t: 0.08, f: 1200, g: 0.35 }); }
+      else if (e.type === 'tick') this.tone(o, { f0: 880, f1: 990, t: 0.05, type: 'sine', g: 0.1 });
+      else if (e.type === 'note') this.tone(o, { f0: [330, 392, 494, 587][e.lane], t: e.great ? 0.3 : 0.16, type: 'triangle', g: e.great ? 0.24 : 0.15 });
+    }
+  }
+  /** The Dance-Off keeps its own time, so arrows and drums can never drift apart. n counts half beats. */
+  beat(n) {
+    if (!this.ctx) return; const at = this.ctx.currentTime, B = this.band, m = ((n % 32) + 32) % 32, root = [55, 55, 65.4, 49][Math.floor(m / 8)];
+    if (n % 2 === 0) B.drum('k', at, 0.9); else B.drum('o', at, 0.9); if (n % 4 === 2) B.drum('p', at, 0.8); B.drum('h', at, 0.6); if (n >= 0) this.band.bass('synth', root * [1, 2, 1, 2, 1, 2, 1.5, 2][m % 8], at, 0.2); if (m % 8 === 4 && n >= 0) B.chord('clean', [root * 4, root * 4.76, root * 6], at, 0.3, n);
+  }
+  ui(ok = true) { if (this.ctx) this.tone(this.master, { f0: ok ? 620 : 220, f1: ok ? 930 : 160, t: 0.09, type: 'triangle', g: 0.16 }); }
+  /** Podium: applause, whoops and a little fanfare. */
+  cheer(won) {
+    if (!this.ctx) return; const c = this.ctx, now = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; s.loop = true; b.type = 'bandpass'; b.frequency.value = 1300; b.Q.value = 0.5; g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(won ? 0.34 : 0.18, now + 0.6); g.gain.setTargetAtTime(0.0001, now + 4, 1.3);
+    s.connect(b).connect(g).connect(this.master); s.start(now); s.stop(now + 11);
+    for (let i = 0; i < (won ? 16 : 7); i++) { const at = now + 0.3 + Math.random() * 4.5, f = 480 + Math.random() * 500; this.tone(this.master, { f0: f, f1: f * 1.6, t: 0.3, type: 'sawtooth', g: 0.035, at, lp: [2400, 900] }); }
+    (won ? [0, 4, 7, 12, 7, 12, 16] : [0, 3, 7]).forEach((n, i) => this.tone(this.master, { f0: 392 * 2 ** (n / 12), t: 0.3, g: 0.09, at: now + i * 0.13 }));
+  }
+  update(racers, { active, finalLap, listeners }) {
+    if (!this.ctx) return; const c = this.ctx, now = c.currentTime;
+    this.voices.forEach((v, i) => {
+      v.vol.gain.setTargetAtTime(listeners > 2 ? 0.7 : 1, now, 0.2);                 // four flocks of feet should not be twice as loud as two
+      const f = racers[i], on = active && f, r = on ? clamp(f.speed / 60, 0, 1) : 0, dr = on && f.drift.mode === 'drift';
+      v.wind.gain.setTargetAtTime(r * r * 0.32, now, 0.25); for (const b of [v.bp, v.top]) b.frequency.setTargetAtTime(160 + r * 260, now, 0.25);
+      v.sq.gain.setTargetAtTime(dr ? 0.13 : 0, now, 0.04); if (dr) v.osc.frequency.setTargetAtTime(560 + f.drift.tier * 110 + Math.abs(f.slip) * 260, now, 0.05);
+    });
+    // Look-ahead scheduler, one sixteenth note at a time. Tempo climbs on the final lap; the song waits while paused.
+    const S = SONGS[this.song]; this.tempo += ((finalLap ? S.last : S.bpm) - this.tempo) * 0.02;
+    if (this.nextBeat < now - 0.2) this.nextBeat = now + 0.05;
+    while (this.nextBeat < now + 0.12) {
+      const beat = 15 / this.tempo; if (active && !this.hush && this.choice !== 'off') this.band.play(this.song, this.step++, this.nextBeat, beat);
+      this.nextBeat += beat;
+    }
+  }
+}

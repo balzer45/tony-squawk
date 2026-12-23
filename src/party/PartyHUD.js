@@ -1,0 +1,96 @@
+// Party overlays: scores, clock, name tags, crosshair and the dance arrows. Draws with the race HUD's canvas and lettering.
+import { Vector3 } from 'three';
+import { clamp } from '../core/math.js';
+import { ord } from '../ui/HUD.js';
+import { WEAPONS } from './brawl.js';
+import { opsHUD } from './opsHUD.js';
+import { islandMap } from './royaleHUD.js';
+import { TEAMS, TEAM_NAMES } from './teams.js';
+import { sweet } from './hoops.js';
+import { flightHUD } from './longshotHUD.js';
+
+const CREAM = '#fff3d1', INK = '#2a0d3f', PLUM = '#5b2a7d', v3 = new Vector3(), LANES = ['#ff3f97', '#35c4ff', '#4fe07f', '#ffd21f'];
+const clock = (t) => { const n = Math.max(0, Math.ceil(t)); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : `${n}`; };
+/** What to print beside a name. */
+export function tally(s, b) { const G = s.game; return G.card ? G.card(s, b) : G.timed ? (b.finished ? `${b.finishTime.toFixed(1)} s` : `${Math.round((b.prog / s.course.length) * 100)}%`) : G.survival ? (b.out ? 'Out' : 'In') : `${b.score}`; }
+
+export function drawParty(H, ses, ps, dt, quiet = false) {
+  const s = ses.sim, g = H.g, { w, h } = H, u = clamp(Math.min(w / 1200, h / 760), 0.55, 1.4); const T = (t, x, y, z, o) => H.text(t, x, y, z, o);
+  if (quiet) return ses.shared ? undefined : borders();
+  if (ses.shared) { tags(H, ses, ps[0], 0, 0, w, h, u); if (s.game.sprint && s.phase === 'play') for (const b of ses.humans) breath(H, b, ses.view[b.id], ps[0].camera, w, h, u); chips(H, s, w, h, u); if (s.id === 'danceOff') dance(H, ses, w, h, u); if (s.id === 'fishing') s.birds.forEach((b) => reel(H, s, b, ps[0].camera, 0, 0, w, h, b.human >= 0 ? u : u * 0.7)); if (s.id === 'hoops') { for (const b of ses.humans) shotMeter(H, b, ses.view[b.id], ps[0].camera, 0, 0, w, h, u); if (s.side >= 0 && s.shot < 6 && s.phase === 'play') T(`Shoot! ${Math.ceil(s.shot)}`, w / 2, 86 * u, 26 * u, { align: 'center', color: '#ff9a8a' }); called(H, s, w, h, u); } if (s.id === 'baseball') { ballpark(H, s, w, h, u); message(H, ses, 0, 0, w, h, u, null, dt); return; } const left = s.limit - Math.max(0, s.time); if (s.id !== 'danceOff' || s.phase === 'countdown') T(clock(left), w / 2, 50 * u, 42 * u, { align: 'center', color: left < 10 ? '#ff7a7a' : CREAM }); if (s.game.teams) { T(s.goals[1], w / 2 - 92 * u, 54 * u, 52 * u, { align: 'center', color: '#7fdcff' }); T(s.goals[0], w / 2 + 92 * u, 54 * u, 52 * u, { align: 'center', color: '#ff7ab8' }); } message(H, ses, 0, 0, w, h, u, null, dt); return; }
+  ps.forEach((p) => {
+    const X = p.x * w, Y = (1 - p.y - p.h) * h, W = p.w * w, HH = p.h * h, k = clamp(Math.min(W / 760, HH / 400), 0.55, 1.4), m = 18 * k, b = p.seat; g.save(); g.beginPath(); g.rect(X, Y, W, HH); g.clip(); if (s.id === 'ops' || s.isle) { opsHUD(H, ses, b, p, X, Y, W, HH, k, m); message(H, ses, X, Y, W, HH, k, b, dt); g.restore(); return; } tags(H, ses, p, X, Y, W, HH, k, b);
+    const [, n, suf] = ord(b.rank).match(/(\d+)(\w+)/); T(n, X + m, Y + m + 44 * k, 56 * k, { color: b.rank === 1 ? '#ffd21f' : CREAM }); const nw = g.measureText(n).width; T(suf, X + m + nw + 3 * k, Y + m + 22 * k, 20 * k); const left = s.limit - Math.max(0, s.time); if (s.id !== 'longShot') T(clock(left), X + W / 2, Y + m + 26 * k, 32 * k, { align: 'center', color: left < 10 ? '#ff7a7a' : CREAM });
+    T(s.game.timed ? tally(s, b) : `${b.score} ${b.score === 1 ? s.game.unit.replace(/s$/, '') : s.game.unit}`, X + W - m, Y + m + 30 * k, 32 * k, { align: 'right' });
+    if (s.id === 'brawl') brawler(H, s, b, X, Y, W, HH, k, m);
+    else if (s.id === 'rollOut') { bar(g, X + W / 2 - 70 * k, Y + HH - m - 12 * k, 140 * k, 11 * k, clamp(b.charge / s.charges(b), 0, 1), '#5ff0df'); T('Dash', X + W / 2, Y + HH - m - 20 * k, 14 * k, { align: 'center' }); }
+    if (s.id === 'longShot') flightHUD(H, ses, b, p, X, Y, W, HH, k, m);
+    message(H, ses, X, Y, W, HH, k, b, dt); g.restore();
+  });
+  borders();
+  /** The spare quarter shows the island, following whoever is still alive. */
+  function quarter() { g.fillStyle = INK; g.fillRect(w / 2, h / 2, w / 2, h / 2); islandMap(H, s, ses.humans.find((b) => !b.out) ?? ses.humans[0], w / 2 + 8, h / 2 + 8, w / 2 - 16, h / 2 - 16, u); }
+  function borders() { const n = ps.length; if (n < 2) return; g.fillStyle = INK; if (n > 2 || ses.settings.split === 'horizontal') g.fillRect(0, h / 2 - 2, w, 4); if (n > 2 || ses.settings.split !== 'horizontal') g.fillRect(w / 2 - 2, 0, 4, h); if (n === 3 && s.isle) quarter(); else if (n === 3) board(H, s, w / 2, h / 2, w / 2, h / 2); }
+}
+export function bar(g, x, y, w, h, v, col, back = PLUM) { g.fillStyle = INK; g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, h); g.fill(); g.fillStyle = back; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill(); if (v > 0.01) { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, Math.max(w * v, h * 0.7), h, h / 2); g.fill(); } }
+/** Everyone's score along the bottom, in player order. */
+function chips(H, s, w, h, u) {
+  const g = H.g, n = s.birds.length, cw = Math.min(190 * u, (w - 20) / n - 8 * u), x0 = (w - (cw + 8 * u) * n + 8 * u) / 2, y = h - 58 * u;
+  s.birds.forEach((b, i) => { const x = x0 + i * (cw + 8 * u); g.globalAlpha = b.out && s.game.survival ? 0.5 : 0.94; g.fillStyle = INK; g.beginPath(); g.roundRect(x, y, cw, 44 * u, 15 * u); g.fill(); if (b.human >= 0) { g.strokeStyle = '#ffd21f'; g.lineWidth = 2.5 * u; g.stroke(); } g.fillStyle = b.color; g.beginPath(); g.arc(x + 18 * u, y + 22 * u, 9 * u, 0, 7); g.fill(); g.font = `${15 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'left'; g.fillStyle = CREAM; const t = s.id === 'baseball' ? job(s, b) : s.id === 'hoops' ? `${b.pts}` : s.game.teams ? '' : tally(s, b); g.fillText(b.name, x + 33 * u, y + 27 * u, cw - 40 * u - (t.length * 11 + 8) * u); g.font = `${(s.id === 'baseball' ? 14 : 20) * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'right'; g.fillStyle = b.rank === 1 && !b.out ? '#ffd21f' : CREAM; g.fillText(t, x + cw - 11 * u, y + 29 * u); g.globalAlpha = 1; });
+}
+/** What a ballplayer is doing right now. */
+function job(s, b) { const r = s.runs.find((q) => q.b === b); return s.phase !== 'play' ? '' : s.hold === b ? 'Has the ball' : b === s.batter && s.play !== 'live' ? 'Batting' : b === s.pitcher && s.play !== 'live' ? 'Pitching' : r ? (r.goal > r.p ? 'Running' : `On ${['', '1st', '2nd', '3rd'][r.p] ?? ''}`) : b.team === s.bat ? 'Waiting' : 'Fielding'; }
+function ballpark(H, s, w, h, u) {
+  const g = H.g, W = 292 * u, x = w - W - 16 * u, y = 14 * u, T = (t, a, b, z, o) => H.text(t, a, b, z, o), dots = (n, of, X, Y, col) => { for (let i = 0; i < of; i++) { g.beginPath(); g.arc(X + i * 17 * u, Y, 6 * u, 0, 7); g.fillStyle = i < n ? col : PLUM; g.fill(); } };
+  g.globalAlpha = 0.93; g.fillStyle = INK; g.beginPath(); g.roundRect(x, y, W, 126 * u, 18 * u); g.fill(); g.globalAlpha = 1;
+  for (let t = 0; t < 2; t++) { const Y = y + (32 + t * 34) * u; g.fillStyle = TEAMS[t]; g.beginPath(); g.roundRect(x + 13 * u, Y - 20 * u, 9 * u, 25 * u, 4 * u); g.fill(); T(TEAM_NAMES[t], x + 30 * u, Y, 21 * u, { color: s.bat === t ? '#ffd21f' : CREAM }); T(s.goals[t], x + 138 * u, Y, 27 * u, { align: 'right' }); }
+  T(`${s.bat ? '▼' : '▲'} ${s.inning > 2 ? 'Extra' : `Inning ${s.inning}`}`, x + 14 * u, y + 108 * u, 18 * u, { color: '#ffc9e3' });
+  const cx = x + W - 66 * u, cy = y + 40 * u, k = 21 * u; [[k, 0, 1], [0, -k, 2], [-k, 0, 3]].forEach(([a, b, n]) => { g.save(); g.translate(cx + a, cy + b); g.rotate(Math.PI / 4); g.fillStyle = s.runs.some((r) => Math.round(r.p) === n) ? '#ffd21f' : PLUM; g.fillRect(-10 * u, -10 * u, 20 * u, 20 * u); g.restore(); });
+  [['Balls', s.balls, 2, '#7fdcff'], ['Strikes', s.strikes, 2, '#ffd21f'], ['Outs', s.outs, 2, '#ff7a7a']].forEach(([n, v, of, c], i) => { const Y = y + (78 + i * 19) * u; T(n, x + W - 58 * u, Y + 5 * u, 14 * u, { align: 'right' }); dots(v, of, x + W - 42 * u, Y, c); });
+  called(H, s, w, h, u);
+}
+function called(H, s, w, h, u) { const c = s.call; if (c && s.time < c.until && s.phase === 'play') H.text(c.text, w / 2, h * 0.24, 46 * u, { align: 'center', color: c.color }); }
+/** Breath left for sprinting, at a bird's feet. Gone when it is full. */
+function breath(H, b, v, cam, w, h, k) { if (b.wind > 0.985) return; v3.set(v.x, v.y - 0.3, v.z).project(cam); if (v3.z > 1) return; bar(H.g, ((v3.x + 1) / 2) * w - 30 * k, ((1 - v3.y) / 2) * h + 8 * k, 60 * k, 7 * k, b.wind, b.blown ? '#ff7a7a' : '#5ff0df'); }
+/** A shot being lined up: let go while the bar is in the green. Afterwards, one word on how it went. Hangouts use it too. */
+export function shotMeter(H, b, v, cam, X, Y, W, HH, k) {
+  if (!b.aim && !b.grade) return; const g = H.g; v3.set(v.x, v.y + 3, v.z).project(cam); if (v3.z > 1) return; const x = clamp(X + ((v3.x + 1) / 2) * W, X + 80 * k, X + W - 80 * k), y = clamp(Y + ((1 - v3.y) / 2) * HH, Y + 90 * k, Y + HH - 70 * k);
+  if (b.grade && !b.aim) { H.text(b.grade.text, x, y - 62 * k, 25 * k, { align: 'center', color: b.grade.color }); return; }
+  const L = x + 46 * k, w = 15 * k, h = 96 * k, top = y - h / 2, all = b.aim.best * 1.4, at = (t) => top + h * (1 - clamp(t / all, 0, 1)), z = sweet(b); g.fillStyle = INK; g.beginPath(); g.roundRect(L - 4 * k, top - 4 * k, w + 8 * k, h + 8 * k, 11 * k); g.fill(); g.fillStyle = PLUM; g.fillRect(L, top, w, h); g.fillStyle = '#ffc61a'; const n = at(b.aim.t); g.fillRect(L, n, w, top + h - n); g.fillStyle = '#4fe07f'; const a = at(b.aim.best + z), e = at(b.aim.best - z); g.fillRect(L - 3 * k, a, w + 6 * k, e - a); g.fillStyle = CREAM; g.fillRect(L - 6 * k, n - 2 * k, w + 12 * k, 4 * k);
+}
+function board(H, s, X, Y, W, HH) { const g = H.g, list = s.game.card ? [...s.birds].sort((a, b) => a.team - b.team || b.kills - a.kills) : s.ranked, n = list.length, st = Math.min(40, (HH - 30) / n); g.fillStyle = INK; g.fillRect(X, Y, W, HH); list.forEach((b, i) => { const y = Y + (HH - st * n) / 2 + st * (i + 0.72), z = st * 0.58; g.fillStyle = b.color; g.beginPath(); g.arc(X + W * 0.16, y - z * 0.34, z * 0.38, 0, 7); g.fill(); H.text(b.name, X + W * 0.21, y, z, { color: b.human >= 0 ? '#ffd21f' : CREAM }); H.text(tally(s, b), X + W * 0.86, y, z, { align: 'right' }); }); }
+/** Line strain over a bird that has a fish on. Green is safe; the bar turns red and the word changes when it is time to let go. Hangouts use it too. */
+export function reel(H, s, b, cam, X, Y, W, HH, k) {
+  const r = b.rod, g = H.g; if (!r || (r.st !== 'fight' && !(r.bite > 0)) || s.phase === 'done') return; v3.set(r.x, 1.3, r.z).project(cam); if (v3.z > 1) return; const x = clamp(X + ((v3.x + 1) / 2) * W, X + 70 * k, X + W - 70 * k), y = clamp(Y + ((1 - v3.y) / 2) * HH, Y + 40 * k, Y + HH - 30 * k);
+  if (r.bite > 0) { H.text('Bite!', x, y, 30 * k, { align: 'center', color: '#ffd21f' }); return; } const hot = r.ten > 0.7 || r.pull; bar(g, x - 60 * k, y, 120 * k, 12 * k, r.ten, r.ten > 0.7 ? '#ff6a5a' : r.ten > 0.45 ? '#ffd21f' : '#7ff5c0'); H.text(hot ? 'Let go' : 'Reel', x, y - 9 * k, 18 * k, { align: 'center', color: hot ? '#ff9a8a' : '#7ff5c0' });
+}
+function tags(H, ses, p, X, Y, W, HH, k, me = null) {
+  const g = H.g, s = ses.sim; for (const v of ses.view) {
+    const b = s.birds[v.id]; if (b === me || b.out || b.aim || b.slam || (s.phase === 'done' && ses.idle > 2.6)) continue; const d = v3.set(v.x, v.y + (s.id === 'rollOut' ? 4.5 : 4), v.z).distanceTo(p.camera.position); if (me && (d > 70 || (s.id === 'brawl' && b.id !== ses.foe && !(d < 34 && seen(s, me, b))))) continue;
+    v3.project(p.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.02 || Math.abs(v3.y) > 1.02) continue; const x = X + ((v3.x + 1) / 2) * W, y = Y + ((1 - v3.y) / 2) * HH, z = (b.human >= 0 ? 17 : 13) * k; g.globalAlpha = b.human >= 0 ? 1 : 0.85; H.text(b.name, x, y, z, { align: 'center', color: b.color }); if (s.id === 'brawl' && b.hp < 100) bar(g, x - 22 * k, y + 5 * k, 44 * k, 4 * k, b.hp / 100, '#7ff5c0'); g.globalAlpha = 1;
+  }
+}
+/** A name tag must not give away a bird hiding behind a crate. */
+const seen = (s, a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d); for (let i = 1; i < n; i++) { const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n; if (s.boxes.some((q) => q.h > 2 && Math.abs(x - q.x) < q.hx && Math.abs(z - q.z) < q.hz)) return false; } return true; };
+function brawler(H, s, b, X, Y, W, HH, k, m) {
+  const g = H.g, cx = X + W / 2, cy = Y + HH / 2, by = Y + HH - m - 14 * k, bw = Math.min(230 * k, W * 0.32), weapon = WEAPONS[b.arm]; bar(g, X + m, by - 17 * k, bw, 14 * k, b.hp / 100, b.hp < 35 ? '#ff7a7a' : '#7ff5c0'); bar(g, X + m, by + 5 * k, bw * 0.8, 7 * k, b.guard / 100, b.broke > 0 ? '#ff7a7a' : '#8fe8ff'); H.text('Health and guard', X + m, by - 26 * k, 14 * k);
+  H.text(weapon.name, X + W - m, by + 10 * k, 22 * k, { align: 'right' }); if (weapon.uses) H.text(`${b.uses} hit${b.uses === 1 ? '' : 's'} left`, X + W - m, by - 14 * k, 14 * k, { align: 'right', color: b.uses < 3 ? '#ff7a7a' : '#ffc9e3' });
+  if (b.out && s.phase === 'play') { g.fillStyle = 'rgba(42,13,63,.55)'; g.fillRect(X, Y, W, HH); H.text(`Back in ${Math.max(1, Math.ceil(b.back))}`, cx, cy + 40 * k, 26 * k, { align: 'center' }); }
+}
+function arrow(g, x, y, r, lane, fill, edge = INK) { g.save(); g.translate(x, y); g.rotate([Math.PI, Math.PI / 2, -Math.PI / 2, 0][lane]); g.beginPath(); g.moveTo(r, 0); g.lineTo(0, -r); g.lineTo(0, -r * 0.42); g.lineTo(-r * 0.9, -r * 0.42); g.lineTo(-r * 0.9, r * 0.42); g.lineTo(0, r * 0.42); g.lineTo(0, r); g.closePath(); g.lineWidth = r * 0.24; g.strokeStyle = edge; g.lineJoin = 'round'; g.stroke(); if (fill) { g.fillStyle = fill; g.fill(); } g.restore(); }
+/** One falling-arrow chart per player. The line sits near the bottom of each panel. */
+function dance(H, ses, w, h, u) {
+  const g = H.g, s = ses.sim, hs = ses.humans, n = hs.length || 1, pw = Math.min(330 * u, (w - 30) / n - 14 * u), ph = h * 0.5, y0 = 12 * u, line = y0 + ph - 52 * u, x0 = (w - n * (pw + 14 * u) + 14 * u) / 2, lead = 1.7;
+  hs.forEach((b, i) => { const x = x0 + i * (pw + 14 * u), lw = pw / 4, r = Math.min(lw * 0.36, 25 * u); g.save(); g.beginPath(); g.roundRect(x, y0, pw, ph, 20 * u); g.fillStyle = 'rgba(42,13,63,.94)'; g.fill(); g.lineWidth = 4 * u; g.strokeStyle = b.color; g.stroke(); g.clip();
+    for (let l = 0; l < 4; l++) arrow(g, x + lw * (l + 0.5), line, r, l, 'rgba(255,243,209,.16)', 'rgba(255,243,209,.55)');
+    s.notes.forEach((q, j) => { const t = q.t - s.time; if (b.hits[j] > 0 || t > lead || t < -0.35) return; g.globalAlpha = b.hits[j] < 0 ? 0.25 : 1; arrow(g, x + lw * (q.lane + 0.5), line - (t / lead) * (ph - 60 * u), r, q.lane, LANES[q.lane]); g.globalAlpha = 1; });
+    H.text(b.name, x + 12 * u, y0 + 24 * u, 16 * u, { color: b.color }); H.text(b.score, x + pw - 12 * u, y0 + 26 * u, 21 * u, { align: 'right' }); if (b.combo > 2) H.text(`${b.combo} streak`, x + pw - 12 * u, y0 + 46 * u, 14 * u, { align: 'right', color: '#ffd21f' }); if (b.grade) H.text(b.grade.text, x + pw / 2, y0 + ph - 9 * u, 20 * u, { align: 'center', color: b.grade.color }); g.restore(); });
+}
+function message(H, ses, X, Y, W, HH, k, b, dt) {
+  const s = ses.sim, cx = X + W / 2, mid = Y + HH * 0.36, T = (t, y, z, color) => H.text(t, cx, y, z, { align: 'center', color });
+  if (s.phase === 'countdown') { if (s.time > -3) T(Math.ceil(-s.time), mid + 44 * k, 110 * k, '#ffd21f'); T(s.game.title ?? s.game.name, mid - 66 * k, 34 * k, CREAM); if (s.rule) { T(`${s.game.place ?? 'The Estate'}. ${s.rule.word}`, mid + 78 * k, 17 * k, '#ffc9e3'); if (s.bend.word) T(`${s.bend.name}: ${s.bend.word}`, mid + 102 * k, 17 * k, '#ffd21f'); } return; }
+  if (s.phase === 'done') { const top = s.ranked.filter((x) => x.rank === 1); T(s.flock > 1 ? `${top.map((x) => x.name).join(', ')} win!` : s.game.teams ? (top.length === s.birds.length ? 'A draw!' : s.birds.length > 6 ? `${TEAM_NAMES[top[0].team]} team wins!` : `${top.map((x) => x.name).join(', ')} win!`) : s.birds.length === 1 ? 'Finished!' : top.length > 1 ? 'A tie!' : `${top[0].name} wins!`, mid, ((s.game.teams && s.birds.length < 7) || s.flock > 2 ? 26 : s.flock > 1 ? 36 : 50) * k, '#ffd21f'); return; }
+  if (s.id === 'fishing') { for (const x of ses.humans) { const M = H.msg[x.human]; if (!M) continue; v3.set(x.x, 5.5, x.z).project(ses.cams[0]); H.text(M.text, clamp(X + ((v3.x + 1) / 2) * W, X + 210 * k, X + W - 210 * k), clamp(Y + ((1 - v3.y) / 2) * HH, Y + 78 * k, Y + HH - 90 * k), 21 * k, { align: 'center', color: M.color }); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; } if (s.time < 0.9) T('Go!', mid + 44 * k, 90 * k, '#7ff5c0'); return; }   // everyone reads their own, over their own bird
+  const list = b ? [b] : ses.humans; list.forEach((x, i) => { const M = H.msg[x.human]; if (!M) return; const off = b ? 0 : (i - (list.length - 1) / 2) * 34 * k; T(!b && list.length > 1 ? `${x.name}: ${M.text}` : M.text, (s.id === 'danceOff' ? Y + HH * 0.6 : b ? Y + HH * 0.3 : mid) + off - (1 - M.time / M.max) * 12 * k, (b ? 30 : 28) * k, M.color); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; });
+  if (b?.finished) T('Home! Waiting for the others', mid + 30 * k, 26 * k, '#7ff5c0'); if (s.time < 0.9) T('Go!', mid + 44 * k, 90 * k, '#7ff5c0');
+}

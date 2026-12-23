@@ -1,0 +1,107 @@
+// Party mode screens: lobby, game picker, rules card, scores and the final podium. main.js owns the page; this file only asks it for things.
+import { HANG } from '../hangout/hang.js';
+import { TEAM_NAMES } from './teams.js';
+import { randomSeedName } from '../core/rng.js';
+import { lookOfPlayer } from '../game/Campaign.js';
+import { LineupStage, PodiumStage } from '../render/Stage.js';
+import { ord } from '../ui/HUD.js';
+import { GAMES } from './games.js';
+import { STAT_NAMES } from './stats.js';
+import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
+import { MAPS, MAP_IDS } from './opsMaps.js';
+import { createLoadouts } from './loadout.js';
+import { FLOCKS, RARE } from './royale.js';
+import { LEVELS, armsNow, finishGame, gameOf, gamesFor, lengthsFor, lineup, newCup, nextGame, partsFitted, pickGames, seatPlayers, standings } from './cup.js';
+import { PartySession } from './PartySession.js';
+import { tally } from './PartyHUD.js';
+import { HEADS, padWords } from '../input/pads.js';
+
+/** What each control is called on a pad and on both halves of the keyboard. */
+const KEYS = {
+  move: ['Move', 'Left stick', 'W A S D', 'Arrows'], roll: ['Roll', 'Left stick', 'W A S D', 'Arrows'], steer: ['Steer the glide', 'Left stick', 'W A S D', 'Arrows'],
+  jump: ['Jump', 'Cross', 'Space', 'Right Shift'], glide: ['Glide', 'Hold Cross', 'Hold Space', 'Hold Right Shift'], launch: ['Launch', 'Cross at the lip', 'Space', 'Right Shift'], soar: ['Steer. Up dives, down climbs', 'Left stick', 'W A S D', 'Arrows'], flap: ['Flap your wings for height', 'Circle or R1', 'Left Shift', 'Enter'], drop: ['Fold your wings and fall. Again opens them', 'Cross', 'Space', 'Right Shift'],
+  look: ['Look around', 'Right stick', 'Follows you', 'Follows you'], light: ['Light hit, chains up to three', 'Square or R2', 'E', '.'], heavy: ['Heavy blow, breaks guards', 'Triangle', 'C', 'M'], block: ['Block, or parry at the last instant', 'L2', 'Q', ','], dodge: ['Dodge', 'Circle or R1', 'Left Shift', 'Enter'], dive: ['Jump, then hit to dive', 'Cross', 'Space', 'Right Shift'],
+  fieldMove: ['Move, aim a pitch, place yourself at bat', 'Left stick', 'W A S D', 'Arrows'], swing: ['Swing. Hold up for a fly, down for a grounder', 'Cross', 'Space', 'Right Shift'], pitch: ['Pitch: fast, curve, slow', 'Cross, Square, Triangle', 'Space, Left Shift, C', 'Right Shift, Enter, M'], throws: ['Throw to a base', 'Circle 1st, Triangle 2nd, Square 3rd, Cross home', 'Space picks the best base', 'Right Shift picks the best base'], runOn: ['Run for the next base', 'Hold Cross', 'Hold Space', 'Hold Right Shift'],
+  sights: ['Aim down sights', 'L2', 'Q', ','], reload: ['Reload', 'Square', 'R', 'Backspace'], streak: ['Call in a killstreak', 'L1 or D-pad up', 'F', '/'], sidearm: ['Sidearm', 'Triangle', 'C', 'M'], grenade: ['Grenade', 'R1', 'G', ']'], nextGun: ['Change loadout', 'D-pad left or right', 'T', '['], crouch: ['Crouch, or slide at a sprint', 'Circle', 'Left Shift', 'Enter'], prone: ['Go prone', 'Hold Circle', 'Hold Left Shift', 'Hold Enter'], peck: ['Peck', 'R3', 'Pad only', 'Pad only'],
+  leap: ['Jump. In the air: leave the goose, open or fold your wings', 'Cross', 'Space', 'Right Shift'], pickUp: ['Swap for the gun at your feet, or reload', 'Square', 'R', 'Backspace'], otherGun: ['Your other gun', 'Triangle', 'C', 'M'], snack: ['Eat a shrimp cocktail to heal', 'L1', 'F', '/'], bigMap: ['Open or close the map', 'D-pad left or right', 'T', '['],
+  sprint: ['Sprint, while your breath lasts', 'Hold R2', 'Hold Q', 'Hold ,'], jogOn: ['Sprint until you stop', 'Click the left stick', 'Hold Q', 'Hold ,'],
+  dash: ['Dash', 'Circle or R1', 'Left Shift', 'Enter'], aim: ['Aim', 'Right stick', 'A D turns', 'Left Right turns'], fire: ['Fire', 'R2', 'E', '.'],
+  spot: ['Aim your float', 'Left stick', 'W A S D', 'Arrows'], cast: ['Cast, and hook a bite', 'Cross', 'Space', 'Right Shift'], reel: ['Reel. Let go when it pulls', 'Hold Cross', 'Hold Space', 'Hold Right Shift'],
+  stroll: ['Walk', 'Left stick', 'W A S D', 'Arrows'], lookAbout: ['Look around', 'Right stick', 'Follows you', 'Follows you'], use: ['Talk, open, fish', 'Square', 'E', '.'], dance: ['Dance', 'Triangle', 'C', 'M'], fishOff: ['Put the rod away', 'Circle', 'Left Shift', 'Enter'],
+  shoot: ['Jump. With the ball: hold, let go at the top to shoot', 'Cross', 'Space', 'Right Shift'], passBall: ['Pass. Without the ball: steal', 'Square', 'E', '.'], charge: ['Dash, and knock the ball loose', 'Circle or R1', 'Left Shift', 'Enter'],
+  arrows: ['Hit an arrow', 'D-pad or face buttons', 'W A S D', 'Arrows'],
+};
+export const controlsTable = (id, families = ['sony']) => `<div class="scroll"><table><tr><th></th>${families.map((f) => `<th>${families.length > 1 ? HEADS[f] : 'Controller'}</th>`).join('')}<th>WASD keys</th><th>Arrow keys</th></tr>${(id === 'hang' ? HANG : GAMES[id]).keys.map((k) => `<tr>${[KEYS[k][0], ...families.map((f) => padWords(KEYS[k][1], f)), ...KEYS[k].slice(2)].map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+
+export function createParty(ctx) {
+  const { show, hide, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, seats } = ctx;
+  const P = (settings.party = { players: 1, level: 1, games: 5, own: true, ...settings.party }); let cup = null, field = null, shown = null, away = null;   // away: playing from a hangout { crew, name, back }
+  const opt = (n, v, k) => `<button class="opt" data-do="${k}">${n} <b>${v}</b></button>`, save = () => ctx.save();
+  const O = (P.ops = { mode: 'tdm', map: 'any', twist: 'none', ...P.ops }), loadouts = createLoadouts(ctx), R = (P.royale = { flock: 1, ...P.royale });
+  const pool = () => gamesFor(P), count = () => { const L = lengthsFor(pool()); return L.find((n) => n >= P.games) ?? L.at(-1); }, fresh = () => pickGames(count(), randomSeedName(), pool());
+  const looks = () => Array.from({ length: P.players }, (_, i) => lookOfPlayer(save().players[i]));
+
+  function lobby() {
+    ctx.state('menu'); ctx.crew(P.players); cup = null; const S = ctx.stage(); if (S instanceof LineupStage) S.show(looks()); else ctx.setStage(new LineupStage(looks()));
+    const turn = (k, list) => () => { P[k] = list[(list.indexOf(k === 'games' ? count() : P[k]) + 1) % list.length]; savePrefs(); ctx.redraw(); };
+    show(() => [`<section class="card mid tall"><h2>Party</h2><p>${LEVELS[P.level].off ? (P.players > 1 ? `Just the ${['two', 'three', 'four'][P.players - 2]} of you` : 'Just you') : 'Six flamingos'}, ${pool().length} minigames. You play as your garage bird, and your racing upgrades come with you.</p><div class="stack">${btn('Start party', 'go', undefined, 'main')}${btn('Play one minigame', 'pick', undefined, 'alt')}
+      ${opt('Players', P.players, 'players')}<p class="pads">${padText()}</p>${opt('Computer rivals', LEVELS[P.level].name, 'level')}${opt('Minigames', count() === pool().length ? `All ${count()}` : count(), 'games')}${opt('Upgrades', P.own ? 'Your own' : 'Same for everyone', 'own')}</div>
+      <h3>Your flamingos</h3><div class="stack">${Array.from({ length: P.players }, (_, i) => { const p = save().players[i]; return item(esc(p.name), `${partsFitted(p)} upgrades fitted, ${money(p.bucks)}`, 'Garage', 'garage', i); }).join('')}${btn('Beak Ops loadouts', 'kits')}${btn('Controllers', 'seats')}${btn('Back', 'back')}</div></section>`,
+    { kits: () => loadouts.open(0, P.players, lobby), go: () => begin(fresh()), pick, players: () => { P.players = (P.players % 4) + 1; savePrefs(); seat(); ctx.crew(P.players); ctx.stage().show(looks()); ctx.redraw(); }, games: () => turn('games', lengthsFor(pool()))(), level: turn('level', [0, 1, 2, 3]), own: turn('own', [true, false]), garage: (i) => ctx.garage(+i, P.players, lobby), seats: () => seats(lobby), back: ctx.menu }]);
+  }
+  const seat = () => { if (!away) seatPlayers(save(), P.players); ctx.persist(); }, crew = () => away?.crew ?? P.players;
+  /** A lone player in a hangout still gets rivals in the games that need somebody to beat. */
+  const level = (id) => (away && LEVELS[P.level].off && away.crew === 1 && GAMES[id].versus ? 1 : P.level);
+  function leave() { audio.hush = false; if (!away) return lobby(); const { back } = away; away = null; cup = null; back(); }
+  /** One game from a hangout's arcade, then straight back. */
+  function visit(id, players, name, back) { away = { crew: players, name, back }; ctx.crew(players); begin([id]); }
+  function open() { away = null; ctx.ensureSave(); seat(); lobby(); }
+  function pick() {
+    show(() => [`<section class="card wide tall"><h2>Pick a minigame</h2><div class="wares">${pool().map((id) => item(GAMES[id].name, GAMES[id].tag ? GAMES[id].tag : GAMES[id].teams ? 'Two teams' : typeof GAMES[id].camera === 'string' ? 'Split screen' : 'Shared screen', 'Play', 'one', id)).join('')}</div><div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { one: (id) => begin([id]), back: lobby }]);
+  }
+  /** Modes, maps and twists for a single match. The arena behind the card changes as you choose. */
+  function choose(k) {
+    const list = { mode: MODE_IDS.map((m) => [m, MODES[m].name, MODES[m].blurb]), map: MAP_IDS.map((m) => [m, MAPS[m].name, MAPS[m].blurb]), twist: twistsFor(armsNow(cup).mode).map((t) => [t, TWISTS[t].name, TWISTS[t].word || 'Play it straight']) }[k];
+    show(() => [`<section class="card mid tall"><h2>${{ mode: 'Mode', map: 'Map', twist: 'Twist' }[k]}</h2><div class="wares one">${item('Surprise me', 'Something different every match', O[k] === 'any' ? 'Chosen' : 'Choose', 'take', 'any')}${list.map(([id, name, note]) => item(name, note, O[k] === id ? 'Chosen' : 'Choose', 'take', id)).join('')}</div><div class="stack" style="margin-top:14px">${btn('Done', 'done', undefined, 'main')}</div></section>`,
+      { take: (id) => { O[k] = id; if (O.twist !== 'any' && MODES[O.mode] && !twistsFor(O.mode).includes(O.twist)) O.twist = 'none'; savePrefs(); begin(['ops'], null, () => choose(k)); }, done: rules }]);
+  }
+  /** was: come back to the party you left for the loadout screen. then: which card to show over the arena. */
+  function begin(games, was = null, then = rules) { if (was) { cup = was; return intro(then); } seat(); cup = newCup(save(), { players: crew(), level: level(games[0]), own: away ? true : P.own, arms: games.length === 1 ? { ops: { ...O }, royale: { ...R } }[games[0]] : undefined }, games, randomSeedName()); intro(then); }
+
+  /** Rules over a live view of the arena. Nothing moves until someone presses Play. */
+  function intro(then = rules) {
+    field = lineup(save(), cup); const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: g.extra }, kit)); then();
+  }
+  function rules() {
+    ctx.state('menu'); const id = cup.games[cup.at], n = cup.games.length, A = armsNow(cup), G = gameOf(cup), ops = id === 'ops', isle = id === 'royale', one = ops && n === 1;
+    show(() => [`<section class="card mid tall"><h2>${ops ? `${G.name}: ${G.title}` : G.name}</h2><p>${n > 1 ? `Game ${cup.at + 1} of ${n}. ` : ''}${G.blurb}</p>${ops && !one ? `<p>${G.place}${A.twist === 'none' ? '' : `. Twist: ${TWISTS[A.twist].name}`}</p>` : ''}<div class="stack">${btn('Play', 'play', undefined, 'main')}${away ? opt('Computer rivals', LEVELS[cup.rules.level].name, 'level') : ''}${one ? `${opt('Mode', `${G.title}${O.mode === 'any' ? ', by surprise' : ''}`, 'mode')}${opt('Map', `${G.place}${O.map === 'any' ? ', by surprise' : ''}`, 'map')}${opt('Twist', `${TWISTS[A.twist].name}${O.twist === 'any' ? ', by surprise' : ''}`, 'twist')}` : ''}${isle && n === 1 ? opt('Teams', FLOCKS[A.flock], 'flock') : ''}${ops ? btn('Loadouts and attachments', 'kits', undefined, 'alt') : ''}</div>${isle ? `<p>Touch chests and anything glowing to pick it up. Brighter colours are better guns: ${RARE.map(([n, c]) => `<b style="color:${c}">${n.toLowerCase()}</b>`).join(', ')}. Health does not come back by itself, so carry shrimp cocktails. If you fall early on, you get one second wind and drop back in.</p>` : ''}${ops ? `<p>Kills in one life earn killstreaks. When one is ready it says so on your screen: press ${kit.input.families().map((f) => padWords('L1', f)).join(' or ')}, or F or / on the keyboard, to call it in.</p>` : ''}
+      <h3>Controls</h3>${controlsTable(id, kit.input.families())}<p>${cup.rules.own ? `Upgrades that help here: ${G.helps.map((k) => STAT_NAMES[k]).join(', ')}.` : 'Everyone has the same upgrades.'}</p><p class="pads">${padText()}</p><div class="row" style="margin-top:12px">${btn('Controllers', 'seats')}${btn(away ? `Back to ${esc(away.name)}` : 'Leave', 'back')}</div></section>`,
+    { play, flock: () => { R.flock = { 1: 2, 2: 4, 4: 1 }[A.flock]; savePrefs(); begin([id]); }, seats: () => seats(rules), mode: () => choose('mode'), map: () => choose('map'), twist: () => choose('twist'), kits: () => loadouts.open(0, crew(), () => { begin([...cup.games], cup); }), back: leave, level: () => { const was = level(id); do P.level = (P.level + 1) % LEVELS.length; while (level(id) === was); savePrefs(); begin([id]); } }]);
+  }
+  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const id = cup.games[cup.at], tune = audio.nextSong(id === 'ops' || id === 'royale' ? 'thrash' : null); audio.hush = id === 'danceOff'; hud.tune(null); ctx.state('race'); return tune; }
+  function paused(note) {
+    const G = gameOf(cup);
+    show(() => [`<section class="card tall"><h2>Paused</h2>${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Controllers', 'seats', undefined, 'alt')}${btn('Restart minigame', 'again')}${btn(away ? `Back to ${esc(away.name)}` : 'Leave party', 'quit')}</div><h3>${G.title ?? G.name}</h3>${controlsTable(cup.games[cup.at], kit.input.families())}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
+    { resume: ctx.resume, seats: () => seats(() => { ctx.state('paused'); paused(note); }), again: () => intro(), quit: leave, opt: ctx.opt }]);
+  }
+
+  /** Called once the winner has had their dance. */
+  function finished() {
+    const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; ctx.persist(); audio.hush = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); scores();
+  }
+  function scores() {
+    const { rows, table, done, game, sim } = shown, multi = cup.games.length > 1, top = rows.filter((r) => r.rank === 1), solo = rows.length === 1, draw = !solo && top.length === rows.length, title = solo ? 'Finished!' : sim.flock > 1 && !draw ? `${sim.ranked.filter((b) => b.rank === 1).map((b) => esc(b.name)).join(', ')} win!` : draw ? 'A draw!' : game.teams ? (rows.every((r) => r.human >= 0) ? `${top.map((r) => esc(r.name)).join(' and ')} win${top.length > 1 ? '' : 's'}!` : top.some((r) => r.human >= 0) ? (rows.some((r) => r.human >= 0 && r.rank !== 1) ? `${TEAM_NAMES[sim.birds.find((b) => b.human === top.find((r) => r.human >= 0).human).team]} team wins!` : 'Your team wins!') : 'Rivals win') : top.length > 1 ? 'A tie at the top!' : `${esc(top[0].name)} wins!`;
+    const pay = rows.filter((r) => r.human >= 0).sort((a, b) => a.human - b.human), word = game.survival ? (r) => (r.bird.out ? `${r.bird.outAt.toFixed(1)} s` : 'Survived') : (r) => tally(sim, r.bird);
+    show(() => [`<section class="card mid tall"><h2>${title}</h2><div class="stack" style="margin-bottom:14px">${multi ? btn(done ? 'Final podium' : 'Next minigame', 'next', undefined, 'main') : btn('Play again', 'again', undefined, 'main')}<div class="row">${multi || away ? '' : btn('Pick another', 'pick', undefined, 'alt')}${btn(away ? `Back to ${esc(away.name)}` : multi && !done ? 'Leave party' : 'Party lobby', 'back')}</div></div>
+      <div class="scroll"><table><tr><th>Pos</th><th>Flamingo</th><th>${game.survival || game.timed ? 'Result' : `Score`}</th>${multi ? '<th>Points</th><th>Total</th>' : ''}</tr>${rows.filter((r) => rows.length < 20 || r.rank <= 10 || !r.extra).map((r) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td>${word(r)}</td>${multi ? (r.extra ? '<td></td><td></td>' : `<td>+${r.points}</td><td>${table.find((t) => t.key === r.key).points}</td>`) : ''}</tr>`).join('')}</table></div>
+      ${pay.map((r) => `<p class="purse"><span>${esc(r.name)}</span><b>+${money(r.paid)}</b>${r.bonus ? `<span>includes ${money(r.bonus)} party bonus</span>` : ''}${r.levelUp ? `<span class="good">Level ${r.levelUp} reached</span>` : ''}</p>`).join('')}</section>`,
+    { next: () => (done ? podium() : intro()), again: () => begin([...cup.games]), pick: () => { ctx.setStage(new LineupStage(looks())); ctx.state('menu'); pick(); }, back: leave }]);
+  }
+  function podium() {
+    ctx.state('results'); const t = standings(cup, field), tie = t.length > 1 && t[1].points === t[0].points && t[1].wins === t[0].wins; ctx.setStage(new PodiumStage(t, 'salt', 'liquid')); audio.cheer(t[0].human >= 0);
+    show(() => [`<section class="card mid tall"><h2>${t.length === 1 ? 'Party complete!' : tie ? `${esc(t[0].name)} and ${esc(t[1].name)} share it!` : `${esc(t[0].name)} wins the party!`}</h2><div class="stack" style="margin-bottom:14px">${btn('Party again', 'go', undefined, 'main')}<div class="row">${btn('Party lobby', 'lobby')}${btn('Main menu', 'back')}</div></div>
+      <div class="scroll"><table><tr><th>Place</th><th>Flamingo</th><th>Wins</th><th>Points</th></tr>${t.map((r, i) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${ord(i + 1)}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.points}</td></tr>`).join('')}</table></div></section>`,
+    { go: () => begin(fresh()), lobby, back: ctx.menu }]);
+  }
+  return { visit, open, lobby, paused, finished, begin, rules: P, get cup() { return cup; } };
+}

@@ -1,0 +1,39 @@
+{
+  "salt": {
+    "name": "Neon Salt Flats", "style": "blacklight", "blurb": "Flat, very fast, long sweeping drifts",
+    "gen": { "lengthMin": 2300, "lengthMax": 3000, "minRadius": 50, "radii": [0.66, 1.15], "halfBase": 11, "halfMin": 8, "halfMax": 14, "maxSlope": 0.03, "ampMin": 1, "ampMax": 4, "points": [8, 11], "ramps": 1, "splits": 1, "zoneTypes": ["sand", "lagoon"], "patches": 2, "patchType": "sand", "pads": 4, "shoulderType": "mud", "clearance": 50 },
+    "ink": ["#00e5ff", "#ff2bd6", "#5b1bff", "#00ffa8", "#ffe600"], "horizon": "#ff4fb8", "skyDim": 0.55, "road": ["#12082e", "#0b1440"], "fog": "#7a2a9e", "sun": "#c9b8ff", "hemi": ["#d8c8ff", "#5a2a9e"], "light": 0.9,
+    "props": ["lamp", "arch", "crystal"], "weather": "fireflies"
+  },
+  "boardwalk": {
+    "name": "Tropical Boardwalk", "style": "liquid", "blurb": "Tight corners, ramps and water hazards",
+    "gen": { "lengthMin": 1400, "lengthMax": 1900, "minRadius": 26, "halfBase": 8.5, "maxSlope": 0.09, "ampMin": 3, "ampMax": 9, "points": [12, 16], "ramps": 3, "splits": 1, "zoneTypes": ["boardwalk", "boardwalk", "sand", "lagoon"], "patches": 6, "patchType": "lagoon", "pads": 3, "shoulderType": "mud" },
+    "ink": ["#ff6b00", "#ff1a85", "#6b17d1", "#00b8ad", "#ffc70d"], "horizon": "#ff805c", "skyDim": 0.86, "road": ["#2b124f", "#1a1a57"], "fog": "#ff8a63", "sun": "#fff0d8", "hemi": ["#fff0f8", "#c77dff"], "light": 1,
+    "props": ["mushroom", "daisy", "palm"], "weather": "petals"
+  },
+  "volcano": {
+    "name": "Volcanic Lagoon", "style": "poster", "blurb": "Steep climbs, geysers and glowing ash",
+    "gen": { "lengthMin": 1700, "lengthMax": 2300, "minRadius": 28, "halfBase": 9, "maxSlope": 0.17, "ampMin": 18, "ampMax": 32, "points": [10, 14], "ramps": 2, "splits": 1, "zoneTypes": ["lagoon", "sand", "mud"], "patches": 3, "patchType": "lagoon", "geysers": 7, "pads": 3, "shoulderType": "mud" },
+    "ink": ["#ff2a00", "#ff8a00", "#8a0f5c", "#ffd400", "#3b0a6b"], "horizon": "#ff5a1f", "skyDim": 0.62, "road": ["#1f0a1a", "#2e0d2a"], "fog": "#c2401f", "sun": "#ffc08a", "hemi": ["#ffd2b0", "#8a1f3c"], "light": 0.92,
+    "props": ["volcano", "crystal", "lamp"], "weather": "embers"
+  },
+  "concrete": {
+    "name": "Concrete Jungle", "style": "opart", "blurb": "Right-angle street corners and alley cut-throughs",
+    "gen": { "shape": "grid", "lengthMin": 1200, "lengthMax": 2100, "minRadius": 25, "halfBase": 9, "halfMin": 7, "maxSlope": 0.05, "ampMin": 1, "ampMax": 6, "ramps": 2, "splits": 2, "zoneTypes": ["boardwalk"], "zones": [0, 2], "patches": 3, "patchType": "lagoon", "pads": 4, "shoulderType": "mud" },
+    "ink": ["#ffd000", "#ff3d6e", "#1f4dff", "#ff8c1a", "#13c4a3"], "horizon": "#ffb347", "skyDim": 0.8, "road": ["#1d1b2e", "#2a2440"], "fog": "#e8925c", "sun": "#fff4e0", "hemi": ["#fff0e0", "#7d6bd6"], "light": 1,
+    "props": ["tower", "tower", "billboard"], "weather": "none"
+  },
+  "frozen": {
+    "name": "Frozen Marsh", "style": "glass", "blurb": "Ice patches, snowbanks and very little grip",
+    "gen": { "lengthMin": 1600, "lengthMax": 2200, "minRadius": 34, "halfBase": 9.5, "maxSlope": 0.1, "ampMin": 5, "ampMax": 14, "points": [9, 13], "ramps": 1, "splits": 1, "zoneTypes": ["ice", "ice", "sand"], "patches": 8, "patchType": "ice", "pads": 2, "shoulderType": "snow" },
+    "ink": ["#7ad7ff", "#c77dff", "#ff8ad4", "#2f7dff", "#baffea"], "horizon": "#ffc2ea", "skyDim": 0.92, "road": ["#1c2452", "#33246b"], "fog": "#cfb8f5", "sun": "#eaf4ff", "hemi": ["#f2f6ff", "#b59cff"], "light": 0.95,
+    "props": ["pine", "crystal", "mushroom"], "weather": "snow"
+  },
+  "fire": {"name": "World on Fire", "style": "inferno", "song": "opera", "blurb": "Lava, falling ash and a burning opera house", "gen": {"lengthMin": 1800, "lengthMax": 2500, "minRadius": 30, "halfBase": 9.5, "maxSlope": 0.15, "ampMin": 12, "ampMax": 26, "points": [9, 14], "ramps": 2, "splits": 1, "zoneTypes": ["ash", "ash", "sand"], "patches": 6, "patchType": "lava", "geysers": 8, "pads": 4, "shoulderType": "mud"}, "ink": ["#ff2200", "#ff7a00", "#b3001f", "#ffc91a", "#6a0a3a"], "horizon": "#ff7a1f", "skyDim": 0.7, "road": ["#160b12", "#260d14"], "fog": "#a02c0c", "sun": "#ffb878", "hemi": ["#ffb48a", "#7a1420"], "light": 0.95, "props": ["pyre", "column", "opera", "cinder"], "weather": "firestorm"},
+  "war": {
+    "name": "World War Two", "style": "comic", "song": "swing", "blurb": "Dogfights overhead, bombs on the road, trenches on both sides",
+    "gen": { "lengthMin": 1700, "lengthMax": 2400, "minRadius": 30, "halfBase": 10.5, "halfMin": 8, "maxSlope": 0.07, "ampMin": 2, "ampMax": 6, "points": [9, 13], "ramps": 2, "splits": 1, "zoneTypes": ["mud", "sand", "boardwalk"], "zones": [2, 3], "patches": 3, "patchType": "mud", "pads": 4, "shoulderType": "mud", "clearance": 50 },
+    "ink": ["#e2402b", "#ffb52e", "#6b8f3c", "#f0d9a0", "#4f8fc4"], "horizon": "#ffcf7a", "skyDim": 0.86, "road": ["#23222c", "#2f2c38"], "fog": "#e0a868", "sun": "#fff0d0", "hemi": ["#fff2dc", "#8a6a4a"], "light": 0.95,
+    "props": ["hedgehog", "stump", "stump", "ruin", "crates"], "weather": "embers"
+  }
+}

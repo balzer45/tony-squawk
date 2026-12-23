@@ -1,0 +1,123 @@
+# 6. Party mode
+
+Seventeen minigames for six flamingos (twelve in Beak Ops, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
+
+The rules run in Node without a screen, like the racing: `PartySim.js` is the shared engine (run, jump, glide, dash, shove) at 60 steps a second, and each game plugs its own rules and rival brain into it.
+
+| File in `src/party` | Job |
+|---|---|
+| `PartySim.js` | Shared movement, collisions, ranking, countdown |
+| `opsModes.js`, `opsMaps.js`, `opsGuns.js`, `opsStreaks.js` | Beak Ops: modes and twists, maps, guns with attachments and loadouts, killstreaks |
+| `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
+| `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
+| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `fishing.js` | The seventeen games |
+| `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
+| `stats.js` | Turns racing parts into party stats |
+| `cup.js` | Line-up, points, pay |
+| `PartySession.js`, `sets.js`, `PartyHUD.js` | Cameras and birds; arenas; overlays |
+| `menu.js` | Lobby, rules card, scores, podium |
+
+## The games
+
+| Game | Goal | Screen | Upgrades that help |
+|---|---|---|---|
+| Hot Tiles | Last bird on a floor that falls away | Shared | Speed, jump, gliding, steering |
+| Bumper Nest | Dash rivals off a shrinking disc | Shared | Balance, dash, recharge, acceleration |
+| Roll Out | Race a bubble down a floating road | Split | Speed, grip, steering, brakes, dash |
+| Shrimp Storm | Catch falling shrimp, avoid urchins | Shared | Reach, speed, off-road, brakes |
+| Beak Ops | First-person shooter: eleven modes, thirteen maps, your own loadouts | Split | Dash, balance, recharge, boost tank, steering, speed |
+| Last Bird Standing | Battle royale: forty birds, one island, last flock standing | Split | Speed, gliding, dash, balance, recharge, boost tank, steering |
+| Beak Brawl | Melee fight, most knockouts in 100 s | Split | Dash, boost tank, recharge, balance, steering, speed |
+| Hot Egg | Pass the ticking egg | Shared | Speed, acceleration, steering, recharge |
+| Long Shot | Three long flights through five stages to a target | Split | Gliding, speed, steering, air control, boost tank, recharge, reach, balance, brakes, grip |
+| Paint the Pond | Cover the most floor | Shared | Speed, reach, off-road, steering |
+| Gone Fishing | Cast, hook, reel without snapping the line; big and gold fish score most | Shared | Reach, balance, recharge |
+| Skip the Beak | Jump two spinning bars | Shared | Jump, gliding, balance, air control |
+| Flamingoal | Two teams, three a side with rivals, first to five | Shared | Dash, speed, balance, steering |
+| Flamingsketball | Two teams, first to 21, dunks and threes | Shared | Speed, jump, reach, balance, dash |
+| Flamingo Baseball | Two teams, two innings, three outs a side | Shared | Speed, dash, steering, reach |
+| King of the Nest | Hold a moving circle on ice | Shared | Balance, grip, dash, acceleration |
+| Dance-Off | Hit arrows on the beat | Shared | Balance (wider timing), recharge and boost tank (bigger streaks) |
+
+## The big ones
+
+**Beak Ops.** Real guns, first person, hardcore. Aim down sights, crouch, slide, go prone, reload, peck up close. Health comes back when you stay out of trouble. A radar shows friends always, and enemies when they fire. The first screen sets **Mode**, **Map** and **Twist**; each can be a surprise, and a longer party shuffles all three.
+
+| Mode | How it is won |
+|---|---|
+| Team Deathmatch | Most kills in five minutes |
+| Kill Confirmed | Pick up the plume of whoever you shot; pick up your own side's to deny it |
+| Domination | Hold perches A, B and C |
+| Hot Nest | Hold one nest alone; it moves every forty seconds |
+| Capture the Egg | Bring their egg home while yours is there |
+| Blow the Nest | Plant or defuse a bomb, one life a round |
+| Free-for-All | Everyone for themselves |
+| Gun Game | A new gun with every kill |
+| One in the Chamber | One bullet, one kill, four lives |
+| Bird Flu | Shotguns against sick birds who spread it by pecking |
+| Heavy Bird | One bird has the minigun; take it by taking them down |
+
+*Maps:* The Estate, The Pink Motel, Shrimp Dock, No Man's Land (shelling), Studio Forty-Squawk, Moon Nest (half gravity), The Eye Gallery, Our Lady of the Wading Pool, The Feather Foundry (lava), Stilt Town, The Night Train (mind it), Snowball Fort and The Shoebox. Each is the same for both sides turned half way round.
+
+*Twists:* big heads, moon boots, hardcore, espresso, vampire, lights out, and snipers, shotguns, pistols or rockets only.
+
+*Loadouts:* six per player, kept in the save. Each has a gun (13), a sight, barrel, grip and magazine, a sidearm, something to throw and a set of killstreaks. Every attachment gives something and shows on the gun. D-pad left and right, or T and [, picks one before the match, in the first seconds of a life, or while you wait to return.
+
+*Killstreaks:* kills in one life fill the ladder on the right of the screen. When one is ready a banner names it and shows the button: **L1 or D-pad up, F, or /**. It waits for you, even if you die. Strike: radar, airstrike, gunship goose, carpet bombing. Support: radar, supply drop, sentry gun, team armour. Chaos: jammer, angry gulls, gunship goose, carpet bombing. Crates also fall for anybody, with a rocket launcher, a minigun, armour, double damage or a free streak.
+
+*Dying* lets out a squawk, louder the closer you are, in the bird's own voice. This holds in every minigame.
+
+Hold crouch to go prone. You can keep firing on the way down, so drop shots work; a jump gets you up. Blood and gore has its own switch in Options. Camping is hard on purpose: birds always return to their own nest, away from watched spots, and cannot be hurt for three seconds or until they shoot. Enemy nests warn you, then their guards open fire after four seconds. Killing a bird within five seconds of its return earns no streak and puts you on their radar.
+
+**Last Bird Standing.** Forty birds on an island 2.2 km across: all thirteen Beak Ops maps as towns, 24 hamlets, roads, a snowy peak, a volcano, a desert, a swamp and moon fields. The rules card sets **Teams**: alone, pairs or fours, with players on the same side. A match takes four to seven minutes.
+
+1. *The way in.* A golden goose crosses the island. Cross jumps off, and in the air it opens or folds your wings. They open by themselves near the ground.
+2. *Loot.* You start with a beak. Touch chests and glowing things to take them. Two guns fit; with both hands full, Square swaps for the one at your feet. Rarity runs from common to legendary: up to four attachments and 20% more damage. Armour adds 50, up to 100. Cocktails heal 60 (L1, F or /); health does not come back by itself.
+3. *Getting about.* A sprint builds up to nearly double speed, faster still on roads, slower in water. Green pads throw you back into the air. The map is on D-pad left and right, T or [.
+4. *The haze.* Six rings, each inside the last. The purple outside hurts more every time. The white ring on the map is where to be next. Supply crates fall inside it.
+5. *Falling.* In the first two rings you get one second wind and drop back in with a pistol. In a flock, you also return while the ring is still wide and a friend is up.
+
+Rivals choose a town, loot, fight, heal and run from the haze by the same rules, and know their way through every building.
+
+**Long Shot.** A flight is about a kilometre and thirty seconds, and each is harder than the last. Stick up dives for speed, stick down climbs. The dash button flaps: three times, and they grow back. Jump folds the wings, and opens them again.
+
+| Stage | What is there |
+|---|---|
+| The Ring Run | Rings down a winding slope; more in a row, more points |
+| Balloon Fair | Balloons to dodge, warm air to climb in |
+| The Stone Teeth | Four arches, 15 points each |
+| Thunder Alley | Clouds that sting, wind that swings, a golden egg |
+| The Target | 20 to 150 points; it moves from the second flight on |
+
+In the air: rings (speed), shrimp (points), feathers (height and all flaps back), a magnet (pulls shrimp), a bubble (one free knock), a chili (four fast seconds) and the egg (doubles the landing). Everyone has their own set, so nobody can take yours. A stage without falling in the sea is worth 10; a whale throws you back for 10 points. `longshot.js` has the rules and the layout, `longshotSet.js` the scenery, `longshotHUD.js` the overlay.
+
+**Sprinting.** In Flamingsketball, Flamingo Baseball (fielding and running the bases) and Flamingoal, hold the right trigger, or Q or comma. The bar at your feet is your breath: about three seconds, longer with a bigger boost tank. A click of the left stick keeps you going until you let go of it. Rivals sprint too. A game turns this on with `sprint: { secs, more }`; `PartySim.pace` does the rest.
+
+**Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.
+
+**Flamingsketball.** A match and any overtime start with a tip-off: jump as the ball comes down. Hold jump and let go at the top to shoot; jump close to the hoop to dunk. After a basket the other side passes the ball in from behind the baseline, and after a shot clock violation from the sideline; the clock waits for both. Three baskets in a row sets a bird on fire. Level at the end means overtime, next basket wins.
+
+**Flamingo Baseball.** Pitchers pick a spot and a speed; batters swing when the closing ring meets the plate. Fielders throw to a base with one button each. Three balls is a walk. A tie goes to as many as two extra innings.
+
+## Humans only
+
+With computer rivals off, only the players take part. Flamingoal, Flamingsketball, Beak Ops and Flamingo Baseball split them one against one, two against one, or two against two. Survival games end when one bird is left.
+
+A lone player gets the eight games that work without an opponent; games marked `versus` in the code are hidden. Survival games then run until you fall. Pay is × 0.8, and playing alone always pays fourth place with no party bonus, so there is nothing to farm.
+
+## Upgrades
+
+Every one of the 25 racing parts raises at least one of 14 party stats, at every tier, and lowers none. A stock bird is 1.0 on all of them. A test checks this, and that a fully upgraded bird beats five stock birds more often than chance in every game.
+
+In the lobby, **Upgrades: Same for everyone** gives all six birds one identical garage instead.
+
+## Points and pay
+
+| Place | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Points | 10 | 7 | 5 | 3 | 2 | 1 |
+| Shrimp Bucks | 300 | 220 | 160 | 110 | 80 | 60 |
+
+Ties share the better place. Pay is × 0.8, 1 or 1.3 for Chill, Groovy or Wild rivals, and × 0.8 with rivals off. The top three also share a bonus at the end of a party (600, 350, 200 for five games; more games, bigger bonus). It all goes into the same wallet as the campaign. Rivals' garages match the average of the players'.
+
+A player who has never joined the campaign gets the same head start as dropping in there: 80% of what player 1 has earned, once.

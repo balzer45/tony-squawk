@@ -1,0 +1,166 @@
+// LAN games: opening and joining a room, choosing what to play, and carrying a match between computers. wire.js does the talking during a match.
+import { FLOCKS } from '../party/royale.js';
+import { AI_DATA, BIOMES, STYLES } from '../core/data.js';
+import { randomSeedName } from '../core/rng.js';
+import { cleanForm } from '../core/form.js';
+import { AIDriver } from '../sim/AIDriver.js';
+import { parseCode } from '../track/library.js';
+import { GAMES, GAME_IDS } from '../party/games.js';
+import { MODES, MODE_IDS, TWISTS, twistsFor } from '../party/opsModes.js';
+import { MAPS, MAP_IDS } from '../party/opsMaps.js';
+import { createLoadouts } from '../party/loadout.js';
+import * as S from '../story/story.js';
+import { LEVELS, armsNow, finishGame, gameOf, here, lineup } from '../party/cup.js';
+import { controlsTable } from '../party/menu.js';
+import { tally } from '../party/PartyHUD.js';
+import { FIELD } from '../party/PartySim.js';
+import { GuestWire, HostWire } from './wire.js';
+import { cleanCrew, distinct, numbered, squads, text } from './crew.js';
+import { createCamp } from './camp.js';
+
+export const LAN_VERSION = 4, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
+
+export function createLan(ctx) {
+  const { show, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText } = ctx, SLOTS = Object.keys(ctx.slots);
+  const P = (settings.lan = { play: 'race', crew: 1, level: 1, own: false, address: '', ...settings.lan }); const O = (P.ops = { mode: 'tdm', map: 'any', twist: 'none', ...P.ops }), loadouts = createLoadouts(ctx), R = (P.royale = { flock: 1, ...P.royale });
+  const peers = new Map(); let role = null, ws = null, me = 0, room = null, door = null, wire = null, spec = null, ready = null, note = '', wins = new Map(), shown = null, games = 0, halted = false;
+  const opt = (n, v, k) => `<button class="opt" data-do="${k}">${n} <b>${v}</b></button>`, next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+  const crew = () => ctx.save().players.slice(0, P.crew).map((p) => ({ name: p.name, look: p.look, up: p.upgrades, kits: p.kits, xp: p.xp, earned: p.earned }));
+  const seats = () => distinct([...crewOf(0), ...[...peers].flatMap(([id]) => crewOf(id))]), crewOf = (id) => (id ? peers.get(id).crew : cleanCrew(crew(), SLOTS)).map((p, seat) => ({ ...p, peer: id, seat }));
+  const say = (to, m) => ws?.readyState === 1 && ws.send(`${to}|${JSON.stringify(m)}`), tell = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+
+  // ---------- in and out
+  function open() { ctx.ensureSave(); if (role) return lobby(); front(); }
+  function front(msg = '') {
+    ctx.state('menu'); ctx.crew(P.crew);
+    show(() => [`<section class="card mid tall"><h2>LAN game</h2><p>Play with other computers in the same house. Each one gets its own full screen, and can bring up to four players of its own.</p>${msg ? `<p class="good">${esc(msg)}</p>` : ''}<div class="stack">
+      ${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${local ? btn('Host a game', 'host', undefined, 'main') : btn('Join the game', 'here', undefined, 'main')}</div>
+      ${local ? `<h3>Join a game</h3><label>Address shown on the host's screen<div class="row"><input id="address" value="${esc(P.address)}" maxlength="60" placeholder="192.168.1.20:5188" spellcheck="false" autocomplete="off">${btn('Join', 'join', undefined, 'fit alt')}</div></label>` : ''}<p class="note"></p><div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
+    { crew: () => { P.crew = (P.crew % 4) + 1; savePrefs(); ctx.seat(P.crew); ctx.crew(P.crew); ctx.redraw(); }, seats: () => ctx.seats(front), host, here: () => join(location.host), join: () => { P.address = document.querySelector('#address').value.trim(); savePrefs(); join(P.address); }, back: ctx.menu }]);
+  }
+  async function host() {
+    try {
+      const r = await fetch('/lan/open', { method: 'POST', headers: { 'x-tony-squawk': 'lan' } }), d = await r.json().catch(() => ({})); if (!r.ok) return ctx.toast(d.error ?? 'The game was updated while it was open. Open Tony Squawk again from its icon, then host.');
+      door = d; peers.clear(); wins = new Map(); ws = new WebSocket(`ws://${location.host}/lan/host?${d.token}`); role = 'host'; me = 0; note = ''; const S = ws; S.onmessage = (e) => fromGuest(e.data); S.onclose = () => { if (ws === S) over('The LAN game has closed.'); }; S.onopen = lobby; S.onerror = () => {};
+    } catch { ctx.toast('Could not host. Close the game, start it again and retry.'); }
+  }
+  function join(address) {
+    const a = address.replace(/^\w+:\/\//, '').replace(/\/.*$/, ''); if (!a) return ctx.toast('Type the address from the host\'s screen first.'); const at = /:\d+$/.test(a) ? a : `${a}:5188`; let S;
+    try { S = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${at}/join`); } catch { return ctx.toast('That address does not look right.'); }
+    ctx.toast('Looking for the game…'); let met = false; ws = S; S.onopen = () => { met = true; role = 'guest'; room = null; tell({ t: 'hi', v: LAN_VERSION, crew: crew() }); lobby(); };
+    S.onmessage = (e) => { const L = window.__game?.lag; if (L) setTimeout(fromHost, L(), e.data); else fromHost(e.data); }; S.onclose = () => { if (ws !== S) return; if (met) over(note || 'The host has closed the game.'); else { ws = null; ctx.toast('No game found there. Check the address, and that both computers are on the same network.'); } };
+  }
+  function leave() { const S = ws, was = role, home = camp.on; camp.off(); if (home) ctx.clear(); ws = null; role = null; wire = null; room = null; peers.clear(); if (was === 'host') fetch('/lan/close', { method: 'POST', headers: { 'x-tony-squawk': 'lan' } }).catch(() => {}); S?.close(); }
+  function over(msg) { const home = camp.on; leave(); note = ''; hide(); if (home) ctx.lineup(crew().map((p) => ({ ...p.look, gear: { ...p.up } }))); front(msg); }
+  const quit = () => over('');
+
+  // ---------- the host listens
+  function fromGuest(raw) {
+    if (raw[0] === '{') { const m = JSON.parse(raw); if (m.came) peers.set(m.came, { crew: [], hello: false }); if (m.left && peers.delete(m.left)) { gone(m.left); update(); camp.crowd(); } return; }
+    const i = raw.indexOf('|'), id = +raw.slice(0, i), q = peers.get(id); let m; try { m = JSON.parse(raw.slice(i + 1)); } catch { return; } if (!q || !m) return;
+    if (m.t === 'in') return wire?.heard?.(id, Math.floor(+m.n) || 0, m.p, m.s); if (m.t === 'ready') { q.ready = m.g; return go(); } if (m.t === 'act' || m.t === 'want') return camp.fromGuest(id, m);
+    if (m.t === 'hi' && m.v !== LAN_VERSION) { say(id, { t: 'no', why: 'That computer has a different version of the game. Open the host\'s address in a browser instead.' }); return ws.send(`x${id}|`); }
+    if (m.t === 'hi' || (m.t === 'crew' && q.hello)) { const space = ROOM - seats().length + q.crew.length; q.crew = cleanCrew(m.crew, SLOTS).slice(0, Math.max(0, space)); q.hello = true; if (!q.crew.length) { say(id, { t: 'no', why: 'The room is full.' }); return ws.send(`x${id}|`); } update(); camp.crowd(); }
+  }
+  const list = () => seats().map((p) => ({ name: p.name, peer: p.peer, seat: p.seat, pc: p.peer ? [...peers].filter(([, q]) => q.hello).findIndex(([id]) => id === p.peer) + 2 : 1, wins: wins.get(`${p.peer}/${p.seat}`) ?? 0 }));
+  function update() { const m = { t: 'room', list: list(), play: title(), playing: !!wire || camp.on, camp: camp.on }; for (const [id, q] of peers) if (q.hello) say(id, { ...m, you: id }); if (!wire && !camp.on && ctx.stateIs('menu')) lobby(); }
+  /** Somebody's computer dropped out. A rival brain takes their birds over, or they leave a race that has none. */
+  function gone(id) {
+    if (!wire?.push) return; if (camp.place === 'hang') return hud.say(0, 'A computer has left the game', '#ffd21f'); const s = ctx.session().sim, birds = s.racers ?? s.birds; wire.gone(id); wire.seats.forEach((q, i) => { if (q.peer !== id) return; const b = birds.find((x) => x.human === 4 + i); if (!b) return; b.human = -1; if (s.racers) { if (spec.humansOnly) { if (!b.finished && !b.out) { b.out = b.left = true; b.outAt = b.finishTime = s.time; } } else b.ai = new AIDriver(AI_DATA.archetypes.technical, AI_DATA.leagues[spec.li], 'sub'); } }); hud.say(0, 'A computer has left the game', '#ffd21f');
+  }
+
+  // ---------- the room
+  const title = () => (P.play === 'campaign' ? 'Campaign' : P.play === 'race' ? `Race: ${ctx.modes[quick.mode]}, ${quick.biome === 'any' ? 'any map' : BIOMES[quick.biome].name}` : P.play === 'ops' ? `Beak Ops: ${MODES[O.mode]?.name ?? 'any mode'}, ${MAPS[O.map]?.name ?? 'any map'}` : P.play === 'royale' ? `${GAMES.royale.name}: ${FLOCKS[R.flock].toLowerCase()}` : GAMES[P.play].name);
+  const cap = () => (P.play === 'race' || P.play === 'campaign' ? ROOM : GAMES[P.play].squad ? ROOM : FIELD);
+  function lobby() {
+    ctx.state('menu'); ctx.crew(P.crew); ctx.lineup(crew().map((p) => ({ ...p.look, gear: { ...p.up } }))); const names = role === 'host' ? list() : room?.list ?? [];
+    const who = names.map((p) => `<tr class="${p.peer === me ? 'me' : ''}"><td>${esc(p.name)}</td><td>${p.peer === me ? 'This computer' : p.peer ? `Computer ${p.pc}` : 'Host'}</td><td>${p.wins ? `${p.wins} win${p.wins > 1 ? 's' : ''}` : ''}</td>${role === 'host' && p.peer && p.seat === 0 ? `<td>${btn('Remove', 'kick', p.peer, 'fit')}</td>` : role === 'host' ? '<td></td>' : ''}</tr>`).join('');
+    const ours = `${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}`, H = role === 'host', full = H && names.length > cap(), alone = H && !peers.size;
+    show(() => [`<section class="card mid tall"><h2>LAN game</h2>${H ? `<p>On the other computers, open a browser and go to:</p>${door.addresses.map((a) => `<p class="big address">https://${a}:${door.port}</p>`).join('') || '<p class="good">This computer is not on a network yet. Connect to Wi-Fi, then host again.</p>'}<p>Their browser will warn that the page is not private, because your computer made its own certificate. Choose Advanced, then continue. If they have the game already, they can pick LAN game and type <b>${esc(door.addresses[0] ?? '')}:${door.port}</b> instead, with no warning.</p>` : `<p>${room ? (room.camp ? 'The campaign is under way. You join in at the next stop.' : room.playing ? 'A game is on. You are in the next one.' : `Next up: <b>${esc(room.play)}</b>. Waiting for the host to start.`) : 'Saying hello…'}</p>`}
+      ${!H && !window.isSecureContext ? `<p class="good">Controllers do not work at this address. <a href="https://${esc(location.host)}/">Use the secure one</a> to turn them on.</p>` : ''}
+      <h3>Players</h3><div class="scroll"><table>${who}</table></div><div class="stack">${ours}${H ? `<h3>Next game</h3>${opt('Play', title(), 'play')}${P.play === 'race' ? btn('Change the race', 'race') : ''}${P.play === 'ops' ? `${opt('Mode', MODES[O.mode]?.name ?? 'Surprise us', 'mode')}${opt('Map', MAPS[O.map]?.name ?? 'Surprise us', 'map')}${opt('Twist', TWISTS[O.twist]?.name ?? 'Surprise us', 'twist')}` : ''}${P.play === 'royale' ? opt('Teams', FLOCKS[R.flock], 'flock') : ''}${P.play === 'campaign' ? `<p>${campaignNote()}</p>` : `${opt('Computer rivals', LEVELS[P.level].name, 'level')}${opt('Upgrades', P.own ? 'Everyone\'s own' : 'Same for everyone', 'own')}`}${full ? `<p class="good">${esc(title())} takes up to ${cap()} players.</p>` : ''}${btn(alone ? 'Start without anyone else' : 'Start', 'start', undefined, alone ? '' : 'main')}` : btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Beak Ops loadouts', 'kits')}${btn(H ? 'Close the LAN game' : 'Leave', 'leave')}</div><p class="note"></p></section>`,
+    { crew: () => { const free = ROOM - names.length + P.crew; P.crew = P.crew >= Math.min(4, free) ? 1 : P.crew + 1; savePrefs(); ctx.seat(P.crew); if (H) update(); else { tell({ t: 'crew', crew: crew() }); } lobby(); }, seats: () => ctx.seats(lobby), kick: (id) => ws.send(`x${id}|`), create: () => ctx.create(P.crew, () => { tell({ t: 'crew', crew: crew() }); lobby(); }),
+      ...Object.fromEntries(['mode', 'map', 'twist'].map((k) => [k, () => { O[k] = next(['any', ...{ mode: MODE_IDS, map: MAP_IDS, twist: twistsFor(O.mode === 'any' ? 'tdm' : O.mode) }[k]], O[k]); if (O.twist !== 'any' && MODES[O.mode] && !twistsFor(O.mode).includes(O.twist)) O.twist = 'none'; savePrefs(); update(); lobby(); }])), kits: () => loadouts.open(0, P.crew, () => { if (role !== 'host') tell({ t: 'crew', crew: crew() }); lobby(); }),
+      flock: () => { R.flock = { 1: 2, 2: 4, 4: 1 }[R.flock] ?? 1; savePrefs(); update(); lobby(); }, play: choose, race: raceMenu, level: () => { P.level = next([0, 1, 2, 3], P.level); savePrefs(); lobby(); }, own: () => { P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); P.play === 'campaign' ? camp.start() : start(); }, leave: () => { leave(); front(); } }]);
+  }
+  function choose() { show(() => [`<section class="card wide tall"><h2>What are we playing?</h2><div class="wares">${item('Campaign', `Your story, up to ${ROOM} players`, 'Play', 'one', 'campaign')}${item('Race', 'Any map, any style', 'Play', 'one', 'race')}${GAME_IDS.map((id) => item(GAMES[id].name, GAMES[id].squad ? `Up to ${ROOM} players` : `Up to ${FIELD} players`, 'Play', 'one', id)).join('')}</div><div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { one: (id) => { P.play = id; savePrefs(); update(); lobby(); }, back: lobby }]); }
+  function raceMenu() {
+    const turn = (k, l) => () => { quick[k] = next(l, quick[k]); savePrefs(); update(); raceMenu(); }, modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
+    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}${opt('Art style', quick.style === 'map' ? 'Match the map' : STYLES[quick.style].name, 'style')}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${opt('Laps', quick.laps, 'laps')}${btn('Done', 'back', undefined, 'main')}</div></section>`,
+      { mode: turn('mode', modes), biome: turn('biome', ['any', ...Object.keys(BIOMES)]), style: turn('style', ['map', ...Object.keys(STYLES)]), league: turn('league', [0, 1, 2, 3, 4]), laps: turn('laps', [1, 2, 3, 4, 5]), back: lobby }]);
+  }
+
+  /** Whose campaign it is, and what everybody gets out of it. */
+  const campaignNote = () => { const s = ctx.save(), t = S.nextStep(s); return `This plays the campaign on this computer. ${s.story || Object.keys(s.events).length ? `Next: ${esc(t.title)}. ` : ''}Everybody brings their own flamingo, upgrades and money, and keeps what they earn. Their own campaigns stay as they are.`; };
+
+  // ---------- starting: the host writes the recipe, everybody builds it, and nobody moves until all are ready
+  function start() {
+    const all = seats(), off = LEVELS[P.level].off; let spec; const seed = randomSeedName(), used = new Set(); let n = 0; const us = all.map((p, i) => { used.add(p.name); return { key: `P${i + 1}`, name: p.name, human: p.peer ? 4 + n++ : p.seat, owner: [p.peer, p.seat], kits: p.kits, up: p.up, look: { ...p.look, gear: p.up }, mods: C.modsFor(p.up) }; });
+    if (P.play === 'race') {
+      const q = { ...quick, seed, classic: false, bots: !off, players: all.length }; if (!ctx.modesFor(q).includes(q.mode) || q.mode === 'duel') q.mode = 'circuit'; const code = ctx.codeOf(q), li = q.league, even = ctx.standard(li), trial = C.LEAGUES[li].events.find((e) => e.type === 'drift');
+      const bots = off || q.mode === 'drift' ? 0 : Math.max(0, (q.mode === 'elimination' ? 6 : 8) - all.length), field = C.makeField(code, bots, li, { avoid: [...used] }).map((f) => C.toEntrant(f, li, code));
+      spec = { kind: 'race', code, style: q.style, title: parseCode(code).seed, li, humansOnly: off, opts: { laps: q.laps, mode: q.mode, timeLimit: trial.seconds, target: trial.target }, entrants: [...field, ...us.map((e) => (P.own ? e : { ...e, mods: even }))] };
+    } else spec = partySpec(P.play, us, { level: P.level, own: P.own, arms: { ops: { ...O }, royale: { ...R } }[P.play], seed });
+    run(spec);
+  }
+  /** One minigame for these players, rivals and extras included. */
+  function partySpec(id, us, { level, own, arms, seed = randomSeedName() }) {
+    const off = LEVELS[level].off, avg = us.reduce((s, e) => s + C.garageValue(e.up), 0) / us.length, cup = { seed, rules: { players: us.length, level, own, arms }, games: [id], at: 0, budget: avg, field: C.makeField(`party/${seed}`, off ? 0 : Math.max(+!!GAMES[id].squad, FIELD - us.length), 2, { avoid: us.map((e) => e.name) }), points: {}, wins: {} };
+    const now = gameOf(cup), all = lineup(null, cup, us), pair = now.squad && now.teams !== false; return { kind: 'party', id, extra: armsNow(cup), seed: `${seed}/0`, skill: LEVELS[level].skill, level, entrants: pair ? squads(all, now.squad / 2) : all };
+  }
+  /** Hand the recipe out, build it here too, and wait for everybody. */
+  function run(s) {
+    spec = s; spec.g = ++games; spec.entrants = numbered(spec.entrants).map((e) => ({ ...e, boss: e.human })); ready = { from: performance.now() }; for (const [id, q] of peers) if (q.hello) { q.ready = 0; say(id, { t: 'start', spec: strip(spec, id) }); } build(spec); hold();
+  }
+  /** The recipe as one guest needs it: its own birds in seats 0 to 3, everybody else elsewhere, and no rival brains. */
+  const strip = (s, id) => { let k = 0; return { ...s, entrants: s.entrants.map(({ ai, ...e }) => ({ ...e, human: !e.owner ? -1 : e.owner[0] === id ? e.owner[1] : 4 + k++ })) }; };
+  function build(s) {
+    const race = s.kind === 'race' ? { ...s, title: s.title } : null; ctx.clear(); ctx.begin(race ?? { id: s.id, entrants: s.entrants, opts: { seed: s.seed, skill: s.skill, extra: s.extra } }, !!race); const ses = ctx.session(); shown = null;
+    if (role === 'host') { wire = new HostWire(ses, s.entrants.filter((e) => e.owner?.[0]).map((e) => ({ peer: e.owner[0], seat: e.owner[1] })), (m) => say('*', m)); } else wire = new GuestWire(ses, me, tell); ses.wire = wire;
+  }
+  const gameNow = () => ctx.session().sim.game;
+  function hold() { ctx.state('waiting'); show(() => [`<section class="card mid"><h2>${esc(spec.kind === 'race' ? 'Get ready' : gameNow().title ?? gameNow().name)}</h2><p>${spec.kind === 'race' ? 'Loading the track on every computer…' : esc(gameNow().blurb)}</p>${spec.kind === 'race' ? '' : controlsTable(spec.id, kit.input.families())}</section>`, {}]); if (role === 'host') go(); }
+  /** Everyone waits until the slowest computer has loaded, and long enough to read the controls. A computer that never answers is left behind after 12 seconds. */
+  function go() {
+    if (!ready || role !== 'host' || !wire) return; clearTimeout(ready.t); const t = performance.now() - ready.from, waiting = wire.seats.some((q) => peers.has(q.peer) && peers.get(q.peer).ready !== spec.g);
+    if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; say('*', { t: 'go' }); play(); update();
+  }
+  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null); audio.hush = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
+
+  // ---------- the guest listens
+  function fromHost(raw) {
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.t === 'f') return wire?.guest && wire.heard(m); if (m.t === 'no') { note = text(m.why, 200); return; }
+    if (m.t === 'room') { me = m.you; room = m; if (!wire && !camp.on && ctx.stateIs('menu')) lobby(); return; }
+    if (camp.fromHost(m)) return;
+    if (m.t === 'start') { spec = m.spec; if (spec.camp) camp.place = spec.camp === 'race' ? 'race' : 'game'; looks(spec); build(spec); hold(); const g = spec.g, there = () => tell({ t: 'ready', g }); requestAnimationFrame(() => requestAnimationFrame(there)); /* covers a window that is behind another one */ setTimeout(there, 3000); return; }
+    if (m.t === 'go' && wire) return play();
+    if (m.t === 'pause' && wire) { if (camp.place === 'hang') { if (m.on ? !ctx.stateIs('race') : !halted) return; halted = m.on; } if (m.on) { ctx.state('paused'); show(() => ['<section class="card"><h2>Paused</h2><p>The host has paused the game.</p></section>', {}]); } else { hide(); ctx.state('race'); } return; }
+    if (m.t === 'stop') { wire = null; camp.off(); ctx.clear(); lobby(); }
+  }
+  const looks = (s) => s.entrants.forEach((e) => { e.look.form = cleanForm(e.look.form); });
+  /** The host ends a campaign for now and brings everybody back to the room. */
+  function toRoom() { say('*', { t: 'stop' }); wire = null; ctx.persist(); camp.off(); ctx.clear(); lobby(); update(); }
+
+  // ---------- during and after
+  function paused(msg = '') {
+    const H = role === 'host'; if (H) say('*', { t: 'pause', on: true });
+    show(() => [`<section class="card tall"><h2>${H ? 'Paused for everyone' : 'The game goes on!'}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Controllers', 'seats', undefined, 'alt')}${H && spec.camp ? `${spec.camp === 'race' ? btn('Restart race', 'redo') : ''}${btn('Leave, everybody back to the hangout', 'home')}` : ''}${H ? btn(spec.camp ? 'End the campaign for today' : 'End this game', 'stop') : btn('Leave', 'leave')}</div>${spec.kind === 'party' ? controlsTable(spec.id, kit.input.families()) : ''}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
+      { resume: () => { if (H) say('*', { t: 'pause', on: false }); ctx.resume(); }, seats: () => ctx.seats(() => { ctx.state('paused'); paused(msg); }), redo: () => ctx.launch(), home: () => (spec.camp === 'arcade' ? ctx.hang.back() : spec.camp === 'crib' ? ctx.crib.leave() : ctx.campaign('board')), stop: toRoom, leave: quit, opt: ctx.opt }]);
+  }
+  function finished() {
+    const s = ctx.session().sim, H = role === 'host', race = spec.kind === 'race'; ctx.state('results'); audio.hush = false; let rows;
+    if (race) rows = s.ranked.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.id, word: s.mode === 'drift' ? `${Math.round(r.stats.driftScore)} points` : r.left ? 'Left' : r.out ? 'Knocked out' : ctx.fmt(r.finishTime) }));
+    else { const cup = { rules: { level: spec.level }, games: [spec.id], at: 0, points: {}, wins: {} }, f = finishGame(ctx.save(), cup, s, spec.entrants); ctx.persist(); const G = s.game; rows = f.rows.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.bird.id, paid: r.paid, word: G.survival ? (r.bird.out ? `${r.bird.outAt.toFixed(1)} s` : 'Survived') : tally(s, r.bird) })); }
+    const top = rows.filter((r) => r.rank === 1); if (H) { for (const r of top) { const o = spec.entrants[r.id].owner; if (o) wins.set(o.join('/'), (wins.get(o.join('/')) ?? 0) + 1); } } audio.cheer(top.some((r) => here(r.human))); const look = (r) => ({ look: spec.entrants[r.id].look }); ctx.podium(rows.map(look), race ? spec : null);
+    shown = { rows: rows.filter((r) => rows.length < 20 || r.rank <= 10 || r.human >= 0), head: top.length > 3 ? (top.some((r) => here(r.human)) ? 'Your team wins!' : 'The other team wins') : `${top.map((r) => r.name).join(' and ')} win${top.length > 1 ? '' : 's'}!` }; wire = null; if (H) update(); const C2 = spec.camp; if (C2) camp.place = 'results';
+    show(() => [`<section class="card mid tall"><h2>${esc(shown.head)}</h2><div class="stack" style="margin-bottom:14px">${C2 ? `${btn(C2 === 'arcade' ? `Back to ${esc(spec.back)}` : 'Continue', 'on', undefined, 'main')}${C2 === 'arcade' ? btn('Play again', 'more', undefined, 'alt') : ''}` : `${H ? btn('Play again', 'again', undefined, 'main') : ''}${btn(H ? 'Choose the next game' : 'Back to the room', 'room', undefined, H ? 'alt' : 'main')}`}</div><div class="scroll"><table><tr><th>Pos</th><th>Flamingo</th><th>${race && s.mode !== 'drift' ? 'Time' : 'Result'}</th></tr>${shown.rows.map((r) => `<tr class="${here(r.human) ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}${r.human >= 4 ? ' <small>(LAN)</small>' : ''}</td><td>${esc(r.word)}</td></tr>`).join('')}</table></div>${shown.rows.filter((r) => here(r.human) && r.paid).map((r) => `<p class="purse"><span>${esc(r.name)}</span><b>+${money(r.paid)}</b></p>`).join('')}</section>`, { again: start, room: lobby, on: () => camp.link?.want('on'), more: () => camp.link?.want('again') }]);
+  }
+  const net = { ROOM, slots: SLOTS, peers, prefs: P, role: () => role, me: () => me, crew, say, tell, run, strip, partySpec, update, quit, toRoom, looks, clean: (list) => cleanCrew(list, SLOTS), playing: () => !!wire, wire: (w) => { wire = w; },
+    all: (m) => say('*', m) };
+  const camp = createCamp(ctx, net);
+  /** The host's window went out of sight, so nothing moves in the hangout until it is back. Races and minigames pause by themselves. */
+  document.addEventListener('visibilitychange', () => { if (camp.on && role === 'host' && camp.place === 'hang') say('*', { t: 'pause', on: document.hidden }); });
+  return { camp, quit, open, paused, finished, get role() { return role; }, get wire() { return wire; }, get spec() { return spec; }, inputs: (players) => (wire?.inputs ? wire.inputs(players) : players), /** A page that came from somebody's LAN game goes straight to its front door. */ get visiting() { return !local; }, start, lobby, prefs: P, join, host };
+}

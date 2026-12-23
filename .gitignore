@@ -1,0 +1,24 @@
+.DS_Store
+.claude/
+.update/
+updates-off.txt
+*.app
+milestone-1/node_modules/
+
+# Of the 3D library, only what the game loads. With it in here a download is ready to play, without npm install.
+/node_modules/*
+!/node_modules/three/
+/node_modules/three/*
+!/node_modules/three/LICENSE
+!/node_modules/three/package.json
+!/node_modules/three/build/
+/node_modules/three/build/*
+!/node_modules/three/build/three.module.js
+!/node_modules/three/build/three.core.js
+!/node_modules/three/examples/
+/node_modules/three/examples/*
+!/node_modules/three/examples/jsm/
+/node_modules/three/examples/jsm/*
+!/node_modules/three/examples/jsm/utils/
+/node_modules/three/examples/jsm/utils/*
+!/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js

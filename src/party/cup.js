@@ -1,0 +1,68 @@
+// Party rules: who plays, which games, points and pay. Pure functions over a save, like game/Campaign.js.
+import { makeRng } from '../core/rng.js';
+import { statKeys } from '../game/Save.js';
+import { buildFor, catchUp, garageValue, humanEntrant, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
+import { FIELD } from './PartySim.js';
+import { GAMES, GAME_IDS } from './games.js';
+import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
+import { MAPS, MAP_IDS } from './opsMaps.js';
+
+export const LEVELS = [{ name: 'Chill', skill: 0.35, pay: 0.8 }, { name: 'Groovy', skill: 0.6, pay: 1 }, { name: 'Wild', skill: 0.85, pay: 1.3 }, { name: 'Off, humans only', skill: 0.6, pay: 0.8, off: true }];
+/** How a round of Beak Ops is set up. want: { mode, map, twist }, each a name or 'any'. The seed settles whatever is left open. */
+export function armsFor(id, seed, want = null) {
+  if (id === 'royale') return { flock: [2, 4].includes(+want?.flock) ? +want.flock : 1 }; if (id !== 'ops') return undefined; const r = makeRng(`arms/${seed}`), modes = r.pick(MODE_IDS), maps = r.pick(MAP_IDS), luck = r.next(), mode = MODES[want?.mode] ? want.mode : modes, map = MAPS[want?.map] ? want.map : maps, list = twistsFor(mode), twist = want && want.twist !== 'any' ? (TWISTS[want.twist] && list.includes(want.twist) ? want.twist : 'none') : luck < (want ? 1 : 0.35) ? r.pick(list.slice(1)) : 'none'; return { mode, map, twist };
+}
+/** The game being played, as it will be called and scored this time. */
+export const gameOf = (cup) => { const id = cup.games[cup.at]; return GAMES[id]?.variant ? GAMES[id].variant(armsNow(cup)) : GAMES[id]; };
+export const armsNow = (cup) => ((cup.arms ??= {})[cup.at] ??= armsFor(cup.games[cup.at], `${cup.seed}/${cup.at}`, cup.rules.arms));
+export const LENGTHS = [3, 5, 8];
+export const POINTS = [10, 7, 5, 3, 2, 1], PAY = [300, 220, 160, 110, 80, 60], CUP_PAY = [600, 350, 200];
+
+/** Bring newcomers up to speed, exactly as dropping into the campaign would. */
+export function seatPlayers(save, n) { for (let i = 1; i < n; i++) if (!save.players[i].joined) { save.players[i].joined = true; catchUp(save, i); } }
+
+/** Games on offer. A lone player with no rivals skips the ones that need somebody to beat. */
+export const gamesFor = ({ players, level }) => (LEVELS[level].off && players === 1 ? GAME_IDS.filter((id) => !GAMES[id].versus) : GAME_IDS);
+/** Party lengths for that many games, the last one being all of them. */
+export const lengthsFor = (pool) => [...LENGTHS.filter((n) => n < pool.length), pool.length];
+
+/** rules: { players, level, own }. own: everyone races their own garage; otherwise all six birds get the same one. */
+export function newCup(save, rules, games, seed) {
+  const humans = Array.from({ length: rules.players }, (_, i) => save.players[i]), avg = humans.reduce((n, p) => n + garageValue(p.upgrades), 0) / humans.length;
+  const field = makeField(`party/${seed}`, LEVELS[rules.level].off ? 0 : Math.max(+!!GAMES[games[0]]?.squad, FIELD - rules.players), 2, { avoid: humans.map((p) => p.name) });
+  return { seed, rules, games, at: 0, budget: avg, field, points: {}, wins: {} };
+}
+/** A line-up with no repeats. */
+export const pickGames = (n, seed, pool = GAME_IDS) => { const rng = makeRng(`lineup/${seed}`), bag = [...pool]; for (let i = bag.length - 1; i > 0; i--) { const j = rng.int(0, i); [bag[i], bag[j]] = [bag[j], bag[i]]; } return bag.slice(0, n); };
+
+/** Lots of birds: twenty names at a time, so the name box never runs dry. */
+const crowd = (key, n, avoid) => Array.from({ length: Math.ceil(Math.max(n, 1) / 20) }, (_, i) => makeField(i ? `${key}/${i}` : key, Math.min(20, n), 2, { avoid })).flat();
+/** Entrants for the next game. Players come first, so their colours never change. Upgrades bought between games count at once. */
+export const here = (h) => h >= 0 && h < 4;   // sitting at this computer
+export function lineup(save, cup, seated = null) {
+  const { players, own, level } = cup.rules, even = modsFor(buildFor(cup.budget));
+  const taken = new Set();
+  const us = (seated ?? Array.from({ length: players }, (_, i) => humanEntrant(save, i))).map((e) => (own ? e : { ...e, mods: even }));
+  const them = cup.field.map((f, i) => { const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.budget); const [first, last] = f.name.split(' '), name = taken.has(first) ? last : first; taken.add(name); return { ...e, name, key: f.key, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.08, 0, -0.08, 0.04, -0.04][i % 5] }; });
+  // Big team games fill out both sides. These extras fight, but they are not in the party: no points, no podium.
+  const extra = Math.max(0, them.length ? (gameOf(cup)?.squad ?? 0) - us.length - them.length : 0), names = new Set([...us, ...them].map((e) => e.name));
+  const more = extra ? crowd(`party/${cup.seed}/${cup.at}/squad`, extra + 8, [...names]).flatMap((f, i) => { const name = f.name.split(' ').find((n) => !names.has(n)); if (!name) return []; names.add(name); const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.budget); return [{ ...e, name, key: `X${i}`, extra: true, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.04, -0.04, 0][i % 3] }]; }).slice(0, extra) : [];
+  return [...us, ...them, ...more];
+}
+export const nextGame = (cup) => ({ id: cup.games[cup.at], seed: `${cup.seed}/${cup.at}`, skill: LEVELS[cup.rules.level].skill, extra: armsNow(cup) });
+export const standings = (cup, birds) => birds.filter((b) => !b.extra).map((b) => ({ key: b.key, name: b.name, human: b.human, look: b.look, points: cup.points[b.key] ?? 0, wins: cup.wins[b.key] ?? 0 })).sort((a, b) => b.points - a.points || b.wins - a.wins || (b.human >= 0) - (a.human >= 0));
+
+/** Score a finished game and pay the players. Returns what the results screen shows. */
+export function finishGame(save, cup, sim, entrants) {
+  const K = LEVELS[cup.rules.level].pay, solo = entrants.length === 1, party = sim.ranked.filter((b) => !entrants[b.id].extra), rows = party.map((b) => { const rank = 1 + party.filter((o) => o.rank < b.rank).length; return { key: b.key, name: b.name, human: b.human, rank, bird: b, points: POINTS[rank - 1] ?? 0, paid: 0 }; });
+  for (const r of rows) { cup.points[r.key] = (cup.points[r.key] ?? 0) + r.points; if (r.rank === 1) cup.wins[r.key] = (cup.wins[r.key] ?? 0) + 1; }
+  cup.at++; const done = cup.at >= cup.games.length, table = standings(cup, entrants), five = (n) => Math.round((n * K) / 5) * 5;
+  for (const r of rows) if (here(r.human)) {
+    r.paid = five(PAY[solo ? 3 : r.rank - 1] ?? 0); if (done && !solo && cup.games.length > 1) { const place = 1 + table.filter((t) => t.points > (cup.points[r.key] ?? 0)).length; r.bonus = five((CUP_PAY[place - 1] ?? 0) * cup.games.length / 5); r.paid += r.bonus; }
+    const p = save.players[r.human], was = playerLevel(p); p.bucks += r.paid; p.earned += r.paid; p.xp += Math.round(r.paid * 0.8) + 10; r.levelUp = playerLevel(p) > was ? playerLevel(p) : 0;
+  }
+  // Everyone for themselves, with extras in the field: the screen shows where people really came, though party points are only shared out inside the party.
+  if (sim.rule && !sim.rule.teams && party.length < sim.birds.length) return { rows: sim.ranked.map((b) => ({ ...(rows.find((r) => r.bird === b) ?? { key: b.key, name: b.name, human: -1, bird: b, points: 0, paid: 0, extra: true }), rank: b.rank })), table, done };
+  return { rows, table, done };
+}
+export const partsFitted = (p) => statKeys.reduce((n, k) => n + p.upgrades[k], 0);

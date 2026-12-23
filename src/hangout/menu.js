@@ -1,0 +1,67 @@
+// The hangouts are where the campaign lives. This opens them, and handles what needs a card: shops, the pause page and the way to the race board. Money and memories go into the save here.
+import { FISH, FISH_IDS, kilos } from '../party/fishing.js';
+import { controlsTable } from '../party/menu.js';
+import { ALL_FEATHERS, FAVOR_PAY, FEATHER_PAY, fishPrice, handOver, landFish, newHang, rows, sellFish } from './hang.js';
+import { HangSession } from './HangSession.js';
+import { basketOf, chatWith, folkOf, grayOf, progress } from './people.js';
+import { PLACES } from './places.js';
+import { BIOMES } from '../core/data.js';
+import * as S from '../story/story.js';
+import { SEATS } from '../input/InputManager.js';
+
+export function createHang(ctx) {
+  const { btn, show, hide, esc, money, audio, hud, kit, C, padText } = ctx; let li = 0, spots = null; const save = () => ctx.save(), H = () => (save().hang ??= newHang()), P = () => PLACES[li];
+  const link = () => ctx.link(), here = (h) => h >= 0 && h < SEATS;   // link: the LAN campaign, when there is one
+  let cur = null;                                         // the hangout that is going on, on screen or not
+  /** Money for player i of the crew, wherever they are sitting. */
+  const pay = (i, n) => { const p = save().players[i]; if (!n) return; p.bucks += n; p.earned += n; link()?.paid(i, n); }, payAll = (n) => { for (let i = 0; i < save().crew; i++) pay(i, n); };
+  const tell = (i, words, color, time, cheer) => { const L = link(); if (L) return L.note(i, words, color, time, cheer); hud.say(i, words, color, time); }, tellAll = (...a) => { for (let i = 0; i < save().crew; i++) tell(i, ...a); };
+  /** Everybody walks in. where: null for the entrance, 'board' for the race board, 'stay' for wherever they stood. guest: the recipe from the LAN host. */
+  function enter(where = null, guest = null) {
+    const L = link(); if (L && !guest) L.sync(); const s = save(), id = P().id, p = progress(s, li), n = s.crew, still = where === 'stay' && !!L && ctx.busy(); if (!still) { ctx.crew(L ? L.here : n); hide(); document.activeElement?.blur(); hud.msg = []; hud.tune(null); } H().been[id] = 1; const found = (H().feathers[id] ??= []);
+    const at = where ? byBoard(n).map((q, i) => (where === 'stay' && spots?.[C.keyOf(s, i)]) || q) : null, todo = S.nextStep(s), who = guest?.entrants ?? Array.from({ length: n }, (_, i) => ({ ...C.humanEntrant(s, i), kits: undefined, at: at?.[i] })), spec = guest ?? { li, seed: Math.floor(Math.random() * 1e6), entrants: (L ? L.seat(who) : who).map((e) => ({ ...e, boss: e.human })) };
+    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, chat: (m, b) => chatWith(s, li, m, b.id), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
+    ses.purse = (i) => money(ctx.mine().players[i].bucks); if (where) ses.hello = 0; ctx.setSession(ses, still); L?.hang(ses, spec, where === 'stay'); if (still) return; audio.quiet(true); if (!where) audio.nextSong(BIOMES[P().biome].song ?? null); ctx.state('race'); ctx.persist(); L?.greet();
+  }
+  /** The LAN host opened a hangout: the same one here. */
+  function visit(spec, stay) { li = spec.li; enter(stay ? 'stay' : spec.entrants[0]?.at ? 'board' : null, spec); }
+  const open = (n) => { li = n; spots = null; enter(); };
+  /** Can you be there yet? Its league is open and you have travelled. */
+  const reached = (i) => C.leagueOpen(save(), i) && (!i || S.seen(save(), S.arrival(i))), reach = () => PLACES.findLastIndex((_, i) => reached(i));
+  /** Everybody lines up at the race board, looking at it. */
+  const byBoard = (n) => { const [x, z] = P().spots.board; return Array.from({ length: n }, (_, i) => { const [dx, dz] = rows(n, i, 1.9); return [x - dx, z - (n > 1 ? 1.2 : 0.8) + dz, 0]; }); };
+  /** Where the campaign lives: the furthest hangout you have reached. */
+  function home(at) { li = reach(); spots = null; enter(at === 'board' ? 'board' : null); }
+  /** Someone sat down or left: the same walk about, with whoever is here now. */
+  function regroup() { if (link()) keep(); enter('stay'); }
+  const out = (then) => { ctx.persist(); audio.quiet(false); audio.home = null; then(); };
+  const keep = () => { if (cur) spots = Object.fromEntries(cur.sim.birds.map((b) => [b.key, [b.x, b.z, b.view]])); };
+  const drop = () => { cur = null; }, dress = (i, name, look, up) => cur?.redress(i, name, { ...look, gear: up }, C.modsFor(up));
+
+  /** Once a frame: whatever happened out there that the save should know about. A LAN guest only opens what its own players walked up to. */
+  function update() {
+    const ses = link() ? cur : ctx.session(), L = link(); if (!ses?.open?.length) return; const list = ses.open.splice(0), id = P().id, lead = !L || L.host; let dirty = false, then = null;
+    for (const m of list) {
+      const b = ses.sim.birds[m.id]; if (!b) continue; const i = m.id, mine = here(b.human);
+      if (mine && m.type === 'talked' && m.shop) then = () => ctx.garage(b.human, L ? L.here : save().crew, L ? ctx.settle : () => enter('stay'), m.shop);
+      if (mine && m.type === 'open') then = m.spot === 'game' ? () => { if (L) return L.want('game', { id: m.game }, b.human); audio.quiet(false); ctx.play(m.game, save().crew, P().name, back); } : ctx.board;
+      if (!lead) continue;
+      if (m.type === 'landed') { const r = landFish(H(), m.kind, m.kg, basketOf(save(), i)); pay(i, r.pay); tell(i, `${FISH[m.kind].name}, ${kilos(m.kg)}. ${r.first ? `A new one! +${r.pay} SB. ` : r.best ? 'Your best yet! ' : ''}${r.room ? `Worth ${r.worth} SB` : 'Basket full: sell to Skipper Gill'}`, r.first ? '#ffd21f' : '#7ff5c0', 2.8); dirty = true; }
+      else if (m.type === 'feather') { payAll(FEATHER_PAY); const all = ses.sim.found.length >= 5; if (all) payAll(ALL_FEATHERS); tellAll(all ? `All five feathers! +${FEATHER_PAY + ALL_FEATHERS} SB each` : `Lost feather, ${ses.sim.found.length} of 5. +${FEATHER_PAY} SB each`, '#ffd21f', 2.6, all); if (all) audio.cheer(true); dirty = true; }
+      else if (m.type === 'talked') { if (m.key === 'ask') { H().favor[id] = 1; tell(i, `Favor: catch ${an(FISH[ses.sim.folk[m.n].src.favor.fish].name)} in this water`, '#7ff5c0', 3.4); } else if (m.key === 'sell') { const r = sellFish(H(), basketOf(save(), i)); pay(i, r.pay); tell(i, `Sold! +${r.pay} SB`, '#ffd21f', 2.4); if (mine) audio.party?.(b.human, [{ type: 'grab' }]); } else if (m.key === 'done') { H().favor[id] = 2; handOver(H(), ses.sim.folk[m.n].src.favor.fish, basketOf(save(), i)); payAll(FAVOR_PAY); tellAll(`Favor done! +${FAVOR_PAY} SB each`, '#ffd21f', 2.8, true); audio.cheer(true); } dirty = true; }
+      else if (m.type === 'basket') { if (m.n > (H().hoops ?? 0)) { H().hoops = m.n; dirty = true; if (m.n > 2) tell(i, `New best: ${m.n} in a row!`, '#ff9a3d', 2); } }
+    }
+    if (dirty) { ctx.persist(); L?.fresh(); } if (then && !(L && ctx.busy())) { keep(); then(); }
+  }
+  /** Back from a party game, where you stood. */
+  function back() { enter('stay'); audio.nextSong(BIOMES[P().biome].song ?? null); }
+  const an = (name) => (/^(the|Greg)/i.test(name) ? name : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`);
+  /** Every fish there is, and the ones you know. */
+  const log = () => `<details><summary>Fish log, ${FISH_IDS.filter((k) => H().fish[k]).length} of ${FISH_IDS.length}</summary><table>${FISH_IDS.map((k) => { const f = H().fish[k], home = PLACES.find((q) => q.id === FISH[k].home); return `<tr><td>${f ? esc(FISH[k].name) : '???'}</td><td>${home ? (S.arrival && C.leagueOpen(save(), PLACES.indexOf(home)) ? esc(home.name) : '???') : 'Any water'}</td><td>${f ? `${f[0]} caught, best ${kilos(f[1])}` : ''}</td><td>${f ? `${fishPrice(k, FISH[k].kg[0])} to ${fishPrice(k, FISH[k].kg[1])} SB` : ''}</td></tr>`; }).join('')}</table></details>`;
+  function paused(note = '') {
+    keep(); const L = link(), n = L ? L.here : save().crew, others = PLACES.map((_, i) => i).filter((i) => i !== li && reached(i)), join = (k) => () => { if (L) L.more(k); else { ctx.joiner(k); regroup(); } ctx.state('paused'); paused(); };
+    show(() => [`<section class="card tall"><h2>${esc(P().name)}</h2>${note ? `<p>${esc(note)}</p>` : ''}${L ? '<p>Everybody else plays on while you are here.</p>' : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Race board', 'board', undefined, 'alt')}${btn('Codec: watch scenes again', 'codec', undefined, 'alt')}${n < SEATS && !L?.full ? btn(L ? 'One more player at this computer' : `Player ${n + 1} drops in`, 'add') : ''}${n > 1 ? btn(`Player ${n} drops out`, 'drop') : ''}${others.map((i) => btn(`Go to ${esc(PLACES[i].name)}`, 'go', i)).join('')}${btn('Controllers', 'seats')}${L ? `${L.host ? btn('End the campaign for today', 'room') : ''}${btn(L.host ? 'Close the LAN game' : 'Leave the LAN game', 'quit')}` : btn('Main menu', 'quit')}</div><h3>Controls</h3>${controlsTable('hang', kit.input.families())}<details><summary>Options</summary>${ctx.optionList()}</details>${log()}<p class="pads">${padText()}</p></section>`,
+      { resume: ctx.resume, opt: ctx.opt, board: () => ctx.board(), codec: () => ctx.codec(() => { ctx.state('paused'); paused(note); }), add: join(n + 1), drop: join(n - 1), room: () => L.room(), quit: () => (L ? L.quit() : out(ctx.menu)), go: (i) => { if (!L) return open(+i); L.want('go', { li: +i }); ctx.resume(); }, seats: () => ctx.seats(() => { ctx.state('paused'); paused(note); }) }]);
+  }
+  return { open, home, regroup, visit, back, keep, drop, dress, reached, reach, out, paused, update, get at() { return li; } };
+}

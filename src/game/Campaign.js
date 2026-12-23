@@ -1,0 +1,213 @@
+// Campaign rules: events, rosters, points, unlocks, pay. Pure functions over a plain save object.
+import { formatCode } from '../track/library.js';
+import { CAMPAIGN, UPGRADES, AI_DATA, COSMETICS } from '../core/data.js';
+import { makeRng } from '../core/rng.js';
+import { clamp, lerp } from '../core/math.js';
+import { AIDriver } from '../sim/AIDriver.js';
+import { randomForm } from '../core/form.js';
+import { BOSS, CAST } from '../story/cast.js';
+import { SLOTS, MAX_PLAYERS, statKeys } from './Save.js';
+
+export const LEAGUES = CAMPAIGN.leagues;
+/** The boss of a league, always the same bird. */
+export const bossOf = (li) => CAST[BOSS[LEAGUES[li].id]];
+export const findEvent = (id) => { for (const [li, league] of LEAGUES.entries()) for (const ev of league.events) if (ev.id === id) return { league, li, ev }; return null; };
+
+// ---------- upgrades and cosmetics
+export function modsFor(levels) {
+  const mods = {};
+  for (const k of statKeys) for (const [stat, m] of Object.entries(UPGRADES.stats[k].perLevel)) { const x = (mods[stat] ??= { mul: 1, add: 0 }), n = levels[k] ?? 0; x.mul += (m.mul ?? 0) * n; x.add += (m.add ?? 0) * n; }   // several parts can help the same number
+  return mods;
+}
+export const TIERS = UPGRADES.costs.length;
+const costsOf = (stat) => (UPGRADES.stats[stat].core ? UPGRADES.costs : UPGRADES.tuneCosts);
+export const upgradeCost = (stat, level) => costsOf(stat)[level] ?? null;
+/** What a set of fitted parts cost. This is the yardstick rivals are matched to. */
+export const garageValue = (levels) => statKeys.reduce((n, k) => n + costsOf(k).slice(0, levels[k] ?? 0).reduce((a, b) => a + b, 0), 0);
+export const FULL_GARAGE = garageValue(Object.fromEntries(statKeys.map((k) => [k, TIERS])));
+/** Spend a budget the way a racer would: favourite parts first, nothing left far behind. Same shop, same prices as the player. */
+export function buildFor(budget, taste = {}, rng = null) {
+  const levels = Object.fromEntries(statKeys.map((k) => [k, 0])), mood = Object.fromEntries(statKeys.map((k) => [k, (taste[k] ?? 1) * (rng ? rng.range(0.8, 1.2) : 1)])); let left = budget;
+  for (;;) {
+    let best = null, bs = Infinity;
+    for (const k of statKeys) { const c = upgradeCost(k, levels[k]); if (c === null || c > left) continue; const s = c / mood[k]; if (s < bs) { bs = s; best = k; } }
+    if (!best) return levels;
+    left -= upgradeCost(best, levels[best]); levels[best]++;
+  }
+}
+const worthOf = (players) => players.reduce((n, p) => n + garageValue(p.upgrades), 0) / players.length;
+/** Rival budget: part league standard, part whatever the players have fitted, so upgrading helps but never ends the contest. */
+export function rivalBudget(li, players = null) {
+  const L = AI_DATA.leagues[li]; if (!players?.length) return L.garage;
+  return Math.round(L.garage * (1 - L.follow) + L.follow * worthOf(players));
+}
+/** A boss keeps up with your garage whatever you buy, and has more on the hotter it gets. Greg has the smallest edge and each boss after him a bigger one. */
+export const bossBudget = (li, players, heat) => Math.min(FULL_GARAGE, Math.round(Math.max(rivalBudget(li, players), worthOf(players), AI_DATA.leagues[li].garage * 1.5) * AI_DATA.leagues[li].boss.edge * lerp(0.9, 1.35, heat)));
+
+// ---------- heat: how hard the rivals try, 0 to 1. Win by a distance and they sharpen up; have a bad day and they ease off.
+export const HEAT = 0.4;
+export const heatOf = (save) => save.heat ?? HEAT;
+/** A boss is sharper than the field, but every loss to him since you last won makes him a little surer of himself, and easier to catch. */
+export const bossHeat = (save, li) => { const r = save.events[LEAGUES[li].events.at(-1).id]; return clamp(heatOf(save) + AI_DATA.leagues[li].boss.sharp - (r?.won ? 0 : 0.2 * Math.min(7, r?.runs ?? 0)), -0.9, 1.4); };
+/** Driving for a league at this heat. Same physics for everyone: only skill, nerve and attention change. */
+export function levelFor(li, heat = HEAT, form = 0) { const L = AI_DATA.leagues[li], t = clamp(heat, -0.9, 1.4); return { corner: lerp(L.corner, L.hot, t) * (1 + form), pace: lerp(L.pace, 1.02, t) + form * 0.3, drift: lerp(L.drift, 1, Math.min(1, t)), reaction: Math.max(0.03, lerp(L.reaction, 0.05, t)), wobble: Math.max(0.05, lerp(L.wobble, 0.15, t)) }; }
+/** After a race. margin: how far ahead of the best rival the best player was, in laps; negative when beaten. */
+export function heatAfter(heat, { rank, margin, boss = false }) { const d = rank === 1 ? (margin > 0.12 ? 0.14 : margin > 0.04 ? 0.07 : 0.02) : boss ? -0.04 : rank === 2 ? 0 : rank === 3 ? -0.03 : rank < 6 ? -0.07 : -0.11; return clamp(Math.round((heat + d) * 100) / 100, 0, 1); }
+export function buyUpgrade(player, stat) {
+  const cost = upgradeCost(stat, player.upgrades[stat]);
+  if (cost === null || player.bucks < cost) return false;
+  player.bucks -= cost; player.upgrades[stat]++; return true;
+}
+export const playerLevel = (p) => Math.floor(Math.sqrt(p.xp / CAMPAIGN.xpPerLevel)) + 1;
+export const cosmetic = (slot, id) => COSMETICS.items[slot].find((c) => c.id === id) ?? COSMETICS.items[slot][0];
+/** Returns 'equipped' | 'bought' | 'locked' | 'poor'. */
+export function chooseCosmetic(player, slot, id) {
+  const c = cosmetic(slot, id), key = `${slot}:${id}`;
+  if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
+  if (playerLevel(player) < c.level) return 'locked';
+  if (player.bucks < c.price) return 'poor';
+  player.bucks -= c.price; player.owned.push(key); player.look[slot] = id; return 'bought';
+}
+
+// ---------- progression
+export const record = (save, id) => save.events[id] ?? { runs: 0, best: null };
+export const leagueOpen = (save, li) => li === 0 || !!record(save, LEAGUES[li - 1].events.at(-1).id).won;
+export const cupsPassed = (save, league) => league.events.filter((e) => e.type === 'cup' && record(save, e.id).best && record(save, e.id).best <= CAMPAIGN.unlock.cupPodium).length;
+export function eventOpen(save, id) {
+  const { league, li, ev } = findEvent(id);
+  return leagueOpen(save, li) && (ev.type !== 'boss' || cupsPassed(save, league) >= CAMPAIGN.unlock.cupsForBoss);
+}
+
+// ---------- fields
+/** Two words, eighteen letters at most, so it fits over a bird's head. Some are picked from the lists, the rest are put together from bits. */
+export function rivalName(rng) {
+  const D = AI_DATA, N = D.names; for (;;) {
+    const first = rng.chance(0.55) ? rng.pick(D.first) : rng.pick(N.start) + rng.pick(N.end), last = rng.chance(0.35) ? rng.pick(D.last) : rng.pick(N.front) + rng.pick(N.back), name = `${first} ${last}`; if (name.length <= 18 && first !== last) return name;
+  }
+}
+/** A whole bird out of the creator, dressed from the shop. Better leagues dress better. */
+export function rivalLook(rng, li) {
+  const any = (slot) => rng.pick(COSMETICS.items[slot]).id, r = () => rng.range(0, 1), form = randomForm(r); if (rng.chance(0.4)) { delete form.cBody; delete form.cTip; delete form.cAccent; }   // some keep a shop colour, patterns and shine included
+  return { palette: any('palette'), shoes: any('shoes'), eyewear: any('eyewear'), decal: rng.chance(0.25 + li * 0.15) ? any('decal') : 'none', trail: any('trail'), dance: any('dance'), form };
+}
+export function makeField(key, count, li, { avoid = [] } = {}) {
+  const rng = makeRng(`field/${key}`), D = AI_DATA, archs = Object.keys(D.archetypes), names = new Set(avoid);
+  return Array.from({ length: count }, (_, i) => {
+    let name; const face = makeRng(`face/${key}/${i}`); do name = rivalName(face); while (names.has(name) || [...names].some((n) => n.split(' ')[0] === name.split(' ')[0])); names.add(name);
+    const arch = archs[(i + rng.int(0, 1)) % archs.length], form = rng.range(-0.05, 0.03) - i * 0.006;     // front-runners and backmarkers
+    return { key: `A${i}`, name, arch, form, share: 1 + rng.range(-0.18, 0.18), look: rivalLook(face, li) };
+  });
+}
+export function toEntrant(ai, li, raceKey, budget = rivalBudget(li), heat = HEAT) {
+  const own = AI_DATA.archetypes[ai.arch], arch = ai.key === 'BOSS' ? { ...own, corner: Math.max(1, own.corner), straight: Math.max(1, own.straight) } : own, levels = buildFor(budget * (ai.share ?? 1), arch.build, makeRng(`build/${ai.name}`));
+  return { key: ai.key, name: ai.name, human: -1, mods: modsFor(levels), ai: new AIDriver(arch, levelFor(li, heat, ai.form ?? 0), `${raceKey}/${ai.key}`), look: { ...(ai.look ?? { color: ai.color, shoes: ai.shoes, eyewear: ai.eyewear, decal: ai.decal, trail: ai.trail, dance: ai.dance }), gear: levels }, arch: ai.arch };
+}
+/** A player's cosmetics plus the upgrades they have bought, which show on the bird. */
+export const lookOfPlayer = (p) => ({ ...p.look, gear: { ...p.upgrades } });
+/** Players at the campaign's own computer are P1 to P4. Visitors on a LAN carry a key of their own, so a cup keeps their points if they leave and come back. */
+export const keyOf = (save, i) => save.players[i].key ?? `P${i + 1}`;
+export const playerAt = (save, key) => save.players.find((p) => p.key === key) ?? (/^P\d$/.test(key) ? save.players[key[1] - 1] : null);
+const isPlayer = (key) => /^(P\d|G:.*)$/.test(key);
+export const humanEntrant = (save, i) => ({ key: keyOf(save, i), name: save.players[i].name, human: i, kits: save.players[i].kits, mods: modsFor(save.players[i].upgrades), look: lookOfPlayer(save.players[i]) });
+
+const budgetNow = (save, ev, li) => { const us = save.players.slice(0, save.crew); return ev.type === 'boss' ? bossBudget(li, us, bossHeat(save, li)) : Math.round(rivalBudget(li, us) * lerp(0.7, 1.15, heatOf(save))); };
+/** Begin (or restart) an event. State lives in save.active so a cup survives closing the game. */
+export function startEvent(save, id) {
+  const { league, li, ev } = findEvent(id), run = record(save, id).runs + 1;
+  // Enough rivals for one player. Each extra player takes a rival's place, even if they join halfway through a cup.
+  const count = ev.type === 'boss' || ev.type === 'drift' ? 0 : (ev.field ?? league.field) - 1;
+  let field = makeField(`${id}/${run}`, count, li);
+  if (ev.type === 'boss') { const r = ev.rival; field = [{ key: 'BOSS', name: r.name, arch: r.arch, look: bossOf(li).look, form: 0, share: 1 }]; }
+  // The budget is set when an event starts, so anything you buy during a cup is an edge until the next one.
+  save.active = { id, run, race: 0, field, budget: budgetNow(save, ev, li), points: {} };
+  return save.active;
+}
+
+/** Everything the race session needs for the current race of the active event. */
+export function currentRace(save) {
+  const a = save.active, { league, li, ev } = findEvent(a.id), humans = Array.from({ length: save.crew }, (_, i) => i);
+  const spec = ev.type === 'cup' ? ev.races[a.race] : ev, key = `${a.id}/${a.run}/${a.race}`;
+  const seed = `${a.id}-${a.race + 1}${a.run > 1 ? `-R${a.run}` : ''}`.toUpperCase();
+  const size = ev.type === 'cup' ? league.field : ev.type === 'boss' ? humans.length + 1 : ev.type === 'drift' ? humans.length : ev.field ?? league.field;
+  // A full house on a LAN still meets a couple of rivals.
+  const room = ev.type === 'drift' ? 0 : ev.type === 'boss' ? 1 : Math.max(ev.type === 'elimination' ? 1 : 2, size - humans.length);
+  const ais = a.field.slice(0, room).map((x) => toEntrant(x, li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' ? bossHeat(save, li) : heatOf(save)));
+  const us = humans.map((i) => humanEntrant(save, i));
+  // Rivals start ahead; you earn the front. The boss lines up alongside.
+  return { code: formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', layout: spec.style }), style: spec.style, entrants: [...ais, ...us],
+    opts: { laps: spec.laps ?? 3, mode: { cup: 'circuit', boss: 'duel' }[ev.type] ?? ev.type, timeLimit: ev.seconds ?? 0, target: ev.target ?? 0 },
+    title: ev.name, sub: ev.type === 'cup' ? `Race ${a.race + 1} of ${ev.races.length}` : league.name, li };
+}
+
+// ---------- results
+/** Itemised pay for one racer. mult is the league's pay scale. */
+export function payFor(r, { fastest, mult, type, won }) {
+  const P = CAMPAIGN.pay, items = [], add = (label, n) => { const v = Math.round((n * mult) / 5) * 5; if (v > 0) items.push({ label, amount: v }); };
+  if (type === 'drift') { if (won) add('Target hit', P.driftTrial); }
+  else {
+    add(`Finished ${r.rank}${['th', 'st', 'nd', 'rd'][r.rank] ?? 'th'}`, type === 'boss' ? (won ? P.boss : 100) : P.place[r.rank - 1] ?? 40);
+    if (type !== 'boss' && P.podium[r.rank - 1]) add('Podium', P.podium[r.rank - 1]);
+    if (fastest) add('Fastest lap', P.fastestLap);
+    if (!r.stats.wallHits && !r.stats.resets) add('Clean run', P.clean);
+    add('Overtakes', Math.min(P.overtakeCap, r.overtakes * P.overtake));
+  }
+  add('Drifting', Math.min(P.driftCap, r.stats.driftScore / P.driftPer));
+  return { items, total: items.reduce((n, x) => n + x.amount, 0) };
+}
+export const bestLapOf = (r) => (r.lapTimes.length ? Math.min(...r.lapTimes) : null);
+
+export function standings(save) {
+  const a = save.active, rows = new Map(), name = new Map(a.field.map((f) => [f.key, f.name]));
+  Object.keys(a.points).forEach((k) => { if (k.startsWith('G:')) name.set(k, k.slice(2)); }); save.players.forEach((p, i) => name.set(keyOf(save, i), p.name));
+  if (save.crew > 1 && save.team === 'coop') { // constructor points: the squad against rival teams of the same size
+    const teams = ['Flamingo Squad', 'Heron Racing', 'Pelican Works', 'Stork & Sons', 'Ibis Motorsport', 'Spoonbill Stable'];
+    for (const [k, n] of Object.entries(a.points)) { const t = isPlayer(k) ? 0 : 1 + Math.floor(Number(k.slice(1)) / save.crew), row = rows.get(t) ?? { key: `T${t}`, name: teams[t], points: 0, human: t === 0 }; row.points += n; rows.set(t, row); }
+  } else for (const [k, n] of Object.entries(a.points)) rows.set(k, { key: k, name: name.get(k) ?? k, points: n, human: isPlayer(k) });
+  return [...rows.values()].sort((x, y) => y.points - x.points || (y.human ? 1 : 0) - (x.human ? 1 : 0));
+}
+
+/** Apply a finished race to the save. Returns what the results screen shows. */
+export function finishRace(save, sim) {
+  const a = save.active, { league, li, ev } = findEvent(a.id), rec = (save.events[a.id] ??= { runs: 0, best: null });
+  const laps = sim.racers.map(bestLapOf).filter((x) => x !== null), fast = Math.min(...laps), hs = sim.humans();
+  const top = Math.min(...hs.map((r) => r.rank)), won = ev.type === 'drift' ? !!sim.won : top === 1;
+  const pay = hs.map((r) => ({ racer: r, ...payFor(r, { fastest: bestLapOf(r) === fast && sim.mode !== 'drift', mult: league.pay, type: ev.type, won: ev.type === 'boss' ? r.rank === 1 : won }) }));
+  const out = { type: ev.type, title: ev.name, won, eventDone: true, bonus: [], unlocked: [], standings: null, pay };
+  const wasOpen = LEAGUES.map((_, i) => leagueOpen(save, i)), bossWas = eventOpen(save, league.events.at(-1).id);
+
+  if (ev.type === 'cup') {
+    for (const r of sim.ranked) a.points[r.key] = (a.points[r.key] ?? 0) + (CAMPAIGN.points[r.rank - 1] ?? 0);
+    out.standings = standings(save); out.eventDone = a.race + 1 >= ev.races.length; out.raceNo = a.race + 1; out.raceCount = ev.races.length;
+    a.race++;
+    if (out.eventDone) {
+      const place = out.standings.findIndex((s) => s.human) + 1; out.place = place; out.won = place === 1;
+      out.standings.forEach((s, i) => { if (!s.human || !CAMPAIGN.pay.cup[i]) return; const amount = Math.round(CAMPAIGN.pay.cup[i] * league.pay / 5) * 5; for (const p of pay) if (s.key === 'T0' || p.racer.key === s.key) { p.items.push({ label: `Cup ${i + 1}${['st', 'nd', 'rd'][i]}`, amount }); p.total += amount; } });
+      rec.best = Math.min(rec.best ?? 99, place);
+    }
+  } else { rec.best = Math.min(rec.best ?? 99, ev.type === 'drift' ? (won ? 1 : 99) : top); if (rec.best === 99) rec.best = null; if (won) rec.won = true; }
+
+  for (const p of pay) { const pl = playerAt(save, p.racer.key); if (!pl) continue; const before = playerLevel(pl); pl.bucks += p.total; pl.earned += p.total; pl.xp += Math.round(p.total * 0.8) + 40; p.levelUp = playerLevel(pl) > before ? playerLevel(pl) : 0; }
+  const best = Math.min(...hs.map((r) => r.finishTime || Infinity)), chase = Math.min(...sim.racers.filter((r) => r.human < 0).map((r) => r.finishTime || Infinity));
+  if (ev.type !== 'drift' && Number.isFinite(best) && Number.isFinite(chase)) save.heat = heatAfter(heatOf(save), { rank: top, margin: sim.mode === 'elimination' ? 0.08 : ((chase - best) / best) * sim.laps, boss: ev.type === 'boss' });
+  const code = sim.track.code, mine = Math.min(...hs.map((r) => bestLapOf(r) ?? Infinity));
+  if (Number.isFinite(mine) && mine < (save.records[code] ?? Infinity)) { save.records[code] = mine; out.record = true; }
+  if (out.eventDone) { rec.runs = a.run; save.active = null; }
+  LEAGUES.forEach((l, i) => { if (!wasOpen[i] && leagueOpen(save, i)) out.unlocked.push(`${l.name} unlocked`); });
+  if (!bossWas && eventOpen(save, league.events.at(-1).id)) out.unlocked.push(`${league.events.at(-1).name} unlocked`);
+  if (li === LEAGUES.length - 1 && ev.type === 'boss' && won && !save.champion) { save.champion = true; out.unlocked.push('Campaign complete: Apex Avian Champion'); }
+  return out;
+}
+
+/** A newcomer is brought up to 80% of what player 1 has earned. Asking twice gives nothing more. */
+export function catchUp(save, i) { if (i) lift(save.players[i], save.players[0]); }
+/** Returns what the newcomer was given. */
+export function lift(p, one) { const grant = Math.round((one.earned * 0.8 - p.earned) / 5) * 5; if (!(grant > 0)) return 0; p.bucks += grant; p.earned += grant; p.xp = Math.max(p.xp, Math.round(one.xp * 0.8)); return grant; }
+export function addPlayer(save) {
+  if (save.crew >= MAX_PLAYERS) return false;
+  const i = save.crew++, p = save.players[i];
+  if (!p.joined) { p.joined = true; catchUp(save, i); }
+  return true;
+}
+/** The last player drops out. Their flamingo and money are kept. */
+export const dropPlayer = (save) => { save.crew = Math.max(1, save.crew - 1); };
+export { SLOTS, MAX_PLAYERS };

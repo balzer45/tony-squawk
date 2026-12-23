@@ -1,0 +1,179 @@
+# 4. Campaign and data
+
+## Structure
+
+Five leagues, 80 races. Each league has three cups of 3 to 5 races, a drift trial, an elimination race, a rally stage and a boss.
+
+| League | Field | Pay | Boss |
+|---|---|---|---|
+| Backyard Pond | 8 | ×2 | Old Greg Heron |
+| Regional Marsh | 8 | ×2.7 | Swampy Joan |
+| National Lagoon | 9 | ×3.5 | Duke Pelican |
+| World Grand Prix | 10 | ×4.4 | Contessa Crane |
+| Apex Avian Championship | 10 | ×5.6 | Disco Phoenix |
+
+Finish in the top 3 of two cups to face the boss. Beat the boss to open the next league. Points are 15, 12, 10, 8, 6, 5, 4, 3, 2, 1. Repeating an event generates fresh tracks and rivals.
+
+World on Fire appears in the last cup of leagues 3, 4 and 5, the league 5 elimination, and the final boss.
+
+| Mode | Rule |
+|---|---|
+| Circuit | 3 laps |
+| Boss duel | You against the boss; any player can win it |
+| Drift trial | Reach the target score before time runs out. Three of the five name their own art style, because their map's own roads have too few bends to slide on |
+| Elimination | Last place is out each lap until one is left |
+| Rally | One run, start to finish |
+
+Drift score per second = speed × slip angle × (1 + tier).
+
+## Two to four players
+
+Players drop in or out from the race board or the pause menu, in order: 2, then 3, then 4. Each takes a rival's place, so fields stay the same size. Mid-race, they take over the rival nearest player 1; if they leave, a rival brain finishes for them. Duels and drift trials have nobody to take over, so there they join from the next event.
+
+- **Versus:** separate championship points.
+- **Co-op:** players pool points as Flamingo Squad against rival teams of the same size.
+
+Each player has their own wallet, upgrades and look. On first joining, a player receives 80% of what player 1 has earned, once.
+
+## Pay (Shrimp Bucks, before the league multiplier)
+
+| Item | Amount |
+|---|---|
+| Finish 1st to 10th | 300, 240, 200, 165, 135, 110, 90, 75, 65, 55 |
+| Podium | 100, 60, 30 |
+| Fastest lap / clean run | 50 / 60 |
+| Overtakes | 10 each, up to 100 |
+| Drifting | score ÷ 12, up to 150 |
+| Boss win / drift target | 400 / 250 |
+| Cup 1st, 2nd, 3rd | 500, 300, 150 |
+
+An overtake counts once held for 0.6 s, so trading places side by side earns nothing. XP is 80% of pay plus 40. Level = floor(√(xp / 220)) + 1 and gates cosmetics.
+
+## Upgrades
+
+25 parts with 5 tiers each: 125 upgrades. The first part in each group is a core part and costs 500, 1,100, 2,100, 3,600 and 6,000. The other twenty are tuning parts at 250, 550, 1,000, 1,700 and 2,800. Everything together costs 192,500.
+
+| Group | Part | Improves |
+|---|---|---|
+| Engine | Legs & Tendons | Top speed and acceleration |
+| Engine | Thighs | Harder launches |
+| Engine | Hip Gearbox | Quicker gear changes |
+| Engine | Racing Heart | Top speed |
+| Engine | Tail Propeller | Acceleration and a touch of top speed |
+| Grip | Webbed Feet | Grip, drift control, off-road |
+| Grip | Toe Claws | Sharper steering |
+| Grip | Heel Rudders | Keeps your speed through slides |
+| Grip | Mud Flaps | Less drag in snow and mud |
+| Grip | Drift Skids | Tighter drifts that start sooner |
+| Aero | Wings | Downforce, air-brake, glide |
+| Aero | Head Crest | Slipstream kicks in sooner and pulls harder |
+| Aero | Neck Cowl | Streamlined for top speed |
+| Aero | Air Brakes | Shorter stopping distance |
+| Aero | Glide Fringe | Longer, floatier jumps |
+| Boost | Diet & Lungs | Boost tank, drift charge, boost power |
+| Boost | Nitro Pipes | Faster nitro |
+| Boost | Fuel Gullet | Nitro lasts longer |
+| Boost | Spark Plumes | Drifts charge faster |
+| Boost | Shoulder Scoops | Stronger bursts and boost pads |
+| Balance | Knees & Ankles | Bumps and heavy landings |
+| Balance | Ankle Springs | Softer landings |
+| Balance | Spine Plates | Steadier over bumps |
+| Balance | Belly Gyro | Grip, and faster drift turns |
+| Balance | Counterweight Belt | Climbs hills faster |
+
+Exact strengths are `perLevel` in `data/upgrades.json`. Core parts do most of the work; tuning parts are small, and several can add to the same number. A test checks that every tier improves something and worsens nothing.
+
+Every tier also changes the bird. `src/render/gear.js` mounts parts on the matching joints, and no two of the 125 look alike. Rivals wear exactly the parts they have. With three or four panes, and on rivals, the same shapes are drawn with about 40% of the triangles. In Quick Race everyone's **stats** match the league, but players still wear their own gear.
+
+## Cosmetics
+
+160 items: 40 feather palettes, 30 eyewear, 20 pairs of shoes, 25 decals, 20 wing trails and 25 victory dances. Levels unlock them up to level 24. Buying all of them costs about 197,000 SB, so a campaign pays for the garage or the wardrobe, not both.
+
+## Garage previews
+
+Highlighting an item puts it on the bird: cosmetics, trails, dances, and the next tier of an upgrade. This works for items that are locked or unaffordable too. Cosmetics take two presses to buy; moving away cancels. Nothing is spent or saved by looking.
+
+## Rivals
+
+Every rival is generated: a name from parts in `data/ai.json` and a face and body from the flamingo creator, dressed from the shop. A race key always gives the same field. Bosses are fixed; see `src/story/cast.js`.
+
+Each rival thinks 8 to 55 times a second depending on league, then holds that decision.
+
+1. **Line:** swing wide, clip the inside, unwind. The aim point is pushed out by κ·L²/8 so the path meets the apex rather than cutting it.
+2. **Braking:** for 16 points over the next 90 m, `v² ≤ grip · skill · radius + 2 · a · distance`.
+3. **Traffic:** tuck in for a tow, or move to whichever side has more room.
+4. **Hazards:** dodge patches and geysers due to erupt; choose alley or main road once per lap.
+5. **Drift:** look 130 m ahead and work out how long a slide would stay on the road, stopping short of ramps, sharp crests and the next bend the other way. Start if that is long enough for a boost. Hold for the next tier while it is in reach, and let go once the rest of the bend can be taken at boost speed. Each bend is one decision: league drift skill, plus or minus the archetype's taste for it.
+
+| Archetype | Drifts | Corners | Straights | Nitro |
+|---|---|---|---|---|
+| Aggressive Drifter | Always | 0.97 | 0.99 | Whenever full enough |
+| Speed Demon | Least | 0.88 | 1.03 | Straights |
+| Technical Runner | Often | 1.06 | 0.985 | Corner exits |
+| Draft Hunter | Often | 0.96 | 1.00 | Saves it for the last lap |
+
+**No cheating.** Rivals use the same physics and upgrade parts as players. Heat changes how well they drive and what they can afford, never the physics. Catch-up within a race is limited to 3% of corner speed and 2% to 5% of throttle ceiling, is zero within 25 m of the leading player, and never moves anyone.
+
+**Rivals go shopping.** They buy from the same price list as you, with a budget set when an event starts:
+
+`budget = (league budget × (1 − follow) + average player garage value × follow) × (0.70 to 1.15, by heat)`
+
+Each rival gets up to 18% more or less, and each archetype buys its favourite parts first. Upgrades bought mid-cup are therefore an edge until the next event. A full garage always beats the field's.
+
+**Heat.** `save.heat`, 0 to 1, is how hard rivals try. It starts at 0.25. Winning by more than an eighth of a lap adds 0.14, a close win 0.02 to 0.07; third place or worse takes a little off. Each value below slides from its cool end to its hot end with it. Quick races use 0.4. Saves from before heat start between 0.35 and 0.70, by the share of events won.
+
+| League | Corner skill | Drift skill | Pace | Reaction | League budget | Follow |
+|---|---|---|---|---|---|---|
+| 1 | 0.58 to 0.95 | 0.70 to 1 | 0.89 to 1.02 | 0.18 to 0.05 s | 1,200 | 60% |
+| 2 | 0.65 to 1.00 | 0.80 to 1 | 0.91 to 1.02 | 0.15 to 0.05 s | 6,000 | 65% |
+| 3 | 0.72 to 1.05 | 0.86 to 1 | 0.93 to 1.02 | 0.12 to 0.05 s | 14,000 | 70% |
+| 4 | 0.77 to 1.10 | 0.92 to 1 | 0.94 to 1.02 | 0.09 to 0.05 s | 28,000 | 72% |
+| 5 | 0.84 to 1.11 | 1 | 0.96 to 1.02 | 0.06 to 0.05 s | 50,000 | 75% |
+
+**Bosses** follow the whole of your garage, with an `edge` in parts and a `sharp` step in heat that make Greg the easiest and each one after him harder. Every loss to a boss takes 0.2 off his heat, for him alone, until you win; a rematch after that is at full strength.
+
+## Balance, measured
+
+`node test/play-campaign.mjs <start skill> <end skill> [all]` plays the campaign with a stand-in driver.
+
+| Driver | Pond | Marsh | Lagoon | World |
+|---|---|---|---|---|
+| 0.62 → 0.80 | 1 | 3 | 2 | 3 |
+| 0.75 → 0.92 | 1 | 3 | 1 | 3 |
+| 0.90 → 1.00 | 1 | 3 | 1 | 4 |
+
+The table is the number of tries each boss took. Tried on its own with four garages each, the last boss took 1 to 5 tries for drivers from 0.7 to 1.15. All of them came through in 70 to 100 races.
+
+At heat 0.7 the strongest stand-in beats the five bosses in 15, 13, 12, 11 and 5 of 16 races. Before heat it beat every boss it met, by a third to half a lap, and won every cup race in leagues 1 to 3.
+
+The stand-in drifts as well as a top rival. Drifting is what wins the late game: rivals drift about a third of the time, and nearly nine in ten of those drifts earn a boost.
+
+These are computer drivers. Heat is there because real players differ from them.
+
+## Save format
+
+Three slots in `localStorage`, saved after every race and purchase, with a text code for backups.
+
+```json
+{
+  "version": 1, "updated": 0, "crew": 1, "team": "versus", "champion": false,
+  "players": [{
+    "name": "Player 1", "bucks": 520, "earned": 520, "xp": 456, "joined": true,
+    "upgrades": { "legs": 1, "feet": 0, "heart": 2 },
+    "owned": ["eyewear:hearts"],
+    "look": { "palette": "pink", "eyewear": "hearts", "shoes": "none", "decal": "none", "trail": "rainbow", "dance": "hop", "form": { "neck": 0.4, "eyes": "cat", "cBody": "#3b5fa8" } }
+  }],
+  "events": { "pond-cup1": { "runs": 1, "best": 2 } },
+  "active": { "id": "pond-cup2", "run": 1, "race": 1, "field": [], "points": { "P1": 15 } },
+  "layouts": 2,
+  "story": { "seen": { "prologue": 1 }, "picks": { "greg": "a" }, "runs": 0, "crib": null, "pending": null },
+  "records": { "BOARDWALK/POND-CUP1-1": 26.22 },
+  "favorites": ["BOARDWALK/POND-CUP1-1"]
+}
+```
+
+`look.form` is the created flamingo: sliders from -1 to 1, kinds by name, colours as hex. Only what differs from standard is stored, so older saves load unchanged. `src/core/form.js` lists every slider and drops anything it does not know. Shape never changes how a bird performs.
+
+`crew` is the number of players, 1 to 4; `players` always holds four. Older saves with `p2`, or with only the first five parts, still load at the same strength. `heat` is how hard rivals try. `active.budget` holds the rivals' budget for a running event. `upgrades` is shortened here; it lists all 25 parts. Storage keys and backup codes still say `flamingo-gp` and `FGP1`, the game's old name, so existing saves keep working.
+
+`normalise()` checks every load: bad numbers reset, unknown fields drop, and saves from a newer version are refused rather than damaged.

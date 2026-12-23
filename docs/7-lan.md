@@ -1,0 +1,51 @@
+# 7. LAN games
+
+One computer hosts, the others join from a browser or from their own copy of the game. Each has its own full screen and brings one to four players. Up to eight people in races, Beak Ops and the battle royale, six in the other minigames, at most eight computers. The campaign works too, with up to eight players in one story. Every computer needs the same version of the game.
+
+## Playing
+
+1. Host: **LAN game**, **Host a game**. The room shows an address.
+2. Others: open that `https://` address and accept the warning, or start their own copy, pick **LAN game** and type the address without `https://`.
+3. Host: choose a race or minigame, then **Start**. Beak Ops adds its mode, map and twist here, the battle royale its teams. **Beak Ops loadouts** sets up everybody at that computer.
+
+After an update, open the game from its launcher: it replaces the outdated server still running in the background.
+
+## The campaign together
+
+Host: under **Play**, pick **Campaign**, then **Start**. It plays the campaign on the host's computer, from wherever that has got to.
+
+- **Everybody** walks about in the hangout, talks, fishes, shops and answers in the cutscenes. Anybody may pick a race, a party game or **Next**; a notice gives the others four seconds.
+- **Guests** bring their own flamingo, upgrades and money, and keep what they earn and buy. Their own campaign stays as it was. A newcomer with little is topped up to 80% of what the host's first player has earned.
+- **Progress** (events, story, feathers, fish log) belongs to the host's save.
+- **Shops and menus** are one computer's business: the others play on. Pausing a race pauses it for everyone.
+- **Coming and going** is fine at any time. In a hangout you appear at once, otherwise at the next stop. Cup points wait for you.
+
+The warning appears because the hosting computer signs its own certificate. Controllers need it: browsers refuse them on a plain `http://` address. Both computers must be on the same network, and the host's firewall may ask to allow Node.
+
+## The door
+
+`server.mjs` listens to this computer only. **Host a game** makes `lan-server.mjs` open a second port (5188) that serves the game's own files and nothing else in the folder. It shuts when the host leaves. Joining needs a page from that address or from the visitor's own computer; other web pages are turned away. Everything from another computer is checked on arrival (`cleanCrew`, `cleanTable`, `readOut`, `readInput`).
+
+## Staying in step
+
+| Part | File | Job |
+|---|---|---|
+| Room | `src/net/lan.js` | Lobby, the recipe for a match, pause, results |
+| Campaign | `src/net/camp.js` | Takes everybody to the same scene, hangout, race and results |
+| Who is who | `src/net/crew.js` | Names, teams, the shared crew, checking what arrives |
+| Host and guest ends | `src/net/wire.js` | Input in, changes out, playback, prediction |
+| Differences | `src/net/graph.js` | Numbers every object in a simulation the same way on both sides and sends what changed |
+
+Only the host simulates. Everyone builds the same match from the same recipe, then the host sends changes, events and marks 60 times a second, about 1.5 KB each time. Guests play that back 20 to 50 ms behind, so uneven arrival does not show.
+
+Guests run their own birds ahead with the real movement code (`stepFlamingo`, or a minigame's `foresee`), replaying what was pressed since the host's last word. That runs on its own steady clock; disagreements fade out over a few frames. Dance-Off notes and baseball swings are judged by the picture the guest was looking at.
+
+Seats: `human` 0 to 3 are at this screen, 4 and up at another computer, −1 is a rival. `sim.locals()` gives this screen's players, `sim.humans()` everybody. New minigames work without network code as long as their state is plain objects, arrays, numbers or an `Int8Array`.
+
+`T()` in `main.js` is the campaign on screen: the host's table during a LAN campaign, your own save otherwise. `mine()` is always your own save, and money and shopping go there. While one player shops, their hangout is parked: still running, not drawn.
+
+A covered browser window stops sending; after half a second its birds let go of the controls. If a computer drops out, rivals take over its birds; in a humans-only race they retire.
+
+## Checked
+
+`test/lan.test.mjs` joins a host and guest by a pretend cable, up to 40 ms late with jitter: the guest's bird moves about as evenly as the host's. `test/lan-campaign.test.mjs` covers the campaign: eight people in every event, leaving and coming back in a cup, every hangout over the same cable, and nonsense arriving. `test/lan-door.test.mjs` covers the door. In the browser, on one Mac: four against four split screen in a race and Beak Ops, all 14 minigames two against two, and eight computers' worth of connections with the host at 120 fps. The campaign was played in two windows with `test/camp-check.js`: scenes, hangout, shops, cup, party game, crib night, and eight players. Not yet tried between two real computers.

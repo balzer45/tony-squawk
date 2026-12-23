@@ -1,0 +1,62 @@
+# Tony Squawk
+
+A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with seventeen minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
+
+## Play it
+
+You need [Node.js](https://nodejs.org) 22 or newer (free), and Chrome is the browser it has been tested in.
+
+**Windows:** download the game with the green **Code** button, **Download ZIP**. Unzip it, open the folder and double-click `Tony Squawk (Windows).bat`.
+
+**Mac:** paste this into Terminal. It puts the game in your home folder, makes the app and opens it. Drag the app to the Dock if you like.
+
+```bash
+cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main.tar.gz | tar xz && cd tony-squawk-main && bash make-mac-app.sh && open "Tony Squawk.app"
+```
+
+**Linux:** paste this into a terminal. Afterwards Tony Squawk is in the applications menu.
+
+```bash
+cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main.tar.gz | tar xz && cd tony-squawk-main && bash "Tony Squawk (Linux).sh"
+```
+
+The Mac one is tested; the Windows and Linux launchers have not been run on real machines yet. The game runs at http://localhost:5178 and stops by itself after 12 hours without a visitor.
+
+**Updates** arrive by themselves. Starting the game from its launcher checks here for a newer version and swaps it in; without internet you play the one you have. Saves are not touched. Switch it off under Options, Automatic updates. The main menu shows your version. On a LAN everybody needs the same one.
+
+**Moving your save:** saves live in the browser you play in. To carry one to another browser or computer, open Save slots, copy the backup code, and paste it into Save slots on the other side.
+**Test:** `npm test` (about a minute, uses all cores).
+
+PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press any button to claim a seat. The keyboard has two layouts, so four people need at least two controllers. See Controls in the menu.
+
+**Other computers:** LAN game, Host a game, then open the address it shows on the others. Each brings its own split-screen players, and the campaign can be played together. See [7. LAN games](docs/7-lan.md).
+
+**Full screen:** the game fills the screen from your first click, key or button press. Switch it off under Options, Full screen. In Safari the first press has to be a click or a key. Hold Esc to leave for a moment.
+
+**Just the humans?** Set Computer rivals to Off in Quick race or the party lobby.
+
+**Sprint:** hold the right trigger in the sports games, or click the left stick in a hangout. On the keyboard it is Q, or comma for player 2.
+
+**Controllers swapped?** Open Controllers from the main menu, the party lobby, quick race, campaign or the pause menu. Everyone presses L + R in turn, player 1 first, then player 1 confirms.
+
+**A button does the wrong thing?** Options, then Set up controller buttons.
+
+**Make your own flamingo:** Create your flamingo, in the main menu or the garage. It is the bird you play as everywhere.
+
+**Phones:** the menus fit a phone screen held sideways and you would need a controller, but it is untested on a real one. Join it from the phone's browser through a LAN game.
+
+| Doc | Covers |
+|---|---|
+| [1. Architecture](docs/1-architecture.md) | Modules, frame loop, scene states, HUD, audio and music, art styles |
+| [2. Physics and controllers](docs/2-physics-and-controllers.md) | Equations, drift state machine, DualSense and rumble |
+| [3. Track generation](docs/3-track-generation.md) | Splines, crossing checks, mesh, biomes, hazards, World War Two |
+| [4. Campaign and data](docs/4-campaign-and-data.md) | Leagues, AI, economy, upgrades, garage previews, save format |
+| [5. Roadmap](docs/5-roadmap.md) | What is done, what is next |
+| [6. Party mode](docs/6-party.md) | The seventeen minigames, how upgrades help, points and pay |
+| [7. LAN games](docs/7-lan.md) | Hosting, joining, keeping computers in step |
+| [8. Story](docs/8-story.md) | When scenes play, the cast, adding a scene |
+| [9. Hangouts and fishing](docs/9-hangouts.md) | The five places, their people, money, fish |
+| [10. Updates](docs/10-updates.md) | How updates arrive, and how to release one |
+| [The book](docs/the-book.md) | The campaign's whole plot. Spoilers |
+
+`milestone-1/` is a frozen copy of the first playable build; run `npm install` inside it first. The 3D library is [three.js](https://threejs.org), MIT licensed.

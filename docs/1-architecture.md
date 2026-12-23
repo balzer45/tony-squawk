@@ -1,0 +1,137 @@
+# 1. Architecture
+
+HTML5 + Three.js, plain ES modules, no build step. The one dependency is `three`.
+
+**The rule that shapes everything: the simulation never touches the renderer.** `src/sim`, `src/track`, and `src/game/Campaign.js` run in Node, so tests can play the whole campaign without a screen.
+
+## Folders
+
+| Path | Job |
+|---|---|
+| `src/core` | Maths, seeded random streams, JSON loading |
+| `src/sim/tuning.js` | Every handling number and surface coefficient |
+| `src/sim/FlamingoPhysics.js` | One bird: engine, tyres, drift, jumps, draft, collisions |
+| `src/sim/RaceSim.js` | One race: countdown, laps, ranking, five modes, finish |
+| `src/sim/AIDriver.js` | Rival brain |
+| `src/track/TrackGenerator.js`, `library.js` | Seed to track; share codes |
+| `src/game/Campaign.js`, `Save.js` | Rosters, points, unlocks, pay; save slots |
+| `src/game/Session.js` | One race on screen: sim + world + birds + cameras |
+| `src/render` | Track mesh and props, flamingo rig, cameras, garage and podium sets, art styles, shaders |
+| `src/render/gear.js`, `wardrobe.js`, `dances.js` | The 125 upgrade looks; eyewear and shoes; the 25 dances |
+| `src/party` | Party mode: rules, arenas, menus. See [6. Party mode](6-party.md) |
+| `src/input`, `src/audio`, `src/ui` | Controllers and rumble; synthesised sound; HUD |
+| `src/main.js` | Scene manager, menus, frame loop |
+| `data/*.json` | Biomes, art styles, campaign, upgrades, AI, cosmetics |
+
+## Class map
+
+```
+main.js (scene manager)
+ ├─ InputManager ── Rumble x4
+ ├─ GameAudio     HUD     TripPost
+ ├─ Session ─┬─ RaceSim ─┬─ Track
+ │           │           └─ flamingo state x1..10 ── AIDriver (rivals only)
+ │           ├─ World (mesh, props, Weather, Particles)
+ │           ├─ FlamingoModel, RainbowTrail  (one per bird)
+ │           └─ ChaseCamera x4
+ ├─ PartySession ── PartySim (same interface as Session, so the frame loop runs either)
+ ├─ GarageStage / LineupStage / PodiumStage
+ └─ Campaign functions ── save object ── SaveStore
+```
+
+A bird is a plain object. Its `human` field is 0 to 3 for a player, or -1. That single field is how a player takes over a rival mid-race and hands it back.
+
+## Scene states
+
+| State (your name) | Enters from | Leaves to |
+|---|---|---|
+| `menu` (MainMenu) | Boot, any Back | Campaign, quick race, slots, options |
+| `menu` + campaign panel (CampaignMap) | Main menu, results, garage | Garage, race |
+| `garage` (Garage) | Campaign, results | Where it came from |
+| `race` (TrackGen, then Race) | Campaign, quick race, replay | `paused`, `results` |
+| `paused` | Options button, Esc, lost controller, hidden window | `race`, menu |
+| Controllers | Main menu, campaign, quick race, party, pause | Where it came from |
+| `results` (Podium) | 2.6 s after the last human finishes | Next race, replay, garage, menu |
+
+TrackGen is not a visible state: `trackFromCode` runs inside `new Session`, and the last few tracks are cached.
+
+## Frame loop
+
+```
+frame(now):
+  dt = min(now - last, 100 ms)
+  poll input -> players[4], menu
+  if racing:
+    accumulator += dt * (slow-motion ? 0.3 : 1)
+    while accumulator >= 1/120 s:   snapshot; sim.step(inputs); collect events
+    view = lerp(snapshot, current, accumulator * 120)
+    events -> particles, audio, rumble, HUD messages, camera shake
+  for each pane: render scene into its rectangle
+  post-process each pane; copy to screen; draw HUD; send rumble
+```
+
+A fixed 120 Hz step makes races repeatable and independent of frame rate. If frames stay slower than 45 fps for about a second, render resolution drops a notch; it climbs back after 8 smooth seconds.
+
+## Split screen
+
+One renderer, one scene, one scissored pane per player. Each player has their own camera, field of view, shake, mode and HUD clip region.
+
+| Players | Layout |
+|---|---|
+| 2 | Top/bottom or side by side, set in Options |
+| 3 | Quarters. The spare one shows the whole track and the running order |
+| 4 | Quarters |
+
+Measured on the development Mac at 1536 × 1152, 8 birds: 7 ms a frame for one player, 8 for two or three, 11 for four. World on Fire is the most expensive: 12 for four. 60 fps allows 16.7.
+
+- Camera yaw follows the direction of **travel**, not the beak, so drifts swing the bird across the frame.
+- Vertical FOV = base (60, or 46 in a very wide pane) + 13 × speed/48 + 11 while boosting.
+
+## The 1970s look
+
+All in `psychedelia.js`. Every shader shares one set of uniforms: time, intensity, a style number, and a five-colour ink wheel supplied by the biome. The style number switches live, with no recompiling, which is how the Quick Race menu previews styles.
+
+| Style | Look | Home biome |
+|---|---|---|
+| Liquid Light | Oil-on-water sky, soft ribbons, melting edges | Tropical Boardwalk |
+| Black Light | Fluorescent lines on velvet | Neon Salt Flats |
+| Rock Poster | Flat ink, drawn outlines, dot screen | Volcanic Lagoon |
+| Op Art | Black and white illusions, one accent colour | Concrete Jungle |
+| Stained Glass | Leaded panes, lit from behind | Frozen Marsh |
+| Inferno | Airbrushed flame sky, eclipsed sun, glowing cracks, hot-rod flames along the road | World on Fire |
+| War Comic | Ink outlines, dot print, speed rays, clouds like cut paper | World War Two |
+| Outer Space | Stars, craters, nebulae; kept sharp to the edges, with no melt, echo or split colours | Any map, from Quick Race |
+
+`data/styles.json` holds each style's name, saturation, light and fog. Quick Race can put any style on any biome; the campaign uses the home style.
+
+Legibility rules: kerbs are the brightest thing on the ground, red and white barriers mark only the outside of real bends, screen warping fades to zero at the centre, surfaces keep their own hue, colours drift and never flash.
+
+**Strobe guard.** Stripes rushing past at 130 mph can flicker. Patterns are stretched along the direction of travel, and a 48 × 36 grid watches the brightness of each patch of screen: one that keeps dipping may only brighten slowly, so it settles. `test/flash-check.js` measures the result against the WCAG 2.3.1 rule of thumb: no more than three flashes a second over a quarter of any central block of the view. It is a home-made check, **not a certified photosensitivity test**. A single change passes almost at once, so moving things leave no dark ghosts, and what it holds back is spread softly. Where the player turns the camera (hangouts, Beak Ops, Beak Brawl) it steps aside while the view moves, and the edge echo is off: both remember where things were on screen, which smears a turning view. `test/smear-check.js` measures the smear, `test/flash-check.js` the flicker.
+
+ **Mellow** cuts motion and warping to 15% and is the default for people whose system asks for reduced motion.
+
+## HUD, per player
+
+Position and field size, lap, current and best lap, speed with gear and cadence arc, three drift tiers, boost tank, live minimap, name tags on the three nearest rivals, wrong-way and last-place warnings. Drift trials swap position for score and time left. The minimap draws the spline itself, so it always matches the road.
+
+## Audio
+
+All synthesised with Web Audio; no files.
+
+| Cue | Source |
+|---|---|
+| Footsteps | One thump per stride event; gradually louder, deeper and longer with speed |
+| Drift squawk | Sawtooth with 27 Hz flutter; rises with tier and slip |
+| Wind | Brown noise through two low-pass filters with a slow swell; volume follows speed squared |
+| Nitro | Falling sine boom plus hiss |
+| Music | Sixteen shuffled songs, one opera for World on Fire, a big band for World War Two and one thrash track for Beak Ops and the battle royale; tempo climbs on the final lap |
+| War | Bombs whistle down and boom, guns rattle, planes pass; each gets quieter with distance from each player |
+| Podium | Crowd noise, whoops, fanfare |
+
+Each player is panned toward their side of the screen. With three or four, each one's sounds drop to 70%.
+
+**Songs** are data in `songs.js`; `Band.js` plays them. Shuffle plays all sixteen before repeating. A song with a `home` plays only there. Options can fix one song or turn music off.
+
+Wah-Wah Wetland, Disco Beaktrix, Autobahn Lagoon, Raga of the Reeds, Fuzzbeak, Moon Over Shrimpsea, Mudbank Dub, Plumage Boogaloo.
+
+**Flamingötterdämmerung** is World on Fire's own song: choir, horns, cellos, timpani and a soprano, all synthesised. It always plays there, whatever Music is set to, unless music is off. It never comes up in the shuffle, but can be picked in Options for every map. A biome claims a song with `"song"` in `biomes.json`. Voices are sawtooth waves through vowel-shaped filters, in a synthetic hall. World War Two claims **Sing, Squawk, Swing** the same way: whistles, piano, walking bass and brass.

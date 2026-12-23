@@ -1,0 +1,396 @@
+{
+ "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
+ "unlock": {
+  "cupsForBoss": 2,
+  "cupPodium": 3
+ },
+ "pay": {
+  "place": [300, 240, 200, 165, 135, 110, 90, 75, 65, 55],
+  "podium": [100, 60, 30],
+  "fastestLap": 50,
+  "clean": 60,
+  "driftPer": 12,
+  "driftCap": 150,
+  "overtake": 10,
+  "overtakeCap": 100,
+  "cup": [500, 300, 150],
+  "boss": 400,
+  "driftTrial": 250
+ },
+ "xpPerLevel": 220,
+ "leagues": [
+  {
+   "id": "pond",
+   "name": "Backyard Pond",
+   "field": 8,
+   "pay": 2,
+   "events": [
+    {
+     "id": "pond-cup1",
+     "type": "cup",
+     "name": "Duckweed Cup",
+     "races": [
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "concrete", "laps": 3 }
+     ]
+    },
+    {
+     "id": "pond-cup2",
+     "type": "cup",
+     "name": "Garden Hose Cup",
+     "races": [
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "concrete", "laps": 3 }
+     ]
+    },
+    {
+     "id": "pond-cup3",
+     "type": "cup",
+     "name": "Lily Pad Cup",
+     "races": [
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 }
+     ]
+    },
+    {
+     "id": "pond-drift",
+     "type": "drift",
+     "name": "Paddling Pool Slides",
+     "biome": "boardwalk",
+     "style": "poster",
+     "seconds": 60,
+     "target": 240
+    },
+    {
+     "id": "pond-elim",
+     "type": "elimination",
+     "name": "Bread Crumb Scramble",
+     "biome": "concrete",
+     "field": 5
+    },
+    {
+     "id": "pond-rally",
+     "type": "rally",
+     "name": "Creek Bed Run",
+     "biome": "boardwalk"
+    },
+    {
+     "id": "pond-boss",
+     "type": "boss",
+     "name": "Showdown: Old Greg Heron",
+     "biome": "boardwalk",
+     "laps": 3,
+     "rival": {
+      "name": "Old Greg Heron",
+      "arch": "technical",
+      "color": "#9fb4c8"
+     }
+    }
+   ]
+  },
+  {
+   "id": "marsh",
+   "name": "Regional Marsh",
+   "field": 8,
+   "pay": 2.7,
+   "events": [
+    {
+     "id": "marsh-cup1",
+     "type": "cup",
+     "name": "Cattail Cup",
+     "races": [
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "frozen", "laps": 3 }
+     ]
+    },
+    {
+     "id": "marsh-cup2",
+     "type": "cup",
+     "name": "Bullfrog Cup",
+     "races": [
+      { "biome": "salt", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "frozen", "laps": 3 }
+     ]
+    },
+    {
+     "id": "marsh-cup3",
+     "type": "cup",
+     "name": "Peat Bog Trophy",
+     "races": [
+      { "biome": "salt", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "frozen", "laps": 3 }
+     ]
+    },
+    {
+     "id": "marsh-drift",
+     "type": "drift",
+     "name": "Mudflat Boogie",
+     "biome": "volcano",
+     "seconds": 70,
+     "target": 380
+    },
+    {
+     "id": "marsh-elim",
+     "type": "elimination",
+     "name": "Mosquito Hour",
+     "biome": "boardwalk",
+     "field": 6
+    },
+    {
+     "id": "marsh-rally",
+     "type": "rally",
+     "name": "Reed Bank Rally",
+     "biome": "frozen"
+    },
+    {
+     "id": "marsh-boss",
+     "type": "boss",
+     "name": "Showdown: Swampy Joan",
+     "biome": "concrete",
+     "laps": 3,
+     "rival": {
+      "name": "Swampy Joan",
+      "arch": "drifter",
+      "color": "#5fae3a"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lagoon",
+   "name": "National Lagoon",
+   "field": 9,
+   "pay": 3.5,
+   "events": [
+    {
+     "id": "lagoon-cup1",
+     "type": "cup",
+     "name": "Coral Cup",
+     "races": [
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 }
+     ]
+    },
+    {
+     "id": "lagoon-cup2",
+     "type": "cup",
+     "name": "Blue Hole Cup",
+     "races": [
+      { "biome": "volcano", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 }
+     ]
+    },
+    {
+     "id": "lagoon-cup3",
+     "type": "cup",
+     "name": "National Shrimp Classic",
+     "races": [
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "fire", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 }
+     ]
+    },
+    {
+     "id": "lagoon-drift",
+     "type": "drift",
+     "name": "Lava Lamp Lounge",
+     "biome": "frozen",
+     "style": "space",
+     "seconds": 75,
+     "target": 480
+    },
+    {
+     "id": "lagoon-elim",
+     "type": "elimination",
+     "name": "Low Tide Knockout",
+     "biome": "concrete",
+     "field": 6
+    },
+    {
+     "id": "lagoon-rally",
+     "type": "rally",
+     "name": "Caldera Crossing",
+     "biome": "volcano"
+    },
+    {
+     "id": "lagoon-boss",
+     "type": "boss",
+     "name": "Showdown: Duke Pelican",
+     "biome": "volcano",
+     "laps": 3,
+     "rival": {
+      "name": "Duke Pelican",
+      "arch": "hunter",
+      "color": "#ffd9a0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "world",
+   "name": "World Grand Prix",
+   "field": 10,
+   "pay": 4.4,
+   "events": [
+    {
+     "id": "world-cup1",
+     "type": "cup",
+     "name": "Continental Cup",
+     "races": [
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "volcano", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "frozen", "laps": 3 }
+     ]
+    },
+    {
+     "id": "world-cup2",
+     "type": "cup",
+     "name": "Midnight Sun Cup",
+     "races": [
+      { "biome": "salt", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "volcano", "laps": 3 },
+      { "biome": "concrete", "laps": 3 }
+     ]
+    },
+    {
+     "id": "world-cup3",
+     "type": "cup",
+     "name": "World Plume Series",
+     "races": [
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 },
+      { "biome": "fire", "laps": 3 },
+      { "biome": "concrete", "laps": 3 }
+     ]
+    },
+    {
+     "id": "world-drift",
+     "type": "drift",
+     "name": "Saturday Night Slide",
+     "biome": "boardwalk",
+     "style": "blacklight",
+     "seconds": 80,
+     "target": 620
+    },
+    {
+     "id": "world-elim",
+     "type": "elimination",
+     "name": "Last Bird Strutting",
+     "biome": "frozen",
+     "field": 7
+    },
+    {
+     "id": "world-rally",
+     "type": "rally",
+     "name": "Trans-Tundra Express",
+     "biome": "frozen"
+    },
+    {
+     "id": "world-boss",
+     "type": "boss",
+     "name": "Showdown: Contessa Crane",
+     "biome": "frozen",
+     "laps": 3,
+     "rival": {
+      "name": "Contessa Crane",
+      "arch": "demon",
+      "color": "#e8e8ff"
+     }
+    }
+   ]
+  },
+  {
+   "id": "apex",
+   "name": "Apex Avian Championship",
+   "field": 10,
+   "pay": 5.6,
+   "events": [
+    {
+     "id": "apex-cup1",
+     "type": "cup",
+     "name": "Stratosphere Cup",
+     "races": [
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 }
+     ]
+    },
+    {
+     "id": "apex-cup2",
+     "type": "cup",
+     "name": "Kaleidoscope Cup",
+     "races": [
+      { "biome": "volcano", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 }
+     ]
+    },
+    {
+     "id": "apex-cup3",
+     "type": "cup",
+     "name": "Apex Avian Final",
+     "races": [
+      { "biome": "fire", "laps": 3 },
+      { "biome": "concrete", "laps": 3 },
+      { "biome": "frozen", "laps": 3 },
+      { "biome": "salt", "laps": 3 },
+      { "biome": "boardwalk", "laps": 3 }
+     ]
+    },
+    {
+     "id": "apex-drift",
+     "type": "drift",
+     "name": "The Infinite Groove",
+     "biome": "volcano",
+     "seconds": 90,
+     "target": 850
+    },
+    {
+     "id": "apex-elim",
+     "type": "elimination",
+     "name": "Survival of the Funkiest",
+     "biome": "fire",
+     "field": 7
+    },
+    {
+     "id": "apex-rally",
+     "type": "rally",
+     "name": "Edge of the Map",
+     "biome": "salt"
+    },
+    {
+     "id": "apex-boss",
+     "type": "boss",
+     "name": "Showdown: Disco Phoenix",
+     "biome": "fire",
+     "laps": 3,
+     "rival": {
+      "name": "Disco Phoenix",
+      "arch": "drifter",
+      "color": "#ff5a1f"
+     }
+    }
+   ]
+  }
+ ]
+}

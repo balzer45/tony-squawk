@@ -1,0 +1,116 @@
+# 3. Track generation
+
+`generateTrack(seed, options)` returns the same track every time. Share codes look like `VOLCANO/PINK-LAGOON-1`, with `/RALLY` for a point-to-point stage and an art style, such as `/OPART`, when it is not the map's own. Each feature draws from its own random stream (`rng.fork('ramps')`), so changing one never reshuffles the others.
+
+## Art styles shape the road
+
+The biome sets the limits (length, slopes, surfaces, hazards). The art style draws the line inside them. Settings live under `layout` in `data/styles.json`; the outlines are in `OUTLINES` in `TrackGenerator.js`.
+
+| Style | Roads | Time spent bending | Tight bends (under 45 m) |
+|---|---|---|---|
+| Liquid Light | Long sweeping bends | 42% | 0% |
+| Black Light | Fast straights and hairpins | 36% | 22% |
+| Rock Poster | Rhythmic scallops, like a poster sun | 69% | 1% |
+| Op Art | Right angles around city blocks | 38% | 27% |
+| Stained Glass | Straights and sharp kinks | 23% | 13% |
+| Outer Space | Vast orbits, S-shaped or single, with two extra ramps and bigger hills | 86% | 10% |
+| Inferno | Wild, twisting tongues of flame | 54% | 8% |
+| War Comic | Zigzags, like a trench line | 48% | 16% |
+
+Measured on six Volcanic Lagoon seeds; `npm test` prints the current figures.
+
+**Original roads.** `/CLASSIC` gives exactly the road a seed made before styles had a say. Quick race offers it as Road shape: Original. Older saves have their best times and favorites moved to `/CLASSIC` codes once, marked by `layouts: 2`, so every time still belongs to the road it was set on.
+
+## Pipeline
+
+1. **Control points.** 8 to 16 points around a stretched ellipse with random radius. This is the outline for Liquid Light and `/CLASSIC` roads. Op Art walks the outline of random city blocks, which gives true right angles, and rounds each corner into an arc. The other styles draw their own outline, turned to a random angle and sometimes mirrored, and skip step 2.
+2. **Spline.** Closed centripetal Catmull-Rom (α = 0.5), which cannot loop or cusp inside a segment.
+3. **Even spacing.** Resample to one point every 2 m, so index × 2 m is distance along the track.
+4. **Relax tight bends.** Wherever curvature exceeds 1/minRadius, pull points toward the midpoint of neighbours 6 samples away, up to 500 passes. Gentle bends are untouched.
+5. **Clearance check.** Any two points more than 66 m apart along the road must be at least 44 m apart in space (50 on Salt Flats). A spatial hash keeps it fast. This is stricter than a crossing test, so passing it rules out self-intersection.
+6. **Retry** with the next sub-seed if anything fails, up to 300 times. Most combinations of style and biome average 1 to 3 tries. Salt Flats with Liquid Light or Outer Space average about 7.
+7. **Smooth.** Eight light filter passes remove the sawtooth that resampling leaves in the curvature.
+
+## Hanging features on the line
+
+| Feature | Rule |
+|---|---|
+| Start | Straightest stretch, rotated to s = 0 |
+| Elevation | Five periodic sine waves, scaled down until the steepest slope is legal |
+| Width | Periodic noise plus one or two bottlenecks on straights |
+| Banking | 7 × curvature, capped at 0.24 rad, blurred |
+| Split route | A long bend wide enough to hold an island. The inside alley is 4.6 m, shorter, with two boost pads |
+| Ramps | 16 m long, 1.3 to 2 m high, only with a straight approach and landing |
+| Surface zones | 50 to 150 m, never on ramps or the start |
+| Patches, pads, geysers | Placed clear of ramps and islands |
+| Rally | Cut the last 16% from a longer loop, which leaves an open road |
+
+Split routes fork **within** the road corridor. They are not separate roads across the infield.
+
+## Track space
+
+Everything works in (s, d). One `Track` object answers for physics, AI, mesh and minimap:
+
+```
+project(x, z)    nearest sample within ±20 m of the last known s, refined 3 times
+heightAt(s, d)   = y(s) + d · tan(bank) + ramp(s)
+surfaceAt(s, d)  shoulder, else patch, else zone
+islandAt(s)      island centre and half-width, or null
+```
+
+Searching only near the last known position means nobody can gain a lap by cutting the infield.
+
+## Mesh
+
+For each 2 m step, extrude a cross-section: embankment, barrier, 6 m run-off, kerb, eight lanes, and the mirror image. Heights come from `heightAt`, so what you see is what you hit. Each vertex carries (s, d, surface kind, half-width) and the shader paints patterns from that. The whole track is one draw call.
+
+## Biomes
+
+| Biome | Shape | Hazards | Props | Weather | Art style |
+|---|---|---|---|---|---|
+| Neon Salt Flats | 50 m bends, up to 3 km, flat | Sand | Neon arches, lava lamps, crystals | Fireflies | Black Light |
+| Tropical Boardwalk | 26 m bends, up to 3 ramps | Lagoon pools | Mushrooms, daisies, palms | Petals | Liquid Light |
+| Volcanic Lagoon | 17% slopes | Geysers, mud | Volcanoes, crystals | Glowing ash | Rock Poster |
+| Concrete Jungle | Right angles, two alleys | Puddles | Op-art towers, billboards | None | Op Art |
+| Frozen Marsh | 34 m bends | Ice, snowbanks | Peppermint pines, crystals | Snow | Stained Glass |
+| World on Fire | 30 m bends, 15% slopes | Lava pools, ash, fire fountains | Burning opera houses, columns, braziers, charred trees | Firestorm | Inferno |
+| World War Two | Zigzag, some mud and hills | Bombs, strafing planes, a tank | Tank traps, splintered trees, ruins, crates | Embers | War Comic |
+
+Geysers erupt for 1.1 s every 4 to 6.5 s and bubble for 0.9 s first. They throw you up at 9.5 m/s and cost 12% speed.
+
+**Prop placement:** pick random spots in the bounds plus 170 m, reject any closer to the centreline than the prop's gap (27 m for small ones, 62 m for volcanoes), keep large props apart, stop at 420. Each prop type is instanced.
+
+## Sights
+
+`src/track/wonders.js` plans them from the track's seed and `src/render/wonders/` draws them, so the same code always gives the same sights. Each biome has its own set.
+
+| Part | What it does |
+|---|---|
+| Passages | Sections you race through: neon hoops, a giant wave, ribs, an ice cave, an opera house |
+| Landmarks | Giants beside the road, always clear of it |
+| Launchers and rings | Throw you up through a line of rings. Sized to land before the next sharp bend |
+| Movers | Hazards that cross the road on a fixed path. Rivals dodge them |
+| Fauna | What flies, swims or hangs in the sky |
+
+Original roads get scenery only. Nothing regular passes overhead more often than every 20 m, or it would strobe. `test/bench.js` measures frame rate and strobe for any map.
+
+## World War Two
+
+`src/track/war.js` holds the rules, `src/render/war.js` draws them. Two flamingo armies, pink and blue. No real flags, insignia or gore.
+
+| Part | What happens |
+|---|---|
+| Bombs | The road is divided into stretches of about 74 m, and each gets a bomb every 9 to 13 s, sometimes three in a row. A red target shows for 2.6 s first. A hit throws you up; the crater slows you for 6 s |
+| Strafing planes | Red dashes mark the lane 1.6 s ahead, then bullets run 290 m along the road. A hit costs about a quarter of your speed, once per run |
+| Dogfights | Three pairs overhead. The one in front goes down in smoke, always clear of the road |
+| Trenches | Both sides, wherever there is open ground. Birds duck, pop up, fire and lob grenades over the road. Scenery only: they cannot hit you |
+
+Nothing lands in the first 7 s. Everything that can touch a racer is worked out from the track's seed and the race clock, so LAN computers agree without sending anything, and rivals can look ahead: `takeCover` weighs every lane and picks the safest. In the tests they are hit about a third as often as a bird that never looks up.
+
+Smoke and the BOOM! stars shrink away from any camera that comes close, so a blast never hides the road. Original roads (`/CLASSIC`) get the scenery without the bombs.
+
+## Adding a biome
+
+A bare seed such as `PINK-LAGOON-1` picks its own biome. World on Fire was added later and takes one seed in six; World War Two then took one in seven. Every other seed keeps the biome it always had. Do the same for the next one, in `library.js`, or old seeds will change.
+
+Add a block to `data/biomes.json` with generator limits, five ink colours, lights, props, weather and a home `style` from `data/styles.json`. No code needed unless it uses a new prop.

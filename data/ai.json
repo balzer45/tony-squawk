@@ -1,0 +1,19 @@
+{
+  "archetypes": {
+    "drifter": {"name": "Aggressive Drifter", "drift": 1.0, "corner": 0.97, "straight": 0.99, "line": 0.75, "risk": 0.6, "draft": 0.3, "nitro": "always", "shove": 0.8, "build": {"feet": 1.6, "heels": 1.5, "skids": 2, "sparks": 2, "diet": 1.4, "scoop": 1.5, "gyro": 1.5}},
+    "demon": {"name": "Speed Demon", "drift": 0.25, "corner": 0.88, "straight": 1.03, "line": 0.7, "risk": 0.4, "draft": 0.4, "nitro": "straight", "shove": 0.5, "build": {"legs": 1.6, "thighs": 1.6, "heart": 2, "gears": 1.5, "rotor": 1.6, "nitro": 1.8, "neck": 1.8}},
+    "technical": {"name": "Technical Runner", "drift": 0.35, "corner": 1.06, "straight": 0.985, "line": 1.0, "risk": 0.7, "draft": 0.2, "nitro": "exit", "shove": 0.1, "build": {"feet": 1.6, "claws": 2, "wings": 1.6, "brakes": 2, "gyro": 1.7, "spine": 1.3, "knees": 1.2}},
+    "hunter": {"name": "Draft Hunter", "drift": 0.45, "corner": 0.96, "straight": 1.0, "line": 0.8, "risk": 0.3, "draft": 1.0, "nitro": "final", "shove": 0.3, "build": {"crest": 2.2, "neck": 1.5, "gullet": 1.8, "nitro": 1.6, "legs": 1.3, "diet": 1.3, "belt": 1.3}}
+  },
+  "first": ["Beaky", "Flo", "Pinky", "Shrimpo", "Mango", "Stilts", "Disco", "Lady", "Captain", "Dizzy", "Professor", "Salty", "Groovy", "Turbo", "Velvet", "Ziggy", "Honey", "Krill", "Moxie", "Sir", "Paprika", "Clementine", "Waldo", "Biscuit", "Fern", "Gus", "Marmaduke", "Olive", "Peaches", "Rusty", "Dot", "Hoagie", "Trixie", "Bongo", "Lulu", "Chip", "Sable", "Otis", "Juniper", "Moss", "Figaro", "Tootsie"],
+  "last": ["McFeather", "Lagoon", "Plume", "Featherstone", "Kneecaps", "Von Beak", "Wadsworth", "Quill", "Paddlefoot", "Brinestein", "Flapjack", "Longneck", "Tailspin", "Marshall", "Sandpiper", "Wingding", "Marigold", "Pondsworth", "Snapper", "Tidewater", "Wobble", "Bellbottom", "Jellyroll", "Crumpet", "Gumbo", "Mudlark", "Reed", "Barnacle"],
+ "names": {"start": ["Fl", "Sq", "Pl", "Br", "Kr", "Z", "M", "B", "Dr", "Gl", "Sn", "Tw", "Fr", "W", "D", "P", "G", "Sp", "Ch", "L"], "end": ["appy", "ipso", "ozzy", "ingo", "umble", "izzle", "adge", "occo", "elma", "ando", "ooble", "orbert", "ossie", "immy", "udge", "onk", "ibble", "olla", "axie"], "front": ["Feather", "Long", "Krill", "Disco", "Lava", "Velvet", "Boogie", "Flap", "Quill", "Swamp", "Puddle", "Shrimp", "Bell", "Marsh", "Moon", "Groove", "Jive", "Knee", "Reed", "Pebble", "Fuzz", "Wing", "Sugar", "Mud"], "back": ["worth", "bottom", "ton", "shank", "beak", "wing", "neck", "foot", "toes", "stein", "berry", "ington", "kins", "well", "smith", "field", "bury", "quist", "wick", "ley"]},
+  "colors": ["#ff9d2e", "#8ee04a", "#b06bff", "#ffe14d", "#2fe0c0", "#ff5a4d", "#f4f1ea", "#7d8cff", "#ff8fd0", "#46b34a"],
+  "leagues": [
+    {"corner": 0.58, "drift": 0.7, "pace": 0.89, "reaction": 0.18, "wobble": 0.9, "garage": 1200, "follow": 0.6, "hot": 0.95, "boss": {"edge": 0.8, "sharp": -0.1}},
+    {"corner": 0.65, "drift": 0.8, "pace": 0.91, "reaction": 0.15, "wobble": 0.7, "garage": 6000, "follow": 0.65, "hot": 1.0, "boss": {"edge": 1.02, "sharp": 0.2}},
+    {"corner": 0.72, "drift": 0.86, "pace": 0.93, "reaction": 0.12, "wobble": 0.55, "garage": 14000, "follow": 0.7, "hot": 1.05, "boss": {"edge": 0.78, "sharp": 0.25}},
+    {"corner": 0.77, "drift": 0.92, "pace": 0.94, "reaction": 0.09, "wobble": 0.4, "garage": 28000, "follow": 0.72, "hot": 1.1, "boss": {"edge": 1.15, "sharp": 0.35}},
+    {"corner": 0.84, "drift": 1.0, "pace": 0.96, "reaction": 0.06, "wobble": 0.25, "garage": 50000, "follow": 0.75, "hot": 1.11, "boss": {"edge": 1.12, "sharp": 0.46}}
+  ]
+}

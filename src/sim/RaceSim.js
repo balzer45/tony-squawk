@@ -1,0 +1,115 @@
+// Fixed-step race: countdown, laps, ranking, special modes, finish. Deterministic for a given track, field and inputs.
+import { stepFlamingo, stepDraft, collide, createFlamingo, placeOnTrack, resetToTrack, erupt, fling, geyserState, NO_INPUT } from './FlamingoPhysics.js';
+import { touchWonders } from '../track/wonders.js';
+import { touchWar } from '../track/war.js';
+
+export const STEP = 1 / 120;
+const DNF_WAIT = 60; // seconds the other players get after the first human is home
+
+/** entrants: [{ name, key, human: 0..3 | -1, ai?: AIDriver, mods? }]. mode: circuit | duel | elimination | drift | rally */
+export class RaceSim {
+  constructor(track, entrants, { laps = 3, mode = 'circuit', timeLimit = 0, target = 0 } = {}) {
+    Object.assign(this, { track, mode, timeLimit, target, time: -3.2, phase: 'countdown', firstHome: 0 });
+    this.laps = mode === 'rally' ? 1 : mode === 'elimination' ? entrants.length - 1 : mode === 'drift' ? 99 : laps;
+    this.racers = entrants.map((e, i) => {
+      const f = createFlamingo(i, e), back = 10 + i * 5.5;
+      placeOnTrack(f, track, track.L - back, i % 2 ? 3.2 : -3.2);
+      f.dist = -back;
+      return Object.assign(f, { key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
+    });
+    this.ranked = [...this.racers];
+  }
+
+  humans() { return this.racers.filter((r) => r.human >= 0); }
+  /** Players at this screen hold seats 0 to 3. On a LAN, people at other computers count from 4. */
+  locals() { return this.racers.filter((r) => r.human >= 0 && r.human < 4); }
+  humanLead() { let m = -Infinity; for (const r of this.racers) if (r.human >= 0 && !r.out) m = Math.max(m, r.dist); return m === -Infinity ? this.ranked[0].dist : m; }
+
+  step(inputs, dt = STEP) {
+    const before = this.time, { racers, track } = this;
+    this.time += dt;
+    if (this.phase === 'countdown') {
+      for (const n of [3, 2, 1]) if (before < -n && this.time >= -n) racers.forEach((r) => r.events.push({ type: 'count', n }));
+      if (this.time < 0) return;
+      this.phase = 'racing'; racers.forEach((r) => r.events.push({ type: 'go' }));
+    }
+    for (const r of racers) {
+      if (r.out) continue;
+      const inp = r.finished ? { ...NO_INPUT, brake: r.fwd > 1 ? 0.35 : 0, steer: 0 } : r.human >= 0 ? inputs[r.human] ?? NO_INPUT : r.ai ? r.ai.control(r, this, dt) : NO_INPUT;
+      if (r.finished) this.coast(r, inp);
+      if ((inp.reset && !r.finished) || (track.goal && r.dist < -100)) resetToTrack(r, track);
+      stepFlamingo(r, inp, dt, track);
+      stepDraft(r, racers, dt);
+      touchWonders(r, track, this.time, dt, fling); touchWar(r, track, this.time, dt, erupt);
+      if (r.erupted > 0) r.erupted -= dt;
+      else if (r.grounded) for (const g of track.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
+    }
+    for (let i = 0; i < racers.length; i++) for (let j = i + 1; j < racers.length; j++) if (!racers[i].out && !racers[j].out) collide(racers[i], racers[j]);
+    if (this.phase === 'done') return;                      // birds keep moving behind the results, but nothing counts
+    this.laps_(); this.rank_(); this.end_();
+  }
+
+  /** Finished birds jog on along the road instead of stopping in the way. */
+  coast(r, inp) {
+    const p = this.track.sample(r.s + 14), a = Math.atan2(p.x - Math.cos(p.psi) * (r.d > 0 ? 6 : -6) - r.x, p.z + Math.sin(p.psi) * (r.d > 0 ? 6 : -6) - r.z) - r.psi;
+    inp.steer = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(a), Math.cos(a)) * 2.5));
+    if (r.speed < 11) { inp.brake = 0; inp.throttle = this.track.goal && r.dist > this.track.goal + 100 ? 0 : 0.35; }
+  }
+
+  laps_() {
+    const { track } = this;
+    for (const r of this.racers) {
+      if (r.finished || r.out) continue;
+      const need = track.goal || r.lap * track.L;           // unwrapped distance: reversing over the line earns nothing
+      if (r.dist < need) continue;
+      r.lapTimes.push(this.time - r.lapStart); r.lapStart = this.time;
+      if (r.lap >= this.laps) { r.finished = true; r.finishTime = this.time; r.events.push({ type: 'finish' }); if (r.human >= 0 && !this.firstHome) this.firstHome = this.time; }
+      else { r.lap++; r.events.push({ type: 'lap', lap: r.lap, final: r.lap === this.laps }); }
+    }
+    if (this.mode === 'elimination') {
+      const alive = this.racers.filter((r) => !r.out), last = alive.filter((r) => !r.finished).sort((a, b) => a.dist - b.dist)[0];
+      if (alive.length > 1 && last) {
+        if (alive.every((r) => r === last || r.finished || r.lap > last.lap)) { last.out = true; last.outAt = this.time; last.finishTime = this.time; last.events.push({ type: 'eliminated' }); }
+      }
+      const left = this.racers.filter((r) => !r.out);
+      if (left.length === 1 && !left[0].finished) { left[0].finished = true; left[0].finishTime = this.time; left[0].events.push({ type: 'finish' }); }
+    }
+  }
+
+  rank_() {
+    this.ranked.sort((a, b) => a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt
+      : a.finished && b.finished ? a.finishTime - b.finishTime : a.finished ? -1 : b.finished ? 1 : b.dist - a.dist);
+    this.ranked.forEach((r, i) => {
+      r.rank = i + 1;
+      // Count an overtake only when it beats the rank held a moment ago, so jostling side by side cannot farm it.
+      r.rankT = r.rank === r.prevRank ? 0 : (r.rankT ?? 0) + STEP;
+      if (r.rankT > 0.6) { if (r.rank < r.prevRank && this.time > 5 && !r.finished) r.overtakes += r.prevRank - r.rank; r.prevRank = r.rank; r.rankT = 0; }
+    });
+  }
+
+  end_() {
+    const hs = this.humans(), done = (r) => r.finished || r.out;
+    if (this.mode === 'drift') {
+      const score = hs.reduce((n, r) => Math.max(n, r.stats.driftScore), 0);
+      if (score >= this.target || this.time >= this.timeLimit) { this.won = score >= this.target; for (const r of this.racers) { r.finished = true; r.finishTime = this.time; r.events.push({ type: 'finish' }); } this.phase = 'done'; }
+      return;
+    }
+    if (hs.length ? hs.every(done) || (this.firstHome && this.time > this.firstHome + DNF_WAIT) : this.racers.every(done)) { this.settle_(); this.phase = 'done'; }
+  }
+
+  /** Give everyone still running an honest estimated time from their own average pace. Order never changes. */
+  settle_() {
+    let last = this.time;
+    for (const r of this.ranked) {
+      if (r.finished) { last = Math.max(last, r.finishTime); continue; }
+      if (r.out) continue;
+      const total = this.track.goal || this.laps * this.track.L, avg = Math.max(8, (r.dist + 60) / Math.max(5, this.time));
+      last = Math.max(last + 0.05, this.time + (total - r.dist) / avg);
+      r.finishTime = last; r.estimated = true;
+      r.rank = this.ranked.indexOf(r) + 1;
+    }
+  }
+
+  order() { return this.ranked; }
+}
+export { geyserState };

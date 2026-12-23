@@ -1,0 +1,446 @@
+// Boot and scene manager: menu, campaign, garage, quick race, race, paused, podium results.
+import * as THREE from 'three';
+import { clamp } from './core/math.js';
+import { randomSeedName } from './core/rng.js';
+import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES } from './core/data.js';
+import { buildTuning } from './sim/tuning.js';
+import { AIDriver } from './sim/AIDriver.js';
+import { parseCode, formatCode, CLASSIC } from './track/library.js';
+import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
+import { HEADS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
+import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
+import { styleFor } from './render/styles.js';
+import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
+import { HUD, fmt, ord } from './ui/HUD.js';
+import { createCreator } from './ui/creator.js';
+import { resolveLook } from './render/FlamingoModel.js';
+import { GameAudio } from './audio/Audio.js';
+import { SONGS, SONG_KEYS } from './audio/songs.js';
+import { Session } from './game/Session.js';
+import * as C from './game/Campaign.js';
+import { createParty } from './party/menu.js';
+import { PartySession } from './party/PartySession.js';
+import { LEVELS, seatPlayers } from './party/cup.js';
+import { createLan } from './net/lan.js';
+import { REST } from './net/wire.js';
+import * as S from './story/story.js';
+import { CHAPTERS } from './story/script.js';
+import { CAST } from './story/cast.js';
+import { createStory } from './story/player.js';
+import { createCrib } from './story/crib.js';
+import { createHang } from './hangout/menu.js';
+import { canFull, keepFull } from './ui/fullscreen.js';
+import { PLACES } from './hangout/places.js';
+import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
+
+const $ = (s) => document.querySelector(s), panel = $('#panel');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), money = (n) => `${Math.round(n).toLocaleString('en-US')} SB`;
+const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
+let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
+
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, sound: true, music: 'shuffle', metric: false, rumble: 1, curve: 1.5, deadzone: 0.12, slot: 0, quick: {} };
+try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
+const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
+const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
+const store = new SaveStore(storage);
+let slot = settings.slot, save = store.load(slot);
+/** The campaign on screen: the LAN host's while you are visiting, otherwise your own. mates: players of it at this computer. */
+const T = () => lan.camp.table ?? save, mates = () => (lan.camp.on ? lan.camp.link.here : save.crew);
+const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)) toast('Could not save. Browser storage is full or blocked.'); };
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true;
+const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings };
+let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, pixel = 1.5, slowFrames = 0, fastT = 0, raises = 0;
+
+function resize() { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, pixel); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
+addEventListener('resize', resize); resize();
+/** A LAN hangout never stops for one player's shopping: it waits here, still running, while this screen shows something else. */
+let parked = null; const dropParked = () => { parked?.dispose(); parked = null; };
+/** all: everybody is going somewhere together, so nothing is left running behind it. */
+const setStage = (s, all = false) => { stage?.dispose(); if (ses?.ctx === 'hang' && ses.wire && lan.camp.on && !all) { parked = ses; parked.park(true); setLook(s.inks); TRIP.uGray.value = s.gray ?? 0; } else ses?.dispose(); if (all || !lan.camp.on) dropParked(); ses = null; stage = s; post.cut(); };
+/** The hangout, on screen or behind a shop. still: whatever is open here stays open. */
+const setHang = (s, still) => { if (!still) return setSession(s, 'hang'); s.ctx = 'hang'; if (parked) { parked.dispose(); parked = s; s.park(true); if (stage) { setLook(stage.inks); TRIP.uGray.value = stage.gray ?? 0; } } else { ses?.dispose(); ses = s; post.cut(); } return s; };
+/** Back to the hangout, wherever it went. */
+const settle = () => { if (parked) { stage?.dispose(); stage = null; ses = parked; parked = null; ses.park(false); post.cut(); } else if (ses?.ctx !== 'hang') hang.regroup(); };
+/** Close whatever this screen was busy with, because everybody is on the move. */
+const clearAway = () => { if (seating) { seating = null; input.endOrder(false); } if (setupUI) { input.setup = null; setupUI = null; } creator.close(); garageTry = garageFor = resultInfo = null; radio(null); hide(); };
+const setSession = (race, ctx) => { stage?.dispose(); stage = null; dropParked(); ses?.dispose(); ses = race.party ? race : new Session(race, kit); ses.ctx = ctx; post.cut(); return ses; };
+
+// ---------- panels
+let redraw = null, noteT = 0, seating = null;   // seating: set while the controller screen is up
+/** draw() returns [html, handlers]. Focus and scroll survive a redraw. */
+function show(draw, keep = false) {
+  const el = document.activeElement, tag = keep && el?.dataset.do ? `[data-do="${el.dataset.do}"]${el.dataset.arg !== undefined ? `[data-arg="${el.dataset.arg}"]` : ''}` : null, top = keep ? panel.querySelector('.card')?.scrollTop ?? 0 : 0, folds = keep ? [...panel.querySelectorAll('details')].map((d) => d.open) : [];
+  const [html, on] = draw(); redraw = () => show(draw, true); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (folds[i]) d.open = true; });
+  panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(); on[b.dataset.do](b.dataset.arg, b); }));
+  const card = panel.querySelector('.card'); if (card) card.scrollTop = top;
+  // On the controller screen nothing starts highlighted, so testing a button there cannot press anything by accident.
+  ((tag && panel.querySelector(tag)) || (seating ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!tag });
+}
+const hide = () => { panel.hidden = true; panel.innerHTML = ''; redraw = null; };
+function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
+const btn = (label, act, arg, cls = '') => `<button class="${cls}" data-do="${act}"${arg !== undefined ? ` data-arg="${esc(arg)}"` : ''}>${label}</button>`;
+const tab = (label, act, arg, on) => `<button data-do="${act}" data-arg="${esc(arg)}" aria-pressed="${!!on}">${label}</button>`;
+const item = (title, sub, right, act, arg, { cls = '', off = false } = {}) => `<button class="item ${cls}" data-do="${act}" data-arg="${esc(arg)}"${off ? ' aria-disabled="true"' : ''}><span>${title}</span><b>${right}</b><small>${sub}</small></button>`;
+
+const OPTIONS = {
+  ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
+  split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
+};
+const optionList = () => `<div class="stack">${Object.entries(OPTIONS).map(([k, [name, , f]]) => `<button class="opt" data-do="opt" data-arg="${k}">${name} <b>${f(settings[k])}</b></button>`).join('')}</div>`;
+/** Automatic updates belong to the copy of the game on this computer, so a page from a LAN host does not show the switch. */
+let version = '', fresh = false, updates = null;
+fetch('/data/version.json').then((r) => r.json()).then((v) => { version = v.version; try { fresh = !!localStorage.tonyVersion && localStorage.tonyVersion !== version; localStorage.tonyVersion = version; } catch { /* no storage */ } const p = panel.querySelector('#version'); if (p) p.textContent = versionLine(); }).catch(() => {});
+fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = u; }).catch(() => {});
+const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
+const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
+const full = keepFull(() => settings.full);
+const opt = (k) => { const v = OPTIONS[k][1]; settings[k] = v[(v.indexOf(settings[k]) + 1) % v.length]; savePrefs(); applySettings(); if (k === 'full') full.sync(); redraw(); };
+function applySettings() { audio.setEnabled(settings.sound); audio.setMusic(settings.music); Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
+applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
+/** Who holds what, for the players who are racing plus any extra pad that has checked in. */
+const padText = () => { const keys = input.layouts(); return input.slots.map((s, i) => (i >= Math.max(input.crew, 2) && s.index < 0 ? '' : `Player ${i + 1}: ${s.index >= 0 ? `${s.model} connected` : keys[i] >= 0 ? `keyboard (${LAYOUTS[keys[i]]}). Press any controller button to join` : 'needs a controller. Press any button on one'}`)).filter(Boolean).join('<br>'); };
+const setCrew = (n) => { if (input.crew !== n) { input.crew = n; input.onChange(); } };
+input.onChange = () => { if (seating) { redraw?.(); return document.activeElement?.blur(); } const p = panel.querySelector('.pads'); if (p) p.innerHTML = padText(); };
+input.onLost = (i, model) => { if (state === 'race' && ses.sim.locals().some((r) => r.human === i)) pause(`Player ${i + 1}'s ${model} disconnected. Reconnect it and press any button.`); };
+const controls = () => { const F = input.families(); return `<div class="scroll"><table><tr><th></th>${F.map((f) => `<th>${HEADS[f]}</th>`).join('')}<th>WASD keys</th><th>Arrow keys</th></tr>${[['Sprint', 'R2', 'W', 'Up'], ['Brake, reverse', 'L2', 'S', 'Down'], ['Steer', 'Left stick', 'A D', 'Left Right'], ['Drift', 'R1 or Circle', 'Space', 'Right Shift'], ['Nitro', 'Cross', 'Left Shift', 'Enter'], ['Look behind', 'Square', 'Q', ','], ['Squawk', 'Triangle', 'E', '.'], ['Camera', 'D-pad up, touchpad', 'C', 'M'], ['Reset to track', 'D-pad down', 'R', 'Backspace'], ['Nose down / up', 'Stick forward / back', 'G / T', '] / ['], ['Pause', 'Options', 'Esc', 'Esc']].map((r) => `<tr>${[r[0], ...F.map((f) => padWords(r[1], f)), ...r.slice(2)].map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`; };
+
+// ---------- main menu
+function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object.keys(BIOMES).length)].toUpperCase()}/${randomSeedName()}`, style = 'map') { const seed = parseCode(code).seed, field = C.makeField(seed, 6, 3); setSession({ code, style, title: '', entrants: field.map((f) => C.toEntrant(f, 3, seed)), opts: { laps: 99 } }, 'attract'); }
+function menu() {
+  state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
+  show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
+    ${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p><p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+  { campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }]);
+}
+function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }]); }
+// ---------- controllers: everyone stands up, then takes a seat in player order
+function seatsMenu(back, seatsWanted = state === 'menu' && input.crew === 1 ? SEATS : input.crew) {
+  state = state === 'paused' ? 'paused' : 'menu'; const max = Math.min(SEATS, Math.max(1, seatsWanted)), taken = (s) => s.index >= 0 || s.kb >= 0; seating = { glow: Array(SEATS).fill(0), max }; input.startOrder(max);
+  const leave = (keep) => { const any = input.slots.some(taken); seating = null; input.endOrder(keep && any); back(); }; seating.ok = () => leave(true); seating.cancel = () => leave(false); seating.redo = () => { input.startOrder(max); redraw(); };
+  show(() => {
+    const n = input.slots.filter(taken).length, one = input.slots[0], fam = one.index >= 0 ? familyOf(one.id) : null, yes = fam ? `Press <b>${padWords(fam === 'nintendo' ? 'Circle' : 'Cross', fam)}</b>` : 'Press <b>Enter</b>', next = input.slots.findIndex((s, i) => i < max && !taken(s));
+    return [`<section class="card order"><h2>${n === max ? 'Everyone is in!' : n ? `Player ${next + 1}, you are next` : 'Who is playing?'}</h2><p class="big">${n === max ? 'Check the order below.' : `Press <b>L + R</b> on your controller to be player ${next + 1}.`}</p>
+      <div class="seats" style="--n:${max}">${input.slots.slice(0, max).map((s, i) => `<div class="seat${taken(s) ? ' in' : i === next ? ' next' : ''}">${taken(s) ? padArt(s.kb >= 0 ? 'keyboard' : familyOf(s.id)) : `<svg viewBox="0 0 120 80" aria-hidden="true"><text x="60" y="52" text-anchor="middle">L + R</text></svg>`}<i>${i + 1}</i><b>${taken(s) ? esc(save?.players[i].name ?? `Player ${i + 1}`) : `Player ${i + 1}`}</b><small>${s.index >= 0 ? s.model : s.kb >= 0 ? `Keyboard, ${LAYOUTS[s.kb]}` : 'Empty'}</small></div>`).join('')}</div>
+      <p class="note" aria-live="polite">${n ? `${yes} on player 1${fam ? "'s controller" : ''} when the order is right.` : 'Player 1 goes first.'}</p>
+      <div class="row">${btn('OK', 'ok', undefined, n ? 'main' : '')}${btn(`Start over${fam ? ` (${padWords('Triangle', fam)})` : ''}`, 'redo')}${btn('Cancel (Esc)', 'back')}</div>
+      <p class="pads">On the keyboard, press Space to play with WASD or Right Shift to play with the arrow keys. No L and R buttons? Hold any button for a second.</p></section>`,
+    { ok: () => seating.ok(), redo: () => seating.redo(), back: () => seating.cancel() }];
+  });
+  document.activeElement?.blur();
+}
+/** Once a frame while everyone is taking a seat. */
+function runSeats(m, who, dt) {
+  const hint = input.order?.hint, note = panel.querySelector('.note'); if (hint && performance.now() - hint.at < 60 && note) note.textContent = `${identifyPad(hint.id)}: press the left and right shoulder buttons together.`;
+  if (input.escaped) return seating.cancel(); if (who[0].ok || input.entered) { if (input.slots.some((s) => s.index >= 0 || s.kb >= 0)) return seating.ok(); } if (who[0].redo) return seating.redo();
+  const on = panel.querySelectorAll('.seat'); who.forEach((s, i) => { seating.glow[i] = s.any ? 0.3 : seating.glow[i] - dt; on[i]?.classList.toggle('lit', seating.glow[i] > 0); });
+}
+/** A simple picture of each kind of controller, drawn from its outline and where its sticks sit. */
+function padArt(family) {
+  if (family === 'keyboard') return `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="16" width="108" height="50" rx="9"/>${[0, 1, 2].flatMap((r) => Array.from({ length: 9 - r }, (_, c) => `<rect class="k" x="${13 + c * 10.6 + r * 5}" y="${22 + r * 11}" width="8.4" height="8.4" rx="2"/>`)).join('')}<rect class="k" x="38" y="55" width="44" height="7" rx="2"/></svg>`;
+  const even = family === 'sony', body = even ? 'M28 18h64c12 0 16 12 20 32 3 16-1 24-8 24-8 0-12-14-20-16H36c-8 2-12 16-20 16-7 0-11-8-8-24 4-20 8-32 20-32z' : 'M30 16h60c14 0 20 14 23 34 2 15-3 23-10 23-9 0-12-15-22-17H39c-10 2-13 17-22 17-7 0-12-8-10-23 3-20 9-34 23-34z', sticks = even ? [[45, 47], [75, 47]] : [[32, 32], [72, 47]], cross = even ? [28, 32] : [48, 47], face = even ? [92, 32] : [89, 32];
+  return `<svg viewBox="0 0 120 80" aria-hidden="true"><path d="${body}"/>${sticks.map(([x, y]) => `<circle class="k" cx="${x}" cy="${y}" r="7"/>`).join('')}<path class="k" d="M${cross[0] - 2.5} ${cross[1] - 7}h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z"/>${[[0, -6], [6, 0], [0, 6], [-6, 0]].map(([x, y]) => `<circle class="k" cx="${face[0] + x}" cy="${face[1] + y}" r="2.9"/>`).join('')}${even ? '<rect class="k" x="44" y="22" width="32" height="13" rx="3"/>' : '<circle class="k" cx="60" cy="25" r="4"/>'}</svg>`;
+}
+/** For odd pads whose buttons land in the wrong place. Kept out of the way, under Options. */
+function buttonsMenu() {
+  show(() => [`<section class="card mid tall"><h2>Set up buttons</h2><p>Only needed if a button does the wrong thing. You will press each one once.</p><div class="stack">${input.slots.map((s, i) => (s.index < 0 ? '' : `<div class="row">${btn(`Player ${i + 1}: ${s.model}`, 'setup', i, 'alt')}${input.maps[s.id] ? btn('Use standard', 'plain', i, 'fit') : ''}</div>`)).join('') || '<p>No controller is connected. Press any button on one.</p>'}${btn('Back', 'back', undefined, 'main')}</div></section>`,
+    { setup: (i) => { if (input.configure(+i)) setupMenu(+i, buttonsMenu); }, plain: (i) => { delete input.maps[input.slots[i].id]; savePrefs(); redraw(); }, back: () => simple('Options', optionsPage) }]);
+}
+/** One question at a time: press this, then this. Skips itself, so a pad with few buttons never gets stuck. */
+let setupUI = null;
+function setupMenu(seat, back) {
+  const S = input.setup, fam = input.families(seat)[0], word = () => { const k = S.asking; return /stick|D-pad/.test(k) ? `Push the ${k.replace(/^D/, 'd').replace(/^L/, 'l').replace(/^R/, 'r')}` : `Press ${({ Cross: 'the bottom face button', Circle: 'the right face button', Square: 'the left face button', Triangle: 'the top face button', L1: 'the left shoulder button', R1: 'the right shoulder button', L2: 'the left trigger', R2: 'the right trigger', R3: 'down on the right stick', Options: 'Start or Pause', touchpad: 'Select or View' })[k]}${fam === 'plain' || k === 'R3' ? '' : ` (${padWords(k, fam)})`}`; };
+  const stop = () => { input.setup = null; setupUI = null; input.waiting.clear(); input.slots[seat].prev = Array(18).fill(true); back(); };
+  const finish = () => { if (Object.keys(S.map).length > 3) { input.maps[S.id] = S.map; settings.padMaps = input.maps; savePrefs(); } stop(); };
+  setupUI = (dt) => { let raw = null; try { raw = navigator.getGamepads()[S.index]; } catch { /* not allowed here */ } if (!raw) return stop(); if (S.step(raw, dt)) { input.slots[seat].rumble.jolt(0.3, 0.6, 120); audio.ui(); if (S.done) return finish(); redraw(); } const bar = panel.querySelector('.wait'); if (bar) bar.textContent = S.rest ? `Skips in ${Math.max(1, Math.ceil(9 - S.t))}` : 'Let go of everything first'; };
+  show(() => [`<section class="card mid"><h2>Player ${seat + 1}: ${esc(input.slots[seat].model)}</h2><p style="font-size:26px;line-height:1.25;color:var(--gold)">${word()}</p><p>${S.at + 1} of ${S.list.length}. <span class="wait"></span></p><p>Does your controller not have it? Wait, or skip.</p><div class="stack">${btn('Skip this one', 'skip', undefined, 'main')}${btn('Stop and keep the old buttons', 'back')}</div></section>`, { skip: () => { S.skip(); S.done ? finish() : redraw(); }, back: stop }]);
+}
+let erasing = -1;
+function slotsMenu() {
+  show(() => [`<section class="card mid tall"><h2>Save slots</h2><div class="stack">${Array.from({ length: SLOTS }, (_, n) => { const s = n === slot ? save : store.load(n), lv = s ? C.playerLevel(s.players[0]) : 0;
+    return `<div class="row">${item(`Slot ${n + 1}`, s ? `Level ${lv}, ${C.LEAGUES.filter((_, i) => C.leagueOpen(s, i)).at(-1).name}` : 'Empty', n === slot ? 'In use' : s ? 'Load' : 'New', 'use', n, { cls: n === slot ? 'on' : '' })}${s ? btn(erasing === n ? 'Really erase?' : 'Erase', 'erase', n, 'fit') : ''}</div>`; }).join('')}</div>
+    <h3>Backup</h3><p>Copy this code somewhere safe, or paste one here to restore it into slot ${slot + 1}.</p><textarea aria-label="Save code" spellcheck="false">${save ? exportSave(save) : ''}</textarea><p class="note good"></p>
+    <div class="row">${btn('Restore from code', 'restore')}${btn('Back', 'back', undefined, 'main')}</div></section>`,
+  { use: (n) => { slot = settings.slot = +n; savePrefs(); save = store.load(slot) ?? newSave(); persist(); erasing = -1; redraw(); }, erase: (n) => { if (erasing !== +n) { erasing = +n; return redraw(); } store.erase(+n); if (+n === slot) save = null; erasing = -1; redraw(); },
+    restore: () => { const s = importSave(panel.querySelector('textarea').value); if (!s) return toast('That code is not a valid save.'); save = s; persist(); redraw(); toast('Save restored.'); }, back: () => { erasing = -1; menu(); } }]);
+}
+
+// ---------- quick race
+const quickCode = (q) => { const biome = q.biome === 'any' ? parseCode(q.seed).biome : q.biome; return formatCode({ biome, seed: q.seed, rally: q.mode === 'rally', layout: q.classic ? CLASSIC : styleFor(biome, q.style) }); };
+/** Events that make sense for this many birds. With rivals off there is no boss to duel, and nobody to knock out if you are alone. */
+const MODES = { circuit: 'Circuit race', duel: 'Rival duel', elimination: 'Elimination', drift: 'Drift trial', rally: 'Rally stage' };
+const modesFor = (q) => Object.keys(MODES).filter((m) => q.bots || (m !== 'duel' && (m !== 'elimination' || q.players > 1)));
+/** Point the quick race menu at a share code. */
+const takeCode = (c) => { const p = parseCode(c), own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
+let previewT = 0;
+/** Show the chosen map in the chosen style behind the menu. A style change is instant; a new map waits until the presses stop. */
+function preview(wait = 220) {
+  clearTimeout(previewT); const code = quickCode(quick);
+  if (ses?.ctx === 'attract' && ses.track.code === code) return ses.world.setStyle(quick.style);
+  previewT = setTimeout(() => { if (state === 'menu') attract(quickCode(quick), quick.style); }, wait);
+}
+function quickMenu() {
+  state = 'menu'; setCrew(quick.players); if (ses?.ctx !== 'attract') attract(quickCode(quick), quick.style); else preview(0);
+  const fit = () => { if (!modesFor(quick).includes(quick.mode)) quick.mode = 'circuit'; }; fit();
+  const turn = (k, list) => () => { grab(); quick[k] = list[(list.indexOf(quick[k]) + 1) % list.length]; fit(); savePrefs(); redraw(); preview(); };
+  const grab = () => { const v = $('#seed')?.value.trim(); if (v?.includes('/')) { if (takeCode(v).rally) quick.mode = 'rally'; } else if (v) quick.seed = parseCode(v).seed; savePrefs(); };
+  const styles = () => {
+    const home = parseCode(quickCode(quick)).biome, now = styleFor(home, quick.style), chosen = Object.hasOwn(STYLES, quick.style) ? quick.style : 'map';
+    const tile = (k, name, sw) => `<button class="style" data-do="style" data-arg="${k}" aria-pressed="${k === chosen}"><i class="sw ${sw}"></i>${name}</button>`;
+    return `<div role="group" aria-label="Art style"><h3>Art style</h3><div class="styles">${tile('map', 'Match the map', BIOMES[home].style)}${Object.entries(STYLES).map(([k, s]) => tile(k, s.name, k)).join('')}</div><p class="blurb">${chosen === 'map' ? `${STYLES[now].name}. ` : ''}${STYLES[now].blurb}. ${quick.classic ? '' : `Roads: ${STYLES[now].layout.name.toLowerCase()}.`}</p></div>`;
+  };
+  const row = (n, v, k) => `<button class="opt" data-do="${k}">${n} <b>${v}</b></button>`;
+  show(() => [`<section class="card mid tall"><h2>Quick race</h2><div class="stack">${btn('Race', 'go', undefined, 'main')}
+    ${row('Players', quick.players, 'players')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${row('Computer rivals', quick.bots ? 'On' : 'Off, humans only', 'bots')}${row('Event', MODES[quick.mode], 'mode')}${row('Biome', quick.biome === 'any' ? 'Chosen by seed' : BIOMES[quick.biome].name, 'biome')}${styles()}${row('Road shape', quick.classic ? 'Original' : 'From the art style', 'classic')}${row(quick.bots ? 'Rivals' : 'Upgrade level', C.LEAGUES[quick.league].name, 'league')}${row('Laps', quick.laps, 'laps')}
+    <label>Track seed or share code<div class="row"><input id="seed" value="${esc(quick.seed)}" maxlength="48" spellcheck="false" autocomplete="off">${btn('New seed', 'shuffle', undefined, 'fit')}</div></label></div>
+    ${save?.favorites.length ? `<h3>Favorite tracks</h3><div class="stack">${save.favorites.map((c) => { const p = parseCode(c); return item(esc(p.seed), BIOMES[p.biome].name + (p.layout === CLASSIC ? ', original road' : p.layout !== BIOMES[p.biome].style ? `, ${STYLES[p.layout].name}` : '') + (p.rally ? ', rally' : ''), save.records[c] ? fmt(save.records[c]) : 'No time', 'fav', c); }).join('')}</div>` : ''}
+    <div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
+  { go: () => { grab(); startQuick(); }, seats: () => { grab(); seatsMenu(quickMenu); }, players: () => { quick.players = (quick.players % SEATS) + 1; setCrew(quick.players); grab(); fit(); savePrefs(); redraw(); preview(); }, bots: turn('bots', [true, false]), mode: () => turn('mode', modesFor(quick))(), biome: turn('biome', ['any', ...Object.keys(BIOMES)]), style: (k) => { grab(); quick.style = k; savePrefs(); redraw(); preview(); }, classic: () => { grab(); quick.classic = !quick.classic; savePrefs(); redraw(); preview(); }, league: turn('league', [0, 1, 2, 3, 4]), laps: turn('laps', [1, 2, 3, 4, 5]), shuffle: () => { quick.seed = randomSeedName(); savePrefs(); redraw(); preview(); },
+    fav: (c) => { const p = takeCode(c); quick.mode = p.rally ? 'rally' : quick.mode === 'rally' ? 'circuit' : quick.mode; savePrefs(); startQuick(); }, back: () => { grab(); menu(); } }]);
+}
+/** Quick races give everyone the league's standard garage, so they test skill rather than savings. */
+const standardMods = (li) => C.modsFor(C.buildFor(C.rivalBudget(li)));
+function startQuick(over = {}) {
+  const q = { ...quick, ...over }; if (!modesFor(q).includes(q.mode)) q.mode = 'circuit';
+  const code = over.code ?? quickCode(q), li = q.league, base = save ?? newSave();
+  const n = !q.bots ? 0 : { circuit: 8, rally: 8, elimination: 6, duel: 1 + q.players, drift: q.players }[q.mode] - q.players, field = C.makeField(code, n, li), boss = C.LEAGUES[li].events.at(-1).rival;
+  if (q.mode === 'duel') Object.assign(field[0], { name: boss.name, arch: boss.arch, look: C.bossOf(li).look });
+  const us = Array.from({ length: q.players }, (_, i) => ({ ...C.humanEntrant(base, i), mods: standardMods(li) })), trial = C.LEAGUES[li].events.find((e) => e.type === 'drift');
+  startRace({ code, style: q.style, title: parseCode(code).seed, entrants: [...field.map((f) => C.toEntrant(f, li, code)), ...us], opts: { laps: q.laps, mode: q.mode, timeLimit: trial.seconds, target: trial.target }, li, humansOnly: !q.bots }, 'quick', { ...q, code });
+}
+
+// ---------- campaign: the hangout is home, and the race board in it has everything else
+let league = -1;
+/** Whatever the story owes you first, then home. at: 'board' when you come back from a race. */
+function campaign(at) {
+  const save = T(), again = () => campaign(at); if (S.needsCatchUp(save)) return meetStory(); const scenes = S.due(save); setCrew(mates()); if (scenes.length) return story.play(scenes, again); if (S.cribWaiting(save)) return crib.open(); hang.home(at);
+}
+/** The race board, over the hangout it stands in. li: the chapter to show. */
+function raceBoard(li) {
+  settle(); state = 'paused'; league = li ?? hang.at; const save = T(), L0 = lan.camp.link, n = mates(), crewed = () => { setCrew(save.crew); persist(); hang.regroup(); raceBoard(league); }, more = (k) => { L0.more(k); raceBoard(league); }, off = () => (L0 ? L0.quit() : hang.out(menu));
+  show(() => {
+    const L = C.LEAGUES[league], open = C.leagueOpen(save, league), a = save.active, act = a && C.findEvent(a.id), types = { cup: (e) => `${e.races.length} races`, drift: (e) => `Drift trial: ${e.target} points in ${e.seconds} s`, elimination: () => 'Last place is out every lap', rally: () => 'Point-to-point rally', boss: () => '1v1 rival showdown, unlocks the next league' };
+    const todo = S.nextStep(save);
+    const list = L.events.map((e) => { const r = C.record(save, e.id), can = C.eventOpen(save, e.id); return item(esc(e.name), can || !open ? types[e.type](e) : `Reach the podium in ${CAMPAIGN.unlock.cupsForBoss - C.cupsPassed(save, L)} more cup${CAMPAIGN.unlock.cupsForBoss - C.cupsPassed(save, L) > 1 ? 's' : ''}`, !can ? 'Locked' : r.won ? 'Won' : r.best ? ord(r.best) : 'New', 'event', e.id, { off: !can }); }).join('');
+    return [`<section class="card mid tall"><h2>${save.champion ? 'Apex Avian Champion' : 'Race board'}</h2>
+      <div class="tabs">${C.LEAGUES.map((l, i) => tab(C.leagueOpen(save, i) ? l.name.replace(' Championship', '').replace(' Grand Prix', '') : `Locked ${i + 1}`, 'league', i, i === league)).join('')}</div>
+      ${save.players.slice(0, save.crew).map((p, i) => { const at = L0 ? L0.seatOf(i) : i; return `<p class="purse"><span>${esc(p.name)}</span><b>${at >= 0 ? money(mine().players[at].bucks) : 'On the LAN'}</b><span>Level ${C.playerLevel(p)}</span></p>`; }).join('')}
+      <div class="stack" style="margin-bottom:14px">${todo.act === 'done' ? `<p class="aim"><b>${todo.title}.</b> ${todo.why}</p>` : item(`Next: ${esc(todo.title)}`, esc(S.fill(save, todo.why)), 'Go', 'next', '', { cls: 'go' })}${league !== hang.at && hang.reached(league) ? item(`Go to ${PLACES[league].name}`, PLACES[league].sub, save.hang?.been[PLACES[league].id] ? 'Visit' : 'New', 'hang') : ''}${btn(`Back to ${PLACES[hang.at].name}`, 'resume')}</div>
+      ${open ? `<h3>Chapter ${league + 1}: ${CHAPTERS[league].title}</h3><p class="aim">${esc(S.fill(save, S.goalOf(save, league)))}</p>` : ''}
+      <div class="stack">${open ? list : `<p>Beat ${esc(C.LEAGUES[league - 1].events.at(-1).rival.name)} to open the ${esc(L.name)}.</p>`}</div><p class="note"></p>
+      <h3>Team</h3><div class="stack">${btn('Garage', 'garage', undefined, 'alt')}${btn('Codec: watch scenes again', 'codec', undefined, 'alt')}${btn('Controllers', 'seats')}${n < SEATS && !L0?.full ? `<button class="opt" data-do="add">Player ${n + 1} <b>Press to drop in</b></button>` : ''}${n > 1 ? `<button class="opt" data-do="drop">Player ${n} <b>Racing. Press to drop out</b></button>` : ''}${save.crew > 1 && (!L0 || L0.host) ? `<button class="opt" data-do="team">Points <b>${save.team === 'coop' ? 'Co-op squad, combined' : 'Versus, individual'}</b></button>` : ''}${btn(L0 ? (L0.host ? 'Close the LAN game' : 'Leave the LAN game') : 'Main menu', 'quit')}</div><p class="pads" style="margin-top:14px">${padText()}</p></section>`,
+    { league: (i) => { league = +i; redraw(); }, codec: () => codec(() => raceBoard(league)), next: () => { if (!L0) return hang.out(goNext); L0.want('next'); resume(); }, resume, hang: () => { if (!L0) return hang.open(league); L0.want('go', { li: league }); resume(); }, garage: () => { garageFor = { crew: n, back: () => raceBoard(league) }; garage(0); }, seats: () => seatsMenu(() => raceBoard(league)), quit: off, add: () => { if (L0) return more(n + 1); C.addPlayer(save); crewed(); }, drop: () => { if (L0) return more(n - 1); C.dropPlayer(save); crewed(); }, team: () => { save.team = save.team === 'coop' ? 'versus' : 'coop'; persist(); redraw(); },
+      event: (id) => { if (save.active && save.active.id !== id && save.active.race > 0 && swap !== id) { swap = id; return toast(`This abandons ${act.ev.name}. Press again to switch.`); } swap = null; if (L0) { L0.want('event', { id }); return resume(); } if (save.active?.id !== id) C.startEvent(save, id); persist(); hang.out(launch); } }];
+  });
+}
+let swap = null;
+/** Do whatever the pointer says: carry on, travel, or start the event. */
+function goNext() { const save = T(), todo = S.nextStep(save); if (todo.act === 'done') return campaign(); if (todo.act === 'resume') return launch(); if (todo.act === 'travel') return story.play([todo.id, ...(C.LEAGUES[todo.li].id === 'lagoon' ? ['lagoon.nana'] : [])], () => campaign()); C.startEvent(save, todo.id); persist(); launch(); }
+function launch() { const save = T(), go = () => { if (lan.camp.on) return lan.camp.link.race(); const r = C.currentRace(save); startRace({ ...r, title: `${r.title}: ${r.sub}` }, 'campaign'); radio(S.radioLine(save)); }, first = S.beforeRace(save); setCrew(mates()); story.play(first, go); }
+
+// ---------- story
+/** A save from before the campaign had a story. */
+function meetStory() {
+  state = 'menu'; setCrew(mates()); if (ses?.ctx !== 'attract') attract(); const save = T(), scenes = S.backlog(save), begin = (watch) => () => { S.catchUp(save); persist(); story.play(watch ? scenes : [], () => campaign()); };
+  show(() => [`<section class="card"><h2>The campaign has a story now</h2><p>You are already on your way through it. Nothing you have won changes.</p><div class="stack">${btn(`Watch the story so far (${scenes.length} scenes)`, 'watch', undefined, 'main')}${btn('Pick it up from here', 'jump', undefined, 'alt')}${btn('Back', 'back')}</div><p style="margin:14px 0 0">You can watch any of them later in the codec, on the pause page.</p></section>`, { watch: begin(true), jump: begin(false), back: menu }]);
+}
+/** The codec: every scene seen so far, ready to watch again. back: where it was opened from. A scene closes the hangout, so everybody is put back where they stood. */
+function codec(back = raceBoard) {
+  settle(); state = 'menu'; const pages = S.album(T()), again = () => codec(back), watch = (ids) => story.play(ids, again, { replay: true });
+  show(() => [`<section class="card mid tall"><h2>Codec</h2><p>${pages.length ? 'Every scene you have seen, ready to watch again.' : 'Scenes are kept here once you have seen them.'}</p>${pages.map((c, i) => `<h3>${c.li < 0 ? '' : `Chapter ${c.li + 1}: `}${esc(c.title)}</h3><div class="stack">${c.scenes.map((x) => item(esc(x.name), '', 'Watch', 'watch', x.id)).join('')}${c.scenes.length > 1 ? btn(`Watch all ${c.scenes.length} in a row`, 'all', i, 'alt') : ''}</div>`).join('')}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { watch: (id) => watch([id]), all: (i) => watch(pages[+i].scenes.map((x) => x.id)), back: () => back() }]);
+}
+/** A word from the radio while everybody lines up. */
+let radioT = 0; const radioBox = $('#radio');
+function radio(text) { radioT = text ? (ses.sim.locals().length > 1 ? 4.6 : 7) : 0; radioBox.hidden = !text; if (!text) return; radioBox.innerHTML = `<b>${esc(S.nameOf(T(), 'radio'))}</b><br>${esc(text)}`; for (let i = 0; i < 7; i++) setTimeout(() => { if (state === 'race') audio.chatter(CAST.al.look.form, true); }, 250 + i * 130); }
+const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'top:calc(50% - 32px)' : 'bottom:11vh'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
+
+// ---------- garage
+let garageTry = null, lastFocus = null, lastIn = null;   // lastIn: the last thing highlighted in a menu
+const tryFrom = (el, leave) => { if (state !== 'garage' || !garageTry) return; const b = el?.closest?.('button,input'); if (['wear', 'buy'].includes(b?.dataset.do)) garageTry(b.dataset.arg); else if (b && leave) garageTry(null); };
+panel.addEventListener('pointermove', (e) => { if (mouse) tryFrom(e.target, false); });
+/** Read once a frame, because focus events do not fire while the window is in the background. */
+const watchFocus = () => { const el = document.activeElement; if (el !== lastFocus) { lastFocus?.classList.remove('lit'); lastFocus = el; if (panel.contains(el)) lastIn = el; tryFrom(el, true); } el?.classList.toggle('lit', !mouse && panel.contains(el)); };
+const byPrice = Object.fromEntries(Object.entries(COSMETICS.items).map(([k, list]) => [k, [...list].sort((a, b) => a.price - b.price || a.level - b.level)]));
+let garageFor = null;                                  // party mode and the hangouts borrow the garage: { crew, back, only: 'tune' | 'wear' }
+function garage(who, slotTab = 'engine') {
+  const crew = garageFor?.crew ?? save.crew, only = garageFor?.only;
+  const parts = () => statKeys.filter((k) => UPGRADES.stats[k].group === slotTab), tuning = () => Object.hasOwn(UPGRADES.groups, slotTab);
+  let trying = null, armed = null;                       // item on show, item waiting for a second press
+  const costOf = (P, c) => { const lv = C.playerLevel(P); return c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`) ? { own: true } : lv < c.level ? { why: `Unlocks at level ${c.level}` } : P.bucks < c.price ? { why: `${money(c.price - P.bucks)} short` } : {}; };
+  /** Highlighting an item puts it on the bird; leaving the list puts the real outfit back. Nothing is spent or saved. */
+  const tryOn = (id) => {
+    if (id === trying || !(stage instanceof GarageStage)) return; const P = p(); trying = id; if (armed !== id) armed = null;
+    const up = tuning() && id && UPGRADES.stats[id], c = !up && id && COSMETICS.items[slotTab].find((x) => x.id === id), note = panel.querySelector('.note'); panel.querySelectorAll('.item.arm').forEach((b) => { b.classList.remove('arm'); b.querySelector('b').textContent = b.dataset.was; });
+    if (up) { // show the next tier's gear
+      const n = P.upgrades[id], look = C.lookOfPlayer(P); look.gear[id] = Math.min(C.TIERS, n + 1); stage.setLook(look, false, id); if (note) note.textContent = n >= C.TIERS ? `${up.tiers[n]}: fully upgraded.` : `Trying on ${up.tiers[n + 1]}. ${up.role}.`; return;
+    }
+    if (!c) { stage.setLook(C.lookOfPlayer(P)); if (note) note.textContent = ''; return; }
+    stage.preview({ ...C.lookOfPlayer(P), [slotTab]: id }, slotTab); const s = costOf(P, c);
+    if (note) note.textContent = P.look[slotTab] === id ? `Wearing ${c.name}.` : s.own ? `Trying on ${c.name}. You own it.` : `Trying on ${c.name}. ${money(c.price)}${s.why ? `, ${s.why.toLowerCase()}` : ''}.`;
+  };
+  state = 'garage'; const p = () => save.players[who]; if (parked) hud.msg = []; if (!(stage instanceof GarageStage)) setStage(new GarageStage(C.lookOfPlayer(p()))); else stage.setLook(C.lookOfPlayer(p()));
+  garageTry = tryOn;
+  show(() => {
+    const P = p(), lv = C.playerLevel(P), S = COSMETICS.slots;
+    const fitted = (keys) => keys.reduce((n, k) => n + P.upgrades[k], 0), owned = (k) => COSMETICS.items[k].filter((c) => c.price === 0 || P.owned.includes(`${k}:${c.id}`)).length;
+    const body = tuning() ? parts().map((k) => { const u = UPGRADES.stats[k], n = P.upgrades[k], cost = C.upgradeCost(k, n); return item(`${u.name} <span class="pips">${'●'.repeat(n)}${'○'.repeat(C.TIERS - n)}</span>`, `${u.role}. ${cost === null ? u.tiers[n] : `${u.tiers[n]}, next: ${u.tiers[n + 1]}`}`, cost === null ? 'Maxed' : money(cost), 'buy', k, { off: cost === null || P.bucks < cost }); }).join('')
+      : byPrice[slotTab].map((c) => { const own = c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`), on = P.look[slotTab] === c.id, low = lv < c.level; return item(`${c.body ? `<i class="dot" style="background:linear-gradient(120deg,${c.body} 45%,${c.tip ?? c.body} 55% 78%,${c.accent} 79%)"></i>` : ''}${esc(c.name)}`, own ? 'Owned' : low ? `Level ${c.level}` : 'Available', on ? 'Wearing' : own ? 'Wear' : money(c.price), 'wear', c.id, { cls: on ? 'on' : !own && (low || P.bucks < c.price) ? 'dim' : '' }); }).join('');
+    return [`<section class="card mid tall"><h2>${only ? esc(PLACES[hang.at][only === 'tune' ? 'tuner' : 'shop']) : 'Garage'}</h2>${crew > 1 ? `<div class="tabs">${save.players.slice(0, crew).map((q, i) => tab(esc(q.name), 'who', i, i === who)).join('')}</div>` : ''}
+      <p class="purse"><b>${money(P.bucks)}</b><span>Level ${lv}</span><span>${fitted(statKeys)} of ${statKeys.length * C.TIERS} upgrades</span></p>
+      ${only === 'tune' ? '' : `<div class="stack">${btn('Create your flamingo: shape, face, colours', 'create', undefined, 'alt')}</div>`}${only === 'wear' ? '' : `<h3>Upgrades</h3><div class="tabs">${Object.entries(UPGRADES.groups).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}${only === 'tune' ? '' : `<h3>Style</h3><div class="tabs">${Object.entries(S).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}
+      <p style="margin-bottom:10px">${tuning() ? 'Highlight to see the next tier on your flamingo. Press to buy. Rivals spend more as you do, from the next event on.' : `Highlight to try on. Press twice to buy. You own ${owned(slotTab)} of ${COSMETICS.items[slotTab].length}.`}</p><div class="${tuning() ? 'stack' : 'wares'}">${body}</div><p class="note tryon" aria-live="polite"></p>
+      <label style="margin-top:14px">Name<input id="name" maxlength="14" value="${esc(P.name)}"></label><div class="stack" style="margin-top:14px">${btn('Done', 'back', undefined, 'main')}</div></section>`,
+    { create: () => { rename(); garageTry = null; creator.open(who, { crew, back: () => { garage(who, slotTab); } }); }, who: (i) => { rename(); garage(+i, slotTab); }, tab: (k) => { rename(); tryOn(null); slotTab = k; redraw(); if (k === 'dance') stage.setLook(C.lookOfPlayer(p()), true); }, back: () => { rename(); const g = garageFor; garageFor = null; g ? g.back() : resultInfo ? results(true) : campaign('board'); },
+      buy: (k) => { if (C.buyUpgrade(P, k)) { persist(); trying = k; stage.setLook(C.lookOfPlayer(P), false, k); stage.sparkle(); redraw(); toast(`${UPGRADES.stats[k].tiers[P.upgrades[k]]} fitted. ${UPGRADES.stats[k].role}.`); } }, wear: (id, b) => {
+        const c = COSMETICS.items[slotTab].find((x) => x.id === id), s = costOf(P, c); tryOn(id);
+        if (s.why) return toast(`${c.name}: ${s.why.toLowerCase()}. Preview only.`);
+        if (!s.own && armed !== id) { armed = id; const t = b.querySelector('b'); b.dataset.was = t.textContent; b.classList.add('arm'); t.textContent = `Buy for ${money(c.price)}?`; return toast(`Press again to buy ${c.name}.`); }
+        armed = trying = null; const r = C.chooseCosmetic(P, slotTab, id); if (r === 'bought') stage.sparkle(); persist(); stage.setLook(C.lookOfPlayer(P), slotTab === 'dance'); redraw(); } }];
+  });
+  const rename = () => { const v = $('#name')?.value.trim(); if (v) { p().name = v.slice(0, 14); persist(); } };
+}
+
+// ---------- racing
+function startRace(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song); hud.tune(settings.sound ? tune : null); }
+function pause(note = '') {
+  if (state !== 'race') return; state = 'paused'; if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
+}
+function pausePanel(note) {
+  const camp = ses.ctx === 'campaign';
+  const n = ses.sim.humans().length, joiner = (save ?? newSave()).players[n];
+  show(() => [`<section class="card"><h2>Paused</h2>${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${ses.canJoin() ? btn(`Player ${n + 1} drops in now`, 'add', undefined, 'alt') : ''}${n > 1 ? btn(`Player ${n} drops out`, 'drop', undefined, 'alt') : ''}${btn('Controllers', 'seats')}${btn('Restart race', 'restart')}${btn(camp ? `Leave to ${PLACES[hang.reach()].name}` : 'Quit to menu', 'quit')}</div>
+    <details><summary>Options</summary>${optionList()}</details><details><summary>Controls</summary>${controls()}</details><p class="pads">${padText()}</p><p>Track code: ${esc(ses.track.code)}</p></section>`,
+  { resume, opt, seats: () => seatsMenu(() => pausePanel(note)), restart: () => (camp ? launch() : startQuick(ses.quickSpec)), quit: () => (camp ? campaign('board') : quickMenu()),
+    drop: () => { ses.leave(() => new AIDriver(AI_DATA.archetypes.technical, AI_DATA.leagues[ses.race.li], 'sub')); if (camp) { C.dropPlayer(save); persist(); } setCrew(n - 1); resume(); },
+    add: () => { if (camp) { C.addPlayer(save); persist(); } ses.join(joiner.name, C.lookOfPlayer(joiner), buildTuning(camp ? C.modsFor(joiner.upgrades) : standardMods(ses.race.li))); setCrew(n + 1); resume(); } }]);
+}
+function resume() { hide(); state = 'race'; last = performance.now(); }
+
+// ---------- podium and results
+/** Write a campaign race into the save, then let the story take note. */
+const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim); S.afterRace(save, id, out); return out; };
+/** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
+function results(back = false, told = null) {
+  const L = lan.camp.link, race = L && lan.camp.place !== 'game' && lan.spec?.camp === 'race'; if (race && !L.host && !back && !told) return;
+  if (ses?.ctx === 'lan' && !race) return lan.finished();
+  if (ses?.ctx === 'crib') return crib.finished();
+  if (ses?.party) return party.finished();
+  state = 'results';
+  if (told) resultInfo = { ...told, camp: true, code: ses.track.code, style: ses.world.style };
+  else if (!back) {
+    const sim = ses.sim, camp = race || ses.ctx === 'campaign';
+    resultInfo = { camp, quickSpec: ses.quickSpec, code: ses.track.code, style: ses.world.style, li: ses.race.li, mode: sim.mode, target: sim.target, won: sim.won, order: sim.ranked.map((r) => ({ id: r.id, name: r.name, human: r.human, rank: r.rank, time: r.finishTime, est: r.estimated, out: r.out, left: r.left, best: C.bestLapOf(r), top: r.stats.topSpeed, drift: r.stats.driftDist, score: Math.round(r.stats.driftScore), look: ses.looks[r.id] })), out: camp ? close(sim) : null };
+    if (camp) persist(); if (race) { const o = resultInfo.out; L.results(resultInfo, () => (o.eventDone ? campaign('board') : launch())); }
+    const mine = resultInfo.order.filter((r) => r.human >= 0).some((r) => r.rank === 1); audio.cheer(sim.mode === 'drift' ? sim.won : mine);
+  }
+  if (told) audio.cheer(told.mode === 'drift' ? told.won : told.order.some((r) => r.human >= 0 && r.human < SEATS && r.rank === 1));
+  const R = resultInfo; setStage(new PodiumStage(R.order, parseCode(R.code).biome, R.style));
+  const u = settings.metric ? [3.6, 'KPH'] : [2.237, 'MPH'], trial = R.mode === 'drift', us = R.order.filter((r) => r.human >= 0).sort((a, b) => a.human - b.human), lead = R.order[0], o = R.out;
+  const title = trial ? (R.won ? 'Target hit!' : 'Not quite enough drift') : R.order.length === 1 ? `Finished in ${fmt(lead.time)}` : lead.human >= 0 ? `${esc(lead.name)} wins!` : us.length === 1 ? `You finished ${ord(us[0].rank)}` : `${esc(lead.name)} wins`;
+  show(() => {
+    const fav = save?.favorites.includes(R.code), next = R.camp ? (o.eventDone ? 'Continue' : 'Next race') : 'Next race';
+    return [`<section class="card mid tall"><h2>${title}</h2>
+      ${o ? `<p>${esc(o.title)}${o.type === 'cup' ? `, race ${o.raceNo} of ${o.raceCount}` : ''}${o.type === 'cup' && o.eventDone ? `. Cup result: ${ord(o.place)}` : ''}${o.record ? '. New track record!' : ''}</p>${o.unlocked.map((x) => `<p class="good">${esc(x)}</p>`).join('')}` : ''}
+      <div class="stack" style="margin-bottom:16px"><div class="row">${btn(next, 'next', undefined, 'main')}</div><div class="row">${L ? '' : btn('Replay seed', 'replay')}${save ? btn('Upgrade garage', 'garage', undefined, 'alt') : ''}</div><div class="row">${save ? btn(fav ? 'Remove favorite' : 'Save to favorites', 'fav') : ''}${L ? btn(L.host ? 'Close the LAN game' : 'Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></div>
+      <div class="scroll"><table><tr><th>Pos</th><th>Racer</th>${trial ? '<th>Score</th>' : '<th>Time</th><th>Best lap</th>'}<th>Top ${u[1]}</th><th>Drift</th></tr>${R.order.map((r) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td>${trial ? `<td>${r.score} / ${R.target}</td>` : `<td>${r.left ? 'Dropped out' : r.out ? 'Knocked out' : fmt(r.time)}${r.est ? ' est.' : ''}</td><td>${fmt(r.best)}</td>`}<td>${Math.round(r.top * u[0])}</td><td>${Math.round(r.drift)} m</td></tr>`).join('')}</table></div>
+      ${o ? `<div class="pay">${[...o.pay].sort((a, b) => a.racer.human - b.racer.human).map((p) => `<div><h3>${esc(p.racer.name)} earned ${money(p.total)}</h3><table>${p.items.map((x) => `<tr><td>${esc(x.label)}</td><td>${x.amount}</td></tr>`).join('')}</table>${p.levelUp ? `<p class="good">Level ${p.levelUp} reached. New gear in the garage.</p>` : ''}</div>`).join('')}
+      ${o.standings ? `<div><h3>Cup points</h3><table>${o.standings.map((s, i) => `<tr class="${s.human ? 'me' : ''}"><td>${i + 1}. ${esc(s.name)}</td><td>${s.points}</td></tr>`).join('')}</table></div>` : ''}</div>` : ''}
+      <p style="margin:12px 0 0">Track code: ${esc(R.code)}. Scroll with the right stick.</p></section>`,
+    { quit: () => L.quit(), next: () => { if (L) return L.want('on'); if (!R.camp) { quick.seed = randomSeedName(); savePrefs(); return startQuick({ ...R.quickSpec, code: undefined, seed: quick.seed }); } resultInfo = null; o.eventDone ? campaign('board') : launch(); },
+      replay: () => startQuick(R.quickSpec ?? { code: R.code, bots: true, style: 'map', players: us.length, league: R.li, laps: 3, mode: R.mode }), garage: () => { garageFor = L ? { crew: mates(), back: () => results(true) } : null; garage(0); }, fav: () => { toggleFavorite(save, R.code); persist(); redraw(); }, menu: () => { resultInfo = null; menu(); } }];
+  });
+}
+
+// ---------- mouse or controller: whichever was used last. Browsers hide the highlight after a click and never bring it back for a controller, so the game draws its own.
+let mouse = false, slid = 0;
+const useMouse = (on) => { mouse = on; slid = 0; document.body.classList.toggle('pad', !on); };
+addEventListener('pointerdown', () => useMouse(true)); addEventListener('pointermove', (e) => { if (!mouse && (slid += Math.abs(e.movementX) + Math.abs(e.movementY)) > 6) useMouse(true); });   // a bumped desk is not a mouse in use
+// ---------- controller focus: move to the nearest control in the pressed direction
+function menuNav(m) {
+  if (panel.hidden) return;
+  if (m.up || m.down || m.left || m.right || m.ok || m.back) {
+    const lost = !panel.contains(document.activeElement), next = panel.querySelector('.say [data-do=next]'), blind = mouse || lost; useMouse(false);
+    if (lost) (lastIn?.isConnected ? lastIn : panel.querySelector('[data-first]') ?? panel.querySelector('button'))?.focus();   // a click on an empty spot had let go of it
+    if (blind && m.ok && next) next.focus(); else if (blind && !m.back) return document.activeElement?.scrollIntoView({ block: 'nearest' });   // show where you are before anything moves or gets pressed
+  }
+  if (m.scroll) (panel.querySelector('.tall') ?? panel).scrollTop += m.scroll * 16;      // right stick
+  const dir = m.up ? [0, -1] : m.down ? [0, 1] : m.left ? [-1, 0] : m.right ? [1, 0] : null, cur = document.activeElement;
+  if (dir && !dir[1] && cur?.type === 'range' && panel.contains(cur)) return;      // a slider takes left and right itself
+  if (dir) {
+    const all = [...panel.querySelectorAll('button,input,summary')].filter((e) => e.offsetParent !== null), a = (panel.contains(cur) && cur !== panel ? cur : all[0]).getBoundingClientRect(); let best = null, bs = Infinity;
+    for (const e of all) { if (e === cur) continue; const b = e.getBoundingClientRect();
+      const along = dir[1] ? (dir[1] > 0 ? b.top - a.bottom : a.top - b.bottom) : dir[0] > 0 ? b.left - a.right : a.left - b.right; if (along < -4) continue;
+      const off = dir[1] ? Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(b.left - a.left) * 0.1 : Math.max(0, b.top - a.bottom, a.top - b.bottom) * 8, sc = along + off * 2; if (sc < bs) { bs = sc; best = e; } }
+    best?.focus();
+  }
+  if (m.ok) document.activeElement?.click?.();
+  if (m.back) panel.querySelector('[data-do=resume]')?.click() ?? panel.querySelector('[data-do=back]')?.click();
+}
+
+/** Hold left or right on a pad to move the slider under the highlight; it speeds up the longer you hold. */
+let pushT = 0, pushN = 0;
+function nudge(push, dt) {
+  const el = document.activeElement; if (!push || panel.hidden || el?.type !== 'range') { pushT = pushN = 0; return; }
+  if ((pushT -= dt) > 0) return; pushT = pushN++ ? 0.055 : 0.32; el[push > 0 ? 'stepUp' : 'stepDown'](); el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+panel.addEventListener('keydown', (e) => { if (e.target.type === 'range' && ['ArrowUp', 'ArrowDown'].includes(e.code)) { e.preventDefault(); menuNav({ [e.code === 'ArrowUp' ? 'up' : 'down']: true }); } });
+
+// ---------- frame
+function tick(dt, time) {
+  const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
+  if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating)) useMouse(false);
+  if (live && m.pause) pause(); else if (seating) runSeats(m, seats, dt); else if (state === 'paused' && m.pause) resume(); else menuNav(m);
+  watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
+  const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
+  post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
+  if (parked) parked.tick(dt, time, lan.inputs(idle()), true);
+  if (stage) {
+    stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0 });
+  } else {
+    if (moving) ses.tick(dt, time, lan.inputs(live || !shared ? players : idle()), live || shared);
+    const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, ps);
+    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update([], { active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && ses.first && ses.sim.limit - ses.sim.time < 45 }); }
+    else {
+    if (ses.ctx !== 'attract') { ps.forEach((p) => hud.draw(p.seat.human, ses.view[p.seat.id], ses.sim, p, moving ? dt : 0, settings.metric, ses.colors, ses.view, p.camera)); hud.frame(ps.length, settings.split, ses.sim, ses.view, ses.colors); }
+    const heard = []; if (live) ps.forEach((p) => { heard[p.seat.human] = ses.view[p.seat.id]; });
+    audio.update(heard, { active: live, listeners: ps.length, finalLap: live && ses.sim.laps > 1 && ses.sim.mode !== 'drift' && ps.some((p) => p.seat.lap === ses.sim.laps) });
+    }
+    if (live && ses.sim.phase === 'done' && ses.idle > 2.6) results();
+  }
+  input.flushRumble(!live); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update();
+}
+/** Nobody touching anything: what a hangout hears from players who are busy in a menu. */
+const idle = () => Array.from({ length: SEATS }, () => ({ ...REST, taps: [] }));
+function frame(now) {
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (raw <= 0) return;
+  // Hold the frame rate: after a second of slow frames, render at a lower resolution.
+  if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > 1 / 45 ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && pixel > 0.75) { pixel -= 0.25; slowFrames = 0; fastT = 0; resize(); }
+    fastT = raw < 1 / 55 ? fastT + raw : 0; if (fastT > 8 && pixel < 1.5 && raises < 3) { pixel += 0.25; raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
+  tick(Math.min(raw, 0.1), now / 1000);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('pagehide', persist);
+const party = createParty({
+  show, hide, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
+});
+const creator = createCreator({
+  show, btn, tab, esc, panel, audio, persist, save: () => save, look: C.lookOfPlayer, redraw: () => redraw(), state: (s) => { state = s; garageTry = null; }, stage: () => stage,
+  natural: (p, k) => { const { form, ...rest } = p.look, L = resolveLook(k === 'cTip' && form?.cBody ? { ...rest, form: { cBody: form.cBody } } : rest); return { cBody: L.body, cTip: L.tip ?? form?.cBody ?? L.body, cAccent: L.accent, cBeak: form?.cAccent ?? L.accent, cNib: '#1c1a22', cEye: '#1c1a22', cLegs: '#ff9d76', cTuft: form?.cTip ?? form?.cBody ?? L.tip ?? L.body, cMark: '#ff6b8f' }[k]; },
+  ready: (look, who) => { if (!(stage instanceof GarageStage)) setStage(new GarageStage(look(save.players[who]))); return stage; }, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
+});
+const link = () => lan.camp.link, mine = () => save;
+const story = createStory({ link, show, hide, btn, esc, panel, audio, persist, setStage, save: T, state: (s) => { state = s; } });
+const crib = createCrib({ link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
+const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
+const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
+const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioLine(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, ops: party.rules.ops, royale: party.rules.royale }), stage: () => stage, setStage,
+  show, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
+  crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
+  begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },
+  create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race) => setStage(new PodiumStage(list, race ? parseCode(race.code).biome : 'salt', race ? race.style : 'liquid')),
+});
+menu(); if (lan.visiting) lan.open(); requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
+if (params.has('debug')) window.__game = { get parked() { return parked; }, T, post, get ses() { return ses; }, get sim() { return ses?.sim; }, get track() { return ses?.track; }, get state() { return state; }, get save() { return save; }, set save(s) { save = s; }, get stage() { return stage; }, get pixel() { return pixel; }, tick, input, renderer, settings, quick, startQuick, launch, garage, campaign, C, results, audio, party, lan, seatsMenu, creator, story, crib, hang, S, codec };
