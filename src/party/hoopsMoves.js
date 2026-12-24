@@ -53,7 +53,7 @@ export const DRIBBLES = {
 function shake(s, K, b, x, z, k) {
   for (const f of K.foes(s, b)) {
     // What takes the feet away is weight: how fast the defender is going, how far that is from where the ball just went, and how many moves it has had to answer already. Low and patient hardly ever falls.
-    const d = hyp(f.x - b.x, f.z - b.z); if (d > 3.4 || f.stun > 0 || !f.grounded) continue; const lean = -(f.vx * x + f.vz * z), v = hyp(f.vx, f.vz), wrong = f.swipe > 0.35 || lean > 1.5, chain = 1 + 0.22 * (Math.min(5, b.size ?? 1) - 1), p = clamp((wrong ? 0.03 + clamp(lean, 0, 9) * 0.013 + clamp(v - 5, 0, 6) * 0.008 : 0.006) * k * chain * (K.edge?.(s, b, 'break') ?? 1) * b.S.turn / f.S.steady * (f.guarding ? 0.75 : 1.15) * (f.wind < 0.3 ? 1.3 : 1), 0.004, 0.6);
+    const d = hyp(f.x - b.x, f.z - b.z); if (d > 3.4 || f.stun > 0 || !f.grounded) continue; const lean = -(f.vx * x + f.vz * z), v = hyp(f.vx, f.vz), wrong = f.swipe > 0.35 || lean > 1.5, chain = 1 + 0.22 * (Math.min(5, b.size ?? 1) - 1), p = clamp((wrong ? 0.03 + clamp(lean, 0, 9) * 0.013 + clamp(v - 5, 0, 6) * 0.008 : 0.006) * k * chain * (K.edge?.(s, b, 'break') ?? 1) * b.S.turn / f.S.steady * (f.guarding ? 0.75 : 1.15) * (f.hands > 0 ? 1.5 : 1) * (f.wind < 0.3 ? 1.3 : 1), 0.004, 0.6);
     if (s.rng.chance(p)) { const down = wrong && s.rng.chance(clamp(0.2 + lean * 0.05 + (f.deke > 0 || f.swipe > 0.35 ? 0.25 : 0), 0, 0.85)); f.stun = down ? 1.7 : 0.8; f.fall = down ? 1.7 : 0; f.vx = -x * (down ? 4.5 : 3) + f.vx * 0.3; f.vz = -z * (down ? 4.5 : 3) + f.vz * 0.3; f.guarding = false; b.free = 1.4; b.beat = 1.2; note(f, down ? 'Down!' : 'Stumbles', '#ff9a8a'); note(b, down ? 'Ankle breaker!' : 'Shook them!', '#7ff5c0'); if (down) s.mark('thud', f.x, f.y + 0.6, f.z, { sound: 'body', q: 0.8 }); s.tell(f, 'squeak'); K.broke?.(s, b, f, down); return true; } if (s.rng.chance(clamp(p * (wrong ? 5 : 6), 0, 0.85))) { bite(f, 0.4, -x, -z); f.snag = Math.max(f.snag ?? 0, f.human < 0 ? 0.45 : 0.25); b.free = Math.max(b.free ?? 0, 0.5); if (wrong) { b.beat = 0.7; s.dusted = (s.dusted ?? 0) + 1; } }
   } return false;
 }
@@ -207,12 +207,14 @@ function away(s, K, b, inp, E, H, P) {
   if (P.give && H && P.give.to === H.id && P.give.by === b.id) { if (E.pass.up || s.time - P.give.t > 2.6) { P.give = null; return H.human < 0 && !H.aim && !H.slam ? send(s, K, H, b, flat(b, K.hoops[o.hoop]) < 4 ? 'oop' : 'auto') : false; } return false; } if (P.give && s.time - P.give.t > 3) P.give = null;
   if (E.pass.hit && H) { b.wants = 1.2; note(b, 'Here!', '#ffe9a8'); return true; } if (E.lob.hit && H) { b.wants = b.askUp = 1.2; note(b, 'Up top!', '#ffe9a8'); return true; } b.screen = (inp.bounce || inp.screen) && b.grounded ? b.screen ?? { x: b.x, z: b.z, t: 0 } : null; if (b.screen) b.screen.t += STEP; return !!b.screen;
 }
+/** The right stick held up or down is wings up: a better contest on slower feet. To the side it is for cutting off. */
+const raised = (inp) => { const x = Math.abs(inp.sx ?? 0), y = Math.abs(inp.sy ?? 0); return y > 0.65 && y > x; };
 /** Low in front of somebody, wings up, a quick step across, a body in the way, a hand on the ball. */
 function defend(s, K, b, inp, E, G, H, P) {
   b.screen = null; const v = H && K.foes(s, b).includes(H) ? H : null; if (b.icons) return choose(s, K, b, inp, E, P);
   if (inp.plant && b.grounded) { b.planted = (b.planted ?? 0) + STEP; return true; } b.planted = 0; if (b.human >= 0 && E.swap.hit && K.nextBird) { const m = K.nextBird(s, b); if (m) { P.used.swap = true; K.pilot(s, b, m, true); return true; } }
-  if (G && (inp.guard || inp.run) && b.deke <= 0 && !b.blown && b.grounded) { const h = K.hoops[K.hoop(s, b)], d = flat(b, h) || 1, far = d > 14, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, x = fx * G.f - fz * G.r, z = fz * G.f + fx * G.r; cutoff(s, K, b, x, z, !!inp.run && !inp.guard); return true; }
-  if ((P.m ?? 0) > 0.65 && !inp.guard) b.hands = P.f > -0.2 ? 1 : -1; else if (inp.hands) b.hands = inp.hands; if (E.steal.hold && v && b.human >= 0 && hyp(v.x - b.x, v.z - b.z) < 2.6 && K.hack) { P.used.steal = true; K.hack(s, b, v); return true; } if (E.steal.hit) { swipe(s, K, b); return true; } return false;
+  if (G && !(raised(inp) && G.type === 'hold') && (inp.guard || inp.run) && b.deke <= 0 && !b.blown && b.grounded) { const h = K.hoops[K.hoop(s, b)], d = flat(b, h) || 1, far = d > 14, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, x = fx * G.f - fz * G.r, z = fz * G.f + fx * G.r; cutoff(s, K, b, x, z, !!inp.run && !inp.guard); return true; }
+  if (raised(inp) || inp.hands > 0) b.hands = 1; if (E.steal.hold && v && b.human >= 0 && hyp(v.x - b.x, v.z - b.z) < 2.6 && K.hack) { P.used.steal = true; K.hack(s, b, v); return true; } if (E.steal.hit) { swipe(s, K, b); return true; } return false;
 }
 /** Cutting somebody off. The long one is a lunge: it can knock the ball loose, and it can miss by a mile. */
 export function cutoff(s, K, b, x, z, lunge = false) {

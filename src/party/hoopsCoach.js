@@ -30,7 +30,7 @@ export const TIERS = ['Frozen', 'Cold', 'Neutral', 'Warm', 'Hot', 'Takeover'], t
 /** How strong a badge is as bronze, silver, gold and hall of fame. */
 const TIERED = [0.5, 0.85, 1.2, 1.6];
 /** How much better than plain a bird is at one thing, from badges, takeover, and how well the ball is looked after. */
-export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) { const v = BADGES[id][1][what]; if (v) k *= 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1); } if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; if (what === 'steal' && b.hands < 0) k *= 0.6; return k; }
+export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) { const v = BADGES[id][1][what]; if (v) k *= 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1); } if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; return k; }
 /** Seven places to shoot from: at the rim, left, middle and right inside the arc, and the same beyond it. */
 export function zoneOf(b, h) { const f = (h.x - b.x) * h.dx, r = (b.z - h.z) * h.dx, d = hyp(f, r); return d < 4 ? 0 : (d > ARC ? 4 : 1) + (Math.abs(r) < d * 0.5 ? 1 : r > 0 ? 2 : 0); }
 export const ZONES = ['at the rim', 'left, inside', 'middle, inside', 'right, inside', 'left, deep', 'middle, deep', 'right, deep'];

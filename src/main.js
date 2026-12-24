@@ -132,7 +132,7 @@ triggers.onChange = () => { if (panel.querySelector('[data-arg=triggers]') || tr
 /** Automatic updates belong to the copy of the game on this computer, so a page from a LAN host does not show the switch. */
 let version = '', fresh = false, updates = null, newer = '';
 /** An update may arrive while a window is open. That window keeps running the old game until it is loaded again, so say so. */
-const lookForNewer = () => { if (!version || newer) return; fetch('/data/version.json').then((r) => r.json()).then((v) => { if (!/^[\d.]{3,12}$/.test(v.version) || v.version === version) return; newer = v.version; if (state === 'menu' && screen?.id === 'menu') redraw?.(); else if (ses?.ctx === 'hang') hud.say(0, `Version ${newer} is here. Go to the main menu to switch to it`, '#ffd21f', 6); }).catch(() => {}); };
+const lookForNewer = () => { if (!version || newer || gone) return; fetch('/data/version.json').then((r) => r.json()).then((v) => { if (!/^[\d.]{3,12}$/.test(v.version) || v.version === version) return; newer = v.version; if (state === 'menu' && screen?.id === 'menu') redraw?.(); else if (ses?.ctx === 'hang') hud.say(0, `Version ${newer} is here. Go to the main menu to switch to it`, '#ffd21f', 6); }).catch(() => {}); };
 setInterval(lookForNewer, 180000); addEventListener('focus', lookForNewer);
 fetch('/data/version.json').then((r) => r.json()).then((v) => { version = v.version; try { fresh = !!localStorage.tonyVersion && localStorage.tonyVersion !== version; localStorage.tonyVersion = version; } catch { /* no storage */ } const p = panel.querySelector('#version'); if (p) p.textContent = versionLine(); }).catch(() => {});
 fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = u; }).catch(() => {});
@@ -157,8 +157,18 @@ function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object
 function menu() {
   lookForNewer(); state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
-    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
-  { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
+    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+  { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, quit: quitMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
+}
+// ---------- quitting: save, stop the little server behind the game, and close the window. Most browsers only let a page close itself if nothing else was open in it, so otherwise a last page says it is done
+// gone: nothing runs or saves any more. A window left open like that must not write its old save over a newer one
+let gone = false;
+const BYE = (own) => `<div style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2a1040;color:#fff3d1;font-size:20px"><h1 style="margin:0 0 8px;color:#ffd21f;font-size:44px">See you, flamingo</h1><p style="margin:0">Your game is saved. You can close this window.</p>${own ? '<p style="margin:8px 0 0;font-size:15px;color:#ffc9e3">To play again, start Tony Squawk the way you always do.</p>' : ''}</div>`;
+function quitMenu() { let going = false; show(() => [`<section class="card"><h2>${going ? 'Saving…' : 'Quit game?'}</h2>${going ? '' : `<p>Everything is saved first.</p><div class="stack">${btn('Quit game', 'yes', undefined, 'main')}${btn('Keep playing', 'back')}</div>`}</section>`, { back: menu, yes: () => { if (going) return; going = true; redraw(); quitGame(); } }], 'quit'); }
+async function quitGame() {
+  persist(); await Promise.race([Promise.allSettled([disk.flush(), files.flush()]), new Promise((ok) => setTimeout(ok, 3000))]);
+  const own = !lan.visiting && await fetch('/quit', { method: 'POST', headers: { 'x-tony-squawk': 'bye' }, signal: AbortSignal.timeout(2000) }).then((r) => r.json()).then((o) => o.bye).catch(() => false);
+  gone = true; triggers.rest(); audio.ctx?.suspend(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); document.body.innerHTML = BYE(own); window.close();
 }
 function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }], title); }
 // ---------- controllers: everyone stands up, then takes a seat in player order
@@ -444,7 +454,7 @@ panel.addEventListener('keydown', (e) => { if (e.target.type === 'range' && ['Ar
 
 // ---------- frame
 const inMenu = () => ['menu', 'garage', 'results', 'loading'].includes(state);   // where the soundtrack plays
-for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.start());        // a browser stays silent until somebody presses something
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!gone) audio.start(); });        // a browser stays silent until somebody presses something
 function tick(dt, time) {
   const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
@@ -474,14 +484,14 @@ const idle = () => Array.from({ length: SEATS }, () => ({ ...REST, taps: [] }));
 /** The small counter in the corner: frames a second over the last half second, and the size they are drawn at. */
 const seen = { n: 0, t: 0 }; const countFrame = (raw) => { seen.n++; if ((seen.t += raw) < 0.5) return; rate.textContent = `${Math.round(seen.n / seen.t)} FPS at ${post.w} \u00d7 ${post.h}`; seen.n = seen.t = 0; };
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (raw <= 0) return; if (settings.fps) countFrame(raw);
+  if (gone) return; requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (raw <= 0) return; if (settings.fps) countFrame(raw);
   // Hold the frame rate: after a second of slow frames, render at a lower resolution.
   if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > 1 / 45 ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && settings.steady && settings.res * auto > FLOOR + 0.001) { auto = Math.max(FLOOR / settings.res, auto - 0.15); slowFrames = 0; fastT = 0; resize(); }
     fastT = raw < 1 / 55 ? fastT + raw : 0; if (fastT > 8 && auto < 1 && raises < 3) { auto = Math.min(1, auto + 0.15); raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
   tick(Math.min(raw, 0.1), now / 1000);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-addEventListener('pagehide', () => { persist(); disk.flush(); files.flush(); triggers.rest(); });
+addEventListener('pagehide', () => { if (gone) return; persist(); disk.flush(); files.flush(); triggers.rest(); });
 const pads = () => { try { return navigator.getGamepads(); } catch { return []; } };
 /** Seasons and careers of Flamingsketball, each in a file of its own. */
 const files = courtFiles(storage), moveIn = (revive, tell) => adopt(files, store, revive, tell);

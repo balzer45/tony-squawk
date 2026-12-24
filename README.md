@@ -22,6 +22,8 @@ cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main
 
 The Mac one is tested; the Windows and Linux launchers have not been run on real machines yet. The game runs at http://localhost:5178 and stops by itself after 12 hours without a visitor.
 
+**Quit game** on the home menu saves, stops the small server behind the game and closes the window, or says that you can close it where the browser does not allow that.
+
 **Updates** arrive by themselves. Starting the game from its launcher checks here for a newer version and swaps it in; without internet you play the one you have. Saves are not touched. Switch it off under Options, Automatic updates. The main menu shows your version. On a LAN everybody needs the same one.
 
 **Saves** live in the browser you play in, and the game keeps a copy on disk in a folder of its own (`~/.local/share/tony-squawk-saves` on Linux, `~/Library/Application Support/tony-squawk-saves` on a Mac, `%APPDATA%\tony-squawk-saves` on Windows). If the browser loses them, or you open the game in another browser, they come back by themselves. Every Flamingsketball season is a file of its own in there, under `flamingsketball`.

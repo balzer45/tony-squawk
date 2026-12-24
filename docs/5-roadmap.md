@@ -56,6 +56,7 @@
 | 50. Moving, guarding and badges | Rivals cut and screen without the ball; man and zone defence with an arrow at the bird to guard; passing icons that switch on and off and pick the pass; double teams on hot birds; smothered shots hardly fall; badges can be upgraded; careers count in quick play; a do-it-all kind of player | Tests, measured computer matches, the new screens viewed, two windows on a LAN. Done, 0.43.0 |
 | 51. Room on the floor | Computer birds spread out round the ball and round a player; three in the key counts on defence too, with a free throw | Tests, spacing measured in computer matches, viewed on screen. Done, 0.44.0 |
 | 52. The pause menu of the coach | Substitutions, coaching and controller select for whoever paused, also from a guest computer on a LAN; countdown beeps for the quarter and the shot clock | Tests, viewed on screen alone and with two linked windows. Done, 0.45.0 |
+| 53. Defence by position | Contests come from standing between the ball and the basket, wings up cost speed, lay-ups always have a chance, blocks go out off the blocker; Quit game on the home menu | Tests, shots measured in computer matches, viewed on screen. Done, 0.46.0 |
 
 ## Next
 

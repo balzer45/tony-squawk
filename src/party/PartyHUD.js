@@ -6,7 +6,8 @@ import { WEAPONS } from './brawl.js';
 import { opsHUD } from './opsHUD.js';
 import { islandMap } from './royaleHUD.js';
 import { TEAMS, TEAM_NAMES } from './teams.js';
-import { DUNK, sweet } from './hoops.js';
+import { DUNK, squeeze, sweet } from './hoops.js';
+const FULL = { pro: true };
 import { hoopsHUD } from './hoopsHUD.js';
 import { golfCard, golfPane } from './golfHUD.js';
 import { decaCard, decaPane } from './decaHUD.js';
@@ -62,7 +63,7 @@ function breath(H, b, v, cam, w, h, k) { if (b.wind > 0.985) return; v3.set(v.x,
 export function shotMeter(H, b, v, cam, X, Y, W, HH, k) {
   const D = b.slam && b.slam.win > 0 && b.slam.win < 1 ? b.slam : null; if (!b.aim && !b.grade && !D) return; const g = H.g; v3.set(v.x, v.y + 3, v.z).project(cam); if (v3.z > 1) return; const x = clamp(X + ((v3.x + 1) / 2) * W, X + 80 * k, X + W - 80 * k), y = clamp(Y + ((1 - v3.y) / 2) * HH, Y + 90 * k, Y + HH - 70 * k);
   if (b.grade && !b.aim && !D) { H.text(b.grade.text, x, y - 62 * k, 25 * k, { align: 'center', color: b.grade.color }); return; }
-  const L = x + 46 * k, w = 15 * k, h = 96 * k, top = y - h / 2, best = D ? DUNK : b.aim.best, all = D ? 1.02 : best * 1.4, at = (t) => top + h * (1 - clamp(t / all, 0, 1)), z = D ? D.win : sweet(b) * (1 - 0.66 * (b.aim.c ?? 0)) * (1 - 0.8 * (b.aim.hard ?? 0)); g.fillStyle = INK; g.beginPath(); g.roundRect(L - 4 * k, top - 4 * k, w + 8 * k, h + 8 * k, 11 * k); g.fill(); g.fillStyle = PLUM; g.fillRect(L, top, w, h); g.fillStyle = '#ffc61a'; const n = at(D ? D.t / D.T : b.aim.t); g.fillRect(L, n, w, top + h - n); g.fillStyle = '#4fe07f'; const a = at(best + z), e = at(best - z); g.fillRect(L - 3 * k, a, w + 6 * k, e - a); g.fillStyle = CREAM; g.fillRect(L - 6 * k, n - 2 * k, w + 12 * k, 4 * k);
+  const L = x + 46 * k, w = 15 * k, h = 96 * k, top = y - h / 2, best = D ? DUNK : b.aim.best, all = D ? 1.02 : best * 1.4, at = (t) => top + h * (1 - clamp(t / all, 0, 1)), z = D ? D.win : sweet(b) * squeeze(FULL, b.aim.c ?? 0, b.aim.hard, b.aim.near); g.fillStyle = INK; g.beginPath(); g.roundRect(L - 4 * k, top - 4 * k, w + 8 * k, h + 8 * k, 11 * k); g.fill(); g.fillStyle = PLUM; g.fillRect(L, top, w, h); g.fillStyle = '#ffc61a'; const n = at(D ? D.t / D.T : b.aim.t); g.fillRect(L, n, w, top + h - n); g.fillStyle = '#4fe07f'; const a = at(best + z), e = at(best - z); g.fillRect(L - 3 * k, a, w + 6 * k, e - a); g.fillStyle = CREAM; g.fillRect(L - 6 * k, n - 2 * k, w + 12 * k, 4 * k);
 }
 function board(H, s, X, Y, W, HH) { const g = H.g, list = s.game.card ? [...s.birds].sort((a, b) => a.team - b.team || b.kills - a.kills) : s.ranked, n = list.length, st = Math.min(40, (HH - 30) / n); g.fillStyle = INK; g.fillRect(X, Y, W, HH); list.forEach((b, i) => { const y = Y + (HH - st * n) / 2 + st * (i + 0.72), z = st * 0.58; g.fillStyle = b.color; g.beginPath(); g.arc(X + W * 0.16, y - z * 0.34, z * 0.38, 0, 7); g.fill(); H.text(b.name, X + W * 0.21, y, z, { color: b.human >= 0 ? '#ffd21f' : CREAM }); H.text(tally(s, b), X + W * 0.86, y, z, { align: 'right' }); }); }
 /** Line strain over a bird that has a fish on. Green is safe; the bar turns red and the word changes when it is time to let go. Hangouts use it too. */
