@@ -184,6 +184,7 @@ export function feedRumble(r, f, rough, events) {
   if (f.brake > 0.1 && f.fwd > 10) r.hold(0.1, 0.25 * f.brake);
   for (const e of events) {
     if (e.type === 'wall') r.jolt(e.force, e.force * 0.7, 260);
+    else if (e.type === 'portal') r.jolt(0.5, 0.8, 420);
     else if (e.type === 'scrape') r.hold(0.15, 0.45);
     else if (e.type === 'bump') r.jolt(e.force * 0.8, e.force * 0.5, 180);
     else if (e.type === 'land') r.jolt(e.force * (e.grade === 'stumble' ? 1 : 0.6), 0.3, 220);

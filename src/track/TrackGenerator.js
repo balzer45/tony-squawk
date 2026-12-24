@@ -371,5 +371,5 @@ export class Track {
   }
 
   /** Is this stretch part of the drivable stage? Always true on circuits. */
-  open(s) { s = mod(s, this.L); return !this.goal || s < this.goal + 150 || s > this.L - 110; }
+  open(s) { s = mod(s, this.L); return !this.goal || s < this.goal + (this.tail ?? 150) || s > this.L - 110; }
 }

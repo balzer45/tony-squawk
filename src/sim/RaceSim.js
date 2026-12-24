@@ -2,19 +2,20 @@
 import { stepFlamingo, stepDraft, collide, createFlamingo, placeOnTrack, resetToTrack, erupt, fling, geyserState, NO_INPUT } from './FlamingoPhysics.js';
 import { touchWonders } from '../track/wonders.js';
 import { touchWar } from '../track/war.js';
+import { roadOf, takePortal, together } from '../track/tour.js';
 
 export const STEP = 1 / 120;
-const DNF_WAIT = 60; // seconds the other players get after the first human is home
+const DNF_WAIT = 60, TOUR_WAIT = 120; // seconds the other players get after the first human is home
 
-/** entrants: [{ name, key, human: 0..3 | -1, ai?: AIDriver, mods? }]. mode: circuit | duel | elimination | drift | rally */
+/** entrants: [{ name, key, human: 0..3 | -1, ai?: AIDriver, mods? }]. mode: circuit | duel | elimination | drift | rally | tour */
 export class RaceSim {
   constructor(track, entrants, { laps = 3, mode = 'circuit', timeLimit = 0, target = 0 } = {}) {
     Object.assign(this, { track, mode, timeLimit, target, time: -3.2, phase: 'countdown', firstHome: 0 });
-    this.laps = mode === 'rally' ? 1 : mode === 'elimination' ? entrants.length - 1 : mode === 'drift' ? 99 : laps;
+    this.laps = mode === 'rally' || mode === 'tour' ? 1 : mode === 'elimination' ? entrants.length - 1 : mode === 'drift' ? 99 : laps;
     this.racers = entrants.map((e, i) => {
       const f = createFlamingo(i, e), back = 10 + i * 5.5;
-      placeOnTrack(f, track, track.L - back, i % 2 ? 3.2 : -3.2);
-      f.dist = -back;
+      const road = roadOf(track, f); placeOnTrack(f, road, road.L - back, i % 2 ? 3.2 : -3.2);
+      f.dist = -back; if (track.legs) { f.leg = 0; f.legTimes = []; }
       return Object.assign(f, { key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
     });
     this.ranked = [...this.racers];
@@ -34,24 +35,25 @@ export class RaceSim {
       this.phase = 'racing'; racers.forEach((r) => r.events.push({ type: 'go' }));
     }
     for (const r of racers) {
-      if (r.out) continue;
+      if (r.out) continue; const road = roadOf(track, r);
       const inp = r.finished ? { ...NO_INPUT, brake: r.fwd > 1 ? 0.35 : 0, steer: 0 } : r.human >= 0 ? inputs[r.human] ?? NO_INPUT : r.ai ? r.ai.control(r, this, dt) : NO_INPUT;
       if (r.finished) this.coast(r, inp);
-      if ((inp.reset && !r.finished) || (track.goal && r.dist < -100)) resetToTrack(r, track);
-      stepFlamingo(r, inp, dt, track);
-      stepDraft(r, racers, dt);
-      touchWonders(r, track, this.time, dt, fling); touchWar(r, track, this.time, dt, erupt);
+      if ((inp.reset && !r.finished) || (track.goal && r.dist - (track.legs ? track.starts[r.leg] : 0) < -100)) resetToTrack(r, road);
+      stepFlamingo(r, inp, dt, road);
+      stepDraft(r, track.legs ? racers.filter((o) => together(o, r)) : racers, dt);
+      touchWonders(r, road, this.time, dt, fling); touchWar(r, road, this.time, dt, erupt);
       if (r.erupted > 0) r.erupted -= dt;
-      else if (r.grounded) for (const g of track.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
+      else if (r.grounded) for (const g of road.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
+      if (takePortal(r, track)) { r.legTimes.push(this.time); r.events.push({ type: 'portal', leg: r.leg }); }
     }
-    for (let i = 0; i < racers.length; i++) for (let j = i + 1; j < racers.length; j++) if (!racers[i].out && !racers[j].out) collide(racers[i], racers[j]);
+    for (let i = 0; i < racers.length; i++) for (let j = i + 1; j < racers.length; j++) if (!racers[i].out && !racers[j].out && together(racers[i], racers[j])) collide(racers[i], racers[j]);
     if (this.phase === 'done') return;                      // birds keep moving behind the results, but nothing counts
     this.laps_(); this.rank_(); this.end_();
   }
 
   /** Finished birds jog on along the road instead of stopping in the way. */
   coast(r, inp) {
-    const p = this.track.sample(r.s + 14), a = Math.atan2(p.x - Math.cos(p.psi) * (r.d > 0 ? 6 : -6) - r.x, p.z + Math.sin(p.psi) * (r.d > 0 ? 6 : -6) - r.z) - r.psi;
+    const p = roadOf(this.track, r).sample(r.s + 14), a = Math.atan2(p.x - Math.cos(p.psi) * (r.d > 0 ? 6 : -6) - r.x, p.z + Math.sin(p.psi) * (r.d > 0 ? 6 : -6) - r.z) - r.psi;
     inp.steer = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(a), Math.cos(a)) * 2.5));
     if (r.speed < 11) { inp.brake = 0; inp.throttle = this.track.goal && r.dist > this.track.goal + 100 ? 0 : 0.35; }
   }
@@ -94,7 +96,7 @@ export class RaceSim {
       if (score >= this.target || this.time >= this.timeLimit) { this.won = score >= this.target; for (const r of this.racers) { r.finished = true; r.finishTime = this.time; r.events.push({ type: 'finish' }); } this.phase = 'done'; }
       return;
     }
-    if (hs.length ? hs.every(done) || (this.firstHome && this.time > this.firstHome + DNF_WAIT) : this.racers.every(done)) { this.settle_(); this.phase = 'done'; }
+    if (hs.length ? hs.every(done) || (this.firstHome && this.time > this.firstHome + (this.mode === 'tour' ? TOUR_WAIT : DNF_WAIT)) : this.racers.every(done)) { this.settle_(); this.phase = 'done'; }
   }
 
   /** Give everyone still running an honest estimated time from their own average pace. Order never changes. */

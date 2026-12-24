@@ -5,7 +5,7 @@ import { randomSeedName } from './core/rng.js';
 import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES } from './core/data.js';
 import { buildTuning } from './sim/tuning.js';
 import { AIDriver } from './sim/AIDriver.js';
-import { parseCode, formatCode, CLASSIC } from './track/library.js';
+import { parseCode, planTour, formatCode, CLASSIC } from './track/library.js';
 import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
 import { Triggers } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
@@ -58,7 +58,7 @@ const T = () => lan.camp.table ?? save, mates = () => (lan.camp.on ? lan.camp.li
 const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)) toast('Could not save. Browser storage is full or blocked.'); };
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true;
-const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings };
+const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
 audio.voicesFrom();
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
@@ -200,48 +200,51 @@ function slotsMenu() {
 }
 
 // ---------- quick race
-const quickCode = (q) => { const biome = q.biome === 'any' ? parseCode(q.seed).biome : q.biome; return formatCode({ biome, seed: q.seed, rally: q.mode === 'rally', layout: q.classic ? CLASSIC : styleFor(biome, q.style) }); };
+const quickCode = (q) => { const biome = q.biome === 'any' ? parseCode(q.seed).biome : q.biome; return formatCode({ tour: q.mode === 'tour', biome, seed: q.seed, rally: q.mode === 'rally', layout: q.classic ? CLASSIC : styleFor(biome, q.style) }); };
 /** Events that make sense for this many birds. With rivals off there is no boss to duel, and nobody to knock out if you are alone. */
-const MODES = { circuit: 'Circuit race', duel: 'Rival duel', elimination: 'Elimination', drift: 'Drift trial', rally: 'Rally stage' };
+const MODES = { circuit: 'Circuit race', duel: 'Rival duel', elimination: 'Elimination', drift: 'Drift trial', rally: 'Rally stage', tour: 'Grand Tour' };
 const modesFor = (q) => Object.keys(MODES).filter((m) => q.bots || (m !== 'duel' && (m !== 'elimination' || q.players > 1)));
-const MODE_NOTES = { circuit: 'Laps against the whole field', duel: 'You against one boss', elimination: 'Last place is out every lap', drift: 'Points for sliding, against the clock', rally: 'One long road from start to finish' };
+const MODE_NOTES = { circuit: 'Laps against the whole field', duel: 'You against one boss', elimination: 'Last place is out every lap', drift: 'Points for sliding, against the clock', rally: 'One long road from start to finish', tour: 'Five to seven worlds in one long run, joined by portals' };
 /** The lists behind the race choices, here and on a LAN. */
 const crewRows = (most) => Array.from({ length: most }, (_, i) => [i + 1, `${i + 1} player${i ? 's' : ''}`, i ? 'Split screen' : '']), lapRows = () => [1, 2, 3, 4, 5].map((n) => [n, `${n} lap${n > 1 ? 's' : ''}`]), leagueRows = () => C.LEAGUES.map((l, i) => [i, l.name, i ? '' : 'The gentlest']);
 const biomeRows = (any, why) => [['any', any, why], ...Object.entries(BIOMES).map(([k, b]) => [k, b.name, b.blurb])], styleRows = () => [['map', 'Match the map', 'Every map has a look of its own'], ...Object.entries(STYLES).map(([k, q]) => [k, q.name, q.blurb, { sw: k }])];
 /** Point the quick race menu at a share code. */
-const takeCode = (c) => { const p = parseCode(c), own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
+const takeCode = (c) => { const p = parseCode(c); if (p.tour) { quick.seed = p.seed; return p; } const own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
+/** What stands behind the menu: the chosen map, or the world a tour sets off from. */
+const backdrop = () => { if (quick.mode !== 'tour') return [quickCode(quick), quick.style]; const q = planTour(parseCode(quickCode(quick)).seed)[0]; return [formatCode(q), q.layout]; };
 let previewT = 0;
 /** Show the chosen map in the chosen style behind the menu. A style change is instant; a new map waits until the presses stop. */
 function preview(wait = 220) {
-  clearTimeout(previewT); const code = quickCode(quick);
-  if (ses?.ctx === 'attract' && ses.track.code === code) return ses.world.setStyle(quick.style);
-  previewT = setTimeout(() => { if (state === 'menu') attract(quickCode(quick), quick.style); }, wait);
+  clearTimeout(previewT); const [code, style] = backdrop();
+  if (ses?.ctx === 'attract' && ses.track.code === code) return ses.world.setStyle(style);
+  previewT = setTimeout(() => { if (state === 'menu') attract(...backdrop()); }, wait);
 }
 function quickMenu() {
-  state = 'menu'; setCrew(quick.players); if (ses?.ctx !== 'attract') attract(quickCode(quick), quick.style); else preview(0);
+  state = 'menu'; setCrew(quick.players); if (ses?.ctx !== 'attract') attract(...backdrop()); else preview(0);
   const fit = () => { if (!modesFor(quick).includes(quick.mode)) quick.mode = 'circuit'; }; fit();
   const turn = (k, title, rows) => () => { grab(); pickOne({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; if (k === 'players') setCrew(v); fit(); savePrefs(); preview(); } }); };
-  const grab = () => { const v = $('#seed')?.value.trim(); if (v?.includes('/')) { if (takeCode(v).rally) quick.mode = 'rally'; } else if (v) quick.seed = parseCode(v).seed; savePrefs(); };
+  const grab = () => { const v = $('#seed')?.value.trim(); if (v?.includes('/')) { const p = takeCode(v); if (p.tour) quick.mode = 'tour'; else if (p.rally) quick.mode = 'rally'; else if (quick.mode === 'tour') quick.mode = 'circuit'; } else if (v) quick.seed = parseCode(v).seed; savePrefs(); };
   const styles = () => {
     const home = parseCode(quickCode(quick)).biome, now = styleFor(home, quick.style), chosen = Object.hasOwn(STYLES, quick.style) ? quick.style : 'map';
     const tile = (k, name, sw) => `<button class="style" data-do="style" data-arg="${k}" aria-pressed="${k === chosen}"><i class="sw ${sw}"></i>${name}</button>`;
     return `<div role="group" aria-label="Art style"><h3>Art style</h3><div class="styles">${tile('map', 'Match the map', BIOMES[home].style)}${Object.entries(STYLES).map(([k, s]) => tile(k, s.name, k)).join('')}</div><p class="blurb">${chosen === 'map' ? `${STYLES[now].name}. ` : ''}${STYLES[now].blurb}. ${quick.classic ? '' : `Roads: ${STYLES[now].layout.name.toLowerCase()}.`}</p></div>`;
   };
+  const route = () => { const legs = planTour(parseCode(quickCode(quick)).seed); return `<div><h3>The route: ${legs.length} worlds</h3><div class="styles">${legs.map((q, i) => `<div class="style"><i class="sw ${q.layout}"></i>${i + 1}. ${BIOMES[q.biome].name}<small>${STYLES[q.layout].name}</small></div>`).join('')}</div><p class="blurb">A portal at the end of each world leads into the next. Another seed is another route.</p></div>`; }, tour = () => quick.mode === 'tour';
   const row = (n, v, k, two) => optRow(n, v, k, undefined, two);
   show(() => [`<section class="card mid tall"><h2>Quick race</h2><div class="stack">${btn('Race', 'go', undefined, 'main')}
-    ${row('Players', quick.players, 'players')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${row('Computer rivals', quick.bots ? 'On' : 'Off, humans only', 'bots', true)}${row('Event', MODES[quick.mode], 'mode')}${row('Biome', quick.biome === 'any' ? 'Chosen by seed' : BIOMES[quick.biome].name, 'biome')}${styles()}${row('Road shape', quick.classic ? 'Original' : 'From the art style', 'classic', true)}${row(quick.bots ? 'Rivals' : 'Upgrade level', C.LEAGUES[quick.league].name, 'league')}${row('Laps', quick.laps, 'laps')}
+    ${row('Players', quick.players, 'players')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${row('Computer rivals', quick.bots ? 'On' : 'Off, humans only', 'bots', true)}${row('Event', MODES[quick.mode], 'mode')}${tour() ? route() : `${row('Biome', quick.biome === 'any' ? 'Chosen by seed' : BIOMES[quick.biome].name, 'biome')}${styles()}${row('Road shape', quick.classic ? 'Original' : 'From the art style', 'classic', true)}`}${row(quick.bots ? 'Rivals' : 'Upgrade level', C.LEAGUES[quick.league].name, 'league')}${tour() ? '' : row('Laps', quick.laps, 'laps')}
     <label>Track seed or share code<div class="row"><input id="seed" value="${esc(quick.seed)}" maxlength="48" spellcheck="false" autocomplete="off">${btn('New seed', 'shuffle', undefined, 'fit')}</div></label></div>
-    ${save?.favorites.length ? `<h3>Favorite tracks</h3><div class="stack">${save.favorites.map((c) => { const p = parseCode(c); return item(esc(p.seed), BIOMES[p.biome].name + (p.layout === CLASSIC ? ', original road' : p.layout !== BIOMES[p.biome].style ? `, ${STYLES[p.layout].name}` : '') + (p.rally ? ', rally' : ''), save.records[c] ? fmt(save.records[c]) : 'No time', 'fav', c); }).join('')}</div>` : ''}
+    ${save?.favorites.length ? `<h3>Favorite tracks</h3><div class="stack">${save.favorites.map((c) => { const p = parseCode(c); return item(esc(p.seed), p.tour ? 'Grand Tour' : BIOMES[p.biome].name + (p.layout === CLASSIC ? ', original road' : p.layout !== BIOMES[p.biome].style ? `, ${STYLES[p.layout].name}` : '') + (p.rally ? ', rally' : ''), save.records[c] ? fmt(save.records[c]) : 'No time', 'fav', c); }).join('')}</div>` : ''}
     <div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
   { go: () => { grab(); startQuick(); }, seats: () => { grab(); seatsMenu(quickMenu); }, players: turn('players', 'Players', () => crewRows(SEATS)), bots: turn('bots', 'Computer rivals', () => [[true, 'On'], [false, 'Off']]), mode: turn('mode', 'Event', () => modesFor(quick).map((m) => [m, MODES[m], MODE_NOTES[m]])), biome: turn('biome', 'Biome', () => biomeRows('Chosen by seed', 'The track seed decides')), style: (k) => { grab(); quick.style = k; savePrefs(); redraw(); preview(); }, classic: () => { grab(); quick.classic = !quick.classic; savePrefs(); redraw(); preview(); }, league: turn('league', 'Rivals and upgrades', leagueRows), laps: turn('laps', 'Laps', lapRows), shuffle: () => { quick.seed = randomSeedName(); savePrefs(); redraw(); preview(); },
-    fav: (c) => { const p = takeCode(c); quick.mode = p.rally ? 'rally' : quick.mode === 'rally' ? 'circuit' : quick.mode; savePrefs(); startQuick(); }, back: () => { grab(); menu(); } }], 'quick');
+    fav: (c) => { const p = takeCode(c); quick.mode = p.tour ? 'tour' : p.rally ? 'rally' : ['rally', 'tour'].includes(quick.mode) ? 'circuit' : quick.mode; savePrefs(); startQuick(); }, back: () => { grab(); menu(); } }], 'quick');
 }
 /** Quick races give everyone the league's standard garage, so they test skill rather than savings. */
 const standardMods = (li) => C.modsFor(C.buildFor(C.rivalBudget(li)));
 function startQuick(over = {}) {
   const q = { ...quick, ...over }; if (!modesFor(q).includes(q.mode)) q.mode = 'circuit';
   const code = over.code ?? quickCode(q), li = q.league, base = save ?? newSave();
-  const n = !q.bots ? 0 : { circuit: 8, rally: 8, elimination: 6, duel: 1 + q.players, drift: q.players }[q.mode] - q.players, field = C.makeField(code, n, li), boss = C.LEAGUES[li].events.at(-1).rival;
+  const n = !q.bots ? 0 : { circuit: 8, rally: 8, tour: 8, elimination: 6, duel: 1 + q.players, drift: q.players }[q.mode] - q.players, field = C.makeField(code, n, li), boss = C.LEAGUES[li].events.at(-1).rival;
   if (q.mode === 'duel') Object.assign(field[0], { name: boss.name, arch: boss.arch, look: C.bossOf(li).look });
   const us = Array.from({ length: q.players }, (_, i) => ({ ...C.humanEntrant(base, i), mods: standardMods(li) })), trial = C.LEAGUES[li].events.find((e) => e.type === 'drift');
   startRace({ code, style: q.style, title: parseCode(code).seed, entrants: [...field.map((f) => C.toEntrant(f, li, code)), ...us], opts: { laps: q.laps, mode: q.mode, timeLimit: trial.seconds, target: trial.target }, li, humansOnly: !q.bots }, 'quick', { ...q, code });
@@ -341,7 +344,11 @@ function garage(who, slotTab = 'engine') {
 }
 
 // ---------- racing
-function startRace(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song); hud.tune(settings.sound ? tune : null); }
+function startRace(race, ctx, quickSpec) {
+  if (!parseCode(race.code).tour) return setOff(race, ctx, quickSpec); state = 'loading';   // five to seven worlds take a few seconds to build: say so first
+  show(() => ['<section class="card mid"><h2>Grand Tour</h2><p>Opening the portals…</p></section>', {}]); requestAnimationFrame(() => setTimeout(() => { if (state === 'loading') setOff(race, ctx, quickSpec); }, 30));
+}
+function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song); hud.tune(settings.sound ? tune : null); }
 function pause(note = '') {
   if (state !== 'race') return; state = 'paused'; if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
 }
@@ -366,10 +373,10 @@ function results(back = false, told = null) {
   if (ses?.ctx === 'crib') return crib.finished();
   if (ses?.party) return party.finished();
   state = 'results';
-  if (told) resultInfo = { ...told, camp: true, code: ses.track.code, style: ses.world.style };
+  if (told) resultInfo = { ...told, camp: true, code: ses.track.code, style: ses.finale };
   else if (!back) {
     const sim = ses.sim, camp = race || ses.ctx === 'campaign';
-    resultInfo = { camp, quickSpec: ses.quickSpec, code: ses.track.code, style: ses.world.style, li: ses.race.li, mode: sim.mode, target: sim.target, won: sim.won, order: sim.ranked.map((r) => ({ id: r.id, name: r.name, human: r.human, rank: r.rank, time: r.finishTime, est: r.estimated, out: r.out, left: r.left, best: C.bestLapOf(r), top: r.stats.topSpeed, drift: r.stats.driftDist, score: Math.round(r.stats.driftScore), look: ses.looks[r.id] })), out: camp ? close(sim) : null };
+    resultInfo = { camp, quickSpec: ses.quickSpec, code: ses.track.code, style: ses.finale, li: ses.race.li, mode: sim.mode, target: sim.target, won: sim.won, order: sim.ranked.map((r) => ({ id: r.id, name: r.name, human: r.human, rank: r.rank, time: r.finishTime, est: r.estimated, out: r.out, left: r.left, best: C.bestLapOf(r), top: r.stats.topSpeed, drift: r.stats.driftDist, score: Math.round(r.stats.driftScore), look: ses.looks[r.id] })), out: camp ? close(sim) : null };
     if (camp) persist(); if (race) { const o = resultInfo.out; L.results(resultInfo, () => (o.eventDone ? campaign('board') : launch())); }
     const mine = resultInfo.order.filter((r) => r.human >= 0).some((r) => r.rank === 1); audio.cheer(sim.mode === 'drift' ? sim.won : mine);
   }
@@ -382,7 +389,7 @@ function results(back = false, told = null) {
     return [`<section class="card mid tall"><h2>${title}</h2>
       ${o ? `<p>${esc(o.title)}${o.type === 'cup' ? `, race ${o.raceNo} of ${o.raceCount}` : ''}${o.type === 'cup' && o.eventDone ? `. Cup result: ${ord(o.place)}` : ''}${o.record ? '. New track record!' : ''}</p>${o.unlocked.map((x) => `<p class="good">${esc(x)}</p>`).join('')}` : ''}
       <div class="stack" style="margin-bottom:16px"><div class="row">${btn(next, 'next', undefined, 'main')}</div><div class="row">${L ? '' : btn('Replay seed', 'replay')}${save ? btn('Upgrade garage', 'garage', undefined, 'alt') : ''}</div><div class="row">${save ? btn(fav ? 'Remove favorite' : 'Save to favorites', 'fav') : ''}${L ? btn(L.host ? 'Close the LAN game' : 'Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></div>
-      <div class="scroll"><table><tr><th>Pos</th><th>Racer</th>${trial ? '<th>Score</th>' : '<th>Time</th><th>Best lap</th>'}<th>Top ${u[1]}</th><th>Drift</th></tr>${R.order.map((r) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td>${trial ? `<td>${r.score} / ${R.target}</td>` : `<td>${r.left ? 'Dropped out' : r.out ? 'Knocked out' : fmt(r.time)}${r.est ? ' est.' : ''}</td><td>${fmt(r.best)}</td>`}<td>${Math.round(r.top * u[0])}</td><td>${Math.round(r.drift)} m</td></tr>`).join('')}</table></div>
+      <div class="scroll"><table><tr><th>Pos</th><th>Racer</th>${trial ? '<th>Score</th>' : `<th>Time</th>${R.mode === 'tour' ? '' : '<th>Best lap</th>'}`}<th>Top ${u[1]}</th><th>Drift</th></tr>${R.order.map((r) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td>${trial ? `<td>${r.score} / ${R.target}</td>` : `<td>${r.left ? 'Dropped out' : r.out ? 'Knocked out' : fmt(r.time)}${r.est ? ' est.' : ''}</td>${R.mode === 'tour' ? '' : `<td>${fmt(r.best)}</td>`}`}<td>${Math.round(r.top * u[0])}</td><td>${Math.round(r.drift)} m</td></tr>`).join('')}</table></div>
       ${o ? `<div class="pay">${[...o.pay].sort((a, b) => a.racer.human - b.racer.human).map((p) => `<div><h3>${esc(p.racer.name)} earned ${money(p.total)}</h3><table>${p.items.map((x) => `<tr><td>${esc(x.label)}</td><td>${x.amount}</td></tr>`).join('')}</table>${p.levelUp ? `<p class="good">Level ${p.levelUp} reached. New gear in the garage.</p>` : ''}</div>`).join('')}
       ${o.standings ? `<div><h3>Cup points</h3><table>${o.standings.map((s, i) => `<tr class="${s.human ? 'me' : ''}"><td>${i + 1}. ${esc(s.name)}</td><td>${s.points}</td></tr>`).join('')}</table></div>` : ''}</div>` : ''}
       <p style="margin:12px 0 0">Track code: ${esc(R.code)}. Scroll with the right stick.</p></section>`,

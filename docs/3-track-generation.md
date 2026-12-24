@@ -119,6 +119,16 @@ Nothing lands in the first 7 s. Everything that can touch a racer is worked out 
 
 Smoke and the BOOM! stars shrink away from any camera that comes close, so a blast never hides the road. Original roads (`/CLASSIC`) get the scenery without the bombs.
 
+## Grand Tour
+
+`TOUR/SEED` is five to seven rally stages in a row. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
+
+- Each leg is an ordinary track with its own coordinates. A bird has a `leg`, and its `s`, `d` and position belong to that leg. Only `dist` runs on through the whole tour, so ranking and the finish work as in any race. Ask `roadOf(track, bird)` for the road a bird is on, and `together(a, b)` before two birds affect each other.
+- `takePortal()` moves a bird at the end of its leg to the start of the next: same share of the road's width, same height above it, same speed, turned to the new road.
+- On screen every leg is a `World` of its own, all built before the start (about three seconds). Each split-screen pane draws the world its player is in, in that world's colours, so four players in four worlds cost no more than four in one.
+- A portal shows the next world: `lookInto()` in `src/render/portal.js` takes one wide picture from where you come out, and each pixel looks up the direction you see it in. Taking the picture also loads that world onto the graphics chip.
+- Look at any spot with `test/tour-look.js`, and run `tour('SEED')` in `test/tour-strobe.js` for the strobe check at every portal.
+
 ## Adding a biome
 
 A bare seed such as `PINK-LAGOON-1` picks its own biome. World on Fire was added later and takes one seed in six; World War Two then took one in seven. Every other seed keeps the biome it always had. Do the same for the next one, in `library.js`, or old seeds will change.

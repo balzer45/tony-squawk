@@ -1,6 +1,7 @@
 // Per-player HUD drawn on one 2D canvas above the WebGL view.
 import { Vector3 } from 'three';
 import { clamp } from '../core/math.js';
+import { emblem, lookOf } from '../render/styles.js';
 const FONT = '"Arial Rounded MT Bold","Cooper Black","Hiragino Maru Gothic ProN",ui-rounded,system-ui,sans-serif';
 const CREAM = '#fff3d1', INK = '#2a0d3f', TIERS = ['#ffe9a8', '#38c6ff', '#ff9a1f', '#ff4fd8'];
 export const fmt = (t) => (t == null ? '--:--.--' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`);
@@ -17,13 +18,29 @@ export class HUD {
     g.lineWidth = w; g.strokeStyle = INK; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
   }
   clear() { this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.g.clearRect(0, 0, this.w, this.h); }
-  buildMap(track) {
+  buildMap(track) { this.maps = (track.legs ?? [track]).map((t) => this.mapOf(t)); this.route = track.legs ? { ends: track.starts.map((d) => d / track.goal), colors: track.legs.map((t) => emblem(lookOf(t.biome, t.layout))) } : null; }
+  mapOf(track) {
     const b = track.bounds, S = 100 / Math.max(b.x1 - b.x0, b.z1 - b.z0), ox = (100 - (b.x1 - b.x0) * S) / 2, oz = (100 - (b.z1 - b.z0) * S) / 2;
     // World x is mirrored so that the map turns the same way the camera does.
-    this.map = (x, z) => [100 - (ox + (x - b.x0) * S), 100 - (oz + (z - b.z0) * S)];
-    this.path = new Path2D(); for (let i = 0, on = false; i < track.N; i += 2) { const s = i * track.ds; if (track.goal && s > track.goal) break; this.path[on ? 'lineTo' : 'moveTo'](...this.map(track.x[i], track.z[i])); on = true; } if (!track.goal) this.path.closePath();
+    const at = (x, z) => [100 - (ox + (x - b.x0) * S), 100 - (oz + (z - b.z0) * S)];
+    const path = new Path2D(); for (let i = 0, on = false; i < track.N; i += 2) { const s = i * track.ds; if (track.goal && s > track.goal) break; path[on ? 'lineTo' : 'moveTo'](...at(track.x[i], track.z[i])); on = true; } if (!track.goal) path.closePath();
     const c = track.sample(track.goal || 0), dx = Math.cos(c.psi) * 30, dz = -Math.sin(c.psi) * 30;
-    this.line = [this.map(c.x + dx, c.z + dz), this.map(c.x - dx, c.z - dz)];
+    return { at, path, line: [at(c.x + dx, c.z + dz), at(c.x - dx, c.z - dz)] };
+  }
+  /** Grand Tour: the whole way as one line, a piece for every world in that world's colour, and everybody on it. */
+  strip(x, y, w, k, f, sim, birds, colors) {
+    const g = this.g, { ends, colors: hue } = this.route, goal = sim.track.goal, at = (d) => x + w * clamp(d / goal, 0, 1); g.lineCap = 'butt';
+    g.fillStyle = INK; g.beginPath(); g.roundRect(x - 5 * k, y - 7 * k, w + 10 * k, 14 * k, 7 * k); g.fill();
+    hue.forEach((c, i) => { g.globalAlpha = i === f.leg ? 1 : 0.6; g.fillStyle = c; g.fillRect(x + w * ends[i], y - 4 * k, w * (ends[i + 1] - ends[i]), 8 * k); }); g.globalAlpha = 1;
+    hue.forEach((_, i) => { if (!i) return; g.beginPath(); g.ellipse(x + w * ends[i], y, 4 * k, 9 * k, 0, 0, 7); g.fillStyle = INK; g.fill(); g.lineWidth = 2 * k; g.strokeStyle = CREAM; g.stroke(); });
+    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out).sort((a, b) => a.human - b.human), f]) { const me = o.id === f.id, r = (me ? 7 : o.human >= 0 ? 5.5 : 3.5) * k; g.beginPath(); g.arc(at(o.dist), y, r, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = (me ? 2.5 : 1.5) * k; g.strokeStyle = o.human >= 0 ? '#ffffff' : INK; g.stroke(); }
+  }
+  /** Out of a portal: a breath of the new world's colour, then its name. */
+  arrival(i, X, Y, W, H, k, dt) {
+    const c = this.cards?.[i]; if (!c) return; const g = this.g; c.t += dt; if (c.t > 3.4) { this.cards[i] = null; return; }
+    if (c.t < 0.45) { g.globalAlpha = 0.3 * (1 - c.t / 0.45); g.fillStyle = c.veil; g.fillRect(X, Y, W, H); }
+    g.globalAlpha = clamp(c.t / 0.25, 0, 1) * clamp((3.4 - c.t) / 0.5, 0, 1); const x = X + W / 2, y = Y + H * 0.24;
+    this.text(c.n, x, y - 34 * k, 18 * k, { align: 'center' }); this.text(c.big, x, y, 40 * k, { align: 'center', color: c.color }); this.text(c.small, x, y + 26 * k, 21 * k, { align: 'center' }); if (c.song) this.text(`Now playing: ${c.song}`, x, y + 48 * k, 14 * k, { align: 'center', color: '#ffc9e3' }); g.globalAlpha = 1;
   }
   /** The lines between panes. With three players the spare quarter shows the whole track and the running order. */
   frame(n, split, sim, birds, colors) {
@@ -32,11 +49,11 @@ export class HUD {
     g.fillStyle = INK; if (n > 2 || split === 'horizontal') g.fillRect(0, h / 2 - 2, w, 4); if (n > 2 || split !== 'horizontal') g.fillRect(w / 2 - 2, 0, 4, h);
   }
   board(X, Y, W, H, sim, birds, colors) {
-    const g = this.g, k = clamp(Math.min(W / 600, H / 420), 0.5, 1.6), rows = sim.ranked, step = Math.min(34 * k, (H - 40 * k) / rows.length), size = step * 0.62, ms = Math.min(W * 0.42, H * 0.72) / 100;
+    const g = this.g, k = clamp(Math.min(W / 600, H / 420), 0.5, 1.6), rows = sim.ranked, step = Math.min(34 * k, (H - 40 * k) / rows.length), size = step * 0.62, ms = Math.min(W * 0.42, H * 0.72) / 100, first = birds[sim.locals?.().sort((a, b) => a.rank - b.rank)[0]?.id ?? 0], M = this.maps[first.leg ?? 0];
     g.fillRect(X, Y, W, H); g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip();
-    g.save(); g.translate(X + W * 0.29 - 50 * ms, Y + H / 2 - 50 * ms); g.scale(ms, ms); g.lineJoin = 'round'; g.strokeStyle = '#5b2a7d'; g.lineWidth = 9; g.stroke(this.path); g.strokeStyle = CREAM; g.lineWidth = 3.5; g.stroke(this.path);
-    g.strokeStyle = '#ff1f6b'; g.lineWidth = 3; g.beginPath(); g.moveTo(...this.line[0]); g.lineTo(...this.line[1]); g.stroke();
-    for (const o of [...birds].sort((a, b) => a.human - b.human)) { if (o.out) continue; const [x, y] = this.map(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 4.5 : 3, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 1.5; g.strokeStyle = o.human >= 0 ? '#ffffff' : INK; g.stroke(); }
+    g.save(); g.translate(X + W * 0.29 - 50 * ms, Y + H / 2 - 50 * ms); g.scale(ms, ms); g.lineJoin = 'round'; g.strokeStyle = '#5b2a7d'; g.lineWidth = 9; g.stroke(M.path); g.strokeStyle = CREAM; g.lineWidth = 3.5; g.stroke(M.path);
+    g.strokeStyle = '#ff1f6b'; g.lineWidth = 3; g.beginPath(); g.moveTo(...M.line[0]); g.lineTo(...M.line[1]); g.stroke();
+    for (const o of [...birds].sort((a, b) => a.human - b.human)) { if (o.out || o.leg !== first.leg) continue; const [x, y] = M.at(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 4.5 : 3, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 1.5; g.strokeStyle = o.human >= 0 ? '#ffffff' : INK; g.stroke(); }
     g.restore();
     const x = X + W * 0.57, y0 = Y + (H - step * rows.length) / 2 + step * 0.72;
     rows.forEach((r, i) => { const y = y0 + i * step; g.globalAlpha = r.out ? 0.45 : 1; this.text(i + 1, x + size, y, size, { align: 'right', color: r.human >= 0 ? '#ffd21f' : CREAM }); g.beginPath(); g.arc(x + size * 1.75, y - size * 0.34, size * 0.34, 0, 7); g.fillStyle = colors[r.id]; g.fill(); g.font = `${size}px ${FONT}`; g.textAlign = 'left'; g.fillStyle = r.human >= 0 ? '#ffd21f' : CREAM; g.fillText(r.name, x + size * 2.4, y, W * 0.41 - size * 2.4); });
@@ -48,7 +65,7 @@ export class HUD {
     g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip();
     // rival name tags
     const placed = [], dist = (o) => Math.hypot(o.x - f.x, o.z - f.z);
-    for (const o of birds.filter((b) => b.id !== f.id && !b.out && dist(b) < 45).sort((a, b) => dist(a) - dist(b))) {
+    for (const o of birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg && dist(b) < 45).sort((a, b) => dist(a) - dist(b))) {
       const d2 = dist(o);
       this.v3.set(o.x, o.y + 3.5, o.z).project(cam); if (this.v3.z > 1 || Math.abs(this.v3.x) > 0.95) continue;
       const tx = X + (this.v3.x + 1) / 2 * W, ty = Y + (1 - this.v3.y) / 2 * H; if (placed.length > 2 || placed.some((q) => Math.abs(q[0] - tx) < 120 * k && Math.abs(q[1] - ty) < 16 * k)) continue; placed.push([tx, ty]);   // never overlap
@@ -64,12 +81,14 @@ export class HUD {
       const [, n, suf] = ord(f.rank).match(/(\d+)(\w+)/);
       if (sim.racers.length > 1) { this.text(n, X + m, Y + m + 52 * k, 66 * k, { color: f.rank === 1 ? '#ffd21f' : CREAM }); const nw = g.measureText(n).width;
       this.text(suf, X + m + nw + 4 * k, Y + m + 26 * k, 24 * k); this.text(`/ ${alive}`, X + m + nw + 6 * k, Y + m + 52 * k, 20 * k); }
-      this.text(sim.mode === 'rally' ? `${Math.round(clamp(f.dist / sim.track.goal, 0, 1) * 100)}% done` : `Lap ${Math.min(f.lap, sim.laps)}/${sim.laps}`, R, Y + m + 22 * k, 28 * k, { align: 'right' });
+      if (this.route) { const w = Math.min(W * 0.34, 330 * k); this.strip(X + W / 2 - w / 2, Y + m + 2 * k, w, k, f, sim, birds, colors); }
+      this.text(this.route ? `World ${f.leg + 1}/${sim.track.legs.length}` : sim.mode === 'rally' ? `${Math.round(clamp(f.dist / sim.track.goal, 0, 1) * 100)}% done` : `Lap ${Math.min(f.lap, sim.laps)}/${sim.laps}`, R, Y + m + 22 * k, 28 * k, { align: 'right' });
       const cur = f.finished ? f.finishTime : Math.max(0, sim.time - f.lapStart), best = f.lapTimes.length ? Math.min(...f.lapTimes) : null;
-      this.text(fmt(cur), R, Y + m + 50 * k, 21 * k, { align: 'right' }); if (sim.mode !== 'rally') this.text(`Best ${fmt(best)}`, R, Y + m + 72 * k, 15 * k, { align: 'right', color: '#ffc9e3' });
+      this.text(fmt(cur), R, Y + m + 50 * k, 21 * k, { align: 'right' }); if (sim.mode !== 'rally' && !this.route) this.text(`Best ${fmt(best)}`, R, Y + m + 72 * k, 15 * k, { align: 'right', color: '#ffc9e3' });
       if (sim.mode === 'elimination' && !f.out && !f.finished && sim.time > 0 && f.rank === alive && alive > 1) this.text('Last place: out at the line!', X + W / 2, Y + m + 24 * k, 20 * k, { align: 'center', color: '#ff7a7a' });
     }
-    if (this.song && sim.time < 1.5 && i === 0) this.text(`Now playing: ${this.song}`, X + W / 2, Y + m + 24 * k, 20 * k, { align: 'center', color: '#ffc9e3' });
+    if (this.song && sim.time < 1.5 && i === 0) this.text(`Now playing: ${this.song}`, X + W / 2, Y + m + (this.route ? 40 : 24) * k, 20 * k, { align: 'center', color: '#ffc9e3' });
+    if (this.route) this.arrival(i, X, Y, W, H, k, dt);
     // speed dial
     const cx = R - 62 * k, cy = Y + H - m - 50 * k, r = 58 * k, a0 = Math.PI * 0.8, a1 = Math.PI * 2.2;
     const arc = (rad, from, to, col, lw) => { g.beginPath(); g.arc(cx, cy, rad, from, to); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.stroke(); };
@@ -83,13 +102,13 @@ export class HUD {
     for (let t = 0; t < 3; t++) { const lo = t ? tiers[t - 1] : 0, w = (bw - 12 * k) / 3; bar(bx + t * (w + 6 * k), by - 19 * k, w, 8 * k, clamp((D.charge - lo) / (tiers[t] - lo), 0, 1), TIERS[t + 1]); }
     if (f.draft.t > 0.2 && !f.finished) this.text(f.draft.active ? 'Slipstream! Pull out to slingshot' : 'Drafting…', X + W / 2, by - 32 * k, 16 * k, { align: 'center', color: '#5ff0df' });
     // minimap
-    const ms = 1.12 * k; g.save(); g.translate(X + m, Y + H - m - 100 * ms); g.scale(ms, ms); g.lineJoin = 'round';
-    g.strokeStyle = INK; g.lineWidth = 9; g.stroke(this.path); g.strokeStyle = CREAM; g.lineWidth = 4.5; g.stroke(this.path);
-    g.strokeStyle = '#ff1f6b'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(...this.line[0]); g.lineTo(...this.line[1]); g.stroke();
-    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out), f]) { const [x, y] = this.map(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 6 : 4, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
+    const ms = 1.12 * k, M0 = this.maps[f.leg ?? 0]; g.save(); g.translate(X + m, Y + H - m - 100 * ms); g.scale(ms, ms); g.lineJoin = 'round';
+    g.strokeStyle = INK; g.lineWidth = 9; g.stroke(M0.path); g.strokeStyle = CREAM; g.lineWidth = 4.5; g.stroke(M0.path);
+    g.strokeStyle = '#ff1f6b'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(...M0.line[0]); g.lineTo(...M0.line[1]); g.stroke();
+    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg), f]) { const [x, y] = M0.at(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 6 : 4, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
     g.restore();
     // centre messages
-    const M = this.msg[i], mid = Y + H * 0.34;
+    const M = this.msg[i], mid = Y + H * (this.cards?.[i] ? 0.47 : 0.34);
     if (sim.phase === 'countdown' && sim.time > -3) { this.text(Math.ceil(-sim.time), X + W / 2, mid + 40 * k, 110 * k, { align: 'center', color: '#ffd21f' }); this.text(this.title, X + W / 2, mid - 62 * k, 24 * k, { align: 'center' }); }
     else if (f.out) this.text(`Out! You finished ${ord(f.rank)}`, X + W / 2, mid, 44 * k, { align: 'center', color: '#ff7a7a' });
     else if (f.finished && trial) this.text(sim.won ? 'Target hit!' : 'Time up', X + W / 2, mid, 54 * k, { align: 'center', color: sim.won ? '#7ff5c0' : '#ff7a7a' });

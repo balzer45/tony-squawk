@@ -3,6 +3,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { stepFlamingo } from '../sim/FlamingoPhysics.js';
 import { STEP } from '../sim/RaceSim.js';
+import { roadOf, takePortal } from '../track/tour.js';
 import { STEP as PSTEP } from '../party/PartySim.js';
 import { Listener, Teller } from './graph.js';
 
@@ -55,7 +56,7 @@ export class GuestWire {
     for (const r of s.locals()) {
       const g0 = this.ghost.get(r.id); if (r.out || r.finished || (party && r.stun > 0)) { this.ghost.delete(r.id); continue; }
       const q = twin(r, KEEP), step = party ? PSTEP : STEP, run = clamp(this.now - this.b, 0, 0.4); let i = this.past.length, back = run, acc = 0; while (i > 0 && back > 0) back -= this.past[--i].dt; const first = this.past[Math.max(0, i - 1)]; q.held = { jump: !!first?.p[r.human].jump, dash: !!first?.p[r.human].dash, l3: !!first?.p[r.human].l3 }; acc = back;   // back: how much of the oldest press is already in what the host sent
-      for (; i < this.past.length; i++) { const e = this.past[i], p = e.p[r.human]; for (acc += e.dt; acc >= step; acc -= step) { if (party) G.foresee(s, q, p, step); else stepFlamingo(q, { ...p, reset: false }, step, ses.track); } }
+      for (; i < this.past.length; i++) { const e = this.past[i], p = e.p[r.human]; for (acc += e.dt; acc >= step; acc -= step) { if (party) G.foresee(s, q, p, step); else { stepFlamingo(q, { ...p, reset: false }, step, roadOf(ses.track, q)); takePortal(q, ses.track); } } }
       const x = q.x + (q.vx ?? 0) * acc, z = q.z + (q.vz ?? 0) * acc, gx = g0 ? g0.x + g0.vx * dt : x, gz = g0 ? g0.z + g0.vz * dt : z; let ox = (g0?.ox ?? 0) + gx - x, oz = (g0?.oz ?? 0) + gz - z, oy = (g0?.oy ?? 0) + (g0 ? g0.y - q.y : 0), op = (g0?.op ?? 0) + (g0 ? wrapAngle(g0.psi - q.psi) : 0); if (!g0 || Math.hypot(ox, oz) > 5) ox = oz = oy = op = 0;
       const fade = Math.exp(-14 * dt); ox *= fade; oz *= fade; oy *= Math.exp(-30 * dt); op *= Math.exp(-40 * dt); this.ghost.set(r.id, { x, y: q.y, z, psi: q.psi, vx: q.vx, vz: q.vz, ox, oz, oy, op });
       const v = ses.view[r.id]; if (party && G.carried?.(r)) { Object.assign(v, { view: q.view, tilt: q.tilt }); this.ghost.set(r.id, { x: v.x, y: v.y, z: v.z, psi: v.psi, vx: r.vx, vz: r.vz, ox: 0, oz: 0, oy: 0, op: 0 }); continue; }   // a passenger stays on what carries it, a blink behind like everything else on screen

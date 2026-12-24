@@ -3,6 +3,10 @@ import { lerp, lerpAngle, clamp } from '../core/math.js';
 import { RaceSim, STEP } from '../sim/RaceSim.js';
 import { SURFACES } from '../sim/tuning.js';
 import { trackFromCode } from '../track/library.js';
+import { together } from '../track/tour.js';
+import { emblem } from '../render/styles.js';
+import { hangPortals } from '../render/portal.js';
+import { BIOMES, STYLES } from '../core/data.js';
 import { World, emitRunner, disposeScene } from '../render/World.js';
 import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
 import { ChaseCamera, CAMERA_MODES } from '../render/ChaseCamera.js';
@@ -14,23 +18,28 @@ const here = (h) => h >= 0 && h < SEATS;
 /** Somebody at another computer squawked. */
 const e0 = (evs) => evs.some((e) => e.type === 'honk' && !e.heard && (e.heard = true));
 export class Session {
-  constructor(race, { hud, audio, input, settings }) {
+  constructor(race, { hud, audio, input, settings, post }) {
     Object.assign(this, { race, hud, audio, input, settings, acc: 0, slow: 0, idle: 0 });
-    this.track = trackFromCode(race.code); this.world = new World(this.track, race.style);
-    this.sim = new RaceSim(this.track, race.entrants, race.opts); if (this.world.war) this.world.war.cue = (what, x, z) => this.hear(what, x, z);
+    this.track = trackFromCode(race.code); const { legs } = this.track;
+    this.worlds = legs ? legs.map((t) => new World(t, t.layout)) : [new World(this.track, race.style)]; this.world = this.worlds[0]; if (legs) this.unhang = hangPortals(this.worlds, legs, post);
+    this.sim = new RaceSim(this.track, race.entrants, race.opts); this.worlds.forEach((w, k) => { if (w.war) w.war.cue = (what, x, z) => this.hear(what, x, z, k); });
     this.looks = race.entrants.map((e) => e.look); this.models = []; this.trails = [];
     this.sim.racers.forEach((r, i) => this.dress(i));
     this.cams = Array.from({ length: SEATS }, () => new ChaseCamera()); this.snap(); this.build(1);
-    hud.buildMap(this.track); hud.msg = []; hud.title = race.title;
+    hud.buildMap(this.track); hud.msg = []; hud.cards = []; hud.title = legs ? 'Grand Tour' : race.title;
   }
   dress(i) {
-    if (this.models[i]) { this.world.scene.remove(this.models[i].root, this.trails[i].mesh); disposeScene(this.models[i].root); disposeScene(this.trails[i].mesh); }
+    if (this.models[i]) { this.models[i].root.removeFromParent(); this.trails[i].mesh.removeFromParent(); disposeScene(this.models[i].root); disposeScene(this.trails[i].mesh); }
     const human = this.sim.racers[i].human >= 0, crowded = this.sim.locals().length > 2, mine = here(this.sim.racers[i].human);
     this.models[i] = new FlamingoModel(this.looks[i], { simple: !human, light: !mine || crowded }); this.trails[i] = new RainbowTrail(resolveLook(this.looks[i]).trail.mode ?? 0);
-    this.world.scene.add(this.models[i].root, this.trails[i].mesh);
+    this.worldOf(this.sim.racers[i]).scene.add(this.models[i].root, this.trails[i].mesh);
     if (mine) this.audio.tune(this.sim.racers[i].human, this.looks[i]?.form);
     this.colors = this.looks.map((l) => resolveLook(l).body);
   }
+  /** The world a bird is in. Only a Grand Tour has more than one. */
+  worldOf(r) { return this.worlds[r.leg ?? 0]; }
+  /** The look the race ends in, for the podium. */
+  get finale() { return this.worlds.at(-1).style; }
   /** Birds that own a pane, in player order. With no humans (menu backdrop) the leader-ish first bird gets it. */
   seats() { const h = this.sim.locals().sort((a, b) => a.human - b.human); return h.length ? h : [this.sim.racers[0]]; }
   camOf(r) { return this.cams[here(r.human) ? r.human : 0]; }
@@ -48,11 +57,11 @@ export class Session {
   /** The last player leaves. A rival brain takes the bird over, unless this race is humans only: then the bird goes too. */
   leave(makeAi) { const r = this.seats().at(-1); if (r.human > 0) { this.cams[r.human].snap(); r.human = -1; if (this.race.humansOnly) { if (!r.finished && !r.out) { r.out = r.left = true; r.outAt = r.finishTime = this.sim.time; } return; } r.ai = r.benched ?? makeAi(); } }
 
-  snap() { this.prev = this.sim.racers.map((r) => ({ x: r.x, y: r.y, z: r.z, psi: r.psi, stride: r.stride })); }
-  build(a) { this.view = this.sim.racers.map((r, i) => { const p = this.prev[i]; return { ...r, x: lerp(p.x, r.x, a), y: lerp(p.y, r.y, a), z: lerp(p.z, r.z, a), psi: lerpAngle(p.psi, r.psi, a), stride: lerp(p.stride, r.stride, a) }; }); }
+  snap() { this.prev = this.sim.racers.map((r) => ({ x: r.x, y: r.y, z: r.z, psi: r.psi, stride: r.stride, leg: r.leg })); }
+  build(a) { this.view = this.sim.racers.map((r, i) => { const p = this.prev[i].leg === r.leg ? this.prev[i] : r; return { ...r, x: lerp(p.x, r.x, a), y: lerp(p.y, r.y, a), z: lerp(p.z, r.z, a), psi: lerpAngle(p.psi, r.psi, a), stride: lerp(p.stride, r.stride, a) }; }); }
 
   tick(dt, time, players, live) {
-    this.live = live; const { sim, world, hud, audio, wire } = this, evs = sim.racers.map(() => []), real = dt;
+    this.live = live; const { sim, hud, audio, wire } = this, evs = sim.racers.map(() => []), real = dt;
     if (this.slow > 0) { this.slow -= dt; dt *= 0.3; }                               // slow-motion finish
     if (live) for (const r of sim.humans()) {
       const p = players[r.human]; if (!here(r.human)) { if (p?.honk && !r.out) { this.honk(r); evs[sim.racers.indexOf(r)].push({ type: 'honk' }); } continue; } const cam = this.camOf(r);
@@ -63,36 +72,37 @@ export class Session {
       this.snap(); sim.step(live ? players : []); for (const p of players) p.reset = false;
       sim.racers.forEach((r, i) => evs[i].push(...r.events.splice(0)));
     }
-    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real);
+    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
     this.view.forEach((v, i) => {
       const r = sim.racers[i], human = here(r.human) && live;
       this.models[i].root.visible = !r.out; if (r.out) this.trails[i].mesh.visible = false;
+      if (this.track.legs && this.models[i].root.parent !== this.worldOf(v).scene) { this.worldOf(v).scene.add(this.models[i].root, this.trails[i].mesh); this.trails[i].pts.length = 0; if (here(r.human)) this.arrive(r, v.leg, live); }
       this.react(i, evs[i], live);
       if (r.out && !evs[i].length) return;
       this.models[i].pose(v, dt, time, v.finished ? (v.rank <= 3 ? 'cheer' : 'sulk') : undefined);
       if (!r.out) this.trails[i].update(v, dt);
-      emitRunner(world.particles, r.out ? { ...v, speed: 0 } : v, dt, evs[i]);
+      if (awake.has(v.leg ?? 0)) emitRunner(this.worldOf(v).particles, r.out ? { ...v, speed: 0 } : v, dt, evs[i]);
       if (human) { audio.events(r.human, evs[i], v.speed / 48); feedRumble(this.input.slots[r.human].rumble, v, SURFACES[v.surface].rough, evs[i]); }
     });
-    world.update(dt, sim.time, this.seats());
+    for (const k of awake) this.worlds[k].update(dt, sim.time, this.track.legs ? eyes.filter((e) => e.leg === k) : eyes);
     if (sim.phase === 'done') this.idle += dt;
   }
 
   /** Something in the war went off at x, z: each player at this screen hears it from where they are. */
-  hear(what, x, z) { if (this.live) for (const r of this.sim.locals()) this.audio.war(r.human, what, clamp(1 - Math.hypot(r.x - x, r.z - z) / 170, 0, 1) ** 1.6 / Math.sqrt(this.sim.locals().length)); }
+  hear(what, x, z, k) { if (this.live) for (const r of this.sim.locals()) if ((r.leg ?? 0) === k) this.audio.war(r.human, what, clamp(1 - Math.hypot(r.x - x, r.z - z) / 170, 0, 1) ** 1.6 / Math.sqrt(this.sim.locals().length)); }
 
   honk(r) {
-    this.audio.honk(here(r.human) ? r.human : 3); this.world.particles.burst(r.x, r.y + 2.6, r.z, 8, 0xffffff, 5, 0.6);
-    let n = 0; for (const o of this.sim.racers) if (o.ai && !o.out && Math.hypot(o.x - r.x, o.z - r.z) < 13) { o.ai.startle(); n++; this.world.particles.burst(o.x, o.y + 2.8, o.z, 6, 0xffe14d, 5, 0.7, 4); }
+    this.audio.honk(here(r.human) ? r.human : 3); this.worldOf(r).particles.burst(r.x, r.y + 2.6, r.z, 8, 0xffffff, 5, 0.6);
+    let n = 0; for (const o of this.sim.racers) if (o.ai && !o.out && together(o, r) && Math.hypot(o.x - r.x, o.z - r.z) < 13) { o.ai.startle(); n++; this.worldOf(o).particles.burst(o.x, o.y + 2.8, o.z, 6, 0xffe14d, 5, 0.7, 4); }
     if (n && here(r.human)) this.hud.say(r.human, n > 1 ? `${n} rivals rattled!` : 'Rival rattled!', '#ffe14d');
   }
 
   react(i, evs, live) {
     const r = this.sim.racers[i], h = r.human, hud = this.hud; if (e0(evs) && !here(h)) this.honk(r); if (h < 0 && live) return;
     for (const e of evs) {
-      if (e.type === 'ring') this.world.wonders?.hit(e.i);
+      if (e.type === 'ring') this.worldOf(r).wonders?.hit(e.i);
       const cam = this.camOf(r);
-      if (e.type === 'reset') { if (here(h) || !live) cam.snap(); this.prev[i] = { x: r.x, y: r.y, z: r.z, psi: r.psi, stride: r.stride }; this.view[i] = { ...r }; }
+      if (e.type === 'reset') { if (here(h) || !live) cam.snap(); this.prev[i] = { x: r.x, y: r.y, z: r.z, psi: r.psi, stride: r.stride, leg: r.leg }; this.view[i] = { ...r }; }
       if (e.type === 'wall' && (here(h) || !live)) cam.kick(0.7 * e.force * (this.settings.trip === 'full' ? 1 : 0.4));
       if (!here(h)) continue;
       if (e.type === 'fling') { cam.kick(0.6); hud.say(h, e.say, '#5ff0df'); }
@@ -110,6 +120,13 @@ export class Session {
     }
   }
 
+  /** A player at this screen came out of a portal: say where they are, and give the place its music. */
+  arrive(r, leg, live) {
+    this.camOf(r).snap(); if (!live) return; const t = this.track.legs[leg], lead = this.seats()[0] === r;
+    const song = lead ? this.audio.nextSong(BIOMES[t.biome].song) : null;
+    this.hud.cards[r.human] = { n: `World ${leg + 1} of ${this.track.legs.length}`, big: BIOMES[t.biome].name, small: STYLES[t.layout].name, song: this.settings.sound && song, color: emblem(this.worlds[leg].look), veil: `#${this.worlds[leg].look.ink[2].getHexString()}`, t: 0 };
+  }
+
   /** Build the panes for the post-processor and update cameras. */
   panes(split, dt, w, h, players, live) {
     const seats = this.seats(), rects = seats.length < 2 ? [[0, 0, 1, 1]] : seats.length > 2 ? [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]] : split === 'horizontal' ? [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]] : [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]];
@@ -118,8 +135,10 @@ export class Session {
       if (r.out) v = this.view[this.sim.ranked[0].id];                                // knocked out: watch the leader
       if (dt || cam.yaw === null) cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out });
       else { cam.cam.aspect = aspect; cam.cam.updateProjectionMatrix(); }
-      return { x, y, w: pw, h: ph, camera: cam.cam, seat: r, rush: v.boosting ? 1 : clamp((v.speed - 40) / 30, 0, 0.4), before: () => this.world.focus(v, cam.cam) };
+      return { x, y, w: pw, h: ph, camera: cam.cam, seat: r, rush: v.boosting ? 1 : clamp((v.speed - 40) / 30, 0, 0.4), before: () => this.worldOf(v).focus(v, cam.cam), ...(this.track.legs ? this.through(cam, v) : {}) };
     });
   }
-  dispose() { this.world.dispose(); }
+  /** Which world a pane looks at, in whose colours, and whether it has just jumped there. */
+  through(cam, v) { const w = this.worldOf(v), cut = cam.leg !== v.leg; cam.leg = v.leg; return { scene: w.scene, look: w.look, cut }; }
+  dispose() { this.worlds.forEach((w) => w.dispose()); this.unhang?.(); }
 }

@@ -92,6 +92,7 @@ export class GameAudio {
       else if (e.type === 'wall' || e.type === 'bump') { this.tone(o, { f0: 130, f1: 45, t: 0.16, type: 'sine', g: 0.6 * e.force }); this.hiss(o, { t: 0.13, f: 600, g: 0.4 * e.force }); }
       else if (e.type === 'geyser') { this.hiss(o, { t: 0.9, f: 500, g: 0.6 }); this.tone(o, { f0: 60, f1: 220, t: 0.5, type: 'sine', g: 0.6 }); }
       else if (e.type === 'bombed') this.blast(i, 1); else if (e.type === 'strafed') { for (let k = 0; k < 3; k++) this.tone(o, { f0: 900 - k * 120, f1: 300, t: 0.07, type: 'triangle', g: 0.22, at: this.ctx.currentTime + k * 0.05 }); this.hiss(o, { t: 0.12, f: 1500, g: 0.3 }); }
+      else if (e.type === 'portal') { this.tone(o, { f0: 70, f1: 560, t: 1.1, type: 'sine', g: 0.5 }); this.tone(o, { f0: 330, f1: 990, t: 0.9, type: 'triangle', g: 0.16 }); this.hiss(o, { t: 1.2, f: 420, g: 0.4 }); }
       else if (e.type === 'fling') { this.tone(o, { f0: 90, f1: 420, t: 0.7, type: 'sine', g: 0.5 }); this.hiss(o, { t: 0.7, f: 480, g: 0.3 }); }
       else if (e.type === 'ring') { const f = 523 * 2 ** ([0, 4, 7, 12, 16][Math.min(e.n, 5) - 1] / 12); this.tone(o, { f0: f, t: 0.3, type: 'triangle', g: 0.24 }); this.tone(o, { f0: f * 2, t: 0.2, type: 'sine', g: 0.1 }); }
       else if (e.type === 'eliminated') { if (!e.heard) this.squawk(i); }

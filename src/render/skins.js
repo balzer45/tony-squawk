@@ -49,13 +49,13 @@ void skinRoad(int k, float s, float d, float h, float y, vec3 A, vec3 B, vec3 de
     if(road){ vec2 q=vec2(d/3.1+.5,s/26.), n=floor(q), f=abs(fract(q)-.5); float on=.5+.5*sin(hash(n)*40.+uTime*.55); vec3 l=ink(hash(n+3.)+uTime*.01); c=mix(deep*.5,l*.42,.18+.55*on*on); c*=1.-.55*smoothstep(.30,.5,f.x); c=mix(c,vec3(.01,.005,.03),step(.47,f.x)); c+=l*.10*exp(-8.*f.x*f.x); glow=.62; }
     else { vec2 q=vec2(d*.8,s*.042), n=floor(q), f=abs(fract(q)-.5); float r=hash(n); c=mix(A*.8,B,mix(.5,.5+.5*sin(r*30.+uTime*.5),far)); c*=1.-.45*step(.45,f.x)*far; glow=.32; } }
   else if(uStyle==13){ // under a moving roof of light
-    float n=fbm(vec2(d*.25,s*.05)); c=k==0?mix(deep*.75,deep*1.7,n):mix(A*.75,B*.95,.5+.5*mix(0.,sin(d*2.2+3.*sin(s*.06)+n*5.),far*.8)); float l=caust(vec2(d*.20,s*.07),uTime*.55); c+=(k==0?vec3(.10,.42,.48):B*.6+vec3(.05,.2,.2))*l*mix(.25,.75,far); glow=.22; }
+    float n=fbm(vec2(d*.25,s*.05)); c=k==0?mix(deep*.75,deep*1.7,n):mix(A*.75,B*.95,.5+.5*mix(0.,sin(d*2.2+3.*sin(s*.06)+n*5.),far*.8)); float l=caust(vec2(d*.20,s*.04),uTime*.55); c+=(k==0?vec3(.10,.42,.48):B*.6+vec3(.05,.2,.2))*l*mix(.16,.85,smoothstep(14.,60.,length(vW-cameraPosition)))*mix(.35,1.,far); glow=.22; }
   else if(uStyle==14){ // everything is a line somebody drew
     if(k==0){ c=mix(deep,SHEET*1.3,.4); float e=h-abs(d); c=mix(c,PENCIL,(1.-smoothstep(.05,.05+fwidth(d)*1.5,abs(e-1.4)))*.75); c=mix(c,PENCIL,wire(d*.5,.022)*.22*far); c=mix(c,PENCIL,wire(s*.04,.004)*.35*far*step(abs(d),h-1.4)); c=mix(c,PENCIL,wire((d+s*.15)*1.4,.10)*step(e,1.4)*.6*far); glow=.32; }
     else { c=mix(SHEET*1.2,B,k==3?.35:.52); float w=k==2?wire(d*.9+.5*sin(s*.2),.10):k==4||k==13?max(wire((d+s*.4)*.4,.05),wire((d-s*.4)*.4,.05)):wire((d+s*.12)*.9,.08); c=mix(c,PENCIL,w*.6*far); glow=.28; } }
   else { // plain knit, with a cable of colour now and then
     vec3 q=knit(vec2(d*1.7,s*.85)); if(k==0){ float col=mod(q.y+300.,7.); vec3 b=mix(deep,deep*1.5,step(3.,col)); if(col<1.) b=mix(deep,ink(floor(q.y/7.)*.2+.1),.5); c=b*mix(.95,q.x*1.25,.6*far+.1); glow=.1; }
-    else { float m=step(.5,noise(q.yz*vec2(.16,.09))); c=mix(A,B,.25+.6*m)*mix(.9,q.x*1.2,.75*far+.05); glow=.1; } }
+    else { float m=step(.5,noise(q.yz*vec2(.16,.09))); c=mix(A,B,.32+.44*m)*mix(.9,q.x*1.2,.6*far+.05); glow=.1; } }
 }
 `;
 

@@ -5,6 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { geyserState } from './FlamingoPhysics.js';
 import { dodge } from '../track/wonders.js';
 import { takeCover } from '../track/war.js';
+import { roadOf, together } from '../track/tour.js';
 
 export class AIDriver {
   constructor(arch, level, key) {
@@ -53,7 +54,7 @@ export class AIDriver {
   }
 
   think(f, sim) {
-    const { track } = sim, A = this.a, Lv = this.l, T = f.T, v = Math.max(f.speed, 4), o = this.out;
+    const track = roadOf(sim.track, f), A = this.a, Lv = this.l, T = f.T, v = Math.max(f.speed, 4), o = this.out;
     const q = track.splits.find((x) => { const g = mod(x.s0 - f.s, track.L); return g < 90 || (f.s > x.s0 - 5 && f.s < x.s1); });
     const inside = q && f.s > q.s0 - 12 && f.s < q.s1;
     // ---- racing line: swing wide before the bend, clip the inside, unwind.
@@ -65,7 +66,7 @@ export class AIDriver {
 
     // ---- split routes: decide once per lap, then commit
     if (q) {
-      const key = `${q.s0}/${f.lap}`;
+      const key = `${q.s0}/${f.leg ?? f.lap}`;
       if (!this.choice.has(key)) this.choice.set(key, this.rng.chance(A.risk * 0.8));
       const wide = (Math.abs(q.d) - q.w + 13.5) / 2 - Math.abs(q.d) + q.w;   // half the room on the open side
       d = this.choice.get(key) ? q.side * (13.5 - q.alley / 2) : clamp(d, ...(q.side > 0 ? [-11, q.d - q.w - 1.6] : [q.d + q.w + 1.6, 11]));
@@ -75,10 +76,10 @@ export class AIDriver {
     // ---- traffic: tuck in behind when hunting a tow, otherwise move to the freer side
     let tow = null;
     for (const r of sim.racers) {
-      if (r === f || r.out) continue;
+      if (r === f || r.out || !together(r, f)) continue;
       let gap = r.s - f.s; if (gap > track.L / 2) gap -= track.L; else if (gap < -track.L / 2) gap += track.L;
       if (gap < 0.5 || gap > 34) continue;
-      const lastLap = f.lap >= sim.laps;
+      const lastLap = f.lap >= sim.laps && !(f.leg < sim.track.legs?.length - 1);
       if (A.draft > 0.8 && !lastLap && gap > 4 && !q && Math.abs(bend) < 0.5) { tow = r; continue; }
       const closing = f.speed - r.speed;
       if (gap < 5 + Math.max(0, closing) * 1.1 && Math.abs(r.d - d) < 2.3 && !q) {
@@ -107,7 +108,7 @@ export class AIDriver {
     let vOk = Infinity;
     for (let s = 0; s < 96; s += 6) {
       const k = track.sample(f.s + s), g = SURFACES[track.surfaceAt(f.s + s, f.d)], lat = T.grip * g.grip * (1 + T.downforce * 0.6);
-      const R = 1 / Math.max(1e-4, Math.abs(k.kappa)), at = mod(f.s + s, track.L), alley = q && at > q.s0 - 10 && at < q.s1 && this.choice.get(`${q.s0}/${f.lap}`);
+      const R = 1 / Math.max(1e-4, Math.abs(k.kappa)), at = mod(f.s + s, track.L), alley = q && at > q.s0 - 10 && at < q.s1 && this.choice.get(`${q.s0}/${f.leg ?? f.lap}`);
       const line = alley ? Math.max(12, R - Math.abs(q.d) - 4) * 0.92 : q ? R : R + k.half * 0.3 * A.line;      // cutting the apex opens the radius
       const vc2 = lat * Lv.corner * A.corner * line * (canDrift ? 1 + 0.12 * A.drift : 1);
       vOk = Math.min(vOk, Math.sqrt(vc2 + 2 * T.brake * slow * s));
@@ -123,7 +124,7 @@ export class AIDriver {
 
     // ---- drift: slide whenever the road lets you hold it long enough to earn a boost, let go when the next boost is out of reach
     const D = f.drift, k0 = track.sample(f.s + 8).kappa, near = track.sample(f.s + v * 0.45).kappa, side = D.mode === 'drift' ? -D.dir : Math.sign(near) || 1, dir = -side;
-    const [lo, hi] = q ? (this.choice.get(`${q.s0}/${f.lap}`) ? [0, 0] : q.side > 0 ? [-12, q.d - q.w - 1] : [q.d + q.w + 1, 12]) : [-p.half + 1.4, p.half - 1.4];
+    const [lo, hi] = q ? (this.choice.get(`${q.s0}/${f.leg ?? f.lap}`) ? [0, 0] : q.side > 0 ? [-12, q.d - q.w - 1] : [q.d + q.w + 1, 12]) : [-p.half + 1.4, p.half - 1.4];
     const hold = hi - lo > 6 ? this.holdTime(f, track, side, lo, hi, surf) : 0, rate = 1.15 * T.driftChargeRate, reach = D.charge + hold * rate;
     if (D.mode === 'drift') {
       const need = -D.dir * wanted * v, t = (need / (T.driftGrip * surf.drift) - T.driftWide) / (1 - T.driftWide);
@@ -144,7 +145,7 @@ export class AIDriver {
 
     // ---- nitro
     const straight = Math.abs(track.sample(f.s + 25).kappa) < 0.005 && Math.abs(track.sample(f.s + 60).kappa) < 0.007;
-    const final = f.lap >= sim.laps;
+    const final = f.lap >= sim.laps && !(f.leg < sim.track.legs?.length - 1);
     const wants = { always: f.tank > 0.35, straight: f.tank > 0.5, exit: f.tank > 0.3 && Math.abs(k0) > 0.003, final: final || f.tank > 0.95 }[A.nitro];
     o.boost = straight && vOk > v + 4 && (o.boost ? f.tank > 0.02 : wants);
   }

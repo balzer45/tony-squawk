@@ -435,7 +435,7 @@ export class RainbowTrail {
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vU; varying float vNear; void main(){ vU=uv; vec4 m=modelViewMatrix*vec4(position,1.); vNear=smoothstep(1.5,4.5,-m.z); gl_Position=projectionMatrix*m; }',   // vNear: ribbons run back through the camera, so they fade before they can fill the view
       fragmentShader: `${GLSL} varying vec2 vU; varying float vNear; uniform float uPow, uMode, uLen; ${RIBBON} void main(){ float edge=smoothstep(0.,.08,vU.y)*smoothstep(1.,.92,vU.y); vec4 c=ribbon(int(uMode+.5), vU);
-        gl_FragColor=vec4(pow(c.rgb,vec3(1.6))*1.2, c.a*uPow*edge*vNear*pow(1.-vU.x,1.3)*smoothstep(0.,.07,vU.x)); }`,
+        gl_FragColor=vec4(pow(c.rgb,vec3(1.6))*1.2, c.a*uPow*edge*vNear*pow(max(0.,1.-vU.x),1.3)*smoothstep(0.,.07,vU.x)); }`,
     }));
     this.mesh.frustumCulled = false;
   }
@@ -544,11 +544,17 @@ export class TripPost {
   /** Samples per edge pixel. The target is made anew on the next frame. */
   smooth(n) { if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
   resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); }
+  /** One picture of a scene from a camera, as raw light, to hang inside another scene. */
+  photo(world, camera, size, look) {
+    const t = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), was = this.r.getRenderTarget();
+    setLook(look); PANE.value = 1; this.r.setRenderTarget(t); this.r.render(world, camera); this.r.setRenderTarget(was); return t;
+  }
   /** Call after a cut to a new scene, so the guard does not fade it in. */
   cut() { this.fresh = true; }
   /** panes: [{ x, y, w, h (0..1, origin bottom-left), camera, rush, free, still, before }]. still: no melting edges, for a picture that has to be read. A pane may lie over an earlier one
    *  free: the player turns this camera. The echo and the strobe guard both remember where things WERE on screen, which smears a turning view. So a free
    *  view has no echo, and its guard steps aside while the camera moves; standing still it catches repeated flashing as everywhere else, but lets single changes by.
+   *  scene, look, cut: this pane shows another world than the rest, drawn in that world's colours, and has just jumped there.
    *  crisp: a view with no echo that keeps the whole guard, for flying fast. */
   moving(p, i) {
     const M = (this.went ??= [])[i] ??= { p: new THREE.Vector3(), q: new THREE.Quaternion(), w: 1 }, c = p.camera, dt = Math.max(this.dt, 1e-3); if (!p.free) return 0;
@@ -557,18 +563,18 @@ export class TripPost {
   render(world, panes, keep = null) {   // keep: a part of the window that stays in color when the rest is drained
     this.copy.uniforms.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
     this.smooth(samples()); tune(world); const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
-    for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); p.before?.(); r.render(world, p.camera); p.after?.(); }
+    for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); if (p.look) setLook(p.look); if (p.scene) tune(p.scene); p.before?.(); r.render(p.scene ?? world, p.camera); p.after?.(); }
     this.quad.material = this.mat;
     for (const p of panes) {
-      set(this.a, p); const u = this.mat.uniforms;
-      u.tNow.value = this.scene.texture; u.tPrev.value = this.b.texture; u.uRect.value.set(p.x, p.y, p.w, p.h); u.uRush.value = p.rush; u.uFree.value = p.free || p.crisp ? 1 : 0; u.uMelt.value = p.still ? 0 : 1; u.uPx.value.set(1 / w, 1 / h);
+      set(this.a, p); const u = this.mat.uniforms; if (p.look) setLook(p.look);
+      u.tNow.value = this.scene.texture; u.tPrev.value = this.b.texture; u.uRect.value.set(p.x, p.y, p.w, p.h); u.uRush.value = p.rush; u.uFree.value = p.free || p.crisp || p.cut ? 1 : 0; u.uMelt.value = p.still ? 0 : 1; u.uPx.value.set(1 / w, 1 / h);
       r.setRenderTarget(this.a); r.render(this.qs, this.cam);
     }
     if (panes.length !== this.was) { this.was = panes.length; this.fresh = true; }
-    const q = this.calm.uniforms; q.tNow.value = this.a.texture; q.tWas.value = this.calmB.texture; q.uDt.value = this.dt; q.uCut.value = this.fresh ? 1 : 0; this.fresh = false;
+    const q = this.calm.uniforms; q.tNow.value = this.a.texture; q.tWas.value = this.calmB.texture; q.uDt.value = this.dt; const first = this.fresh; this.fresh = false;
     const small = (t, p) => { t.viewport.set(Math.round(p.x * 80), Math.round(p.y * 60), Math.round(p.w * 80), Math.round(p.h * 60)); t.scissor.copy(t.viewport); t.scissorTest = true; r.setRenderTarget(t); r.render(this.qs, this.cam); }, S = this.soft.uniforms;
     this.quad.material = this.calm;
-    for (const [i, p] of panes.entries()) { q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 || TRIP.uStyle.value > 7 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
+    for (const [i, p] of panes.entries()) { if (p.look) setLook(p.look); q.uCut.value = first || p.cut ? 1 : 0; q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 || TRIP.uStyle.value > 7 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
     this.quad.material = this.soft;
     for (const p of panes) { S.uRect.value.set(p.x, p.y, p.w, p.h); S.tNow.value = this.calmA.texture; S.uWay.value.set(1 / 80, 0); small(this.softA, p); S.tNow.value = this.softA.texture; S.uWay.value.set(0, 1 / 60); small(this.softB, p); }
     r.setRenderTarget(null); this.quad.material = this.copy; this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.render(this.qs, this.cam);

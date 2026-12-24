@@ -40,16 +40,17 @@ export function buildTrackMesh(track) {
   const W = track.shoulder, rng = makeRng(track.seed + '/tint');
   const kerbA = C(PAL.kerbA), kerbB = C(PAL.kerbB), mud = C(SURFACES[track.shoulderType].color), wall = C(PAL.wall), wallB = C(PAL.wallB), skirt = C(PAL.skirt);
   const LANES = 8;
+  const grid = track.tour?.k ? 0 : 2;                      // no start line where a portal lets you out
   for (let i = 0; i < track.N; i++) {
     if (!track.open(i * track.ds)) continue;                   // the removed stretch of a rally stage
     const s0 = i * track.ds, s1 = (i + 1) * track.ds, h0 = track.half[i], h1 = track.half[(i + 1) % track.N], mid = s0 + track.ds / 2;
     const type = track.zoneAt(mid), onRamp = track.ramps.find((r) => mid >= r.s0 && mid < r.s1);
     const base = onRamp ? C(Math.floor(i / 2) % 2 ? 0xffb300 : 0x2b2b38) : C(SURFACES[type].color).multiplyScalar(type === 'boardwalk' ? (i % 2 ? 1.12 : 0.86) : 0.96 + (Math.floor(i / 3) % 2) * 0.07);
-    kind = i < 2 ? KIND.plain : onRamp ? KIND.ramp : KIND[type];
+    kind = i < grid ? KIND.plain : onRamp ? KIND.ramp : KIND[type];
     for (let k = 0; k < LANES; k++) {
       const f0 = (k / LANES) * 2 - 1, f1 = ((k + 1) / LANES) * 2 - 1;
       let c = base;
-      if (i < 2) c = (i + k) % 2 ? C(0xffffff) : C(0x15151c);
+      if (i < grid) c = (i + k) % 2 ? C(0xffffff) : C(0x15151c);
       quad(s0, s1, h0, h1, (h) => f0 * h, (h) => f1 * h, 0, 0, c);
     }
     kind = KIND.plain;
@@ -175,7 +176,7 @@ function scenery(track, biome, style) {
     k.list.forEach((p, i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, y * p.s * p.h, p.z), q.setFromAxisAngle(up, p.r), new THREE.Vector3(p.s, p.s * p.h, p.s))));
     im.computeBoundingSphere(); group.add(im);
   }
-  group.add(gantry(track, 0, track.goal ? 'START' : 'TONY SQUAWK')); if (track.goal) group.add(gantry(track, track.goal, 'FINISH'));
+  const T = track.tour; if (!T?.k) group.add(gantry(track, 0, track.goal ? 'START' : 'TONY SQUAWK')); if (track.goal && (!T || T.k === T.n - 1)) group.add(gantry(track, track.goal, 'FINISH'));
   return group;
 }
 
@@ -240,7 +241,7 @@ export class World {
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
   /** Repaint in another style; safe at any time. */
-  setStyle(style) { const l = lookOf(this.track.biome, style); this.style = l.key; setLook(l); this.scene.fog.color.copy(l.fog); this.hemi.intensity = 1.9 * l.light; this.sun.intensity = 2.4 * l.light; }
+  setStyle(style) { const l = lookOf(this.track.biome, style); this.style = l.key; this.look = l; setLook(l); this.scene.fog.color.copy(l.fog); this.hemi.intensity = 1.9 * l.light; this.sun.intensity = 2.4 * l.light; }
   update(dt, time, eyes) {
     const r = () => Math.random() - 0.5;
     for (const v of this.vents) {
@@ -248,7 +249,7 @@ export class World {
       const st = geyserState(v.g, time), n = st === 'erupt' ? 200 : st === 'warn' ? 40 : 0;
       for (let k = 0; k < n * dt + Math.random() - 0.5; k++) this.particles.emit(v.x + r() * 2.2, v.y + 0.2, v.z + r() * 2.2, r() * 4, st === 'erupt' ? 13 + Math.random() * 10 : 3, r() * 4, k % 3 ? 0xff7a14 : 0xffe14d, 1.1, 15);
     }
-    this.wonders?.update(dt, time); this.war?.update(dt, time, eyes); this.particles.update(dt);
+    this.portals?.forEach((p) => p.update(dt)); this.wonders?.update(dt, time); this.war?.update(dt, time, eyes); this.particles.update(dt);
   }
   /** Shadow frustum and sky follow whichever player is about to be drawn. */
   focus(p, cam) {

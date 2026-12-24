@@ -1,6 +1,7 @@
 // LAN play without a network: a host and a guest in one process, joined by a pretend cable with delay and jitter, on a clock the test controls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { placeOnTrack } from '../src/sim/FlamingoPhysics.js';
 import { RaceSim, STEP } from '../src/sim/RaceSim.js';
 import { PartySim, STEP as PSTEP } from '../src/party/PartySim.js';
 import { GAMES } from '../src/party/games.js';
@@ -28,15 +29,15 @@ function match(make, { party = false, track = null, delay = [0.004, 0.004], secs
     const step = party ? PSTEP : STEP, rng = makeRng('cable'), host = table(make(4), party, track), guest = table(make(0), party, track), mail = [];
     const post = (to) => { let last = 0; return (m) => { const text = JSON.stringify(m); last = Math.max(last, clock.t + rng.range(...delay)); mail.push({ at: last, to, text }); bytes += to === 'guest' ? text.length : 0; }; }; let bytes = 0;
     const H = new HostWire(host, [{ peer: 1, seat: 0 }], post('guest')), G = new GuestWire(guest, 1, post('host')), fps = 60, me = host.list().find((r) => r.human === 4).id;
-    guest.wire = G; const steps = [], hostSteps = []; let was = null, hw = null, acc = 0, off = 0; const total = secs * fps;
+    guest.wire = G; const steps = [], hostSteps = []; const legs = new Set(); let leg, was = null, hw = null, acc = 0, off = 0; const total = secs * fps;
     for (let i = 0; i < total; i++) {
       clock.t += 1 / fps; mail.sort((a, b) => a.at - b.at); while (mail.length && mail[0].at <= clock.t) { const m = mail.shift(), d = JSON.parse(m.text); if (m.to === 'guest') G.heard(d); else H.heard(1, d.n, d.p, d.s); }
       const inputs = H.inputs([{ ...REST }]), evs = host.list().map(() => []), told = []; for (acc += 1 / fps; acc >= step - 1e-9; acc -= step) { host.snap(); host.sim.step(inputs); host.list().forEach((r, k) => evs[k].push(...r.events.splice(0))); if (party) told.push(...host.sim.marks.splice(0)); for (const p of inputs) if (p) { p.honk = p.reset = false; if (p.taps) p.taps = []; } }
       H.push(evs, told, 1 / fps); const h = host.list()[me];
       G.pull(guest, 1 / fps, [hands(guest, i / fps)], true, guest.list().map(() => [])); guest.build(guest.acc / step); G.predict(guest, 1 / fps); const v = guest.view[me];
-      if (i > 2 * fps && !h.out && !h.finished && !h.stun) { if (was?.v && hw?.v) { const d = [v.x - was.x, v.z - was.z], e = [h.x - hw.x, h.z - hw.z]; steps.push(Math.hypot(d[0] - was.v[0], d[1] - was.v[1])); hostSteps.push(Math.hypot(e[0] - hw.v[0], e[1] - hw.v[1])); was = { x: v.x, z: v.z, v: d }; hw = { x: h.x, z: h.z, v: e }; } else { was = was ? { x: v.x, z: v.z, v: [v.x - was.x, v.z - was.z] } : { x: v.x, z: v.z }; hw = hw ? { x: h.x, z: h.z, v: [h.x - hw.x, h.z - hw.z] } : { x: h.x, z: h.z }; } off = Math.max(off, Math.hypot(v.x - h.x, v.z - h.z)); } else was = hw = null;
+      const world = v.leg === h.leg && v.leg === leg; leg = v.leg; legs.add(leg); if (i > 2 * fps && !h.out && !h.finished && !h.stun && world) { if (was?.v && hw?.v) { const d = [v.x - was.x, v.z - was.z], e = [h.x - hw.x, h.z - hw.z]; steps.push(Math.hypot(d[0] - was.v[0], d[1] - was.v[1])); hostSteps.push(Math.hypot(e[0] - hw.v[0], e[1] - hw.v[1])); was = { x: v.x, z: v.z, v: d }; hw = { x: h.x, z: h.z, v: e }; } else { was = was ? { x: v.x, z: v.z, v: [v.x - was.x, v.z - was.z] } : { x: v.x, z: v.z }; hw = hw ? { x: h.x, z: h.z, v: [h.x - hw.x, h.z - hw.z] } : { x: h.x, z: h.z }; } off = Math.max(off, Math.hypot(v.x - h.x, v.z - h.z)); } else was = hw = null;
     }
-    const q = (a, p) => a.sort((x, y) => x - y)[Math.floor((a.length - 1) * p)]; return { host, guest, H, G, me, bytes: bytes / total, off, jerk95: q(steps, 0.95), host95: q(hostSteps, 0.95), jerk99: q(steps, 0.99), host99: q(hostSteps, 0.99) };
+    const q = (a, p) => a.sort((x, y) => x - y)[Math.floor((a.length - 1) * p)]; return { host, guest, H, G, me, legs, bytes: bytes / total, off, jerk95: q(steps, 0.95), host95: q(hostSteps, 0.95), jerk99: q(steps, 0.99), host99: q(hostSteps, 0.99) };
   } finally { performance.now = real; }
 }
 const racer = () => { let ai; return (ses) => { const r = ses.sim.locals()[0]; ai ??= new AIDriver(AI_DATA.archetypes.drifter, { corner: 0.9, pace: 1, reaction: 0.1, wobble: 0.3 }, 'hands'); return { ...REST, ...ai.control(r, ses.sim, 1 / 60) }; }; };
@@ -47,6 +48,14 @@ test('a guest drives its own bird in a race: smooth, and close to where the host
   for (const [name, delay] of [['wired', [0.001, 0.004]], ['busy Wi-Fi', [0.012, 0.04]]]) {
     const r = race({ delay }); if (process.env.SHOW) console.log(name, { off: r.off, jerk95: r.jerk95, host95: r.host95, jerk99: r.jerk99, host99: r.host99, bytes: r.bytes });
     assert.ok(r.host.list()[r.me].speed > 10, 'the host really drives the guest\'s bird'); assert.ok(r.jerk95 < r.host95 * 2 + 0.03, `${name}: jerk ${r.jerk95} against ${r.host95}`); assert.ok(r.off < 6, `${name}: ${r.off} m apart`);
+  }
+});
+test('a guest runs through a Grand Tour portal as smoothly as the host does', () => {
+  const code = 'TOUR/CABLE-7', track = trackFromCode(code), t = track.legs[0], back = (s) => s.racers.forEach((r, i) => { const q = t.goal - 190 - i * 6; placeOnTrack(r, t, q, i % 2 ? 3 : -3); r.dist = q; });
+  for (const delay of [[0.001, 0.004], [0.012, 0.04]]) {
+    const make = (seat) => { const s = new RaceSim(track, field(code, 1, 6).map((e, i) => ({ ...e, human: i === 5 ? seat : -1, ...(seat ? {} : { ai: undefined }) })), { mode: 'tour' }); back(s); return s; }, r = match(make, { track, hands: racer(), delay, secs: 13 });
+    if (process.env.SHOW) console.log('portal', delay, { legs: [...r.legs], off: r.off, jerk95: r.jerk95, host95: r.host95, bytes: r.bytes });
+    assert.deepEqual([...r.legs], [0, 1], 'once through, and no flicker back'); assert.equal(r.guest.list()[r.me].leg, 1); assert.ok(r.off < 6, `${r.off} m apart`); assert.ok(r.jerk95 < r.host95 * 2 + 0.03, `jerk ${r.jerk95} against ${r.host95}`);
   }
 });
 test('a guest moves its own bird in Beak Ops, the brawl, the battle royale and Long Shot', () => {

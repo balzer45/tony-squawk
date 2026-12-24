@@ -21,7 +21,7 @@ import { cleanCrew, distinct, numbered, squads, text } from './crew.js';
 import { createCamp } from './camp.js';
 import { createClub } from './club.js';
 
-export const LAN_VERSION = 21, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 22, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -82,7 +82,7 @@ export function createLan(ctx) {
   }
 
   // ---------- the room
-  const title = () => (P.play === 'campaign' ? 'Campaign' : P.play === 'race' ? `Race: ${ctx.modes[quick.mode]}, ${quick.biome === 'any' ? 'any map' : BIOMES[quick.biome].name}` : P.play === 'ops' ? `Beak Ops: ${MODES[O.mode]?.name ?? 'any mode'}, ${MAPS[O.map]?.name ?? 'any map'}` : P.play === 'royale' ? `${GAMES.royale.name}: ${FLOCKS[R.flock].toLowerCase()}` : GAMES[P.play].name);
+  const title = () => (P.play === 'campaign' ? 'Campaign' : P.play === 'race' ? `Race: ${ctx.modes[quick.mode]}${quick.mode === 'tour' ? '' : `, ${quick.biome === 'any' ? 'any map' : BIOMES[quick.biome].name}`}` : P.play === 'ops' ? `Beak Ops: ${MODES[O.mode]?.name ?? 'any mode'}, ${MAPS[O.map]?.name ?? 'any map'}` : P.play === 'royale' ? `${GAMES.royale.name}: ${FLOCKS[R.flock].toLowerCase()}` : GAMES[P.play].name);
   const cap = () => (P.play === 'race' || P.play === 'campaign' ? ROOM : GAMES[P.play].squad || (P.play === 'hoops' && setupOf(P, 'hoops').size === 5) ? ROOM : FIELD);
   function lobby() {
     if (role === 'host' && GAMES[P.play] && !gameOpen(ctx.save() ?? null, P.play)) P.play = 'race';   // the host's campaign decides which minigames are open
@@ -99,7 +99,7 @@ export function createLan(ctx) {
   }
   function raceMenu() {
     const turn = (k, title, rows) => () => tune({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; } }, raceMenu), modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
-    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}${opt('Art style', quick.style === 'map' ? 'Match the map' : STYLES[quick.style].name, 'style')}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${opt('Laps', quick.laps, 'laps')}${btn('Done', 'back', undefined, 'main')}</div></section>`,
+    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${quick.mode === 'tour' ? `<p>${ctx.modeNotes.tour}. Every run has a new route.</p>` : `${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}${opt('Art style', quick.style === 'map' ? 'Match the map' : STYLES[quick.style].name, 'style')}`}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${quick.mode === 'tour' ? '' : opt('Laps', quick.laps, 'laps')}${btn('Done', 'back', undefined, 'main')}</div></section>`,
       { mode: turn('mode', 'Event', () => modes.map((m) => [m, ctx.modes[m], ctx.modeNotes[m]])), biome: turn('biome', 'Biome', () => ctx.biomeRows('Surprise us', 'A different map every race')), style: turn('style', 'Art style', ctx.styleRows), league: turn('league', 'Rivals and upgrades', ctx.leagueRows), laps: turn('laps', 'Laps', ctx.lapRows), back: lobby }], 'lan-race');
   }
 
