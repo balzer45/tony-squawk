@@ -22,7 +22,7 @@ export const hands = (s, b) => (b.human >= 0 ? ((s.held ??= {})[b.human] ??= { t
 function presses(P, inp) {
   const E = {}; for (const k of KEYS) { const on = !!inp[k], was = P.t[k]; if (on && was === undefined) { P.t[k] = 0; P.used[k] = false; E[k] = { on, hit: true, t: 0 }; } else if (on) { P.t[k] = was + STEP; E[k] = { on, t: P.t[k], hold: was < HOLD && P.t[k] >= HOLD && !P.used[k] }; } else if (was !== undefined) { delete P.t[k]; E[k] = { up: true, t: was, tap: was < HOLD && !P.used[k] }; } else E[k] = {}; } return E;
 }
-/** The buttons over friends: one press puts them up, another takes them away. They stay up from pass to pass, and go when the ball changes sides. On a keyboard it is a tap of the guard key while your side has the ball. */
+/** The buttons over friends: one press puts them up, another takes them away. They go with the pass, or when the ball changes sides. On a keyboard it is a tap of the guard key while your side has the ball. */
 export function iconMenu(s, b, inp, ours) {
   if (b.human < 0) return false; const P = hands(s, b), k = !!inp.keys, on = k ? !!inp.guard : !!inp.icon; if (P.menuSide !== s.side) { P.menuSide = s.side; P.menu = false; } const was = P.menuOn ?? 0; P.menuOn = on ? was + STEP : 0;
   if (!inp.call && (k ? ours && was > 0 && !on && was < HOLD : on && !was)) P.menu = !P.menu; return !!P.menu && !inp.call;
@@ -147,7 +147,7 @@ export function pro(s, K, b, inp) {
   if (P.touch && P.touch > s.time) { P.touch = 0; const m = target(s, K, b, inp.wx, inp.wz); if (m) { note(b, 'Touch pass', '#ffc9e3'); return send(s, K, b, m, 'auto'); } } P.touch = 0;
   if (!man) return rival(s, K, b, inp, E, h);
   // icons: press the button over a friend. Everything else works as always, so the stick still dribbles and shoots
-  if (b.icons) { const L = K.icons(s, b), B4 = ['pass', 'bounce', 'shoot', 'lob'], i = B4.findIndex((k) => E[k].hit); for (const k of B4) if (inp[k]) P.used[k] = true; if (i >= 0 && L[i]) return send(s, K, b, L[i], b.aim ? 'jump' : 'smart'); if (b.aim && !b.aim.stick) { inp.shoot = true; return false; } if (G && inp.icon) { const d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d; P.menu = false; return send(s, K, b, target(s, K, b, fx * G.f - fz * G.r, fz * G.f + fx * G.r), 'flashy'); }   /* R1 still down and a flick: no-look */ for (const k of B4) { inp[k] = false; E[k] = {}; } }
+  if (b.icons) { const L = K.icons(s, b), B4 = ['pass', 'bounce', 'shoot', 'lob'], i = B4.findIndex((k) => E[k].hit); for (const k of B4) if (inp[k]) P.used[k] = true; if (i >= 0 && L[i]) { P.menu = false; return send(s, K, b, L[i], b.aim ? 'jump' : 'smart'); }   /* one pass, and the icons are gone */ if (b.aim && !b.aim.stick) { inp.shoot = true; return false; } if (G && inp.icon) { const d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d; P.menu = false; return send(s, K, b, target(s, K, b, fx * G.f - fz * G.r, fz * G.f + fx * G.r), 'flashy'); }   /* R1 still down and a flick: no-look */ for (const k of B4) { inp[k] = false; E[k] = {}; } }
   if (b.aim) {
     const A = b.aim; if (E.lob.hit && A.t < 0.1 && (inp.wx * h.dx > 0.2 || flat(b, h) < 5) && toMyself(s, K, b, h)) { P.used.lob = true; return true; } if (A.t > 0 || E.pass.hit) for (const [k, q] of [['pass', 'jump'], ['bounce', 'bounce'], ['lob', 'lob']]) if (E[k].hit) { P.used[k] = true; note(b, 'Jump pass', '#ffc9e3'); return send(s, K, b, target(s, K, b, inp.wx, inp.wz), q); }
     if (A.stick) inp.shoot = stickShot(P, A); return false;

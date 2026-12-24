@@ -63,12 +63,12 @@ function inboundStep(s, dt) {
   if (I.got) { o.x = b.x + Math.sin(b.psi) * 0.6; o.z = b.z + Math.cos(b.psi) * 0.6; o.y = b.y + 2.6; } if (!I.set) return;
   b.outside = true; if (!own(s, b).length) { s.inb = null; b.safe = 1.4; o.t = 0; settle(s, b, w); return; }   // nobody to pass to: walk it in
   if (b.human < 0) return throwIn(s, b, dt); const hit = tap && !I.pad; I.pad = tap; if (!hit && strict(s) && I.t > 5) return fiveSeconds(s, b); if (!hit && (strict(s) || I.t < 4)) return; s.inb = null; b.trip = false; settle(s, b, w); if (hyp(w.wx ?? 0, w.wz ?? 0) < 0.3) b.psi = Math.atan2(I.nx, I.nz);
-  const L = icons(s, b), i = b.icons ? ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => w[k]) : -1; send(s, COURT, b, L[i] ?? target(s, COURT, b, w.wx ?? 0, w.wz ?? 0) ?? L[0], i >= 0 ? 'smart' : w.lob ? 'lob' : w.bounce ? 'bounce' : 'auto'); b.outside = true;
+  const L = icons(s, b), i = b.icons ? ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => w[k]) : -1; if (i >= 0) hands(s, b).menu = b.icons = false; send(s, COURT, b, L[i] ?? target(s, COURT, b, w.wx ?? 0, w.wz ?? 0) ?? L[0], i >= 0 ? 'smart' : w.lob ? 'lob' : w.bounce ? 'bounce' : 'auto'); b.outside = true;
 }
 function fiveSeconds(s, b) { const I = s.inb; b.tov++; shout(s, 'Five seconds!', '#ff9a8a'); s.mark('call', b.x, 2, b.z, { sound: 'whistle' }); inbound(s, 1 - I.team, I.x, I.z, I.nx, I.nz); }
 /** The thrower is nobody's bird. A player calls for the ball where they are running: Cross for whatever pass gets there, Circle off the floor, Triangle over the top. Square plays another friend instead, R1 and a button a certain one. */
 function throwIn(s, b, dt) {
-  const I = s.inb, foes = other(s, b), go1 = (m, kind) => { s.inb = null; b.trip = false; if (m.human >= 0) settle(s, m, m.inp ?? {}); send(s, COURT, b, m, kind); b.outside = true; }, L = own(s, b), us = L.filter((q) => q.human >= 0);
+  const I = s.inb, foes = other(s, b), go1 = (m, kind) => { s.inb = null; b.trip = false; if (m.human >= 0) { hands(s, m).menu = false; settle(s, m, m.inp ?? {}); } send(s, COURT, b, m, kind); b.outside = true; }, L = own(s, b), us = L.filter((q) => q.human >= 0);
   // after a basket the line is free to run along, so the thrower shifts away from whoever stands in front
   if (I.made) { const m = us[0] ?? L[0], z = clamp(m.z * 0.6, -CZ + 2, CZ - 2), k = Math.abs(z) < 3.2 ? 3.2 * (Math.sign(I.z) || 1) : z, v = clamp((k - I.pz) * 1.6, -3.4, 3.4); I.vz = v; I.pz += v * dt; I.z = I.pz; }
   for (const q of us) { const w = q.inp ?? {}, now = (w.pass ? 1 : 0) | (w.bounce ? 2 : 0) | (w.lob ? 4 : 0) | (w.shoot ? 8 : 0), hit = now & ~(I.down[q.human] ?? 15); I.down[q.human] = now; if (!hit) continue;
