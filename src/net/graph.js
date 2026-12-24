@@ -1,6 +1,6 @@
 // Sends a running simulation to other computers as small changes. Both sides build the same game from the same recipe, number every object in it the
 // same way, and from then on only what changed travels. Objects keep their identity, so models and effects tied to them never notice.
-const SKIP = new Set(['human', 'ai', 'benched', 'mind', 'inp', 'events', 'S', 'track', 'game', 'rng', 'look', 'marks', 'held', 'nodes', 'boxes', 'zones', 'pads', 'posts', 'spawns', 'kits']);
+const SKIP = new Set(['human', 'ai', 'benched', 'mind', 'inp', 'events', 'S', 'track', 'game', 'rng', 'look', 'marks', 'held', 'nodes', 'boxes', 'zones', 'pads', 'posts', 'spawns', 'kits', 'people', 'bench', 'mods']);
 const plain = (v) => v !== null && typeof v === 'object' && !((ArrayBuffer.isView(v) && !(v instanceof Int8Array)) || v instanceof Map || v instanceof Set);
 const send = (k, v) => !SKIP.has(k) && typeof v !== 'function' && v !== undefined && !(typeof v === 'object' && v !== null && !plain(v));
 const keysOf = (o) => (o instanceof Int8Array ? Array.from(o, (_, i) => i) : Array.isArray(o) ? o.map((_, i) => i) : Object.keys(o));

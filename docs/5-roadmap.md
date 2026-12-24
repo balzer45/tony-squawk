@@ -28,6 +28,8 @@
 | 22. The campaign on a LAN | Up to eight players in one story: scenes, hangouts, shops, races, party games and crib night | Played in two windows, two and four players each; new tests. Not yet on two real computers |
 | 23. Solid walls and graphics settings | Everything on the battle royale's island is solid, roofs no longer throw you aside; High, Medium and Low graphics; crisp black light style; Node.js fetched by the launchers | Birds pushed into every wall and roof in tests; 240 matches compared with the old island; strobe check of black light on five biomes; Windows and Linux launchers not tried on real machines |
 | 24. Golf, basketball and triggers | Eighteen holes of Flamingolf; Flamingsketball with clubs, quarters, fouls, box score and replays; Square shoots; DualSense trigger effects | Every hole viewed; one and four players, two windows on a LAN; strobe check of the flights; new tests. The trigger effects have only met a pretend controller |
+| 25. Behind the play | A second basketball camera, low and facing the hoop, chosen per computer; seats all round the court | One and four players, two windows on a LAN with different cameras; strobe check of play, cuts and replays; new tests |
+| 26. The whole playbook | Right-stick dribbles, driving finishes, the post, every kind of pass, screens and called plays, defence with cut-offs and charges, switching birds, bench, timeouts, energy, badges, hot spots, takeover, and the missing rules | Thirteen new tests of the moves through real buttons; whole matches measured at every level; one and four players and two windows on a LAN; strobe check 0.03 against 0.25 |
 
 ## Next
 

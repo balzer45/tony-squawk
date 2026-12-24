@@ -5,8 +5,8 @@ import { BTN, PadSetup, familyOf, identifyPad, normal } from './pads.js';
 export { BTN, identifyPad };
 
 const KEYS = [
-  { throttle: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', drift: 'Space', boost: 'ShiftLeft', lookBack: 'KeyQ', honk: 'KeyE', camera: 'KeyC', reset: 'KeyR', noseDown: 'KeyG', noseUp: 'KeyT', extra: 'KeyF' },
-  { throttle: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', drift: 'ShiftRight', boost: 'Enter', lookBack: 'Comma', honk: 'Period', camera: 'KeyM', reset: 'Backspace', noseDown: 'BracketRight', noseUp: 'BracketLeft', extra: 'Slash' },
+  { throttle: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', drift: 'Space', boost: 'ShiftLeft', lookBack: 'KeyQ', honk: 'KeyE', camera: 'KeyC', reset: 'KeyR', noseDown: 'KeyG', noseUp: 'KeyT', extra: 'KeyF', view: 'KeyV' },
+  { throttle: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', drift: 'ShiftRight', boost: 'Enter', lookBack: 'Comma', honk: 'Period', camera: 'KeyM', reset: 'Backspace', noseDown: 'BracketRight', noseUp: 'BracketLeft', extra: 'Slash', view: 'KeyN' },
 ];
 
 /** Browsers refuse controllers to a page that came over plain http from another computer, and some do it by throwing. */
@@ -128,11 +128,11 @@ export class InputManager {
       const inp = {
         throttle: down('throttle') ? 1 : 0, brake: down('brake') ? 1 : 0, steer: (down('right') ? 1 : 0) - (down('left') ? 1 : 0),
         pitch: (down('noseDown') ? 1 : 0) - (down('noseUp') ? 1 : 0),
-        drift: down('drift'), boost: down('boost'), lookBack: down('lookBack'), honk: hit('honk'), camera: hit('camera'), reset: hit('reset'), analog: false,
+        drift: down('drift'), boost: down('boost'), lookBack: down('lookBack'), honk: hit('honk'), camera: hit('camera'), view: hit('view'), reset: hit('reset'), analog: false,
         // party mode: walk, look, and one tap per arrow for the dance
         mx: (down('right') ? 1 : 0) - (down('left') ? 1 : 0), my: (down('throttle') ? 1 : 0) - (down('brake') ? 1 : 0), ax: 0, ay: 0, jump: down('drift'), dash: down('boost'), fire: down('honk'), keys: true,
         // held state of the other buttons; each game says what they do
-        circle: down('boost'), sq: down('reset'), tri: down('camera'), l2: down('lookBack'), r1: down('noseDown'), l1: down('extra'), r3: false, r2: false, l3: false, next: down('noseUp'), prev: false,
+        circle: down('boost'), sq: down('reset'), tri: down('camera'), l2: down('lookBack'), r1: down('noseDown'), l1: down('extra'), r3: false, r2: false, l3: false, next: down('noseUp'), prev: false, du: false, dd: false, dl: false, dr: false, pad: false,
         taps: ['left', 'brake', 'throttle', 'right'].flatMap((k, n) => (hit(k) ? [n] : [])),
       };
       seats[i].any = Object.keys(K).some((k) => down(k)); const pad = slot.index >= 0 ? pads[slot.index] : null;
@@ -144,10 +144,10 @@ export class InputManager {
         if (sx) { inp.steer = sx; inp.analog = true; }
         const sy = shapeAxis(pad.axes[1] ?? 0, this.settings); if (sy) inp.pitch = -sy;   // stick forward = nose down
         inp.drift ||= on(BTN.R1) || on(BTN.CIRCLE); inp.boost ||= on(BTN.CROSS); inp.lookBack ||= on(BTN.SQUARE);
-        inp.honk ||= edge(BTN.TRIANGLE); inp.camera ||= edge(BTN.UP) || edge(BTN.TOUCH); inp.reset ||= edge(BTN.DOWN);
+        inp.honk ||= edge(BTN.TRIANGLE); inp.camera ||= edge(BTN.UP) || edge(BTN.TOUCH); inp.reset ||= edge(BTN.DOWN); inp.view ||= edge(BTN.UP);
         if (sx || sy) { inp.mx = sx; inp.my = -sy; } inp.ax = shapeAxis(pad.axes[2] ?? 0, this.settings); inp.ay = -shapeAxis(pad.axes[3] ?? 0, this.settings); if (Object.keys(K).every((k) => !down(k))) inp.keys = false;
         inp.jump ||= on(BTN.CROSS); inp.dash ||= on(BTN.CIRCLE) || on(BTN.R1); inp.fire ||= val(BTN.R2) > 0.3 || on(BTN.R2);
-        inp.circle ||= on(BTN.CIRCLE); inp.sq ||= on(BTN.SQUARE); inp.tri ||= on(BTN.TRIANGLE); inp.l2 ||= val(BTN.L2) > 0.3 || on(BTN.L2); inp.r1 ||= on(BTN.R1); inp.l1 ||= on(BTN.L1) || on(BTN.UP); inp.r3 = on(BTN.R3); inp.l3 = on(BTN.L3); inp.r2 = val(BTN.R2) > 0.3 || on(BTN.R2); inp.next ||= on(BTN.RIGHT); inp.prev = on(BTN.LEFT);
+        inp.circle ||= on(BTN.CIRCLE); inp.sq ||= on(BTN.SQUARE); inp.tri ||= on(BTN.TRIANGLE); inp.l2 ||= val(BTN.L2) > 0.3 || on(BTN.L2); inp.r1 ||= on(BTN.R1); inp.l1 ||= on(BTN.L1) || on(BTN.UP); inp.r3 = on(BTN.R3); inp.l3 = on(BTN.L3); inp.r2 = val(BTN.R2) > 0.3 || on(BTN.R2); inp.next ||= on(BTN.RIGHT); inp.prev = on(BTN.LEFT); inp.du = on(BTN.UP); inp.dd = on(BTN.DOWN); inp.dl = on(BTN.LEFT); inp.dr = on(BTN.RIGHT); inp.pad = on(BTN.TOUCH);
         [[BTN.LEFT, BTN.SQUARE], [BTN.DOWN, BTN.CROSS], [BTN.UP, BTN.TRIANGLE], [BTN.RIGHT, BTN.CIRCLE]].forEach((bs, n) => { if (bs.some(edge)) inp.taps.push(n); });
         const my = pad.axes[1] ?? 0, mx = pad.axes[0] ?? 0;
         menu.up ||= edge(BTN.UP) || (my < -0.6 && slot.stickY >= -0.6); menu.down ||= edge(BTN.DOWN) || (my > 0.6 && slot.stickY <= 0.6);

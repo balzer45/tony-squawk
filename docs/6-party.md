@@ -11,7 +11,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
 | `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
 | `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `fishing.js` | The eighteen games |
-| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score |
+| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach |
 | `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
 | `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
 | `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
@@ -103,13 +103,27 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 **Flamingsketball.** Alone it opens with five a side, four quarters of a minute and two of eight clubs, all on the rules card; a party plays a short three-a-side match.
 
+**Its two cameras.** *Behind the play* looks down the court at the hoop under attack, keeps every player at this computer in the picture, and cuts to the other end when the ball changes hands. *From the side* never moves round. The choice belongs to each computer, also on a LAN: `hoopsCam.js` turns the sticks to match before the game sees them, so the rules only know one direction. A direction held through a cut keeps its meaning until the stick moves, at most 0.9 seconds. The cut replaced a swing, which failed the strobe check at 0.96 against a limit of 0.25; the court's quiet lines and flower are there for the same reason.
+
 | | Controller | WASD keys | Arrow keys |
 |---|---|---|---|
-| Shoot: hold, let go at the top; run at the hoop to dunk | Square | Space | Right Shift |
+| Shoot: hold, let go in the green; run at the hoop to dunk | Square | Space | Right Shift |
 | Pass | Cross | E | . |
 | Jump to block or rebound | Triangle | Space | Right Shift |
+| Dribble moves | Right stick | Left Shift and a direction | Enter and a direction |
 
-The rules card lists the rest: dribble moves, lobs, guarding, steals and sprinting. Everyone has a rating from 60 to 99 that follows their gear. A match starts with a tip-off. Baskets are followed by a pass from the baseline, balls out of bounds and a spent shot clock by one from the sideline. Fouls on a shot give free throws, and so do too many in one quarter. Good plays fill a takeover meter. Breaks show a replay and the box score. A draw means overtime.
+The rules card and the pause page list the rest.
+
+- **With the ball.** Stick flicks are crossovers, between the legs, behind the back, hesitations, in-and-outs, step backs and spins, bigger with R2. A held stick away from the hoop is a rhythm shot. Driving in, the stick picks a lay-up, scoop, reverse, floater, euro step, hop step or spin. Dunks have a green of their own. L2 backs a defender down for hooks, fades, drop steps and fakes.
+- **Passing.** Chest, bounce, wrap, skip, lob, alley-oop, no-look, touch pass, give and go, off the glass, a fake, and by icon.
+- **Defence.** Hands up or down, cut-offs, lunges, charges, double-teams, swapping birds or matchups, blocks, steals, and a foul on purpose. Every shot says how early or late it was and how well it was covered.
+- **The team.** You play whoever has the ball, or one bird only. L1 calls plays and screens; the D-pad sets how to attack and defend and sends a bird off. Three timeouts each. Birds tire, and rest on the bench; seats swap without a pause.
+- **What a bird is.** Everyone has a rating from 60 to 99 that follows their gear, badges, hot and cold spots, and one of five takeovers that builds over six tiers.
+- **The referee.** *Calls everything*: tip-off, out of bounds, shot clock, half court in eight seconds, backcourt, three seconds, five to inbound, goaltending, charges and blocks, free throws, and out after six fouls. *Street rules* drops most of it.
+
+Left out on purpose or not yet: changing ends at half-time, the defensive three seconds, spoken commentary. The courts in the hangouts keep the simple buttons.
+
+In `hoopsMoves.js` the pad becomes a move and rivals choose from the same moves. In `hoopsCoach.js`, `human` moves from bird to bird while `owner` stays; `PartySession.reseat` follows it for sound, rumble and camera.
 
 **Flamingolf.** Everybody plays at once, each with their own ball. The caddy hands over a club and points the right way; you may change both. Press to start the meter, press for power, press again as it falls back through the green zone. Early and late bend the ball. Putts need two presses, and arrows on the green run downhill. Water and the sea cost a stroke. Holding L2 looks from above. A hole ends at twice par plus two, and when every player is in the rivals finish on the spot.
 

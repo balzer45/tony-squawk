@@ -10,6 +10,7 @@ import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
 import { Triggers } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
 import { gunOf } from './party/ops.js';
+import { VIEWS, nextView } from './party/hoopsCam.js';
 import { HEADS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
 import { CHOICES, FLOOR, PRESETS, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
@@ -42,7 +43,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, sound: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, court: 'play', sound: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 cleanQuality(settings);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
@@ -91,7 +92,7 @@ const item = (title, sub, right, act, arg, { cls = '', off = false } = {}) => `<
 const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
-  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances, only drawn coarser: see src/render/quality.js. */
@@ -412,6 +413,7 @@ function tick(dt, time) {
   watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
+  if (live && ses?.id === 'hoops' && players.some((p, i) => p.view && i < SEATS)) { settings.court = nextView(settings.court); savePrefs(); ses.humans.forEach((b) => hud.say(b.human, VIEWS[settings.court], '#ffd21f', 1.2)); }
   if (parked) parked.tick(dt, time, lan.inputs(idle()), true);
   if (stage) {
     stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0 });

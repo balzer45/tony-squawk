@@ -5,11 +5,11 @@ const cycle = (list, v) => list[(list.indexOf(v) + 1) % list.length];
 export const COURSES = { full: ['All 18 holes', 0, 18], front: ['Front nine', 0, 9], back: ['Back nine', 9, 9], short: ['Three holes', 0, 3] };
 export const SETUPS = {
   hoops: {
-    start: { size: 5, mins: 1, sides: 'mixed', home: 'stilts', away: 'skaters' },
-    rows: (o, crew) => [['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ...(crew > 1 ? [['sides', 'You play', o.sides === 'together' ? 'On the same side' : 'On both sides']] : []), ['home', crew > 1 && o.sides !== 'together' ? 'Home club' : 'Your club', CLUBS[o.home].name], ['away', 'Against', CLUBS[o.away].name]],
-    turn(o, k) { if (k === 'size') o.size = o.size === 3 ? 5 : 3; else if (k === 'mins') o.mins = cycle([1, 2, 3, 5], o.mins); else if (k === 'sides') o.sides = o.sides === 'mixed' ? 'together' : 'mixed'; else if (k === 'home') { o.home = nextClub(o.home); if (clash(o.home, o.away)) o.away = nextClub(o.away, o.home); } else if (k === 'away') o.away = nextClub(o.away, o.home); },
-    extra: (o) => ({ deal: { size: o.size, secs: o.mins * 60, periods: 4, sides: o.sides, clubs: [o.home, o.away] } }),
-    ok: (o) => [3, 5].includes(o.size) && [1, 2, 3, 5].includes(o.mins) && CLUB_IDS.includes(o.home) && CLUB_IDS.includes(o.away) && !clash(o.home, o.away),
+    start: { size: 5, mins: 1, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },
+    rows: (o, crew) => [['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ...(crew > 1 ? [['sides', 'You play', o.sides === 'together' ? 'On the same side' : 'On both sides']] : []), ['home', crew > 1 && o.sides !== 'together' ? 'Home club' : 'Your club', CLUBS[o.home].name], ['away', 'Against', CLUBS[o.away].name], ['control', 'You control', o.control === 'team' ? 'Whoever has the ball' : 'Only your own bird'], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],
+    turn(o, k) { if (k === 'size') o.size = o.size === 3 ? 5 : 3; else if (k === 'mins') o.mins = cycle([1, 2, 3, 5], o.mins); else if (k === 'sides') o.sides = o.sides === 'mixed' ? 'together' : 'mixed'; else if (k === 'control') o.control = o.control === 'team' ? 'bird' : 'team'; else if (k === 'calls') o.calls = o.calls === 'full' ? 'street' : 'full'; else if (k === 'home') { o.home = nextClub(o.home); if (clash(o.home, o.away)) o.away = nextClub(o.away, o.home); } else if (k === 'away') o.away = nextClub(o.away, o.home); },
+    extra: (o) => ({ deal: { size: o.size, secs: o.mins * 60, periods: 4, sides: o.sides, clubs: [o.home, o.away], control: o.control, calls: o.calls } }),
+    ok: (o) => [3, 5].includes(o.size) && [1, 2, 3, 5].includes(o.mins) && CLUB_IDS.includes(o.home) && CLUB_IDS.includes(o.away) && !clash(o.home, o.away) && ['team', 'bird'].includes(o.control) && ['full', 'street'].includes(o.calls),
   },
   golf: {
     start: { holes: 'full' }, rows: (o) => [['holes', 'Course', COURSES[o.holes][0]]], turn(o) { o.holes = cycle(Object.keys(COURSES), o.holes); },

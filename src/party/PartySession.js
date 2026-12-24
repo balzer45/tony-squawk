@@ -20,8 +20,8 @@ const v3 = new THREE.Vector3(), here = (h) => h >= 0 && h < 4;
 
 export class PartySession {
   constructor(id, entrants, opts, { hud, audio, input, settings }) {
-    Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look) });
-    this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; entrants.forEach((e, i) => { s.birds[i].human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.gore = settings.gore !== false; this.taps = [[], [], [], []];
+    Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look), born: entrants.map((e) => e.look) });
+    this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; this.seats = new Map(); entrants.forEach((e, i) => { const b = s.birds[i]; if (b.human >= 0) this.seats.set(b.human, e.human); b.human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.gore = settings.gore !== false; this.taps = [[], [], [], []];
     this.inks = look; setLook(look); const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.7 * lit));
     this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4 * lit); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); const w = s.isle ? 52 : this.first ? Math.max(62, Math.hypot(s.hx, s.hz) * 0.98) : id === 'baseball' ? 42 : id === 'hang' ? 40 : id === 'golf' ? 44 : this.shared ? 24 : 32; Object.assign(this.sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: s.isle ? 260 : this.first ? 190 : 120 }); this.sun.shadow.bias = -0.0012; scene.add(this.sun, this.sun.target);
     const drop = { longShot: -1.2, rollOut: -48, baseball: -0.6, hoops: -1.9, hang: 0 }[id] ?? -16; const land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); land.rotation.x = -Math.PI / 2; land.position.y = drop; scene.add(land); this.land = land;
@@ -42,13 +42,21 @@ export class PartySession {
     this.view = this.sim.birds.map((b, i) => { const p = this.prev[i], o = b.ball, q = !o || Math.hypot(o.x - p.bx, o.z - p.bz) > 5 ? 1 : a, ball = o ? { bx: lerp(p.bx, o.x, q), by: lerp(p.by, o.y, q), bz: lerp(p.bz, o.z, q) } : null; const far = Math.hypot(b.x - p.x, b.z - p.z) > 4; if (far) return { ...b, ...ball };
       return { ...b, ...ball, x: lerp(p.x, b.x, a), y: lerp(p.y, b.y, a), z: lerp(p.z, b.z, a), psi: lerpAngle(p.psi, b.psi, a), stride: lerp(p.stride, b.stride, a), view: lerpAngle(p.view, b.view, a), tilt: lerp(p.tilt, b.tilt, a), ...(this.first ? { ads: lerp(p.ads, b.ads, a), duck: lerp(p.duck, b.duck, a), flat: lerp(p.flat, b.flat, a) } : {}) }; });
   }
+  /** Basketball: players change birds in the middle of play, and birds change places with the bench. On a LAN only the facts travel, so every computer works out here who that is. */
+  reseat() {
+    const s = this.sim; if (!s.people) return; if (this.wire?.guest) for (const b of s.birds) b.human = b.pilot >= 0 ? this.seats.get(b.pilot) ?? b.pilot : -1;
+    const now = s.locals().sort((a, b) => a.human - b.human); if (now.length !== this.humans.length || now.some((b, i) => b !== this.humans[i])) { this.humans = now; s.birds.forEach((b, i) => { this.discs[i].material.opacity = b.human >= 0 ? 0.95 : 0.55; }); }
+    this.worn ??= s.birds.map((b) => b.id); s.birds.forEach((b, i) => { if (b.who === this.worn[i]) return; this.worn[i] = b.who; const p = s.people[b.who]; b.S = p.S; this.wear(i, p.look ?? this.born[b.who]); });
+  }
+  /** Another bird takes this place on the court. */
+  wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { simple: true, light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
   tick(dt, time, players, live) {
-    const { sim, audio, wire } = this, evs = sim.birds.map(() => []), told = []; this.time += dt; players.forEach((p, i) => { (this.taps[i] ??= []).push(...(p.taps ?? [])); p.taps = this.taps[i]; });   // a fast screen has frames with no step in them
+    const { sim, audio, wire } = this, evs = sim.birds.map(() => []), told = []; this.time += dt; players.forEach((p, i) => { (this.taps[i] ??= []).push(...(p.taps ?? [])); p.taps = this.taps[i]; }); players = this.set.sticks?.(players, dt) ?? players;   // a fast screen has frames with no step in them
     if (wire?.guest) { wire.pull(this, dt, players, live, evs); players.forEach((p, i) => { this.taps[i].length = 0; }); } else if (live || sim.phase === 'done') for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) {
-      this.snap(); sim.step(live ? players : []); players.forEach((p, i) => { this.taps[i].length = 0; });
+      this.snap(); sim.step(live ? players : []); this.reseat(); players.forEach((p, i) => { this.taps[i].length = 0; });
       sim.birds.forEach((b, i) => evs[i].push(...b.events.splice(0))); const m = sim.marks.splice(0); if (wire) told.push(...m); this.marks(m);
     }
-    wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done';
+    this.reseat(); wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done';
     this.view.forEach((v, i) => {
       const b = sim.birds[i], m = this.models[i]; if (sim.isle && !b.out && this.humans.length && !this.near(v)) { m.root.visible = this.discs[i].visible = this.shown[i] = false; this.react(b, evs[i]); return; } const ball = this.id === 'rollOut', gone = b.out && !(over && sim.game.survival && b.rank === 1) && !(this.first && this.gore && !b.gibbed); m.root.visible = !gone && v.y > -14 && !(b.mode === 'rest' && b.got === 0);
       const dancing = this.id === 'danceOff' ? (over ? b.rank <= 3 : b.combo > 0) : over ? b.rank === 1 : b.finished, mood = dancing ? 'cheer' : (over && !dancing) || b.stun > 0.05 || (this.id === 'danceOff' && b.grade?.text === 'Missed') ? 'sulk' : undefined, t = this.id === 'danceOff' && !over ? (sim.time / (BEAT * 2)) * ((Math.PI * 2) / 7) : this.time + i;
@@ -108,7 +116,7 @@ export class PartySession {
   }
   aim(cam, k, seat, aspect, dt) {
     const G = this.sim.game, E = this.eyes[k]; cam.aspect = aspect;
-    if (G.eye) { const e = this.set.eye?.() ?? G.eye(this.sim), far = Math.max(1, 1.4 / aspect), r = E.on ? 1 - Math.exp(-e.rate * dt) : 1; E.on = true; E.fov = lerp(E.fov ?? e.fov, e.fov, r); E.p.lerp(v3.set(...e.p), r); E.l.lerp(v3.set(...e.l), r); cam.fov = E.fov; cam.position.copy(E.p).sub(E.l).multiplyScalar(far).add(E.l); cam.lookAt(E.l); }
+    if (G.eye) { const e = this.set.eye?.(dt, aspect) ?? G.eye(this.sim), far = e.cut ? 1 : Math.max(1, 1.4 / aspect), r = E.on && !e.cut && !E.cut ? 1 - Math.exp(-e.rate * dt) : 1; E.on = true; E.cut = e.cut; E.fov = lerp(E.fov ?? e.fov, e.fov, r); E.p.lerp(v3.set(...e.p), r); E.l.lerp(v3.set(...e.l), r); cam.fov = E.fov; cam.position.copy(E.p).sub(E.l).multiplyScalar(far).add(E.l); cam.lookAt(E.l); }
     else if (this.shared) { const c = G.camera, far = Math.max(1, 1.5 / aspect); cam.fov = c.fov; cam.position.set(0, c.y * far, -c.z * far); cam.lookAt(0, c.look ?? 0, c.at ?? 0); }
     else if (this.set.lens?.(cam, k, seat, this.view[seat.id], dt, aspect, E)) void 0;
     else if (this.first) this.eyesOf(cam, k, seat, aspect, dt);

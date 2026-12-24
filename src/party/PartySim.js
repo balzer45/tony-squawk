@@ -55,7 +55,7 @@ export class PartySim {
   }
 
   /** Buttons as this game understands them. Where birds can sprint, the right trigger does that and nothing else; on the keyboard it is Q or comma. */
-  read(p) { const q = this.game.sprint ? { ...p, fire: !!p.fire && !p.r2, run: !!p.r2 || (!!p.keys && !!p.l2) } : p; return this.game.input?.(q) ?? q; }
+  read(p) { const q = this.game.sprint ? { ...p, fire: !!p.fire && !p.r2, run: !!p.r2 || (!!p.keys && !!p.l2) } : p; return this.game.input?.(q, this) ?? q; }
   /** Stick to world. The view yaw is 0 when everyone shares one camera; right on screen is minus x there. */
   steer(b, p) {
     let { mx = 0, my = 0 } = p; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
