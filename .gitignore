@@ -2,6 +2,7 @@
 .claude/
 .update/
 updates-off.txt
+/data/voice/cast-found.txt
 /runtime/
 /runtime.*/
 *.app

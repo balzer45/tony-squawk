@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { voiceLines } from './voice-lines.js';
-import { CAST as VOICES, choose } from '../tools/voices.mjs';
+import { CAST as VOICES, choose, wishes } from '../tools/voices.mjs';
 import { CAST } from '../src/story/cast.js';
 import { clip, clipOf, spoken } from '../src/story/spoken.js';
 import { chatWith, folkOf } from '../src/hangout/people.js';
@@ -21,5 +21,5 @@ test('what a bird in a hangout says is always one of the recorded lines', () => 
 });
 test('the list of recordings matches the files, and the search picks the right voice', () => {
   const list = JSON.parse(fs.readFileSync('data/voice/list.json', 'utf8')); for (const id of list) assert.ok(fs.existsSync(`data/voice/${id}.mp3`), id);
-  const v = (name, o = {}) => ({ name, voice_id: name, language: 'en', ...o }); assert.equal(choose([v('Eddie - Loud'), v('Ed - Late Night')], 'Ed').name, 'Ed - Late Night'); assert.equal(choose([v('Kai', { rate: 3 })], 'Kai'), null); assert.equal(choose([v('Someone else')], 'Kai'), null);
+  const v = (name, o = {}) => ({ name, voice_id: name, language: 'en', ...o }); assert.equal(choose([v('Eddie - Loud'), v('Ed - Late Night')], 'Ed').name, 'Ed - Late Night'); assert.equal(choose([v('Kai', { rate: 3 })], 'Kai'), null); assert.equal(choose([v('Someone else')], 'Kai'), null); assert.equal(choose([v('Victoria - Warm', { cloned_by_count: 9 }), v('Victoria - Elegant & Dark')], 'Victoria | elegant dark').name, 'Victoria - Elegant & Dark'); assert.equal(wishes('Tibble Tink / Nups')[1].name, 'Nups');
 });

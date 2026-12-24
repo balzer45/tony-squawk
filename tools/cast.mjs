@@ -1,0 +1,8 @@
+// Who speaks with whose voice, for tools/voices.mjs. Every character has their own; s0 to s3 are the passers-by.
+//   'Name | words': the start of a name in the voice library, and words from the rest of its title that tell it from others of that name. Further voices after a / are tried if the first cannot be had.
+export const CAST = {
+  nana: 'Grandma Oxley', pickles: 'Ozzy | quirky comedy raspy', al: 'Leo Ashcraft', greg: 'Giles | aristocratic', joan: 'Dusty Garner', duke: 'Ed | late night', contessa: 'Victoria | elegant dark aristocrat', phoenix: 'Julien | flamboyant', rita: 'Dolly | southern', homer: 'Timothy Pemberton', owl: 'Alistair | wizened storyteller / Eldrin | wise ancient', lou: 'Joe Davis', mae: 'Lana | upbeat', chick: 'Tibble Tink / Little Dude II / Nups / Ziggy', narrator: 'Grandfather Joe', gill: 'Old Pirate',
+  p1: 'Kai', p2: 'Claudia Woods', p3: 'Gus | goofy', p4: 'Apple | quirky',
+  'x-velma': 'Ruby B', 'x-dibbs': 'Herbie', 'x-bolt': 'Dale | deadpan', 'x-gale': 'Wilshi Eckerslyke / Olive / Elinor / Rachel', 'x-chickling': 'Goofy | nasal', 'x-marge': 'Zibby', 'x-rigby': 'Chris | boston tough', 'x-dolores': 'Carol | grandma', 'x-ilse': 'Elowen', 'x-olaf': 'Wilf', 'x-pim': 'Molly Cool', 'x-axle': 'Wade', 'x-lorraine': 'Maisy', 'x-ninety': 'Eugene', 'x-dusty': 'Earl | rugged', 'x-rivet': 'Jacob L. | military', 'x-coot': 'Jerry B. | commander gruff', 'x-gunther': 'Wendell', 'x-tweet': 'Teddy Twinkle', 'x-ned': 'Poe', 'x-trixie volt': 'Lola', 'x-smokey': 'Rusty Malone', 'x-bess': 'Katherine | eccentric',
+  s0: 'Bubba Marshal', s1: 'Maya', s2: 'Boone', s3: 'Cera',
+};
