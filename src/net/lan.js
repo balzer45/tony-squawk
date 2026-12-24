@@ -6,7 +6,7 @@ import { AI_DATA, BIOMES, STYLES } from '../core/data.js';
 import { randomSeedName } from '../core/rng.js';
 import { cleanForm } from '../core/form.js';
 import { AIDriver } from '../sim/AIDriver.js';
-import { parseCode } from '../track/library.js';
+import { lendRoad, packRoad, parseCode, roadMark } from '../track/library.js';
 import { GAMES, GAME_IDS } from '../party/games.js';
 import { MODES, TWISTS } from '../party/opsModes.js';
 import { MAPS } from '../party/opsMaps.js';
@@ -20,7 +20,7 @@ import { GuestWire, HostWire } from './wire.js';
 import { cleanCrew, distinct, numbered, squads, text } from './crew.js';
 import { createCamp } from './camp.js';
 
-export const LAN_VERSION = 9, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 10, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -65,10 +65,12 @@ export function createLan(ctx) {
   function fromGuest(raw) {
     if (raw[0] === '{') { const m = JSON.parse(raw); if (m.came) peers.set(m.came, { crew: [], hello: false }); if (m.left && peers.delete(m.left)) { gone(m.left); update(); camp.crowd(); } return; }
     const i = raw.indexOf('|'), id = +raw.slice(0, i), q = peers.get(id); let m; try { m = JSON.parse(raw.slice(i + 1)); } catch { return; } if (!q || !m) return;
-    if (m.t === 'in') return wire?.heard?.(id, Math.floor(+m.n) || 0, m.p, m.s); if (m.t === 'ready') { q.ready = m.g; return go(); } if (m.t === 'act' || m.t === 'want') return camp.fromGuest(id, m);
+    if (m.t === 'in') return wire?.heard?.(id, Math.floor(+m.n) || 0, m.p, m.s); if (m.t === 'ready') { if (strayed(id, q, m)) return; q.ready = m.g; return go(); } if (m.t === 'act' || m.t === 'want') return camp.fromGuest(id, m);
     if (m.t === 'hi' && m.v !== LAN_VERSION) { say(id, { t: 'no', why: 'That computer has a different version of the game. Open the host\'s address in a browser instead.' }); return ws.send(`x${id}|`); }
     if (m.t === 'hi' || (m.t === 'crew' && q.hello)) { const space = ROOM - seats().length + q.crew.length; q.crew = cleanCrew(m.crew, SLOTS).slice(0, Math.max(0, space)); q.hello = true; if (!q.crew.length) { say(id, { t: 'no', why: 'The room is full.' }); return ws.send(`x${id}|`); } update(); camp.crowd(); }
   }
+  /** Did that computer end up with a different road? Then everybody there would be in the wrong place, so it gets this one to build again. */
+  function strayed(id, q, m) { if (!ready || spec?.kind !== 'race' || m.g !== spec.g || !m.road || m.road === roadMark(ctx.session().track)) return false; if (q.lent !== spec.g) { q.lent = spec.g; say(id, { t: 'start', spec: { ...strip(spec, id), road: packRoad(ctx.session().track) } }); } return true; }
   const list = () => seats().map((p) => ({ name: p.name, peer: p.peer, seat: p.seat, pc: p.peer ? [...peers].filter(([, q]) => q.hello).findIndex(([id]) => id === p.peer) + 2 : 1, wins: wins.get(`${p.peer}/${p.seat}`) ?? 0 }));
   function update() { const m = { t: 'room', list: list(), play: title(), playing: !!wire || camp.on, camp: camp.on }; for (const [id, q] of peers) if (q.hello) say(id, { ...m, you: id }); if (!wire && !camp.on && inRoom()) lobby(); }
   /** Is the room itself on screen? Somebody in a list, the loadouts or the controller screen is left in peace: they see the news when they come back. */
@@ -125,7 +127,7 @@ export function createLan(ctx) {
   /** The recipe as one guest needs it: its own birds in seats 0 to 3, everybody else elsewhere, and no rival brains. */
   const strip = (s, id) => { let k = 0; return { ...s, entrants: s.entrants.map(({ ai, ...e }) => ({ ...e, human: !e.owner ? -1 : e.owner[0] === id ? e.owner[1] : 4 + k++ })) }; };
   function build(s) {
-    const race = s.kind === 'race' ? { ...s, title: s.title } : null; ctx.clear(); ctx.begin(race ?? { id: s.id, entrants: s.entrants, opts: { seed: s.seed, skill: s.skill, extra: s.extra } }, !!race); const ses = ctx.session(); shown = null;
+    if (s.road) lendRoad(s.code, s.road); const race = s.kind === 'race' ? { ...s, title: s.title } : null; ctx.clear(); ctx.begin(race ?? { id: s.id, entrants: s.entrants, opts: { seed: s.seed, skill: s.skill, extra: s.extra } }, !!race); const ses = ctx.session(); shown = null;
     if (role === 'host') { wire = new HostWire(ses, s.entrants.filter((e) => e.owner?.[0]).map((e) => ({ peer: e.owner[0], seat: e.owner[1] })), (m) => say('*', m)); } else wire = new GuestWire(ses, me, tell); ses.wire = wire;
   }
   const gameNow = () => ctx.session().sim.game;
@@ -143,7 +145,7 @@ export function createLan(ctx) {
     if (m.t === 'f') return wire?.guest && wire.heard(m); if (m.t === 'no') { note = text(m.why, 200); return; }
     if (m.t === 'room') { me = m.you; room = m; if (!wire && !camp.on && inRoom()) lobby(); return; }
     if (camp.fromHost(m)) return;
-    if (m.t === 'start') { spec = m.spec; if (spec.camp) camp.place = spec.camp === 'race' ? 'race' : 'game'; looks(spec); build(spec); hold(); const g = spec.g, there = () => tell({ t: 'ready', g }); requestAnimationFrame(() => requestAnimationFrame(there)); /* covers a window that is behind another one */ setTimeout(there, 3000); return; }
+    if (m.t === 'start') { spec = m.spec; if (spec.camp) camp.place = spec.camp === 'race' ? 'race' : 'game'; looks(spec); build(spec); hold(); const g = spec.g, road = spec.kind === 'race' ? roadMark(ctx.session().track) : 0, there = () => tell({ t: 'ready', g, road }); requestAnimationFrame(() => requestAnimationFrame(there)); /* covers a window that is behind another one */ setTimeout(there, 3000); return; }
     if (m.t === 'go' && wire) return play();
     if (m.t === 'pause' && wire) { if (camp.place === 'hang') { if (m.on ? !ctx.stateIs('race') : !halted) return; halted = m.on; } if (m.on) { ctx.state('paused'); show(() => ['<section class="card"><h2>Paused</h2><p>The host has paused the game.</p></section>', {}]); } else { hide(); ctx.state('race'); } return; }
     if (m.t === 'stop') { wire = null; camp.off(); ctx.clear(); lobby(); }

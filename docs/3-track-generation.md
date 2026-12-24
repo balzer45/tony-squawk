@@ -1,6 +1,6 @@
 # 3. Track generation
 
-`generateTrack(seed, options)` returns the same track every time. Share codes look like `VOLCANO/PINK-LAGOON-1`, with `/RALLY` for a point-to-point stage and an art style, such as `/OPART`, when it is not the map's own. Each feature draws from its own random stream (`rng.fork('ramps')`), so changing one never reshuffles the others.
+`generateTrack(seed, options)` returns the same track every time, on every computer (it uses `src/core/steady.js` for that; see [LAN](7-lan.md)). Share codes look like `VOLCANO/PINK-LAGOON-1`, with `/RALLY` for a point-to-point stage and an art style, such as `/OPART`, when it is not the map's own. Each feature draws from its own random stream (`rng.fork('ramps')`), so changing one never reshuffles the others.
 
 ## Art styles shape the road
 

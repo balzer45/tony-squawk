@@ -4,6 +4,7 @@
 //   mill: [x, z, turn], pads: [x, z, r, lift, push x, push z], strips: [x, z, half width, half length, turn, speed], rings: [x, height, z, r], pipes: [x, z, to x, to z, direction], geysers: [x, z, period, offset]
 import { clamp, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
+import { Math, sq } from '../core/steady.js';
 
 const hyp = Math.hypot, PI = Math.PI;
 export const SEA = -4, CUP = 0.4, FLAG = 3.6;
@@ -50,12 +51,12 @@ function build(D, no) {
   H.fairway = (x, z) => { let d = 1e9; for (const g of fair) d = Math.min(d, strip(g, x, z) - D.w); for (const q of H.lawn) d = Math.min(d, oval(q, x, z)); return d; };
   H.lie = (x, z) => { if (H.edge(x, z) > 0) return 'sea'; if (oval(H.oval, x, z) < 0) return 'green'; for (const q of H.water) if (oval(q, x, z) < 0) return 'water'; for (const q of H.sand) if (oval(q, x, z) < 0) return 'sand'; if (oval(H.box, x, z) < 0) return 'tee'; return H.fairway(x, z) < 0 ? (D.ice ? 'ice' : 'fair') : 'rough'; };
   // ---------- heights: hills and one long slope, with the tee, the green and the ponds levelled into them
-  const raw = (x, z) => { let y = D.rise ? smoothstep(D.rise[0], D.rise[1], z) * D.rise[2] - Math.min(0, D.rise[2]) : 0; for (const [a, b, h, r] of H.hills) { const q = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (q < 6) y += h * Math.exp(-q * 1.6); } if (D.bowl) { const q = hyp(x - end[0], z - end[1]), [R, h] = D.bowl; y += h * smoothstep(D.green[0] * 0.9, R, q); } return y + 0.16 * Math.sin(x * 0.21 + no) * Math.sin(z * 0.17 + no * 2); };
+  const raw = (x, z) => { let y = D.rise ? smoothstep(D.rise[0], D.rise[1], z) * D.rise[2] - Math.min(0, D.rise[2]) : 0; for (const [a, b, h, r] of H.hills) { const q = (sq(x - a) + sq(z - b)) / (r * r); if (q < 6) y += h * Math.exp(-q * 1.6); } if (D.bowl) { const q = hyp(x - end[0], z - end[1]), [R, h] = D.bowl; y += h * smoothstep(D.green[0] * 0.9, R, q); } return y + 0.16 * Math.sin(x * 0.21 + no) * Math.sin(z * 0.17 + no * 2); };
   const gy = D.bowl ? 0 : raw(end[0], end[1]), [tx, tz] = D.tilt, ty = raw(0, 0) + 0.35, ponds = H.water.map((q) => ({ q, y: raw(q[0], q[1]) }));
   H.green0 = gy; H.pond = ponds.map((p) => p.y - 0.25);
   H.height = (x, z) => {
     let y = raw(x, z); const g = ratio(H.oval, x, z), wide = D.bowl ? 1.05 : 1.7; if (g < wide) { const flat = gy + (x - end[0]) * tx + (z - end[1]) * tz + 0.05 * Math.sin(x * 0.55 + no) * Math.cos(z * 0.5); y = flat + (y - flat) * smoothstep(1, wide, g); }
-    const t = ratio(H.box, x, z); if (t < 1.8) y = ty + (y - ty) * smoothstep(1, 1.8, t); for (const p of ponds) { const q = ratio(p.q, x, z); if (q < 1.5) { y = p.y + (y - p.y) * smoothstep(1, 1.5, q); if (q < 1) y -= 1.6 * (1 - q * q); } } for (const q of H.sand) { const r = ratio(q, x, z); if (r < 1) y -= 0.55 * (1 - r * r) ** 0.7; } return y;
+    const t = ratio(H.box, x, z); if (t < 1.8) y = ty + (y - ty) * smoothstep(1, 1.8, t); for (const p of ponds) { const q = ratio(p.q, x, z); if (q < 1.5) { y = p.y + (y - p.y) * smoothstep(1, 1.5, q); if (q < 1) y -= 1.6 * (1 - q * q); } } for (const q of H.sand) { const r = ratio(q, x, z); if (r < 1) y -= 0.55 * Math.pow(1 - r * r, 0.7); } return y;
   };
   H.slope = (x, z, e = 0.18) => [(H.height(x + e, z) - H.height(x - e, z)) / (2 * e), (H.height(x, z + e) - H.height(x, z - e)) / (2 * e)];
   H.pin = { x: end[0] + D.pin[0], z: end[1] + D.pin[1] }; H.pin.y = H.height(H.pin.x, H.pin.z); H.top = 3 + Math.max(0, Math.abs(D.rise?.[2] ?? 0), D.bowl?.[1] ?? 0) + H.hills.reduce((m, h) => Math.max(m, h[2]), 0) * 1.4;

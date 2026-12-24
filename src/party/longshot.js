@@ -2,6 +2,7 @@
 // Speed and height trade places: dive to go faster, pull up to climb. What hangs in the air is there for every bird, so nobody can take yours.
 import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
+import { Math, sq } from '../core/steady.js';
 
 const hyp = Math.hypot, PI = Math.PI;
 export const RAMP = { z0: -34, y0: 131, y1: 118 }, RINGS = [[1.6, 150], [4, 100], [7.5, 65], [11.5, 40], [16, 20]], FLIGHTS = 3, CAP = 78;
@@ -46,7 +47,7 @@ export function layout(seed, n) {
 export const whereX = (s, o) => o.x + (o.a ? Math.sin((s.time - s.t0) * o.w + o.p) * o.a : 0);
 export const breeze = (s, z) => s.wind * (stageOf(z) === 3 ? 2.6 * Math.sin((s.time - s.t0) * 0.8) : 1);
 export const wings = (b) => 3 + (b.S.tank >= 1.25 ? 1 : 0);
-const cruise = (b) => 27 * (0.45 + 0.55 * b.S.speed) * b.kick, sinkOf = (b) => 3.3 / b.S.glide ** 0.8, TILT = 0.62;
+const cruise = (b) => 27 * (0.45 + 0.55 * b.S.speed) * b.kick, sinkOf = (b) => 3.3 / Math.pow(b.S.glide, 0.8), TILT = 0.62;
 
 /** Moving through the air, and nothing else: a guest on a LAN runs this for its own birds too. */
 function motion(s, b, inp, dt) {
@@ -115,7 +116,7 @@ export const longShot = {
     }
     if (b.mode === 'rest') { if (b.got) b.x += g.x - g.px; return; } if (b.mode === 'ramp') return;
     // what hangs in the air
-    if (b.pull > 0) b.pull -= dt; for (const q of s.air.items) { const dz = q.z - b.z; if (dz > 24 || dz < -9 || b.took.includes(q.id)) continue; const G = GOODS[q.k], far = q.k === 'shrimp' && b.pull > 0 ? 17 : G.r * S.reach ** 0.5, d = hyp(q.x - b.x, q.y - b.y - 1.4); if (q.k === 'ring' ? b.was < q.z && b.z >= q.z && d < far : hyp(d, dz) < far) grab(s, b, q); }
+    if (b.pull > 0) b.pull -= dt; for (const q of s.air.items) { const dz = q.z - b.z; if (dz > 24 || dz < -9 || b.took.includes(q.id)) continue; const G = GOODS[q.k], far = q.k === 'shrimp' && b.pull > 0 ? 17 : G.r * Math.pow(S.reach, 0.5), d = hyp(q.x - b.x, q.y - b.y - 1.4); if (q.k === 'ring' ? b.was < q.z && b.z >= q.z && d < far : hyp(d, dz) < far) grab(s, b, q); }
     solidsStep(s, b); const n = stageOf(b.z); if (n > b.stage) { const dry = !b.wet; b.stage = n; b.wet = 0; if (dry) earn(b, 10); s.say(b, dry ? `${STAGES[n].name}! +10` : STAGES[n].name, '#fff3d1'); s.tell(b, 'tick'); }
     if (b.z > g.z + 42 && b.mode === 'fly') { b.mode = 'drop'; b.v0 = b.v; }
     if (b.y <= 0) {
@@ -142,7 +143,7 @@ export const longShot = {
   live(s, b) {
     const g = s.goal, A = b.mind.aim; if (b.mode !== 'fly') return { mx: 0, my: 0, jump: false, dash: false }; const steer = (x, dz) => clamp((b.psi - Math.atan2(x - b.x - (breeze(s, b.z) / b.S.air) * Math.min(1.5, dz / b.v), Math.max(5, dz))) * 3.4, -1, 1), pitch = (y, d) => -clamp(Math.atan2(y - b.y, Math.max(6, d)) + sinkOf(b) / b.v, -TILT, TILT) / TILT;
     if (b.z > END - 135) { // the approach: come in low and fold where the fall and the slide will use up the rest
-      const dz = g.z - b.z, T = (b.vy + Math.sqrt(b.vy * b.vy + 52 * Math.max(0, b.y))) / 26, reach = b.v * (0.5 * T + 0.1) + (0.225 * b.v) ** 2 / (20 * b.S.stop * b.S.grip), x = g.x + Math.cos((s.time - s.t0) * 0.55) * g.sway * 0.45 * b.skill + b.sideErr; return { mx: steer(x, dz), my: pitch(13, dz - 24), jump: dz + b.aimErr < reach, dash: false };
+      const dz = g.z - b.z, T = (b.vy + Math.sqrt(b.vy * b.vy + 52 * Math.max(0, b.y))) / 26, reach = b.v * (0.5 * T + 0.1) + sq(0.225 * b.v) / (20 * b.S.stop * b.S.grip), x = g.x + Math.cos((s.time - s.t0) * 0.55) * g.sway * 0.45 * b.skill + b.sideErr; return { mx: steer(x, dz), my: pitch(13, dz - 24), jump: dz + b.aimErr < reach, dash: false };
     }
     return A && A.z > b.z + 1 ? { mx: steer(A.x, A.z - b.z), my: b.v < 19 ? 0.35 : pitch(A.y, A.z - b.z) } : { mx: steer(s.air.X(b.z + 40), 40), my: pitch(Math.max(12, heightAt(b.z + 40)), 40) };
   },

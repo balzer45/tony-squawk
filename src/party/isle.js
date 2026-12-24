@@ -5,6 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { boxAt, mapOut, sortOut, zoneAt } from './arena.js';
 import { landmarks } from './landmarks.js';
 import { Kit, MAPS, raise } from './opsMaps.js';
+import { Math, sq } from '../core/steady.js';
 
 export const HALF = 1100, STEP = 10, SIDE = (HALF * 2) / STEP, ROAD = 4.6, WADE = -1.1;
 const RSTEP = 4, RSIDE = (HALF * 2) / RSTEP, FAR = 30, len = (a, b) => Math.sqrt(a * a + b * b), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -55,7 +56,7 @@ export function isle() {
   const places = TOWNS.map(([map, name, x, z]) => ({ map, name, x, z, hx: MAPS[map].hx, hz: MAPS[map].hz, town: true })); let tries = 0;
   while (places.length < TOWNS.length + NAMES.length && tries++ < 6000) { const p = { x: Math.round(r.range(-92, 92)) * 10, z: Math.round(r.range(-92, 92)) * 10, hx: 24, hz: 24 }, h = raw(p.x, p.z), rough = Math.max(...[[-30, -30], [30, -30], [30, 30], [-30, 30]].map(([a, b]) => Math.abs(raw(p.x + a, p.z + b) - h))); if (h < 3 || rough > 13 || len(p.x - CONE[0], p.z - CONE[1]) < 285 || len(p.x - LAKE[0], p.z - LAKE[1]) < 175 || places.some((q) => (q.town ? rect(q, p.x, p.z) < 95 : len(q.x - p.x, q.z - p.z) < 165))) continue; const i = places.length - TOWNS.length; places.push({ ...p, name: NAMES[i], kind: i % KINDS.length }); }
   for (const p of places) p.g = Math.round(clamp(raw(p.x, p.z), p.map === 'docks' ? 1.6 : 2.6, 44) * 10) / 10;
-  const H = new Float32Array((SIDE + 1) ** 2), at = (i, j) => i * (SIDE + 1) + j;
+  const H = new Float32Array(sq(SIDE + 1)), at = (i, j) => i * (SIDE + 1) + j;
   for (let i = 0; i <= SIDE; i++) for (let j = 0; j <= SIDE; j++) { const x = i * STEP - HALF, z = j * STEP - HALF; let h = raw(x, z); for (const p of places) { const d = rect(p, x, z, 12); if (d < 75) h += (p.g - h) * (1 - smooth(d / 75)); } H[at(i, j)] = h; }
   const height = (x, z) => { const a = clamp((x + HALF) / STEP, 0, SIDE - 1e-6), b = clamp((z + HALF) / STEP, 0, SIDE - 1e-6), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, p = H[at(i, j)], q = H[at(i + 1, j + 1)]; if (u >= v) { const s = H[at(i + 1, j)]; return p + (s - p) * u + (q - s) * v; } const s = H[at(i, j + 1)]; return p + (s - p) * v + (q - s) * u; };
 
@@ -69,7 +70,7 @@ export function isle() {
     for (let q = 0; q < 60; q++) { P = P.map((p, k) => (k === 0 || k === m ? p : { x: (P[k - 1].x + 2 * p.x + P[k + 1].x) / 4, z: (P[k - 1].z + 2 * p.z + P[k + 1].z) / 4 })); if (q < 52) P.forEach((p, k) => { if (k === 0 || k === m) return; off(p, LAKE[0], LAKE[1], LAKE[2] + 45); off(p, CONE[0], CONE[1], CONE[2] + 20); off(p, PEAK[0], PEAK[1], 200); for (const t of places) if (t !== a && t !== b) off(p, t.x, t.z, t.town ? 78 : 42); }); }
     P.forEach((p) => { p.y = Math.max(2, height(p.x, p.z)); }); for (let q = 0; q < 26; q++) P = P.map((p, k) => (k === 0 || k === m ? p : { ...p, y: (P[k - 1].y + p.y + P[k + 1].y) / 3 })); return P;
   });
-  const near = new Float32Array((RSIDE + 1) ** 2).fill(FAR), lay = new Float32Array((SIDE + 1) ** 2).fill(99), want = new Float32Array((SIDE + 1) ** 2);
+  const near = new Float32Array(sq(RSIDE + 1)).fill(FAR), lay = new Float32Array(sq(SIDE + 1)).fill(99), want = new Float32Array(sq(SIDE + 1));
   const along = (a, b, side, step, reach, each) => { const lo = (v) => clamp(Math.floor((v - reach + HALF) / step), 0, side), hi = (v) => clamp(Math.ceil((v + reach + HALF) / step), 0, side), dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1; for (let i = lo(Math.min(a.x, b.x)); i <= hi(Math.max(a.x, b.x)); i++) for (let j = lo(Math.min(a.z, b.z)); j <= hi(Math.max(a.z, b.z)); j++) { const x = i * step - HALF, z = j * step - HALF, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / L, 0, 1); each(i * (side + 1) + j, len(x - a.x - dx * t, z - a.z - dz * t), t); } };
   for (const P of roads) for (let k = 1; k < P.length; k++) { along(P[k - 1], P[k], RSIDE, RSTEP, FAR, (i, d) => { if (d < near[i]) near[i] = d; }); along(P[k - 1], P[k], SIDE, STEP, 46, (i, d, t) => { if (d < lay[i]) { lay[i] = d; want[i] = P[k - 1].y + (P[k].y - P[k - 1].y) * t; } }); }
   for (let i = 0; i <= SIDE; i++) for (let j = 0; j <= SIDE; j++) { const n = at(i, j), d = lay[n]; if (d > 45) continue; const x = i * STEP - HALF, z = j * STEP - HALF, out = Math.min(...places.map((p) => rect(p, x, z, 12))); H[n] += (want[n] - H[n]) * (1 - smooth((d - 9) / 36)) * smooth(out / 40); }

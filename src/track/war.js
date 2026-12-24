@@ -3,6 +3,7 @@
 // It draws nothing. src/render/war.js does.
 import { clamp, lerp, mod } from '../core/math.js';
 import { hashString } from '../core/rng.js';
+import { Math, sq } from '../core/steady.js';
 
 /** warn: seconds a target shows on the road before the bomb lands. r: blast. crater: rough patch it leaves, for scar seconds. */
 export const BOMB = { warn: 2.6, r: 5.4, crater: 3.2, scar: 6 };
@@ -76,7 +77,7 @@ function dig(track) {
   const out = [], step = 6, shut = (track.passages ?? []).map((p) => [p.s0 - 12, p.s1 + 12]);
   const free = (s, side) => {
     const c = track.sample(s), d = side * (c.half + track.shoulder + TRENCH.out); if (1 + c.kappa * d < 0.45 || !track.open(s) || shut.some(([a, b]) => s > a && s < b)) return false; const x = c.x - Math.cos(c.psi) * d, z = c.z + Math.sin(c.psi) * d;
-    for (let i = 0; i < track.N; i += 4) if ((x - track.x[i]) ** 2 + (z - track.z[i]) ** 2 < (Math.abs(d) - 4) ** 2) return false;
+    for (let i = 0; i < track.N; i += 4) if (sq(x - track.x[i]) + sq(z - track.z[i]) < sq(Math.abs(d) - 4)) return false;
     return !(track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 8);
   };
   for (const side of [-1, 1]) { let from = null; for (let s = 10; s <= track.L - 10; s += step) { const ok = free(s, side); if (ok && from === null) from = s; if (from !== null && (!ok || s - from >= 108 || s + step > track.L - 10)) { if (s - step - from >= 30) out.push({ side, s0: from, s1: s - step }); from = null; if (ok) s += 6; } } }

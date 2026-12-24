@@ -2,6 +2,7 @@
 // curvature relaxation -> clearance check (retry on failure) -> elevation, width, banking, features.
 import { TAU, clamp, lerp, mod, wrapAngle, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
+import { Math, sq } from '../core/steady.js';
 
 export const TRACK_DEFAULTS = Object.freeze({
   lengthMin: 1500, lengthMax: 2300,
@@ -327,7 +328,7 @@ export class Track {
     const hint = Math.round(out.s / this.ds);
     let bi = 0, bd = Infinity;
     for (let k = -10; k <= 10; k++) {
-      const i = mod(hint + k, this.N), dd = (x - this.x[i]) ** 2 + (z - this.z[i]) ** 2;
+      const i = mod(hint + k, this.N), dd = sq(x - this.x[i]) + sq(z - this.z[i]);
       if (dd < bd) { bd = dd; bi = i; }
     }
     let s = bi * this.ds, c;
@@ -361,7 +362,7 @@ export class Track {
 
   surfaceAt(s, d) {
     if (Math.abs(d) > this.sample(s).half) return this.shoulderType;
-    for (const q of this.patches) { let x = mod(s - q.s + this.L / 2, this.L) - this.L / 2; if (Math.abs(x) < q.a && (x / q.a) ** 2 + ((d - q.d) / q.b) ** 2 < 1) return q.type; }
+    for (const q of this.patches) { let x = mod(s - q.s + this.L / 2, this.L) - this.L / 2; if (Math.abs(x) < q.a && sq(x / q.a) + sq((d - q.d) / q.b) < 1) return q.type; }
     return this.zoneAt(s);
   }
 

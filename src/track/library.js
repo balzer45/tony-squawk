@@ -2,7 +2,7 @@
 // The art style shapes the road. A style is only written into a code when it is not the map's own. "/CLASSIC" is the road the seed made before styles had a say.
 import { BIOMES, STYLES } from '../core/data.js';
 import { hashString } from '../core/rng.js';
-import { generateTrack } from './TrackGenerator.js';
+import { Track, generateTrack } from './TrackGenerator.js';
 import { planWonders } from './wonders.js';
 import { planWar } from './war.js';
 
@@ -25,13 +25,18 @@ export function genFor(biome, layout) {
   return { ...g, ...(L.points ? { points: L.points, radii: L.radii } : had.points ? had : {}), shape: L.shape, lengthMin, lengthMax, minRadius: Math.max(23, Math.min(L.maxRadius ?? 99, g.minRadius * (L.bend ?? 1))), halfBase: g.halfBase + wide, ampMin: g.ampMin * hills, ampMax: g.ampMax * hills, maxSlope: Math.min(0.18, g.maxSlope * hills), ramps: g.ramps + (L.ramps ?? 0) };
 }
 
-const cache = new Map();
+const cache = new Map(), keep = (key, t) => { if (!cache.has(key) && cache.size > 6) cache.delete(cache.keys().next().value); cache.set(key, t); return t; };
+// LAN: every computer draws the road itself, so the host checks that they all drew the same one, and lends its own to a computer that did not.
+const ROUGH = (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v);
+export const packRoad = (track) => JSON.stringify(track, ROUGH);
+/** A short number for a road: the same on two computers only if the roads are. */
+export const roadMark = (track) => hashString(JSON.stringify(track, (k, v) => { v = ROUGH(k, v); return typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : v; }));
+export function lendRoad(code, packed) { return keep(formatCode(parseCode(code)), new Track(JSON.parse(packed))); }
 export function trackFromCode(code) {
   const p = parseCode(code), key = formatCode(p);
   if (!cache.has(key)) {
-    if (cache.size > 6) cache.delete(cache.keys().next().value);
     const t = generateTrack(p.seed, { ...genFor(p.biome, p.layout), rally: p.rally });
-    t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); cache.set(key, t);
+    t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); keep(key, t);
   }
   return cache.get(key);
 }
