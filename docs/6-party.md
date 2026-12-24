@@ -1,6 +1,6 @@
 # 6. Party mode
 
-Eighteen minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
+Eighteen minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. A minigame opens in Party when your campaign reaches the chapter whose hangout has it (`gameOpen` in `cup.js`); on a LAN the host's campaign decides. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
 
 The rules run in Node without a screen, like the racing: `PartySim.js` is the shared engine (run, jump, glide, dash, shove) at 60 steps a second, and each game plugs its own rules and rival brain into it.
 
@@ -11,7 +11,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
 | `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
 | `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `fishing.js` | The eighteen games |
-| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js`, `hoopsPlays.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach, the plays and who guards whom |
+| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js`, `hoopsPlays.js`, `hoopsPass.js`, `hoopsRefs.js`, `arenaSet.js`, `season.js`, `seasonMenu.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach, the plays and who guards whom, passing, the referees, the arena, season mode and its screens |
 | `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
 | `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
 | `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
@@ -103,11 +103,11 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 **Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.
 
-**Flamingsketball.** Alone it opens with five a side, four quarters of two minutes and two of eight clubs, all on the rules card; a party plays a short three-a-side match.
+**Flamingsketball.** Alone it opens with five a side, four quarters of two minutes and two of sixteen clubs, all on the rules card; a party plays a short three-a-side match. **Play** is quick play; **Season mode** is a button further down.
 
-**A half-court game.** The court has twice the floor of the first one (`FLOOR` in `hoops.js`); the hangouts keep their small one. `hoopsPlays.js` holds eight plays: high screen, horns, staggered screens, give and go, backdoor, post, isolation, swing. Rivals walk the ball up, line up, run one, and only then improvise; a steal or a long rebound is run out as a fast break. Friends of a player do the same for a called play, and set screens for each other when none is called. In defence everybody has their own bird, gets back between it and the hoop, faces the ball, helps from the far side, and trades birds on a good screen.
+**A half-court game.** The court has four times the floor of the first one (`FLOOR` in `hoops.js`); the hangouts keep their small one. `hoopsPlays.js` holds eight plays: high screen, horns, staggered screens, give and go, backdoor, post, isolation, swing. Rivals walk the ball up, line up, run one, and only then improvise; a steal or a long rebound is run out as a fast break. Friends of a player do the same for a called play, and set screens for each other when none is called. In defence everybody has their own bird, gets back between it and the hoop, faces the ball, helps from the far side, and trades birds on a good screen.
 
-**Weight.** `heft` in `hoopsGame.js` gives feet a body to carry: walking answers at once, a sprint takes a step or two to stop or turn. A dribble move on the right stick is the quick way out, and it freezes a defender who leans the wrong way. `crash` handles bodies: the faster they meet, the more both lose, up to a fumble, a foul or a bird on the floor. A set defender or a screen gives little, and friends brush past.
+**Weight.** `heft` in `hoopsGame.js` gives feet a body to carry: the first steps are quick, top speed takes a run-up of a second or two, and stopping or turning costs a step or two. A dribble move on the right stick is the quick way out, and it freezes a defender who leans the wrong way. `crash` handles bodies: the faster they meet, the more both lose, up to a fumble, a foul or a bird on the floor. A set defender or a screen gives little, and friends brush past.
 
 **Its two cameras.** *Behind the play* looks down the court at the hoop under attack, keeps every player at this computer in the picture, and cuts to the other end when the ball changes hands. *From the side* never moves round. The choice belongs to each computer, also on a LAN: `hoopsCam.js` turns the sticks to match before the game sees them, so the rules only know one direction. A direction held through a cut keeps its meaning until the stick moves, at most 0.9 seconds. The cut replaced a swing, which failed the strobe check at 0.96 against a limit of 0.25; the court's quiet lines and flower are there for the same reason.
 
@@ -121,13 +121,19 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 The rules card and the pause page list the rest.
 
 - **With the ball.** Stick flicks are crossovers, between the legs, behind the back, hesitations, in-and-outs, step backs and spins, bigger with R2. A held stick away from the hoop is a rhythm shot. Driving in, the stick picks a lay-up, scoop, reverse, floater, euro step, hop step or spin. Dunks have a green of their own. L2 backs a defender down for hooks, fades, drop steps and fakes.
-- **Passing.** Chest, bounce, wrap, skip, lob, alley-oop, no-look, touch pass, give and go, off the glass, a fake, and by icon.
-- **Defence.** Hands up or down, cut-offs, lunges, charges, double-teams, swapping birds or matchups, blocks, steals, and a foul on purpose. Every shot says how early or late it was and how well it was covered.
+- **Passing.** Cross looks before it throws: `wise` in `hoopsPass.js` works out where the friend will be from how they are running, how close a defender can get to each kind of pass, and throws it flat, bounced or high. When nothing is safe, rivals keep the ball. By hand: chest, bounce, wrap, skip, lob, alley-oop, no-look, touch pass, give and go, off the glass, a fake, and by icon.
+- **Throw-ins.** After a basket or a dead ball you play the bird who gets the ball. Run free and call for it with Cross, or Triangle for a high one; Square makes you another bird. The throw leads you where you are running. Five seconds, or it goes the other way.
+- **Defence.** Everybody near a shot adds up (`pressure` in `hoops.js`): a wing in the face shrinks the green by up to two thirds, and may spoil good timing too. A guard close by slows a drive and holds on to it. Hands up or down, cut-offs, lunges, charges, double-teams, swapping birds or matchups, blocks, steals, and a foul on purpose. Every shot says how early or late it was and how well it was covered.
 - **The team.** You play whoever has the ball, or one bird only. L1 calls plays and screens; the D-pad sets how to attack and defend and sends a bird off. Three timeouts each. Birds tire, and rest on the bench; seats swap without a pause.
 - **What a bird is.** Everyone has a rating from 60 to 99 that follows their gear, badges, hot and cold spots, and one of five takeovers that builds over six tiers.
-- **The referee.** *Calls everything*: tip-off, out of bounds, shot clock, half court in eight seconds, backcourt, three seconds, five to inbound, goaltending, charges and blocks, free throws, and out after six fouls. *Street rules* drops most of it.
+- **Broken ankles.** A sharp dribble move against a defender who is running, leaning the wrong way or answering one move too many makes them stumble, or sit down. Low and patient hardly ever falls.
+- **The referee.** Three referees run with the play, point, whistle, fetch a dead ball and hand it over; nobody plays on until they do. *Calls everything*: tip-off, out of bounds, shot clock, half court in eight seconds, backcourt, three seconds, five to inbound, goaltending, charges and blocks, free throws, and out after six fouls. *Street rules* drops most of it.
 
 Left out on purpose or not yet: changing ends at half-time, the defensive three seconds, spoken commentary. The courts in the hangouts keep the simple buttons.
+
+**Season mode.** `season.js` is the league without a screen: sixteen clubs in two conferences, twelve skills for every bird, 15, 30 or 60 games, playoffs, then the draft, contracts, free agents and the next year, for as long as you like. A game is played on the court or worked out possession by possession (about 114 points a side, 49% shooting, 36% on threes over eight tested years). Trades are weighed by worth, pay under a cap of 60 million, and a deadline. Injuries, training and the line-up are yours to set. Every player at the computer is on the roster with skills from their garage. In a match you played, the score counts as it was; everybody's numbers count as if it had lasted 48 minutes. It is stored per save slot under `flamingo-gp/league/`, not in the backup code. It is not offered on a LAN.
+
+Matches between rivals come out near real basketball: about 48% from the floor, 33% on threes, 80 to 90% at the line, 15 seconds a possession.
 
 In `hoopsMoves.js` the pad becomes a move and rivals choose from the same moves. In `hoopsCoach.js`, `human` moves from bird to bird while `owner` stays; `PartySession.reseat` follows it for sound, rumble and camera.
 

@@ -12,7 +12,7 @@ import { MODES, TWISTS } from '../party/opsModes.js';
 import { MAPS } from '../party/opsMaps.js';
 import { createLoadouts } from '../party/loadout.js';
 import * as S from '../story/story.js';
-import { LEVELS, armsNow, finishGame, gameOf, here, lineup } from '../party/cup.js';
+import { LEVELS, armsNow, finishGame, gameOf, gameOpen, here, lineup, shutWord } from '../party/cup.js';
 import { controlsTable, flockRows, levelRows, opsPick } from '../party/menu.js';
 import { tally } from '../party/PartyHUD.js';
 import { FIELD } from '../party/PartySim.js';
@@ -20,7 +20,7 @@ import { GuestWire, HostWire } from './wire.js';
 import { cleanCrew, distinct, numbered, squads, text } from './crew.js';
 import { createCamp } from './camp.js';
 
-export const LAN_VERSION = 8, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 9, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -82,6 +82,7 @@ export function createLan(ctx) {
   const title = () => (P.play === 'campaign' ? 'Campaign' : P.play === 'race' ? `Race: ${ctx.modes[quick.mode]}, ${quick.biome === 'any' ? 'any map' : BIOMES[quick.biome].name}` : P.play === 'ops' ? `Beak Ops: ${MODES[O.mode]?.name ?? 'any mode'}, ${MAPS[O.map]?.name ?? 'any map'}` : P.play === 'royale' ? `${GAMES.royale.name}: ${FLOCKS[R.flock].toLowerCase()}` : GAMES[P.play].name);
   const cap = () => (P.play === 'race' || P.play === 'campaign' ? ROOM : GAMES[P.play].squad || (P.play === 'hoops' && setupOf(P, 'hoops').size === 5) ? ROOM : FIELD);
   function lobby() {
+    if (role === 'host' && GAMES[P.play] && !gameOpen(ctx.save() ?? null, P.play)) P.play = 'race';   // the host's campaign decides which minigames are open
     ctx.state('menu'); ctx.crew(P.crew); ctx.lineup(crew().map((p) => ({ ...p.look, gear: { ...p.up } }))); const names = role === 'host' ? list() : room?.list ?? [];
     const who = names.map((p) => `<tr class="${p.peer === me ? 'me' : ''}"><td>${esc(p.name)}</td><td>${p.peer === me ? 'This computer' : p.peer ? `Computer ${p.pc}` : 'Host'}</td><td>${p.wins ? `${p.wins} win${p.wins > 1 ? 's' : ''}` : ''}</td>${role === 'host' && p.peer && p.seat === 0 ? `<td>${btn('Remove', 'kick', p.peer, 'fit')}</td>` : role === 'host' ? '<td></td>' : ''}</tr>`).join('');
     const ours = `${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}`, H = role === 'host', full = H && names.length > cap(), alone = H && !peers.size;
@@ -91,7 +92,7 @@ export function createLan(ctx) {
     { crew: () => crewPick(() => ROOM - (H ? list() : room?.list ?? []).length + P.crew, () => { if (H) update(); else tell({ t: 'crew', crew: crew() }); }), seats: () => ctx.seats(lobby), kick: (id) => ws.send(`x${id}|`), create: () => ctx.create(P.crew, () => { tell({ t: 'crew', crew: crew() }); lobby(); }),
       ...Object.fromEntries(['mode', 'map', 'twist'].map((k) => [k, () => tune(opsPick(O, k, () => (O.mode === 'any' ? 'tdm' : O.mode)))])), kits: () => loadouts.open(0, P.crew, () => { if (role !== 'host') tell({ t: 'crew', crew: crew() }); lobby(); }),
       deal: (k) => tune(setupPick(P, P.play, k, names.length)), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), race: raceMenu, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(), now: () => P.level, set: (v) => { P.level = v; } }),
-      play: () => tune({ title: 'What are we playing?', rows: () => [['campaign', 'Campaign', `Your story, up to ${ROOM} players`], ['race', 'Race', `Any map, any style, up to ${ROOM} players`], ...GAME_IDS.map((id) => [id, GAMES[id].name, `Up to ${GAMES[id].squad || id === 'hoops' ? ROOM : FIELD} players`])], now: () => P.play, set: (id) => { P.play = id; } }), own: () => { P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); P.play === 'campaign' ? camp.start() : start(); }, leave: () => { leave(); front(); } }], 'lan-room');
+      play: () => tune({ title: 'What are we playing?', rows: () => [['campaign', 'Campaign', `Your story, up to ${ROOM} players`], ['race', 'Race', `Any map, any style, up to ${ROOM} players`], ...GAME_IDS.map((id) => [id, GAMES[id].name, `Up to ${GAMES[id].squad || id === 'hoops' ? ROOM : FIELD} players`, { off: gameOpen(ctx.save() ?? null, id) ? '' : shutWord(id) }])], now: () => P.play, set: (id) => { P.play = id; } }), own: () => { P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); P.play === 'campaign' ? camp.start() : start(); }, leave: () => { leave(); front(); } }], 'lan-room');
   }
   function raceMenu() {
     const turn = (k, title, rows) => () => tune({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; } }, raceMenu), modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';

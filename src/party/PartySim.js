@@ -114,7 +114,7 @@ export class PartySim {
   bump() {
     const A = this.birds; const r = this.game.radius ?? R;
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-      const a = A[i], b = A[j]; if (a.out || b.out || a.fly || b.fly || Math.abs(a.y - b.y) > 2.4) continue;
+      const a = A[i], b = A[j]; if (a.out || b.out || a.fly || b.fly || a.ghost || b.ghost || Math.abs(a.y - b.y) > 2.4) continue;
       let nx = b.x - a.x, nz = b.z - a.z, d = Math.hypot(nx, nz); if (d >= r * 2) continue; if (d < 1e-4) { nx = 1; nz = 0; d = 1; } nx /= d; nz /= d;
       const gap = (r * 2 - d) / 2, meet = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; a.x -= nx * gap; a.z -= nz * gap; b.x += nx * gap; b.z += nz * gap;
       const da = a.dashT > 0 && a.dashX * nx + a.dashZ * nz > 0.3, db = b.dashT > 0 && b.dashX * nx + b.dashZ * nz < -0.3;

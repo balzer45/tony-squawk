@@ -101,7 +101,7 @@ export class PartySession {
   /** Chase views need a pane each; everything else shares one screen. */
   panes(split, dt, w, h) {
     const n = this.shared ? 1 : Math.max(1, this.humans.length), rects = n < 2 ? [[0, 0, 1, 1]] : n > 2 ? [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]] : split === 'horizontal' ? [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]] : [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]];
-    return Array.from({ length: n }, (_, k) => { const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h), cam = this.cams[k], seat = this.shared ? null : this.humans[k] ?? this.sim.birds[0]; this.aim(cam, k, seat, aspect, dt); return { x, y, w: pw, h: ph, camera: cam, seat, rush: seat && seat.dashT > 0 ? 0.5 : 0, free: this.sim.game.free || ['first', 'orbit', 'stroll'].includes(this.sim.game.camera) ? 1 : 0, crisp: !!this.sim.game.crisp, before: () => { this.sky.position.copy(cam.position); this.set.before?.(cam, seat); } }; });
+    return Array.from({ length: n }, (_, k) => { const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h), cam = this.cams[k], seat = this.shared ? null : this.humans[k] ?? this.sim.birds[0]; this.aim(cam, k, seat, aspect, dt); return { x, y, w: pw, h: ph, camera: cam, seat, rush: seat && seat.dashT > 0 ? 0.5 : 0, free: this.sim.game.free || ['first', 'orbit', 'stroll'].includes(this.sim.game.camera) ? 1 : 0, crisp: !!this.sim.game.crisp, still: !!this.set.still, before: () => { this.sky.position.copy(cam.position); this.set.before?.(cam, seat); } }; });
   }
   /** Through the bird's own eyes. Knocked out, you watch whoever got you. */
   eyesOf(cam, k, seat, aspect, dt) {

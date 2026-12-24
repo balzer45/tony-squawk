@@ -9,7 +9,7 @@ import { cleanKits } from '../party/opsGuns.js';
 export const VERSION = 1, SLOTS = 3, MAX_PLAYERS = 4;
 export const statKeys = Object.keys(UPGRADES.stats);
 // The key keeps the game's first name so that older saves still load.
-const KEY = (n) => `flamingo-gp/save/${n}`;
+const KEY = (n) => `flamingo-gp/save/${n}`, LEAGUE = (n) => `flamingo-gp/league/${n}`;
 
 const STARTERS = ['pink', 'sky', 'tangerine', 'grape'];          // everyone starts in, and owns, a different colour
 const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0, joined: i === 0,
@@ -50,7 +50,10 @@ export class SaveStore {
   constructor(storage) { this.st = storage; }
   load(n) { try { return normalise(JSON.parse(this.st.getItem(KEY(n)))); } catch { return null; } }
   write(n, save) { save.updated = Date.now(); try { this.st.setItem(KEY(n), JSON.stringify(save)); return true; } catch { return false; } }
-  erase(n) { try { this.st.removeItem(KEY(n)); } catch { /* nothing stored */ } }
+  /** The basketball season of a slot. It has a place of its own, because it is far bigger than the rest of a save. */
+  loadLeague(n) { try { return this.st.getItem(LEAGUE(n)); } catch { return null; } }
+  writeLeague(n, league) { try { this.st.setItem(LEAGUE(n), JSON.stringify(league)); return true; } catch { return false; } }
+  erase(n) { try { this.st.removeItem(KEY(n)); this.st.removeItem(LEAGUE(n)); } catch { /* nothing stored */ } }
 }
 export const exportSave = (save) => `FGP1.${btoa(encodeURIComponent(JSON.stringify(save)))}`;
 export function importSave(text) { try { const [tag, body] = text.trim().split('.'); return tag === 'FGP1' ? normalise(JSON.parse(decodeURIComponent(atob(body)))) : null; } catch { return null; } }

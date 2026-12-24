@@ -1,15 +1,26 @@
-// The league: eight clubs, their colours, and what kind of player each bird is.
+// The league: sixteen clubs in two conferences, their colours, and what kind of player each bird is.
 import { clamp } from '../core/math.js';
 export const CLUBS = {
   stilts: { name: 'Lagoon City Stilts', nick: 'Stilts', short: 'LAG', color: '#ff3f97', trim: '#ffe27a' }, skaters: { name: 'Frostbeak Skaters', nick: 'Skaters', short: 'FRO', color: '#35c4ff', trim: '#ffffff' },
   boilers: { name: 'Shrimp Bay Boilers', nick: 'Boilers', short: 'SHR', color: '#ff8a2e', trim: '#2a0d3f' }, croakers: { name: 'Marsh Croakers', nick: 'Croakers', short: 'MAR', color: '#3fcf6f', trim: '#fff3d1' },
   cinders: { name: 'Ashfall Cinders', nick: 'Cinders', short: 'ASH', color: '#ff5a4a', trim: '#2a0d3f' }, mirages: { name: 'Saltflat Mirages', nick: 'Mirages', short: 'SAL', color: '#ffd21f', trim: '#5b2a7d' },
   walkers: { name: 'Orbit Moonwalkers', nick: 'Moonwalkers', short: 'ORB', color: '#b98cff', trim: '#7ff5e6' }, pigeons: { name: 'Concrete Pigeons', nick: 'Pigeons', short: 'CON', color: '#c3d0de', trim: '#ff7a14' },
+  divers: { name: 'Kelp Cove Divers', nick: 'Divers', short: 'KEL', color: '#14b8a0', trim: '#fff3d1' }, crabbers: { name: 'Coral Key Crabbers', nick: 'Crabbers', short: 'COR', color: '#e8344e', trim: '#ffd9c0' },
+  drifters: { name: 'Driftwood Drifters', nick: 'Drifters', short: 'DRI', color: '#b8834a', trim: '#fff3d1' }, honkers: { name: 'Glacier Point Honkers', nick: 'Honkers', short: 'GLA', color: '#8fd8ff', trim: '#1d3f8a' },
+  nightjars: { name: 'Neon Harbor Nightjars', nick: 'Nightjars', short: 'NEO', color: '#5a6cff', trim: '#ffe14d' }, dodos: { name: 'Dustbowl Dodos', nick: 'Dodos', short: 'DUS', color: '#d8c48a', trim: '#5b2a7d' },
+  maulers: { name: 'Mangrove Maulers', nick: 'Maulers', short: 'MAN', color: '#a4d61e', trim: '#2a0d3f' }, strutters: { name: 'Sunset Strutters', nick: 'Strutters', short: 'SUN', color: '#ff7ad0', trim: '#5b2a7d' },
 };
+/** The two halves of the league. Playoffs start inside them. */
+export const WINGS = { tide: 'Tide Conference', dune: 'Dune Conference' };
+for (const id of ['stilts', 'boilers', 'croakers', 'divers', 'crabbers', 'drifters', 'maulers', 'nightjars']) CLUBS[id].wing = 'tide';
+for (const c of Object.values(CLUBS)) c.wing ??= 'dune';
 export const CLUB_IDS = Object.keys(CLUBS);
+/** How far apart two colours look, roughly the way eyes see it. */
+const lab = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), f = Math.cbrt, x = f(0.4124 * r + 0.3576 * g + 0.1805 * b), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089); return [116 * y, 500 * (x / 0.983 - y), 200 * (y - z)]; };
+export const apart = (a, b) => { const p = lab(CLUBS[a].color), q = lab(CLUBS[b].color); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], p[2] - q[2]); };
 /** Clubs whose colours are too close to tell apart on one court. */
 const ALIKE = [['stilts', 'cinders'], ['boilers', 'cinders'], ['skaters', 'pigeons'], ['skaters', 'walkers'], ['stilts', 'walkers'], ['boilers', 'mirages'], ['walkers', 'pigeons']];
-export const clash = (a, b) => a === b || ALIKE.some((p) => p.includes(a) && p.includes(b));
+export const clash = (a, b) => a === b || ALIKE.some((p) => p.includes(a) && p.includes(b)) || apart(a, b) < 44;
 /** The next club that can play against `foe`, going round. */
 export const nextClub = (id, foe) => { for (let i = CLUB_IDS.indexOf(id) + 1; ; i++) { const c = CLUB_IDS[i % CLUB_IDS.length]; if (!foe || !clash(c, foe)) return c; } };
 

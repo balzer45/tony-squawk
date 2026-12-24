@@ -461,7 +461,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('pagehide', persist); addEventListener('pagehide', () => triggers.rest());
 const pads = () => { try { return navigator.getGamepads(); } catch { return []; } };
 const party = createParty({
-  show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  league: { load: () => store.loadLeague(slot), write: (S) => store.writeLeague(slot, S) }, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({

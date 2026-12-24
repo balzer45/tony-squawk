@@ -1,7 +1,8 @@
 // Party rules: who plays, which games, points and pay. Pure functions over a save, like game/Campaign.js.
 import { makeRng } from '../core/rng.js';
 import { statKeys } from '../game/Save.js';
-import { buildFor, catchUp, garageValue, humanEntrant, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
+import { PLACES } from '../hangout/places.js';
+import { LEAGUES, buildFor, catchUp, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
 import { FIELD } from './PartySim.js';
 import { GAMES, GAME_IDS } from './games.js';
 import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
@@ -23,8 +24,16 @@ export const POINTS = [10, 7, 5, 3, 2, 1], PAY = [300, 220, 160, 110, 80, 60], C
 /** Bring newcomers up to speed, exactly as dropping into the campaign would. */
 export function seatPlayers(save, n) { for (let i = 1; i < n; i++) if (!save.players[i].joined) { save.players[i].joined = true; catchUp(save, i); } }
 
-/** Games on offer. A lone player with no rivals skips the ones that need somebody to beat. */
-export const gamesFor = ({ players, level }) => (LEVELS[level].off && players === 1 ? GAME_IDS.filter((id) => !GAMES[id].versus) : GAME_IDS);
+/** The chapter whose hangout first has this game in its arcade, 0 to 4. */
+export const chapterOf = (id) => PLACES.findIndex((p) => p.games.includes(id));
+/** A minigame opens for good, everywhere in the game, when the campaign reaches a place that has it. No save given: everything counts as open. */
+export const gameOpen = (save, id) => save === undefined || (save ? leagueOpen(save, chapterOf(id)) : chapterOf(id) === 0);
+/** What to say about a game that is still shut, without giving away where the story goes. */
+export const shutWord = (id) => `Opens in chapter ${chapterOf(id) + 1} of the campaign`;
+/** The next chapter that brings new games, or null when all of them are open: { chapter, games, boss }. */
+export function nextGames(save) { const shut = GAME_IDS.filter((id) => !gameOpen(save, id)); if (!shut.length) return null; const li = Math.min(...shut.map(chapterOf)); return { chapter: li + 1, games: shut.filter((id) => chapterOf(id) === li).length, boss: LEAGUES[li - 1].events.at(-1).name }; }
+/** Games on offer: the ones the campaign has opened. A lone player with no rivals skips the ones that need somebody to beat. */
+export const gamesFor = ({ players, level }, save) => GAME_IDS.filter((id) => gameOpen(save, id) && !(LEVELS[level].off && players === 1 && GAMES[id].versus));
 /** Party lengths for that many games, the last one being all of them. */
 export const lengthsFor = (pool) => [...LENGTHS.filter((n) => n < pool.length), pool.length];
 

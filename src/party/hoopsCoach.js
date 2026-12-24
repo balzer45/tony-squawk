@@ -24,19 +24,22 @@ export const badgesOf = (type, ovr) => FITS[type].slice(0, ovr < 72 ? 2 : 3);
 export const TAKES = { shoot: ['Shooting', { cover: 0.65, deep: 1.2 }], finish: ['Finishing', { dunk: 1.4, soft: 1.25 }], play: ['Playmaking', { break: 1.5, hold: 1.6, tire: 0.4, dime: 1.15 }], guard: ['Defence', { steal: 1.4, block: 1.45, contest: 1.2, cut: 1.15 }], board: ['Rebounding', { board: 1.35, push: 1.3 }] };
 export const TIERS = ['Frozen', 'Cold', 'Neutral', 'Warm', 'Hot', 'Takeover'], tierOf = (b) => (b.fire > 0 ? 5 : b.heat < -0.55 ? 0 : b.heat < -0.15 ? 1 : b.heat < 0.3 ? 2 : b.heat < 0.65 ? 3 : 4);
 /** How much better than plain a bird is at one thing, from badges, takeover, and how well the ball is looked after. */
-export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) k *= BADGES[id][1][what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; if (what === 'steal' && b.hands < 0) k *= 0.6; return k; }
+export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) k *= BADGES[id][1][what] ?? 1; if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; if (what === 'steal' && b.hands < 0) k *= 0.6; return k; }
 /** Seven places to shoot from: at the rim, left, middle and right inside the arc, and the same beyond it. */
 export function zoneOf(b, h) { const f = (h.x - b.x) * h.dx, r = (b.z - h.z) * h.dx, d = hyp(f, r); return d < 4 ? 0 : (d > ARC ? 4 : 1) + (Math.abs(r) < d * 0.5 ? 1 : r > 0 ? 2 : 0); }
 export const ZONES = ['at the rim', 'left, inside', 'middle, inside', 'right, inside', 'left, deep', 'middle, deep', 'right, deep'];
 /** Every bird likes some places and hates others. 1 hot, -1 cold. */
 export function spotsOf(rng, type) { const Z = Array(7).fill(0); for (let i = 0; i < 3; i++) Z[rng.int(type === 'Sharpshooter' ? 2 : 0, 6)] = 1; for (let i = 0; i < 2; i++) { const k = rng.int(0, 6); if (!Z[k]) Z[k] = -1; } return Z; }
+/** Set feet shoot better than running ones, and a ball that has just arrived better than one that was bounced for a while. Shots made for the move do not mind. */
+const ONRUN = ['floater', 'layup', 'scoop', 'reverse', 'euro', 'through', 'hook', 'fade', 'postfade'];
+const feet = (s, b, kind) => (ONRUN.includes(kind) ? 1 : (1.04 - 0.3 * clamp((b.speed - 2.5) / 8, 0, 1)) * (s.ball.from >= 0 && s.time - s.ball.fromAt < 0.9 ? 1.08 : 1));
 /** How wide the perfect moment is, on top of the kind of shot: the spot, tired legs, a good pass, a close finish. */
 export function wide(s, b, kind, h) {
   const z = zoneOf(b, h), pass = s.ball.from >= 0 && s.time - s.ball.fromAt < 1.4 ? s.birds[s.ball.from] : null, late = s.period >= s.deal.periods && s.clock < 40 ? edge(s, b, 'clutch') : 1, touch = ['floater', 'hook', 'scoop', 'reverse', 'euro', 'through'].includes(kind) ? edge(s, b, 'soft') : 1;
-  return clamp((1 + 0.18 * (b.spots?.[z] ?? 0)) * (0.8 + 0.2 * clamp((b.energy ?? 1) / 0.6, 0, 1)) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? edge(s, b, 'deep') : 1) * late * touch * (b.heat < -0.55 ? 0.9 : 1), 0.6, 1.7);
+  return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * (0.8 + 0.2 * clamp((b.energy ?? 1) / 0.6, 0, 1)) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? 1.26 * edge(s, b, 'deep') : z ? 0.74 * edge(s, b, 'mid') : 0.88 * edge(s, b, 'rim')) * late * touch * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
 }
 /** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. */
-export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
+export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
 export const legs = (b) => 0.86 + 0.14 * clamp((b.energy ?? 1) / 0.5, 0, 1);
 
 // ---------- who plays whom
@@ -52,13 +55,15 @@ export function nextBird(s, b) { if (s.deal.control !== 'team') return null; con
 
 // ---------- the bench
 /** Everything that belongs to a player rather than to a place on the court. */
-const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'spots', 'meters', 'owner', 'skill'];
+const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'onFloor'];
 export const LINE = { blocks: 0, reb: 0, ast: 0, stl: 0, tov: 0, fouls: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, plus: 0, pts: 0, best: 0, streak: 0, fire: 0, heat: 0, take: 'shoot', energy: 1 };
-const fresh = () => ({ ...LINE, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
+const fresh = () => ({ ...LINE, card: null, gift: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
+/** A bird from the season brings its own card: how good it is, what kind, and what it does well. */
+const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: badgesOf(c.type, c.ovr) } : {});
 /** s.people: everybody who can play, by number; what they look like and what they are made of never travels, both ends of a LAN build it from the same recipe. s.squad: the bench of each side. */
 export function signUp(s) {
-  s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human }); }); s.squad = [[], []]; const D = s.deal.bench;
-  D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; s.squad[t].push({ ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type) }); }));
+  s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...dealt(s.deal.cards?.[b.id]) }); }); s.squad = [[], []]; const D = s.deal.bench;
+  D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; s.squad[t].push({ ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type), ...dealt(p.card) }); }));
 }
 /** One bird walks off, another walks on, and keeps its own numbers. */
 export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; b.S = s.people[b.who].S; b.aim = b.slam = b.grade = null; s.swaps = (s.swaps ?? 0) + 1; s.news = { text: `${b.name} in for ${was}${why ? `, ${why}` : ''}`, team: b.team, until: s.time + 3.4 }; }

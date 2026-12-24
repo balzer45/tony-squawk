@@ -11,9 +11,10 @@ const begin = (id, n = 1, h = n) => { const s = new PartySim(id, birds(n, h), { 
 
 test('every sport sprints on the right trigger, runs out of breath, and gets it back', () => {
   for (const id of ['flamingoal', 'hoops']) {
-    const s = begin(id), b = s.birds[0], dash = (inp, secs) => { let top = 0; for (let i = 0; i < secs * 60; i++) { if (i % 60 === 0) s.spawnAt(b, -8, 6, Math.PI / 2); s.ball.x = 0; s.ball.z = -7; s.step([{ ...REST, mx: -1, ...inp }]); top = Math.max(top, b.speed); } return top; };
-    const walk = dash({}, 1), run = dash({ r2: true, fire: true }, 1); assert.ok(run > walk * 1.3, `${id}: ${run} against ${walk}`); assert.ok(b.wind < 1); dash({ r2: true, fire: true }, 3.5); assert.ok(b.blown || b.wind < 0.4, `${id}: breath runs out`);
-    dash({}, 6); assert.equal(b.wind, 1); assert.equal(b.blown, false); assert.ok(dash({ keys: true, l2: true }, 1) > walk * 1.3, `${id}: the keyboard too`);
+    const s = begin(id), b = s.birds[0], dash = (inp, secs) => { let top = 0; for (let i = 0; i < secs * 60; i++) { if (i % (id === 'hoops' ? 120 : 60) === 0) s.spawnAt(b, -8, 6, Math.PI / 2); s.ball.x = 0; s.ball.z = -7; s.step([{ ...REST, mx: -1, ...inp }]); top = Math.max(top, b.speed); } return top; };
+    const n = id === 'hoops' ? 2 : 1, walk = dash({}, n), run = dash({ r2: true, fire: true }, n);   // on the big court speed has to be built
+     assert.ok(run > walk * 1.3, `${id}: ${run} against ${walk}`); assert.ok(b.wind < 1); dash({ r2: true, fire: true }, 3.5 * n); assert.ok(b.blown || b.wind < 0.4, `${id}: breath runs out`);
+    dash({}, 6); assert.equal(b.wind, 1); assert.equal(b.blown, false); assert.ok(dash({ keys: true, l2: true }, n) > walk * 1.3, `${id}: the keyboard too`);
   }
 });
 test('the right trigger never passes, swings or pitches; the keys for that still do', () => {

@@ -6,7 +6,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 // LIFT and PULL match JUMP and G in PartySim. GATHER: how long the feet stay down; let go before that and it was only a fake
 const hyp = Math.hypot, LIFT = 9.6, PULL = 26, GB = 20, GATHER = 0.1;
 /** The full court, in metres: hoop and lines from the middle, the three-point line and the paint from the hoop. The hangouts have a smaller one with ARC. */
-export const FLOOR = { HX: 20.2, CX: 23.2, CZ: 12.7, ARC: 10, LINE: 6.6, KEYW: 3.2, KEYD: 7.8 };
+export const FLOOR = { HX: 29, CX: 32.8, CZ: 18, ARC: 12.4, LINE: 7.6, KEYW: 4.2, KEYD: 9 };
 export const RIM = 5, HOLE = 0.62, BALL = 0.44, ARC = 7.4, FREE = 0.62, G = GB;
 export const newBall = (x, z) => ({ x, y: BALL, z, vx: 0, vy: 0, vz: 0, mode: 'loose', t: 0, by: -1, last: -1, to: -1, pts: 0, how: '', hoop: 0, roll: 0, lob: false, from: -1, fromAt: -9 });
 export const readyBird = (b) => Object.assign(b, { aim: null, slam: null, grab: 0, swipe: 0, streak: 0, hands: 0, picked: false, trip: false, post: false, burst: 0, spin: 0, best: 0, pts: 0, lift: false, press: {}, grade: null, fire: 0, fake: 0, deke: 0, hand: 1, guarding: false, wants: 0, oop: 0 });
@@ -23,7 +23,7 @@ export const slamRange = (b) => 2.5 * b.S.jump ** 0.6 + (b.speed > 6 ? 1.1 : 0);
 export const peak = (b) => (LIFT * Math.sqrt(b.S.jump)) / PULL;
 /** Every way to put the ball up. ease: how wide the perfect moment is. best: when it comes, if not at the top of the jump. close: a soft touch near the hoop. cover: how much of a defender's effort still counts. */
 export const SHOTS = {
-  jumper: { ease: 1 }, fade: { ease: 0.72, cover: 0.65 }, goto: { ease: 0.82, cover: 0.6 }, free: { ease: 1.25 }, layup: { ease: 1.7, best: 0.28, close: true }, euro: { ease: 1.45, best: 0.28, close: true, cover: 0.45 }, scoop: { ease: 1.4, best: 0.26, close: true, cover: 0.65 }, reverse: { ease: 1.35, best: 0.3, close: true, cover: 0.45 },
+  jumper: { ease: 1 }, fade: { ease: 0.72, cover: 0.65 }, goto: { ease: 0.82, cover: 0.6 }, free: { ease: 1.25 }, layup: { ease: 1.7, best: 0.28, close: true }, euro: { ease: 1.45, best: 0.28, close: true, cover: 0.45 }, scoop: { ease: 1.2, best: 0.26, close: true, cover: 0.8 }, reverse: { ease: 1.35, best: 0.3, close: true, cover: 0.45 },
   through: { ease: 1.4, best: 0.26, close: true, cover: 0.4 }, floater: { ease: 1.05, best: 0.3, soft: true, cover: 0.4 }, hook: { ease: 1.15, best: 0.32, soft: true, cover: 0.5 }, postfade: { ease: 0.85, cover: 0.45 },
 };
 export const sweet = (b) => 0.05 * b.S.steady * (hot(b) ? 1.6 : 1) * (SHOTS[b.aim?.kind]?.ease ?? 1) * (b.aim?.wide ?? 1);
@@ -31,8 +31,13 @@ export const note = (b, text, color) => { b.grade = { text, color, t: 0.9 }; };
 
 export function give(s, K, b) { const o = s.ball, was = { last: o.last, mode: o.mode, lob: o.lob }; Object.assign(o, { by: b.id, last: b.id, mode: 'held', t: 0, to: -1, pts: 0, lob: false, bounce: 0 }); b.aim = b.slam = null; b.picked = b.post = false; b.trip = true; b.lift = !b.grounded; s.tell(b, 'grab'); K.got?.(s, b, was); }
 export function lose(s, b, vx = 0, vy = 5, vz = 0) { const o = s.ball; Object.assign(o, { by: -1, mode: 'loose', t: 0, vx, vy, vz, pts: 0, lob: false, bounce: 0 }); b.picked = b.post = false; o.y = Math.max(o.y, b.y + 1.2); b.aim = b.slam = null; b.grab = 0.75; }
+/** The pull of a full-court defence, 0 to 1. Everybody within reach counts, and they add up: a body between shooter and hoop most, wings up more, somebody in the air in front most of all. */
+export function pressure(s, K, b) {
+  const h = K.hoops[K.hoop(s, b)], away = flat(b, h) || 1, ux = (h.x - b.x) / away, uz = (h.z - b.z) / away; let open = 1;
+  for (const f of K.foes(s, b)) { if (f.stun > 0) continue; const dx = f.x - b.x, dz = f.z - b.z, d = hyp(dx, dz) || 0.1, r = f.guarding || f.hands > 0 ? 5.2 : 4.6; if (d > r) continue; const front = (dx * ux + dz * uz) / d, coming = clamp(-(f.vx * dx + f.vz * dz) / d / 9, 0, 1), up = !f.grounded && f.y > 0.3 ? 1.35 : 0.82 + (f.hands > 0 ? 0.3 : f.hands < 0 ? 0.1 : 0) + coming * 0.12; open *= 1 - Math.min(0.97, (1 - d / r) ** 0.9 * up * (0.78 + 0.22 * front) * f.S.reach ** 0.4); } return 1 - open;
+}
 /** How closely somebody is guarding a shot, 0 to 1. */
-export function crowdedBy(s, K, b) { let c = 0; for (const f of K.foes(s, b)) { const r = f.guarding ? 3.9 : 3.2, d = hyp(f.x - b.x, f.z - b.z); if (d < r && f.stun <= 0) c = Math.max(c, (1 - d / r) * (f.grounded ? 0.75 + (f.hands > 0 ? 0.35 : f.hands < 0 ? 0.18 : 0) : 1.2)); } return Math.min(1, c); }
+export function crowdedBy(s, K, b) { if (K.pro) return pressure(s, K, b); let c = 0; for (const f of K.foes(s, b)) { const r = f.guarding ? 3.9 : 3.2, d = hyp(f.x - b.x, f.z - b.z); if (d < r && f.stun <= 0) c = Math.max(c, (1 - d / r) * (f.grounded ? 0.75 + (f.hands > 0 ? 0.35 : f.hands < 0 ? 0.18 : 0) : 1.2)); } return Math.min(1, c); }
 
 /** Square goes down. Close to the hoop and running it is a dunk, close and slow a lay-up, anywhere else a jump shot. */
 export function wind(s, K, b, h) {
@@ -42,11 +47,13 @@ export function wind(s, K, b, h) {
 /** Start one particular shot. */
 export function aimAs(b, kind, more) { b.aim = { t: -GATHER, best: SHOTS[kind].best ?? peak(b), kind, ...more }; b.post = false; }
 export const coverWord = (c) => (c < 0.06 ? 'wide open' : c < 0.25 ? 'open' : c < 0.45 ? 'light' : c < 0.7 ? 'heavy' : 'smothered');
+/** What is left of the perfect moment with somebody that close. The meter shows it. */
+export const squeeze = (K, c) => 1 - (K.pro ? 0.66 : 0.45) * c;
 export function release(s, K, b) {
-  const o = s.ball, h = K.hoops[o.hoop], d = flat(b, h), A = b.aim, off = A.t - A.best, Q = SHOTS[A.kind], free = A.kind === 'free', c = free ? 0 : clamp(crowdedBy(s, K, b) * (Q.cover ?? 1) * (b.free > 0 ? 0.6 : 1) * (K.edge?.(s, b, 'cover') ?? 1), 0, 1), near = Q.close && d < 6, clean = Math.abs(off) < sweet(b) * (1 - 0.45 * c) && d < K.arc + 6;
-  const miss = clean ? 0 : (clamp(Math.abs(off) / 0.13, near ? 0.35 : 0.5, 1.8) * (near ? 0.42 : Q.soft ? 0.4 + 0.07 * d : 0.5 + 0.05 * d) + c * (near ? 0.42 : 0.3)) * s.rng.range(0.45, 1.25), a = s.rng.range(0, 6.283), T = near ? 0.6 : (Q.soft ? 0.84 : 0.72) + d * 0.045, tx = h.x + Math.sin(a) * miss, tz = h.z + Math.cos(a) * miss, y = b.y + 4.4;
+  const o = s.ball, h = K.hoops[o.hoop], d = flat(b, h), A = b.aim, off = A.t - A.best, Q = SHOTS[A.kind], free = A.kind === 'free', c = free ? 0 : clamp(crowdedBy(s, K, b) * (Q.cover ?? 1) * (b.free > 0 ? 0.6 : 1) * (K.edge?.(s, b, 'cover') ?? 1), 0, 1), near = Q.close && d < 6, timed = Math.abs(off) < sweet(b) * squeeze(K, c) && d < K.arc + 6, spoiled = timed && K.pro && s.rng.chance((near ? 0.8 : 0.52) * c ** 1.5), clean = timed && !spoiled;   // even a good release is no sure thing with a wing in the face
+  const miss = clean ? 0 : (clamp(Math.abs(off) / 0.13, near ? 0.4 : 0.5, 1.8) * (near ? 0.5 : Q.soft ? 0.44 + 0.07 * d : 0.5 + 0.05 * d) + c * (near ? 0.62 : 0.32) * (K.pro ? 1.5 : 1)) * s.rng.range(spoiled ? 0.8 : 0.45, 1.25), a = s.rng.range(0, 6.283), T = near ? 0.6 : (Q.soft ? 0.84 : 0.72) + d * 0.045, tx = h.x + Math.sin(a) * miss, tz = h.z + Math.cos(a) * miss, y = b.y + 4.4;
   Object.assign(o, { by: -1, last: b.id, mode: 'shot', t: 0, y, x: b.x + Math.sin(b.psi) * 0.4, z: b.z + Math.cos(b.psi) * 0.4, pts: free ? 1 : d > K.arc ? 3 : 2, how: A.kind, lob: false }); o.vx = (tx - o.x) / T; o.vz = (tz - o.z) / T; o.vy = (RIM - y + 0.5 * GB * T * T) / T; b.aim = null; b.grab = 0.35; b.press.shoot = true; b.picked = false;
-  note(b, clean ? 'Perfect!' : `${off < -0.09 ? 'Very early' : off < 0 ? 'Early' : off > 0.09 ? 'Very late' : 'Late'}${K.pro && !free ? `, ${coverWord(c)}` : ''}`, clean ? '#7ff5c0' : c > 0.55 ? '#ff9a8a' : '#ffe9a8'); if (K.pro && !free) for (const f of K.foes(s, b)) if (hyp(f.x - b.x, f.z - b.z) < 3.6 && f.stun <= 0) note(f, `Contest: ${coverWord(c)}`, c > 0.55 ? '#7ff5c0' : c > 0.2 ? '#ffe9a8' : '#ff9a8a'); s.tell(b, 'toss', { clean }); K.shot?.(s, b, o.pts);
+  note(b, clean ? 'Perfect!' : spoiled ? `Good timing, ${coverWord(c)}` : `${off < -0.09 ? 'Very early' : off < 0 ? 'Early' : off > 0.09 ? 'Very late' : 'Late'}${K.pro && !free ? `, ${coverWord(c)}` : ''}`, clean ? '#7ff5c0' : c > 0.5 ? '#ff9a8a' : '#ffe9a8'); if (K.pro && !free) for (const f of K.foes(s, b)) if (hyp(f.x - b.x, f.z - b.z) < 4.4 && f.stun <= 0) note(f, `Contest: ${coverWord(c)}`, c > 0.55 ? '#7ff5c0' : c > 0.2 ? '#ffe9a8' : '#ff9a8a'); s.tell(b, 'toss', { clean }); K.shot?.(s, b, o.pts);
 }
 /** lob: high, to whoever is closest to the hoop. If they can get there in time they finish it themselves. */
 export function pass(s, K, b, inp, lob = false) {
@@ -57,7 +64,7 @@ export function pass(s, K, b, inp, lob = false) {
 }
 export function swipe(s, K, b) {
   if (b.swipe > 0 || b.stun > 0) return; const o = s.ball, v = o.by >= 0 ? s.birds[o.by] : null; b.swipe = 0.75; b.reachAt = s.time; s.tell(b, 'swing', {}); if (!v || v === b || v.slam || v.safe > 0 || !K.foes(s, b).includes(v) || hyp(v.x - b.x, v.z - b.z) > (b.guarding ? 2.6 : 2.3) * b.S.reach ** 0.5) return;
-  const toward = Math.cos(wrapAngle(Math.atan2(b.x - v.x, b.z - v.z) - v.psi)); if (!s.rng.chance(clamp((0.24 + 0.1 * toward) * (v.deke > 0 && !(v.spin > 0 && v.keep < 0.8) ? 0.35 : 1) * (v.guarding || v.post ? 0.4 : 1) * (K.edge?.(s, b, 'steal') ?? 1) / (K.edge?.(s, v, 'hold') ?? 1) * b.S.reach / v.S.steady, 0.04, 0.75))) { if (K.foul && s.rng.chance(v.aim ? 0.45 : 0.1)) K.foul(s, b, v, v.aim ? 'shot' : 'reach'); return; }
+  const toward = Math.cos(wrapAngle(Math.atan2(b.x - v.x, b.z - v.z) - v.psi)); if (!s.rng.chance(clamp((K.pro ? 0.15 + 0.07 * toward : 0.24 + 0.1 * toward) * (v.deke > 0 && !(v.spin > 0 && v.keep < 0.8) ? 0.35 : 1) * (v.guarding || v.post ? 0.4 : 1) * (K.edge?.(s, b, 'steal') ?? 1) / (K.edge?.(s, v, 'hold') ?? 1) * b.S.reach / v.S.steady, 0.04, 0.75))) { if (K.foul && s.rng.chance(v.aim ? 0.45 : 0.1)) K.foul(s, b, v, v.aim ? 'shot' : 'reach'); return; }
   v.grab = 0.9; v.aim = null; note(b, 'Stolen!', '#7ff5c0'); s.mark('pow', o.x, o.y, o.z, { color: b.color }); s.tell(v, 'bump', { force: 0.4 }); K.stole?.(s, b, v); give(s, K, b); b.safe = 0.5;
 }
 function swat(s, K, f, b) { const a = Math.atan2(b.x - f.x, b.z - f.z) + s.rng.range(-0.6, 0.6), o = s.ball; Object.assign(o, { by: -1, mode: 'loose', t: 0, pts: 0, to: -1, lob: false, vx: Math.sin(a) * 9, vz: Math.cos(a) * 9, vy: 3 }); b.streak = 0; b.aim = b.slam = null; b.grab = 0.6; note(f, 'Blocked!', '#7ff5c0'); s.mark('pow', o.x, o.y, o.z, { color: f.color, sound: 'swat' }); s.tell(f, 'bump', { force: 0.7 }); K.block?.(s, f, b); }
@@ -88,7 +95,7 @@ export function gait(s, K, b) {
   if (carries(s, b)) { if (b.aim) return { max: SHOTS[b.aim.kind].close ? 0.9 : SHOTS[b.aim.kind].soft ? 0.7 : 0.45, jump: false, dash: false, run: false, face: face(b, K.hoops[s.ball.hoop]) }; return b.guarding ? { max: 0.6, jump: false, dash: false, run: false } : { max: 0.92, jump: false, dash: false }; }
   if (b.guarding && s.ball.by >= 0 && K.foes(s, b).some((f) => f.id === s.ball.by)) return { max: 0.86, run: false, face: Math.atan2(s.birds[s.ball.by].x - b.x, s.birds[s.ball.by].z - b.z) }; return {};
 }
-const fade = (b, dt) => { for (const k of ['grab', 'swipe', 'fire', 'fake', 'deke', 'wants', 'oop', 'burst', 'free', 'snag', 'bite', 'spin', 'faced', 'cut', 'askUp', 'beat', 'knock']) b[k] = Math.max(0, (b[k] ?? 0) - dt); if (b.grade && (b.grade.t -= dt) <= 0) b.grade = null; };
+const fade = (b, dt) => { for (const k of ['fall', 'grab', 'swipe', 'fire', 'fake', 'deke', 'wants', 'oop', 'burst', 'free', 'snag', 'bite', 'spin', 'faced', 'cut', 'askUp', 'beat', 'knock']) b[k] = Math.max(0, (b[k] ?? 0) - dt); if (b.grade && (b.grade.t -= dt) <= 0) b.grade = null; };
 export const rest = (s, dt) => { for (const b of s.birds) fade(b, dt); };
 
 /** Where the ball is during a dribble move: ahead of the bird, towards the new hand, and up. u runs from 0 to 1. */
@@ -103,6 +110,7 @@ export function ballStep(s, K, dt) {
     o.hoop = K.hoop(s, H); const h = K.hoops[o.hoop], inp = H.inp ?? {}; if (H.slam) return slam(s, K, H, h, dt); if (H.lift && !H.grounded && !H.aim && flat(H, h) < 2.9 && (inp.shoot || inp.jump)) return leap(s, K, H, h);   // caught in the air by the hoop: straight in
     const fx = Math.sin(H.psi), fz = Math.cos(H.psi), A = H.aim;
     if (A) {
+      if (K.pro && A.kind !== 'free') A.c = clamp(crowdedBy(s, K, H) * (SHOTS[A.kind].cover ?? 1) * (H.free > 0 ? 0.6 : 1) * (K.edge?.(s, H, 'cover') ?? 1), 0, 1);
       const was = A.t, down = !!inp.shoot; A.t += dt; if (was < 0) { o.x = H.x + fx * 0.55; o.z = H.z + fz * 0.55; o.y = H.y + 2.4 + (1 + was / GATHER) * 1.4; if (!down && A.kind !== 'free') { H.aim = null; H.fake = 0.45; note(H, 'Fake', '#ffe9a8'); K.faked?.(s, H, A); return; } if (A.t >= 0 && A.kind !== 'free') { H.vy = LIFT * Math.sqrt(H.S.jump) * (SHOTS[A.kind].best ? 0.78 : 1); H.grounded = false; s.tell(H, 'jump'); } return; }
       o.x = H.x + fx * 0.4; o.z = H.z + fz * 0.4; o.y = H.y + 4; if (!down || (A.kind !== 'free' && H.grounded && A.t > 0.08) || A.t > A.best + 0.4) release(s, K, H); return;
     }
@@ -117,11 +125,11 @@ export function ballStep(s, K, dt) {
     if (on > 0.9 - BALL && on < 1.4 && Math.abs(off) < 1.7 && o.y > RIM - 0.3 && o.y < RIM + 2.6 && v > 0) { const k = v * 1.45, b = on - (0.9 - BALL); o.vx -= h.dx * k; o.vz -= h.dz * k; o.x -= h.dx * b; o.z -= h.dz * b; s.mark('thud', o.x, o.y, o.z, { sound: 'board' }); }
     if (was >= RIM && o.y < RIM && d < 1.25) {
       if (d < HOLE && o.pts && i === o.hoop) return scored(s, K, o.pts, o.how); if (d < HOLE * 0.8 && !o.pts) return;
-      const a = d > 0.05 ? Math.atan2(x, z) : s.rng.range(0, 6.283), k = s.rng.range(1.6, 4.6); o.y = RIM; o.vx = Math.sin(a) * k - h.dx * 1.6; o.vz = Math.cos(a) * k - h.dz * 1.6; o.vy = s.rng.range(3.5, 6.5); s.mark('spark', o.x, o.y, o.z, { sound: 'clank' }); if (o.mode === 'shot') { o.mode = 'loose'; missed(s, K); }
+      const from = o.last >= 0 && K.pro ? flat(s.birds[o.last], h) : 6, a = d > 0.05 ? Math.atan2(x, z) : s.rng.range(0, 6.283), k = s.rng.range(1.6, 4.6) * (K.pro ? clamp(0.6 + from * 0.055, 0.7, 1.5) : 1); o.y = RIM; o.vx = Math.sin(a) * k - h.dx * 1.6; o.vz = Math.cos(a) * k - h.dz * 1.6; o.vy = s.rng.range(3.5, 6.5); s.mark('spark', o.x, o.y, o.z, { sound: 'clank' }); if (o.mode === 'shot') { o.mode = 'loose'; missed(s, K); }
     }
   });
   if (o.mode === 'net') return;
-  if (o.mode === 'shot' && o.t < 0.42 && o.last >= 0 && o.how !== 'free') { const b = s.birds[o.last]; for (const f of K.foes(s, b)) if (!f.grounded && f.y > 0.5 && f.stun <= 0 && hyp(f.x - o.x, f.z - o.z) < 1.4 * f.S.reach ** 0.5 && o.y < f.y + 4.7 * f.S.reach ** 0.3) { if (K.foul && o.t < 0.2 && hyp(f.x - b.x, f.z - b.z) < 1.9 && s.rng.chance(0.3)) return K.foul(s, f, b, 'late'); return swat(s, K, f, b); } }
+  if (o.mode === 'shot' && o.t < 0.42 && o.last >= 0 && o.how !== 'free') { const b = s.birds[o.last]; for (const f of K.foes(s, b)) if (!f.grounded && f.y > 0.5 && f.stun <= 0 && hyp(f.x - o.x, f.z - o.z) < (K.pro ? 1.12 : 1.4) * f.S.reach ** 0.5 && o.y < f.y + 4.7 * f.S.reach ** 0.3) { if (K.foul && o.t < 0.2 && hyp(f.x - b.x, f.z - b.z) < 1.9 && s.rng.chance(0.3)) return K.foul(s, f, b, 'late'); return swat(s, K, f, b); } }
   if (o.mode === 'shot' && o.vy < 0 && o.y > RIM - 0.2 && o.how !== 'free' && K.tend?.(s, o)) return;
   if (o.mode === 'shot' && (o.vy > 0 || o.y > RIM - 0.4)) return;
   let best = null, bd = 9; for (const b of s.birds) { if (b.out || b.stun > 0 || b.grab > 0 || b.slam || b.talk || b.rod) continue; const mine = o.mode === 'pass' && o.to === b.id, d = hyp(o.x - b.x, o.z - b.z); if (o.mode === 'pass' && !mine && o.t < 0.14) continue; if (d < (mine ? 1.9 : o.mode === 'pass' ? (K.pro ? 0.62 : 0.8) * (o.low ? 0.6 : 1) * (K.edge?.(s, b, 'pick') ?? 1) : 1.35 * (K.edge?.(s, b, 'board') ?? 1)) * b.S.reach ** 0.5 && o.y < b.y + 4 && o.y > b.y - 0.6 && d < bd) { bd = d; best = b; } }

@@ -1,4 +1,5 @@
 // Campaign rules: events, rosters, points, unlocks, pay. Pure functions over a plain save object.
+import { PLACES } from '../hangout/places.js';
 import { formatCode } from '../track/library.js';
 import { CAMPAIGN, UPGRADES, AI_DATA, COSMETICS } from '../core/data.js';
 import { makeRng } from '../core/rng.js';
@@ -192,7 +193,7 @@ export function finishRace(save, sim) {
   const code = sim.track.code, mine = Math.min(...hs.map((r) => bestLapOf(r) ?? Infinity));
   if (Number.isFinite(mine) && mine < (save.records[code] ?? Infinity)) { save.records[code] = mine; out.record = true; }
   if (out.eventDone) { rec.runs = a.run; save.active = null; }
-  LEAGUES.forEach((l, i) => { if (!wasOpen[i] && leagueOpen(save, i)) out.unlocked.push(`${l.name} unlocked`); });
+  LEAGUES.forEach((l, i) => { if (wasOpen[i] || !leagueOpen(save, i)) return; out.unlocked.push(`${l.name} unlocked`); const n = PLACES[i].games.length - PLACES[i - 1].games.length; if (n > 0) out.unlocked.push(`${n} new minigames unlocked, in the next hangout and in Party`); });
   if (!bossWas && eventOpen(save, league.events.at(-1).id)) out.unlocked.push(`${league.events.at(-1).name} unlocked`);
   if (li === LEAGUES.length - 1 && ev.type === 'boss' && won && !save.champion) { save.champion = true; out.unlocked.push('Campaign complete: Apex Avian Champion'); }
   return out;
