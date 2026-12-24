@@ -73,6 +73,11 @@ test('every minigame reaches the guest complete', () => {
     a.birds.forEach((p, i) => { const q = b.birds[i]; for (const k of ['x', 'y', 'z', 'psi', 'score', 'hp', 'out', 'ammo']) if (k in p) assert.ok(p[k] === q[k] || typeof p[k] === 'object' || Math.abs(p[k] - q[k]) < 1e-2, `${id} ${k}: ${p[k]} / ${q[k]}`); if (p.hits) assert.deepEqual([...p.hits], [...q.hits], `${id} hits`); }); if (a.cells) assert.deepEqual([...a.cells], [...b.cells], `${id} cells`);
   }
 });
+test('the names to vote on in Flamin-Who? reach the guest', () => {
+  const make = () => new PartySim('who', Array.from({ length: 6 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, skill: 0.6 })), { seed: 'NET' }), a = make(), b = make(), T = new Teller(a), L = new Listener(b); let seen = 0;
+  for (let i = 0; i < 60 * 240 && a.phase !== 'done' && seen < 300; i++) { a.step([]); a.birds.forEach((x) => { x.events.length = 0; }); a.marks.length = 0; L.apply(JSON.parse(JSON.stringify(T.diff()))); if (a.stage === 'vote') { seen++; assert.deepEqual(GAMES.who.notes(b).map((n) => [n.text, n.more]), GAMES.who.notes(a).map((n) => [n.text, n.more])); assert.ok(GAMES.who.notes(b).length > 3); } }
+  assert.ok(seen > 60, `voted for ${seen} steps`);
+});
 test('every Beak Ops mode, with its bombs, eggs, crates and killstreaks, looks the same on both computers', () => {
   const maps = Object.keys(MAPS); Object.keys(MODES).forEach((mode, i) => {
     const extra = { mode, map: maps[(i * 4 + 5) % maps.length], twist: 'none' }, make = () => new PartySim('ops', Array.from({ length: GAMES.ops.variant(extra).squad }, (_, k) => ({ key: `B${k}`, name: `B${k}`, human: k < 1 ? k : -1, mods: {}, skill: 0.6, kits: cleanKits(null) })), { seed: 'NET', extra }), a = make(), b = make(), T = new Teller(a), L = new Listener(b);

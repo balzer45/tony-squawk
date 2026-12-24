@@ -58,7 +58,7 @@ export const levelRows = (off = '') => LEVELS.map((l, i) => [i, l.name, ['Gentle
 export const flockRows = () => Object.entries(FLOCKS).map(([n, name]) => [+n, name]);
 const TITLES = { mode: 'Mode', map: 'Map', twist: 'Twist' };
 /** Beak Ops: its modes, maps or twists. mode: the one being played, because not every twist suits every mode. */
-export const opsRows = (k, mode) => [['any', 'Surprise me', 'Something different every match'], ...{ mode: MODE_IDS.map((m) => [m, MODES[m].name, MODES[m].blurb]), map: MAP_IDS.map((m) => [m, MAPS[m].name, MAPS[m].blurb]), twist: twistsFor(mode).map((t) => [t, TWISTS[t].name, TWISTS[t].word || 'Play it straight']) }[k]];
+export const opsRows = (k, mode) => [['any', 'Surprise me', 'Something different every match'], ...{ mode: MODE_IDS.map((m) => [m, MODES[m].name, MODES[m].blurb]), map: MAP_IDS.map((m) => [m, MAPS[m].name, MAPS[m].blurb, { see: `map:${m}` }]), twist: twistsFor(mode).map((t) => [t, TWISTS[t].name, TWISTS[t].word || 'Play it straight']) }[k]];
 /** O: the choices, as stored. A twist that does not suit the mode is dropped. */
 export const opsPick = (O, k, mode) => ({ title: TITLES[k], rows: () => opsRows(k, mode()), now: () => O[k], set: (v) => { O[k] = v; if (O.twist !== 'any' && MODES[O.mode] && !twistsFor(O.mode).includes(O.twist)) O.twist = 'none'; } });
 
@@ -90,7 +90,7 @@ export function createParty(ctx) {
   function visit(id, players, name, back) { ctx.cards(); away = { crew: players, name, back }; ctx.crew(players); begin([id]); }
   function open() { away = null; ctx.ensureSave(); ctx.cards(); seat(); lobby(); }
   function pick() {
-    show(() => [`<section class="card wide tall"><h2>Pick a minigame</h2>${more()}<div class="wares">${pool().map((id) => item(GAMES[id].name, GAMES[id].tag ? GAMES[id].tag : GAMES[id].teams ? 'Two teams' : typeof GAMES[id].camera === 'string' ? 'Split screen' : 'Shared screen', 'Play', 'one', id)).join('')}${GAME_IDS.filter((id) => !gameOpen(save(), id)).map((id) => item(GAMES[id].name, shutWord(id), 'Locked', 'one', id, { off: true })).join('')}</div><div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { one: (id) => { if (gameOpen(save(), id)) begin([id]); }, back: lobby }], 'party-games');
+    show(() => [`<section class="card wide tall"><h2>Pick a minigame</h2>${more()}<div class="wares">${pool().map((id) => item(GAMES[id].name, GAMES[id].tag ? GAMES[id].tag : GAMES[id].teams ? 'Two teams' : typeof GAMES[id].camera === 'string' ? 'Split screen' : 'Shared screen', 'Play', 'one', id, { see: `game:${id}` })).join('')}${GAME_IDS.filter((id) => !gameOpen(save(), id)).map((id) => item(GAMES[id].name, shutWord(id), 'Locked', 'one', id, { off: true, see: `game:${id}` })).join('')}</div><div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { one: (id) => { if (gameOpen(save(), id)) begin([id]); }, back: lobby }], 'party-games');
   }
   /** A choice on the rules card. The arena behind the list changes as you choose. p: what pickOne needs. */
   const tune = (p) => pickOne({ ...p, set: (v) => { p.set(v); savePrefs(); begin([...cup.games], null, () => {}); }, back: rules });

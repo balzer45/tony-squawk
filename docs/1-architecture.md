@@ -143,3 +143,7 @@ Each player is panned toward their side of the screen. With three or four, each 
 Wah-Wah Wetland, Disco Beaktrix, Autobahn Lagoon, Raga of the Reeds, Fuzzbeak, Moon Over Shrimpsea, Mudbank Dub, Plumage Boogaloo.
 
 **Flamingötterdämmerung** is World on Fire's own song: choir, horns, cellos, timpani and a soprano, all synthesised. It always plays there, whatever Music is set to, unless music is off. It never comes up in the shuffle, but can be picked in Options for every map. A biome claims a song with `"song"` in `biomes.json`. Voices are sawtooth waves through vowel-shaped filters, in a synthetic hall. World War Two claims **Sing, Squawk, Swing** the same way: whistles, piano, walking bass and brass.
+
+**Looks before choosing.** `src/ui/previews.js`: anything in a menu with `data-see="kind:id"` shows `data/previews/<kind>-<id>.webp` while it is highlighted or under the mouse; `song:<key>` plays the song (`audio.taste`, `untaste`). Rows of a list take `see` in their fourth part. A list with `look(value)` shows a row in its own way, as the guns do. New map, style, board or minigame: take its picture with `tools/previews.mjs` and `test/gfx-previews.js`; `test/scale.test.mjs` fails while one is missing.
+
+**Sizes.** `src/ui/scale.js` is the only place that decides how big things are. Menus are laid out for 1280 x 800 and zoomed (`--ui`); in the CSS use `var(--vw)` and `var(--vh)`, never `vw` and `vh`. The overlay grows by itself up to 1.4 times, then gets a drawing area with larger points. Positions of menu elements come from `boxOf`.

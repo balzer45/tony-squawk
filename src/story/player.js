@@ -8,6 +8,7 @@ import { BIOMES } from '../core/data.js';
 import * as S from './story.js';
 import { newStory } from './state.js';
 import { answer, clipOf } from './spoken.js';
+import { UI, boxOf } from '../ui/scale.js';
 
 /** Seconds to rest after these characters. Everything else goes by at reading pace. */
 const REST = { '.': 0.24, ',': 0.1, '!': 0.2, '?': 0.24, ':': 0.14, ';': 0.12 };
@@ -63,10 +64,10 @@ export function createStory(ctx) {
   /** Gone from the scene without an ending: the LAN game closed. */
   function drop() { if (!run) return; run = null; audio.hush?.(); audio.quiet(false); audio.home = null; }
   const fit = () => {
-    const b = panel.querySelector('.say'), st = run?.stage, W = innerWidth, H = innerHeight; if (!b || !st) return; st.cover = Math.min(0.55, b.offsetHeight / H + 0.04);
+    const b = panel.querySelector('.say'), st = run?.stage, W = innerWidth, H = innerHeight; if (!b || !st) return; st.cover = Math.min(0.55, boxOf(b).height / H + 0.04);
     // The frame takes what the words leave free, never more than two fifths of the width, so whoever is talking keeps the larger share.
-    const f = panel.querySelector('.peek'); if (!f) { st.beside = 0; st.slot = null; return; } const under = H - b.getBoundingClientRect().top, text = f.lastChild.offsetHeight, high = Math.max(70, Math.min(H - under - text - 48, H * 0.52, W * 0.4 * 0.75)); f.style.width = `${high / 0.75}px`; f.style.top = `${Math.max(16, (H - under - high - text) / 2)}px`;
-    const r = f.firstChild.getBoundingClientRect(); st.slot = { x: r.left / W, y: 1 - r.bottom / H, w: r.width / W, h: r.height / H }; st.beside = Math.min(0.5, 1 - (r.left - 14) / W); f.firstChild.classList.add('on');
+    const f = panel.querySelector('.peek'); if (!f) { st.beside = 0; st.slot = null; return; } const under = H - boxOf(b).top, text = boxOf(f.lastChild).height, high = Math.max(70, Math.min(H - under - text - 48, H * 0.52, W * 0.4 * 0.75)); f.style.width = `${high / 0.75 / UI.menu}px`; f.style.top = `${Math.max(16, (H - under - high - text) / 2) / UI.menu}px`;
+    const r = boxOf(f.firstChild); st.slot = { x: r.left / W, y: 1 - r.bottom / H, w: r.width / W, h: r.height / H }; st.beside = Math.min(0.5, 1 - (r.left - 14) / W); f.firstChild.classList.add('on');
     const loud = run.wire && run.text && run.n < run.text.length; panel.querySelector('.wire')?.classList.toggle('on', !!loud);
   };
   function reveal() { const p = panel.querySelector('.line'); if (!p) return; p.firstChild.textContent = run.text.slice(0, run.n); p.lastChild.textContent = run.text.slice(run.n); }

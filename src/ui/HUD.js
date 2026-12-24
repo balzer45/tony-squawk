@@ -8,13 +8,14 @@ export const fmt = (t) => (t == null ? '--:--.--' : `${Math.floor(t / 60)}:${(t 
 const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th');
 
 export class HUD {
-  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.msg = []; this.title = ''; this.v3 = new Vector3(); }
-  resize(w, h, dpr) { this.c.width = w * dpr; this.c.height = h * dpr; this.w = w; this.h = h; this.dpr = dpr; }
+  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.msg = []; this.title = ''; this.size = 1; this.v3 = new Vector3(); }
+  /** w, h: the drawing area in its own points, dpr: how many pixels each of those is. See scale.js. */
+  resize(w, h, dpr) { this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr); this.w = w; this.h = h; this.dpr = dpr; }
   say(i, text, color = CREAM, time = 1.4) { this.msg[i] = { text, color, time, max: time }; }
   /** Name the song on the grid, before the start. */
   tune(name) { this.song = name; }
   text(s, x, y, size, { align = 'left', color = CREAM, w = size * 0.22 } = {}) {
-    const g = this.g; g.font = `${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    size = Math.max(size, 10); const g = this.g; g.font = `${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
     g.lineWidth = w; g.strokeStyle = INK; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
   }
   clear() { this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.g.clearRect(0, 0, this.w, this.h); }
@@ -61,7 +62,7 @@ export class HUD {
   }
   /** birds: interpolated racers. cam: this pane's camera, for name tags. */
   draw(i, f, sim, p, dt, metric, colors, birds, cam) {
-    const g = this.g, X = p.x * this.w, Y = (1 - p.y - p.h) * this.h, W = p.w * this.w, H = p.h * this.h, k = clamp(Math.min(W / 760, H / 400), 0.55, 1.5), m = 20 * k;
+    const g = this.g, X = p.x * this.w, Y = (1 - p.y - p.h) * this.h, W = p.w * this.w, H = p.h * this.h, k = clamp(Math.min(W / 760, H / 400), 0.55, 1.5) * this.size, m = 20 * k;
     g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip();
     // rival name tags
     const placed = [], dist = (o) => Math.hypot(o.x - f.x, o.z - f.z);

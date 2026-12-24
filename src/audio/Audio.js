@@ -15,6 +15,13 @@ export class GameAudio {
   constructor() { this.enabled = true; this.ctx = null; this.choice = 'shuffle'; this.song = SHUFFLE[Math.floor(Math.random() * SHUFFLE.length)]; this.bag = []; this.home = null; this.step = 0; this.levels = cleanLevels(); this.box = new Jukebox(); }
   /** 'shuffle': whatever suits the world. 'band': the synthesised songs in turn. 'off', or the key of one of those songs. A change is heard at once, except on a map that has its own song. */
   setMusic(choice) { if (choice === this.choice) return; this.choice = choice; if (SONGS[choice] && !this.home) { this.box.cue(null); this.cue(choice); } }
+  /** A listen before choosing, over whatever is playing: the key of a song, 'shuffle' for the recording of some world, 'band' for one of the classics, 'off' for silence. */
+  taste(choice) {
+    if (!this.ctx) return; this.tasted ??= { choice: this.choice, song: this.song, step: this.step, key: this.box.key }; const all = Object.keys(TUNES).filter((k) => !TUNES[k].menu && this.box.has(k)), some = (L) => L[Math.floor(Math.random() * L.length)], tune = choice === 'shuffle' && all.length ? some(all) : null;
+    this.box.cue(tune); this.tasting = tune ? 'tune' : choice === 'off' ? 'off' : 'song'; if (this.tasting === 'song') this.cue(SONGS[choice] ? choice : some(SHUFFLE));
+  }
+  /** Back to what was playing before, unless something else was chosen in the meantime. */
+  untaste() { const T = this.tasted; if (!T) return; this.tasted = this.tasting = null; if (SONGS[this.choice] && this.choice !== T.choice && !this.home) { this.box.cue(null); return this.cue(this.choice); } this.box.cue(T.key); this.cue(T.song); this.step = T.step; }
   cue(key) { this.song = key; this.step = 0; this.tempo = SONGS[key].bpm; this.newBand(); }
   /** Fade the old band out with its ringing notes and start a fresh one. */
   newBand() { if (!this.ctx) return; const old = this.band, now = this.ctx.currentTime; if (old) { old.out.gain.cancelScheduledValues(now); old.out.gain.setTargetAtTime(0, now, 0.05); setTimeout(() => old.out.disconnect(), 1200); } this.band = new Band(this.ctx, this.music, this.noise); this.band.out.gain.value = TRIM[this.song] ?? 1; this.nextBeat = now + 0.12; }
@@ -210,11 +217,11 @@ export class GameAudio {
       v.sq.gain.setTargetAtTime(dr ? 0.13 : 0, now, 0.04); if (dr) v.osc.frequency.setTargetAtTime(560 + f.drift.tier * 110 + Math.abs(f.slip) * 260, now, 0.05);
     });
     // Look-ahead scheduler, one sixteenth note at a time. Tempo climbs on the final lap; the song waits while paused.
-    const music = !this.still && this.choice !== 'off'; this.box.frame(!music || !this.enabled ? null : menu ? 'menu' : active && this.box.key ? 'race' : null, finalLap);
+    const music = !this.still && this.choice !== 'off'; this.box.frame(!this.enabled ? null : this.tasting ? (this.tasting === 'tune' ? 'race' : null) : !music ? null : menu ? 'menu' : active && this.box.key ? 'race' : null, finalLap);
     const S = SONGS[this.song]; this.tempo += ((finalLap ? S.last : S.bpm) - this.tempo) * 0.02;
     if (this.nextBeat < now - 0.2) this.nextBeat = now + 0.05;
     while (this.nextBeat < now + 0.12) {
-      const beat = 15 / this.tempo; if (active && !menu && music && !this.box.key) this.band.play(this.song, this.step++, this.nextBeat, beat);
+      const beat = 15 / this.tempo; if (this.tasting ? this.tasting === 'song' : active && !menu && music && !this.box.key) this.band.play(this.song, this.step++, this.nextBeat, beat);
       this.nextBeat += beat;
     }
   }

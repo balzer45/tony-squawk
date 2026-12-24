@@ -53,6 +53,10 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Controllers swapped?** Open Controllers from the main menu, the party lobby, quick race, campaign or the pause menu. Everyone presses L + R in turn, player 1 first, then player 1 confirms.
 
+**Look before you choose.** Rest on any map, art style, board, event or minigame in a list to see it, on a song to hear it, and on a gun to see it turn.
+
+**Text too small or too big?** It follows the size of your screen. Options, then **Text and menu size**, makes it smaller or larger.
+
 **Runs slowly, or could it look better?** Options, then **Graphics**: Ultra, High, Medium or Low. *Advanced graphics* has every part of the picture on one page, names the graphics chip in use, and can find the best preset for your computer by itself. On a laptop with two chips, make sure that is the fast one; on Ubuntu and Kubuntu with an NVIDIA chip, `sudo prime-select nvidia` and a restart switch to it. Settings change how fine and how glossy the picture is, never what is in it. Everybody sees the same birds, cover, shadows and distance.
 
 **A button does the wrong thing?** Options, then Set up controller buttons.

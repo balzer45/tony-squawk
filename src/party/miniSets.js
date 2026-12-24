@@ -120,7 +120,7 @@ export const MINI_SETS = {
       const dark = s.stage === 'dark'; dim += ((dark ? 1 : 0) - dim) * Math.min(1, dt * 5); for (const [o, k] of lights) o.intensity = k * (1 - 0.78 * dim);
       s.lamps.forEach((L, i) => { const q = lit[i], f = Math.round(L.full * 60); q.bulb.material.emissiveIntensity = L.full >= 1 ? 1.5 : L.full * 0.5; if (f !== q.f) { q.f = f; q.ring.geometry.dispose(); q.ring.geometry = new THREE.RingGeometry(1.9, 2.3, 40, 1, -PI / 2, Math.max(0.001, (f / 60) * PI * 2)).rotateX(-PI / 2); } });
       view.forEach((v, i) => { const b = s.birds[i]; if (dark) { if (ses.models?.[i]) ses.models[i].root.visible = false; if (ses.discs?.[i]) ses.discs[i].visible = false; if (!b.out) put(shade, i, v.x, v.y, v.z, 1, 1, 1, 0, v.psi, 0); } if (!dark || b.out) shade.setMatrixAt(i, HIDE); }); fresh(shade);
-      let k = 0; if (!dark) for (const q of s.sacks) put(sacks, k++, q.x, 0, q.z, 1.1); rest(sacks, k); k = 0; if (s.stage === 'vote') for (const p of s.pads) { put(pads, k, p.x, 0.06, p.z, 1); dye(pads, k++, p.id < 0 ? '#fff3d1' : s.birds[p.id].color); } rest(pads, k);
+      let k = 0; if (!dark) for (const q of s.sacks) put(sacks, k++, q.x, 0, q.z, 1.1); rest(sacks, k); k = 0; if (s.stage === 'vote') for (const p of s.names) { put(pads, k, p.x, 0.06, p.z, 1); dye(pads, k++, p.id < 0 ? '#fff3d1' : s.birds[p.id].color); } rest(pads, k);
     } };
   },
 };

@@ -12,7 +12,7 @@ export const who = {
   camera: { y: 27, z: 23, fov: 43 }, biome: 'salt', style: 'space', time: 230,
   init(s) {
     line(s, 3.2, 0); s.stage = 'pick'; s.left = 11; s.fox = -1; s.lamps = LAMPS.map(([x, z]) => ({ x, z, full: 0 })); s.need = ((s.birds.length * 9 - 15) * (s.birds.length - 1)) / LAMPS.length;   // the fewer birds, the less there is to do
-    s.nights = 0; s.out1 = -1; s.voted = -1; s.pads = []; s.won = ''; s.sacks = [];
+    s.nights = 0; s.out1 = -1; s.voted = -1; s.names = []; s.won = ''; s.sacks = [];
     s.birds.forEach((b) => { b.pick = -1; b.row = [0, 0, 0, 0]; b.sus = s.birds.map(() => 0); b.vote = -2; b.choice = -2; b.job = b.id % LAMPS.length; b.wait = s.rng.range(0.5, 4); b.was = false; });
   },
   floor: () => 0, walls: (s, b) => inBox(b, 14.5, 10.5), feel: (s) => ({ max: ['work', 'dark', 'vote'].includes(s.stage) ? 0.72 : 0, dash: false, jump: false }),
@@ -48,12 +48,12 @@ export const who = {
   /** Computer birds have only what the players have: where everybody stood before the lights went out, and a glimpse of shapes. */
   sack(s, v) { for (const o of who.alive(s)) if (o !== v) for (const q of who.alive(s)) if (q !== o && q !== v) { const w = s.seen[q.id], d = hyp(w.x - v.x, w.z - v.z), now = hyp(q.x - v.x, q.z - v.z); o.sus[q.id] += clamp(9 - d, 0, 9) * 0.16 * o.skill + (now < 3 ? 0.55 * o.skill : 0) + bell(s.rng) * 0.9; } v.out = true; v.outAt = s.time; s.out1 = v.id; s.sacks.push({ x: v.x, z: v.z, id: v.id }); s.mark('thump', v.x, 1, v.z, { sound: 'body' }); },
   ballot(s) {
-    const L = who.alive(s), n = L.length + 1; s.pads = [...L.map((b) => b.id), -1].map((id, i) => ({ id, x: ((n - 1) / 2 - i) * Math.min(6.4, 27 / n), z: 4.6, n: 0 })); who.to(s, 'vote', 18); s.voted = -2; s.set = 0;
+    const L = who.alive(s), n = L.length + 1; s.names = [...L.map((b) => b.id), -1].map((id, i) => ({ id, x: ((n - 1) / 2 - i) * Math.min(6.4, 27 / n), z: 4.6, n: 0 })); who.to(s, 'vote', 18); s.voted = -2; s.set = 0;
     L.forEach((b, i) => { s.spawnAt(b, ((L.length - 1) / 2 - i) * 3.4, -1.5, 0); b.vote = -2; b.wait = s.rng.range(1.5, 6); const others = L.filter((o) => o !== b).sort((p, q) => b.sus[q.id] - b.sus[p.id]); if (b.id === s.fox) { const heat = (o) => L.reduce((a, w) => a + (w === b || w === o ? 0 : w.sus[o.id]), 0); b.choice = [...others].sort((p, q) => heat(q) - heat(p))[0]?.id ?? -1; } else b.choice = b.sus[others[0].id] > 1.1 ? others[0].id : s.rng.chance(0.5) ? -1 : others[0].id; });
   },
   count(s, dt) {
-    const L = who.alive(s); for (const p of s.pads) p.n = 0; for (const b of L) { const p = s.pads.find((q) => hyp(q.x - b.x, q.z - b.z) < 2.1); b.vote = p ? p.id : -2; if (p) p.n++; } s.set = L.every((b) => b.vote > -2) ? (s.set ?? 0) + dt : 0; if (s.left > 0 && s.set < 3.5) return;
-    const top = Math.max(...s.pads.map((p) => p.n)), best = s.pads.filter((p) => p.n === top); s.voted = top > 0 && best.length === 1 ? best[0].id : -1; if (s.voted >= 0) { const v = s.birds[s.voted]; v.out = true; v.outAt = s.time; s.mark('poof', v.x, 1.5, v.z, { color: v.id === s.fox ? FOXY : v.color, sound: v.id === s.fox ? 'bell' : 'slam' }); for (const b of s.birds) b.sus[v.id] = 0; } who.to(s, 'verdict', 4.2);
+    const L = who.alive(s); for (const p of s.names) p.n = 0; for (const b of L) { const p = s.names.find((q) => hyp(q.x - b.x, q.z - b.z) < 2.1); b.vote = p ? p.id : -2; if (p) p.n++; } s.set = L.every((b) => b.vote > -2) ? (s.set ?? 0) + dt : 0; if (s.left > 0 && s.set < 3.5) return;
+    const top = Math.max(...s.names.map((p) => p.n)), best = s.names.filter((p) => p.n === top); s.voted = top > 0 && best.length === 1 ? best[0].id : -1; if (s.voted >= 0) { const v = s.birds[s.voted]; v.out = true; v.outAt = s.time; s.mark('poof', v.x, 1.5, v.z, { color: v.id === s.fox ? FOXY : v.color, sound: v.id === s.fox ? 'bell' : 'slam' }); for (const b of s.birds) b.sus[v.id] = 0; } who.to(s, 'verdict', 4.2);
   },
   beaten(s) { if (who.flock(s).length > 1) return false; who.win(s, 'fox'); return true; },
   win(s, side) { s.won = side; s.birds.forEach((b) => { b.score = side === 'fox' ? (b.id === s.fox ? 3 : 0) : b.id === s.fox ? 0 : b.out ? 2 : 3; if (b.score) s.tell(b, 'driftTier', { tier: 2 }); }); who.to(s, 'over', 4.5); s.mark('ring', 0, 3, 0, { color: side === 'fox' ? FOXY : FLOCK }); },
@@ -67,9 +67,9 @@ export const who = {
   /** Names and floor rings are off. */
   blind: (s) => s.stage === 'dark', final: (s) => (s.won === 'fox' ? `${s.birds[s.fox].name}, the fox, wins!` : 'The flock wins!'),
   badge: (s, b) => (s.stage === 'pick' ? (b.pick >= 0 ? 'Ready' : '…') : ''),
-  notes: (s) => (s.stage === 'vote' ? s.pads.map((p) => ({ x: p.x, y: 0.4, z: p.z + 2.6, text: p.id < 0 ? 'Nobody' : s.birds[p.id].name, more: p.n ? `${p.n}` : '', color: p.id < 0 ? '#fff3d1' : s.birds[p.id].color })) : []),
+  notes: (s) => (s.stage === 'vote' ? s.names.map((p) => ({ x: p.x, y: 0.4, z: p.z + 2.6, text: p.id < 0 ? 'Nobody' : s.birds[p.id].name, more: p.n ? `${p.n}` : '', color: p.id < 0 ? '#fff3d1' : s.birds[p.id].color })) : []),
   bot(s, b) {
-    if (s.stage === 'vote') { if (18 - s.left < b.wait) return {}; const p = s.pads.find((q) => q.id === b.choice) ?? s.pads.at(-1); return go(b, p.x + (b.id - 2.5) * 0.3, p.z - 0.6, 1); }
+    if (s.stage === 'vote') { if (18 - s.left < b.wait) return {}; const p = s.names.find((q) => q.id === b.choice) ?? s.names.at(-1); return go(b, p.x + (b.id - 2.5) * 0.3, p.z - 0.6, 1); }
     if (s.stage === 'work') { let L = s.lamps[b.job]; if (!L || L.full >= 1 || (b.id === s.fox && !L.busy && s.rng.chance(0.2))) { const open = s.lamps.map((q, i) => [q, i]).filter(([q]) => q.full < 1); if (!open.length) return {}; if (b.id === s.fox) open.sort((p, q) => q[0].busy - p[0].busy); else open.sort((p, q) => hyp(p[0].x - b.x, p[0].z - b.z) + p[0].busy * 5 - hyp(q[0].x - b.x, q[0].z - b.z) - q[0].busy * 5); b.job = open[0][1]; L = open[0][0]; } const a = b.id * 1.05, x = L.x + Math.sin(a) * 1.5, z = L.z + Math.cos(a) * 1.5; return hyp(x - b.x, z - b.z) < 0.6 ? {} : go(b, x, z, 1); }
     if (s.stage === 'dark') { if (b.id === s.fox && s.out1 < 0 && DARK - s.left > b.wait) { const L = who.flock(s).map((o) => [o, hyp(o.x - b.x, o.z - b.z) - Math.min(4, (s.nearest(o, who.flock(s))?.d ?? 4)) * b.skill]).sort((p, q) => p[1] - q[1]); const o = L[0]?.[0]; if (o) return { ...go(b, o.x, o.z), fire: !b.was && hyp(o.x - b.x, o.z - b.z) < GRAB - 0.2 }; } b.way += bell(s.rng) * 0.9; return go(b, clamp(b.x + Math.sin(b.way) * 4, -12, 12), clamp(b.z + Math.cos(b.way) * 4, -8, 8)); }
     return {};

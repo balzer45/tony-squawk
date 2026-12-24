@@ -41,6 +41,8 @@ import { createHang } from './hangout/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
 import { createHoopsPause } from './party/hoopsPause.js';
 import { createPicker, optRow } from './ui/picker.js';
+import { createPreviews } from './ui/previews.js';
+import { SIZES, fitMenus, hudPixels, hudScale, hudSize } from './ui/scale.js';
 import { PLACES } from './hangout/places.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
 import { padArt } from './ui/padArt.js';
@@ -50,7 +52,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0 };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0 };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
@@ -66,7 +68,7 @@ const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new Input
 audio.voicesFrom(); audio.box.load();
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
-function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
+function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); const z = hudScale(w, h); hud.resize(w / z, h / z, hudPixels(w, h, devicePixelRatio) * z); hud.size = hudSize(settings.size); fitMenus(w, h, settings.size); }
 addEventListener('resize', resize); resize();
 /** Tidying up after a place must never keep anybody from the next one: a slip there is written down, and the game goes on. */
 const close1 = (s) => { try { s?.dispose(); } catch (e) { console.error(e); } };
@@ -101,16 +103,18 @@ function show(draw, id = draw) {
 /** Choosing from a list: see src/ui/picker.js. */
 /** Puts a screen up and gives back a handle to redraw it, or to go back to the one before. */
 const listen = (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; };
-const pickOne = createPicker({ redraw: () => redraw(), families: () => input.families(), show: listen });
+const previews = createPreviews({ panel, audio, songName: (k) => ({ shuffle: 'Every world has its own song, such as this one', band: 'The classic songs, one after another', off: 'Silence' })[k] ?? `${SONGS[k].name}. ${SONGS[k].feel}` });
+const pickOne = createPicker({ looks: previews.rows, redraw: () => redraw(), families: () => input.families(), show: listen });
 const grab = (f) => { choosing = f; };   // the sides screen of Flamingsketball reads every controller by itself
 const hide = () => { choosing = null; panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
 function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
 const btn = (label, act, arg, cls = '') => `<button class="${cls}" data-do="${act}"${arg !== undefined ? ` data-arg="${esc(arg)}"` : ''}>${label}</button>`;
 const tab = (label, act, arg, on) => `<button data-do="${act}" data-arg="${esc(arg)}" aria-pressed="${!!on}">${label}</button>`;
-const item = (title, sub, right, act, arg, { cls = '', off = false } = {}) => `<button class="item ${cls}" data-do="${act}" data-arg="${esc(arg)}"${off ? ' aria-disabled="true"' : ''}><span>${title}</span><b>${right}</b><small>${sub}</small></button>`;
+const item = (title, sub, right, act, arg, { cls = '', off = false, see = '' } = {}) => `<button class="item ${cls}"${see ? ` data-see="${see}"` : ''} data-do="${act}" data-arg="${esc(arg)}"${off ? ' aria-disabled="true"' : ''}><span>${title}</span><b>${right}</b><small>${sub}</small></button>`;
 
 const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
+  size: ['Text and menu size', SIZES, (v) => ({ 0.85: 'Small', 1: 'Fits the screen', 1.2: 'Large', 1.4: 'Very large' })[v]],
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
   gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Story voices', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
@@ -130,7 +134,7 @@ const onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = {
   Speed: { hz: ['Frame rate limit', [0, 120, 60, 30], (v) => (v ? `${v} a second` : 'None, follow the screen'), 'A limit keeps a laptop cooler and its battery going longer.', 0], steady: ['Lower sharpness when it gets slow', [true, false], onOff], fps: ['Show frame rate', [true, false], onOff] },
 }, GRAPHICS = Object.assign({}, ...Object.values(GROUPS)), WORK = ['Costs no speed.', 'Easy work for the graphics chip.', 'Some work for the graphics chip.', 'Hard work for the graphics chip. Lower this first if the game is slow.'];
 const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
-const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
+const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
 /** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
 const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
 const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}</div>
@@ -162,7 +166,7 @@ const versionLine = () => (version ? `Version ${version}${fresh ? ', just update
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
 const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
-  else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v)]), now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
+  else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v), '', { see: k === 'music' ? `song:${v}` : k === 'split' || k === 'court' ? `${k}:${v}` : '' }]), always: k === 'split' || k === 'court', now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
 const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
 function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.setLevels(settings.levels); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
@@ -246,7 +250,7 @@ const modesFor = (q) => Object.keys(MODES).filter((m) => q.bots || (m !== 'duel'
 const MODE_NOTES = { circuit: 'Laps against the whole field', duel: 'You against one boss', elimination: 'Last place is out every lap', drift: 'Points for sliding, against the clock', rally: 'One long road from start to finish', tour: 'Five to seven worlds in one long run, joined by portals' };
 /** The lists behind the race choices, here and on a LAN. */
 const crewRows = (most) => Array.from({ length: most }, (_, i) => [i + 1, `${i + 1} player${i ? 's' : ''}`, i ? 'Split screen' : '']), lapRows = () => [1, 2, 3, 4, 5].map((n) => [n, `${n} lap${n > 1 ? 's' : ''}`]), leagueRows = () => C.LEAGUES.map((l, i) => [i, l.name, i ? '' : 'The gentlest']);
-const biomeRows = (any, why) => [['any', any, why], ...Object.entries(BIOMES).map(([k, b]) => [k, b.name, b.blurb])], styleRows = () => [['map', 'Match the map', 'Every map has a look of its own'], ...Object.entries(STYLES).map(([k, q]) => [k, q.name, q.blurb, { sw: k }])];
+const biomeRows = (any, why) => [['any', any, why], ...Object.entries(BIOMES).map(([k, b]) => [k, b.name, b.blurb, { see: `biome:${k}` }])], styleRows = () => [['map', 'Match the map', 'Every map has a look of its own'], ...Object.entries(STYLES).map(([k, q]) => [k, q.name, q.blurb, { sw: k, see: `style:${k}` }])];
 /** Point the quick race menu at a share code. */
 const takeCode = (c) => { const p = parseCode(c); if (p.tour) { quick.seed = p.seed; return p; } const own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
 /** What stands behind the menu: the chosen map, or the world a tour sets off from. */
@@ -265,7 +269,7 @@ function quickMenu() {
   const grab = () => { const v = $('#seed')?.value.trim(); if (v?.includes('/')) { const p = takeCode(v); if (p.tour) quick.mode = 'tour'; else if (p.rally) quick.mode = 'rally'; else if (quick.mode === 'tour') quick.mode = 'circuit'; } else if (v) quick.seed = parseCode(v).seed; savePrefs(); };
   const styles = () => {
     const home = parseCode(quickCode(quick)).biome, now = styleFor(home, quick.style), chosen = Object.hasOwn(STYLES, quick.style) ? quick.style : 'map';
-    const tile = (k, name, sw) => `<button class="style" data-do="style" data-arg="${k}" aria-pressed="${k === chosen}"><i class="sw ${sw}"></i>${name}</button>`;
+    const tile = (k, name, sw) => `<button class="style" data-do="style" data-arg="${k}" data-see="style:${sw}" data-name="${STYLES[sw].name}" aria-pressed="${k === chosen}"><i class="sw ${sw}"></i>${name}</button>`;
     return `<div role="group" aria-label="Art style"><h3>Art style</h3><div class="styles">${tile('map', 'Match the map', BIOMES[home].style)}${Object.entries(STYLES).map(([k, s]) => tile(k, s.name, k)).join('')}</div><p class="blurb">${chosen === 'map' ? `${STYLES[now].name}. ` : ''}${STYLES[now].blurb}. ${quick.classic ? '' : `Roads: ${STYLES[now].layout.name.toLowerCase()}.`}</p></div>`;
   };
   const route = () => { const legs = planTour(parseCode(quickCode(quick)).seed); return `<div><h3>The route: ${legs.length} worlds</h3><div class="styles">${legs.map((q, i) => `<div class="style"><i class="sw ${q.layout}"></i>${i + 1}. ${BIOMES[q.biome].name}<small>${STYLES[q.layout].name}</small></div>`).join('')}</div><p class="blurb">A portal at the end of each world leads into the next. Another seed is another route.</p></div>`; }, tour = () => quick.mode === 'tour';
@@ -275,7 +279,7 @@ function quickMenu() {
     <label>Track seed or share code<div class="row"><input id="seed" value="${esc(quick.seed)}" maxlength="48" spellcheck="false" autocomplete="off">${btn('New seed', 'shuffle', undefined, 'fit')}</div></label></div>
     ${save?.favorites.length ? `<h3>Favorite tracks</h3><div class="stack">${save.favorites.map((c) => { const p = parseCode(c); return item(esc(p.seed), p.tour ? 'Grand Tour' : BIOMES[p.biome].name + (p.layout === CLASSIC ? ', original road' : p.layout !== BIOMES[p.biome].style ? `, ${STYLES[p.layout].name}` : '') + (p.rally ? ', rally' : ''), save.records[c] ? fmt(save.records[c]) : 'No time', 'fav', c); }).join('')}</div>` : ''}
     <div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
-  { go: () => { grab(); startQuick(); }, seats: () => { grab(); seatsMenu(quickMenu); }, players: turn('players', 'Players', () => crewRows(SEATS)), bots: turn('bots', 'Computer rivals', () => [[true, 'On'], [false, 'Off']]), mode: turn('mode', 'Event', () => modesFor(quick).map((m) => [m, MODES[m], MODE_NOTES[m]])), biome: turn('biome', 'Biome', () => biomeRows('Chosen by seed', 'The track seed decides')), style: (k) => { grab(); quick.style = k; savePrefs(); redraw(); preview(); }, classic: () => { grab(); quick.classic = !quick.classic; savePrefs(); redraw(); preview(); }, league: turn('league', 'Rivals and upgrades', leagueRows), laps: turn('laps', 'Laps', lapRows), shuffle: () => { quick.seed = randomSeedName(); savePrefs(); redraw(); preview(); },
+  { go: () => { grab(); startQuick(); }, seats: () => { grab(); seatsMenu(quickMenu); }, players: turn('players', 'Players', () => crewRows(SEATS)), bots: turn('bots', 'Computer rivals', () => [[true, 'On'], [false, 'Off']]), mode: turn('mode', 'Event', () => modesFor(quick).map((m) => [m, MODES[m], MODE_NOTES[m], { see: `mode:${m}` }])), biome: turn('biome', 'Biome', () => biomeRows('Chosen by seed', 'The track seed decides')), style: (k) => { grab(); quick.style = k; savePrefs(); redraw(); preview(); }, classic: () => { grab(); quick.classic = !quick.classic; savePrefs(); redraw(); preview(); }, league: turn('league', 'Rivals and upgrades', leagueRows), laps: turn('laps', 'Laps', lapRows), shuffle: () => { quick.seed = randomSeedName(); savePrefs(); redraw(); preview(); },
     fav: (c) => { const p = takeCode(c); quick.mode = p.tour ? 'tour' : p.rally ? 'rally' : ['rally', 'tour'].includes(quick.mode) ? 'circuit' : quick.mode; savePrefs(); startQuick(); }, back: () => { grab(); menu(); } }], 'quick');
 }
 /** Quick races give everyone the league's standard garage, so they test skill rather than savings. */
@@ -332,14 +336,14 @@ function codec(back = raceBoard) {
 /** A word from the radio while everybody lines up. */
 let radioT = 0; const radioBox = $('#radio');
 function radio(raw) { const text = raw && S.fill(T(), raw); radioT = text ? (ses.sim.locals().length > 1 ? 4.6 : 7) : 0; radioBox.hidden = !text; if (!text) return; radioBox.innerHTML = `<b>${esc(S.nameOf(T(), 'radio'))}</b><br>${esc(text)}`; if (audio.say(clipOf('radio', raw, T().crew), { wire: true })) return; for (let i = 0; i < 7; i++) setTimeout(() => { if (state === 'race') audio.chatter(CAST.al.look.form, true); }, 250 + i * 130); }
-const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'top:calc(50% - 32px)' : 'bottom:11vh'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
+const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'top:calc(50% - 32px)' : 'bottom:calc(11*var(--vh))'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
 
 // ---------- garage
 let garageTry = null, lastFocus = null, lastIn = null;   // lastIn: the last thing highlighted in a menu
 const tryFrom = (el, leave) => { if (state !== 'garage' || !garageTry) return; const b = el?.closest?.('button,input'); if (['wear', 'buy'].includes(b?.dataset.do)) garageTry(b.dataset.arg); else if (b && leave) garageTry(null); };
 panel.addEventListener('pointermove', (e) => { if (mouse) tryFrom(e.target, false); });
 /** Read once a frame, because focus events do not fire while the window is in the background. */
-const watchFocus = () => { const el = document.activeElement; if (el !== lastFocus) { lastFocus?.classList.remove('lit'); lastFocus = el; if (panel.contains(el)) lastIn = el; tryFrom(el, true); } el?.classList.toggle('lit', !mouse && panel.contains(el)); };
+const watchFocus = () => { const el = document.activeElement; if (el !== lastFocus) { lastFocus?.classList.remove('lit'); lastFocus = el; if (panel.contains(el)) lastIn = el; tryFrom(el, true); } previews.update(post.dt || 1 / 60, el, mouse); el?.classList.toggle('lit', !mouse && panel.contains(el)); };
 const byPrice = Object.fromEntries(Object.entries(COSMETICS.items).map(([k, list]) => [k, [...list].sort((a, b) => a.price - b.price || a.level - b.level)]));
 let garageFor = null;                                  // party mode and the hangouts borrow the garage: { crew, back, only: 'tune' | 'wear' }
 /** Ten dots in two groups of five, so a tier can be read at a glance. The second five of a part also do a little of something else. */

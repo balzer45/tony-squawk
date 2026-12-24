@@ -5,6 +5,7 @@ import { propMaterial } from '../render/psychedelia.js';
 import { armoury, shapeOf } from './guns.js';
 import { optRow } from '../ui/picker.js';
 import { GUNS, KITS, LOBS, MAINS, PACKS, PARTS, SIDES, SLOTS, STREAKS, cleanKit, fits, gauges, partName, partsOf, tuned } from './opsGuns.js';
+import { beside } from '../ui/scale.js';
 
 export class GunStage extends Stage {
   constructor() {
@@ -15,7 +16,7 @@ export class GunStage extends Stage {
     const key = id + parts; if (key === this.key) return; const fresh = !this.key?.startsWith(id); this.key = key; this.rig.clear(); const g = this.make(id, true, parts), S = shapeOf(id, parts), back = id === 'mac10' ? -0.32 : MAINS.includes(id) ? -0.47 : -0.12, mid = (S.muzzle + back) / 2; g.position.z = -mid; this.rig.add(g); this.size = 3.5 / Math.max(0.75, S.muzzle - back); this.pop = fresh ? 0.35 : 0.14; if (this.turn === undefined) this.turn = 0;
   }
   update(dt) { this.pop = Math.max(0, this.pop - dt); this.turn = (this.turn ?? 0) + dt; this.rig.rotation.set(0.08 * Math.sin(this.t * 0.7), Math.PI / 2 + 0.55 * Math.sin(this.turn * 0.55), 0); this.rig.position.y = 3 + 0.08 * Math.sin(this.t * 1.3); this.rig.scale.setScalar((this.size ?? 4) * (1 + 0.5 * this.pop)); super.update(dt); }
-  view(aspect) { const wide = aspect > 1.1; this.frame(aspect, wide ? Math.min(0.32, Math.max(0.1, 380 / innerWidth)) : 0, [0, 3.7, wide ? 8.4 : 8.4 * Math.max(1, 1.1 / aspect)], [0, wide ? 2.7 : 1.4, 0]); }
+  view(aspect) { const wide = aspect > 1.1; this.frame(aspect, wide ? Math.min(0.32, Math.max(0.1, beside(380))) : 0, [0, 3.7, wide ? 8.4 : 8.4 * Math.max(1, 1.1 / aspect)], [0, wide ? 2.7 : 1.4, 0]); }
 }
 
 /** ctx is what the other party screens use. open(who, crew, back): who starts, how many players there are, and where to go afterwards. */
@@ -24,7 +25,7 @@ export function createLoadouts(ctx) {
   const tab = (label, act, arg, on) => `<button data-do="${act}" data-arg="${arg}" aria-pressed="${on}">${label}</button>`;
   const P = () => ctx.save().players[who], K = () => P().kits[n], G = () => tuned(K().main, partsOf(K()));
   const look = () => { if (!(ctx.stage() instanceof GunStage) || !ctx.stage().rig) ctx.setStage(new GunStage()); ctx.stage().show(K().main, partsOf(K())); };
-  const bars = () => `<div class="gauges">${Object.entries(gauges(G())).map(([k, v]) => `<span>${k}</span><i><em style="width:${Math.round(v * 100)}%"></em></i>`).join('')}</div>`;
+  const bars = () => barsOf(G()), barsOf = (gun) => `<div class="gauges">${Object.entries(gauges(gun)).map(([k, v]) => `<span>${k}</span><i><em style="width:${Math.round(v * 100)}%"></em></i>`).join('')}</div>`;
   const set = (k, v) => { const d = K(); d[k] = v; if (k === 'main') for (const s of SLOTS) if (!fits(v, s).includes(d[s])) d[s] = fits(v, s)[0]; P().kits[n] = cleanKit(d, n); ctx.persist(); look(); };
   const notes = (k) => PACKS[k].list.map((id) => `${STREAKS[id].name} at ${STREAKS[id].at}`).join(', ');
   function page() {
@@ -36,7 +37,8 @@ export function createLoadouts(ctx) {
   /** Choosing puts it on the gun at once, so you can see it before you leave. */
   function list(s) {
     const k = K(), rows = s === 'main' ? MAINS.map((id) => [id, GUNS[id].name, GUNS[id].kind]) : s === 'side' ? SIDES.map((id) => [id, GUNS[id].name, GUNS[id].kind]) : s === 'lob' ? Object.entries(LOBS).map(([id, l]) => [id, l.name, l.note]) : s === 'pack' ? Object.entries(PACKS).map(([id, p]) => [id, p.name, notes(id)]) : fits(k.main, s).map((id) => [id, partName(k.main, s, id), PARTS[s].parts[id].note ?? 'Nothing changes']), title = { main: 'Gun', side: 'Sidearm', lob: 'Grenade', pack: 'Killstreaks' }[s] ?? PARTS[s].label;
-    if (s === 'side') ctx.stage().show(k.side, null); pickOne({ title, rows: () => rows, now: () => K()[s], set: (id) => { set(s, id); if (s === 'side') ctx.stage().show(id, null); }, back: page, always: true, head: s === 'main' || PARTS[s] ? bars : undefined });
+    const lit = (id) => { const d = id === null ? K() : { ...K(), [s]: id }; if (id !== null && s === 'main') for (const q of SLOTS) if (!fits(id, q).includes(d[q])) d[q] = fits(id, q)[0]; if (s === 'side') return ctx.stage().show(d.side, null); ctx.stage().show(d.main, partsOf(d)); const g = document.querySelector('.pick .gauges'); if (g) g.outerHTML = barsOf(tuned(d.main, partsOf(d))); };
+    if (s === 'side') ctx.stage().show(k.side, null); pickOne({ title, look: s === 'lob' || s === 'pack' ? undefined : lit, rows: () => rows, now: () => K()[s], set: (id) => { set(s, id); if (s === 'side') ctx.stage().show(id, null); }, back: page, always: true, head: s === 'main' || PARTS[s] ? bars : undefined });
   }
   return { open(w, c, b) { who = w; crew = c; n = 0; back = b; page(); } };
 }

@@ -6,6 +6,7 @@ import { VIEWS } from './gear.js';
 import { damp } from '../core/math.js';
 import { RainbowTrail, groundMaterial, propMaterial, makeSky, setLook } from './psychedelia.js';
 import { lookOf } from './styles.js';
+import { beside } from '../ui/scale.js';
 
 export const still = { x: 0, y: 0, z: 0, psi: 0, speed: 0, fwd: 0, stride: 0, slope: 0, pitch: 0, steer: 0, throttle: 0, brake: 0, yawRate: 0, airTime: 0, grounded: true, boosting: false, drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 } };
 
@@ -53,7 +54,7 @@ export class GarageStage extends Stage {
   update(dt) { const F = this.focus, s = this.b.s, c = this.close; c.y = damp(c.y, F?.[1] ?? this.rest?.[1] ?? 1.95, 6, dt); c.zoom = damp(c.zoom, F?.[2] ?? this.rest?.[2] ?? 1, 6, dt); c.x = damp(c.x, (F?.[3] ?? 0) * Math.sin(s.psi), 6, dt);
     if (F && F[0] !== null) { const gap = F[0] + this.turn + (this.turn ? 0 : 0.45) * Math.sin(this.t * 0.8) - s.psi; s.psi += (gap - Math.PI * 2 * Math.round(gap / (Math.PI * 2))) * Math.min(1, dt * 6); } else s.psi += dt * (this.trail ? 0.12 : 0.55);
     this.trail?.showcase(this.b.s, dt); if (this.danceT > 0 && (this.danceT -= dt) <= 0) this.b.mood = undefined; super.update(dt); }
-  view(aspect) { this.frame(aspect, aspect > 1.1 ? Math.min(0.32, Math.max(0.2, 325 / innerWidth)) : 0, [this.close.x, this.close.y + 0.95 / this.close.zoom, (aspect > 1.1 ? 8.6 : 13) / this.close.zoom], [this.close.x, this.close.y, 0]); }
+  view(aspect) { this.frame(aspect, aspect > 1.1 ? Math.min(0.32, Math.max(0.2, beside(325))) : 0, [this.close.x, this.close.y + 0.95 / this.close.zoom, (aspect > 1.1 ? 8.6 : 13) / this.close.zoom], [this.close.x, this.close.y, 0]); }
 }
 
 /** Party lobby: the players' own flamingos, side by side, showing off their dances. */
@@ -64,7 +65,7 @@ export class LineupStage extends Stage {
     const cols = this.cols = this.n > 2 ? Math.ceil(this.n / 2) : this.n;      // three or four birds stand in two rows, the back one raised
     looks.forEach((l, i) => { const row = Math.floor(i / cols), wide = Math.min(cols, this.n - row * cols), x = ((i % cols) - (wide - 1) / 2) * 3.1, h = 0.4 + row * 3.2, z = -row * 2.6, p = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.4, h, 32), propMaterial(0.2 * i, 0.5, 0.35)); p.position.set(x, h / 2, z); p.receiveShadow = true; this.scene.add(p); this.pads.push(p); this.bird(l, { x, y: h, z, psi: -0.1 * Math.sign(x) }, 'cheer').offset = i * 0.6; });
   }
-  view(aspect) { const wide = aspect > 1.1, room = wide ? Math.max(0.3, 1 - 760 / innerWidth) : 0.9, tall = this.n > 2, z = Math.max(tall ? 15 : 10, (this.cols * 3.1 + 0.2) / (0.768 * aspect * room)); this.frame(aspect, wide ? 0.5 - room / 2 : 0, [0, tall ? 4.4 : 2.9, z], [0, tall ? 3.3 : 2.1, 0]); }
+  view(aspect) { const wide = aspect > 1.1, room = wide ? Math.max(0.3, 1 - beside(760)) : 0.9, tall = this.n > 2, z = Math.max(tall ? 15 : 10, (this.cols * 3.1 + 0.2) / (0.768 * aspect * room)); this.frame(aspect, wide ? 0.5 - room / 2 : 0, [0, tall ? 4.4 : 2.9, z], [0, tall ? 3.3 : 2.1, 0]); }
 }
 
 export class PodiumStage extends Stage {

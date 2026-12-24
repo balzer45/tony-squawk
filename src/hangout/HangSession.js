@@ -80,7 +80,7 @@ export class HangSession extends PartySession {
   draw(ps, dt, quiet) {
     const H = this.hud, g = H.g, { w, h } = H, S = this.sim; if (quiet) return borders();
     ps.forEach((p) => {
-      const X = p.x * w, Y = (1 - p.y - p.h) * h, W = p.w * w, HH = p.h * h, k = clamp(Math.min(W / 760, HH / 420), 0.6, 1.35), b = p.seat, m = 16 * k; g.save(); g.beginPath(); g.rect(X, Y, W, HH); g.clip();
+      const X = p.x * w, Y = (1 - p.y - p.h) * h, W = p.w * w, HH = p.h * h, k = clamp(Math.min(W / 760, HH / 420), 0.6, 1.35) * (H.size ?? 1), b = p.seat, m = 16 * k; g.save(); g.beginPath(); g.rect(X, Y, W, HH); g.clip();
       const at = (x, y, z) => { v3.set(x, y, z).project(p.camera); return v3.z > 1 || Math.abs(v3.x) > 1.05 || Math.abs(v3.y) > 1.05 ? null : [X + ((v3.x + 1) / 2) * W, Y + ((1 - v3.y) / 2) * HH]; };
       if (b.act) { this.show(b, X, Y, W, HH, k); g.restore(); return; }
       if (!b.talk && !b.rod && this.hello < 1) { // signs over the useful places, names over whoever is close
