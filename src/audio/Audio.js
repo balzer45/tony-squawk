@@ -2,6 +2,8 @@
 import { clamp } from '../core/math.js';
 import { Band } from './Band.js';
 import { TRIM, SONGS, SHUFFLE } from './songs.js';
+/** How far to turn a recording up or down, so that everybody in the story is about equally loud. Loud peaks may only just reach the top. */
+export function loudness(d) { let peak = 0, sum = 0, n = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.01) { sum += a * a; n++; } } return n ? Math.min(4, 0.17 / Math.sqrt(sum / n), 1.25 / peak) : 1; }
 export class GameAudio {
   constructor() { this.enabled = true; this.ctx = null; this.choice = 'shuffle'; this.song = SHUFFLE[Math.floor(Math.random() * SHUFFLE.length)]; this.bag = []; this.home = null; this.step = 0; }
   /** 'shuffle', 'off' or a song key. A change is heard at once, except on a map that has its own song. */
@@ -64,11 +66,11 @@ export class GameAudio {
   async voicesFrom(dir = 'data/voice/') { this.dir = dir; this.clips = new Map(); this.has = (id) => this.spoken !== false && !!id && this.known.has(id); this.known = new Set(); try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ } }
   has() { return false; }
   /** Fetches a recording, so that it starts at once when it is wanted. */
-  ready(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { c = fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).catch(() => null); this.clips.set(id, c); if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value); } return c; }
+  fetchLine(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { c = fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { buf.level = loudness(buf.getChannelData(0)); return buf; }).catch(() => null); this.clips.set(id, c); if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value); } return c; }
   /** Says a line. who: one voice at a time for each of these. wire: over the radio. then(seconds) once it starts. Returns false if there is no recording. */
   say(id, { who = 'story', wire = false, then } = {}) {
-    this.hush(who); const c = this.ready(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);
-    c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = 1.5; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } to.connect(g).connect(this.master); s.onended = () => { me.on = false; }; s.start(); then?.(buf.duration); }); return true;
+    this.hush(who); const c = this.fetchLine(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);
+    c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = buf.level; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } to.connect(g).connect(this.master); s.onended = () => { me.on = false; }; s.start(); then?.(buf.duration); }); return true;
   }
   hush(who = 'story') { const me = this.lips?.get(who); if (!me) return; this.lips.delete(who); me.on = false; try { me.s?.stop(); } catch { /* it was over */ } }
   talking(who = 'story') { return !!this.lips?.get(who)?.on; }

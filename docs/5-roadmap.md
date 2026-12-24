@@ -40,7 +40,7 @@
 | 34. Attractions, part three | Fly the last post past hawks and a zeppelin, and surf a road of light over the city | Done, 0.27.0 |
 | 35. Attractions, part four | A storm with a kraken in it, and a dragon ride over the whole map and off its edge | Done, 0.28.0 |
 | 36. Bigger hangouts | Each hangout larger than the last, with districts, jobs, rides, shrimps to find and a map | Done, 0.29.0 |
-| 37. Voices | Every character speaks, each with their own voice | The game can play them; the recordings are still to be made |
+| 37. Voices | Every character speaks, each with their own voice | Done, 0.30.0 |
 | 38. The open world | The Edge of the Map as a whole city | Planned |
 
 ## Next
