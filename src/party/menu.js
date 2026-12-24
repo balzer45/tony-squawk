@@ -22,6 +22,7 @@ import { createSides, firstSides, seatBirds, sidesHere } from './sides.js';
 import { DEAL } from './hoopsGame.js';
 import { CLUBS } from './hoopsTeams.js';
 import { optRow } from '../ui/picker.js';
+import { createBoard } from '../board/menu.js';
 
 /** What each control is called on a pad and on both halves of the keyboard. */
 const KEYS = {
@@ -71,14 +72,16 @@ export function createParty(ctx) {
   function lobby() {
     ctx.state('menu'); ctx.crew(P.players); cup = null; const S = ctx.stage(); if (S instanceof LineupStage) S.show(looks()); else ctx.setStage(new LineupStage(looks()));
     const turn = (k, title, rows, now = () => P[k]) => () => pickOne({ title, rows, now, set: (v) => { P[k] = v; savePrefs(); if (k === 'players') { seat(); ctx.crew(v); ctx.stage().show(looks()); } } });
-    show(() => [`<section class="card mid tall"><h2>Party</h2><p>${LEVELS[P.level].off ? (P.players > 1 ? `Just the ${['two', 'three', 'four'][P.players - 2]} of you` : 'Just you') : 'Six flamingos'}, ${pool().length === 1 ? 'one minigame' : `${pool().length} minigames`}. You play as your garage bird, and your racing upgrades come with you.</p>${more()}<div class="stack">${btn('Start party', 'go', undefined, 'main')}${btn('Play one minigame', 'pick', undefined, 'alt')}
+    show(() => [`<section class="card mid tall"><h2>Party</h2><p>${LEVELS[P.level].off ? (P.players > 1 ? `Just the ${['two', 'three', 'four'][P.players - 2]} of you` : 'Just you') : 'Six flamingos'}, ${pool().length === 1 ? 'one minigame' : `${pool().length} minigames`}. You play as your garage bird, and your racing upgrades come with you.</p>${more()}<div class="stack">${btn('Start party', 'go', undefined, 'main')}${btn('Flamingo party: the board game', 'board', undefined, 'alt')}${btn('Play one minigame', 'pick', undefined, 'alt')}
       ${opt('Players', P.players, 'players')}<p class="pads">${padText()}</p>${opt('Computer rivals', LEVELS[P.level].name, 'level')}${opt('Minigames', count() === pool().length ? `All ${count()}` : count(), 'games')}${opt('Upgrades', P.own ? 'Your own' : 'Same for everyone', 'own', true)}</div>
       <h3>Your flamingos</h3><div class="stack">${Array.from({ length: P.players }, (_, i) => { const p = save().players[i]; return item(esc(p.name), `${partsFitted(p)} upgrades fitted, ${money(p.bucks)}`, 'Garage', 'garage', i); }).join('')}${btn('Beak Ops loadouts', 'kits')}${btn('Controllers', 'seats')}${btn('Back', 'back')}</div></section>`,
-    { kits: () => loadouts.open(0, P.players, lobby), go: () => begin(fresh()), pick, players: turn('players', 'Players', () => ctx.crewRows(4)), games: turn('games', 'Minigames', () => lengthsFor(pool()).map((n) => [n, n === pool().length ? n > 1 ? `All ${n}` : 'The only one' : `${n} minigames`, n === pool().length ? 'The whole evening' : '']), count), level: turn('level', 'Computer rivals', () => levelRows()), own: turn('own', 'Upgrades', () => [[true], [false]]), garage: (i) => ctx.garage(+i, P.players, lobby), seats: () => seats(lobby), back: ctx.menu }], 'party');
+    { kits: () => loadouts.open(0, P.players, lobby), go: () => begin(fresh()), pick, board: () => board.open(), players: turn('players', 'Players', () => ctx.crewRows(4)), games: turn('games', 'Minigames', () => lengthsFor(pool()).map((n) => [n, n === pool().length ? n > 1 ? `All ${n}` : 'The only one' : `${n} minigames`, n === pool().length ? 'The whole evening' : '']), count), level: turn('level', 'Computer rivals', () => levelRows()), own: turn('own', 'Upgrades', () => [[true], [false]]), garage: (i) => ctx.garage(+i, P.players, lobby), seats: () => seats(lobby), back: ctx.menu }], 'party');
   }
   const seat = () => { if (!away) seatPlayers(save(), P.players); ctx.persist(); }, crew = () => away?.crew ?? P.players;
   /** A lone player in a hangout still gets rivals in the games that need somebody to beat. */
   const level = (id) => (away && LEVELS[P.level].off && away.crew === 1 && GAMES[id].versus ? 1 : P.level);
+  /** The board game keeps its own cards; this file only lends it the table. */
+  const board = createBoard({ ...ctx, prefs: P, keys: controlsTable, levelRows, looks, seat: () => seat(), lobby: () => lobby() });
   function leave() { audio.still = false; if (cup?.season) { cup = null; return season.office(); } if (!away) return lobby(); const { back } = away; away = null; cup = null; back(); }
   /** One game from a hangout's arcade, then straight back. */
   function visit(id, players, name, back) { away = { crew: players, name, back }; ctx.crew(players); begin([id]); }
@@ -128,14 +131,14 @@ export function createParty(ctx) {
   }
   function play() { hide(); document.activeElement?.blur(); hud.msg = []; const id = cup.games[cup.at], tune = audio.nextSong(id === 'ops' || id === 'royale' ? 'thrash' : null); audio.still = id === 'danceOff'; hud.tune(null); ctx.state('race'); return tune; }
   function paused(note) {
-    const G = gameOf(cup);
+    if (board.on) return board.paused(note); const G = gameOf(cup);
     show(() => [`<section class="card tall"><h2>Paused</h2>${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Controllers', 'seats', undefined, 'alt')}${btn(cup.season ? 'Restart the match' : 'Restart minigame', 'again')}${btn(cup.season ? 'Leave the match, it will not count' : away ? `Back to ${esc(away.name)}` : 'Leave party', 'quit')}</div><h3>${G.title ?? G.name}</h3>${controlsTable(cup.games[cup.at], kit.input.families())}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
     { resume: ctx.resume, seats: () => seats(() => { ctx.state('paused'); paused(note); }), again: () => (cup.season ? tipOff() : intro()), quit: leave, opt: ctx.opt }], 'pause');
   }
 
   /** Called once the winner has had their dance. */
   function finished() {
-    const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; ctx.persist(); audio.still = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); if (cup.season) matchOver(sim); else scores();
+    if (board.on) return board.finished(); const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; ctx.persist(); audio.still = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); if (cup.season) matchOver(sim); else scores();
   }
   function scores() {
     const { rows, table, done, game, sim } = shown, multi = cup.games.length > 1, top = rows.filter((r) => r.rank === 1), solo = rows.length === 1, draw = !solo && top.length === rows.length, title = solo ? 'Finished!' : sim.clubs && !draw ? `The ${sim.clubs[sim.ranked[0].team].name} win!` : sim.flock > 1 && !draw ? `${sim.ranked.filter((b) => b.rank === 1).map((b) => esc(b.name)).join(', ')} win!` : draw ? 'A draw!' : game.teams ? (rows.every((r) => r.human >= 0) ? `${top.map((r) => esc(r.name)).join(' and ')} win${top.length > 1 ? '' : 's'}!` : top.some((r) => r.human >= 0) ? (rows.some((r) => r.human >= 0 && r.rank !== 1) ? `${TEAM_NAMES[sim.birds.find((b) => b.human === top.find((r) => r.human >= 0).human).team]} team wins!` : 'Your team wins!') : 'Rivals win') : top.length > 1 ? 'A tie at the top!' : `${esc(top[0].name)} wins!`;
@@ -151,5 +154,5 @@ export function createParty(ctx) {
       <div class="scroll"><table><tr><th>Place</th><th>Flamingo</th><th>Wins</th><th>Points</th></tr>${t.map((r, i) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${ord(i + 1)}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.points}</td></tr>`).join('')}</table></div></section>`,
     { go: () => begin(fresh()), lobby, back: ctx.menu }]);
   }
-  return { visit, open, lobby, paused, finished, begin, rules: P, get cup() { return cup; } };
+  return { visit, open, lobby, paused, finished, begin, board, rules: P, get cup() { return cup; } };
 }

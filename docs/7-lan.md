@@ -58,4 +58,6 @@ Choose Flamingsketball in the room, then Season mode. Up to eight players, from 
 
 Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player.
 
-LAN rules version: 27. All computers need 0.40.0 or newer.
+**Flamingo party.** Choose it under Play in the room: board, rounds, number of flamingos. Up to six people. The host's computer works out the board (`net/party.js`) and sends what happened; every computer shows it at its own pace and sends back only what its players choose. The minigames in between are ordinary LAN matches. If a computer leaves, computer birds play on for it. Whoever joins during a party watches until the next one. A LAN party cannot be put away for later.
+
+LAN rules version: 28. All computers need 0.41.0 or newer.

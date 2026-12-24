@@ -176,6 +176,20 @@ Shortened for play: no half hour between events, everybody jumps at the same tim
 
 **Beaksball.** Pitchers pick a spot and a speed; batters swing when the closing ring meets the plate. Fielders throw to a base with one button each. Three balls is a walk. A tie goes to as many as two extra innings.
 
+## Flamingo party
+
+A board game with a button of its own in the party lobby. Everybody rolls and walks, and after every round comes a short minigame. The goose sells golden eggs for shrimp; whoever has the most golden eggs at the end wins, and shrimp break a tie. Two to six birds, 5 to 20 rounds, six boards that each play by a rule of their own. Bonus eggs at the end can be switched off. A party can be put away and carried on later.
+
+| File in `src/board/` | Does |
+|---|---|
+| `boards.js`, `rules.js` | The boards and every rule, with no screen. The same seed and choices always give the same evening |
+| `short.js` | Which minigames fit a round, and the short version of the long ones. Those that are short already go in as they are |
+| `table.js` | Who sits there, the line-up of a minigame, places and pay |
+| `boardSet.js`, `BoardSession.js`, `boardHUD.js` | Scenery, the show, and what is on screen |
+| `menu.js` | The cards before, between and after |
+
+Only minigames the campaign has unlocked come up. Pay is 60, 42, 30, 22, 16 and 12 Shrimp Bucks a round by final place, times the usual factor for the rivals.
+
 ## Humans only
 
 With computer rivals off, only the players take part. Flamingoal, Flamingsketball, Beak Ops and Beaksball split them one against one, two against one, or two against two. Survival games end when one bird is left.

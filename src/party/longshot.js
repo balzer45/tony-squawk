@@ -100,8 +100,9 @@ function solidsStep(s, b) {
 
 export const longShot = {
   name: 'Flamin-Go Long', blurb: 'Three long flights to a target far out at sea. Dive for speed, pull up to climb, and catch what hangs in the air: rings and chilies hurry you along, feathers and warm air lift you, a golden egg doubles your landing. Mind the balloons, the stone arches and the thunderclouds.', keys: ['launch', 'soar', 'flap', 'drop'], helps: ['glide', 'speed', 'turn', 'air', 'tank', 'recharge', 'reach', 'steady', 'stop', 'grip'], unit: 'pts', ghosts: true,
-  camera: 'chase', crisp: true, biome: 'boardwalk', style: 'liquid', time: FLIGHTS * CAP + 6,
-  init(s) { const all = Array.from({ length: FLIGHTS }, (_, i) => layout(s.seed, i + 1)); s.round = 0; Object.defineProperty(s, 'air', { get: () => all[Math.max(0, s.round - 1)], enumerable: false }); longShot.begin(s); },
+  camera: 'chase', crisp: true, biome: 'boardwalk', style: 'liquid', time: FLIGHTS * CAP + 6, flights: FLIGHTS,
+  variant: (x) => (x?.flights === 1 ? { ...longShot, flights: 1, time: CAP + 6, blurb: 'One long flight to a target far out at sea. Dive for speed, pull up to climb, and catch what hangs in the air. Mind the balloons, the stone arches and the thunderclouds.' } : longShot),
+  init(s) { const all = Array.from({ length: s.game.flights }, (_, i) => layout(s.seed, i + 1)); s.round = 0; Object.defineProperty(s, 'air', { get: () => all[Math.max(0, s.round - 1)], enumerable: false }); longShot.begin(s); },
   begin(s) {
     s.round++; const A = s.air; s.wind = A.wind; s.goal = { x: A.goal.x, px: A.goal.x, z: A.goal.z, x0: A.goal.x, sway: A.goal.sway }; s.t0 = Math.max(0, s.time); s.rest = 0;
     s.birds.forEach((b, i) => { s.spawnAt(b, (i - (s.birds.length - 1) / 2) * -3, RAMP.z0, 0, RAMP.y0); Object.assign(b, { mode: 'ramp', v: 7, v0: 0, view: 0, kick: 1, got: null, tip: 0, flaps: wings(b), up: 0, hot: 0, toss: 0, daze: 0, pull: 0, bubble: false, egg: false, took: [], arches: [], chain: 0, lastRing: -9, stage: 0, wet: 0, knocks: 0, was: RAMP.z0, rush: 0, from: b.score, aimErr: (s.rng.next() + s.rng.next() - 1) * (24 - 21 * b.skill) / b.S.stop, sideErr: (s.rng.next() + s.rng.next() - 1) * (17 - 15 * b.skill) / b.S.turn, pop: s.rng.next() < 0.25 + 0.65 * b.skill }); b.held.jump = b.held.dash = true; b.mind.aim = null; });
@@ -128,8 +129,8 @@ export const longShot = {
     }
   },
   splash(s, b) { b.mode = 'rest'; b.got = 0; b.y = -1.6; b.v = 0; b.grounded = true; b.gliding = false; s.say(b, 'Splash! No landing points', '#5ff0df'); s.tell(b, 'land', { grade: 'ok', force: 1 }); s.mark('splash', b.x, -0.5, b.z, { color: '#8fe8ff' }); },
-  step(s, dt) { const g = s.goal, t = s.time - s.t0; g.px = g.x; g.x = g.x0 + Math.sin(t * 0.55) * g.sway; if (t > CAP) for (const b of s.birds) if (b.mode !== 'rest' && b.mode !== 'slide') longShot.splash(s, b); if (s.birds.every((b) => b.mode === 'rest')) { s.rest += dt; if (s.rest > 2.2 && s.round < FLIGHTS) longShot.begin(s); } },
-  over: (s) => s.round === FLIGHTS && s.rest > 1.4,
+  step(s, dt) { const g = s.goal, t = s.time - s.t0; g.px = g.x; g.x = g.x0 + Math.sin(t * 0.55) * g.sway; if (t > CAP) for (const b of s.birds) if (b.mode !== 'rest' && b.mode !== 'slide') longShot.splash(s, b); if (s.birds.every((b) => b.mode === 'rest')) { s.rest += dt; if (s.rest > 2.2 && s.round < s.game.flights) longShot.begin(s); } },
+  over: (s) => s.round === s.game.flights && s.rest > 1.4,
 
   /** A few times a second a rival picks something ahead worth flying to, and a way round what is in front of it. */
   bot(s, b) {

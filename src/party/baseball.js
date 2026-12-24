@@ -14,6 +14,7 @@ const arc = (o) => hyp(o.x, o.z - HOME), throwT = (d, by) => d / (24 * (by?.S.da
 export const baseball = {
   name: 'Beaksball', tag: 'Two teams', versus: true, teams: true, blurb: 'Two innings, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.',
   keys: ['fieldMove', 'sprint', 'swing', 'pitch', 'throws', 'runOn'], sprint: { secs: 3.2, more: 0.3 }, helps: ['dash', 'steady', 'speed', 'reach', 'tank', 'recharge'], unit: 'runs', camera: { y: 27, z: 34, fov: 46 }, biome: 'salt', style: 'poster', time: 420, ghosts: true,
+  variant: (x) => (x?.innings === 1 ? { ...baseball, innings: 1, time: 240, blurb: 'One inning, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.' } : baseball),
   card: (s, b) => `${b.hits} hit${b.hits === 1 ? '' : 's'}, ${b.runs} run${b.runs === 1 ? '' : 's'}`,
   /** Close behind the batter for the pitch, high above the diamond once the ball is in play. */
   eye(s) { const o = s.ball, live = s.play === 'live' || (s.play === 'dead' && s.wide), fx = clamp(o.x, -16, 16), out = clamp((o.z + 6) / 26, 0, 1); return live ? { p: [fx * 0.4, 21 + out * 6, HOME - 17 + out * 7], l: [fx * 0.55, 0, -4 + out * 13], fov: 47, rate: 3.6 } : { p: [0, 7.4, HOME - 11.5], l: [0, 1.7, HOME + 9], fov: 40, rate: 5 }; },
@@ -102,10 +103,11 @@ export const baseball = {
   out(s, r, text) { s.outs++; baseball.call(s, text, '#ff7a7a', 1.7); if (r) { s.runs.splice(s.runs.indexOf(r), 1); if (r.b) { s.tell(r.b, 'hurt'); s.mark('poof', r.b.x, 1.6, r.b.z, { color: r.b.color }); } } },
   end(s) { s.play = 'dead'; s.t = 0; s.settled = s.caught = s.homer = false; s.hold = null; s.toss = null; for (const r of s.runs) { r.p = r.goal = Math.min(3, Math.round(r.p)); delete r.bat; } },
   after(s) {
-    for (const r of s.runs) delete r.bat; const last = s.bat === 1 && s.inning >= INNINGS; if (last && s.goals[1] > s.goals[0]) { s.finished = true; return; }
+    const N = s.game.innings ?? INNINGS, more = N === INNINGS ? 2 : 0;   // a short game may end in a draw
+    for (const r of s.runs) delete r.bat; const last = s.bat === 1 && s.inning >= N; if (last && s.goals[1] > s.goals[0]) { s.finished = true; return; }
     if (s.outs >= OUTS || s.halfRuns >= MERCY) {
-      s.lines[s.bat].push(s.halfRuns); s.arm[1 - s.bat]++; if (s.bat === 1) { s.inning++; if (s.inning > INNINGS && (s.goals[0] !== s.goals[1] || s.inning > INNINGS + 2)) { s.inning--; s.finished = true; return; } } else if (s.inning >= INNINGS && s.goals[1] > s.goals[0]) { s.finished = true; return; }
-      s.bat = 1 - s.bat; baseball.half(s); baseball.call(s, `${s.inning > INNINGS ? 'Extra inning! ' : ''}${TEAM_NAMES[s.bat]} team bats`, TEAMS[s.bat], 2.4); return;
+      s.lines[s.bat].push(s.halfRuns); s.arm[1 - s.bat]++; if (s.bat === 1) { s.inning++; if (s.inning > N && (s.goals[0] !== s.goals[1] || s.inning > N + more)) { s.inning--; s.finished = true; return; } } else if (s.inning >= N && s.goals[1] > s.goals[0]) { s.finished = true; return; }
+      s.bat = 1 - s.bat; baseball.half(s); baseball.call(s, `${s.inning > N ? 'Extra inning! ' : ''}${TEAM_NAMES[s.bat]} team bats`, TEAMS[s.bat], 2.4); return;
     }
     if (s.fresh) { s.fresh = false; baseball.next(s); } else { s.play = 'ready'; s.t = 0; s.wide = false; s.batter.swung = null; s.batter.mind.plan = null; s.pitcher.mind.plan = null; }
   },

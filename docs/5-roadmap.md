@@ -51,6 +51,7 @@
 | 45. A bigger league | Thirty-two clubs, seasons of up to 82 games, coaching systems, builds that fit each place on the floor, strong and weak clubs, and every season in a file of its own on disk | Seasons of several years simulated; file tests with a lost and a full browser |
 | 46. Sides and clubs of your own | A sides screen before every match, a club for every player on the couch or a LAN, offers between players, R1 to change birds while a friend has the ball, and a lock onto your own bird | Two computers through a match day; tests for sides, locks, offers and moves |
 | 47. Career mode and built clubs | One flamingo from a beach showcase to the Hall of Fame: feathers, 12 skills, 16 badges in four grades, a coach, contracts, brands, a rival, talks; clubs of your own and league expansion | Four trial careers of nine years each for the pace; two computers in one career match; tests for all rules |
+| 48. Flamingo party | A board game with its own button: six boards that each play by a rule of their own, golden eggs, fourteen items, duels, a short minigame after every round, on the couch and on a LAN | Tests of boards, whole evenings, put-away parties, short minigames, sides and pay; parties played through on six boards and between two computers | Done, 0.41.0 |
 
 ## Next
 
