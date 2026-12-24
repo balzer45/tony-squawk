@@ -6,6 +6,7 @@ import { makeRng } from '../../core/rng.js';
 import { flameMaterial } from '../psychedelia.js';
 import { K, Sculpt, flameShape, setAt, statue, veil, wing } from './kit.js';
 import { RUINS } from './warbirds.js';
+import { STYLE_LANDMARKS } from './styled.js';
 
 const PI = Math.PI, ring = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * TAU, i));
 const flames = (g, list, r, h) => { const m = new THREE.InstancedMesh(flameShape(r, h), flameMaterial(h), list.length); list.forEach(([p, s], i) => setAt(m, i, p, i, s)); m.computeBoundingSphere(); g.add(m); return m; };
@@ -13,7 +14,7 @@ const beam = (r0, r1, h, o) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r0,
 const hang = (g, at = [0, 0, 0]) => { const p = new THREE.Group(); p.position.set(...at); g.add(p); return p; };
 
 const LANDMARKS = {
-  ...RUINS,
+  ...RUINS, ...STYLE_LANDMARKS,
   // ---- salt flats
   bigbird({ g, mat, rng, room }) {
     const k = clamp(room / 62, 0.95, 1.7), b = hang(g); b.scale.setScalar(k); const S = new Sculpt(), lines = rng.int(5, 9), { shoulder: [x, y, z], head } = statue(S, { kind: K.bands, leg: K.neon, oneLeg: rng.chance(0.5), glow: 0.5 });

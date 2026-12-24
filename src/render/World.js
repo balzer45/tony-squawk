@@ -6,7 +6,8 @@ import { mod, clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { SURFACES } from '../sim/tuning.js';
 import { geyserState } from '../sim/FlamingoPhysics.js';
-import { BIOMES } from '../core/data.js';
+import { BIOMES, STYLES } from '../core/data.js';
+import { PROPS_FOR, STYLE_PROPS } from './styleProps.js';
 import { KIND, trackMaterial, groundMaterial, propMaterial, flameMaterial, makeSky, setLook, Weather, PANE } from './psychedelia.js';
 import { lookOf } from './styles.js';
 import { WarScene } from './war.js';
@@ -33,7 +34,7 @@ export function buildTrackMesh(track) {
   // d0 < d1 (left to right as you run); wound so the visible face points up or inward.
   const quad = (s0, s1, h0, h1, d0, d1, l0, l1, c) => {
     const A = P(s0, d0(h0), l0, 1e-4), B = P(s0, d1(h0), l1, 1e-4), D = P(s1, d0(h1), l0, -1e-4), E = P(s1, d1(h1), l1, -1e-4);
-    const uA = [s0, d0(h0), h0], uB = [s0, d1(h0), h0], uD = [s1, d0(h1), h1], uE = [s1, d1(h1), h1];
+    const up = kind === KIND.wall, uA = [s0, up ? l0 : d0(h0), h0], uB = [s0, up ? l1 : d1(h0), h0], uD = [s1, up ? l0 : d0(h1), h1], uE = [s1, up ? l1 : d1(h1), h1];   // barriers want their height above the road, not how far across it they stand
     tri(A, B, D, c, [uA, uB, uD]); tri(B, E, D, c, [uB, uE, uD]);
   };
   const W = track.shoulder, rng = makeRng(track.seed + '/tint');
@@ -84,7 +85,7 @@ export function buildTrackMesh(track) {
   for (const q of track.geysers) strip(q.s - 3.2, q.s + 3.2, () => [q.d - 3.2, q.d + 3.2], KIND.geyser, 0.055, q);
   for (const q of track.splits) for (let i = q.i0; i < q.i1; i++) { // island: striped sides, glowing cap
     const a = i * track.ds, b2 = a + track.ds, w0 = track.islandAt(a + 1e-3)?.w ?? 0, w1 = track.islandAt(b2 - 1e-3)?.w ?? 0, H = 1.3;
-    const row = (d0, d1, l0, l1, k, c) => { kind = k; const A = P(a, q.d + d0 * w0, l0, 1e-4), B = P(a, q.d + d1 * w0, l1, 1e-4), D = P(b2, q.d + d0 * w1, l0, -1e-4), E = P(b2, q.d + d1 * w1, l1, -1e-4), u = (s, d) => [s, d, 1]; tri(A, B, D, c, [u(a, d0), u(a, d1), u(b2, d0)]); tri(B, E, D, c, [u(a, d1), u(b2, d1), u(b2, d0)]); };
+    const row = (d0, d1, l0, l1, k, c) => { kind = k; const A = P(a, q.d + d0 * w0, l0, 1e-4), B = P(a, q.d + d1 * w0, l1, 1e-4), D = P(b2, q.d + d0 * w1, l0, -1e-4), E = P(b2, q.d + d1 * w1, l1, -1e-4), up = k === KIND.wall, p0 = up ? l0 : d0, p1 = up ? l1 : d1, u = (s, d) => [s, d, 1]; tri(A, B, D, c, [u(a, p0), u(a, p1), u(b2, p0)]); tri(B, E, D, c, [u(a, p1), u(b2, p1), u(b2, p0)]); };
     row(-1, -0.75, 0, H, KIND.wall, wall); row(-0.75, 0.75, H, H, KIND.kerb, wall); row(0.75, 1, H, 0, KIND.wall, wall);
   }
   kind = KIND.plain;
@@ -154,12 +155,12 @@ function gantry(track, s, label) {
   gate.position.set(c.x, c.y, c.z); gate.rotation.y = c.psi; return gate;
 }
 
-function scenery(track, biome) {
+function scenery(track, biome, style) {
   const group = new THREE.Group(), rng = makeRng(track.seed + '/props'), b = track.bounds;
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); return m; };
   const giant = (x, z) => (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
   const dug = (track.war?.trenches ?? []).flatMap((q) => { const out = []; for (let s = q.s0; s <= q.s1; s += 5) { const c = track.sample(s), d = trenchAt(track, q, s); out.push([c.x - Math.cos(c.psi) * d, c.z + Math.sin(c.psi) * d]); } return out; }), trench = (x, z, r) => dug.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
-  const kinds = [...new Set(biome.props)].map((k) => ({ ...PROPS[k](), list: [] })), big = [];
+  const kinds = [...new Set(PROPS_FOR[style] ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k])(), list: [] })), big = [];
   for (let t = 0, n = 0; t < 2600 && n < 420; t++) {
     const x = rng.range(b.x0 - 170, b.x1 + 170), z = rng.range(b.z0 - 170, b.z1 + 170), k = rng.pick(kinds), scale = rng.range(0.75, 1.7);
     if (rng.next() > (k.rare ?? 1)) continue;
@@ -234,8 +235,8 @@ export class World {
     const b = track.bounds, size = Math.max(b.x1 - b.x0, b.z1 - b.z0) + 2400;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial());
     ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
-    this.particles = new Particles(); this.weather = new Weather(biome.weather);
-    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome), this.particles.mesh); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
+    this.particles = new Particles(); this.weather = new Weather(STYLES[this.style]?.weather ?? biome.weather);
+    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
   /** Repaint in another style; safe at any time. */

@@ -49,9 +49,20 @@ const SIZES = [[14.5, 145, 1 / 170], [11, 112, 1 / 130], [11, 112, 1 / 85], [8.5
 export const RING = { r: 4.4, tank: 0.12 };
 const GLIDE = 12.4;                                            // average pull on a gliding bird, for placing rings on the arc it will fly
 
+/** Eight art styles bring a section and a giant of their own to whatever map they are put on. Theirs come first. */
+const STYLE_WONDERS = {
+  popup: { passages: { theatre: ['The Paper Theatre', 'Act Three, Scene One', 'The Folding Forest'] }, landmarks: { popbook: ['Once Upon a Castle', 'The Big Book', 'Page Forty-Two'] } },
+  arcade: { passages: { blocks: ['World 1-1', 'Bonus Stage', 'The Coin Run'] }, landmarks: { sprite: ['Player One', 'The High Scorer', 'Eight-Bit Barbara'] } },
+  woodblock: { passages: { torii: ['A Thousand Gates', 'The Vermilion Mile', 'Lantern Road'] }, landmarks: { greatwave: ['The Great Wave', 'The Wave off Nowhere', 'The Claw'] } },
+  oils: { passages: { sunflowers: ['Sunflower Avenue', 'The Yellow Mile', 'The Nodding Giants'] }, landmarks: { windmill: ['The Windmill on the Hill', 'The Night Mill', 'Old Turner'] } },
+  mirror: { passages: { ballroom: ['The Hall of Mirrors', 'The Glitter Tunnel', 'Last Dance'] }, landmarks: { discoball: ['The Mother Ball', 'Saturday Night', 'The Big Sparkle'] } },
+  reef: { passages: { coral: ['The Coral Arcade', 'Jellyfish Lane', 'The Antler Gardens'] }, landmarks: { jelly: ['Her Majesty', 'The Moon Jelly', 'Grandmother Bell'] } },
+  blueprint: { passages: { cogs: ['Through the Works', 'Figure 7', 'The Gear Train'] }, landmarks: { clockwork: ['The Prime Mover', 'Drawing No. 1', 'The Grand Escapement'] } },
+  woolly: { passages: { yarncoil: ['Inside the Jumper', 'The Long Sleeve', 'Knit One, Purl One'] }, landmarks: { yarn: ['Grandma’s Unfinished Business', 'The Big Skein', 'The Ball of the Century'] } },
+};
 /** Add the level's own parts to a track. Original roads keep their old times honest: they get the scenery, but nothing that touches a bird. */
-export function planWonders(track, biome, { play = true, goal = track.goal } = {}) {
-  const W = WONDERS[biome], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
+export function planWonders(track, biome, { play = true, goal = track.goal, layout } = {}) {
+  const own = STYLE_WONDERS[layout], W = WONDERS[biome], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
   const worst = (s, back, fwd) => { let m = 0; for (let j = -at(back); j <= at(fwd); j++) m = Math.max(m, Math.abs(track.kappa[mod(at(s) + j, N)])); return m; };
   const taken = track.ramps.map((r) => [r.s0 - 25, r.s1 + 105]).concat(track.splits.map((q) => [q.s0 - 45, q.s1 + 45])), hits = (a, b, list) => list.some(([p, q]) => a < q && b > p);
   const lr = rng.fork('launch'), launchers = [], rings = [], flat = track.geysers.map((g) => [g.s - 12, g.s + 12]);
@@ -63,18 +74,18 @@ export function planWonders(track, biome, { play = true, goal = track.goal } = {
       rings.push({ i, s: mod(g, L), d: q.d, x: c.x - Math.cos(c.psi) * q.d, y: h + 1.2, z: c.z + Math.sin(c.psi) * q.d, psi: c.psi, r: RING.r, last: k === 5 }); q.rings.push(i);
     }
   }
-  const pr = rng.fork('passages'), passages = [], order = pr.chance(0.5) ? Object.keys(W.passages) : Object.keys(W.passages).reverse(), want = L > 2300 ? 3 : 2;
+  const pr = rng.fork('passages'), passages = [], mix = { ...own?.passages, ...W.passages }, mine = pr.chance(0.5) ? Object.keys(W.passages) : Object.keys(W.passages).reverse(), order = own ? [Object.keys(own.passages)[0], ...mine] : mine, want = L > 2300 ? 3 : 2;
   for (let tries = 0; tries < 500 && passages.length < want; tries++) {
     const len = pr.range(100, 165) * (tries > 250 ? 0.6 : 1), s0 = pr.range(110, Math.max(111, end - len - 30)), s1 = s0 + len;
     if (hits(s0, s1, taken) || worst((s0 + s1) / 2, len / 2, len / 2) > 1 / 30) continue;
-    const kind = order[passages.length % order.length]; passages.push({ kind, name: pr.pick(W.passages[kind]), s0, s1, seed: `${track.seed}/${kind}/${passages.length}`, side: pr.chance(0.5) ? 1 : -1 }); taken.push([s0 - 35, s1 + 35]);
+    const kind = order[passages.length % order.length]; passages.push({ kind, name: pr.pick(mix[kind]), s0, s1, seed: `${track.seed}/${kind}/${passages.length}`, side: pr.chance(0.5) ? 1 : -1 }); taken.push([s0 - 35, s1 + 35]);
   }
   const mr = rng.fork('movers'), movers = [];
   for (let tries = 0; play && tries < 600 && movers.length < (L > 1900 ? 3 : 2); tries++) {
     const s = mr.range(170, end - 40); if (hits(s - 14, s + 14, taken) || movers.some((m) => Math.abs(m.s - s) < (tries < 300 ? 170 : 100)) || track.geysers.some((g) => Math.abs(g.s - s) < 30) || track.pads.some((g) => Math.abs(g.s - s) < 20) || worst(s, 20, 10) > (tries < 400 ? 1 / 50 : 1 / 30)) continue;
     movers.push({ s, amp: track.sample(s).half - 1.5, period: mr.range(6, 9), phase: mr.next(), kind: W.mover.kind, r: W.mover.r, say: W.mover.say });
   }
-  Object.assign(track, { passages, launchers, rings, movers, landmarks: placeLandmarks(track, W, rng.fork('landmarks')), fauna: W.fauna, wonderSeed: `${track.seed}/wonders/${biome}` });
+  Object.assign(track, { passages, launchers, rings, movers, landmarks: placeLandmarks(track, own ? { landmarks: { ...own.landmarks, ...W.landmarks } } : W, rng.fork('landmarks'), own && Object.keys(own.landmarks)[0]), fauna: W.fauna, wonderSeed: `${track.seed}/wonders/${biome}` });
   return track;
 }
 
@@ -82,8 +93,9 @@ export function planWonders(track, biome, { play = true, goal = track.goal } = {
 export const moverAt = (m, time) => m.amp * Math.sin((time / m.period + m.phase) * TAU);
 
 /** The giants need open ground. The first stands where the grid can see it; the others spread out around the course. */
-function placeLandmarks(track, W, rng) {
+function placeLandmarks(track, W, rng, star) {
   const b = track.bounds, kinds = Object.keys(W.landmarks).map((k) => [rng.next(), k]).sort((p, q) => p[0] - q[0]).map(([, k]) => k), out = [], spots = [];
+  if (star) kinds.sort((a, b) => (b === star) - (a === star));
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 5) m = Math.min(m, sq(x - track.x[i]) + sq(z - track.z[i])); return Math.sqrt(m); };
   for (let x = b.x0 - 220; x <= b.x1 + 220; x += 26) for (let z = b.z0 - 220; z <= b.z1 + 220; z += 26) { const n = near(x, z); if (n > 82 && n < 330) spots.push({ x: x + rng.range(-9, 9), z: z + rng.range(-9, 9), n }); }
   const o = track.sample(0);

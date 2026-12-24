@@ -33,5 +33,5 @@ test('the graphics chip is named in plain words', () => {
   ]) { const c = nameChip(raw); if (name) assert.equal(c.name, name); assert.equal(c.soft, soft, raw); assert.ok(c.name.length > 0); }
 });
 test('black light and space are drawn without wide copies of their lines, and black light keeps the stronger flash guard', () => {
-  const s = read('render/psychedelia.js'), f = s.slice(s.indexOf('if(uStyle==1){ // thin bright')); assert.ok(Number(/halo\(u,([\d.]+)\*px/.exec(f)[1]) < 4); assert.match(s, /uStyle==1\|\|uStyle==5\?0\./); assert.match(s, /value === 1 \? 0\.4 : 0\.5/);
+  const s = read('render/psychedelia.js'), f = s.slice(s.indexOf('if(uStyle==1){ // thin bright')); assert.ok(Number(/halo\(u,([\d.]+)\*px/.exec(f)[1]) < 4); assert.match(s, /uStyle==1\|\|uStyle==5(\|\|uStyle>7)?\?0\./); assert.match(s, /value === 1 \? 0\.4 : 0\.5/);
 });

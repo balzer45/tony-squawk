@@ -22,7 +22,7 @@ export const formatCode = ({ biome, seed, rally, layout }) => `${biome.toUpperCa
 export function genFor(biome, layout) {
   const g = BIOMES[biome].gen, L = STYLES[layout]?.layout; if (!L) return g;
   const hills = L.hills ?? 1, [lengthMin, lengthMax] = L.length ?? [g.lengthMin, g.lengthMax].map((m) => m * (L.stretch ?? 1)), wide = L.wide ?? 0, had = { points: g.points, radii: g.radii };
-  return { ...g, ...(L.points ? { points: L.points, radii: L.radii } : had.points ? had : {}), shape: L.shape, lengthMin, lengthMax, minRadius: Math.max(23, Math.min(L.maxRadius ?? 99, g.minRadius * (L.bend ?? 1))), halfBase: g.halfBase + wide, ampMin: g.ampMin * hills, ampMax: g.ampMax * hills, maxSlope: Math.min(0.18, g.maxSlope * hills), ramps: g.ramps + (L.ramps ?? 0) };
+  return { ...g, ...(L.points ? { points: L.points, radii: L.radii } : had.points ? had : {}), shape: L.shape, lengthMin, lengthMax, minRadius: Math.max(23, Math.min(L.maxRadius ?? 99, g.minRadius * (L.bend ?? 1))), halfBase: g.halfBase + wide, ampMin: g.ampMin * hills, ampMax: g.ampMax * hills, maxSlope: Math.min(0.18, g.maxSlope * hills), ramps: g.ramps + (L.ramps ?? 0), ...(L.more ?? {}) };
 }
 
 const cache = new Map(), keep = (key, t) => { if (!cache.has(key) && cache.size > 6) cache.delete(cache.keys().next().value); cache.set(key, t); return t; };
@@ -36,7 +36,7 @@ export function trackFromCode(code) {
   const p = parseCode(code), key = formatCode(p);
   if (!cache.has(key)) {
     const t = generateTrack(p.seed, { ...genFor(p.biome, p.layout), rally: p.rally });
-    t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); keep(key, t);
+    t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC, layout: p.layout }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); keep(key, t);
   }
   return cache.get(key);
 }

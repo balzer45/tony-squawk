@@ -43,7 +43,8 @@
 | 37. Voices | Every character speaks, each with their own voice | Done, 0.30.0 |
 | 38. The open world | The Edge of the Map as a whole city: race on the streets, walk off them, 1,000 birds with a day of their own | Done, 0.31.0 |
 | 39. Trouble in the city | Beak Ops guns, police and a city that reacts to them | Done, 0.32.0 |
-| 40. Decathlon | All ten events in an Olympic stadium, everybody at once, two buttons | Every event played in the browser through emulated pads, alone and with four; new tests. Not yet tried by hand |
+| 40. Decathlon | All ten events in an Olympic stadium, everybody at once, two buttons | Done, 0.33.0 |
+| 41. Eight more art styles | Pop-Up Book, Arcade Cabinet, Great Wave, Starry Oils, Mirror Ball, Deep Reef, Blueprint, Woolly World: each with its own kind of road, hills, sky, scenery, drive-through section and giant | Every style driven on every biome in the strobe check; road tests for each; no style costs more to draw than Inferno. Not yet tried by hand |
 
 ## Next
 

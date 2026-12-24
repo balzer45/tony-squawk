@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLSL, TRIP, patch } from '../psychedelia.js';
+import { SKIN_WONDER } from '../skins.js';
 
 /** What a surface is made of. The material below draws each one, then the art style has its say. */
 export const K = { plain: 0, bands: 1, glass: 2, water: 3, lava: 4, windows: 5, neon: 6, bone: 7, velvet: 8, ice: 9, gold: 10, wing: 11, checker: 12, rock: 13, dye: 14, lamp: 15, flesh: 16, crust: 17, mirror: 18, bob: 19 };
@@ -22,7 +23,7 @@ export function wonderMaterial(haze = 0.5) {
         wp=instanceMatrix*wp;
       #endif
       vW=(modelMatrix*wp).xyz;`,
-    fragHead: 'varying vec4 vK; varying vec3 vW;',
+    fragHead: `varying vec4 vK; varying vec3 vW; ${SKIN_WONDER}`,
     frag: /* glsl */`
       float glow=vK.w; int k=int(vK.z+.5); vec2 q=vK.xy; vec3 t=diffuseColor.rgb, c=t; bool own=false;   // own: lights itself, so styles leave it alone
       float far=1.-smoothstep(140.,480.,length(vW-cameraPosition));
@@ -45,7 +46,8 @@ export function wonderMaterial(haze = 0.5) {
       else if(k==17){ vec3 p=pane(q); float hot=.62+.30*sin(uTime*.5+p.y*30.); c=t*(.5+.7*p.y)*(1.1-.5*p.z); float l=lead(p.x,.05); c=mix(c,uStyle==4?ink(p.y):blaze(.42+.35*hot),l*.9); glow+=l*.75; own=true; }
       else if(k==18){ vec2 g=floor(q); vec3 v=normalize(vW-cameraPosition); float h=hash(g), s=.5+.5*sin(h*40.+v.x*7.+v.y*9.+v.z*5.); c=mix(vec3(.16,.15,.22),mix(vec3(1.),ink(h+.2),.65),s*s); vec2 f=abs(fract(q)-.5); c*=1.-.75*step(.44,max(f.x,f.y))*far; glow+=.35*s; own=true; }
       if(!own){
-        if(uStyle==1){ float w=max(wire(q.x,.09),wire(q.y,.09)); vec3 n=c/(max(c.r,max(c.g,c.b))+.05); if(k==9||k==7||k==13) n=mix(n,ink(floor(q.x+.5)*.2+floor(q.y+.5)*.13),.8); c=mix(VELVET+n*.10,n,w); glow=.15+glow*.4+w*.85; }
+        if(uStyle>7) skinWonder(k,q,far,c,glow);
+        else if(uStyle==1){ float w=max(wire(q.x,.09),wire(q.y,.09)); vec3 n=c/(max(c.r,max(c.g,c.b))+.05); if(k==9||k==7||k==13) n=mix(n,ink(floor(q.x+.5)*.2+floor(q.y+.5)*.13),.8); c=mix(VELVET+n*.10,n,w); glow=.15+glow*.4+w*.85; }
         else if(uStyle==2){ float m=step(.5,fract(q.x*.5+.35*sin(q.y*1.7))); c=mix(c*.62,c*1.08,m); c=mix(c,PRESS,wire(q.x*.5+.35*sin(q.y*1.7),.07)*far); }
         else if(uStyle==7){ float n=fbm(q*.55), a=fwidth(n)*1.5+.004; c=mix(c*.70,c*1.06,smoothstep(.45-a,.45+a,n)); glow=min(glow,.3); }
         else if(uStyle==3){ vec3 hotc=uInk[1]; float m=bar(q.x*.5+.6*sin(q.y*.9)); c=k==10||k==8?mix(SOOT,hotc,m*.9+.1):mix(SOOT*1.5,CHALK*.95,m); }

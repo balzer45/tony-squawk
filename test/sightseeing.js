@@ -10,7 +10,8 @@ export function install() {
     for (const q of t.passages.slice(0, 2)) out.push([q.name, road(q.s0 - 26, 0, 4.4), road(q.s0 + 20, 0, 6), 66], [`inside ${q.name}`, road(q.s0 + 34, 0, 3.6), road(q.s0 + 60, 0, 4), 74]); if (t.launchers[0]) out.push(['launcher', road(t.launchers[0].s - 22, 0, 6), road(t.launchers[0].s + 30, 0, 7), 62]); if (t.movers[0]) out.push(['hazard', road(t.movers[0].s - 20, 0, 5), road(t.movers[0].s, 0, 2), 55]); return out; };
   const contact = (list = shots()) => { const cols = 3, rows = Math.ceil(list.length / cols), w = sheet.width / cols, h = sheet.height / rows; cx.clearRect(0, 0, sheet.width, sheet.height); const src = document.querySelector('canvas');
     list.forEach(([name, p, look, fov], i) => { view(p, look, fov); cam.aspect = w / h; g.tick(1 / 60, performance.now() / 1000); g.tick(1 / 60, performance.now() / 1000); const x = (i % cols) * w, y = Math.floor(i / cols) * h, a = src.width / src.height, b = w / h, sw = a > b ? src.height * b : src.width, sh = a > b ? src.height : src.width / b; cx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, x, y, w, h); cx.font = '16px sans-serif'; cx.fillStyle = '#000'; cx.fillRect(x, y, 260, 22); cx.fillStyle = '#fff'; cx.fillText(name, x + 6, y + 16); }); cam = null; document.body.append(sheet); return list.map((q) => q[0]); };
+  const single = ([, p, look, fov]) => { view(p, look, fov); for (let i = 0; i < 2; i++) g.tick(1 / 60, performance.now() / 1000); };
   const front = () => g.track.landmarks.map((q) => [q.name, [q.x + Math.sin(q.face) * 150, 45, q.z + Math.cos(q.face) * 150], [q.x, 60, q.z], 66]);
   const ride = (secs, H) => { cam = null; H.run(secs); };
-  return { front, ride, start, contact, shots, road, off: () => sheet.remove(), free: () => { cam = null; } };
+  return { single, front, ride, start, contact, shots, road, off: () => sheet.remove(), free: () => { cam = null; } };
 }

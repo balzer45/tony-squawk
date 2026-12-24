@@ -3,6 +3,7 @@
 import { TAU, clamp, lerp, mod, wrapAngle, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { Math, sq } from '../core/steady.js';
+import { HILLS, moreOutlines } from './outlines.js';
 
 export const TRACK_DEFAULTS = Object.freeze({
   lengthMin: 1500, lengthMax: 2300,
@@ -119,6 +120,8 @@ const OUTLINES = {
     const n = q.length, out = []; for (let i = 0; i < n; i++) for (let j = 0; j < 24; j++) out.push(catmullRom(q[mod(i - 1, n)], q[i], q[(i + 1) % n], q[(i + 2) % n], j / 24)); return scaled(placed(rng, out), target);
   },
 };
+
+Object.assign(OUTLINES, moreOutlines({ rounded, scaled, placed, around }));
 
 // ---------- step 2: centripetal Catmull-Rom (alpha = 0.5: no cusps, no loops inside a segment)
 export function catmullRom(p0, p1, p2, p3, u) {
@@ -245,7 +248,8 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
 
   // Elevation, scaled down until the steepest slope is legal.
   const hills = rng.fork('hills'), amp = hills.range(o.ampMin, o.ampMax);
-  let y = periodicNoise(hills, N, 1, 5).map((v) => v * amp);
+  const form = HILLS[o.hillForm]?.(hills, L);   // some styles have hills of their own
+  let y = (form ? blur(Array.from({ length: N }, (_, i) => form(i / N)), 7) : periodicNoise(hills, N, 1, 5)).map((v) => v * amp);
   const steep = Math.max(...y.map((v, i) => Math.abs(y[(i + 1) % N] - v) / ds));
   if (steep > o.maxSlope) y = y.map((v) => (v * o.maxSlope) / steep);
   const y0 = Math.min(...y); y = y.map((v) => v - y0 + 3);
@@ -276,7 +280,7 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   for (const q of splits) half = half.map((h, i) => { const k = smoothstep(q.i0 - at(45), q.i0, i) * (1 - smoothstep(q.i1, q.i1 + at(45), i)); return lerp(h, 13.5, k); });
   for (const q of splits) q.d = q.side * (13.5 - q.alley - q.w);
 
-  const bank = blur(kappa.map((k) => clamp(k * 7, -o.maxBank, o.maxBank)), 12);
+  const bank = blur(kappa.map((k) => clamp(k * (o.lean ?? 7), -o.maxBank, o.maxBank)), 12);
 
   // Ramps need a straight approach and a straight landing zone.
   const rr = rng.fork('ramps'), ramps = [];

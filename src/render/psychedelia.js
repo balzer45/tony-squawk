@@ -1,9 +1,10 @@
-// The 1970s look, drawn eight ways: 0 liquid light, 1 black light, 2 rock poster, 3 op art, 4 stained glass, 5 outer space, 6 inferno, 7 war comic.
+// The 1970s look, drawn sixteen ways: 0 liquid light, 1 black light, 2 rock poster, 3 op art, 4 stained glass, 5 outer space, 6 inferno, 7 war comic. 8 to 15 are in skins.js.
 // Everything reads shared uniforms, so one switch calms the whole game and one number repaints it.
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
 import * as THREE from 'three';
 import { samples, tune } from './quality.js';
+import { SKIN_GROUND, SKIN_LIB, SKIN_POST, SKIN_PROP, SKIN_SKY, SKIN_TRACK } from './skins.js';
 
 const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); };
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn. */
@@ -55,7 +56,7 @@ float stars(vec2 p, float dens){ vec2 n=floor(p); vec2 o=.2+.6*vec2(hash(n+2.),h
 vec3 blaze(float h){ vec3 c=mix(vec3(.010,.004,.008), uInk[2]*.45, smoothstep(.05,.30,h)); c=mix(c,uInk[0],smoothstep(.25,.50,h)); c=mix(c,uInk[1],smoothstep(.45,.70,h)); c=mix(c,uInk[3],smoothstep(.65,.90,h)); return mix(c,vec3(1.,.96,.80),smoothstep(.90,1.15,h)); }
 // Lazy art-nouveau curls, about -2..2.
 float curls(vec2 p){ p+=1.3*vec2(sin(p.y*.8+uTime*.05),cos(p.x*.7-uTime*.04)); return sin(p.x+1.6*sin(p.y*.7))+cos(p.y*.9+1.4*sin(p.x*.6)); }
-`;
+${SKIN_LIB}`;
 
 const bind = (sh, extra) => Object.assign(sh.uniforms, TRIP, extra);
 
@@ -77,12 +78,13 @@ export const KIND = { asphalt: 0, sand: 1, lagoon: 2, boardwalk: 3, ice: 4, mud:
 export function trackMaterial() {
   return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'track', {
     vertHead: 'attribute vec4 aTrk; varying vec4 vTrk; varying vec3 vW;', vert: 'vTrk = aTrk; vW = position;',
-    fragHead: 'varying vec4 vTrk; varying vec3 vW;',
+    fragHead: `varying vec4 vTrk; varying vec3 vW; ${SKIN_TRACK}`,
     frag: /* glsl */`
       float s=vTrk.x, d=vTrk.y, h=vTrk.w; int k=int(vTrk.z+.5); float glow=.12; vec3 c=diffuseColor.rgb;
       float far = 1. - smoothstep(60., 220., length(vW - cameraPosition));   // fade fine patterns before they shimmer
       vec3 deep=mix(uRoadA, uRoadB, .5+.5*sin(s*.01)); vec2 way=vec2(d, s*.2);   // patterns stretched along the run, so they stream past instead of blinking
-      if(k==6){ // kerbs: brightest thing on the ground, so the edge always reads
+      if(uStyle>7 && (k==6 || (k==7 && !(vColor.r>.9 && vColor.g<.3)))) skinRoad(k,s,d,h,d,vec3(0.),vec3(0.),deep,far,c,glow);
+      else if(k==6){ // kerbs: brightest thing on the ground, so the edge always reads
         vec3 gap=uStyle==1?ink(s*.012 - uTime*.12)*.22:uStyle==2?lin(vec3(1.,.93,.74)):vec3(1.), dye=uStyle==3?uInk[1]:uStyle>=6?uInk[0]:ink(s*.012 - uTime*.12); if(uStyle>=6) gap=lin(vec3(1.,.90,uStyle==6?.55:.72));
         c=mix(gap, dye, step(.5,fract(s*.05))); glow=uStyle==1?1.5:.75;
       } else if(k==7){ // barriers
@@ -127,9 +129,10 @@ export function trackMaterial() {
         else if(k==5){ A=lin(vec3(.24,.11,.10)); B=lin(vec3(.55,.29,.12)); } else if(k==8){ A=ink(s*.004+.4)*.25; B=ink(s*.004+.4)*.6; }
         else if(k==13){ A=lin(vec3(.70,.79,1.)); B=lin(vec3(.97,.98,1.)); } else if(k==15){ A=lin(vec3(.28,.24,.27)); B=lin(vec3(.52,.46,.48)); }
         if(uStyle==4){ if(k==4){ A=lin(vec3(.13,.34,.78)); B=lin(vec3(.50,.78,.98)); } else if(k==13){ A=lin(vec3(.58,.60,.86)); B=lin(vec3(.86,.84,.98)); } }   // white glass would drown the kerbs
-        else if(k==4||k==13){ A*=.52; B*=.56; }   // dazzling snow makes every passing line a flash
+        else if(k==4||k==13){ A*=uStyle>7?.66:.52; B*=uStyle>7?.72:.56; }   // dazzling snow makes every passing line a flash
         bool road=k==0||k==3, pale=k==4||k==13||k==1; vec2 p=way;
-        if(uStyle==1){ // fluorescent lines on velvet
+        if(uStyle>7) skinRoad(k,s,d,h,0.,A,B,deep,far,c,glow);
+        else if(uStyle==1){ // fluorescent lines on velvet
           float x=road ? d*.42+.7*sin(s*.045)+.25*sin(s*.11+d*.3) : curls(p*.11)*1.6;
           float w=wire(x,k==0?.07:.13); vec3 dye=k==0?ink(floor(x+.5)*.2+s*.002):k==4||k==13?A*vec3(.35,.7,1.2):B; bool cold=k==4||k==13; float body=k==0?.0:cold?.12:.10;   // snow: dimmer blue lines, or they flash
           c=mix(mix(VELVET,B,body), dye, w*(k==0?.55:cold?.8:1.)); glow=.25+w*(k==0?.5:cold?.4:1.1);
@@ -167,11 +170,12 @@ export function trackMaterial() {
 
 export function groundMaterial() {
   return patch(new THREE.MeshStandardMaterial({ roughness: 1 }), 'ground', {
-    vertHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', fragHead: 'varying vec3 vW;',
+    vertHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', fragHead: `varying vec3 vW; ${SKIN_GROUND}`,
     frag: /* glsl */`
       float glow=.14, dist=length(vW-cameraPosition);
       float near=1.-smoothstep(90.,260.,dist); vec2 g=vW.xz*.045; vec3 c;
-      if(uStyle==1){ // glowing daisies and contour lines
+      if(uStyle>7) skinGround(vW.xz,dist,near,c,glow);
+      else if(uStyle==1){ // glowing daisies and contour lines
         float x=curls(vW.xz*.022)*2.2, w=wire(x,.05), f=flower(g,6.,uTime*.15), id=hash(floor(g));
         c=mix(VELVET, ink(floor(x+.5)*.2+.1), w*.8); float o=(smoothstep(.035,.0,abs(f))+smoothstep(.03,.0,abs(length(fract(g)-.5)-.09)))*near*step(.35,id);
         c=mix(c, ink(id+uTime*.02), clamp(o,0.,1.)); glow=.2+w*.5+o*1.1;
@@ -206,10 +210,11 @@ export function groundMaterial() {
 export function propMaterial(shift, scale = 0.35, glowAmt = 0.25) {
   return patch(new THREE.MeshStandardMaterial({ roughness: 0.7 }), `prop${shift}/${scale}/${glowAmt}`, {
     vertHead: 'varying vec3 vL; varying float vId;', vert: 'vL=position; vId=0.; \n#ifdef USE_INSTANCING\n vId=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);\n#endif',
-    fragHead: 'varying vec3 vL; varying float vId;',
+    fragHead: `varying vec3 vL; varying float vId; ${SKIN_PROP}`,
     frag: `float glow=${glowAmt.toFixed(2)}; float an=atan(vL.z,vL.x), r=length(vL.xz)*${scale.toFixed(2)}+vL.y*${(scale * 0.8).toFixed(2)}+.3*sin(an*3.+uTime*.6)*${scale.toFixed(2)}*(uStyle==4?0.:1.);
       float b=(r-uTime*(uStyle==4?0.:.12))*3., id=floor(b); vec3 dye=ink(id*.2+vId+${shift.toFixed(2)});
-      if(uStyle==1){ float w=wire(b,.22); dye=mix(VELVET+dye*.05, ink(floor(b+.5)*.2+vId+${shift.toFixed(2)}), w); glow=.2+1.3*w; }
+      if(uStyle>7) skinProp(vL,an,b,vId,${shift.toFixed(2)},${scale.toFixed(2)},dye,glow);
+      else if(uStyle==1){ float w=wire(b,.22); dye=mix(VELVET+dye*.05, ink(floor(b+.5)*.2+vId+${shift.toFixed(2)}), w); glow=.2+1.3*w; }
       else if(uStyle==2){ dye=mix(dye,PRESS,wire(b,.13)); glow=min(glow,.5); }
       else if(uStyle==7){ dye=mix(dye,dye*.62,step(.55,fract(b))); dye=mix(dye,PRESS,wire(b,.10)); glow=min(glow,.3); }
       else if(uStyle==3){ dye=mix(SOOT,CHALK,bar(b*.5)); if(fract(vId*7.)>.72) dye=mix(SOOT,uInk[1],bar(b*.5)); glow=min(glow,.12); }
@@ -309,7 +314,7 @@ export function makeSky() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...TRIP },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
-    fragmentShader: `${GLSL} varying vec3 vD; void main(){
+    fragmentShader: `${GLSL} ${SKIN_SKY} varying vec3 vD; void main(){
       vec3 v=normalize(vD); float up=clamp(v.y,0.,1.);
       vec2 p=v.xz/(.35+up)*1.3; float n=uStyle==0?liquid(p,uTime):0.;
       vec3 c; if(uStyle==0){ float t=n*2.2+uTime*.025; c=ink(t); float line=abs(fract(n*8.-uTime*.06)-.5);
@@ -318,7 +323,8 @@ export function makeSky() {
       vec3 sd=normalize(vec3(.45,.30,.84)); float ang=acos(clamp(dot(v,sd),-1.,1.));
       vec3 e=normalize(cross(sd,vec3(0,1,0))), g=cross(e,sd); float az=atan(dot(v,g),dot(v,e));
       float R=ang*(1.+.09*cos(az*12.+uTime*.35)); float ring=floor(R*17.-uTime*.25);
-      if(uStyle==1){ // neon smoke rings and a tube-light sun
+      if(uStyle>7) c=skinSky(v,ang,az,sd,e,g);
+      else if(uStyle==1){ // neon smoke rings and a tube-light sun
         float x=curls(p*1.5)*2.4+uTime*.03, q=R*13.-uTime*.2; c=mix(VELVET, ink(floor(x+.5)*.2), wire(x,.055));
         c=mix(c, mix(VELVET,ink(floor(q+.5)*.2),wire(q,.24)), smoothstep(.56,.54,R)); c=mix(c, uInk[4], smoothstep(.105,.095,R));
       } else if(uStyle==2){ // flowing hair around a sunburst, all flat ink
@@ -360,8 +366,8 @@ export function makeSky() {
       } else {
       vec3 sun=ink(ring*.2); c=mix(c,sun,smoothstep(.44,.42,R)); c=mix(c,lin(vec3(1.,.93,.6)),smoothstep(.105,.095,R));
       float ray=smoothstep(.0,.25,sin(az*12.-uTime*.2)); c=mix(c,mix(c,lin(vec3(1.,.55,.1)),.45),ray*smoothstep(1.1,.42,R)*step(.43,R)); }
-      c=mix(uHorizon, c, smoothstep(-.02,.16,v.y));
-      gl_FragColor=vec4(c*mix(uSkyDim,1.,uStyle==5?1.:uStyle==6?smoothstep(.62,.40,ang):smoothstep(.45,.40,R)),1.); }`,
+      c=mix(uHorizon, c, uStyle>7?smoothstep(-.03,.012,v.y):smoothstep(-.02,.16,v.y));
+      gl_FragColor=vec4(c*mix(uSkyDim,1.,uStyle==5||uStyle>7?1.:uStyle==6?smoothstep(.62,.40,ang):smoothstep(.45,.40,R)),1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = 900;   // painted last and at the very back, so nothing is spent on sky behind a hill
   return m;
@@ -480,7 +486,7 @@ export class TripPost {
         float edge(vec2 u, float w){ float m=zi(u); vec2 p=uPx*w*clamp(m/.006,.45,1.)/uRect.zw; float l=zi(u-vec2(p.x,0.)), r=zi(u+vec2(p.x,0.)), d=zi(u-vec2(0.,p.y)), t=zi(u+vec2(0.,p.y));
           float hi=max(m,max(max(l,r),max(d,t))); return smoothstep(.05,.16,(abs(l+r-2.*m)+abs(d+t-2.*m))/max(hi,1e-6))*smoothstep(.0007,.0036,hi); }
         vec3 halo(vec2 u, float w, float cut){ vec3 s=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.7854, k=mod(float(i),2.)<.5?1.:.45; s+=max(texture2D(tNow,at(u+vec2(cos(a),sin(a))*uPx*w*k/uRect.zw)).rgb-cut,0.); } return s*.125; }
-        void main(){ vec2 c=vU-.5; float liq=uStyle==0?1.:uStyle==6?.6:uStyle==1||uStyle==5?0.:.2;   // space and black light stay sharp to the edges: no melt, no split colours, no echo
+        void main(){ vec2 c=vU-.5; float liq=uStyle==0?1.:uStyle==6?.6:uStyle==1||uStyle==5||uStyle>7?0.:.2;   // space and black light stay sharp to the edges: no melt, no split colours, no echo
            float e=smoothstep(.22,.62,length(c*vec2(1.,.9))); float amt=e*uTrip*liq*uMelt;
           vec2 melt=vec2(sin(vU.y*9.+uTime*1.1)+sin(vU.y*17.-uTime*.7)*.5, cos(vU.x*8.-uTime*.9))*.011*amt;
           vec2 u=vU+melt; vec2 ca=c*(.004+.014*uRush)*amt;
@@ -489,7 +495,8 @@ export class TripPost {
           vec3 col=mix(now, max(now*.75,old), clamp((.42+.3*uRush)*amt,0.,.72)*(1.-uFree));
           float px=uPx.y>0.?1./(uPx.y*820.):1.;   // line weights hold at any resolution
           float l=dot(col,vec3(.3,.6,.1)); col=mix(vec3(l),col,1.+.22*uTrip);
-          if(uStyle==1){ // thin bright lines on black: a wide glow shows as copies of each line, so it stays close and soft
+          ${SKIN_POST}
+          else if(uStyle==1){ // thin bright lines on black: a wide glow shows as copies of each line, so it stays close and soft
             col+=halo(u,2.6*px,.5)*.4; col+=ink(vU.x*.4+vU.y*.3+uTime*.03)*edge(u,1.1*px)*.75; }
           else if(uStyle==2){ // screen print: few tones, dot screen between them, plates slightly off
             col=max(col,0.); col.r=mix(col.r,texture2D(tNow,at(u+uPx*vec2(1.6,-1.)*px/uRect.zw)).r,.6); float g=pow(max(dot(col,vec3(.3,.6,.1)),1e-4),.4545);
@@ -561,7 +568,7 @@ export class TripPost {
     const q = this.calm.uniforms; q.tNow.value = this.a.texture; q.tWas.value = this.calmB.texture; q.uDt.value = this.dt; q.uCut.value = this.fresh ? 1 : 0; this.fresh = false;
     const small = (t, p) => { t.viewport.set(Math.round(p.x * 80), Math.round(p.y * 60), Math.round(p.w * 80), Math.round(p.h * 60)); t.scissor.copy(t.viewport); t.scissorTest = true; r.setRenderTarget(t); r.render(this.qs, this.cam); }, S = this.soft.uniforms;
     this.quad.material = this.calm;
-    for (const [i, p] of panes.entries()) { q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
+    for (const [i, p] of panes.entries()) { q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 || TRIP.uStyle.value > 7 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
     this.quad.material = this.soft;
     for (const p of panes) { S.uRect.value.set(p.x, p.y, p.w, p.h); S.tNow.value = this.calmA.texture; S.uWay.value.set(1 / 80, 0); small(this.softA, p); S.tNow.value = this.softA.texture; S.uWay.value.set(0, 1 / 60); small(this.softB, p); }
     r.setRenderTarget(null); this.quad.material = this.copy; this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.render(this.qs, this.cam);
@@ -573,7 +580,7 @@ export class TripPost {
 /** Snow, embers, petals or fireflies: a box of points that wraps around whichever camera is drawing. */
 export class Weather {
   constructor(kind) {
-    const S = { snow: { n: 1400, v: [1.5, -5, 1], size: 5, col: '#ffffff', sway: 1.2 }, firestorm: { n: 1200, v: [2.6, 4.4, 1.2], size: 5, col: '#ff8a1e', sway: 2 }, embers: { n: 700, v: [1, 3.2, 0.6], size: 5, col: '#ff9a2e', sway: 1.6 }, petals: { n: 420, v: [2.5, -1.6, 1], size: 7, col: '#ffb3dc', sway: 2.4 }, fireflies: { n: 420, v: [0.4, 0.3, 0.2], size: 6, col: '#b8fff2', sway: 2 } }[kind];
+    const S = { snow: { n: 1400, v: [1.5, -5, 1], size: 5, col: '#ffffff', sway: 1.2 }, firestorm: { n: 1200, v: [2.6, 4.4, 1.2], size: 5, col: '#ff8a1e', sway: 2 }, embers: { n: 700, v: [1, 3.2, 0.6], size: 5, col: '#ff9a2e', sway: 1.6 }, petals: { n: 420, v: [2.5, -1.6, 1], size: 7, col: '#ffb3dc', sway: 2.4 }, bubbles: { n: 520, v: [0.3, 3.4, 0.2], size: 7, col: '#c8fbff', sway: 1.4 }, confetti: { n: 480, v: [1.6, -2.2, 0.8], size: 8, col: '#fff2dc', sway: 2.6 }, glitter: { n: 620, v: [0.3, -0.9, 0.2], size: 5, col: '#fff6ff', sway: 1.2 }, fireflies: { n: 420, v: [0.4, 0.3, 0.2], size: 6, col: '#b8fff2', sway: 2 } }[kind];
     if (!S) { this.mesh = null; return; }
     const g = new THREE.BufferGeometry(), p = new Float32Array(S.n * 3).map(() => Math.random() * 80);
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));

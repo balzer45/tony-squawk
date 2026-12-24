@@ -11,9 +11,10 @@ function grade(hex, sat, light) { const c = new THREE.Color(hex); c.getHSL(hsl);
 
 /** Everything the renderer needs for one biome drawn in one style. */
 export function lookOf(biome, style) {
-  const b = BIOMES[biome], key = styleFor(biome, style), s = STYLES[key], mix = (hex) => new THREE.Color(hex).lerp(new THREE.Color(s.fog), s.fogMix);
+  const b = BIOMES[biome], key = styleFor(biome, style), s = STYLES[key], mix = (hex) => new THREE.Color(hex).lerp(new THREE.Color(s.fog), s.fogMix), own = s.own;   // own: colours a style brings along itself; the map keeps a say in them
+  const ink = b.ink.map((c, i) => { const q = grade(c, s.inkSat, s.inkLight); return own ? q.lerp(new THREE.Color(own.ink[i]), own.mix) : q; });
   return {
-    key, index: STYLE_KEYS.indexOf(key), ink: b.ink.map((c) => grade(c, s.inkSat, s.inkLight)), horizon: mix(b.horizon), fog: mix(b.fog),
-    road: b.road.map((c) => new THREE.Color(c)), skyDim: Math.min(1, b.skyDim * s.skyDim), sun: b.sun, hemi: b.hemi, light: b.light * s.light,
+    key, index: STYLE_KEYS.indexOf(key), ink, horizon: own ? new THREE.Color(own.horizon) : mix(b.horizon), fog: mix(b.fog),
+    road: (own?.road ?? b.road).map((c) => new THREE.Color(c)), skyDim: Math.min(1, b.skyDim * s.skyDim), sun: b.sun, hemi: b.hemi, light: b.light * s.light,
   };
 }

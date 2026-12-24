@@ -16,8 +16,18 @@ The biome sets the limits (length, slopes, surfaces, hazards). The art style dra
 | Outer Space | Vast orbits, S-shaped or single, with two extra ramps and bigger hills | 86% | 10% |
 | Inferno | Wild, twisting tongues of flame | 54% | 8% |
 | War Comic | Zigzags, like a trench line | 48% | 16% |
+| Pop-Up Book | A folded star: long straights to needle points; hills like creased card | 40% | 27% |
+| Arcade Cabinet | Staircases of quick square corners, on flat terraces | 60% | 26% |
+| Great Wave | Swell after swell, one enormous curl, a long straight home | 71% | 29% |
+| Starry Oils | A spiral into the middle and back out beside yourself, in a bowl | 82% | 10% |
+| Mirror Ball | A speedway: two colossal banked ends, twice the usual width | 38% | 0% |
+| Deep Reef | A string of bubbles, bend into bend, with one long dive and climb | 60% | 4% |
+| Blueprint | A cogwheel, tooth after square tooth | 46% | 32% |
+| Woolly World | Fat loops on narrow necks | 89% | 30% |
 
-Measured on six Volcanic Lagoon seeds; `npm test` prints the current figures.
+Measured on six Volcanic Lagoon seeds (bends under 200 m count as bending for the last eight); `npm test` prints the current figures.
+
+The last eight styles draw their outlines and hill profiles in `src/track/outlines.js`. Each also brings a section of road and a giant landmark of its own (`STYLE_WONDERS` in `src/track/wonders.js`, drawn by `src/render/wonders/styled.js`), roadside props (`src/render/styleProps.js`) and its own shaders (`src/render/skins.js`).
 
 **Original roads.** `/CLASSIC` gives exactly the road a seed made before styles had a say. Quick race offers it as Road shape: Original. Older saves have their best times and favorites moved to `/CLASSIC` codes once, marked by `layouts: 2`, so every time still belongs to the road it was set on.
 
