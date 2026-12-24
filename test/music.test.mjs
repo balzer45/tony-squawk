@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BIOMES } from '../src/core/data.js';
-import { GameAudio } from '../src/audio/Audio.js';
+import { BIOMES, STYLES } from '../src/core/data.js';
+import { GameAudio, LEVELS, LOUDEST, cleanLevels } from '../src/audio/Audio.js';
+import { HOMES, Jukebox, MENU_TUNES, TUNES } from '../src/audio/tunes.js';
 import { SHUFFLE, SONGS, SONG_KEYS, KINDS, parseLine, notesAt, songLength } from '../src/audio/songs.js';
 
 test('every song is written to full length and names real chords and layers', () => {
@@ -40,4 +41,30 @@ test('the band really plays during a race, and only the dance-off silences it', 
 test('nothing in the game overwrites one of the sound engine\'s own functions', () => {
   const own = Object.getOwnPropertyNames(GameAudio.prototype).filter((k) => k !== 'has'), dir = new URL('../src/', import.meta.url);
   for (const f of fs.readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) for (const [, k] of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/\baudio\.(\w+) = /g)) assert.ok(!own.includes(k), `${f} overwrites audio.${k}`);
+});
+test('the volume sliders reach their own sounds, are remembered safely, and Sound off still wins', () => {
+  const a = new GameAudio(), c = card(); c.createGain = () => { const g = node(); g.gain = { value: 1, setTargetAtTime(v) { this.value = v; }, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} }; return g; }; a.start(c);
+  assert.deepEqual(Object.keys(a.lanes).sort(), Object.keys(LEVELS).filter((k) => k !== 'main').sort());
+  a.setLevels({ main: 0.5, music: 0, feet: 1.2 }); assert.equal(a.lanes.music.gain.value, 0); assert.equal(a.lanes.feet.gain.value, 1.2); assert.equal(a.lanes.fx.gain.value, 1); assert.equal(a.master.gain.value, 0.275);
+  a.setEnabled(false); assert.equal(a.master.gain.value, 0); a.setLevels({ main: 1 }); assert.equal(a.master.gain.value, 0); a.setEnabled(true); assert.equal(a.master.gain.value, 0.55);
+  assert.deepEqual(cleanLevels({ music: 99, fx: -1, feet: 'loud', calls: null }), { ...cleanLevels(), music: LOUDEST, fx: 0 }); for (const k in LEVELS) a.sample(k);
+});
+/** A jukebox with pretend players, so a test can see what plays. */
+const box = (have) => { const log = [], c = { currentTime: 0, state: 'running', createGain: () => ({ gain: { value: 0, setTargetAtTime() {} }, connect() {}, disconnect() {} }), createMediaElementSource: () => ({ connect() {} }) }, J = new Jukebox({ open: async (f) => f, make: (f) => { const on = {}; log.push(f); return { f, paused: true, playbackRate: 1, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, addEventListener: (k, fn) => { on[k] = fn; }, end: () => on.ended() }; } }); J.have = have; J.plug(c, { menu: {}, race: {} }); return { J, c, log, run: async (on, secs = 1, hurry) => { for (let t = 0; t < secs; t += 0.1) { c.currentTime += 0.1; J.frame(on, hurry); await null; await null; await null; } } }; };
+const files = JSON.parse(fs.readFileSync(new URL('../data/music/list.json', import.meta.url), 'utf8'));
+test('there is a recording for every piece, one race tune for every art style, and the files are sound', () => {
+  for (const k in STYLES) assert.ok(TUNES[k] && !TUNES[k].menu, `a tune for ${k}`); assert.equal(Object.keys(TUNES).length, Object.keys(STYLES).length + MENU_TUNES.length); for (const k in TUNES) assert.ok(files.includes(k), k); assert.ok(!files.some((f) => /^theme-/.test(f)), 'the theme has one version');
+  let secs = 0; for (const f of files) { const b = fs.readFileSync(new URL(`../data/music/${f}.mp3`, import.meta.url)); assert.ok(b.toString('latin1', 0, 3) === 'ID3' || b[0] === 0xff, f); assert.ok(b.length > 1e6 && b.length < 5e6, `${f} ${b.length}`); if (MENU_TUNES.includes(f)) secs += b.length / 12000; } assert.ok(secs > 30 * 60, `the menus play for ${Math.round(secs / 60)} minutes`);
+});
+test('the menus open with the theme and then play every piece once before any comes back', async () => {
+  const { J, log, run } = box(files); await run('menu'); for (let i = 0; i < 3 * MENU_TUNES.length - 1; i++) { J.menu.el.end(); await run('menu', 0.3); } assert.equal(log[0], 'theme');
+  for (const at of [1, 1 + MENU_TUNES.length]) assert.deepEqual(log.slice(at, at + MENU_TUNES.length).sort(), [...MENU_TUNES].sort()); log.forEach((f, i) => assert.notEqual(f, log[i + 1]));
+});
+test('a race plays the tune of its art style, waits while paused, goes round again, and hurries on the last lap', async () => {
+  const { J, log, run } = box(['theme', 'reef', 'reef-2']); await run('menu'); const song = J.menu.el; assert.ok(!song.paused); J.cue('reef'); await run('race'); assert.ok(song.paused, 'the menu music makes room'); const a = J.race.el; assert.ok(!a.paused); await run(null); assert.ok(a.paused); await run('race', 1, true); assert.ok(!a.paused); assert.equal(a.playbackRate, 1.07);
+  a.end(); await run('race'); a.end; J.race.el.end(); await run('race'); const l = log.slice(1); assert.equal(l.length, 3); assert.notEqual(l[0], l[1]); assert.equal(l[0], l[2], 'the two versions take turns'); await run('menu'); assert.equal(J.menu.el, song, 'the menus pick up where they left off');
+});
+test('every world finds its music: by style, except that fire is opera and the war swings; without a recording the band plays', () => {
+  const a = new GameAudio(); a.box.have = files; for (const k in STYLES) assert.equal(a.nextSong(null, k), TUNES[k].name); assert.equal(a.nextSong('opera', 'reef'), TUNES.inferno.name); assert.equal(a.nextSong('swing', 'reef'), TUNES.comic.name); assert.deepEqual(Object.keys(HOMES).sort(), [...new Set(Object.values(BIOMES).map((b) => b.song).filter(Boolean))].sort());
+  a.setMusic('band'); const got = a.nextSong(null, 'reef'); assert.ok(SHUFFLE.some((k) => SONGS[k].name === got), got); assert.equal(a.box.key, null); a.setMusic('off'); assert.equal(a.nextSong('opera', 'reef'), null); assert.equal(a.box.key, null); a.setMusic('shuffle'); a.box.have = []; assert.equal(a.nextSong('opera', 'reef'), SONGS.opera.name);
 });

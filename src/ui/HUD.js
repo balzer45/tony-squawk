@@ -65,7 +65,7 @@ export class HUD {
     g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip();
     // rival name tags
     const placed = [], dist = (o) => Math.hypot(o.x - f.x, o.z - f.z);
-    for (const o of birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg && dist(b) < 45).sort((a, b) => dist(a) - dist(b))) {
+    for (const o of birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg && !(b.warp > 0) && !(f.warp > 0) && dist(b) < 45).sort((a, b) => dist(a) - dist(b))) {
       const d2 = dist(o);
       this.v3.set(o.x, o.y + 3.5, o.z).project(cam); if (this.v3.z > 1 || Math.abs(this.v3.x) > 0.95) continue;
       const tx = X + (this.v3.x + 1) / 2 * W, ty = Y + (1 - this.v3.y) / 2 * H; if (placed.length > 2 || placed.some((q) => Math.abs(q[0] - tx) < 120 * k && Math.abs(q[1] - ty) < 16 * k)) continue; placed.push([tx, ty]);   // never overlap

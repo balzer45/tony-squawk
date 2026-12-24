@@ -182,8 +182,10 @@ export function feedRumble(r, f, rough, events) {
   if (f.drift.mode === 'drift') r.hold(0.05 + 0.1 * f.drift.tier, 0.12 + 0.2 * f.drift.tier);
   if (f.boosting) r.hold(0.3, 0.15);
   if (f.brake > 0.1 && f.fwd > 10) r.hold(0.1, 0.25 * f.brake);
+  if (f.warp > 0) r.hold(0.12, 0.18 + 0.22 * Math.max(0, 1 - f.warp / 2.3));
   for (const e of events) {
-    if (e.type === 'wall') r.jolt(e.force, e.force * 0.7, 260);
+    if (e.type === 'warp') r.jolt(0.7, 0.9, 300);
+    else if (e.type === 'wall') r.jolt(e.force, e.force * 0.7, 260);
     else if (e.type === 'portal') r.jolt(0.5, 0.8, 420);
     else if (e.type === 'scrape') r.hold(0.15, 0.45);
     else if (e.type === 'bump') r.jolt(e.force * 0.8, e.force * 0.5, 180);

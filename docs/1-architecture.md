@@ -132,6 +132,10 @@ All synthesised with Web Audio; no files.
 
 Each player is panned toward their side of the screen. With three or four, each one's sounds drop to 70%.
 
+**The recorded soundtrack** is in `data/music`: ten long instrumentals for the menus and one tune for each of the sixteen art styles, made with Suno. `tunes.js` names them and holds the `Jukebox`. Menus open with the theme, then play every piece once before any repeats, and pick up where they left off. A race plays the tune of its art style; World on Fire always gets its opera overture and World War Two its big band. A piece may have several versions (`reef`, `reef-2`), which take turns. To add recordings, put the downloads in a folder and run `node tools/music.mjs <folder>`: it levels, trims and shrinks them and writes `list.json`. Anything without a recording is played by the band below.
+
+**Volume.** `LEVELS` in `Audio.js` lists the sliders. Each scales one of the engine's `lanes`.
+
 **Songs** are data in `songs.js`; `Band.js` plays them. Shuffle plays all sixteen before repeating. A song with a `home` plays only there. Options can fix one song or turn music off.
 
 Wah-Wah Wetland, Disco Beaktrix, Autobahn Lagoon, Raga of the Reeds, Fuzzbeak, Moon Over Shrimpsea, Mudbank Dub, Plumage Boogaloo.

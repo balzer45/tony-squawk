@@ -5,7 +5,8 @@ import { BIOMES, STYLES } from '../src/core/data.js';
 import { RaceSim, STEP } from '../src/sim/RaceSim.js';
 import { placeOnTrack } from '../src/sim/FlamingoPhysics.js';
 import { formatCode, lendRoad, packRoad, parseCode, planTour, roadMark, trackFromCode } from '../src/track/library.js';
-import { roadOf, takePortal, together } from '../src/track/tour.js';
+import { farOf, roadOf, takePortal, together, WARP } from '../src/track/tour.js';
+import { jumped, windowAt } from '../src/render/warp.js';
 import { field, SEEDS } from './helpers.mjs';
 
 test('every seed is a tour of five to seven different worlds, each in its own style, and all of them turn up', () => {
@@ -47,4 +48,13 @@ test('rivals race whole tours: everybody gets through every portal in order, nob
 test('a tour can be lent to a computer that drew it differently', () => {
   const own = trackFromCode('TOUR/LENT'), got = lendRoad('TOUR/LENT', packRoad(own)); assert.deepEqual(got, own); assert.equal(roadMark(got), roadMark(own)); assert.equal(trackFromCode('TOUR/LENT'), got); assert.ok(packRoad(own).length < 3.2e6, 'fits in one message');
   const other = lendRoad('TOUR/LENT', packRoad(own)); other.legs[2].x[40] += 0.5; assert.notEqual(roadMark(other), roadMark(own));
+});
+test('the jump between worlds takes everybody the same time, keeps their speed and their order, and nothing touches them on the way', () => {
+  const T = trackFromCode('TOUR/B'), s = new RaceSim(T, field('TOUR/B', 1, 3), { mode: 'tour' }), rs = s.racers; s.time = 1; s.phase = 'racing';
+  rs.forEach((r, i) => { r.ai = null; r.human = -1; placeOnTrack(r, T.legs[0], T.legs[0].goal - 6 - i * 9, i - 1); r.dist = T.legs[0].goal - 6 - i * 9; r.vx = Math.sin(r.psi) * 40; r.vz = Math.cos(r.psi) * 40; });
+  const went = {}, out = {}, fast = {}; for (let n = 0; n < 6 / STEP && Object.keys(out).length < 3; n++) { s.step([]); for (const r of rs) { for (const e of r.events) { if (e.type === 'warp') { went[r.id] = s.time; fast[r.id] = r.speed; assert.equal(e.leg, 1); assert.equal(r.leg, 0); } if (e.type === 'portal') { out[r.id] = s.time; assert.equal(r.leg, 1); assert.ok(Math.abs(Math.hypot(r.vx, r.vz) - fast[r.id]) < 0.5); } } r.events.length = 0; } assert.deepEqual(s.ranked.map((r) => r.id), rs.map((r) => r.id), 'nobody loses a place to the jump'); if (rs[0].warp > 0) assert.ok(!together(rs[0], rs[1]) && farOf(rs[0], T) > farOf(rs[1], T)); }
+  assert.equal(Object.keys(out).length, 3); for (const r of rs) assert.ok(Math.abs(out[r.id] - went[r.id] - WARP) < 2.5 * STEP, `${out[r.id] - went[r.id]} s`);
+});
+test('the window to the next world only ever comes closer, and is right in front when the jump ends', () => {
+  let was = Infinity; for (let w = WARP; w >= 0; w -= 0.01) { const z = windowAt(jumped(w)); assert.ok(z <= was + 1e-9); was = z; } assert.ok(windowAt(0) > 600 && windowAt(1) < 3);
 });

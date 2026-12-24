@@ -53,7 +53,7 @@ test('a guest drives its own bird in a race: smooth, and close to where the host
 test('a guest runs through a Grand Tour portal as smoothly as the host does', () => {
   const code = 'TOUR/CABLE-7', track = trackFromCode(code), t = track.legs[0], back = (s) => s.racers.forEach((r, i) => { const q = t.goal - 190 - i * 6; placeOnTrack(r, t, q, i % 2 ? 3 : -3); r.dist = q; });
   for (const delay of [[0.001, 0.004], [0.012, 0.04]]) {
-    const make = (seat) => { const s = new RaceSim(track, field(code, 1, 6).map((e, i) => ({ ...e, human: i === 5 ? seat : -1, ...(seat ? {} : { ai: undefined }) })), { mode: 'tour' }); back(s); return s; }, r = match(make, { track, hands: racer(), delay, secs: 13 });
+    const make = (seat) => { const s = new RaceSim(track, field(code, 1, 6).map((e, i) => ({ ...e, human: i === 5 ? seat : -1, ...(seat ? {} : { ai: undefined }) })), { mode: 'tour' }); back(s); return s; }, r = match(make, { track, hands: racer(), delay, secs: 16 });
     if (process.env.SHOW) console.log('portal', delay, { legs: [...r.legs], off: r.off, jerk95: r.jerk95, host95: r.host95, bytes: r.bytes });
     assert.deepEqual([...r.legs], [0, 1], 'once through, and no flicker back'); assert.equal(r.guest.list()[r.me].leg, 1); assert.ok(r.off < 6, `${r.off} m apart`); assert.ok(r.jerk95 < r.host95 * 2 + 0.03, `jerk ${r.jerk95} against ${r.host95}`);
   }

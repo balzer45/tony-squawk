@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 test('the game loads in the order the browser uses', async () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), files = [...main.matchAll(/^import .*from '(\.\/[^']+)';/gm)].map((m) => m[1]); assert.ok(files.length > 20);
@@ -17,4 +18,7 @@ test('no file calls a function of the game that it forgot to import', () => {
   for (const s of Object.values(text)) for (const m of s.matchAll(/export (?:async )?(?:function\*?|const|let|class) (\w+)/g)) names.add(m[1]);
   for (const [f, s] of Object.entries(text)) for (const m of new Set([...s.matchAll(/(?<![.\w$])(\w+)\(/g)].map((q) => q[1]))) { if (!names.has(m) || !/[a-z][A-Z]/.test(m)) continue; const all = [...s.matchAll(new RegExp(`(?<![.\\w$])${m}(?![\\w$])`, 'g'))].map((q) => s.slice(q.index + m.length).match(/^\s*(.)/)?.[1] ?? ''); if (!all.some((c) => c !== '(') && !new RegExp(`(function\\*?|class) ${m}\\b|(?<![.\\w$])${m}\\([^()]*\\) \\{`).test(s)) bad.push(`${f}: ${m}`); }
   assert.deepEqual(bad, []);
+});
+test('main.js is valid as a module: nothing in it is declared twice', () => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(new URL('../src/main.js', import.meta.url)) }); assert.equal(r.status, 0, String(r.stderr));
 });

@@ -2,7 +2,7 @@
 import { stepFlamingo, stepDraft, collide, createFlamingo, placeOnTrack, resetToTrack, erupt, fling, geyserState, NO_INPUT } from './FlamingoPhysics.js';
 import { touchWonders } from '../track/wonders.js';
 import { touchWar } from '../track/war.js';
-import { roadOf, takePortal, together } from '../track/tour.js';
+import { farOf, inWarp, roadOf, startWarp, together } from '../track/tour.js';
 
 export const STEP = 1 / 120;
 const DNF_WAIT = 60, TOUR_WAIT = 120; // seconds the other players get after the first human is home
@@ -15,7 +15,7 @@ export class RaceSim {
     this.racers = entrants.map((e, i) => {
       const f = createFlamingo(i, e), back = 10 + i * 5.5;
       const road = roadOf(track, f); placeOnTrack(f, road, road.L - back, i % 2 ? 3.2 : -3.2);
-      f.dist = -back; if (track.legs) { f.leg = 0; f.legTimes = []; }
+      f.dist = -back; if (track.legs) { f.leg = 0; f.warp = 0; f.legTimes = []; }
       return Object.assign(f, { key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
     });
     this.ranked = [...this.racers];
@@ -35,7 +35,8 @@ export class RaceSim {
       this.phase = 'racing'; racers.forEach((r) => r.events.push({ type: 'go' }));
     }
     for (const r of racers) {
-      if (r.out) continue; const road = roadOf(track, r);
+      if (r.out) continue; if (track.legs && inWarp(r, track, dt)) { if (!r.warp) { r.legTimes.push(this.time); r.events.push({ type: 'portal', leg: r.leg }); } continue; }
+      const road = roadOf(track, r);
       const inp = r.finished ? { ...NO_INPUT, brake: r.fwd > 1 ? 0.35 : 0, steer: 0 } : r.human >= 0 ? inputs[r.human] ?? NO_INPUT : r.ai ? r.ai.control(r, this, dt) : NO_INPUT;
       if (r.finished) this.coast(r, inp);
       if ((inp.reset && !r.finished) || (track.goal && r.dist - (track.legs ? track.starts[r.leg] : 0) < -100)) resetToTrack(r, road);
@@ -44,7 +45,7 @@ export class RaceSim {
       touchWonders(r, road, this.time, dt, fling); touchWar(r, road, this.time, dt, erupt);
       if (r.erupted > 0) r.erupted -= dt;
       else if (r.grounded) for (const g of road.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
-      if (takePortal(r, track)) { r.legTimes.push(this.time); r.events.push({ type: 'portal', leg: r.leg }); }
+      if (startWarp(r, track)) r.events.push({ type: 'warp', leg: r.leg + 1 });
     }
     for (let i = 0; i < racers.length; i++) for (let j = i + 1; j < racers.length; j++) if (!racers[i].out && !racers[j].out && together(racers[i], racers[j])) collide(racers[i], racers[j]);
     if (this.phase === 'done') return;                      // birds keep moving behind the results, but nothing counts
@@ -80,7 +81,7 @@ export class RaceSim {
 
   rank_() {
     this.ranked.sort((a, b) => a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt
-      : a.finished && b.finished ? a.finishTime - b.finishTime : a.finished ? -1 : b.finished ? 1 : b.dist - a.dist);
+      : a.finished && b.finished ? a.finishTime - b.finishTime : a.finished ? -1 : b.finished ? 1 : farOf(b, this.track) - farOf(a, this.track));
     this.ranked.forEach((r, i) => {
       r.rank = i + 1;
       // Count an overtake only when it beats the rank held a moment ago, so jostling side by side cannot farm it.

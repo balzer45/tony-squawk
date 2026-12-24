@@ -21,7 +21,7 @@ import { cleanCrew, distinct, numbered, squads, text } from './crew.js';
 import { createCamp } from './camp.js';
 import { createClub } from './club.js';
 
-export const LAN_VERSION = 22, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 23, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -141,7 +141,7 @@ export function createLan(ctx) {
     if (!ready || role !== 'host' || !wire) return; clearTimeout(ready.t); const t = performance.now() - ready.from, waiting = wire.seats.some((q) => peers.has(q.peer) && peers.get(q.peer).ready !== spec.g);
     if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; say('*', { t: 'go' }); play(); update();
   }
-  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null); audio.still = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
+  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null, spec.kind === 'race' ? ctx.session().world.style : null); audio.still = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
 
   // ---------- the guest listens
   function fromHost(raw) {

@@ -46,6 +46,7 @@
 | 40. Decathlon | All ten events in an Olympic stadium, everybody at once, two buttons | Done, 0.33.0 |
 | 41. Eight more art styles | Pop-Up Book, Arcade Cabinet, Great Wave, Starry Oils, Mirror Ball, Deep Reef, Blueprint, Woolly World: each with its own kind of road, hills, sky, scenery, drive-through section and giant | Every style driven on every biome in the strobe check; road tests for each; no style costs more to draw than Inferno. Not yet tried by hand |
 | 42. Grand Tour | Five to seven worlds in one race, each with its own map, art style and road, joined by portals you can see through | Whole tours run in `test/tour.test.mjs`; strobe check across every portal of nine tours; a guest crosses a portal over a simulated Wi-Fi. Not yet tried by hand |
+| 43. Soundtrack and lightspeed | Ten long menu pieces and a tune for every art style, all instrumental; seven volume sliders; a warp tunnel with its own sounds between the worlds of a Grand Tour | Jukebox and warp tests; levels measured in the browser; strobe check at twenty portals; a guest goes through a jump over a simulated Wi-Fi. Not yet heard by ear |
 
 ## Next
 

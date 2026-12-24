@@ -19,7 +19,7 @@ import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
 import { createCreator } from './ui/creator.js';
 import { resolveLook } from './render/FlamingoModel.js';
-import { GameAudio } from './audio/Audio.js';
+import { GameAudio, LEVELS as VOLUMES, LOUDEST, cleanLevels } from './audio/Audio.js';
 import { SONGS, SONG_KEYS } from './audio/songs.js';
 import { Session } from './game/Session.js';
 import * as C from './game/Campaign.js';
@@ -48,7 +48,7 @@ let storage; try { storage = localStorage; storage.getItem('x'); } catch { const
 
 const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
-cleanQuality(settings);
+cleanQuality(settings); settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const disk = diskSaves(), store = new SaveStore(storage, disk.copy);
@@ -59,7 +59,7 @@ const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true;
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
-audio.voicesFrom();
+audio.voicesFrom(); audio.box.load();
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
 function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
@@ -103,7 +103,7 @@ const item = (title, sub, right, act, arg, { cls = '', off = false } = {}) => `<
 const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
-  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Story voices', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Story voices', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances, only drawn coarser: see src/render/quality.js. */
@@ -113,7 +113,10 @@ const NAMES = { high: 'High', medium: 'Medium', low: 'Low', custom: 'Your own mi
 };
 const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
 const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
+/** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
+const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
 const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}</div>
+  <details><summary>Volume</summary>${soundList()}</details>
   <details><summary>More graphics settings</summary><div class="stack">${list(GRAPHICS)}</div><p class="pads">${chip.soft ? SLOW_CHIP : `Graphics chip in use: ${esc(chip.name)}.`} Every setting shows the same birds, cover and distances, so nobody gets an edge.</p></details>`;
 /** The adaptive triggers of a DualSense. The browser wants a real click before it lets a page near them, and forgets some controllers when they are unplugged. */
 const triggers = new Triggers(input), triggerWord = () => (!settings.triggers ? 'Off' : triggers.on < Math.max(1, triggers.seats().length) ? (triggers.on ? `On for ${triggers.on}. Click to add another` : 'Click to connect') : 'On');
@@ -126,11 +129,11 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
-const opt = (k) => { if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
+const opt = (k) => { if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
   else { const [title, all, f] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, rows: () => all.map((v) => [v, f(v)]), now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
 const GFX_NOTE = { high: 'Everything as sharp and smooth as it gets', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
-function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
+function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.setLevels(settings.levels); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
 applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
 /** Who holds what, for the players who are racing plus any extra pad that has checked in. */
 const padText = () => { const keys = input.layouts(); return input.slots.map((s, i) => (i >= Math.max(input.crew, 2) && s.index < 0 ? '' : `Player ${i + 1}: ${s.index >= 0 ? `${s.model} connected` : keys[i] >= 0 ? `keyboard (${LAYOUTS[keys[i]]}). Press any controller button to join` : 'needs a controller. Press any button on one'}`)).filter(Boolean).join('<br>'); };
@@ -348,7 +351,7 @@ function startRace(race, ctx, quickSpec) {
   if (!parseCode(race.code).tour) return setOff(race, ctx, quickSpec); state = 'loading';   // five to seven worlds take a few seconds to build: say so first
   show(() => ['<section class="card mid"><h2>Grand Tour</h2><p>Opening the portals…</p></section>', {}]); requestAnimationFrame(() => setTimeout(() => { if (state === 'loading') setOff(race, ctx, quickSpec); }, 30));
 }
-function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song); hud.tune(settings.sound ? tune : null); }
+function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song, ses.world.style); hud.tune(settings.sound ? tune : null); }
 function pause(note = '') {
   if (state !== 'race') return; state = 'paused'; if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
 }
@@ -431,9 +434,13 @@ function nudge(push, dt) {
   const el = document.activeElement; if (!push || panel.hidden || el?.type !== 'range') { pushT = pushN = 0; return; }
   if ((pushT -= dt) > 0) return; pushT = pushN++ ? 0.055 : 0.32; el[push > 0 ? 'stepUp' : 'stepDown'](); el.dispatchEvent(new Event('input', { bubbles: true }));
 }
+let tasteT = 0;
+panel.addEventListener('input', (e) => { const k = e.target.dataset?.level; if (!k) return; settings.levels[k] = e.target.value / 100; audio.start(); audio.setLevels(settings.levels); panel.querySelector(`[data-share=${k}]`).textContent = share(k); savePrefs(); clearTimeout(tasteT); tasteT = setTimeout(() => audio.sample(k), 140); });
 panel.addEventListener('keydown', (e) => { if (e.target.type === 'range' && ['ArrowUp', 'ArrowDown'].includes(e.code)) { e.preventDefault(); menuNav({ [e.code === 'ArrowUp' ? 'up' : 'down']: true }); } });
 
 // ---------- frame
+const inMenu = () => ['menu', 'garage', 'results', 'loading'].includes(state);   // where the soundtrack plays
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.start());        // a browser stays silent until somebody presses something
 function tick(dt, time) {
   const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating)) useMouse(false);
@@ -444,15 +451,15 @@ function tick(dt, time) {
   if (live && ses?.id === 'hoops' && players.some((p, i) => p.view && i < SEATS)) { settings.court = nextView(settings.court); savePrefs(); ses.humans.forEach((b) => hud.say(b.human, VIEWS[settings.court], '#ffd21f', 1.2)); }
   if (parked) parked.tick(dt, time, lan.inputs(idle()), true);
   if (stage) {
-    stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0 });
+    stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0, menu: inMenu() });
   } else {
     if (moving) ses.tick(dt, time, lan.inputs(live || !shared ? players : idle()), live || shared);
     const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, ps);
-    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && ses.first && ses.sim.limit - ses.sim.time < 45 }); }
+    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && ses.first && ses.sim.limit - ses.sim.time < 45 }); }
     else {
     if (ses.ctx !== 'attract') { ps.forEach((p) => hud.draw(p.seat.human, ses.view[p.seat.id], ses.sim, p, moving ? dt : 0, settings.metric, ses.colors, ses.view, p.camera)); hud.frame(ps.length, settings.split, ses.sim, ses.view, ses.colors); }
     const heard = []; if (live) ps.forEach((p) => { heard[p.seat.human] = ses.view[p.seat.id]; });
-    audio.update(heard, { active: live, listeners: ps.length, finalLap: live && ses.sim.laps > 1 && ses.sim.mode !== 'drift' && ps.some((p) => p.seat.lap === ses.sim.laps) });
+    audio.update(heard, { menu: inMenu(), active: live, listeners: ps.length, finalLap: live && ses.sim.laps > 1 && ses.sim.mode !== 'drift' && ps.some((p) => p.seat.lap === ses.sim.laps) });
     }
     if (live && ses.sim.phase === 'done' && ses.idle > 2.6) results();
   }

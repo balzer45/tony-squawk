@@ -51,12 +51,12 @@ export class Portal {
   update(dt) { for (const [m, v] of this.spin) m.rotation.z += v * dt; }
 }
 
-/** Every world of the tour, with its portals in place. */
+/** Every world of the tour, with its portals in place. views: what each world looks like from its first metre. */
 export function hangPortals(worlds, legs, post) {
   const views = worlds.map((w, k) => (k && post ? lookInto(w, post) : null));
   worlds.forEach((w, k) => {
     w.portals = []; const add = (p) => { w.portals.push(p); w.scene.add(p.group); };
     if (views[k + 1]) add(new Portal(legs[k], legs[k].goal, worlds[k + 1].look, views[k + 1])); if (k) add(new Portal(legs[k], 0, worlds[k - 1].look, null));
   });
-  return () => views.forEach((v) => v?.pic.dispose());
+  return { views, dispose: () => views.forEach((v) => v?.pic.dispose()) };
 }
