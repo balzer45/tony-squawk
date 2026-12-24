@@ -13,6 +13,7 @@ const EAT = { q: ['having a shrimp roll by the fountain', 'arguing over the pric
 const PLAY = { b: ['working on a tan', 'watching the waves', 'looking for shells'], c: ['feeding the ducks', 'taking the air', 'writing a poem about reeds'], k: ['watching the game', 'meeting a friend', 'practising a dance'], q: ['people-watching', 'listening to the fountain'], m: ['window shopping', 'looking for new boots'], o: ['visiting Grandma'], v: ['admiring the hedges'], t: ['meeting somebody under the clock'] };
 const GOING = ['off to work: ', 'off to lunch: ', 'off for some fun: ', 'going home'];
 const SAY = {
+  flee: ['Run!', 'Somebody\'s got a gun!', 'Not today!', 'Call the police!', 'My heart!', 'I\'m too pink to die!'], plead: ['Don\'t shoot!', 'Take the hat! It\'s a good hat!', 'I have eggs at home!', 'Easy now. Easy.'],
   leap: ['Whoa!', 'Watch it!', 'Road hog!', 'My hat!', 'Slow down!', 'I\'m walking here!', 'Lunatic!', 'Mind the pavement!'], down: ['Squawk!', 'Oof!', 'My good leg!', 'Aaagh!'], up: ['I saw your number, Pinky!', 'That was my lunch!', 'You\'ll hear from my lawyer!', 'Forty years on these legs. Forty!', 'Every single day.', 'I\'m fine. I\'m fine!'], gawk: ['Did you see that?', 'Somebody call somebody!', 'Oh, the poor thing!', 'That\'s going in the paper.'], cheer: ['Do it again!', 'What a jump!', 'Woooo!', 'That\'s Tony\'s crew!', 'Look at those legs go!'], honk: ['All right, all right!', 'Same to you!', 'Where\'s the fire?'], huff: ['Excuse you!', 'Do you mind?', 'Personal space, please.'], wait: ['Move it!', 'I\'m on the clock here!', 'Any day now!', 'The light\'s not getting any greener!'], dance: ['Oh, I know this one!', 'Finally, some culture.', 'Watch my left foot!'],
 };
 const HELLO = ['Can\'t stop.', 'Lovely legs.', 'Good morning.', 'Hello there!', 'Oh! It\'s you.', 'Afternoon.', 'You\'re the racer!'];
@@ -71,20 +72,20 @@ export const folkInit = (s) => { s.wild = {}; s.late = {}; };
 
 /** Takes somebody out of their day. */
 export function upset(s, i, st, o = {}) {
-  let w = s.wild[i]; if (w && !o.next && ((w.st === 'down' && st !== 'down') || (w.st === st && w.t < 1))) return w; if (!w) { if (Object.keys(s.wild).length >= WILD) return null; const c = s.time - (s.late[i] ?? 0); dayOf(theFolk()[i], c, tmp); w = s.wild[i] = { x: tmp.x, z: tmp.z, a: tmp.psi, v: 0, y: 0, c, st, t: 0 }; }
+  let w = s.wild[i]; if (w && !o.next && (w.st === 'gone' || (w.st === 'down' && st !== 'down' && st !== 'gone') || (w.st === st && w.t < 1))) return w; if (!w) { if (Object.keys(s.wild).length >= WILD) { const old = st === 'gone' || st === 'down' ? Object.keys(s.wild).find((k) => ['flee', 'back', 'gawk', 'cheer'].includes(s.wild[k].st)) : null; if (!old) return null; home(s, +old, s.wild[old]); } const c = s.time - (s.late[i] ?? 0); dayOf(theFolk()[i], c, tmp); w = s.wild[i] = { x: tmp.x, z: tmp.z, a: tmp.psi, v: 0, y: 0, c, st, t: 0 }; }
   Object.assign(w, { st, t: 0, dx: 0, dz: 0 }, o); const L = SAY[o.words ?? st]; if (L && o.quiet !== true) w.say = L[Math.floor(s.rng.range(0, 1) * L.length) % L.length]; else if (o.say) w.say = o.say; return w;
 }
 /** Everybody near a place, nearest first, up to n. */
 export function around(s, x, z, r, n = 12) { const V = crowdOf(s), L = []; for (let i = 0; i < ALL; i++) { const dx = V.x[i] - x, dz = V.z[i] - z; if (Math.abs(dx) < r && Math.abs(dz) < r) { const d = hyp(dx, dz); if (d < r) L.push([d, i]); } } return L.sort((a, b) => a[0] - b[0]).slice(0, n); }
-const GONE = { leap: 0.55, down: 3.2, up: 2.4, gawk: 3.2, cheer: 2.6, honk: 0.9, huff: 1.8, chat: 5, dance: 4 };
+const GONE = { leap: 0.55, down: 3.2, up: 2.4, gawk: 3.2, cheer: 2.6, honk: 0.9, huff: 1.8, chat: 5, dance: 4, plead: 2.6 };
 
 export function folkStep(s, dt) {
   const V = refresh(s, 110);
   for (const b of s.birds) {
     if (b.act || b.ride) continue; const fast = b.speed > 9; b.stunt = !b.grounded && b.race ? Math.max(b.stunt ?? 0, b.airTime) : b.stunt ?? 0;
     for (const [, i] of around(s, b.x, b.z, fast ? 24 : 12, 10)) {
-      const w = s.wild[i], F = theFolk()[i]; if (!w) place(s, V, i); const dx = V.x[i] - b.x, dz = V.z[i] - b.z, d = hyp(dx, dz) || 1e-3; if (w?.st === 'down' || (w?.y ?? 0) > 1 || b.y > 2.2) continue;
-      if (d < 1.25) { if (fast) { const k2 = Math.min(1.15, b.speed / 26); upset(s, i, 'down', { dx: b.vx * 0.55 * k2 + (dx / d) * 3, dz: b.vz * 0.55 * k2 + (dz / d) * 3, vy: 4 + b.speed * 0.13 }); s.mark('bowled', V.x[i], 1.4, V.z[i], { i, voice: F.voice }); s.tell(b, 'bump', { force: 0.6 }); b.vx *= 0.82; b.vz *= 0.82; for (const [, j] of around(s, b.x, b.z, 17, 6)) if (j !== i && !s.wild[j]) upset(s, j, 'gawk', { a: Math.atan2(V.x[i] - V.x[j], V.z[i] - V.z[j]), quiet: s.rng.range(0, 1) > 0.45 }); } else { const over = 1.25 - d; b.x -= (dx / d) * over * 0.6; b.z -= (dz / d) * over * 0.6; if (!w && b.speed > 3 && !F.fast) upset(s, i, 'huff', { a: Math.atan2(-dx, -dz) }); } continue; }
+      const w = s.wild[i], F = theFolk()[i]; if (!w) place(s, V, i); const dx = V.x[i] - b.x, dz = V.z[i] - b.z, d = hyp(dx, dz) || 1e-3; if (w?.st === 'down' || w?.st === 'gone' || (w?.y ?? 0) > 1 || b.y > 2.2) continue;
+      if (d < 1.25) { if (fast) { const k2 = Math.min(1.15, b.speed / 26); upset(s, i, 'down', { dx: b.vx * 0.55 * k2 + (dx / d) * 3, dz: b.vz * 0.55 * k2 + (dz / d) * 3, vy: 4 + b.speed * 0.13 }); b.rams = 1; s.mark('bowled', V.x[i], 1.4, V.z[i], { i, voice: F.voice }); s.tell(b, 'bump', { force: 0.6 }); b.vx *= 0.82; b.vz *= 0.82; for (const [, j] of around(s, b.x, b.z, 17, 6)) if (j !== i && !s.wild[j]) upset(s, j, 'gawk', { a: Math.atan2(V.x[i] - V.x[j], V.z[i] - V.z[j]), quiet: s.rng.range(0, 1) > 0.45 }); } else { const over = 1.25 - d; b.x -= (dx / d) * over * 0.6; b.z -= (dz / d) * over * 0.6; if (!w && b.speed > 3 && !F.fast) upset(s, i, 'huff', { a: Math.atan2(-dx, -dz) }); } continue; }
       if (fast && !w && !F.fast) { const v = b.speed, ahead = (dx * b.vx + dz * b.vz) / v, side = (dx * b.vz - dz * b.vx) / v; if (ahead > 0 && ahead < v * 0.62 && Math.abs(side) < 2) { const k2 = Math.sign(side || 1); upset(s, i, 'leap', { dx: (b.vz / v) * k2 * 7.5, dz: (-b.vx / v) * k2 * 7.5, vy: 4.4, quiet: s.rng.range(0, 1) > 0.55 }); s.mark('yelp', V.x[i], 2, V.z[i], { voice: F.voice }); } }
       else if (!w && b.finished && d < 9 && !F.fast) upset(s, i, 'dance', { a: Math.atan2(-dx, -dz), quiet: s.rng.range(0, 1) > 0.35 });
     }
@@ -97,11 +98,12 @@ export function folkStep(s, dt) {
     const i = +key, w = s.wild[i], F = theFolk()[i]; w.t += dt; if (w.vy || w.y > 0) { w.y = Math.max(0, w.y + (w.vy ?? 0) * dt); w.vy = (w.vy ?? 0) - 22 * dt; if (w.y <= 0) w.vy = 0; }
     if (w.dx || w.dz) { w.x += w.dx * dt; w.z += w.dz * dt; const n2 = cityWalls(w, 0.5); if (n2) { w.dx *= -0.3; w.dz *= -0.3; } if (w.y <= 0) { const k = Math.exp(-(w.st === 'flee' ? 0 : 6) * dt); w.dx *= k; w.dz *= k; if (hyp(w.dx, w.dz) < 0.3) w.dx = w.dz = 0; } w.v = hyp(w.dx, w.dz); if (w.st === 'leap') w.a += wrapAngle(Math.atan2(w.dx, w.dz) - w.a) * Math.min(1, 9 * dt); } else if (w.st !== 'back') w.v = 0;
     const next = (st, o) => { const say = w.say; upset(s, i, st, { ...o, next: true }); delete w.next; delete w.quiet; delete w.words; if (o.say === undefined && o.quiet) w.say = say; };
-    if (w.st === 'wait') { const near = s.birds.some((b) => hyp(b.x - w.x, b.z - w.z) < 7); if (w.t > 2.2 || !near) home(s, i, w); }
+    if (w.st === 'gone') { if (w.t > 14 && (w.t > 45 || !s.birds.some((b) => hyp(b.x - w.x, b.z - w.z) < 45))) home(s, i, w); }
+    else if (w.st === 'wait') { const near = s.birds.some((b) => hyp(b.x - w.x, b.z - w.z) < 7); if (w.t > 2.2 || !near) home(s, i, w); }
     else if (w.st === 'flee') { if (w.t > (w.long ?? 7)) { w.dx = w.dz = 0; next('back', { quiet: true }); } else if (w.t - (w.turn ?? 0) > 1.1) { w.turn = w.t; const a = Math.atan2(w.dx, w.dz) + s.rng.range(-0.5, 0.5); w.dx = Math.sin(a) * 6.4; w.dz = Math.cos(a) * 6.4; w.a = a; } }
     else if (w.st === 'back') { // on the way back to where they were interrupted
       dayOf(F, w.c, tmp); const dx = tmp.x - w.x, dz = tmp.z - w.z, d = hyp(dx, dz); if (d < 0.5 || (w.t > 9 && !s.birds.some((b) => hyp(b.x - w.x, b.z - w.z) < 70)) || w.t > 40) { home(s, i, w); continue; } w.v = Math.min(3.4, d * 3); const a = Math.atan2(dx, dz) + (w.side ?? 0); w.a += wrapAngle(a - w.a) * Math.min(1, 8 * dt); w.x += Math.sin(a) * w.v * dt; w.z += Math.cos(a) * w.v * dt; if (cityWalls(w, 0.5)) w.side = (w.side ?? 0) + dt * 5 * (i % 2 ? 1 : -1); else w.side = (w.side ?? 0) * Math.exp(-0.7 * dt);
-    } else if (w.t > (GONE[w.st] ?? 3)) { if (w.st === 'down') next('up', { y: 0 }); else if (F.fast && w.st !== 'up') home(s, i, w); else next('back', { quiet: true, say: w.st === 'leap' || w.st === 'down' ? w.say : undefined }); }
+    } else if (w.t > (w.st === 'dance' && w.long ? w.long : GONE[w.st] ?? 3)) { if (w.st === 'down') next('up', { y: 0 }); else if (F.fast && w.st !== 'up') home(s, i, w); else next('back', { quiet: true, say: w.st === 'leap' || w.st === 'down' ? w.say : undefined }); }
     if (w.st === 'back' && w.t > 1.5) w.say = null;
   }
 }
@@ -114,5 +116,5 @@ export function greet(s, b, i) {
   upset(s, i, 'chat', { a: Math.atan2(b.x - was.x, b.z - was.z), say: `${HELLO[Math.floor(s.rng.range(0, 1) * HELLO.length) % HELLO.length]} ${doing}` }); s.mark('chirp', was.x, 2, was.z, { voice: F.voice }); b.psi = Math.atan2(was.x - b.x, was.z - b.z);
 }
 /** One line about what somebody is up to, for when you stand close. */
-export function doingOf(s, i) { const w = s.wild[i]; if (w) return { down: 'seeing stars', up: 'furious', leap: 'shaken', gawk: 'staring', cheer: 'impressed', dance: 'dancing', flee: 'running for it', chat: 'talking to you', wait: 'stuck in traffic', honk: 'startled', huff: 'offended', back: 'getting on with the day' }[w.st] ?? ''; return lifeOf(s, i, {}).leg.does; }
+export function doingOf(s, i) { const w = s.wild[i]; if (w) return { gone: 'late, for good', plead: 'begging', down: 'seeing stars', up: 'furious', leap: 'shaken', gawk: 'staring', cheer: 'impressed', dance: 'dancing', flee: 'running for it', chat: 'talking to you', wait: 'stuck in traffic', honk: 'startled', huff: 'offended', back: 'getting on with the day' }[w.st] ?? ''; return lifeOf(s, i, {}).leg.does; }
 void cityFloor; void onRoad;

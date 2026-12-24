@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mesh, paint, put } from '../party/setkit.js';
 import { Bricks } from './bricks.js';
 import { crowdSet } from './crowdSet.js';
+import { troubleSet } from './troubleSet.js';
 import { BOUNDS, BOWL, COLS, DECK, DECKS, HALF, KICKS, PITCH, RAMP, ROWS, RUNWAY, WIDE, X0, Z0, block, sideStreet, theCity, upStreet } from './city.js';
 
 const GROUND = { t: '#8d86a6', m: '#a79cb4', o: '#c9b08c', v: '#7dbd68', b: '#f0dca0', h: '#8f8f9c', i: '#a08a84', q: '#e2cdb6', c: '#5fb05c', a: '#94b07c', s: '#8a7fa8', f: '#a8b85a', P: '#ecdcb0', k: '#8fc06a', g: '#7f7a90' }, CODES = Object.keys(GROUND);
@@ -77,6 +78,6 @@ export function buildCity(S) {
   const kick = new THREE.InstancedMesh(slope(), paint('#ff7a14', { roughness: 0.5 }), KICKS.length), arrow = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 1), new THREE.MeshBasicMaterial({ color: '#ffe14d' }), KICKS.length * 6); KICKS.forEach((K, i) => { const a = [0, Math.PI / 2, Math.PI, -Math.PI / 2][K.d], t = Math.atan(K.h / K.l); put(kick, i, K.x, 0, K.z, K.w * 2, K.h, K.l, 0, a, 0); for (let j = 0; j < 6; j++) { const u = -K.l / 2 + (Math.floor(j / 2) + 0.75) * (K.l / 3.4), s = (j % 2 ? 1 : -1) * K.w * 0.36; const E = new THREE.Euler(-t, a, 0, 'YXZ'), o = new THREE.Vector3(s, ((u + K.l / 2) / K.l) * K.h + 0.05, u).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); const q = new THREE.Quaternion().setFromEuler(E).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), j % 2 ? -0.7 : 0.7)); arrow.setMatrixAt(j + i * 6, new THREE.Matrix4().compose(o.add(new THREE.Vector3(K.x, 0, K.z)), q, new THREE.Vector3(0.42, 1, K.w * 0.95))); } }); kick.castShadow = kick.receiveShadow = true; kick.frustumCulled = arrow.frustumCulled = false; scene.add(kick, arrow);
   // the windmill in Hay Corner, and gulls over the docks
   const sails = new THREE.Group(); sails.position.set(420, 17, -909); for (let i = 0; i < 4; i++) { const s = mesh(sails, new THREE.BoxGeometry(1.6, 9, 0.2).translate(0, 5, 0), paint('#fff3d1')); s.rotation.z = i * 1.5708; } scene.add(sails);
-  const crowd = crowdSet(S); S.crowd = crowd; return { update(t, dt) { sails.rotation.z = t * 0.5; crowd.update(t, dt, S.view); } };
+  const crowd = crowdSet(S); S.crowd = crowd; let bad = null; S.trouble = (m) => bad?.mark(m); return { update(t, dt) { bad ??= troubleSet(S); sails.rotation.z = t * 0.5; crowd.update(t, dt, S.view); bad.update(t, dt); } };
 }
 const hyp = Math.hypot; void DECK; void COLS; void ROWS; void X0; void Z0;

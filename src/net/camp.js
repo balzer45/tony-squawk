@@ -89,7 +89,7 @@ export function createCamp(ctx, net) {
     else if (m.t === 'hang') { if (!PLACES[m.spec?.li]) return true; quiet(); place = 'hang'; net.looks(m.spec); if (!m.stay || !ctx.busy()) ctx.clear(); ctx.hang.visit(m.spec, !!m.stay); }
     else if (m.t === 'call') call = { text: text(m.text, 90), t: NOTICE };
     else if (m.t === 'note') { hud.say(Math.max(0, Math.min(3, +m.seat || 0)), text(m.text, 90), /^#[0-9a-f]{6}$/.test(m.color) ? m.color : undefined, Math.min(5, +m.time || 2)); if (m.cheer) audio.cheer(true); }
-    else if (m.t === 'pay') earn(+m.seat, Math.max(0, Math.min(1e5, Math.floor(+m.n) || 0)));
+    else if (m.t === 'pay') earn(+m.seat, Math.max(-40, Math.min(1e5, Math.floor(+m.n) || 0)));
     else if (m.t === 'dress') { const i = Math.floor(+m.i), p = table.players[i], c = p && net.clean([m])[0]; if (c) { Object.assign(p, { name: c.name, look: c.look, upgrades: c.up }); ctx.hang.dress(i, c.name, c.look, c.up); } }
     else if (m.t === 'offer') { quiet(); place = 'offer'; ctx.clear(); ctx.crib.page(); }
     else if (m.t === 'out') { const s = ctx.session(); out = s?.sim?.racers ? readOut(m.out, s.sim.racers, s.looks) : null; if (!out) return true; place = 'results'; const mine = ctx.mine(); for (const p of out.out.pay) { const me = p.racer.human >= 0 && p.racer.human < 4 && mine.players[p.racer.human]; if (!me) continue; const was = C.playerLevel(me); me.bucks += p.total; me.earned += p.total; me.xp += Math.round(p.total * 0.8) + 40; p.levelUp = C.playerLevel(me) > was ? C.playerLevel(me) : 0; } ctx.persist(); net.wire(null); ctx.shown(out); }

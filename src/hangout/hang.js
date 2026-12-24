@@ -5,6 +5,7 @@ import { ARC, BALL, ballStep, buttons, carries, gait, handle, holdAll, lose, new
 import { GAMES } from '../party/games.js';
 import { cityFloor, cityWalls } from './city.js';
 import { drive } from './drive.js';
+import { armed, arms, outCold, troubleInit, troubleStep } from './trouble.js';
 import { folkInit, folkStep, greet, nearFolk } from './townsfolk.js';
 import { FAR } from './actKit.js';
 import { ACTS, actOf, actOwn, actStep, join } from './acts.js';
@@ -39,7 +40,12 @@ function courtOf(P) {
     score(s, b, pts, how) { const n = b.streak; b.grade = { text: n > 1 ? `${n} in a row!` : how === 'oop' ? 'Alley-oop!' : how === 'slam' ? 'Slam dunk!' : pts === 3 ? 'Three!' : 'Good!', color: n > 2 ? '#ff9a3d' : '#7ff5c0', t: 1.4 }; s.mark('basket', b.x, 0, b.z, { id: b.id, who: b.human, n }); } };
 }
 /** How the view turns: the right stick, or gently after you without one. */
-function lookRound(b, inp, dt) { const look = Math.abs(inp.ax ?? 0) > 0.1 || Math.abs(inp.ay ?? 0) > 0.1; b.view -= (look ? (inp.ax ?? 0) * 2.7 : b.talk ? 0 : (inp.mx ?? 0) * 1.25) * dt; b.tilt = clamp(b.tilt - (inp.ay ?? 0) * 1.4 * dt, -0.08, 0.8); }
+function lookRound(b, inp, dt) { const look = Math.abs(inp.ax ?? 0) > 0.1 || Math.abs(inp.ay ?? 0) > 0.1; b.view -= (look ? (inp.ax ?? 0) * 2.7 : b.talk ? 0 : (inp.mx ?? 0) * 1.25) * dt; b.tilt = clamp(b.tilt - (inp.ay ?? 0) * 1.4 * dt, armed(b) ? -0.9 : -0.08, 0.8); }
+/** With a gun out you look over it: slower while aiming, and the bird faces where you look. */
+const steady = (b, inp) => (armed(b) ? { ...inp, fire: false, l1: false, run: inp.run && !(b.arm.aim > 0), dash: !!inp.circle && !inp.r1, ax: (inp.ax ?? 0) * (1 - 0.55 * b.arm.aim), ay: (inp.ay ?? 0) * (1 - 0.45 * b.arm.aim), mx: Math.abs(inp.ax ?? 0) > 0.1 ? inp.mx : b.arm.aim > 0 ? 0 : inp.mx } : inp);
+const face = (b, dt) => { if (armed(b) && (b.arm.aim > 0 || b.arm.cool > 0)) b.psi += wrapAngle(b.view - b.psi) * Math.min(1, 18 * dt); };
+/** Whether the gun keeps b off the street race: only once it has slowed down. */
+const onFoot = (b) => { if (!armed(b)) return false; if (b.race && b.speed < 8) { b.spare = b.race.tank; b.race = null; } return !b.race; };
 const stroll = (s, b, inp, dt) => s.move(b, inp.wx, inp.wz, inp, dt, { ...HANG.feel(s, b), ...gait(s, s.court, b), more: onCourt(s, b, 1) ? 0.38 : undefined });
 /** Trampolines and warm air. Returns the trampoline that threw the bird, if one did. */
 function lifted(s, b, dt) {
@@ -64,7 +70,7 @@ export const HANG = {
   name: 'Hangout', keys: ['stroll', 'jogOn', 'lookAbout', 'use', 'jump', 'glide', 'dash', 'dance', 'shoot', 'courtPass', 'courtDribble', 'fishOff'], camera: 'stroll', sprint: { secs: Infinity, more: 0.65 }, time: Infinity, helps: [], unit: '',
   /** s.place, s.folk, s.found and s.chat arrive with the simulation. */
   init(s) {
-    const P = s.place; Object.assign(s, { phase: 'play', time: 0, fun: null, solids: P.solids.map(solid), waters: [P.pool, ...(P.waters ?? [])], visits: [],  court: courtOf(P), ball: newBall(P.hoop.x, P.hoop.z + 3) }); if (P.city) folkInit(s); stock(s, P.pool[0], P.pool[1], P.pool[2], [...livesIn(P.id), 'gold'], 9); toysOf(s);
+    const P = s.place; Object.assign(s, { phase: 'play', time: 0, fun: null, solids: P.solids.map(solid), waters: [P.pool, ...(P.waters ?? [])], visits: [],  court: courtOf(P), ball: newBall(P.hoop.x, P.hoop.z + 3) }); if (P.city) { folkInit(s); troubleInit(s); } stock(s, P.pool[0], P.pool[1], P.pool[2], [...livesIn(P.id), 'gold'], 9); toysOf(s);
     s.folk.forEach((n, i) => Object.assign(n, { id: i, y: 0, hx: n.x, hz: n.z, psi: n.psi ?? 0, home: n.psi ?? 0, speed: 0, stride: 0, busy: -1, t: s.rng.range(0, 4), gx: n.x, gz: n.z, mood: null }));
     s.birds.forEach((b, i) => { const [dx, dz] = rows(s.birds.length, i, 2.4), at = b.at ?? [P.start[0] + dx, P.start[1] + dz, 0]; s.spawnAt(b, at[0], at[1], at[2] ?? 0); b.view = at[2] ?? 0; b.tilt = 0.24; b.talk = null; b.rod = null; b.act = null; b.job = null; b.ride = null; b.race = null; b.zest = 0; b.near = null; b.was = true; readyBird(b); });
     s.folk.forEach((n) => { for (const o of s.solids) if (o.h > STEP) pushOut(n, o, 0.6); for (const [x, z, r] of s.waters) if (!s.solids.some((o) => over(o, n.x, n.z))) pushOut(n, { x, z, hx: r, hz: 0 }, 0.9); n.y = this.floor(s, n.x, n.z, n); n.hx = n.gx = n.x; n.hz = n.gz = n.z; });
@@ -81,8 +87,9 @@ export const HANG = {
   feel(s, b) { if (b.y < -0.2) return { max: 0.62 }; if (b.grounded && b.y < 0.2 && s.place.ice.some(([x, z, r]) => hyp(b.x - x, b.z - z) < r)) return { ice: 0.16, max: 1.15 }; return b.zest > 0 ? { max: 1.3 } : {}; },
   own(s, b, inp, dt) {
     if (b.act) return actOwn(s, b, inp, dt, HANG, lookRound);
+    if (s.place.city) { if (outCold(s, b, dt)) return; if (!b.rod && !b.talk && !b.slam && !b.ride && !carries(s, b)) { arms(s, b, inp, dt); if (b.ko) return; inp = steady(b, inp); } }
     const use = !!(inp.sq || inp.fire), hit = use && !b.was, go = inp.jump && !b.held.jump, off = (inp.dash || inp.circle) && !b.held.dash; b.was = use; if (riding(s, b, inp, dt)) return lookRound(b, inp, dt);
-    if (s.place.city && !b.rod && !b.talk && !b.slam && !carries(s, b) && drive(s, b, inp, dt)) { const N = b.grounded && b.speed < 7 ? nearest(s, b) : null, busy = working(s, b, false, dt); b.near = N && ['thing', 'citizen'].includes(N.kind) ? N : null; if (hit && b.near && !busy) meet(s, b, inp); return; }
+    if (s.place.city && !b.rod && !b.talk && !b.slam && !carries(s, b) && !onFoot(b) && drive(s, b, inp, dt)) { const N = b.grounded && b.speed < 7 ? nearest(s, b) : null, busy = working(s, b, false, dt); b.near = N && ['thing', 'citizen'].includes(N.kind) ? N : null; if (hit && b.near && !busy) meet(s, b, inp); return; }
     // the camera: right stick turns it; without one it swings gently after you
     if (!b.rod) lookRound(b, inp, dt);
     if (b.talk) {
@@ -100,12 +107,12 @@ export const HANG = {
       return meet(s, b, inp);
     }
     if (inp.tri && !b.held.tri && !mine) b.finished = !b.finished; b.held.tri = !!inp.tri; if (hyp(inp.mx, inp.my) > 0.2 || inp.jump) b.finished = false;
-    stroll(s, b, inp, dt); const thrown = lifted(s, b, dt); if (thrown) s.mark('boing', thrown[0], thrown[3], thrown[1]);
+    stroll(s, b, inp, dt); face(b, dt); const thrown = lifted(s, b, dt); if (thrown) s.mark('boing', thrown[0], thrown[3], thrown[1]);
     if (b.y < -0.2 && b.speed > 3 && (b.wet = (b.wet ?? 0) - dt) <= 0) { b.wet = 0.18; s.mark('drip', b.x, 0, b.z); }
     s.place.feathers.forEach(([x, y, z], i) => { if (!s.found.includes(i) && hyp(b.x - x, b.z - z) < 1.7 && Math.abs(b.y + 1.2 - y) < 2) { s.found.push(i); s.mark('feather', x, y, z, { id: b.id, who: b.human, i }); s.tell(b, 'driftTier', { tier: 3 }); } });
   },
   step(s, dt) {
-    if (s.place.city) folkStep(s, dt); actStep(s, dt); toysStep(s, dt, (o, r) => { let hit = false; for (const q of s.solids) if (q.h > o.y + 0.5 && q.from < o.y + 1 && Math.abs(q.x - o.x) < 30 && pushOut(o, q, r)) hit = true; if (s.place.city) return hit; const d = hyp(o.x, o.z), R = s.place.r - r; if (d > R) { o.x *= R / d; o.z *= R / d; hit = true; } return hit; }); ballStep(s, s.court, dt); swim(s, dt); for (const b of s.birds) if (b.y < -0.2) for (const f of s.fish) if (f.shy < 1 && !s.birds.some((o) => o.rod?.fish === f.id && o.rod.st === 'fight') && hyp(f.x - b.x, f.z - b.z) < 2.6) { f.shy = 3; f.by = -1; f.v = 5; f.t = 1.2; f.a = Math.atan2(f.x - b.x, f.z - b.z); }
+    if (s.place.city) { folkStep(s, dt); troubleStep(s, dt); } actStep(s, dt); toysStep(s, dt, (o, r) => { let hit = false; for (const q of s.solids) if (q.h > o.y + 0.5 && q.from < o.y + 1 && Math.abs(q.x - o.x) < 30 && pushOut(o, q, r)) hit = true; if (s.place.city) return hit; const d = hyp(o.x, o.z), R = s.place.r - r; if (d > R) { o.x *= R / d; o.z *= R / d; hit = true; } return hit; }); ballStep(s, s.court, dt); swim(s, dt); for (const b of s.birds) if (b.y < -0.2) for (const f of s.fish) if (f.shy < 1 && !s.birds.some((o) => o.rod?.fish === f.id && o.rod.st === 'fight') && hyp(f.x - b.x, f.z - b.z) < 2.6) { f.shy = 3; f.by = -1; f.v = 5; f.t = 1.2; f.a = Math.atan2(f.x - b.x, f.z - b.z); }
     for (const n of s.folk) {
       let near = null, nd = 5.5; for (const b of s.birds) { const d = hyp(b.x - n.x, b.z - n.z); if (d < nd) { nd = d; near = b; } } const turn = (a, k) => { n.psi += wrapAngle(a - n.psi) * Math.min(1, k * dt); };
       if (n.busy >= 0) { const b = s.birds[n.busy]; n.speed = 0; turn(Math.atan2(b.x - n.x, b.z - n.z), 7); continue; }
@@ -120,7 +127,7 @@ export const HANG = {
   },
   bot: () => ({}), carried: (b) => !!b.ride || !!b.act && !ACTS[b.act.id].free,
   /** On a LAN, how a guest's computer works out its own bird's next steps. Talking, fishing and shooting wait for the host. */
-  foresee(s, b, p, dt) { const inp = (b.inp = s.steer(b, s.read(p))); if (b.rod) return; if (b.ride) return lookRound(b, inp, dt); if (b.act) { const X = ACTS[b.act.id], e = X.eye(b); if (!X.fix && !e.p && e.yaw === undefined) lookRound(b, inp, dt); if (X.free) { b.act = { ...b.act, held: { ...b.act.held } }; X.ride(s, b, inp, dt, HANG); } return; } if (s.place.city && !b.talk && !b.slam && !carries(s, b) && drive(s, b, p, dt)) return; lookRound(b, inp, dt); if (b.talk || b.slam) return; stroll(s, b, inp, dt); lifted(s, b, dt); },
+  foresee(s, b, p, dt) { let inp = (b.inp = s.steer(b, s.read(p))); if (b.rod || b.ko) return; if (b.ride) return lookRound(b, inp, dt); if (b.act) { const X = ACTS[b.act.id], e = X.eye(b); if (!X.fix && !e.p && e.yaw === undefined) lookRound(b, inp, dt); if (X.free) { b.act = { ...b.act, held: { ...b.act.held } }; X.ride(s, b, inp, dt, HANG); } return; } if (s.place.city && !b.talk && !b.slam && !carries(s, b) && !onFoot(b) && drive(s, b, p, dt)) return; if (s.place.city) inp = steady(b, inp); lookRound(b, inp, dt); if (b.talk || b.slam) return; stroll(s, b, inp, dt); face(b, dt); lifted(s, b, dt); },
 };
 
 // ---------- what a save remembers about the hangouts

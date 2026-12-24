@@ -100,3 +100,15 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 **They react.** They jump out of the way, get knocked over and complain, stare, cheer at big jumps, join a dance, flinch at a honk, and wait impatiently behind you. Afterwards they go back to their day, as late as the trouble made them.
 
 `hangout/city.js` holds the streets, blocks and buildings, `citySet.js` and `crowdSet.js` draw them, and `cityHUD.js` draws the map and dials.
+
+**Guns and police.** `hangout/trouble.js`, drawn by `troubleSet.js`. Eleven guns from Beak Ops, grenades, hot sauce and a disco ball that makes the street dance.
+
+| | Controller | Keyboard, first player |
+|---|---|---|
+| Take out or put away | D-pad up | T; past the last gun it goes away |
+| Change gun | D-pad left or right | T |
+| Aim, fire | L2, R2 | Q (finds a target by itself), E |
+| Throw, change what to throw | R1, D-pad down | G |
+| Shoot while racing | L1, aims by itself | F |
+
+With a gun out you are on foot, also on a street. Put it away to race. Birds plead when aimed at and run when they hear a shot. Up to five wanted stars bring up to ten police, better armed with each star. At one star they only want to catch you. Stay out of sight and the stars go. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
