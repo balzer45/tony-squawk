@@ -1,4 +1,4 @@
-// Long Shot: three long flights, each harder than the last, from a ramp to a target, through rings, balloons and warm air, stone arches and a storm.
+// Flamin-Go Long: three long flights, each harder than the last, from a ramp to a target, through rings, balloons and warm air, stone arches and a storm.
 // Speed and height trade places: dive to go faster, pull up to climb. What hangs in the air is there for every bird, so nobody can take yours.
 import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
@@ -99,7 +99,7 @@ function solidsStep(s, b) {
 }
 
 export const longShot = {
-  name: 'Long Shot', blurb: 'Three long flights to a target far out at sea. Dive for speed, pull up to climb, and catch what hangs in the air: rings and chilies hurry you along, feathers and warm air lift you, a golden egg doubles your landing. Mind the balloons, the stone arches and the thunderclouds.', keys: ['launch', 'soar', 'flap', 'drop'], helps: ['glide', 'speed', 'turn', 'air', 'tank', 'recharge', 'reach', 'steady', 'stop', 'grip'], unit: 'pts', ghosts: true,
+  name: 'Flamin-Go Long', blurb: 'Three long flights to a target far out at sea. Dive for speed, pull up to climb, and catch what hangs in the air: rings and chilies hurry you along, feathers and warm air lift you, a golden egg doubles your landing. Mind the balloons, the stone arches and the thunderclouds.', keys: ['launch', 'soar', 'flap', 'drop'], helps: ['glide', 'speed', 'turn', 'air', 'tank', 'recharge', 'reach', 'steady', 'stop', 'grip'], unit: 'pts', ghosts: true,
   camera: 'chase', crisp: true, biome: 'boardwalk', style: 'liquid', time: FLIGHTS * CAP + 6,
   init(s) { const all = Array.from({ length: FLIGHTS }, (_, i) => layout(s.seed, i + 1)); s.round = 0; Object.defineProperty(s, 'air', { get: () => all[Math.max(0, s.round - 1)], enumerable: false }); longShot.begin(s); },
   begin(s) {

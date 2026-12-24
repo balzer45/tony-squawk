@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dial } from '../src/render/features.js';
-import { COLOURS, KINDS, MOST, SLIDERS, TEMPLATES, cleanForm, keysIn, randomForm, tamed } from '../src/core/form.js';
+import { COLOURS, KINDS, MOST, SLIDERS, TEMPLATES, cleanForm, keysIn, randomForm, rangeOf, tamed } from '../src/core/form.js';
 import { exportSave, importSave, newSave, normalise } from '../src/game/Save.js';
+import { makeRng } from '../src/core/rng.js';
 import * as C from '../src/game/Campaign.js';
 import * as Cup from '../src/party/cup.js';
 import { PartySim } from '../src/party/PartySim.js';
@@ -14,7 +15,7 @@ test('a created flamingo survives saving, loading and backup codes', () => {
   const old = newSave(); old.players[0].look.palette = 'pink'; assert.equal(normalise(JSON.parse(JSON.stringify(old))).players[0].look.form, undefined, 'older saves keep the standard shape');
 });
 test('nonsense in a save cannot make a broken bird', () => {
-  assert.deepEqual(cleanForm({ neck: 99, chest: NaN, hook: '1', eyes: 'laser', tuft: 'constructor', cBody: 'red', cEye: '#FFD21F', lid: -1, junk: 1, brow: 5 }), { neck: MOST, cEye: '#ffd21f', brow: MOST }); for (const x of [null, 5, 'a', [], undefined]) assert.deepEqual(cleanForm(x), {});
+  assert.deepEqual(cleanForm({ neck: 99, chest: NaN, hook: '1', eyes: 'laser', tuft: 'constructor', cBody: 'red', cEye: '#FFD21F', lid: -1, junk: 1, brow: 5 }), { neck: 1, cEye: '#ffd21f', brow: 1 }); for (const x of [null, 5, 'a', [], undefined]) assert.deepEqual(cleanForm(x), {});
   for (let i = 0; i < 200; i++) { const f = randomForm(); assert.deepEqual(cleanForm(f), f); } for (const [n, f] of Object.values(TEMPLATES)) assert.deepEqual(cleanForm(f), f, n);
   const all = ['body', 'neck', 'head', 'beak', 'eyes', 'legs', 'voice', 'colour'].flatMap(keysIn); assert.equal(new Set(all).size, all.length); assert.equal(all.length, Object.values(SLIDERS).flatMap(Object.keys).length + Object.keys(KINDS).length + Object.keys(COLOURS).length); assert.ok(all.length >= 45);
 });
@@ -27,6 +28,11 @@ test('every slider goes from one end to the other without a gap, a jump or a par
 });
 test('in games with a ball in its wings the trunk stays ordinary, in shooters all of it, and nothing else is touched', () => {
   const f = { chest: 2, neck: -2, head: 2, leg: 0.4, cBody: '#ff0000', tuft: 'afro' }; assert.deepEqual(tamed(f, 'trunk'), { ...f, chest: 1, neck: -1 }); assert.deepEqual(tamed(f, 'all'), { ...f, chest: 1, neck: -1, head: 1 }); assert.equal(tamed(f, null), f); assert.equal(f.chest, 2);
+});
+test('whatever the creator makes is still a flamingo: long legs, a long neck and a hooked beak, with plenty to tell birds apart', () => {
+  const D = (f, k, lo, hi) => dial(f)(k, lo, hi), wild = (d) => cleanForm(Object.fromEntries(Object.values(SLIDERS).flatMap(Object.keys).map((k) => [k, d * MOST]))), rng = makeRng('birds'), many = Array.from({ length: 200 }, () => randomForm(() => rng.next()));
+  for (const f of [wild(1), wild(-1), ...many, ...Object.values(TEMPLATES).map((T) => T[1])]) { const neck = D(f, 'neck', 0.58, 1.4), leg = D(f, 'leg', 0.72, 1.24); assert.ok(neck > 0.85 && leg > 0.9); assert.ok(D(f, 'neckW', 0.68, 1.6) / neck < 1.45, 'no stumps'); assert.ok(D(f, 'hook', 0.55, 1.7) > 0.9); assert.ok(D(f, 'belly', 0.8, 1.3) < 1.2 && D(f, 'head', 0.72, 1.5) < 1.26); for (const k of Object.keys(f)) if (typeof f[k] === 'number') { const [lo, hi] = rangeOf(k); assert.ok(f[k] >= lo && f[k] <= hi, k); } }
+  assert.equal(new Set(many.map((f) => ['coat', 'wingKind', 'neckKind', 'bill', 'legKind', 'tuft', 'tailKind'].map((k) => f[k] ?? '').join())).size, 200, 'no two alike');
 });
 test('shape is only for show', () => {
   const run = (form) => { const save = newSave(); if (form) save.players[0].look.form = form; const cup = Cup.newCup(save, { players: 1, level: 1, own: true }, ['brawl'], 'S'), f = Cup.lineup(save, cup).map((e) => ({ ...e, human: -1 })), s = new PartySim('brawl', f, { seed: 'S' }); for (let i = 0; i < 1800; i++) s.step([]); return s.birds.map((b) => [b.x, b.z, b.hp, b.score]); }; assert.deepEqual(run(null), run(TEMPLATES.stilts[1]));

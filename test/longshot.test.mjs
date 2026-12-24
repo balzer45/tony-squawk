@@ -1,4 +1,4 @@
-// Long Shot: three flights through five stages, with things to catch and things to dodge.
+// Flamin-Go Long: three flights through five stages, with things to catch and things to dodge.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';

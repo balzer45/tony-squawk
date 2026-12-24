@@ -41,7 +41,7 @@ test('every scene is well formed: known sets, actors, choices and placeholders',
   assert.equal(CHAPTERS.length, 10); for (const L of C.LEAGUES) { assert.ok(RADIO[L.id].length >= 8); for (const e of L.events) assert.ok(WHY[e.id], e.id); }
 });
 test('the cast is the same in every playthrough, and wears things that exist', () => {
-  for (const [k, c] of Object.entries(CAST)) { assert.deepEqual(cleanForm(c.look.form), c.look.form, k); for (const slot of Object.keys(COSMETICS.items)) assert.ok(COSMETICS.items[slot].some((i) => i.id === c.look[slot]), `${k} ${slot} ${c.look[slot]}`); resolveLook(c.look); }
+  for (const [k, c] of Object.entries(CAST)) { const F = c.look.form, G = cleanForm(F); assert.deepEqual(Object.keys(G).sort(), Object.keys(F).sort(), k); for (const q in F) if (typeof F[q] === 'number') assert.ok(Math.abs(F[q]) <= 1, `${k} ${q}`); else assert.equal(G[q], F[q], `${k} ${q}`); /* the creator's limits are for birds people make: an owl may look like an owl */ for (const slot of Object.keys(COSMETICS.items)) assert.ok(COSMETICS.items[slot].some((i) => i.id === c.look[slot]), `${k} ${slot} ${c.look[slot]}`); resolveLook(c.look); }
   C.LEAGUES.forEach((L, li) => { const s = newSave(); C.startEvent(s, `${L.id}-boss`); const one = copy(s.active.field); C.startEvent(s, `${L.id}-boss`); assert.deepEqual(one, copy(s.active.field)); assert.equal(one[0].name, CAST[BOSS[L.id]].name); assert.deepEqual(C.currentRace(s).entrants[0].look.form, C.bossOf(li).look.form); });
 });
 test('rivals are generated: names and faces differ within a race and between races', () => {

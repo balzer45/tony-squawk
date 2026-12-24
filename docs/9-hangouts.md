@@ -54,7 +54,7 @@ A test keeps everything there is to find under 12% of a full garage, so racing s
 
 ## Fishing
 
-`src/party/fishing.js` holds the fish, the rod and the minigame **Gone Fishing**; `fishingSet.js` draws them. A catch goes into the catcher's basket (60 at most). Skipper Gill stands by every pond and buys the lot. Rarer and harder kinds are worth more, and the biggest of a kind is worth about three times the smallest (`fishPrice` in `hang.js`); the fish log shows the range.
+`src/party/fishing.js` holds the fish, the rod and the minigame **Flamingone Fishing**; `fishingSet.js` draws them. A catch goes into the catcher's basket (60 at most). Skipper Gill stands by every pond and buys the lot. Rarer and harder kinds are worth more, and the biggest of a kind is worth about three times the smallest (`fishPrice` in `hang.js`); the fish log shows the range.
 
 Aim, cast, press when it bites, then hold to reel and let go while it pulls. Bigger fish pull longer. Reach casts further and aims faster, balance slows the strain, recharge reels faster.
 

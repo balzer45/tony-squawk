@@ -38,7 +38,7 @@ The warning appears because the hosting computer signs its own certificate. Cont
 
 Only the host simulates. Everyone builds the same match from the same recipe, then the host sends changes, events and marks 60 times a second, about 1.5 KB each time. Guests play that back 20 to 50 ms behind, so uneven arrival does not show.
 
-Guests run their own birds ahead with the real movement code (`stepFlamingo`, or a minigame's `foresee`), replaying what was pressed since the host's last word. That runs on its own steady clock; disagreements fade out over a few frames. Dance-Off notes and baseball swings are judged by the picture the guest was looking at.
+Guests run their own birds ahead with the real movement code (`stepFlamingo`, or a minigame's `foresee`), replaying what was pressed since the host's last word. That runs on its own steady clock; disagreements fade out over a few frames. Flamingo-Go notes and baseball swings are judged by the picture the guest was looking at.
 
 **The same world everywhere.** Every computer draws the road itself from the race code. Browsers and processors disagree about the last digit of `Math.sin` and friends, and until 0.22.1 that was enough for some roads to come out different or start on another side: for the visitor everybody vanished at the start and they ran the wrong way. Files that build worlds now use `src/core/steady.js`, which gives the same answer everywhere, and never `**`. As a safety net each visitor reports a mark of its road (`roadMark`) before the start; if it differs, the host sends its own road along.
 
@@ -58,4 +58,4 @@ Choose Flamingsketball in the room, then Season mode. Up to five players, from a
 
 Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player.
 
-LAN rules version: 23. All computers need 0.36.0 or newer.
+LAN rules version: 24. All computers need 0.37.0 or newer.

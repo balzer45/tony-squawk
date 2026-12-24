@@ -25,12 +25,39 @@ export function buildTail(add, hull, form, D, pink, dark, trim) {
   else for (let i = 0; i < 9; i++) { const a = i * 0.62, r = 0.3 - i * 0.022; add(BALL, i % 2 ? dark : pink, g).position.set(0, 0.16 + Math.sin(a - PI / 2) * r + 0.12, -0.3 - Math.cos(a - PI / 2) * r); g.children.at(-1).scale.setScalar(0.13 - i * 0.008); }
 }
 
+/** Paint on the back. Every mark lies on the egg the body is made of: a is how far round from the top, z how far along. */
+export function buildCoat(add, hull, kind, m) {
+  const on = (a, z, w, l, roll = 0, geo = BALL, thick = 0.02, out = 1) => { const k = Math.sqrt(Math.max(0.05, 1 - (z / 0.68) ** 2)) * out, x = Math.sin(a) * 0.42 * k, y = Math.cos(a) * 0.44 * k, g = add(geo, m, hull); g.position.set(x, y, z); g.up.set(0, 0, 1); g.scale.set(w, thick, l); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x / 0.176, y / 0.194, z / 0.462).normalize()); g.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), roll)); return g; };
+  if (kind === 'speckles') for (let i = 0; i < 18; i++) { const r = 0.028 + 0.012 * (i % 3); on(Math.sin(i * 2.4) * 1.15, -0.5 + i * 0.053, r, r * 1.3); }
+  else if (kind === 'saddle') { on(0, -0.02, 0.3, 0.34, 0, BALL, 0.075, 0.96); }
+  else if (kind === 'stripes') for (let i = 0; i < 5; i++) for (let j = -3; j <= 3; j++) on(j * 0.33, -0.42 + i * 0.19, 0.075, 0.034);
+  else if (kind === 'chevrons') for (let i = 0; i < 4; i++) for (const s of [-1, 1]) for (let j = 0; j < 3; j++) on(s * (0.13 + j * 0.27), -0.3 + i * 0.2 - j * 0.07, 0.07, 0.03, s * 0.5);
+  else if (kind === 'stars') for (const [a, z, k] of [[0, 0.22, 1], [-0.75, 0.02, 0.8], [0.75, 0.02, 0.8], [0, -0.24, 0.85], [-0.8, -0.36, 0.6], [0.8, -0.36, 0.6]]) for (let j = 0; j < 3; j++) on(a, z, 0.125 * k, 0.034 * k, (j * PI) / 3 + 0.5);
+  else if (kind === 'flowers') for (const [a, z, k] of [[0, 0.18, 1], [-0.85, -0.02, 0.9], [0.85, -0.02, 0.9], [0, -0.3, 0.9]]) for (let j = 0; j < 5; j++) { const w = (j * PI * 2) / 5; on(a + (Math.sin(w) * 0.085 * k) / 0.42, z + Math.cos(w) * 0.085 * k, 0.052 * k, 0.052 * k); }
+  else if (kind === 'spine') for (let i = 0; i < 6; i++) set(add(CONE, m, hull), [0, 0.44 * Math.sqrt(1 - ((0.32 - i * 0.16) / 0.68) ** 2) + 0.04, 0.32 - i * 0.16], [0.045, 0.2 - Math.abs(i - 2) * 0.025, 0.07], [-0.6, 0, 0]);
+}
+/** Feathers on one wing, which lies along -z from the shoulder. Both sides are covered, so a spread wing shows them too. */
+export function buildWing(add, arm, kind, m, tip, main) {
+  const f = (mm, y, z, w, h, l, rx = 0) => set(add(BALL, mm, arm), [0, y, z], [w, h, l], [rx, 0, 0]);
+  if (kind === 'layered') { f(m, -0.14, -0.3, 0.096, 0.13, 0.34, 0.1); f(main, -0.02, -0.2, 0.105, 0.13, 0.28); f(m, 0.05, -0.12, 0.11, 0.07, 0.18); }
+  else if (kind === 'long') for (let i = 0; i < 4; i++) f(i % 2 ? tip : m, -0.06 - i * 0.06, -0.8 + i * 0.05, 0.045, 0.045, 0.34 - i * 0.03, 0.08 * i);
+  else if (kind === 'barred') for (let i = 0; i < 3; i++) f(m, -0.1, -0.08 - i * 0.17, 0.12 - i * 0.012, 0.21 - i * 0.02, 0.045);
+  else if (kind === 'spotted') for (const [y, z, k] of [[0.02, -0.2, 1], [-0.16, -0.14, 0.8], [-0.12, -0.34, 1.1], [0, -0.42, 0.7], [-0.2, -0.46, 0.8]]) f(m, y, z, 0.125, 0.06 * k, 0.06 * k);
+  else if (kind === 'shoulder') f(m, 0, -0.06, 0.112, 0.15, 0.2);
+  else if (kind === 'fringed') for (let i = 0; i < 6; i++) f(i % 2 ? m : tip, -0.3, -0.05 - i * 0.12, 0.02, 0.1, 0.045, 0.35);
+}
+
 export function buildFace(add, head, form, D, { plain, white, black, nib, mat, simple = false }) {
   head.scale.setScalar(D('head', 0.72, 1.5)); const W = D('skullW', 0.78, 1.32), H = D('skullH', 0.8, 1.4), L = D('skullL', 0.8, 1.35); set(add(BALL, plain, head), [0, 0.17 * (H - 1) * 0.5, 0], [0.17 * W, 0.17 * H, 0.22 * L]);
   // The beak hangs from the front of the skull, so length, depth and droop all keep it attached.
   const b = new THREE.Group(), bw = D('beakW', 0.65, 1.6), bh = D('beakH', 0.7, 1.55), bl = D('beak', 0.6, 1.75), hook = D('hook', 0.55, 1.7); head.add(b); b.position.set(0, -0.02 + D('beakAt', -0.045, 0.05, 0), 0.13 * L); b.rotation.x = D('beakUp', 0.45, -0.5, 0); b.scale.set(bw, bh, bl);
-  set(add(new THREE.ConeGeometry(0.1, 0.34, 12), white, b), [0, -0.02, 0.17], [1, 1, 1], [PI / 2 + 0.25, 0, 0]); const tipK = D('nib', 0.7, 1.4), bendK = form.beakBend ?? 0; set(add(new THREE.ConeGeometry(0.085, 0.24, 12), nib, b), [0, -0.13 - 0.05 * (hook - 1), 0.33], [tipK, hook * tipK, tipK / Math.sqrt(bl)], [PI - 0.55 * D('hook', 1.3, 0.5), 0, 0]);
+  set(add(new THREE.ConeGeometry(0.1, 0.34, 12), white, b), [0, -0.02, 0.17], [1, 1, 1], [PI / 2 + 0.25, 0, 0]); const tipK = D('nib', 0.7, 1.4), bendK = form.beakBend ?? 0; set(add(new THREE.ConeGeometry(0.085, 0.24, 12), form.bill === 'solid' ? white : nib, b), [0, -0.13 - 0.05 * (hook - 1), 0.33], [tipK, hook * tipK, tipK / Math.sqrt(bl)], [PI - 0.55 * D('hook', 1.3, 0.5), 0, 0]);
   if (bendK) set(add(BALL, white, b), [0, bendK > 0 ? 0.035 + 0.02 * bendK : -0.075, bendK > 0 ? 0.17 : 0.2], [0.055, 0.035 + 0.03 * Math.abs(bendK), 0.12], [0.3, 0, 0]);   // Roman: a bump on the bridge. Dished: weight under it
+  if (form.bill && !simple) {
+    if (form.bill === 'band' || form.bill === 'bands') for (const z of form.bill === 'band' ? [0.17] : [0.11, 0.2]) set(add(BALL, nib, b), [0, -0.02 - (z - 0.17) * 0.26, z], [0.108 - z * 0.27, 0.108 - z * 0.27, 0.016], [0.25, 0, 0]);
+    else if (form.bill === 'bridge') set(add(BALL, nib, b), [0, 0.032, 0.16], [0.03, 0.02, 0.13], [0.42, 0, 0]);
+    else if (form.bill === 'freckled') for (let i = 0; i < 8; i++) { const z = 0.08 + i * 0.022, a = (i % 2 ? 1 : -1) * (0.5 + (i % 3) * 0.35), q = 0.103 - z * 0.27; set(add(BALL, nib, b), [Math.sin(a) * q, -0.02 - (z - 0.17) * 0.26 + Math.cos(a) * q, z], [0.011, 0.011, 0.011]); }
+  }
   if (form.jaw) set(add(new THREE.ConeGeometry(0.075, 0.26, 10), white, b), [0, -0.115 - 0.02 * form.jaw, 0.13 + 0.05 * form.jaw], [1, 0.8 + 0.5 * form.jaw, 0.6], [PI / 2 + 0.5, 0, 0]);
   if (form.nostril && !simple) for (const s of [-1, 1]) set(add(BALL, black, b), [s * 0.062, 0.015, 0.13], [0.012, 0.009 + 0.011 * form.nostril, 0.016 + 0.02 * form.nostril], [0.4, s * 0.25, 0]);
   if (form.cheeks) for (const s of [-1, 1]) { const c = form.cheeks; set(add(BALL, plain, head), [s * 0.1 * W, -0.06, 0.085 * L], [0.05 + 0.05 * c, 0.05 + 0.045 * c, 0.06 + 0.04 * c]); }

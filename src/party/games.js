@@ -22,10 +22,10 @@ const inBox = (b, hx, hz) => { if (Math.abs(b.x) > hx) { b.x = Math.sign(b.x) * 
 const lined = (b, o, range) => { const dx = o.x - b.x, dz = o.z - b.z, d = hyp(dx, dz), v = hyp(b.vx, b.vz); return d < range && v > 2 && (b.vx * dx + b.vz * dz) / (d * v) > 0.93; };
 const bell = (rng) => rng.next() + rng.next() + rng.next() - 1.5;   // roughly -1.5 to 1.5, mostly small
 
-// ---------- 1. Hot Tiles: the floor falls away behind you
+// ---------- 1. Flamin' Floor: the floor falls away behind you
 const T = 2.6, TN = 6;
 const hotTiles = {
-  name: 'Hot Tiles', blurb: 'Every tile you touch falls away. Keep moving, and be the last bird standing.', keys: ['move', 'jump', 'glide', 'dash'], helps: ['speed', 'jump', 'glide', 'turn'], unit: '', survival: true,
+  name: "Flamin' Floor", blurb: 'Every tile you touch falls away. Keep moving, and be the last bird standing.', keys: ['move', 'jump', 'glide', 'dash'], helps: ['speed', 'jump', 'glide', 'turn'], unit: '', survival: true,
   camera: { y: 30, z: 23, fov: 42 }, biome: 'volcano', style: 'liquid', time: 80,
   init(s) { s.tiles = []; s.at = new Map(); for (let i = -TN; i <= TN; i++) for (let j = -TN; j <= TN; j++) if (hyp(i, j) < TN - 0.35) { const t = { i, j, x: i * T, z: j * T, heat: 0, gone: 0 }; s.at.set(i * 100 + j, t); s.tiles.push(t); } s.ring(9); },
   tile(s, x, z) { return s.at.get(Math.round(x / T) * 100 + Math.round(z / T)); },
@@ -53,9 +53,9 @@ const hotTiles = {
   },
 };
 
-// ---------- 2. Bumper Nest: shove everyone off a shrinking platform
+// ---------- 2. Bumpmingo: shove everyone off a shrinking platform
 const bumperNest = {
-  name: 'Bumper Nest', versus: true, blurb: 'Dash into the others and send them over the edge. Every bird you knock off is a point; falling costs one.', keys: ['move', 'dash', 'jump'], helps: ['steady', 'dash', 'recharge', 'accel'], unit: 'pts',
+  name: 'Bumpmingo', versus: true, blurb: 'Dash into the others and send them over the edge. Every bird you knock off is a point; falling costs one.', keys: ['move', 'dash', 'jump'], helps: ['steady', 'dash', 'recharge', 'accel'], unit: 'pts',
   camera: { y: 23, z: 20, fov: 40 }, biome: 'boardwalk', style: 'poster', time: 60,
   init(s) { s.size = 11; s.ring(7); }, floor: (s, x, z) => (hyp(x, z) < s.size ? 0 : VOID),
   step(s, dt) { s.size = Math.max(5.5, 11 - Math.max(0, s.time - 8) * 0.115); for (const b of s.birds) if (b.back > 0 && (b.back -= dt) <= 0) { const a = s.rng.range(0, 6.28); s.spawnAt(b, Math.sin(a) * 2, Math.cos(a) * 2, Math.PI, 7); b.grounded = false; b.out = false; b.safe = 1.6; b.stun = 0; } },
@@ -71,10 +71,10 @@ const bumperNest = {
 /** Every tick: rivals notice when they are about to run off the edge, the careful ones sooner. */
 bumperNest.live = (s, b) => { const k = 0.12 + 0.22 * b.skill, r = hyp(b.x + b.vx * k, b.z + b.vz * k); return r > s.size - 1 ? { ...go(b, 0, 0), dash: b.stun <= 0 && r > s.size + 0.6 && b.skill > 0.5, jump: false } : {}; };
 
-// ---------- 3. Hot Egg: tag with a fuse
+// ---------- 3. Hot Eggtato: tag with a fuse
 const EGG = 12;
 const hotEgg = {
-  name: 'Hot Egg', versus: true, blurb: 'One bird is holding an egg that is about to hatch, loudly. Touch someone to pass it on. The holder is out when it goes.', keys: ['move', 'dash', 'jump'], helps: ['speed', 'accel', 'turn', 'recharge'], unit: '', survival: true,
+  name: 'Hot Eggtato', versus: true, blurb: 'One bird is holding an egg that is about to hatch, loudly. Touch someone to pass it on. The holder is out when it goes.', keys: ['move', 'dash', 'jump'], helps: ['speed', 'accel', 'turn', 'recharge'], unit: '', survival: true,
   camera: { y: 25, z: 21, fov: 42 }, biome: 'salt', style: 'space', time: 90,
   init(s) { s.posts = [[0, 0, 1.8], [6, 5, 1.1], [-6, 5, 1.1], [6, -5, 1.1], [-6, -5, 1.1]].map(([x, z, r]) => ({ x, z, r })); s.ring(8.5); hotEgg.light(s, s.rng.pick(s.birds)); },
   light(s, b) { s.holder = b; s.fuse = s.fuse0 = s.rng.range(7.5, 12); s.calm = 0.8; s.say(b, 'You have the egg!', '#ff7a7a'); },
@@ -96,9 +96,9 @@ const hotEgg = {
   },
 };
 
-// ---------- 4. Skip the Beak: jump the spinning bars
+// ---------- 4. Flamin-Go-Round: jump the spinning bars
 const skipBeak = {
-  name: 'Skip the Beak', blurb: 'Two giant beaks sweep the platform, faster and faster. Jump them. Last bird standing wins.', keys: ['move', 'jump', 'glide'], helps: ['jump', 'glide', 'steady', 'air'], unit: '', survival: true,
+  name: 'Flamin-Go-Round', blurb: 'Two giant beaks sweep the platform, faster and faster. Jump them. Last bird standing wins.', keys: ['move', 'jump', 'glide'], helps: ['jump', 'glide', 'steady', 'air'], unit: '', survival: true,
   camera: { y: 19, z: 20, fov: 40 }, biome: 'concrete', style: 'opart', time: 80,
   init(s) { s.size = 9; s.arms = [{ a: 0.5, w: 0.95, dir: 1, r: 9.4, on: true }, { a: 2.2, w: 0, dir: -1, r: 9.4, on: false }]; s.ring(5.5); },
   floor: (s, x, z) => (hyp(x, z) < s.size ? 0 : VOID),
@@ -120,9 +120,9 @@ const skipBeak = {
 };
 skipBeak.live = (s, b) => { const o = skipBeak.bot(s, b); return { jump: o.jump }; };
 
-// ---------- 5. Shrimp Storm: catch what falls
+// ---------- 5. Shrimply the Best: catch what falls
 const shrimpStorm = {
-  name: 'Shrimp Storm', blurb: 'It is raining shrimp. Gold ones are worth three. Urchins sting, and a dash makes others drop theirs.', keys: ['move', 'dash', 'jump'], helps: ['reach', 'speed', 'rough', 'stop'], unit: 'shrimp',
+  name: 'Shrimply the Best', blurb: 'It is raining shrimp. Gold ones are worth three. Urchins sting, and a dash makes others drop theirs.', keys: ['move', 'dash', 'jump'], helps: ['reach', 'speed', 'rough', 'stop'], unit: 'shrimp',
   camera: { y: 25, z: 21, fov: 42 }, biome: 'boardwalk', style: 'glass', time: 60,
   init(s) { s.food = []; s.drop = 0.3; s.mud = [[-8, 4], [8, 4], [-5, -6], [6, -5]].map(([x, z]) => ({ x, z, r: 3.1 })); s.ring(6); },
   floor: () => 0, walls: (s, b) => inBox(b, 15, 11), feel: (s, b) => (s.mud.some((m) => hyp(b.x - m.x, b.z - m.z) < m.r) ? { max: Math.min(1, 0.55 * b.S.rough) } : {}),
@@ -148,10 +148,10 @@ const shrimpStorm = {
   },
 };
 
-// ---------- 6. Paint the Pond: cover the most floor
+// ---------- 6. Pinkasso: cover the most floor
 const PX = 20, PZ = 14, PS = 1.5;
 const paintPond = {
-  name: 'Paint the Pond', blurb: 'You leave paint wherever you run. Own the most floor when time runs out. Other colours slow you down.', keys: ['move', 'dash', 'jump'], helps: ['speed', 'reach', 'rough', 'turn'], unit: 'tiles',
+  name: 'Pinkasso', blurb: 'You leave paint wherever you run. Own the most floor when time runs out. Other colours slow you down.', keys: ['move', 'dash', 'jump'], helps: ['speed', 'reach', 'rough', 'turn'], unit: 'tiles',
   camera: { y: 28, z: 22, fov: 42 }, biome: 'boardwalk', style: 'blacklight', time: 60,
   init(s) { s.cells = new Int8Array(PX * PZ).fill(-1); s.grid = { nx: PX, nz: PZ, size: PS }; s.pots = []; s.nextPot = 5; s.ring(7.5); },
   cell: (x, z) => { const i = Math.floor(x / PS + PX / 2), j = Math.floor(z / PS + PZ / 2); return i < 0 || j < 0 || i >= PX || j >= PZ ? -1 : j * PX + i; },
@@ -171,9 +171,9 @@ const paintPond = {
   },
 };
 
-// ---------- 7. King of the Nest: hold the middle of a moving circle
+// ---------- 7. Flaminking: hold the middle of a moving circle
 const kingNest = {
-  name: 'King of the Nest', versus: true, blurb: 'Stand in the glowing nest to score. The bird nearest its middle scores double. It moves, so chase it.', keys: ['move', 'dash', 'jump'], helps: ['steady', 'grip', 'dash', 'accel'], unit: 'pts',
+  name: 'Flaminking', versus: true, blurb: 'Stand in the glowing nest to score. The bird nearest its middle scores double. It moves, so chase it.', keys: ['move', 'dash', 'jump'], helps: ['steady', 'grip', 'dash', 'accel'], unit: 'pts',
   camera: { y: 25, z: 21, fov: 42 }, biome: 'frozen', style: 'glass', time: 60,
   init(s) { s.nest = { x: 0, z: 0, r: 3.4, left: 9, next: null }; s.pulse = 0.5; s.ring(9); }, floor: () => 0, walls: (s, b) => inDisc(b, 13), feel: () => ({ ice: 0.62 }),
   step(s, dt) {
@@ -220,10 +220,10 @@ const flamingoal = {
   },
 };
 
-// ---------- 12. Dance-Off: hit the arrows on the beat
+// ---------- 12. Flamingo-Go: hit the arrows on the beat
 export const BPM = 112, BEAT = 60 / BPM;
 const danceOff = {
-  name: 'Dance-Off', blurb: 'Press each arrow as it lands on the line. Longer streaks are worth more. Your own victory dance does the rest.', keys: ['arrows'], helps: ['steady', 'recharge', 'tank'], unit: 'pts', ghosts: true,
+  name: 'Flamingo-Go', blurb: 'Press each arrow as it lands on the line. Longer streaks are worth more. Your own victory dance does the rest.', keys: ['arrows'], helps: ['steady', 'recharge', 'tank'], unit: 'pts', ghosts: true,
   camera: { y: 5.6, z: 17, fov: 40, look: 4.5 }, biome: 'salt', style: 'blacklight', time: 47,
   init(s) {
     s.notes = []; let last = -1; for (let n = 4; n * BEAT < 44; n += 0.5) { const t = n * BEAT, whole = n % 1 === 0, p = whole ? (n % 2 === 0 ? 1 : 0.45 + n / 130) : n < 24 ? 0 : 0.18 + n / 280; if (!s.rng.chance(p)) continue; let lane; do lane = s.rng.int(0, 3); while (lane === last && s.rng.chance(0.7)); last = lane; s.notes.push({ t, lane }); }

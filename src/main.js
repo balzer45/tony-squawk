@@ -64,17 +64,19 @@ let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto 
 
 function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
 addEventListener('resize', resize); resize();
+/** Tidying up after a place must never keep anybody from the next one: a slip there is written down, and the game goes on. */
+const close1 = (s) => { try { s?.dispose(); } catch (e) { console.error(e); } };
 /** A LAN hangout never stops for one player's shopping: it waits here, still running, while this screen shows something else. */
-let parked = null; const dropParked = () => { parked?.dispose(); parked = null; };
+let parked = null; const dropParked = () => { close1(parked); parked = null; };
 /** all: everybody is going somewhere together, so nothing is left running behind it. */
-const setStage = (s, all = false) => { stage?.dispose(); if (ses?.ctx === 'hang' && ses.wire && lan.camp.on && !all) { parked = ses; parked.park(true); setLook(s.inks); TRIP.uGray.value = s.gray ?? 0; } else ses?.dispose(); if (all || !lan.camp.on) dropParked(); ses = null; stage = s; post.cut(); };
+const setStage = (s, all = false) => { close1(stage); if (ses?.ctx === 'hang' && ses.wire && lan.camp.on && !all) { parked = ses; parked.park(true); setLook(s.inks); TRIP.uGray.value = s.gray ?? 0; } else close1(ses); if (all || !lan.camp.on) dropParked(); ses = null; stage = s; post.cut(); };
 /** The hangout, on screen or behind a shop. still: whatever is open here stays open. */
-const setHang = (s, still) => { if (!still) return setSession(s, 'hang'); s.ctx = 'hang'; if (parked) { parked.dispose(); parked = s; s.park(true); if (stage) { setLook(stage.inks); TRIP.uGray.value = stage.gray ?? 0; } } else { ses?.dispose(); ses = s; post.cut(); } return s; };
+const setHang = (s, still) => { if (!still) return setSession(s, 'hang'); s.ctx = 'hang'; if (parked) { close1(parked); parked = s; s.park(true); if (stage) { setLook(stage.inks); TRIP.uGray.value = stage.gray ?? 0; } } else { close1(ses); ses = s; post.cut(); } return s; };
 /** Back to the hangout, wherever it went. */
-const settle = () => { if (parked) { stage?.dispose(); stage = null; ses = parked; parked = null; ses.park(false); post.cut(); } else if (ses?.ctx !== 'hang') hang.regroup(); };
+const settle = () => { if (parked) { close1(stage); stage = null; ses = parked; parked = null; ses.park(false); post.cut(); } else if (ses?.ctx !== 'hang') hang.regroup(); };
 /** Close whatever this screen was busy with, because everybody is on the move. */
 const clearAway = () => { if (seating) { seating = null; input.endOrder(false); } if (setupUI) { input.setup = null; setupUI = null; } creator.close(); garageTry = garageFor = resultInfo = null; radio(null); hide(); };
-const setSession = (race, ctx) => { stage?.dispose(); stage = null; dropParked(); ses?.dispose(); ses = race.party ? race : new Session(race, kit); ses.ctx = ctx; post.cut(); return ses; };
+const setSession = (race, ctx) => { close1(stage); stage = null; dropParked(); close1(ses); ses = race.party ? race : new Session(race, kit); ses.ctx = ctx; post.cut(); return ses; };
 
 // ---------- panels
 let redraw = null, seating = null;                      // seating: set while the controller screen is up
@@ -123,7 +125,10 @@ const triggers = new Triggers(input), triggerWord = () => (!settings.triggers ? 
 const triggerOption = () => (triggers.able && (triggers.on || triggers.seats().length) ? `<button class="opt" data-do="opt" data-arg="triggers">DualSense trigger effects <b>${triggerWord()}</b></button>${triggers.note ? `<p class="pads">${triggers.note}</p>` : ''}` : '');
 triggers.onChange = () => { if (panel.querySelector('[data-arg=triggers]') || triggers.on) redraw?.(); };
 /** Automatic updates belong to the copy of the game on this computer, so a page from a LAN host does not show the switch. */
-let version = '', fresh = false, updates = null;
+let version = '', fresh = false, updates = null, newer = '';
+/** An update may arrive while a window is open. That window keeps running the old game until it is loaded again, so say so. */
+const lookForNewer = () => { if (!version || newer) return; fetch('/data/version.json').then((r) => r.json()).then((v) => { if (!/^[\d.]{3,12}$/.test(v.version) || v.version === version) return; newer = v.version; if (state === 'menu' && screen?.id === 'menu') redraw?.(); else if (ses?.ctx === 'hang') hud.say(0, `Version ${newer} is here. Go to the main menu to switch to it`, '#ffd21f', 6); }).catch(() => {}); };
+setInterval(lookForNewer, 180000); addEventListener('focus', lookForNewer);
 fetch('/data/version.json').then((r) => r.json()).then((v) => { version = v.version; try { fresh = !!localStorage.tonyVersion && localStorage.tonyVersion !== version; localStorage.tonyVersion = version; } catch { /* no storage */ } const p = panel.querySelector('#version'); if (p) p.textContent = versionLine(); }).catch(() => {});
 fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = u; }).catch(() => {});
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
@@ -145,10 +150,10 @@ const controls = () => { const F = input.families(); return `<div class="scroll"
 // ---------- main menu
 function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object.keys(BIOMES).length)].toUpperCase()}/${randomSeedName()}`, style = 'map') { const seed = parseCode(code).seed, field = C.makeField(seed, 6, 3); setSession({ code, style, title: '', entrants: field.map((f) => C.toEntrant(f, 3, seed)), opts: { laps: 99 } }, 'attract'); }
 function menu() {
-  state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
+  lookForNewer(); state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
-    ${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
-  { campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
+    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+  { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
 }
 function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }], title); }
 // ---------- controllers: everyone stands up, then takes a seat in player order
@@ -485,7 +490,7 @@ const party = createParty({
 });
 const creator = createCreator({
   show, btn, tab, esc, panel, audio, persist, save: () => save, look: C.lookOfPlayer, redraw: () => redraw(), state: (s) => { state = s; garageTry = null; }, stage: () => stage,
-  natural: (p, k) => { const { form, ...rest } = p.look, L = resolveLook(k === 'cTip' && form?.cBody ? { ...rest, form: { cBody: form.cBody } } : rest); return { cBody: L.body, cTip: L.tip ?? form?.cBody ?? L.body, cAccent: L.accent, cBeak: form?.cAccent ?? L.accent, cNib: '#1c1a22', cEye: '#1c1a22', cLegs: '#ff9d76', cTuft: form?.cTip ?? form?.cBody ?? L.tip ?? L.body, cMark: '#ff6b8f', cNeck: L.body, cHead: L.tip ?? L.body, cWing: L.tip ?? L.body, cWingTip: '#1c1a22', cTail: L.body, cBrow: form?.cTuft ?? '#1c1a22', cLid: L.tip ?? L.body, cKnee: form?.cLegs ?? '#ff9d76', cFoot: form?.cLegs ?? '#ff9d76' }[k]; },
+  natural: (p, k) => { const { form, ...rest } = p.look, L = resolveLook(k === 'cTip' && form?.cBody ? { ...rest, form: { cBody: form.cBody } } : rest); return { cBody: L.body, cTip: L.tip ?? form?.cBody ?? L.body, cAccent: L.accent, cBeak: form?.cAccent ?? L.accent, cNib: '#1c1a22', cEye: '#1c1a22', cLegs: '#ff9d76', cTuft: form?.cTip ?? form?.cBody ?? L.tip ?? L.body, cMark: '#ff6b8f', cNeck: L.body, cHead: L.tip ?? L.body, cWing: L.tip ?? L.body, cWingTip: '#1c1a22', cTail: L.body, cBrow: form?.cTuft ?? '#1c1a22', cLid: L.tip ?? L.body, cKnee: form?.cLegs ?? '#ff9d76', cFoot: form?.cLegs ?? '#ff9d76', cCoat: form?.cAccent ?? L.accent, cNeckP: form?.cAccent ?? L.accent, cLegP: form?.cAccent ?? L.accent, cWingP: form?.cAccent ?? L.accent }[k]; },
   ready: (look, who) => { if (!(stage instanceof GarageStage)) setStage(new GarageStage(look(save.players[who]))); return stage; }, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const link = () => lan.camp.link, mine = () => save;

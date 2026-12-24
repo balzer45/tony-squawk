@@ -6,7 +6,7 @@ import { COSMETICS } from '../core/data.js';
 import { gearKit, gearLevels, flames, merged, gearMaterial } from './gear.js';
 import { DANCES } from './dances.js';
 import { eyewearMesh, shoeParts } from './wardrobe.js';
-import { buildTail, buildFace, buildHair, dial } from './features.js';
+import { buildCoat, buildTail, buildFace, buildHair, buildWing, dial } from './features.js';
 import { cleanForm, tamed } from '../core/form.js';
 
 const Y = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
@@ -52,12 +52,14 @@ export class FlamingoModel {
     buildTail(add, hull, L.form, D, ...tailM, white); if (hue.hips > 0) { const r = add(SPHERE, pink, hull); r.scale.set(0.42 + 0.1 * hue.hips, 0.3 + 0.06 * hue.hips, 0.42); r.position.set(0, -0.17, -0.14); } if (hue.hump) { const r = add(SPHERE, pink, hull); r.scale.set(0.3 + 0.04 * hue.hump, 0.24 + 0.1 * hue.hump, 0.5); r.position.set(0, 0.2 + 0.09 * hue.hump, -0.02); }
     const bib = add(SPHERE, white, hull), bibK = D('bib', 0.5, 1.35); bib.scale.set(0.3 * bibK, 0.27 * bibK, 0.05 + 0.03 * Math.max(0, bibK - 1)); bib.position.set(0, 0.02, 0.655);   // race number plate
 
+    if (hue.coat && !simple) buildCoat(add, hull, hue.coat, mat(hue.cCoat ?? accent));
     const onBody = kit('body'); if (onBody) hull.add(onBody);
     this.rotor = kit('rotor'); if (this.rotor) { this.rotor.position.set(0, -0.1, -0.84); hull.add(this.rotor); }
     this.gyro = kit('gyro'); if (this.gyro) { this.gyro.position.set(0, -0.56, 0.16); hull.add(this.gyro); }
     this.flames = flames(G.diet); if (this.flames) hull.add(this.flames);
 
-    const neckM = hue.cNeck ? own(hue.cNeck) : null, scruff = (t) => neckM ?? along(t);
+    const neckM = hue.cNeck ? own(hue.cNeck) : null, ringM = hue.neckKind ? own(hue.cNeckP ?? accent) : null, rainbow = hue.neckKind === 'fade' && !simple ? ['#ff3f97', '#ff8416', '#ffd21f', '#4fe07f', '#19b8ff', '#9a45ff'].map((c) => own(c)) : null, inRing = { ring: (i) => i === 5, rings: (i) => i === 3 || i === 5 || i === 7, stripes: (i) => i % 2 === 1, dipped: (i) => i > 5, collar: (i) => i < 2, fade: () => simple }[hue.neckKind] ?? (() => false),
+      scruff = (t) => { const i = Math.min(8, Math.floor(t * 8.99)); return rainbow ? rainbow[Math.floor(i * 0.66)] : inRing(i) ? ringM : neckM ?? along(t); };
     this.neck = Array.from({ length: 9 }, (_, i) => add(LIMB, scruff(i / 8)));
     this.joints = simple ? [] : Array.from({ length: 10 }, (_, i) => add(SPHERE, scruff(i / 9)));
     this.crop = hue.crop && !simple ? add(SPHERE, scruff(0.5)) : null; this.ruff = null;
@@ -72,8 +74,9 @@ export class FlamingoModel {
     const crest = kit('head'); if (crest) { crest.scale.set(more(W, 1.32), more(H, 1.4), more(Z, 1.35)); this.head.add(crest); }
     const shoe = L.shoes.color ? { upper: mat(L.shoes.color), sole: mat(L.shoes.sole) } : null; this.heel = L.shoes.lift ?? (L.shoes.tall ? 0.16 : shoe ? 0.05 : 0); this.lift = this.heel + [0, 0.02, 0.06, 0.06, 0.05, 0.1, 0.06, 0.09, 0.11, 0.05, 0.08][G.feet];
     this.muscle = 1 + 0.13 * grown(G.legs, 0.06); this.long = D('leg', 0.72, 1.24); this.thick = D('legW', 0.7, 1.45); this.ham = this.thick * D('thigh', 0.8, 1.5); this.knob = D('knee', 0.75, 1.65); this.wide = D('stance', 0.55, 1.5); this.paw = D('foot', 0.72, 1.5); const metal = G.legs >= 3 ? mat([0x3a3648, 0x3a3648, 0xffc61a, 0x2b2630, 0x2b2630, 0x1c1a22, 0xf4f6ff, 0x5a2a1c][G.legs - 3]) : legM, webbing = 1 + 0.05 * grown(G.feet), kneeM = hue.cKnee ? mat(hue.cKnee) : legM, footM = hue.cFoot ? mat(hue.cFoot) : legM; this.calfW = D('shinW', 0.65, 1.6); this.webW = D('web', 0.65, 1.5); this.toeL = D('toes', 0.7, 1.45); this.toeOut = D('toeOut', -0.45, 0.6, 0);
+    const legP = hue.legKind ? mat(hue.cLegP ?? accent) : null, paintLeg = (part, side) => ({ stockings: part === 'shin', shorts: part === 'thigh', odd: side > 0, harlequin: (part === 'thigh') === side > 0 })[hue.legKind] ? legP : null;
     this.legs = [-1, 1].map((side) => ({
-      side, thigh: add(LIMB, thighM), shin: add(LIMB, metal), knee: add(SPHERE, kneeM), bump: hue.ankle && !simple ? add(SPHERE, kneeM) : null, spur: hue.spur && !simple ? add(new THREE.ConeGeometry(0.03, 0.1 + 0.2 * hue.spur, 7).translate(0, 0.05 + 0.1 * hue.spur, 0), hue.cNib ? mat(hue.cNib) : black) : null,
+      side, thigh: add(LIMB, paintLeg('thigh', side) ?? thighM), shin: add(LIMB, G.legs >= 3 ? metal : paintLeg('shin', side) ?? metal), bands: hue.legKind === 'bands' && !simple ? [0.3, 0.5, 0.7].map(() => add(LIMB, legP)) : null, knee: add(SPHERE, kneeM), bump: hue.ankle && !simple ? add(SPHERE, kneeM) : null, spur: hue.spur && !simple ? add(new THREE.ConeGeometry(0.03, 0.1 + 0.2 * hue.spur, 7).translate(0, 0.05 + 0.1 * hue.spur, 0), hue.cNib ? mat(hue.cNib) : black) : null,
       foot: shoe ? null : add(new THREE.ConeGeometry(0.24 * webbing, 0.5 * webbing, 3), footM), shoe: null, calf: G.legs ? add(SPHERE, metal) : null,
       thighGear: kit('thigh'), shinGear: kit('shin'), kneeGear: kit('knee'), footGear: kit('foot'),
     }));
@@ -91,12 +94,13 @@ export class FlamingoModel {
       const g = new THREE.Group(); this.body.add(g); g.position.set(side * 0.36 * this.girth, 0.2 + D('wingY', -0.16, 0.13, 0), 0.14); const arm = new THREE.Group(), size = D('wings', 0.7, 1.35); arm.scale.set(size * D('wingW', 0.6, 2), size, size); arm.rotation.z = side * D('wingRest', -0.1, 0.35, 0); g.add(arm);
       const upper = add(SPHERE, wingM, arm); upper.scale.set(0.09, 0.24, 0.4); upper.position.set(0, -0.1, -0.25);
       const feathers = add(SPHERE, tipM, arm); feathers.scale.set(0.055, 0.15, 0.3); feathers.position.set(0, -0.16, -0.62);
+      if (hue.wingKind && !simple) buildWing(add, arm, hue.wingKind, mat(hue.cWingP ?? accent), tipM, wingM);
       const gear = kit('wing'); if (gear) { gear.scale.x = side; arm.add(gear); }
       return { side, g };
     });
     this.p = { spread: 0, tuck: 0, roll: 0, pitch: 0, slide: 0, crouch: 0, flap: 0 };
     this.v = Array.from({ length: 10 }, () => new THREE.Vector3());
-    this.hip = new THREE.Vector3(); this.kneeP = new THREE.Vector3(); this.ankle = new THREE.Vector3();
+    this.hip = new THREE.Vector3(); this.kneeP = new THREE.Vector3(); this.ankle = new THREE.Vector3(); this.end = new THREE.Vector3(); this.from = new THREE.Vector3();
   }
 
   /** f: interpolated physics state. mood: undefined | 'cheer' | 'sulk'. step: a pose worked out elsewhere, in the shape of a dance step; its legs, arms and reach say how much of it to take. */
@@ -151,7 +155,7 @@ export class FlamingoModel {
       this.kneeP.set(L.side * lerp(hipX, splay, 0.5), hipY - Math.cos(hipA) * 0.68 * K, Math.sin(hipA) * 0.68 * K);
       const s = hipA - kneeA;
       this.ankle.set(L.side * splay, Math.max(0.06 + this.lift, this.kneeP.y - Math.cos(s) * 0.7 * K), this.kneeP.z + Math.sin(s) * 0.7 * K);
-      bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW);
+      bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW); L.bands?.forEach((m, i) => bone(m, this.from.lerpVectors(this.kneeP, this.ankle, 0.24 + i * 0.2), this.end.lerpVectors(this.kneeP, this.ankle, 0.3 + i * 0.2), 0.062 * this.muscle * this.thick * this.calfW));
       if (L.calf) { L.calf.position.lerpVectors(this.kneeP, this.ankle, 0.28); L.calf.position.z -= 0.03; L.calf.scale.set(0.062 * this.muscle * this.thick, 0.15 * K, 0.075 * this.muscle * this.thick); }
       if (L.thighGear) { hang(L.thighGear, this.hip, this.kneeP); const w = this.muscle * this.muscle * this.ham; L.thighGear.scale.set(w, K, w); }
       if (L.shinGear) { hang(L.shinGear, this.kneeP, this.ankle); L.shinGear.scale.set(this.thick, K, this.thick); }

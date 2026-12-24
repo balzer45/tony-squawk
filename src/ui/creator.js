@@ -1,5 +1,5 @@
 // The flamingo creator: sculpt a bird the way role-playing games let you sculpt a hero. Every change shows at once, is saved at once, and follows the bird into every mode.
-import { COLOURS, DYES, KINDS, MOST, NAMES, SECTIONS, SLIDERS, TEMPLATES, cleanForm, keysIn, randomForm } from '../core/form.js';
+import { COLOURS, DYES, KINDS, NAMES, SECTIONS, SLIDERS, TEMPLATES, cleanForm, keysIn, randomForm, rangeOf } from '../core/form.js';
 import { fitView } from '../render/Stage.js';
 
 /** Where the camera goes for each tab: [turn of the bird, height, zoom, how far forward]. Heights are for a standard bird. */
@@ -15,7 +15,7 @@ export function createCreator(ctx) {
   const squawk = () => { audio.tune(0, form()); audio.honk(0); };
   /** The colour a part has now, whether mixed here or lent by the palette. */
   const colour = (k) => form()[k] ?? ctx.natural(player(), k);
-  const slider = (k, [name, lo, hi, one], v = form()[k] ?? 0) => `<label class="dial"><span>${name}</span><input type="range" data-form="${k}" min="${one ? 0 : -100 * MOST}" max="${100 * MOST}" step="10" value="${Math.round(v * 100)}" aria-label="${name}, ${lo} to ${hi}"><small>${lo}</small><small>${hi}</small></label>`;
+  const slider = (k, [name, lo, hi], v = form()[k] ?? 0) => `<label class="dial"><span>${name}</span><input type="range" data-form="${k}" min="${Math.round(rangeOf(k)[0] * 100)}" max="${Math.round(rangeOf(k)[1] * 100)}" step="10" value="${Math.round(v * 100)}" aria-label="${name}, ${lo} to ${hi}"><small>${lo}</small><small>${hi}</small></label>`;
   const mixer = (k) => { const [h, s, l] = hsl(colour(k)); return [['h', 'Hue', h, 0, 355, 'linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)'], ['s', 'Strength', s, 0, 100, `linear-gradient(90deg,${hex([h, 0, l])},${hex([h, 100, l])})`], ['l', 'Lightness', l, 5, 96, `linear-gradient(90deg,#000,${hex([h, s, 50])},#fff)`]].map(([c, name, v, a, b, bg]) => `<label class="dial mix"><span>${name}</span><input type="range" data-mix="${c}" min="${a}" max="${b}" step="${c === 'h' ? 5 : 3}" value="${v}" style="--track:${bg}"></label>`).join(''); };
   const pick = (k) => `<h3>${KINDS[k].name}</h3><div class="tabs">${Object.entries(KINDS[k].of).map(([v, n]) => tab(n, 'kind', `${k}:${v}`, (form()[k] ?? Object.keys(KINDS[k].of)[0]) === v)).join('')}</div>`;
 
@@ -30,10 +30,10 @@ export function createCreator(ctx) {
       suggest: () => { const taken = ctx.save().players.map((p) => p.name), free = NAMES.filter((n) => !taken.includes(n)); player().name = free[Math.floor(Math.random() * free.length)]; ctx.persist(); ctx.redraw(); }, kind: (a) => { const [k, v] = a.split(':'); set(k, v); ctx.redraw(); }, part: (k) => { me.part = k; aim(); ctx.redraw(); }, dye: (c) => { set(me.part, c); ctx.redraw(); }, natural: () => { const f = { ...form() }; delete f[me.part]; put(f); ctx.redraw(); },
       shuffle: () => { const r = randomForm(), f = { ...form() }; for (const k of keysIn(me.section)) { if (r[k] === undefined) delete f[k]; else f[k] = r[k]; } put(f); ctx.redraw(); }, reset: () => { const f = { ...form() }; for (const k of keysIn(me.section)) delete f[k]; put(f); ctx.redraw(); }, squawk, garage: () => { rename(); const { who, opts } = me; close(); ctx.garage(who, opts.crew, () => open(who, opts)); }, back: () => { rename(); const b = me.opts.back; close(); b(); } };
     return [`<section class="card mid tall creator"><h2>${esc(player().name)}</h2>${me.opts.crew > 1 ? `<div class="tabs">${ctx.save().players.slice(0, me.opts.crew).map((q, i) => tab(esc(q.name), 'who', i, i === me.who)).join('')}</div>` : ''}<div class="tabs">${tab('Start', 'section', 'start', me.section === 'start')}${Object.entries(SECTIONS).map(([k, n]) => tab(n, 'section', k, me.section === k)).join('')}</div>${body()}
-      <p class="blurb">Right stick or drag to turn your flamingo. Shape never changes speed or how easy you are to hit; ball games and shooters hold the wildest shapes back a little.</p><div class="stack done">${btn(me.opts.done ?? 'Done', 'back', undefined, 'main')}</div></section>`, on];
+      <p class="blurb">Right stick or drag to turn your flamingo. Shape never changes speed or how easy you are to hit; colours, patterns, hair and faces are where birds really differ.</p><div class="stack done">${btn(me.opts.done ?? 'Done', 'back', undefined, 'main')}</div></section>`, on];
   }
   /** Taller birds need the camera higher; the face is what most people came to change. */
-  const aim = () => { const S = ctx.stage(), part = { cBeak: 'beak', cNib: 'beak', cEye: 'eyes', cLegs: 'legs', cTuft: 'head', cMark: 'eyes', cNeck: 'neck', cHead: 'head', cBrow: 'eyes', cLid: 'eyes', cKnee: 'legs', cFoot: 'legs' }, v = [...CLOSE[me.section === 'colour' ? part[me.part] ?? 'colour' : me.section]]; S.focus = S.b ? fitView(v, S.b.m) : v; };
+  const aim = () => { const S = ctx.stage(), part = { cBeak: 'beak', cNib: 'beak', cEye: 'eyes', cLegs: 'legs', cTuft: 'head', cMark: 'eyes', cNeck: 'neck', cHead: 'head', cBrow: 'eyes', cLid: 'eyes', cKnee: 'legs', cFoot: 'legs', cLegP: 'legs', cNeckP: 'neck', cCoat: 'body', cWingP: 'body' }, v = [...CLOSE[me.section === 'colour' ? part[me.part] ?? 'colour' : me.section]]; S.focus = S.b ? fitView(v, S.b.m) : v; };
   const refresh = () => { const S = ctx.stage(), turn = S.turn; S.setLook(look()); S.turn = turn; aim(); };
   function open(who = 0, opts = {}) { ctx.state('garage'); const S = ctx.ready(ctx.look, who); me = { who, opts: { crew: 1, ...opts }, section: 'start', part: 'cBody', was: { form: { ...(ctx.save().players[who].look.form ?? {}) }, name: ctx.save().players[who].name } }; S.setLook(look()); S.turn = 0; aim(); show(draw); }
   const close = () => { me = null; dirty = false; const S = ctx.stage(); if (S) S.turn = 0; };

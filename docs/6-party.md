@@ -13,7 +13,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `decathlon.js`, `fishing.js` | The nineteen games |
 | `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js`, `hoopsPlays.js`, `hoopsPass.js`, `hoopsRefs.js`, `arenaSet.js`, `season.js`, `seasonMenu.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach, the plays and who guards whom, passing, the referees, the arena, season mode and its screens |
 | `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
-| `decathlon.js`, `decaEvents.js`, `decaSet.js`, `decaHUD.js` | Decathlon: the running order, the ten events and their rivals, the stadium, the overlay |
+| `decathlon.js`, `decaEvents.js`, `decaSet.js`, `decaHUD.js` | Beakathlon: the running order, the ten events and their rivals, the stadium, the overlay |
 | `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
 | `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
 | `stats.js` | Turns racing parts into party stats |
@@ -25,25 +25,25 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 
 | Game | Goal | Screen | Upgrades that help |
 |---|---|---|---|
-| Hot Tiles | Last bird on a floor that falls away | Shared | Speed, jump, gliding, steering |
-| Bumper Nest | Dash rivals off a shrinking disc | Shared | Balance, dash, recharge, acceleration |
-| Roll Out | Race a bubble down a floating road | Split | Speed, grip, steering, brakes, dash |
-| Shrimp Storm | Catch falling shrimp, avoid urchins | Shared | Reach, speed, off-road, brakes |
+| Flamin' Floor | Last bird on a floor that falls away | Shared | Speed, jump, gliding, steering |
+| Bumpmingo | Dash rivals off a shrinking disc | Shared | Balance, dash, recharge, acceleration |
+| Flock 'n' Roll | Race a bubble down a floating road | Split | Speed, grip, steering, brakes, dash |
+| Shrimply the Best | Catch falling shrimp, avoid urchins | Shared | Reach, speed, off-road, brakes |
 | Beak Ops | First-person shooter: eleven modes, thirteen maps, your own loadouts | Split | Dash, balance, recharge, boost tank, steering, speed |
-| Last Bird Standing | Battle royale: forty birds, one island, last flock standing | Split | Speed, gliding, dash, balance, recharge, boost tank, steering |
+| Flockdown | Battle royale: forty birds, one island, last flock standing | Split | Speed, gliding, dash, balance, recharge, boost tank, steering |
 | Beak Brawl | Melee fight, most knockouts in 100 s | Split | Dash, boost tank, recharge, balance, steering, speed |
-| Hot Egg | Pass the ticking egg | Shared | Speed, acceleration, steering, recharge |
-| Long Shot | Three long flights through five stages to a target | Split | Gliding, speed, steering, air control, boost tank, recharge, reach, balance, brakes, grip |
-| Paint the Pond | Cover the most floor | Shared | Speed, reach, off-road, steering |
-| Gone Fishing | Cast, hook, reel without snapping the line; big and gold fish score most | Shared | Reach, balance, recharge |
-| Skip the Beak | Jump two spinning bars | Shared | Jump, gliding, balance, air control |
+| Hot Eggtato | Pass the ticking egg | Shared | Speed, acceleration, steering, recharge |
+| Flamin-Go Long | Three long flights through five stages to a target | Split | Gliding, speed, steering, air control, boost tank, recharge, reach, balance, brakes, grip |
+| Pinkasso | Cover the most floor | Shared | Speed, reach, off-road, steering |
+| Flamingone Fishing | Cast, hook, reel without snapping the line; big and gold fish score most | Shared | Reach, balance, recharge |
+| Flamin-Go-Round | Jump two spinning bars | Shared | Jump, gliding, balance, air control |
 | Flamingoal | Two teams, three a side with rivals, first to five | Shared | Dash, speed, balance, steering |
 | Flamingsketball | Full-court basketball with clubs, quarters, fouls and a box score | Shared | Speed, jump, reach, balance, dash |
 | Flamingolf | Eighteen holes, fewest strokes | Split | Dash (distance), balance (a wider clean zone), off-road, grip, speed, reach, boost tank (power shots) |
-| Decathlon | All ten events, most points | Split | Every upgrade helps somewhere: speed and accel in the sprints, tank and recharge in the 400 and 1500 metres, jump and glide in the jumps, dash and reach in the throws |
-| Flamingo Baseball | Two teams, two innings, three outs a side | Shared | Speed, dash, steering, reach |
-| King of the Nest | Hold a moving circle on ice | Shared | Balance, grip, dash, acceleration |
-| Dance-Off | Hit arrows on the beat | Shared | Balance (wider timing), recharge and boost tank (bigger streaks) |
+| Beakathlon | All ten events, most points | Split | Every upgrade helps somewhere: speed and accel in the sprints, tank and recharge in the 400 and 1500 metres, jump and glide in the jumps, dash and reach in the throws |
+| Beaksball | Two teams, two innings, three outs a side | Shared | Speed, dash, steering, reach |
+| Flaminking | Hold a moving circle on ice | Shared | Balance, grip, dash, acceleration |
+| Flamingo-Go | Hit arrows on the beat | Shared | Balance (wider timing), recharge and boost tank (bigger streaks) |
 
 ## The big ones
 
@@ -75,7 +75,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 
 Hold crouch to go prone. You can keep firing on the way down, so drop shots work; a jump gets you up. Blood and gore has its own switch in Options. Camping is hard on purpose: birds always return to their own nest, away from watched spots, and cannot be hurt for three seconds or until they shoot. Enemy nests warn you, then their guards open fire after four seconds. Killing a bird within five seconds of its return earns no streak and puts you on their radar.
 
-**Last Bird Standing.** Forty birds on an island 2.2 km across: all thirteen Beak Ops maps as towns, 24 hamlets, roads, a snowy peak, a volcano, a desert, a swamp and moon fields. The rules card sets **Teams**: alone, pairs or fours, with players on the same side. A match takes four to seven minutes.
+**Flockdown.** Forty birds on an island 2.2 km across: all thirteen Beak Ops maps as towns, 24 hamlets, roads, a snowy peak, a volcano, a desert, a swamp and moon fields. The rules card sets **Teams**: alone, pairs or fours, with players on the same side. A match takes four to seven minutes.
 
 1. *The way in.* A golden goose crosses the island. Cross jumps off, and in the air it opens or folds your wings. They open by themselves near the ground.
 2. *Loot.* You start with a beak. Touch chests and glowing things to take them. Two guns fit; with both hands full, Square swaps for the one at your feet. Rarity runs from common to legendary: up to four attachments and 20% more damage. Armour adds 50, up to 100. Cocktails heal 60 (L1, F or /); health does not come back by itself.
@@ -87,7 +87,7 @@ What stands round the towns (chimneys, crane legs, the cathedral's glass) is lis
 
 Rivals choose a town, loot, fight, heal and run from the haze by the same rules, and know their way through every building.
 
-**Long Shot.** A flight is about a kilometre and thirty seconds, and each is harder than the last. Stick up dives for speed, stick down climbs. The dash button flaps: three times, and they grow back. Jump folds the wings, and opens them again.
+**Flamin-Go Long.** A flight is about a kilometre and thirty seconds, and each is harder than the last. Stick up dives for speed, stick down climbs. The dash button flaps: three times, and they grow back. Jump folds the wings, and opens them again.
 
 | Stage | What is there |
 |---|---|
@@ -101,7 +101,7 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 **Choosing.** All menus share `src/ui/picker.js`. A setting with three or more choices opens a list: tick one and it counts at once, the list stays, and Circle, Esc or Done returns to the same button. Two choices flip in place. In `main.js`, `show(draw, id)` remembers the highlight, scroll bar and folds of each screen by its `id`. `test/menu-check.js` walks every list in the running game.
 
-**Sprinting.** In Flamingsketball, Flamingo Baseball (fielding and running the bases) and Flamingoal, hold the right trigger, or Q or comma. The bar at your feet is your breath: about three seconds, longer with a bigger boost tank. A click of the left stick keeps you going until you let go of it. Rivals sprint too. A game turns this on with `sprint: { secs, more }`; `PartySim.pace` does the rest.
+**Sprinting.** In Flamingsketball, Beaksball (fielding and running the bases) and Flamingoal, hold the right trigger, or Q or comma. The bar at your feet is your breath: about three seconds, longer with a bigger boost tank. A click of the left stick keeps you going until you let go of it. Rivals sprint too. A game turns this on with `sprint: { secs, more }`; `PartySim.pace` does the rest.
 
 **Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.
 
@@ -143,15 +143,30 @@ In `hoopsMoves.js` the pad becomes a move and rivals choose from the same moves.
 
 The holes have windmills, drums, speed strips, hoops, pipes, geysers, ice, low gravity and a crater. `golfCourse.js` describes each in a few lines; the ball, the caddy and the shader that paints the ground all read the same shapes, so an edge is where it looks. On a LAN a press counts from the moment it was made (`ago`), so a delay does not spoil a swing.
 
-**Decathlon.** The ten events of the real thing in the real order, with the real points tables: 100 metres, long jump, shot put, high jump, 400 metres, 110 metre hurdles, discus, pole vault, javelin, 1500 metres. Everybody goes at once, so nobody waits for a turn. Two buttons do everything: one runs, one jumps, plants or throws. A card with two or three steps, in the player's own button names, comes before every event, and a line on screen says what to do at each moment. The rules card has the whole decathlon, either day, or a quick four. Among random party games it is one race, one jump and one throw.
+**Beakathlon.** The ten events of the real thing in the real order, with the real points tables: 100 metres, long jump, shot put, high jump, 400 metres, 110 metre hurdles, discus, pole vault, javelin, 1500 metres. Everybody goes at once, so nobody waits for a turn. Two buttons do everything: hammer one to run (eight taps a second is full speed, more is a little faster still), press the other to jump, plant or throw. A card with three steps, in the player's own button names, comes before every event, and a line on screen says what to do at each moment. The rules card has all ten, either day, a quick four, or any single event. Among random party games it is one race, one jump and one throw.
 
-A press counts from the moment it was made, on a LAN too. A press on the act button far from the line is ignored rather than counted as a failed try. The 400 metres runs at twice the clock and the 1500 at four times, so ten events take about five minutes.
+It follows the World Athletics Technical Rules for combined events (Rule 39):
 
-**Flamingo Baseball.** Pitchers pick a spot and a speed; batters swing when the closing ring meets the plate. Fielders throw to a base with one button each. Three balls is a walk. A tie goes to as many as two extra innings.
+| Rule | In the game |
+| --- | --- |
+| False start | Moving before the gun or within 0.1 s of it brings everybody back. The first one warns the whole field; after that, whoever does it is disqualified from the race |
+| Start | Lanes are drawn by lot. "Set" in races up to 400 metres, only "On your marks" in the 1500 |
+| Times and distances | Times are rounded up to 0.01 s, distances down to 1 cm |
+| Hurdles | Knocking one over is allowed and slows you down. Running through one without jumping is a disqualification |
+| Long jump and throws | Three trials. Over the line is a foul, and so is stepping out of the circle |
+| Sectors | 34.92° for the shot and discus. A discus into the net or outside the sector, or a javelin that does not land point first, is a foul |
+| High jump and pole vault | One bar height for everybody, up 3 cm or 10 cm at a time. Pass a height with the act button. Three misses in a row, at any heights, and you are out |
+| Trial clock | One minute to begin a trial |
+| Not starting | Whoever never starts an event is out of the competition and placed last |
+| Ties | Equal points are a tie |
+
+Shortened for play: no half hour between events, everybody jumps at the same time, and once no player is left in a jump the rivals finish theirs at five times the speed. The 400 metres runs at twice the clock and the 1500 at four times. A press counts from the moment it was made, on a LAN too, and a press on the act button far from the line is ignored.
+
+**Beaksball.** Pitchers pick a spot and a speed; batters swing when the closing ring meets the plate. Fielders throw to a base with one button each. Three balls is a walk. A tie goes to as many as two extra innings.
 
 ## Humans only
 
-With computer rivals off, only the players take part. Flamingoal, Flamingsketball, Beak Ops and Flamingo Baseball split them one against one, two against one, or two against two. Survival games end when one bird is left.
+With computer rivals off, only the players take part. Flamingoal, Flamingsketball, Beak Ops and Beaksball split them one against one, two against one, or two against two. Survival games end when one bird is left.
 
 A lone player gets the nine games that work without an opponent; games marked `versus` in the code are hidden. Survival games then run until you fall. Pay is × 0.8, and playing alone always pays fourth place with no party bonus, so there is nothing to farm.
 

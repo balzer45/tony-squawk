@@ -1,4 +1,4 @@
-// Gone Fishing: pick your spot, wait for the bite, then reel without snapping the line. The same rod works in party mode and at the hangouts.
+// Flamingone Fishing: pick your spot, wait for the bite, then reel without snapping the line. The same rod works in party mode and at the hangouts.
 import { clamp } from '../core/math.js';
 
 const hyp = Math.hypot;
@@ -99,7 +99,7 @@ export const kilos = (kg) => `${kg} kg`;
 
 const POOL = 9.4, DOCK = 10.9;
 export const fishing = {
-  name: 'Gone Fishing', blurb: 'Aim your float near a fish and cast. When it bites, press again, then hold to reel. Let go while it pulls, or the line snaps. Big fish and gold ones score most.', keys: ['spot', 'cast', 'reel'], helps: ['reach', 'steady', 'recharge'], unit: 'pts',
+  name: 'Flamingone Fishing', blurb: 'Aim your float near a fish and cast. When it bites, press again, then hold to reel. Let go while it pulls, or the line snaps. Big fish and gold ones score most.', keys: ['spot', 'cast', 'reel'], helps: ['reach', 'steady', 'recharge'], unit: 'pts',
   camera: { y: 25, z: 19, fov: 42, at: -1.9 }, biome: 'boardwalk', style: 'liquid', time: 75, ghosts: true,
   init(s) { stock(s, 0, 0, POOL, FISH_IDS.filter((k) => FISH[k].pts > 0 && FISH[k].size < 1.6), 16); const n = s.birds.length; s.birds.forEach((b, i) => { const a = ((i + 0.5) / n) * Math.PI * 2; s.spawnAt(b, Math.sin(a) * DOCK, Math.cos(a) * DOCK); b.psi = Math.atan2(-b.x, -b.z); newRod(b); b.rod.x = b.x * 0.5; b.rod.z = b.z * 0.5; b.catches = 0; b.best = 0; }); },
   floor: () => 0,

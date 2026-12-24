@@ -184,7 +184,7 @@ export class GameAudio {
       else if (e.type === 'note') this.tone(o, { f0: [330, 392, 494, 587][e.lane], t: e.great ? 0.3 : 0.16, type: 'triangle', g: e.great ? 0.24 : 0.15 });
     }
   }
-  /** The Dance-Off keeps its own time, so arrows and drums can never drift apart. n counts half beats. */
+  /** The Flamingo-Go keeps its own time, so arrows and drums can never drift apart. n counts half beats. */
   beat(n) {
     if (!this.ctx) return; const at = this.ctx.currentTime, B = this.band, m = ((n % 32) + 32) % 32, root = [55, 55, 65.4, 49][Math.floor(m / 8)];
     if (n % 2 === 0) B.drum('k', at, 0.9); else B.drum('o', at, 0.9); if (n % 4 === 2) B.drum('p', at, 0.8); B.drum('h', at, 0.6); if (n >= 0) this.band.bass('synth', root * [1, 2, 1, 2, 1, 2, 1.5, 2][m % 8], at, 0.2); if (m % 8 === 4 && n >= 0) B.chord('clean', [root * 4, root * 4.76, root * 6], at, 0.3, n);

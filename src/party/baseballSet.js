@@ -1,4 +1,4 @@
-// What Flamingo Baseball looks like: a painted ballpark, a crowd in the bleachers, bats, mitts, caps, and chicks who run for missing teammates.
+// What Beaksball looks like: a painted ballpark, a crowd in the bleachers, bats, mitts, caps, and chicks who run for missing teammates.
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math.js';
 import { merged, gearMaterial } from '../render/gear.js';

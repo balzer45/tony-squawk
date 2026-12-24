@@ -23,3 +23,5 @@ The game needs Node.js 22 or newer. `get-node.sh` (Mac and Linux) looks in the u
 Whoever can push to `main` can run code on every player's computer. Keep two-factor sign-in on.
 
 `test/update.test.mjs` plays GitHub on this computer: broken and cut short downloads, names that point outside the folder, and a swap that fails halfway.
+
+A window that was open while an update arrived keeps running the old version until it is loaded again. The game looks for a newer version every three minutes and whenever the window comes to the front; the main menu then has a **Switch to version** button.

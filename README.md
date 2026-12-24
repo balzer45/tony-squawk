@@ -43,7 +43,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Golf:** aim, then press three times: start, power, and a clean hit on the green line. The rules card picks all eighteen holes, either nine, or three.
 
-**Decathlon:** tap to run, and use one other button to jump, plant or throw. A short card explains each event before it starts, and pressing run says you are ready.
+**Beakathlon:** hammer Cross to run, the faster the quicker, and use one other button to jump, plant or throw. A short card explains each event before it starts, and pressing run says you are ready. The rules card has all ten events, either day, a quick four, or any one event on its own.
 
 **DualSense trigger effects:** open the game in Chrome or Edge on the computer it runs on, then click Options, **DualSense trigger effects** and pick the controller. It has to be a real click or Enter. The browser may ask again after the controller was unplugged. On Linux, a controller that does not show up there may need the `steam-devices` package. Computers that joined a LAN game through the browser address do not have the effects.
 

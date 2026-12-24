@@ -1,4 +1,4 @@
-// Roll Out: race a giant hamster ball down a floating road. The road is a chain of straight plates with a round pad at each bend.
+// Flock 'n' Roll: race a giant hamster ball down a floating road. The road is a chain of straight plates with a round pad at each bend.
 import { clamp, wrapAngle } from '../core/math.js';
 
 const hyp = Math.hypot;
@@ -21,7 +21,7 @@ export function buildCourse(rng) {
 const local = (g, x, z) => { const dx = x - g.x, dz = z - g.z; return { u: dx * g.sx + dz * g.cz, v: dx * g.cz - dz * g.sx }; };
 
 export const rollOut = {
-  name: 'Roll Out', blurb: 'Race your bubble down a floating road. Lean to roll, dash to surge, and do not go over the edge.', keys: ['roll', 'dash'], helps: ['speed', 'grip', 'turn', 'stop', 'dash'], unit: '', timed: true,
+  name: "Flock 'n' Roll", blurb: 'Race your bubble down a floating road. Lean to roll, dash to surge, and do not go over the edge.', keys: ['roll', 'dash'], helps: ['speed', 'grip', 'turn', 'stop', 'dash'], unit: '', timed: true,
   camera: 'chase', biome: 'salt', style: 'space', time: 100, radius: BALL,
   init(s) { s.course = buildCourse(s.rng.fork('course')); s.birds.forEach((b, i) => { s.spawnAt(b, (i % 3 - 1) * 4, 1 - Math.floor(i / 3) * 4.2, 0); b.seg = 0; b.prog = 0; b.wait = 0; b.view = 0; b.falls = 0; }); },
   floor(s, x, z, b) {

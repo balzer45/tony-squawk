@@ -172,7 +172,7 @@ Three slots in `localStorage`, saved after every race and purchase, with a text 
 }
 ```
 
-`look.form` is the created flamingo: sliders from -1 to 1, kinds by name, colours as hex. Only what differs from standard is stored, so older saves load unchanged. `src/core/form.js` lists every slider and drops anything it does not know. Shape never changes how a bird performs.
+`look.form` is the created flamingo: sliders within the reach `rangeOf` gives each one (so every bird keeps long legs, a long neck and a hooked beak), patterns and other kinds by name, colours as hex. Only what differs from standard is stored, so older saves load unchanged. `src/core/form.js` lists every slider and drops anything it does not know. Shape never changes how a bird performs.
 
 `crew` is the number of players, 1 to 4; `players` always holds four. Older saves with `p2`, or with only the first five parts, still load at the same strength. `heat` is how hard rivals try. `active.budget` holds the rivals' budget for a running event. `upgrades` is shortened here; it lists all 25 parts. Storage keys and backup codes still say `flamingo-gp` and `FGP1`, the game's old name, so existing saves keep working.
 

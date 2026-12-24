@@ -1,4 +1,4 @@
-// Last Bird Standing: a battle royale on an island 2.2 km across. Forty birds ride in on a golden goose, jump out, and start with nothing but a beak.
+// Flockdown: a battle royale on an island 2.2 km across. Forty birds ride in on a golden goose, jump out, and start with nothing but a beak.
 // The shooting is Beak Ops (ops.js); this file is the flight in, what lies about, the haze that closes in, and how rivals get through it all.
 import { clamp, wrapAngle } from '../core/math.js';
 import { boxAt, cast, clear, floor, route, walls, zoneAt } from './arena.js';
@@ -106,7 +106,7 @@ function comeBack(s, b) {
 }
 
 export const royale = Object.assign(Object.create(ops), {
-  name: 'Last Bird Standing', tag: 'Battle royale', place: 'Squawk Island', versus: true, teams: false, camera: 'first', biome: 'boardwalk', style: 'liquid', time: 900, unit: 'kills', squad: CROWD, half: HALF,
+  name: 'Flockdown', tag: 'Battle royale', place: 'Squawk Island', versus: true, teams: false, camera: 'first', biome: 'boardwalk', style: 'liquid', time: 900, unit: 'kills', squad: CROWD, half: HALF,
   blurb: 'Forty birds, one huge island, one winner. Jump off the golden goose, glide down, and find guns, armour and shrimp cocktails before anyone finds you. Then stay ahead of the purple haze.',
   keys: ['move', 'aim', 'leap', 'fire', 'sights', 'pickUp', 'otherGun', 'snack', 'grenade', 'bigMap', 'crouch', 'prone', 'peck'], helps: ['speed', 'glide', 'dash', 'steady', 'recharge', 'tank', 'turn'],
   variant(o = {}) { const n = FLOCKS[o.flock] ? +o.flock : 1; return n === 1 ? royale : Object.assign(Object.create(royale), { flock: n, title: FLOCKS[n], blurb: `${n === 2 ? 'Pairs' : 'Flocks of four'} on one huge island, and the last ${n === 2 ? 'pair' : 'flock'} standing wins. Players land on the same side. Jump off the golden goose, glide down, find guns, armour and shrimp cocktails, and stay ahead of the purple haze.` }); },

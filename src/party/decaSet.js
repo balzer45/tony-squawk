@@ -1,4 +1,4 @@
-// The Olympic-size stadium of the decathlon: track, terraces, the things each event needs, what everybody holds, how they move, and where each pane looks from.
+// The Olympic-size stadium of the Beakathlon: track, terraces, the things each event needs, what everybody holds, how they move, and where each pane looks from.
 import * as THREE from 'three';
 import { clamp, damp, lerp } from '../core/math.js';
 import { lookOf } from '../render/styles.js';

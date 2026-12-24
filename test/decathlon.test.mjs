@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PartySim, STEP } from '../src/party/PartySim.js';
 import { GAMES } from '../src/party/games.js';
 import { EV, EVENTS, HURDLES, brain, pointsOf } from '../src/party/decaEvents.js';
-import { sampler } from '../src/party/decathlon.js';
+import { listFor, sampler } from '../src/party/decathlon.js';
 import { modsFor } from '../src/game/Campaign.js';
 import { statKeys } from '../src/game/Save.js';
 import { makeRng } from '../src/core/rng.js';
@@ -28,6 +28,20 @@ test('two buttons are enough for a person in every event', () => {
 });
 test('doing nothing never hangs the party, and a try far from the line is no foul', () => {
   play(make(undefined, 2, 1), () => [{ mx: 0, my: 0 }]); const s = make(['vault'], 2, 1); while (s.phase !== 'play' || s.stage !== 'play') { s.step([{ jump: Math.floor(s.time * 4) % 2 === 1, mx: 0, my: 0 }]); tidy(s); } const b = s.birds[0]; let k = 0; while (b.mode !== 'run') { s.step([{ jump: k++ % 8 < 4 }]); tidy(s); } s.step([{ sq: true }]); assert.equal(b.mode, 'run'); assert.equal(b.tries.length, 0);
+});
+const start = (list, n, o) => { const s = make(list, n, 1, o); while (s.phase !== 'play' || s.stage !== 'play') { s.step([{ jump: Math.floor(s.time * 4) % 2 === 1 }]); tidy(s); } return s; }, press = (s, p, secs, f) => { for (let i = 0; i < secs * 60; i++) { s.step([p(i)]); f?.(s); tidy(s); } };
+test('the faster the button is hammered, the faster the bird', () => {
+  const run = (rate) => { const s = start(['dash'], 2), b = s.birds[0]; let k = 0; while (b.mode === 'marks') { s.step([{ jump: s.stageT > s.gun + 0.15 && k++ % 2 === 0 }]); tidy(s); } let t = 0; while (b.mode === 'run') { t += rate / 60; s.step([{ jump: t % 1 < 0.5 }]); tidy(s); } return b.res; }; const [a, b, c, d] = [4, 6, 8, 11].map(run); assert.ok(a > b + 0.5 && b > c + 0.4 && c > d + 0.1, `${[a, b, c, d]}`); assert.ok(d > 9.5 && c < 11.2 && a < 15);
+});
+test('false starts: the first warns the whole field, the next one is out, and a tenth of a second counts', () => {
+  const s = start(['dash'], 3), b = s.birds[0]; press(s, () => ({}), 1.8); assert.ok(s.stageT < s.gun); s.step([{ jump: true }]); assert.ok(s.warned && s.recall > 0); assert.equal(b.dq, false); press(s, () => ({}), 2.4); assert.ok(s.birds.every((q) => q.mode === 'marks' && q.s === q.s0)); while (s.stageT < s.gun + 0.05) { s.step([{}]); tidy(s); } s.step([{ jump: true }]); assert.ok(b.dq && b.mode === 'home'); play(s, () => [{}]); assert.equal(b.score, 0); assert.ok(s.birds[1].res > 0);
+});
+test('the bar is the same for everybody, only goes up, and three misses in a row end it', () => {
+  for (const id of ['high', 'vault']) { const s = make([id], 5); let was = 0, rows = new Map(); while (s.phase !== 'done') { s.step([]); tidy(s); if (s.stage !== 'play') continue; assert.ok(s.bar >= was - 1e-9); if (was && s.bar > was) assert.ok(Math.abs(s.bar - was - EV[id].step) < 1e-9); was = s.bar; for (const b of s.birds) if (b.mode === 'rest') rows.set(b.id, [...b.tries]); }
+    for (const b of s.birds) { const T = rows.get(b.id); assert.deepEqual(T.slice(-3), [-1, -1, -1]); assert.ok(!T.slice(0, -3).join().includes('-1,-1,-1')); assert.equal(b.feats[0], Math.max(0, ...T)); } }
+});
+test('running through a hurdle is a disqualification, not turning up ends the competition, and every event can be played alone', () => {
+  const s = start(['hurdles', 'long'], 2), b = s.birds[0]; while (b.mode === 'marks') { s.step([{ jump: s.stageT > s.gun + 0.2 }]); tidy(s); } let k = 0; while (b.mode === 'run') { s.step([{ jump: k++ % 8 < 4 }]); tidy(s); } assert.ok(b.dq); play(s, () => [{}]); assert.ok(b.retired, 'it never started the long jump'); assert.equal(b.rank, 2); for (const E of EVENTS) assert.deepEqual(listFor(E.id), [E.id]);
 });
 test('garage work and skill both pay', () => {
   const full = modsFor(Object.fromEntries(statKeys.map((k) => [k, 10]))), list = ['dash', 'long', 'shot', 'high', 'hurdles', 'discus', 'vault', 'spear'], total = (o) => play(make(list, 4, 0, o)).birds.reduce((a, b) => a + b.score, 0); const low = total({ skill: 0.3 }), top = total({ skill: 0.95 }); assert.ok(top > low * 1.05); assert.ok(total({ skill: 0.95, mods: full }) > top * 1.1);
