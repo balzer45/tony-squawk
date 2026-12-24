@@ -1,4 +1,5 @@
 // What Flamingsketball looks like: hoops, a ball with a temper, and the city court of the party game. The hangouts borrow the hoop and the ball.
+import { dramaEye } from './hoopsDrama.js';
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { ARC, BALL, FLOOR, HOLE, RIM, hot } from './hoops.js';
@@ -50,7 +51,7 @@ function filmOf(s, ses) {
   return {
     /** Swaps the birds on screen for how they stood back then. Returns the ball of that moment, or null when nothing is showing. */
     run(dt, view) {
-      if (s.phase === 'play' && !(s.pause > 0)) {
+      if (s.show) return null; if (s.phase === 'play' && !(s.pause > 0)) {
         head = 0; tape.push({ t: s.time, birds: view.map((v, i) => ({ x: v.x, y: v.y, z: v.z, psi: v.psi, stride: v.stride, speed: v.speed, grounded: v.grounded, airTime: v.airTime, hand: v.hand, up: !!(s.birds[i].aim || s.birds[i].slam), act: v.act })), ball: { x: s.ball.x, y: s.ball.y, z: s.ball.z, roll: s.ball.roll, t: s.ball.t, by: s.ball.by, last: s.ball.last, mode: s.ball.mode } }); while (tape.length && s.time - tape[0].t > 3.2) tape.shift();
         const R = s.reel; if (R && R.t !== now.seen && R.rate >= now.rate && s.time - R.t > 0.6) { now.seen = R.t; now.rate = R.rate; now.clip = tape.filter((f) => f.t > R.t - 1.9); now.text = `${s.birds[R.by].name}, ${s.clubs[s.birds[R.by].team].nick}`; now.at = { x: s.ball.x }; } return null;
       }
@@ -75,6 +76,7 @@ export function hoopsSet(s, scene, ses) {
   return { still: true, dress, flair: showy(s, ses), film(dt, view) { view.forEach((v, i) => { const b = s.birds[i]; v.act = act(s, b); if (v.spin > 0) v.psi += v.spinBy * (1 - v.spin / 0.4) * Math.PI * 2; v.low = (b.guarding ? 0.26 : b.deke > 0 ? 0.2 : s.ball.by === b.id && !b.aim ? 0.1 : 0) * (b.grounded ? 1 : 0); }); shot = film.run(dt, view); if (!shot) film.over(); }, showing: film.showing,
    /** The replay camera waits by the hoop. Running along would drag the bright crowd past behind the play, and flicker. */
    eye(dt, aspect) {
+     if (s.show) { const e = dramaEye(s, aspect); clearWay({ ...e, cut: false }); near.g.visible = false; return e; }
      if (s.phase === 'countdown') { const a = -0.55 + s.time * 0.07, e = { p: [Math.sin(a) * 40, 12.5, -Math.cos(a) * 21], l: [0, 6.4, 5], fov: 52, rate: 60 }; clearWay({ ...e, cut: false }); A.cube.visible = true; near.g.visible = false; return e; }
      const c = low() ? cam.aim(dt, ses.view, aspect) : null, at = shot && Math.sign(film.showing()?.at.x ?? shot.x) * HX, e = shot ? { p: [at * 0.6, 4.6, -CZ + 1.5], l: [at * 0.8 + clamp(shot.x - at, -12, 10) * 0.14, 2.9, 0.6], fov: 48, rate: 3 } : c ?? s.game.eye(s); clearWay(e); return e;
    },

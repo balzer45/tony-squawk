@@ -170,6 +170,8 @@ A player who has never joined the campaign gets the same head start as dropping 
 
 **Killcams.** Beak Ops and the battle royale show a short replay after you fall, from the shooter's sights, or from an outside camera for grenades and falls. In split screen it plays only in that player's own pane. The last kill of a match is shown to everybody. Cross skips it, and it can be turned off in the options. The code is in `party/killcam.js`.
 
+**Hype scenes and fights.** `party/hoopsDrama.js`. After a poster dunk, an alley-oop, an ankle breaker, a clutch basket or a hot streak the match may stop for a scene of about five seconds, at least 38 seconds apart. It is skipped once every player has pressed Cross. A hard foul can start a fight, at most one in a match and only when a player can be in it: Square jabs, Triangle throws a haymaker, L2 blocks, Circle dodges. A block stops a jab, a haymaker breaks a block, a dodge beats a haymaker and makes the next hit count for more. It ends by knockout or after 20 seconds, and both birds are ejected. The bench replaces them; without a bench, a fan does. The clock stands still, and the play goes on where it was. All of it lives in `s.show`, so a LAN sees the same.
+
 **Basketball.** Every bird has oversized moves: ten dunks, shot follow-throughs, celebrations, sulks and falls (`party/hoopsFlair.js`). The game clock waits until a bird on the court touches the ball.
 
 **Coach's board.** D-pad down opens a small list: call a timeout, or choose who comes on for whom at the next whistle. In a timeout everybody gets the board, and play goes on when all players are ready (`party/hoopsBoard.js`).

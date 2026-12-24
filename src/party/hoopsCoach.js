@@ -5,6 +5,7 @@ import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
 import { FLOOR, note } from './hoops.js';
 import { rating } from './hoopsTeams.js';
+import { rivalLook, rivalName } from '../game/rivals.js';
 import { settle } from './hoopsMoves.js';
 import { liveBoard } from './hoopsBoard.js';
 import { CARD, callSet, go, inSet, setStep } from './hoopsPlays.js';
@@ -65,6 +66,8 @@ const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, bad
 export function signUp(s) {
   s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...dealt(s.deal.cards?.[b.id]) }); }); s.squad = [[], []]; const D = s.deal.bench;
   D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; s.squad[t].push({ ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type), ...dealt(p.card) }); }));
+  // a fan for each side, in case somebody is thrown out and nobody is left on the bench
+  for (const t of [0, 1]) { const id = s.people.length, rng = makeRng(`${s.seed}/fan/${t}`), S = partyStats(buildTuning({})), name = rivalName(rng).split(' ')[0], row = { ...fresh(), S, human: -1, skill: 0.4 }, R = rating(row); delete row.S; delete row.human; s.people.push({ S, look: { ...rivalLook(rng, 1), gear: {} }, mods: {}, name }); s.fans[t] = { ...row, who: id, owner: -1, name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type) }; }
 }
 /** One bird walks off, another walks on, and keeps its own numbers. */
 export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; b.S = s.people[b.who].S; b.aim = b.slam = b.grade = null; s.swaps = (s.swaps ?? 0) + 1; s.news = { text: `${b.name} in for ${was}${why ? `, ${why}` : ''}`, team: b.team, until: s.time + 3.4 }; }

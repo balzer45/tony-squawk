@@ -1,6 +1,7 @@
 // What a bird does with its body on a basketball court, turned up far too high: flips and windmills on the way to the rim, crossovers that swing the whole bird,
 // chest beating after a basket and sulking after the other side's. Looks only. It reads what the match already says, so everybody on a LAN sees the same show.
 import { DANCES } from '../render/dances.js';
+import { roleOf } from './hoopsDrama.js';
 const { sin, cos, abs, PI, max, min, atan2, asin, hypot, round, exp } = Math, TAU = PI * 2;
 const c01 = (t) => max(0, min(1, t)), ease = (t) => t * t * (3 - 2 * t), hump = (c, a, z) => (c <= a || c >= z ? 0 : sin(((c - a) / (z - a)) * PI)), mix = (a, b, k) => a + (b - a) * k;
 /** Turns a wing so that its tip points outward, up and forward by these shares. */
@@ -15,7 +16,7 @@ export function act(s, b) {
   const out = { have, hand: b.hand ?? 1, aim: A ? A.kind : '', at: A ? A.t : 0, best: A ? A.best : 0, slam: q ? min(1, q.t / q.T) : -1, T: q ? q.T : 0, oop: !!q?.oop, n: b.id * 7 + (b.fgm ?? b.pts ?? 0) * 5 + (b.fga ?? 0) * 3, big: (b.S?.jump ?? 1) > 1.15,
     deke: b.deke > 0 ? 1 - b.deke / 0.34 : -1, move: b.move ?? '', post: !!b.post, picked: !!b.picked, guard: !!b.guarding && !have, hands: b.hands ?? 0, planted: b.planted > 0, screen: !!b.screen, fall: b.fall ?? 0, stun: b.stun ?? 0, knock: b.knock ?? 0, reach: b.reachAt ? s.time - b.reachAt : 9,
     shot: o?.mode === 'shot' && o.last === b.id ? o.t : -1, air: !b.grounded, low: b.y < 0.4, wants: b.wants > 0 || b.oop > 0, mine: H ? H.team === b.team : false, tip: s.tip?.ids.includes(b.id) ? (s.tip.up ? 2 : 1) : 0, thrower: s.inb?.by === b.id, free: s.free ? (s.free.by === b.id ? 2 : 1) : 0, rest: s.pause > 0, cheer: '', age, up: 0 };
-  if (s.pause > 0 && s.goals) out.up = Math.sign(s.goals[b.team] - s.goals[1 - b.team]);
+  if (s.show) out.drama = roleOf(s, b); if (s.pause > 0 && s.goals) out.up = Math.sign(s.goals[b.team] - s.goals[1 - b.team]);
   if (C && age < 3.2 && !A && !q) { const by = s.birds[C.by]; out.cheer = C.by === b.id ? C.how : by?.team === b.team ? (C.how === 'steal' ? '' : 'mate') : C.on === b.id ? 'victim' : C.pts ? 'loser' : ''; out.n = C.n * 5 + b.id * 3; }
   return out;
 }
@@ -93,7 +94,7 @@ const SAD = [
 
 /** The pose for one moment, or null for ordinary running. own: the dance this bird wears. speed: how fast it is really going. */
 export function flairOf(a, t, own = 'hop', speed = 0) {
-  if (!a) return null; const mv = c01((speed - 2) / 3), T = t;
+  if (!a) return null; if (a.drama) return scene(a.drama, own, speed); const mv = c01((speed - 2) / 3), T = t;
   if (a.slam >= 0) { const J = DUNKS[dunkOf(a)](a.slam, a.hand); J.grip = c01((a.slam - (a.oop ? 0.62 : 0)) * 7) * (1 - ease(c01((a.slam - 0.84) / 0.16))); J.reach = 1.85; return J; }
   if (a.fall > 0) return { hip: (s) => 0.9 + 0.75 * sin(T * 11 + s * 1.4), knee: (s) => 1 + 0.7 * sin(T * 11 + s * 1.4 + 1), neck: (q) => [0.35 * sin(T * 8) * q, 0, 0.2 * q], head: [0, 0.5 * sin(T * 8), 0] };
   if (a.stun > 0.05) { const k = c01(a.stun * 2.5); return { roll: 0.42 * k * sin(T * 8), twist: 0.6 * k * sin(T * 6), up: -0.25 * k, dx: 0.25 * k * sin(T * 8), hip: (s) => 0.7 * s * sin(T * 8), knee: () => 0.8, wing: (s) => [T * 9 * s, s * -0.9, 0], neck: (q) => [0.6 * sin(T * 8 + 1) * q * k, -0.2 * q, 0], spin: true }; }
@@ -117,6 +118,20 @@ export function flairOf(a, t, own = 'hop', speed = 0) {
   if (a.wants) return { up: 0.12 * abs(sin(T * 7)) * (1 - mv), pitch: -0.1, wing: (s) => (s === a.hand ? point(s, 0.35 + 0.4 * sin(T * 8), 1, 0.2) : point(s, 1, 0.2, 0.4)), neck: (q) => [0, 0.4 * q, 0], reach: 1.7, legs: 0 };
   if (speed < 2.2) { const p = sin(T * 3 + a.n), k = 1 - c01((speed - 1.2)); return { up: (-0.16 + 0.07 * abs(p)) * k, roll: 0.08 * p * k, hip: (s) => 0.25 + 0.35 * s, knee: () => 0.6, wing: (s) => point(s, a.mine ? 0.8 : 1, a.mine ? -0.1 : 0.15, 0.75 + 0.2 * p * s), neck: (q) => [0.2 * p * q * k, 0, 0.08 * q], legs: k, arms: k }; }
   return null;
+}
+/** The scenes a match stops for: stars, friends, sore losers and fighters. */
+function scene(d, own, speed) {
+  const T = d.t, u = d.u ?? 0, side = sin(T * 6 + d.n);
+  if (d.part === 'star') { const r = c01((T - 0.3) * 4); return { up: -0.3 + 0.45 * r, pitch: 0.4 - 0.75 * r, hip: (s) => 0.5 * s, knee: () => 0.55, wing: (s) => (d.n % 2 ? point(s, 1, 0.9 * r, 0.25 + 0.5 * abs(sin(T * 9))) : point(s, 0.5 + 0.5 * r, mix(-0.6, 0.75, r), 0.6 - 0.5 * r)), neck: (q) => [0.18 * sin(T * 24) * q * r, 0.35 * r * q, mix(0.6, -0.2, r) * q], head: [-0.7 * r + 0.3 * abs(sin(T * 15)) * r, 0.25 * sin(T * 20) * r, 0], reach: 1.8 }; }
+  if (d.part === 'party') return danceOf(pick(JOYS[d.how] ?? JOYS.three, d.n), own, T, T); if (d.part === 'mate') return speed > 4 ? { wing: (s) => point(s, 0.7, 1, 0.1), reach: 1.7, legs: 0 } : danceOf(pick(['*pogo', 'flex', '*lasso', '*hop', 'chest'], d.n), own, T, T);
+  if (d.part === 'loser') return SAD[d.n % 4](T); if (d.part === 'crowd') return danceOf(pick(['*boxer', '*pogo', 'chest', '*headbang', '*lasso'], d.n), own, T, T); if (d.part === 'champ') return danceOf('flex', own, T, T); if (d.part === 'down') return { hip: (s) => 0.6 + 0.3 * sin(T * 6 + s), knee: () => 0.8, neck: (q) => [0.4 * sin(T * 3) * q, 0, 0.2 * q] };
+  if (d.part === 'beef') { const k = c01(T * 1.6), p = max(0, sin(T * 5 + d.n * 2)); return { up: 0.1, pitch: 0.12 + 0.12 * p, hip: (s) => 0.25 * s, knee: () => 0.25, wing: (s) => point(s, 0.9, -0.2 + 0.5 * p, -0.5), neck: (q) => [0.05 * sin(T * 19) * q, 0.12 * q, (0.4 + 0.22 * p) * k * q], head: [0.15 + 0.2 * p, 0, 0.12 * sin(T * 7)] }; }
+  if (d.part === 'leave') return { pitch: -0.15, twist: 0.7 * sin(T * 2.4), wing: (s) => (s > 0 ? point(s, 0.3, 0.5 + 0.4 * sin(T * 11), 1) : point(s, 1, 0.3, 0)), neck: (q) => [0.15 * sin(T * 14) * q, 0.1 * q, 0.1 * q], head: [0, 1.1 * sin(T * 2.4), 0], reach: 1.7, legs: 0 };
+  const base = { up: -0.25 + 0.08 * abs(side), roll: 0.08 * side, pitch: 0.16, dx: 0.08 * side, hip: (s) => 0.3 + 0.38 * s, knee: () => 0.65, wing: (s) => point(s, 0.45, 0.55 + 0.12 * sin(T * 8 + s), 0.9), neck: (q) => [0.08 * side * q, 0, 0.02 * q], head: [0.1, 0, 0], reach: 1.5, legs: d.walk ? 0.5 : 1 };
+  if (d.act === 'jab') { const k = hump(u, -0.12, 1); return { ...base, pitch: 0.16 + 0.35 * k, twist: -0.8 * k, dz: 0.35 * k, wing: (s) => (s > 0 ? point(s, 0.12, 0.45, 1) : point(s, 0.6, 0.3, 0.3)), neck: (q) => [0, -0.15 * k * q, 0.7 * k * q], reach: 1.5 + 0.7 * k }; }
+  if (d.act === 'slam') { const w = c01(u / 0.42), k = ease(c01((u - 0.4) / 0.14)) * (1 - c01((u - 0.7) / 0.3)), b = w * (1 - ease(c01((u - 0.4) / 0.14))); return { ...base, up: 0.25 * b - 0.3 * k, pitch: -0.55 * b + 0.75 * k, twist: 1.3 * b - 1.3 * k, dz: 0.6 * k, hip: (s) => (s > 0 ? 1.2 * k : -0.3), knee: (s) => (s > 0 ? 0.2 : 0.6), wing: (s) => (s > 0 ? point(s, mix(0.7, 0.1, k), mix(1, 0.1, k), mix(-0.6, 1, k)) : point(s, 1, 0.2, -0.3)), neck: (q) => [0, 0.25 * b * q, (-0.45 * b + 0.85 * k) * q], head: [-0.3 * b + 0.3 * k, 0, 0], reach: 1.6 + 0.8 * k }; }
+  if (d.act === 'block') return { ...base, up: -0.42, pitch: 0.35, wing: (s) => point(s, -0.12, 0.8, 0.8), neck: (q) => [0, -0.35 * q, 0.35 * q], head: [0.3, 0, 0], reach: 1.7 }; if (d.act === 'dodge') { const k = hump(u, -0.05, 1); return { ...base, pitch: -0.75 * k, roll: 0.35 * k, up: -0.35 * k, neck: (q) => [0.4 * k * q, 0, -0.75 * k * q] }; }
+  if (d.act === 'stun' || d.act === 'hurt') { const k = 1 - u; return { ...base, pitch: -0.5 * k, roll: 0.3 * k * sin(T * 13), twist: 0.6 * k, wing: (s) => point(s, 1, 0.5 * k, -0.3), neck: (q) => [0.8 * k * sin(T * 12) * q, 0.15 * k * q, -0.55 * k * q], head: [-0.4 * k, 0.7 * k * sin(T * 12), 0] }; } return base;
 }
 /** While running, the legs run and only the rest of the bird puts on a show. */
 function calm(J, mv) { const k = 1 - mv; return { ...J, up: (J.up ?? 0) * k, dx: (J.dx ?? 0) * k, dz: (J.dz ?? 0) * k, yaw: mv > 0.5 ? 0 : J.yaw, flip: mv > 0.5 ? 0 : J.flip, wheel: mv > 0.5 ? 0 : J.wheel, legs: k }; }

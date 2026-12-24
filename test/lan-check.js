@@ -10,3 +10,8 @@ export async function side({ crew = 1 } = {}) {
   };
   return { H, wait, watch, host: async () => { await g.lan.host(); await wait(600); return g.lan.role; }, join: async (a) => { g.lan.join(a); await wait(1200); return g.lan.role; }, board: () => (g.sim.racers ?? g.sim.birds).map((r) => `${r.name}:${r.human}:${Math.round(r.dist ?? r.score)}`) };
 }
+/** For /test/lan-check.js itself: two computers side by side in one page. Returns the two windows with their sides ready. */
+export async function pair(crews = [1, 1], port = 5190) {
+  document.body.innerHTML = crews.map(() => '<iframe src="/?debug" style="width:640px;height:760px;border:0"></iframe>').join(''); const W = [...document.querySelectorAll('iframe')].map((f) => f.contentWindow), wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 100 && !W.every((w) => w.__game?.lan); i++) await wait(100);
+  const L = []; for (const [i, w] of W.entries()) L.push(await w.eval(`import('/test/lan-check.js').then((m) => m.side({ crew: ${crews[i]} }))`)); await L[0].host(); await L[1].join(`127.0.0.1:${port}`); return { W, L, wait, buttons: () => W.map((w) => [...w.document.querySelectorAll('.panel [data-do]')].filter((b) => b.offsetParent).map((b) => b.dataset.do).slice(0, 14)), click: (i, d) => W[i].document.querySelector(`[data-do="${d}"]`)?.click() };
+}
