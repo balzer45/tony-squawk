@@ -54,6 +54,7 @@
 | 48. Flamingo party | A board game with its own button: six boards that each play by a rule of their own, golden eggs, fourteen items, duels, a short minigame after every round, on the couch and on a LAN | Tests of boards, whole evenings, put-away parties, short minigames, sides and pay; parties played through on six boards and between two computers | Done, 0.41.0 |
 | 49. Full-length numbers and roster editing | A played season or career match counts like a full game, score included; every flamingo in a season can be edited, moved, swapped or made new | Tests of the multiplying at 10 and 12 minutes, of every edit, and of an edited league over two years | Done, 0.42.0 |
 | 50. Moving, guarding and badges | Rivals cut and screen without the ball; man and zone defence with an arrow at the bird to guard; passing icons that switch on and off and pick the pass; double teams on hot birds; smothered shots hardly fall; badges can be upgraded; careers count in quick play; a do-it-all kind of player | Tests, measured computer matches, the new screens viewed, two windows on a LAN. Done, 0.43.0 |
+| 51. Room on the floor | Computer birds spread out round the ball and round a player; three in the key counts on defence too, with a free throw | Tests, spacing measured in computer matches, viewed on screen. Done, 0.44.0 |
 
 ## Next
 

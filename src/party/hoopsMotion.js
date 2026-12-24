@@ -4,24 +4,18 @@
 import { clamp } from '../core/math.js';
 import { FLOOR } from './hoops.js';
 import { go, lane } from './hoopsPlays.js';
+import { at, empty, places, seatOf } from './hoopsSpace.js';
 
 const { HX, CX, CZ, ARC } = FLOOR, hyp = Math.hypot, flat = (b, h) => hyp(h.x - b.x, h.z - b.z), hoopOf = (t) => ({ x: t ? -HX : HX, z: 0, dx: t ? -1 : 1 });
 const team = (s, t) => s.birds.filter((b) => b.team === t), foesOf = (s, t) => s.birds.filter((b) => b.team !== t && b.stun <= 0), dist = (p, q) => hyp(p.x - q.x, p.z - q.z), gap = (b, F) => F.reduce((n, f) => Math.min(n, dist(b, f)), 9);
-/** Places to be, metres out from the hoop and across: top, wings, corners, and one for a big bird beside the lane. */
-const WIDE = [[14.2, 0], [10.2, 10], [10.2, -10], [2.4, 13.8], [2.4, -13.8]], LOW = [[4.4, 6.2], [4.4, -6.2]], at = (h, [out, z]) => ({ x: h.x - h.dx * out, z });
 /** How often each way of playing starts something, next to the usual. */
 const BUSY = [1, 1.1, 0.95, 1.35, 0.8];
 const big = (b) => b.S.dash + b.S.steady * 0.5 + b.S.jump, shooter = (b) => b.S.steady + b.S.speed * 0.4 + (b.gift?.deep ?? 1);
 /** Who guards this bird: the one who was told to, or whoever is closest. */
 const guardOf = (s, b, F) => F.find((f) => s.match?.[f.id] === b.id) ?? [...F].sort((p, q) => dist(p, b) - dist(q, b))[0] ?? null;
 
-/** Everybody without a job takes the nearest place that is free, the one with the ball counted in. */
-function spread(s, F, holder, L, h) {
-  const spots = WIDE.map((q) => at(h, q)), free = [0, 1, 2, 3, 4], take = (b, L1) => { const i = [...L1].sort((p, q) => dist(b, spots[p]) - dist(b, spots[q]))[0]; if (i === undefined) return; free.splice(free.indexOf(i), 1); F.at[b.id] = [spots[i].x, spots[i].z]; }; F.at = {};
-  if (flat(holder, h) > 8) { const i = [...free].sort((p, q) => dist(holder, spots[p]) - dist(holder, spots[q]))[0]; free.splice(free.indexOf(i), 1); } const rest = [...L].sort((p, q) => p.id - q.id);
-  if (rest.length > 3) { const b = [...rest].sort((p, q) => big(q) - big(p) || p.id - q.id)[0], z = at(h, LOW[holder.z > 0 ? 1 : 0]); rest.splice(rest.indexOf(b), 1); F.at[b.id] = [z.x, z.z]; }
-  for (const b of rest) take(b, free);
-}
+/** Everybody without a job takes a place that is free, the one with the ball counted in. */
+function spread(s, F, holder, L, h) { F.at = places(holder, L, h, { inside: L.length > 3 && s.coach[holder.team].off !== 1 }); F.seat = seatOf(holder, h); }
 /** Start something. Gives back what it was, or ''. */
 function begin(s, C, F, holder, L, h) {
   const R = s.rng, foes = foesOf(s, holder.team), free = L.filter((b) => !F.jobs[b.id] && b.stun <= 0 && !(b.key > 1)); if (!free.length) return ''; const job = (b, k, o = {}) => { F.jobs[b.id] = { k, t: 0, ...o }; };
@@ -42,6 +36,7 @@ export function flowStep(s, C, t, dt) {
   if (!H) return; const h = hoopOf(t), F = (C.flow ??= { t: 0, next: 0.35, by: H.id, held: 0, last: '', at: {}, jobs: {}, n: 0 }); F.t += dt; F.held += dt; F.next -= dt; let tidy = !Object.keys(F.at).length;
   if (F.by !== H.id) { const P = s.birds[F.by]; F.by = H.id; F.held = 0; delete F.jobs[H.id]; tidy = true; F.next = Math.min(F.next, 0.5); if (P && P.team === t && P.human < 0 && !F.jobs[P.id] && flat(P, h) > 7 && s.rng.chance(0.42)) { F.jobs[P.id] = { k: 'give', t: 0, long: 2.2 }; F.n++; } }   // give and go
   for (const id in F.jobs) { const J = F.jobs[id], b = s.birds[id]; J.t += dt; if (J.t > J.long || b.human >= 0 || b.team !== t || b.stun > 0) { delete F.jobs[id]; b.screen = b.human < 0 ? null : b.screen; tidy = true; } }
+  if (!tidy && F.held > 0.35) { const q = seatOf(H, h); if (q !== F.seat && (F.drift = (F.drift ?? 0) + dt) > 0.35) tidy = true; else if (q === F.seat) F.drift = 0; } if (tidy) F.drift = 0;   // the ball has moved to somebody's place: shift along
   if (tidy) spread(s, F, H, L, h); if (F.next <= 0) { if (C.play || Object.keys(F.jobs).length > 2) { F.next = 0.3; return; } const k = begin(s, C, F, H, L, h); if (k) { F.last = k; F.n++; } F.next = s.rng.range(0.6, 1.2) / BUSY[C.off]; }
 }
 /** Where a bird without the ball goes. H: who has it, h: the hoop they attack. */
@@ -60,7 +55,7 @@ export function inFlow(s, b, H, h) {
     if (dist(b, p) > 2 && J.t < 0.7 && (b.x - p.x) * (J.x - p.x) + (b.z - p.z) * (J.z - p.z) < 0) return go(b, p.x + Math.sign(J.x - p.x) * 0.4, p.z + (Math.sign(b.z - p.z) || 1) * 1.5, 0); const d = hyp(J.x - b.x, J.z - b.z); if (J.t > 0.45 || d < 3) ask(J.way === 'curl'); if (d < 1.2 && J.t > 1.4) J.t = 99; return go(b, J.x, J.z, 1);
   }
   if (J) {   // to the hoop: behind the defender, straight after a pass, or from the far side. Then out to the empty corner
-    if (J.out || flat(b, h) < 2.6) { J.out = true; if (J.k !== 'back' || J.t > 1.6) { const c = at(h, WIDE[H.z > 0 ? 4 : 3]); if (hyp(c.x - b.x, c.z - b.z) < 3) J.t = 99; return go(b, c.x, c.z, 1.5); } } ask(true); if (J.k === 'back' && J.t < 0.28) { const d = dist(H, b) || 1; return go(b, b.x + ((H.x - b.x) / d) * 1.5, b.z + ((H.z - b.z) / d) * 1.5, 0); } return go(b, h.x - h.dx * 1.5, h.z + (Math.sign(b.z) || 1) * 0.9, 0.4);
+    if (J.out || flat(b, h) < 2.6) { J.out = true; if (J.k !== 'back' || J.t > 1.6) { if (!J.to) { const c = empty(b, team(s, b.team), h); J.to = c; F.at[b.id] = [c.x, c.z]; } if (hyp(J.to.x - b.x, J.to.z - b.z) < 3) J.t = 99; return go(b, J.to.x, J.to.z, 1.5); } } ask(true); if (J.k === 'back' && J.t < 0.28) { const d = dist(H, b) || 1; return go(b, b.x + ((H.x - b.x) / d) * 1.5, b.z + ((H.z - b.z) / d) * 1.5, 0); } return go(b, h.x - h.dx * 1.5, h.z + (Math.sign(b.z) || 1) * 0.9, 0.4);
   }
   // nothing special: hold the place, but step to where the pass can get through, and wider when a friend drives
   const A = F.at[b.id]; if (!A) return null; const f = guardOf(s, b, foes), drive = flat(H, h) < 9.5, near = f && dist(f, b) < 3.4, way = near && lane(H, b, [f]) < 1.6 ? (Math.sin(s.time * 0.8 + b.id * 2.1) > 0 ? 1 : -1) * 2.4 : Math.sin(s.time * 1.1 + b.id * 1.7) * 1.1, x = A[0] - h.dx * (drive ? 0.8 : 0) + (Math.abs(A[1]) > 12 ? h.dx * -Math.abs(way) : 0), z = A[1] + (Math.abs(A[1]) > 12 ? 0 : way); return go(b, clamp(x, -CX + 1.4, CX - 1.4), clamp(z, -CZ + 1.4, CZ - 1.4), 1.8);

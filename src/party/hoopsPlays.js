@@ -47,7 +47,7 @@ function cast(s, hand, id, star) {
 const partBird = (s, Q, n) => { for (const id in Q.parts) if (Q.parts[id] === n) return s.birds[id]; return null; };
 /** Line up for a play. fast: called by a player, so it starts from wherever everybody is. */
 export function callSet(s, hand, id, { kind = 'set', star = null, fast = false } = {}) {
-  const parts = cast(s, hand, id, star), main = SETS[id].cast[0]; let side = Math.abs(hand.z) > 1.5 ? Math.sign(hand.z) : s.rng.chance(0.5) ? 1 : -1; const Q = { kind, set: id, parts, hand: hand.id, by: hand.id, side, st: 'form', t: 0, fast, done: 0 }; Q.by = partBird(s, Q, main)?.id ?? hand.id; s.coach[hand.team].play = Q; return Q;
+  const parts = cast(s, hand, id, star), main = SETS[id].cast[0]; let side = Math.abs(hand.z) > 1.5 ? Math.sign(hand.z) : s.rng.chance(0.5) ? 1 : -1; if (id === 'stagger' && Math.abs(hand.z) > 5) side = -side;   /* the shooter comes out where there is room */ const Q = { kind, set: id, parts, hand: hand.id, by: hand.id, side, st: 'form', t: 0, fast, done: 0 }; Q.by = partBird(s, Q, main)?.id ?? hand.id; s.coach[hand.team].play = Q; return Q;
 }
 /** What a side feels like running now. */
 export const pickSet = (s, team, last) => { const off = s.coach[team].off, L = LIKES[off] ?? LIKES[0], n = s.birds.filter((b) => b.team === team).length; if (n > 2 && s.rng.chance([0.5, 0.5, 0.35, 0.45, 0.55][off] ?? 0.5)) return 'motion'; const ok = L.filter((id) => id !== last && (n > 2 || !['stagger', 'swing', 'horns', 'motion'].includes(id)) && (n > 1 || id === 'iso')); return s.rng.pick(ok.length ? ok : ['iso']); };
@@ -67,7 +67,7 @@ export function inSet(s, b, H, h) {
   const job = leg[3]; if (job === 'screen') {
     const man = foes(s, b).filter((f) => f.stun <= 0).sort((p, q) => hyp(p.x - H.x, p.z - H.z) - hyp(q.x - H.x, q.z - H.z))[0]; if (!man) return go(b, fx, fz, 1); if (b.screen) return { wx: 0, wz: 0, screen: true }; const x = man.x + h.dx * 0.2, z = man.z + Q.side * 1.8, d = hyp(x - b.x, z - b.z); return d < 0.9 && b.speed < 5 ? { wx: 0, wz: 0, screen: true } : go(b, x, z, 1.4);
   }
-  const [x, z] = spotOf(Q, h, [leg[1], leg[2]]), d = hyp(x - b.x, z - b.z); if (job === 'hold') return d < 0.9 ? { wx: 0, wz: 0, screen: true } : go(b, x, z, 1); if (job === 'up' && d < 7) b.wants = b.askUp = 0.3; else if (job === 'want' && d < 2.4) b.wants = 0.3; return go(b, x, z, 1.2);
+  const [x, z] = spotOf(Q, h, [leg[1], leg[2]]), d = hyp(x - b.x, z - b.z); if (job === 'hold' && hyp(x - H.x, z - H.z) < 5) return go(b, h.x - h.dx * 4, -Math.sign(H.z || 1) * 6, 1.5);   /* the ball is in the way of that wall */ if (job === 'hold') return d < 0.9 ? { wx: 0, wz: 0, screen: true } : go(b, x, z, 1); if (job === 'up' && d < 7) b.wants = b.askUp = 0.3; else if (job === 'want' && d < 2.4) b.wants = 0.3; return go(b, x, z, 1.2);
 }
 const PASS_AT = 2.3;
 /** What the bird with the ball does for the play. Returns its inputs, or null: then it reads the game for itself. */
