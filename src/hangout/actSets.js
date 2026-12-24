@@ -1,14 +1,12 @@
 // How the attractions look: the bullfrog, the pump cannon and its rings, and Stage Nine with its cardboard city. acts.js decides what happens.
 import * as THREE from 'three';
 import { INK, canvas, many, mesh, paint, put } from '../party/setkit.js';
+import { ball, box, flat, glow, span, tube, words } from './actDraw.js';
+import { SETS2, pose2, skins2 } from './actSets2.js';
 import { point } from '../party/hoopsFlair.js';
 import { BLOCKS, CANNON, FILM, FLIES, RINGS, SADDLE, TARGETS, TARGET_R, actOf, flyAt, ringAt } from './acts.js';
 
-const { sin, cos, max, min, PI, abs } = Math, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tube = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 20) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
-const glow = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o }), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-const flat = (m) => { m.castShadow = false; return m; }, words = (g, t, x, y, z, w) => { g.font = `${z}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y, w); };
-/** Stretches a tube between two points. */
-const span = (m, ax, ay, az, bx, by, bz, r) => { v1.set(ax, ay, az); v2.set(bx, by, bz).sub(v1); const l = v2.length() || 1e-3; m.position.copy(v1).addScaledVector(v2, 0.5); m.quaternion.setFromUnitVectors(UP, v2.multiplyScalar(1 / l)); m.scale.set(r, l, r); };
+const { sin, cos, max, min, PI, abs } = Math, col = new THREE.Color();
 
 // ---------- the frog
 function frogModel(scene) {
@@ -79,10 +77,11 @@ function lagoon(S) {
   };
 }
 
-const SETS = { pond, marsh, lagoon };
+const SETS = { pond, marsh, lagoon, ...SETS2 };
 export const buildAct = (S) => SETS[S.place.id]?.(S) ?? null;
 /** Solids of the attractions. What moves is drawn above. */
 export const actSkins = {
+  ...skins2,
   cannon: () => null,
   studio(S, o) { const g = new THREE.Group(); g.position.set(o.x, 0, o.z); S.scene.add(g); mesh(g, box(o.hx * 2, 5.4, o.hz * 2), paint('#d8a0b8'), 0, 2.7, 0); mesh(g, new THREE.CylinderGeometry(o.hx, o.hx, o.hz * 2, 30, 1, false, -PI / 2, PI).rotateX(-PI / 2).scale(1, 0.42, 1), paint('#8a4a86'), 0, 5.4, 0); return null; },
 };
@@ -91,5 +90,5 @@ export function actPose(v, t) {
   const A = v.act; if (A.id === 'pond') { const w = A.air ? 1 : 0; return { hip: (s) => 1.25, knee: () => 1.35, legs: 1, pitch: A.charge * 0.4 - w * 0.12, wing: (s) => (s > 0 ? point(s, 0.55, 1, 0.1 * sin(t * 9)) : point(s, 0.7, 0.1 + w * 0.5, 0.7)), neck: (q) => [0.1 * sin(t * 8) * q, -A.charge * 0.4 * q, 0], head: [w * -0.15, 0, 0], reach: 1.3 }; }
   if (A.id === 'marsh') { if (A.st === 'aim') return { wing: (s) => point(s, 0.2, -1, 0), neck: (q) => [0, 0.25 * q, 0], up: -0.6 }; if (A.st === 'down') return { pitch: 0.35, hip: (s) => 0.6 * s, knee: () => 0.7, wing: (s) => point(s, 1, 0.1, 0.1), neck: (q) => [0.3 * sin(t * 7) * q, -0.4 * q, 0.2 * q] }; const f = A.v > 0 && A.pit > 0.5 ? sin(t * 16) * 0.5 : 0.06 * sin(t * 5); return { pitch: 1.05 - A.pit * 0.9, roll: 0, wing: (s) => point(s, 1, f, -0.15), neck: (q) => [0, 0.1 * q, 0.35 * q], head: [-0.5, 0, 0], hip: () => -0.9, knee: () => 0.1, reach: 1.7, legs: 1 }; }
   if (A.id === 'lagoon') { if (A.far > 0) return { pitch: 0.2, wing: (s) => point(s, 1, 0.5 + 0.1 * sin(t * 30), -0.5), neck: (q) => [0, 0, 0.35 * q], head: [0.12, 0, 0.03 * sin(t * 40)], hip: (s) => 0.35 * s, knee: () => 0.4, reach: 1.4 }; if (A.kick > 0) { const k = sin((1 - A.kick / 0.36) * PI); return { pitch: -0.3 * k, hip: (s) => (s > 0 ? 1.6 * k : -0.1), knee: (s) => (s > 0 ? 0.1 : 0.25), wing: (s) => point(s, 1, 0.5 * k, -0.2) }; } if (A.slam) return { pitch: 0.5, hip: () => 1, knee: () => 1, wing: (s) => point(s, 0.6, 1, 0) }; }
-  return null;
+  return pose2(v, t);
 }

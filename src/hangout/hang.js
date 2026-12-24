@@ -3,7 +3,8 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { FISH, livesIn, newRod, rodStep, stock, swim } from '../party/fishing.js';
 import { ARC, BALL, ballStep, buttons, carries, gait, handle, holdAll, lose, newBall, readyBird } from '../party/hoops.js';
 import { GAMES } from '../party/games.js';
-import { ACTS, FILM, actOf, actOwn, actStep, join } from './acts.js';
+import { FAR } from './actKit.js';
+import { ACTS, actOf, actOwn, actStep, join } from './acts.js';
 import { COURT_D, COURT_W, NAMES, R } from './places.js';
 
 const hyp = Math.hypot, WADE = -0.5, STEP = 0.7;
@@ -55,11 +56,11 @@ export const HANG = {
     s.folk.forEach((n) => { for (const o of s.solids) if (o.h > STEP) pushOut(n, o, 0.6); for (const [x, z, r] of s.waters) if (!s.solids.some((o) => over(o, n.x, n.z))) pushOut(n, { x, z, hx: r, hz: 0 }, 0.9); n.y = this.floor(s, n.x, n.z, n); n.hx = n.gx = n.x; n.hz = n.gz = n.z; });
   },
   floor(s, x, z, b) {
-    if (z > FILM.z / 2) return ACTS.lagoon.floor(s, x, z, b?.y ?? 0); const y = b?.y ?? 0; let f = 0; for (const [wx, wz, r] of s.waters) if (hyp(x - wx, z - wz) < r) f = WADE;
+    if (z > FAR) return actOf(s)?.floor?.(s, x, z, b?.y ?? 0) ?? 0; const y = b?.y ?? 0; let f = 0; for (const [wx, wz, r] of s.waters) if (hyp(x - wx, z - wz) < r) f = WADE;
     for (const o of s.solids) if (o.h > f && o.h <= y + STEP && over(o, x, z, 0.15)) f = o.h; for (const [bx, bz, r, h] of s.place.bounce) if (h > f && h <= y + STEP && hyp(x - bx, z - bz) < r) f = h; return f;
   },
   walls(s, b) {
-    if (b.z > FILM.z / 2) return ACTS.lagoon.walls(s, b); const d = hyp(b.x, b.z); if (d > R) { b.x *= R / d; b.z *= R / d; stop(b, b.x * 2, b.z * 2); }
+    if (b.z > FAR) return actOf(s)?.walls?.(s, b); const d = hyp(b.x, b.z); if (d > R) { b.x *= R / d; b.z *= R / d; stop(b, b.x * 2, b.z * 2); }
     for (const o of s.solids) if (o.h > b.y + STEP && o.from < b.y + 2.4) { const x = b.x, z = b.z; if (pushOut(b, o, 0.62)) stop(b, 2 * x - b.x, 2 * z - b.z); }
     if (!b.act) for (const n of s.folk) if (Math.abs(n.y - b.y) < 1.8) { const e = hyp(b.x - n.x, b.z - n.z); if (e < 1.25 && e > 1e-3) { b.x = n.x + ((b.x - n.x) / e) * 1.25; b.z = n.z + ((b.z - n.z) / e) * 1.25; } }
   },
@@ -107,9 +108,9 @@ export const HANG = {
       if (n.t <= 0) { n.t = s.rng.range(3, 8); n.mood = n.dances || s.rng.chance(0.12) ? 'cheer' : null; if (n.roam && s.rng.chance(0.7)) { const a = s.rng.range(0, 6.283), r = s.rng.range(1, n.roam); n.gx = n.hx + Math.sin(a) * r; n.gz = n.hz + Math.cos(a) * r; } }
     }
   },
-  bot: () => ({}), carried: (b) => !!b.act && b.act.id !== 'lagoon',
+  bot: () => ({}), carried: (b) => !!b.act && !ACTS[b.act.id].free,
   /** On a LAN, how a guest's computer works out its own bird's next steps. Talking, fishing and shooting wait for the host. */
-  foresee(s, b, p, dt) { const inp = (b.inp = s.steer(b, s.read(p))); if (b.rod) return; if (b.act) { if (b.act.id !== 'marsh') lookRound(b, inp, dt); if (b.act.id === 'lagoon') { b.act = { ...b.act }; ACTS.lagoon.ride(s, b, inp, dt); } return; } lookRound(b, inp, dt); if (b.talk || b.slam) return; stroll(s, b, inp, dt); lifted(s, b, dt); },
+  foresee(s, b, p, dt) { const inp = (b.inp = s.steer(b, s.read(p))); if (b.rod) return; if (b.act) { const X = ACTS[b.act.id], e = X.eye(b); if (!X.fix && !e.p && e.yaw === undefined) lookRound(b, inp, dt); if (X.free) { b.act = { ...b.act, held: { ...b.act.held } }; X.ride(s, b, inp, dt, HANG); } return; } lookRound(b, inp, dt); if (b.talk || b.slam) return; stroll(s, b, inp, dt); lifted(s, b, dt); },
 };
 
 // ---------- what a save remembers about the hangouts

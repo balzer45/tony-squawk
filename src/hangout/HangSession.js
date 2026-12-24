@@ -10,7 +10,8 @@ import { carries } from '../party/hoops.js';
 import { familyOf, padWords } from '../input/pads.js';
 import { buildPlace } from './scenery.js';
 import { HANG } from './hang.js';
-import { ACTS, FILM, actOf } from './acts.js';
+import { FAR } from './actKit.js';
+import { ACTS, actOf } from './acts.js';
 import { NAMES } from './places.js';
 
 const SILENT = new Proxy({}, { get: () => () => {} }), v3 = new THREE.Vector3(), INK = '#2a0d3f', CREAM = '#fff3d1';
@@ -33,7 +34,7 @@ export class HangSession extends PartySession {
   voice(b, look) { for (let i = 0; i < 5; i++) setTimeout(() => { if (b.talk) this.audio.chatter(look?.form ?? {}); }, 40 + i * 95); }
   marks(list) { const rest = []; for (const m of list) { if (['open', 'talked', 'landed', 'feather', 'basket', 'fun'].includes(m.type)) this.open.push(m); if (m.type === 'feather') this.fx.burst(m.x, m.y, m.z, 40, [0xffd21f, 0xffffff], 7, 0.9, 5); else rest.push(m); } super.marks(rest); }
   tick(dt, time, players, live) {
-    super.tick(dt, time, players, live); if (!this.parked) TRIP.uGray.value = this.gray; if (live) this.hello = Math.max(0, this.hello - dt); const away = this.humans.some((b) => b.act?.id === 'lagoon') ? FILM.z : 0; this.sun.target.position.set(0, 0, away + 4); this.sun.position.set(-16, 44, away - 16);
+    super.tick(dt, time, players, live); if (!this.parked) TRIP.uGray.value = this.gray; if (live) this.hello = Math.max(0, this.hello - dt); const out = this.humans.find((b) => b.act && b.z > FAR), away = out ? (out.act.id === 'lagoon' ? 396 : out.z) : 0; this.sky.position.z = out && out.act.id === 'apex' ? out.z : 0; this.sun.target.position.set(0, 0, away + 4); this.sun.position.set(-16, 44, away - 16);
     this.sim.folk.forEach((n, i) => {
       const F = this.folk[i], k = Math.min(1, dt * 14), x = lerp(F.x, n.x, k), z = lerp(F.z, n.z, k); F.y = lerp(F.y, n.y, k); const turn = wrapAngle(n.psi - F.psi) * k; F.psi += turn; F.x = x; F.z = z;
       F.m.pose({ ...calm, x, y: F.y, z, psi: F.psi, speed: n.speed * 1.7, fwd: n.speed, stride: n.stride, yawRate: clamp(turn / Math.max(dt, 1e-3), -3, 3) * 0.4, airTime: 0, boosting: false }, dt, this.time + i * 1.7, n.mood ?? undefined);
@@ -42,12 +43,13 @@ export class HangSession extends PartySession {
     for (const b of this.sim.birds) { const W = this.said[b.id], T = b.talk, key = T ? `${T.n}/${T.i}` : null; if (key !== W.key) { W.key = key; W.n = 0; } if (T) W.n = Math.min(T.lines[T.i].length, W.n + dt * 48); }
   }
   panes(split, dt, w, h) { const ps = super.panes(split, dt, w, h); return ps.map((p) => { const was = p.before; return { ...p, before: () => { was(); const c = p.camera.position, n = this.folk.length; for (let i = 0; i < n; i++) { const F = this.folk[i]; F.m.root.visible = Math.hypot(F.x - c.x, F.z - c.z) < 52 && Math.hypot(F.x - c.x, F.z - c.z) > 1.6; } } }; }); }
-  blocked(x, y, z) { if (y < 0.35) return true; if (z > FILM.z / 2) return ACTS.lagoon.tall(this.sim, x, y, z); for (const o of this.sim.solids) if (o.h > y && o.from < y && (o.hz ? Math.abs(x - o.x) < o.hx + 0.35 && Math.abs(z - o.z) < o.hz + 0.35 : Math.hypot(x - o.x, z - o.z) < o.hx + 0.35)) return true; return false; }
+  blocked(x, y, z) { const X = z > FAR ? actOf(this.sim) : null; if (X?.floor?.(this.sim, x, z, 0) < -50) return false; if (y < 0.35) return true; if (X) return !!X.tall?.(this.sim, x, y, z); for (const o of this.sim.solids) if (o.h > y && o.from < y && (o.hz ? Math.abs(x - o.x) < o.hx + 0.35 && Math.abs(z - o.z) < o.hz + 0.35 : Math.hypot(x - o.x, z - o.z) < o.hx + 0.35)) return true; return false; }
   aim(cam, k, seat, aspect, dt) {
     const E = this.eyes[k], v = this.view[seat.id], b = this.sim.birds[seat.id], tall = Math.max(1, 1.25 / aspect); let tx = v.x, ty = v.y + 2.7, tz = v.z, yaw = v.view, tilt = v.tilt, back = 8.4 * tall, side = 0;
     if (b.talk) { const n = this.folk[b.talk.n], d = Math.atan2(n.x - v.x, n.z - v.z); tx = (v.x + n.x) / 2; tz = (v.z + n.z) / 2; ty = Math.max(v.y, n.y) + 2.1; E.talkSide ??= wrapAngle(v.view - d) > 0 ? 1 : -1; yaw = d + E.talkSide * 0.85; tilt = 0.17; back = 7 * tall; side = 0; } else E.talkSide = null;
     if (b.rod) { const r = b.rod; tx = lerp(v.x, r.x, 0.45); tz = lerp(v.z, r.z, 0.45); ty = 1; tilt = 0.6; back = 11.5 * tall; }
-    if (b.act) { const e = ACTS[b.act.id].eye(b); back = e.back * tall; ty = v.y + (b.act.id === 'marsh' ? 1.5 : 2.7) + e.up; tilt = e.tilt ?? tilt; } if (E.was !== (b.act?.id ?? '')) { E.was = b.act?.id ?? ''; E.on = false; }
+    const still = b.act && ACTS[b.act.id].eye(v); if (still?.p) { const q = E.was === b.act.id ? 1 - Math.exp(-7 * dt) : 1, L = still.l; E.was = b.act.id; E.on = false; E.eye ??= new THREE.Vector3(); E.to ??= new THREE.Vector3(); E.eye.lerp(v3.set(L[0] + (still.p[0] - L[0]) * tall, L[1] + (still.p[1] - L[1]) * tall, L[2] + (still.p[2] - L[2]) * tall), q); E.to.lerp(v3.set(...L), q); cam.aspect = aspect; cam.fov = still.fov; cam.position.copy(E.eye); cam.lookAt(E.to); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1; return; }
+    if (b.act) { const e = ACTS[b.act.id].eye(b); yaw = e.yaw ?? yaw; back = e.back * tall; ty = v.y + (b.act.id === 'marsh' ? 1.5 : 2.7) + e.up; tilt = e.tilt ?? tilt; } if (E.was !== (b.act?.id ?? '')) { E.was = b.act?.id ?? ''; E.on = false; }
     if (!E.on) { E.yaw = yaw; E.tilt = tilt; E.p.set(tx, ty, tz); E.back = back; E.on = true; } const q = 1 - Math.exp(-(b.talk || b.rod ? 5 : 16) * dt); E.yaw += wrapAngle(yaw - E.yaw) * q; E.tilt = lerp(E.tilt, tilt, q); E.p.x = lerp(E.p.x, tx, 1 - Math.exp(-14 * dt)); E.p.z = lerp(E.p.z, tz, 1 - Math.exp(-14 * dt)); E.p.y = lerp(E.p.y, ty, 1 - Math.exp(-8 * dt));
     const s = Math.sin(E.yaw), c = Math.cos(E.yaw), ct = Math.cos(E.tilt), st = Math.sin(E.tilt); let free = 1.6; for (; free < back; free += 0.35) if (this.blocked(E.p.x - s * ct * free, E.p.y + st * free, E.p.z - c * ct * free)) break; free = Math.min(free, back); E.back = damp(E.back, free, free < E.back ? 22 : 4, dt); void side;
     cam.aspect = aspect; cam.fov = aspect > 2.4 ? 44 : 56; cam.position.set(E.p.x - s * ct * E.back, E.p.y + st * E.back, E.p.z - c * ct * E.back); cam.lookAt(E.p); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1;

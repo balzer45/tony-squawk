@@ -1,13 +1,11 @@
 // The big attraction of each hangout: something you can only do there. Rules only; actSets.js draws them. A bird taking part has b.act, plain data, and what it shares with
 // the others is in s.fun, so split screen and a LAN need nothing extra. Everything lasts a minute or two, pays a medal once, and ends where it began.
-//   at: [x, z, r], where it starts. ride: how the bird moves. play: what that does. world: everybody else's part. hud: what the screen says.
+//   at: [x, z, r], where it starts. free: on a LAN your own computer may work out your next steps, as ride touches nothing but the bird. ride: how the bird moves. play: what that does. world: everybody else's part. hud: what the screen says.
 import { clamp, wrapAngle } from '../core/math.js';
+import { add, call, edge, off, rnd, turnTo, use } from './actKit.js';
+import { ACTS2 } from './acts2.js';
 
-const hyp = Math.hypot, { sin, cos, min, max, PI, abs, sign } = Math, rnd = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
-const edge = (A, k, on) => { const hit = !!on && !A.held[k]; A.held[k] = !!on; return hit; }, use = (i) => !!(i.sq || i.fire), off = (i) => !!(i.circle || i.dash);
-const call = (s, b, text, color = '#ffd21f') => { b.act.say = text; b.act.said = s.time; b.act.ink = color; };
-const add = (s, b, n) => { b.act.pts += Math.round(n); };
-const turnTo = (b, a, k) => { b.psi += wrapAngle(a - b.psi) * min(1, k); };
+const hyp = Math.hypot, { sin, cos, min, max, PI, abs, sign } = Math;
 const base = (id, b) => ({ id, t: 0, pts: 0, say: '', said: -9, ink: '#ffd21f', quit: 0, from: [b.x, b.z, b.view], held: { jump: true, sq: true, circle: true, tri: true } });
 
 // ---------- 1. The Lily Pad: a very large frog
@@ -44,7 +42,7 @@ export const CANNON = [-13.5, 2.2], RINGS = 16, TARGETS = [[-15, 25.5], [13, 31]
 /** The rings in the sky, a loop with ups and downs that a good flight can go round for a long time. */
 export const ringAt = (i) => { const a = -0.5 + (i / RINGS) * PI * 2, r = 25 + 7 * sin(i * 2.1); return { x: sin(a) * r, y: 14 + 7 * sin(i * 1.25 + 0.6), z: cos(a) * r, a: a + PI / 2 }; };
 const cannon = {
-  name: 'The Pump Cannon', call: 'Climb into the cannon', at: [CANNON[0], CANNON[1] - 3.2, 2.8], medals: [900, 3500, 8000], how: ['Aim with the stick, press Cross when the pressure is in the red', 'Fly through rings, bounce off tires, land on a target. Three shots'], keys: ['Stick: steer, pull back to climb', 'Cross: flap', 'Circle: dive', 'Hold L1: get out'],
+  name: 'The Pump Cannon', fix: true, call: 'Climb into the cannon', at: [CANNON[0], CANNON[1] - 3.2, 2.8], medals: [900, 3500, 8000], how: ['Aim with the stick, press Cross when the pressure is in the red', 'Fly through rings, bounce off tires, land on a target. Three shots'], keys: ['Stick: steer, pull back to climb', 'Cross: flap', 'Circle: dive', 'Hold L1: get out'],
   enter(s, b) { Object.assign(b.act, { shot: 1, fly: 0 }); cannon.load(b); },
   load(b) { Object.assign(b.act, { st: 'aim', yaw: 0.5, pit: 0.75, v: 0, flaps: 3, got: {}, next: 0, chain: 0, used: {}, st0: b.act.t }); Object.assign(b, { x: CANNON[0], z: CANNON[1], y: 2.2, vx: 0, vy: 0, vz: 0, speed: 0, grounded: true, psi: 0.5, view: 0.5 }); },
   gauge: (A) => 0.5 - 0.5 * cos((A.t - A.st0) * 3.6),
@@ -75,7 +73,7 @@ const onSet = (s) => s.birds.filter((b) => b.act?.id === 'lagoon'), blockAt = (s
 const boom = (s, x, y, z, color = '#ff7a14') => s.mark('boom', x, y, z, { color });
 const line = (s, text, secs = 3.2) => { s.fun.line = text; s.fun.until = s.time + secs; };
 const film = {
-  name: 'Monster Movie', call: 'Star in the monster movie', at: [FILM.gate[0], FILM.gate[1] - 4.6, 3], medals: [2500, 8000, 16000], how: ['You are the monster and the city is cardboard. Smash everything', 'Wrecking things charges your beam. Keep hitting to raise the chain'], keys: ['Square: kick', 'Cross, then Circle: ground pound', 'Circle: charge', 'Hold Triangle: beam', 'Hold L1: quit'],
+  name: 'Monster Movie', free: true, call: 'Star in the monster movie', at: [FILM.gate[0], FILM.gate[1] - 4.6, 3], medals: [2500, 8000, 16000], how: ['You are the monster and the city is cardboard. Smash everything', 'Wrecking things charges your beam. Keep hitting to raise the chain'], keys: ['Square: kick', 'Cross, then Circle: ground pound', 'Circle: charge', 'Hold Triangle: beam', 'Hold L1: quit'],
   begin(s) { s.fun = { t: 0, scene: 0, at: 0, hp: BLOCKS.map((o) => o.hp), army: [], shells: [], boss: null, line: '', until: 0, next: 0, made: 0 }; line(s, 'Action! Flatten that city!'); },
   enter(s, b) { const n = onSet(s).length - 1; Object.assign(b.act, { chain: 0, last: -9, beam: 0.4, on: false, kick: 0, slam: false, thud: false, ram: 0 }); s.spawnAt(b, ((n % 4) - 1.5) * 2.6, FILM.z - 38 - Math.floor(n / 4) * 2, 0); b.view = 0; b.tilt = 0.2; },
   ride(s, b, inp, dt) {
@@ -121,7 +119,7 @@ const film = {
   hud(s, b) { const F = s.fun, A = b.act, m = 1 + min(4, Math.floor(A.chain / 4)); if (!F) return {}; return { left: F.scene < 3 ? SCENES[F.scene] : 'Cut!', time: F.scene === 0 ? 40 - F.t : F.scene === 1 ? 48 - (F.t - F.at) : undefined, big: A.chain > 1 ? `Chain ${A.chain}${m > 1 ? `   x${m}` : ''}` : '', line: s.time < F.until ? F.line : '', bars: [['Beam', A.beam, '#ff5fd0'], ...(F.boss && F.scene === 2 ? [['Shrimpzilla', F.boss.hp / F.boss.all, '#ff7a5a', 1]] : [])] }; }, eye: (b) => ({ back: 13, up: 1.6, tilt: b.tilt + 0.16 }),
 };
 
-export const ACTS = { pond: frog, marsh: cannon, lagoon: film };
+export const ACTS = { pond: frog, marsh: cannon, lagoon: film, ...ACTS2 };
 /** Which attraction is here, if any. */
 export const actOf = (s) => ACTS[s.place?.id];
 export const medalOf = (id, pts) => ACTS[id].medals.filter((m) => pts >= m).length;
@@ -130,6 +128,6 @@ export function join(s, b) { const X = actOf(s); if (!X || b.act) return; if (!s
 /** Back to where it started, with whatever it was worth. */
 export function leave(s, b, quit) { const A = b.act, [x, z, v] = A.from; b.act = null; b.ghost = false; s.spawnAt(b, x, z, v); b.view = v; b.tilt = 0.24; b.held.jump = b.held.dash = b.held.tri = b.was = true; if (!quit) s.mark('fun', x, 0, z, { id: b.id, who: b.human, act: A.id, pts: A.pts }); }
 export function actOwn(s, b, inp, dt, H, look) {
-  const A = b.act, X = ACTS[A.id]; A.t += dt; if (A.id !== 'marsh') look(b, inp, dt); A.quit = inp.l1 ? A.quit + dt : 0; if (A.quit > 0.8) return leave(s, b, true); X.ride(s, b, inp, dt, H); if (X.play(s, b, inp, dt)) leave(s, b); if (A.t > 0.5) A.fresh = false;
+  const A = b.act, X = ACTS[A.id]; A.t += dt; const e = X.eye(b); if (!X.fix && !e.p && e.yaw === undefined) look(b, inp, dt); A.quit = inp.l1 ? A.quit + dt : 0; if (A.quit > 0.8) return leave(s, b, true); X.ride(s, b, inp, dt, H); if (X.play(s, b, inp, dt)) leave(s, b); if (A.t > 0.5) A.fresh = false;
 }
 export const actStep = (s, dt) => { if (s.fun && s.birds.some((b) => b.act)) actOf(s).world?.(s, dt); else s.fun = null; };

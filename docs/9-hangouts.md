@@ -64,14 +64,17 @@ A new line goes in `PEOPLE` or `CHAT`; one starting with `>` is the player's. A 
 
 ## Attractions
 
-Each hangout gets one big thing you can only do there, and they grow with the story. The first three are in; the other seven follow. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
+Each hangout gets one big thing you can only do there, and they grow with the story. The first six are in; the other four follow. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
 
 | Place | Attraction | What you do |
 |---|---|---|
 | The Lily Pad | Bullfrog Rodeo | 60 seconds on a giant frog. Hold Cross to leap, Square for the tongue, Circle in the air for a belly flop that leaves flies dizzy and worth double. Flies caught without touching the ground build a combo up to ten; the lily pads, branches and roofs do not count as ground. The last 15 seconds count double |
 | Joan's Yard | The Pump Cannon | Three shots. Fire when the pressure is in the red, steer through sixteen rings, bounce off tires, land on one of four targets. Rings give speed and wing flaps; the golden ring is the next one in order and counts double |
 | The Backlot | Monster Movie | Three scenes on Stage Nine: flatten a cardboard city, fight off tanks and helicopters, then beat Shrimpzilla. Kick, charge, ground pound, and a beam that wrecking things charges. The red circle is where a claw lands, and the yellow ring has to be jumped |
+| Federation Square | Snowball Season | 90 seconds with a very small snowball. Anything smaller than the ball sticks and makes it bigger: baubles, penguins, presents, snowmen, trees, sleighs, cabins, towers, and at last the Ice Palace in the middle. A yeti wakes up and kicks small balls about, until yours is big enough to roll him up too. A much bigger ball steals snow from a smaller one. Small things come back after a while |
+| The Last Camp | Star Swing | 50 seconds of swinging from star to star. Hold Cross to throw the line, let go on the way up for a perfect release, flip with Square, and pick up stardust. The chain multiplies everything up to five times. Then a comet comes by, and you ride it through the rings for 26 seconds. Rocks break the chain |
+| The Halfway Motel | Room Forty Pinball | 110 seconds as the ball in a giant pinball machine. L2 and R2 are the flippers, and everybody's buttons work the same two. Sky loops raise the multiplier, M-O-T-E-L makes everything count double, making all twelve beds pays a bonus, and eight knocks wake the guest in room forty, after which every hit on him is a jackpot |
 
 A run pays 5 to 25 SB, and each medal pays once: 40, 70 and 120 SB. The save keeps the best score of each place (`hang.fun`).
 
-Rules are in `src/hangout/acts.js`, looks in `src/hangout/actSets.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
+Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js` and `actSets2.js`, and what they share in `actKit.js` and `actDraw.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
