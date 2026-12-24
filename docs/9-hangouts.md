@@ -64,7 +64,7 @@ A new line goes in `PEOPLE` or `CHAT`; one starting with `>` is the player's. A 
 
 ## Attractions
 
-Each hangout gets one big thing you can only do there, and they grow with the story. The first eight are in; the last two follow. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
+Each hangout gets one big thing you can only do there, and they grow with the story. All ten are in. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
 
 | Place | Attraction | What you do |
 |---|---|---|
@@ -76,7 +76,9 @@ Each hangout gets one big thing you can only do there, and they grow with the st
 | The Halfway Motel | Room Forty Pinball | 110 seconds as the ball in a giant pinball machine. L2 and R2 are the flippers, and everybody's buttons work the same two. Sky loops raise the multiplier, M-O-T-E-L makes everything count double, making all twelve beds pays a bonus, and eight knocks wake the guest in room forty, after which every hit on him is a jackpot |
 | Pigeon Post | The Last Post | Fly a biplane for a minute over sixteen houses: drop mail with Triangle or L2 on the lit ones, shoot down the hawks with Square, roll out of trouble with Circle. Then a zeppelin comes, with six engines to take out and flak to dodge. Deliveries, hawks and engines build one chain; a hit ends it |
 | The Rooftops | The Neon Run | A road of light, 3.7 km long, over and through the city: loops, corkscrews, a dive down the side of a tower, holes, bars, walls and rails to grind. Tricks in the air on Square, Triangle and Circle fill the boost, but have to be finished before landing. First home gets a bonus |
+| Lighthouse Point | The Big One | A small boat in a growing storm. Pull castaways out of the water and jump the waves, then harpoon the arms (red strips show where one comes down; hop, or be elsewhere). Then the head rises in a whirlpool. Its eyes are only sometimes open, but when the lighthouse beam crosses it they stay open and everything counts double |
+| The Edge of the Map | Here Be Dragons | Ride a dragon over all ten lands of the story as a paper map. Hold Square and sweep the ring over the ink to mark up to eight, let go to fire; more at once are worth far more. Past the last land the Map Eater comes: burn off its lights, then hit the open mouth before it grows them back |
 
 A run pays 5 to 25 SB, and each medal pays once: 40, 70 and 120 SB. The save keeps the best score of each place (`hang.fun`).
 
-Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js`, `actSets2.js` and `actSets3.js`, and what they share in `actKit.js` and `actDraw.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
+Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js` and `actSets2.js` to `actSets4.js`, and what they share in `actKit.js` and `actDraw.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.

@@ -5,6 +5,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { add, call, edge, off, rnd, turnTo, use } from './actKit.js';
 import { ACTS2 } from './acts2.js';
 import { ACTS3 } from './acts3.js';
+import { ACTS4 } from './acts4.js';
 
 const hyp = Math.hypot, { sin, cos, min, max, PI, abs, sign } = Math;
 const base = (id, b) => ({ id, t: 0, pts: 0, say: '', said: -9, ink: '#ffd21f', quit: 0, from: [b.x, b.z, b.view], held: { jump: true, sq: true, circle: true, tri: true } });
@@ -120,7 +121,7 @@ const film = {
   hud(s, b) { const F = s.fun, A = b.act, m = 1 + min(4, Math.floor(A.chain / 4)); if (!F) return {}; return { left: F.scene < 3 ? SCENES[F.scene] : 'Cut!', time: F.scene === 0 ? 40 - F.t : F.scene === 1 ? 48 - (F.t - F.at) : undefined, big: A.chain > 1 ? `Chain ${A.chain}${m > 1 ? `   x${m}` : ''}` : '', line: s.time < F.until ? F.line : '', bars: [['Beam', A.beam, '#ff5fd0'], ...(F.boss && F.scene === 2 ? [['Shrimpzilla', F.boss.hp / F.boss.all, '#ff7a5a', 1]] : [])] }; }, eye: (b) => ({ back: 13, up: 1.6, tilt: b.tilt + 0.16 }),
 };
 
-export const ACTS = { pond: frog, marsh: cannon, lagoon: film, ...ACTS2, ...ACTS3 };
+export const ACTS = { pond: frog, marsh: cannon, lagoon: film, ...ACTS2, ...ACTS3, ...ACTS4 };
 /** Which attraction is here, if any. */
 export const actOf = (s) => ACTS[s.place?.id];
 export const medalOf = (id, pts) => ACTS[id].medals.filter((m) => pts >= m).length;

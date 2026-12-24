@@ -37,7 +37,8 @@
 | 31. Hype and fights | Short scenes after the wildest basketball plays, and now and then a playable fight that gets both birds ejected | Done, 0.24.0 |
 | 32. Attractions, part one | Something you can only do there, for the first three hangouts: a bullfrog rodeo, a pump cannon and a monster movie | Done, 0.25.0 |
 | 33. Attractions, part two | The next three: roll a snowball over a whole town, swing from star to star and ride a comet, and be the ball in a giant pinball machine | Done, 0.26.0 |
-| 34. Attractions, part three | Fly the last post past hawks and a zeppelin, and surf a road of light over the city | Done, 0.27.0. Two hangouts to go |
+| 34. Attractions, part three | Fly the last post past hawks and a zeppelin, and surf a road of light over the city | Done, 0.27.0 |
+| 35. Attractions, part four | A storm with a kraken in it, and a dragon ride over the whole map and off its edge | Done, 0.28.0 |
 
 ## Next
 

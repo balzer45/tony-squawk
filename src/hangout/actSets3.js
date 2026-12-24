@@ -8,9 +8,9 @@ import { ENGINES, FEATS, HOLES, HOUSES, ROAD, SKY, onRoad, roadAt, sackAim } fro
 
 const { sin, cos, max, min, PI, abs, hypot } = Math, HUES = ['#ff5a9e', '#ffc61a', '#35c4ff', '#8a5cff', '#ff7a14', '#1fc7b6'], cone = (r, h, n = 12) => new THREE.ConeGeometry(r, h, n), neon = (c, k = 1.25) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), C3 = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), E3 = new THREE.Euler(0, 0, 0, 'YXZ');
-const sheet = (text, sub, fg, w = 768, h = 220) => canvas(w, h, (c, W, H) => { c.fillStyle = INK; c.fillRect(0, 0, W, H); c.strokeStyle = fg; c.lineWidth = 10; c.strokeRect(8, 8, W - 16, H - 16); c.fillStyle = fg; words(c, text, W / 2, H * 0.38, H * 0.42, W - 50); c.fillStyle = '#fff3d1'; words(c, sub, W / 2, H * 0.77, H * 0.21, W - 50); });
+export const sheet = (text, sub, fg, w = 768, h = 220) => canvas(w, h, (c, W, H) => { c.fillStyle = INK; c.fillRect(0, 0, W, H); c.strokeStyle = fg; c.lineWidth = 10; c.strokeRect(8, 8, W - 16, H - 16); c.fillStyle = fg; words(c, text, W / 2, H * 0.38, H * 0.42, W - 50); c.fillStyle = '#fff3d1'; words(c, sub, W / 2, H * 0.77, H * 0.21, W - 50); });
 /** Stands a model upright again once its ride is over. */
-const settle = (S, was) => S.sim.birds.forEach((b, i) => { const on = !!b.act; if (was[i] && !on) S.models[i]?.root.rotation.set(0, b.psi, 0); was[i] = on; });
+export const settle = (S, was) => S.sim.birds.forEach((b, i) => { const on = !!b.act; if (was[i] && !on) S.models[i]?.root.rotation.set(0, b.psi, 0); was[i] = on; });
 
 // ---------- the biplane, made once for players, hawks and the one on show
 export function biplane(paintBody, trim, simple = false) {
