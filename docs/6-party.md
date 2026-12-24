@@ -97,6 +97,8 @@ Rivals choose a town, loot, fight, heal and run from the haze by the same rules,
 
 In the air: rings (speed), shrimp (points), feathers (height and all flaps back), a magnet (pulls shrimp), a bubble (one free knock), a chili (four fast seconds) and the egg (doubles the landing). Everyone has their own set, so nobody can take yours. A stage without falling in the sea is worth 10; a whale throws you back for 10 points. `longshot.js` has the rules and the layout, `longshotSet.js` the scenery, `longshotHUD.js` the overlay.
 
+**Choosing.** All menus share `src/ui/picker.js`. A setting with three or more choices opens a list: tick one and it counts at once, the list stays, and Circle, Esc or Done returns to the same button. Two choices flip in place. In `main.js`, `show(draw, id)` remembers the highlight, scroll bar and folds of each screen by its `id`. `test/menu-check.js` walks every list in the running game.
+
 **Sprinting.** In Flamingsketball, Flamingo Baseball (fielding and running the bases) and Flamingoal, hold the right trigger, or Q or comma. The bar at your feet is your breath: about three seconds, longer with a bigger boost tank. A click of the left stick keeps you going until you let go of it. Rivals sprint too. A game turns this on with `sprint: { secs, more }`; `PartySim.pace` does the rest.
 
 **Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Stage } from '../render/Stage.js';
 import { propMaterial } from '../render/psychedelia.js';
 import { armoury, shapeOf } from './guns.js';
+import { optRow } from '../ui/picker.js';
 import { GUNS, KITS, LOBS, MAINS, PACKS, PARTS, SIDES, SLOTS, STREAKS, cleanKit, fits, gauges, partName, partsOf, tuned } from './opsGuns.js';
 
 export class GunStage extends Stage {
@@ -19,7 +20,7 @@ export class GunStage extends Stage {
 
 /** ctx is what the other party screens use. open(who, crew, back): who starts, how many players there are, and where to go afterwards. */
 export function createLoadouts(ctx) {
-  const { show, btn, item, esc } = ctx; let who = 0, crew = 1, n = 0, back = null; const opt = (a, v, k, i) => `<button class="opt" data-do="${k}"${i === undefined ? '' : ` data-arg="${i}"`}>${a} <b>${v}</b></button>`;
+  const { show, pickOne, btn, esc } = ctx; let who = 0, crew = 1, n = 0, back = null; 
   const tab = (label, act, arg, on) => `<button data-do="${act}" data-arg="${arg}" aria-pressed="${on}">${label}</button>`;
   const P = () => ctx.save().players[who], K = () => P().kits[n], G = () => tuned(K().main, partsOf(K()));
   const look = () => { if (!(ctx.stage() instanceof GunStage) || !ctx.stage().rig) ctx.setStage(new GunStage()); ctx.stage().show(K().main, partsOf(K())); };
@@ -29,13 +30,13 @@ export function createLoadouts(ctx) {
   function page() {
     ctx.state('menu'); look(); const k = K(), fire = GUNS[k.main];
     show(() => [`<section class="card mid tall"><h2>${crew > 1 ? `${esc(P().name)}'s loadouts` : 'Loadouts'}</h2><p>Pick one with D-pad left or right before a match and while you wait to come back.</p>${crew > 1 ? `<div class="tabs">${Array.from({ length: crew }, (_, i) => tab(esc(ctx.save().players[i].name), 'who', i, i === who)).join('')}</div>` : ''}<div class="tabs">${KITS.map((q, i) => tab(q.name, 'kit', i, i === n)).join('')}</div>
-      <div class="stack">${opt('Gun', fire.name, 'pick', 'main')}${SLOTS.map((s) => opt(PARTS[s].label, partName(k.main, s, k[s]), 'pick', s)).join('')}</div>${bars()}<div class="stack">${opt('Sidearm', GUNS[k.side].name, 'pick', 'side')}${opt('Grenade', LOBS[k.lob].name, 'pick', 'lob')}${opt('Killstreaks', PACKS[k.pack].name, 'pick', 'pack')}<p>${notes(k.pack)}</p>${btn('Done', 'back', undefined, 'main')}${btn('Put this loadout back to how it was', 'reset')}</div></section>`,
-    { who: (i) => { who = +i; page(); }, kit: (i) => { n = +i; page(); }, pick: (s) => list(s), reset: () => { P().kits[n] = { ...KITS[n] }; ctx.persist(); page(); }, back: () => back() }]);
+      <div class="stack">${optRow('Gun', fire.name, 'pick', 'main')}${SLOTS.map((s) => optRow(PARTS[s].label, partName(k.main, s, k[s]), 'pick', s)).join('')}</div>${bars()}<div class="stack">${optRow('Sidearm', GUNS[k.side].name, 'pick', 'side')}${optRow('Grenade', LOBS[k.lob].name, 'pick', 'lob')}${optRow('Killstreaks', PACKS[k.pack].name, 'pick', 'pack')}<p>${notes(k.pack)}</p>${btn('Done', 'back', undefined, 'main')}${btn('Put this loadout back to how it was', 'reset')}</div></section>`,
+    { who: (i) => { who = +i; page(); }, kit: (i) => { n = +i; page(); }, pick: (s) => list(s), reset: () => { P().kits[n] = { ...KITS[n] }; ctx.persist(); page(); }, back: () => back() }], 'kits');
   }
   /** Choosing puts it on the gun at once, so you can see it before you leave. */
   function list(s) {
     const k = K(), rows = s === 'main' ? MAINS.map((id) => [id, GUNS[id].name, GUNS[id].kind]) : s === 'side' ? SIDES.map((id) => [id, GUNS[id].name, GUNS[id].kind]) : s === 'lob' ? Object.entries(LOBS).map(([id, l]) => [id, l.name, l.note]) : s === 'pack' ? Object.entries(PACKS).map(([id, p]) => [id, p.name, notes(id)]) : fits(k.main, s).map((id) => [id, partName(k.main, s, id), PARTS[s].parts[id].note ?? 'Nothing changes']), title = { main: 'Gun', side: 'Sidearm', lob: 'Grenade', pack: 'Killstreaks' }[s] ?? PARTS[s].label;
-    if (s === 'side') ctx.stage().show(k.side, null); show(() => [`<section class="card mid tall"><h2>${title}</h2>${s === 'main' || PARTS[s] ? bars() : ''}<div class="wares one">${rows.map(([id, name, note]) => item(name, note, K()[s] === id ? 'Fitted' : 'Choose', 'take', id)).join('')}</div><div class="stack" style="margin-top:14px">${btn('Done', 'back', undefined, 'main')}</div></section>`, { take: (id) => { set(s, id); if (s === 'side') ctx.stage().show(id, null); ctx.redraw(); }, back: page }]);
+    if (s === 'side') ctx.stage().show(k.side, null); pickOne({ title, rows: () => rows, now: () => K()[s], set: (id) => { set(s, id); if (s === 'side') ctx.stage().show(id, null); }, back: page, always: true, head: s === 'main' || PARTS[s] ? bars : undefined });
   }
   return { open(w, c, b) { who = w; crew = c; n = 0; back = b; page(); } };
 }

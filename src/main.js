@@ -35,6 +35,7 @@ import { createStory } from './story/player.js';
 import { createCrib } from './story/crib.js';
 import { createHang } from './hangout/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
+import { createPicker, optRow } from './ui/picker.js';
 import { PLACES } from './hangout/places.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
 
@@ -73,17 +74,24 @@ const clearAway = () => { if (seating) { seating = null; input.endOrder(false); 
 const setSession = (race, ctx) => { stage?.dispose(); stage = null; dropParked(); ses?.dispose(); ses = race.party ? race : new Session(race, kit); ses.ctx = ctx; post.cut(); return ses; };
 
 // ---------- panels
-let redraw = null, noteT = 0, seating = null;   // seating: set while the controller screen is up
-/** draw() returns [html, handlers]. Focus and scroll survive a redraw. */
-function show(draw, keep = false) {
-  const el = document.activeElement, tag = keep && el?.dataset.do ? `[data-do="${el.dataset.do}"]${el.dataset.arg !== undefined ? `[data-arg="${el.dataset.arg}"]` : ''}` : null, top = keep ? panel.querySelector('.card')?.scrollTop ?? 0 : 0, folds = keep ? [...panel.querySelectorAll('details')].map((d) => d.open) : [];
-  const [html, on] = draw(); redraw = () => show(draw, true); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (folds[i]) d.open = true; });
-  panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(); on[b.dataset.do](b.dataset.arg, b); }));
-  const card = panel.querySelector('.card'); if (card) card.scrollTop = top;
+let redraw = null, seating = null;                      // seating: set while the controller screen is up
+/** What is on the panel: { id, draw }. spots: where the highlight and the scroll bar were on screens left a moment ago. returning: a back button is being pressed right now. */
+let screen = null, returning = false; const spots = new Map();
+const spotNow = () => { const el = document.activeElement; return { tag: panel.contains(el) && el.dataset.do ? `[data-do="${el.dataset.do}"]${el.dataset.arg !== undefined ? `[data-arg="${CSS.escape(el.dataset.arg)}"]` : ''}` : null, top: panel.querySelector('.card')?.scrollTop ?? 0, folds: [...panel.querySelectorAll('details')].map((d) => d.open) }; };
+/** Whatever this opens is a screen you have been on before, so you land where you left it. */
+const goBack = (f) => { returning = true; try { f(); } finally { returning = false; } };
+/** draw() returns [html, handlers]. id: the name of the screen. Drawing the same screen again, or going back to it, keeps the highlight, the scroll bar and the folds. */
+function show(draw, id = draw) {
+  const same = !panel.hidden && screen?.id === id; if (screen && !panel.hidden) { spots.delete(screen.id); spots.set(screen.id, spotNow()); if (spots.size > 24) spots.delete(spots.keys().next().value); } const at = same || returning ? spots.get(id) : null;
+  const [html, on] = draw(); screen = { id, draw }; redraw = () => show(draw, id); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (at?.folds[i]) d.open = true; });
+  panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(); const act = () => on[b.dataset.do](b.dataset.arg, b); b.dataset.do === 'back' ? goBack(act) : act(); }));
+  const card = panel.querySelector('.card'); if (card && at) card.scrollTop = at.top;
   // On the controller screen nothing starts highlighted, so testing a button there cannot press anything by accident.
-  ((tag && panel.querySelector(tag)) || (seating ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!tag });
+  const was = at?.tag && panel.querySelector(at.tag); (was || (seating ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!at });
 }
-const hide = () => { panel.hidden = true; panel.innerHTML = ''; redraw = null; };
+/** Choosing from a list: see src/ui/picker.js. */
+const pickOne = createPicker({ redraw: () => redraw(), families: () => input.families(), show: (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; } });
+const hide = () => { panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
 function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
 const btn = (label, act, arg, cls = '') => `<button class="${cls}" data-do="${act}"${arg !== undefined ? ` data-arg="${esc(arg)}"` : ''}>${label}</button>`;
 const tab = (label, act, arg, on) => `<button data-do="${act}" data-arg="${esc(arg)}" aria-pressed="${!!on}">${label}</button>`;
@@ -101,8 +109,8 @@ const NAMES = { high: 'High', medium: 'Medium', low: 'Low', custom: 'Your own mi
   shadow: ['Shadows', CHOICES.shadow, (v) => (v === 1 ? 'Fine' : 'Coarse')], fps: ['Show frame rate', [true, false], (v) => (v ? 'On' : 'Off')],
 };
 const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
-const choice = (k, [name, , f]) => `<button class="opt" data-do="opt" data-arg="${k}">${name} <b>${f(settings[k])}</b></button>`, list = (o) => Object.entries(o).map(([k, v]) => choice(k, v)).join('');
-const optionList = () => `<div class="stack"><button class="opt" data-do="opt" data-arg="gfx">Graphics <b>${NAMES[presetOf(settings)]}</b></button>${list(OPTIONS)}${triggerOption()}</div>
+const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3), list = (o) => Object.entries(o).map(([k, v]) => choice(k, v)).join('');
+const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}</div>
   <details><summary>More graphics settings</summary><div class="stack">${list(GRAPHICS)}</div><p class="pads">${chip.soft ? SLOW_CHIP : `Graphics chip in use: ${esc(chip.name)}.`} Every setting shows the same birds, cover and distances, so nobody gets an edge.</p></details>`;
 /** The adaptive triggers of a DualSense. The browser wants a real click before it lets a page near them, and forgets some controllers when they are unplugged. */
 const triggers = new Triggers(input), triggerWord = () => (!settings.triggers ? 'Off' : triggers.on < Math.max(1, triggers.seats().length) ? (triggers.on ? `On for ${triggers.on}. Click to add another` : 'Click to connect') : 'On');
@@ -115,7 +123,10 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
-const opt = (k) => { if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') { const all = Object.keys(PRESETS); Object.assign(settings, PRESETS[all[(all.indexOf(presetOf(settings)) + 1) % all.length]]); } else { const v = (OPTIONS[k] ?? GRAPHICS[k])[1]; settings[k] = v[(v.indexOf(settings[k]) + 1) % v.length]; } if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); redraw(); };
+const opt = (k) => { if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
+  else { const [title, all, f] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, rows: () => all.map((v) => [v, f(v)]), now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
+const GFX_NOTE = { high: 'Everything as sharp and smooth as it gets', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
+const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
 function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
 applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
 /** Who holds what, for the players who are racing plus any extra pad that has checked in. */
@@ -131,13 +142,13 @@ function menu() {
   state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
     ${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
-  { campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }]);
+  { campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
 }
-function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }]); }
+function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }], title); }
 // ---------- controllers: everyone stands up, then takes a seat in player order
 function seatsMenu(back, seatsWanted = state === 'menu' && input.crew === 1 ? SEATS : input.crew) {
   state = state === 'paused' ? 'paused' : 'menu'; const max = Math.min(SEATS, Math.max(1, seatsWanted)), taken = (s) => s.index >= 0 || s.kb >= 0; seating = { glow: Array(SEATS).fill(0), max }; input.startOrder(max);
-  const leave = (keep) => { const any = input.slots.some(taken); seating = null; input.endOrder(keep && any); back(); }; seating.ok = () => leave(true); seating.cancel = () => leave(false); seating.redo = () => { input.startOrder(max); redraw(); };
+  const leave = (keep) => { const any = input.slots.some(taken); seating = null; input.endOrder(keep && any); goBack(back); }; seating.ok = () => leave(true); seating.cancel = () => leave(false); seating.redo = () => { input.startOrder(max); redraw(); };
   show(() => {
     const n = input.slots.filter(taken).length, one = input.slots[0], fam = one.index >= 0 ? familyOf(one.id) : null, yes = fam ? `Press <b>${padWords(fam === 'nintendo' ? 'Circle' : 'Cross', fam)}</b>` : 'Press <b>Enter</b>', next = input.slots.findIndex((s, i) => i < max && !taken(s));
     return [`<section class="card order"><h2>${n === max ? 'Everyone is in!' : n ? `Player ${next + 1}, you are next` : 'Who is playing?'}</h2><p class="big">${n === max ? 'Check the order below.' : `Press <b>L + R</b> on your controller to be player ${next + 1}.`}</p>
@@ -190,6 +201,10 @@ const quickCode = (q) => { const biome = q.biome === 'any' ? parseCode(q.seed).b
 /** Events that make sense for this many birds. With rivals off there is no boss to duel, and nobody to knock out if you are alone. */
 const MODES = { circuit: 'Circuit race', duel: 'Rival duel', elimination: 'Elimination', drift: 'Drift trial', rally: 'Rally stage' };
 const modesFor = (q) => Object.keys(MODES).filter((m) => q.bots || (m !== 'duel' && (m !== 'elimination' || q.players > 1)));
+const MODE_NOTES = { circuit: 'Laps against the whole field', duel: 'You against one boss', elimination: 'Last place is out every lap', drift: 'Points for sliding, against the clock', rally: 'One long road from start to finish' };
+/** The lists behind the race choices, here and on a LAN. */
+const crewRows = (most) => Array.from({ length: most }, (_, i) => [i + 1, `${i + 1} player${i ? 's' : ''}`, i ? 'Split screen' : '']), lapRows = () => [1, 2, 3, 4, 5].map((n) => [n, `${n} lap${n > 1 ? 's' : ''}`]), leagueRows = () => C.LEAGUES.map((l, i) => [i, l.name, i ? '' : 'The gentlest']);
+const biomeRows = (any, why) => [['any', any, why], ...Object.entries(BIOMES).map(([k, b]) => [k, b.name, b.blurb])], styleRows = () => [['map', 'Match the map', 'Every map has a look of its own'], ...Object.entries(STYLES).map(([k, q]) => [k, q.name, q.blurb, { sw: k }])];
 /** Point the quick race menu at a share code. */
 const takeCode = (c) => { const p = parseCode(c), own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
 let previewT = 0;
@@ -202,21 +217,21 @@ function preview(wait = 220) {
 function quickMenu() {
   state = 'menu'; setCrew(quick.players); if (ses?.ctx !== 'attract') attract(quickCode(quick), quick.style); else preview(0);
   const fit = () => { if (!modesFor(quick).includes(quick.mode)) quick.mode = 'circuit'; }; fit();
-  const turn = (k, list) => () => { grab(); quick[k] = list[(list.indexOf(quick[k]) + 1) % list.length]; fit(); savePrefs(); redraw(); preview(); };
+  const turn = (k, title, rows) => () => { grab(); pickOne({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; if (k === 'players') setCrew(v); fit(); savePrefs(); preview(); } }); };
   const grab = () => { const v = $('#seed')?.value.trim(); if (v?.includes('/')) { if (takeCode(v).rally) quick.mode = 'rally'; } else if (v) quick.seed = parseCode(v).seed; savePrefs(); };
   const styles = () => {
     const home = parseCode(quickCode(quick)).biome, now = styleFor(home, quick.style), chosen = Object.hasOwn(STYLES, quick.style) ? quick.style : 'map';
     const tile = (k, name, sw) => `<button class="style" data-do="style" data-arg="${k}" aria-pressed="${k === chosen}"><i class="sw ${sw}"></i>${name}</button>`;
     return `<div role="group" aria-label="Art style"><h3>Art style</h3><div class="styles">${tile('map', 'Match the map', BIOMES[home].style)}${Object.entries(STYLES).map(([k, s]) => tile(k, s.name, k)).join('')}</div><p class="blurb">${chosen === 'map' ? `${STYLES[now].name}. ` : ''}${STYLES[now].blurb}. ${quick.classic ? '' : `Roads: ${STYLES[now].layout.name.toLowerCase()}.`}</p></div>`;
   };
-  const row = (n, v, k) => `<button class="opt" data-do="${k}">${n} <b>${v}</b></button>`;
+  const row = (n, v, k, two) => optRow(n, v, k, undefined, two);
   show(() => [`<section class="card mid tall"><h2>Quick race</h2><div class="stack">${btn('Race', 'go', undefined, 'main')}
-    ${row('Players', quick.players, 'players')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${row('Computer rivals', quick.bots ? 'On' : 'Off, humans only', 'bots')}${row('Event', MODES[quick.mode], 'mode')}${row('Biome', quick.biome === 'any' ? 'Chosen by seed' : BIOMES[quick.biome].name, 'biome')}${styles()}${row('Road shape', quick.classic ? 'Original' : 'From the art style', 'classic')}${row(quick.bots ? 'Rivals' : 'Upgrade level', C.LEAGUES[quick.league].name, 'league')}${row('Laps', quick.laps, 'laps')}
+    ${row('Players', quick.players, 'players')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${row('Computer rivals', quick.bots ? 'On' : 'Off, humans only', 'bots', true)}${row('Event', MODES[quick.mode], 'mode')}${row('Biome', quick.biome === 'any' ? 'Chosen by seed' : BIOMES[quick.biome].name, 'biome')}${styles()}${row('Road shape', quick.classic ? 'Original' : 'From the art style', 'classic', true)}${row(quick.bots ? 'Rivals' : 'Upgrade level', C.LEAGUES[quick.league].name, 'league')}${row('Laps', quick.laps, 'laps')}
     <label>Track seed or share code<div class="row"><input id="seed" value="${esc(quick.seed)}" maxlength="48" spellcheck="false" autocomplete="off">${btn('New seed', 'shuffle', undefined, 'fit')}</div></label></div>
     ${save?.favorites.length ? `<h3>Favorite tracks</h3><div class="stack">${save.favorites.map((c) => { const p = parseCode(c); return item(esc(p.seed), BIOMES[p.biome].name + (p.layout === CLASSIC ? ', original road' : p.layout !== BIOMES[p.biome].style ? `, ${STYLES[p.layout].name}` : '') + (p.rally ? ', rally' : ''), save.records[c] ? fmt(save.records[c]) : 'No time', 'fav', c); }).join('')}</div>` : ''}
     <div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
-  { go: () => { grab(); startQuick(); }, seats: () => { grab(); seatsMenu(quickMenu); }, players: () => { quick.players = (quick.players % SEATS) + 1; setCrew(quick.players); grab(); fit(); savePrefs(); redraw(); preview(); }, bots: turn('bots', [true, false]), mode: () => turn('mode', modesFor(quick))(), biome: turn('biome', ['any', ...Object.keys(BIOMES)]), style: (k) => { grab(); quick.style = k; savePrefs(); redraw(); preview(); }, classic: () => { grab(); quick.classic = !quick.classic; savePrefs(); redraw(); preview(); }, league: turn('league', [0, 1, 2, 3, 4]), laps: turn('laps', [1, 2, 3, 4, 5]), shuffle: () => { quick.seed = randomSeedName(); savePrefs(); redraw(); preview(); },
-    fav: (c) => { const p = takeCode(c); quick.mode = p.rally ? 'rally' : quick.mode === 'rally' ? 'circuit' : quick.mode; savePrefs(); startQuick(); }, back: () => { grab(); menu(); } }]);
+  { go: () => { grab(); startQuick(); }, seats: () => { grab(); seatsMenu(quickMenu); }, players: turn('players', 'Players', () => crewRows(SEATS)), bots: turn('bots', 'Computer rivals', () => [[true, 'On'], [false, 'Off']]), mode: turn('mode', 'Event', () => modesFor(quick).map((m) => [m, MODES[m], MODE_NOTES[m]])), biome: turn('biome', 'Biome', () => biomeRows('Chosen by seed', 'The track seed decides')), style: (k) => { grab(); quick.style = k; savePrefs(); redraw(); preview(); }, classic: () => { grab(); quick.classic = !quick.classic; savePrefs(); redraw(); preview(); }, league: turn('league', 'Rivals and upgrades', leagueRows), laps: turn('laps', 'Laps', lapRows), shuffle: () => { quick.seed = randomSeedName(); savePrefs(); redraw(); preview(); },
+    fav: (c) => { const p = takeCode(c); quick.mode = p.rally ? 'rally' : quick.mode === 'rally' ? 'circuit' : quick.mode; savePrefs(); startQuick(); }, back: () => { grab(); menu(); } }], 'quick');
 }
 /** Quick races give everyone the league's standard garage, so they test skill rather than savings. */
 const standardMods = (li) => C.modsFor(C.buildFor(C.rivalBudget(li)));
@@ -251,7 +266,7 @@ function raceBoard(li) {
       <h3>Team</h3><div class="stack">${btn('Garage', 'garage', undefined, 'alt')}${btn('Codec: watch scenes again', 'codec', undefined, 'alt')}${btn('Controllers', 'seats')}${n < SEATS && !L0?.full ? `<button class="opt" data-do="add">Player ${n + 1} <b>Press to drop in</b></button>` : ''}${n > 1 ? `<button class="opt" data-do="drop">Player ${n} <b>Racing. Press to drop out</b></button>` : ''}${save.crew > 1 && (!L0 || L0.host) ? `<button class="opt" data-do="team">Points <b>${save.team === 'coop' ? 'Co-op squad, combined' : 'Versus, individual'}</b></button>` : ''}${btn(L0 ? (L0.host ? 'Close the LAN game' : 'Leave the LAN game') : 'Main menu', 'quit')}</div><p class="pads" style="margin-top:14px">${padText()}</p></section>`,
     { league: (i) => { league = +i; redraw(); }, codec: () => codec(() => raceBoard(league)), next: () => { if (!L0) return hang.out(goNext); L0.want('next'); resume(); }, resume, hang: () => { if (!L0) return hang.open(league); L0.want('go', { li: league }); resume(); }, garage: () => { garageFor = { crew: n, back: () => raceBoard(league) }; garage(0); }, seats: () => seatsMenu(() => raceBoard(league)), quit: off, add: () => { if (L0) return more(n + 1); C.addPlayer(save); crewed(); }, drop: () => { if (L0) return more(n - 1); C.dropPlayer(save); crewed(); }, team: () => { save.team = save.team === 'coop' ? 'versus' : 'coop'; persist(); redraw(); },
       event: (id) => { if (save.active && save.active.id !== id && save.active.race > 0 && swap !== id) { swap = id; return toast(`This abandons ${act.ev.name}. Press again to switch.`); } swap = null; if (L0) { L0.want('event', { id }); return resume(); } if (save.active?.id !== id) C.startEvent(save, id); persist(); hang.out(launch); } }];
-  });
+  }, 'board');
 }
 let swap = null;
 /** Do whatever the pointer says: carry on, travel, or start the event. */
@@ -332,7 +347,7 @@ function pausePanel(note) {
     <details><summary>Options</summary>${optionList()}</details><details><summary>Controls</summary>${controls()}</details><p class="pads">${padText()}</p><p>Track code: ${esc(ses.track.code)}</p></section>`,
   { resume, opt, seats: () => seatsMenu(() => pausePanel(note)), restart: () => (camp ? launch() : startQuick(ses.quickSpec)), quit: () => (camp ? campaign('board') : quickMenu()),
     drop: () => { ses.leave(() => new AIDriver(AI_DATA.archetypes.technical, AI_DATA.leagues[ses.race.li], 'sub')); if (camp) { C.dropPlayer(save); persist(); } setCrew(n - 1); resume(); },
-    add: () => { if (camp) { C.addPlayer(save); persist(); } ses.join(joiner.name, C.lookOfPlayer(joiner), buildTuning(camp ? C.modsFor(joiner.upgrades) : standardMods(ses.race.li))); setCrew(n + 1); resume(); } }]);
+    add: () => { if (camp) { C.addPlayer(save); persist(); } ses.join(joiner.name, C.lookOfPlayer(joiner), buildTuning(camp ? C.modsFor(joiner.upgrades) : standardMods(ses.race.li))); setCrew(n + 1); resume(); } }], 'pause');
 }
 function resume() { hide(); state = 'race'; last = performance.now(); }
 
@@ -386,7 +401,8 @@ function menuNav(m) {
   if (m.scroll) (panel.querySelector('.tall') ?? panel).scrollTop += m.scroll * 16;      // right stick
   const dir = m.up ? [0, -1] : m.down ? [0, 1] : m.left ? [-1, 0] : m.right ? [1, 0] : null, cur = document.activeElement;
   if (dir && !dir[1] && cur?.type === 'range' && panel.contains(cur)) return;      // a slider takes left and right itself
-  if (dir) {
+  if (dir && cur?.closest('.pick')) { const all = [...panel.querySelectorAll('.pick button')]; all[all.indexOf(cur) + (dir[1] || 0)]?.focus(); }   // a list goes in order, whatever its last button floats over
+  else if (dir) {
     const all = [...panel.querySelectorAll('button,input,summary')].filter((e) => e.offsetParent !== null), a = (panel.contains(cur) && cur !== panel ? cur : all[0]).getBoundingClientRect(); let best = null, bs = Infinity;
     for (const e of all) { if (e === cur) continue; const b = e.getBoundingClientRect();
       const along = dir[1] ? (dir[1] > 0 ? b.top - a.bottom : a.top - b.bottom) : dir[0] > 0 ? b.left - a.right : a.left - b.right; if (along < -4) continue;
@@ -409,7 +425,7 @@ panel.addEventListener('keydown', (e) => { if (e.target.type === 'range' && ['Ar
 function tick(dt, time) {
   const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating)) useMouse(false);
-  if (live && m.pause) pause(); else if (seating) runSeats(m, seats, dt); else if (state === 'paused' && m.pause) resume(); else menuNav(m);
+  if (live && m.pause) pause(); else if (seating) runSeats(m, seats, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) resume(); else menuNav(m);
   watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
@@ -445,7 +461,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('pagehide', persist); addEventListener('pagehide', () => triggers.rest());
 const pads = () => { try { return navigator.getGamepads(); } catch { return []; } };
 const party = createParty({
-  show, hide, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({
@@ -455,11 +471,11 @@ const creator = createCreator({
 });
 const link = () => lan.camp.link, mine = () => save;
 const story = createStory({ link, show, hide, btn, esc, panel, audio, persist, setStage, save: T, state: (s) => { state = s; } });
-const crib = createCrib({ link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
+const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
 const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioLine(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
-  show, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
+  show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },
   create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race) => setStage(new PodiumStage(list, race ? parseCode(race.code).biome : 'salt', race ? race.style : 'liquid')),

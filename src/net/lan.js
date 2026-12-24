@@ -1,18 +1,19 @@
 // LAN games: opening and joining a room, choosing what to play, and carrying a match between computers. wire.js does the talking during a match.
 import { FLOCKS } from '../party/royale.js';
-import { SETUPS, armsOf, setupOf, setupRows, sheetHTML } from '../party/setups.js';
+import { armsOf, setupOf, setupPick, setupRows, sheetHTML } from '../party/setups.js';
+import { optRow } from '../ui/picker.js';
 import { AI_DATA, BIOMES, STYLES } from '../core/data.js';
 import { randomSeedName } from '../core/rng.js';
 import { cleanForm } from '../core/form.js';
 import { AIDriver } from '../sim/AIDriver.js';
 import { parseCode } from '../track/library.js';
 import { GAMES, GAME_IDS } from '../party/games.js';
-import { MODES, MODE_IDS, TWISTS, twistsFor } from '../party/opsModes.js';
-import { MAPS, MAP_IDS } from '../party/opsMaps.js';
+import { MODES, TWISTS } from '../party/opsModes.js';
+import { MAPS } from '../party/opsMaps.js';
 import { createLoadouts } from '../party/loadout.js';
 import * as S from '../story/story.js';
 import { LEVELS, armsNow, finishGame, gameOf, here, lineup } from '../party/cup.js';
-import { controlsTable } from '../party/menu.js';
+import { controlsTable, flockRows, levelRows, opsPick } from '../party/menu.js';
 import { tally } from '../party/PartyHUD.js';
 import { FIELD } from '../party/PartySim.js';
 import { GuestWire, HostWire } from './wire.js';
@@ -23,10 +24,14 @@ export const LAN_VERSION = 8, ROOM = 8;                   // everybody runs the 
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
-  const { show, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText } = ctx, SLOTS = Object.keys(ctx.slots);
+  const { show, pickOne, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText } = ctx, SLOTS = Object.keys(ctx.slots);
   const P = (settings.lan = { play: 'race', crew: 1, level: 1, own: false, address: '', ...settings.lan }); const O = (P.ops = { mode: 'tdm', map: 'any', twist: 'none', ...P.ops }), loadouts = createLoadouts(ctx), R = (P.royale = { flock: 1, ...P.royale });
   const peers = new Map(); let role = null, ws = null, me = 0, room = null, door = null, wire = null, spec = null, ready = null, note = '', wins = new Map(), shown = null, games = 0, halted = false;
-  const opt = (n, v, k) => `<button class="opt" data-do="${k}">${n} <b>${v}</b></button>`, next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+  const opt = (n, v, k, two) => optRow(n, v, k, undefined, two);
+  /** A choice in the room. Everybody hears about it at once, and the list stays open. p: what pickOne needs. */
+  const tune = (p, back = lobby) => pickOne({ ...p, set: (v) => { p.set(v); savePrefs(); update(); }, back });
+  /** How many of you sit at this computer. free: the places left in the room, this computer's own included. */
+  const crewPick = (free, then) => pickOne({ title: 'Players at this computer', rows: () => ctx.crewRows(4).map((r) => (r[0] > free() ? [...r.slice(0, 3), { off: 'The room is full' }] : r)), now: () => P.crew, set: (n) => { P.crew = n; savePrefs(); ctx.seat(n); ctx.crew(n); then?.(); }, back: role ? lobby : front });
   const crew = () => ctx.save().players.slice(0, P.crew).map((p) => ({ name: p.name, look: p.look, up: p.upgrades, kits: p.kits, xp: p.xp, earned: p.earned }));
   const seats = () => distinct([...crewOf(0), ...[...peers].flatMap(([id]) => crewOf(id))]), crewOf = (id) => (id ? peers.get(id).crew : cleanCrew(crew(), SLOTS)).map((p, seat) => ({ ...p, peer: id, seat }));
   const say = (to, m) => ws?.readyState === 1 && ws.send(`${to}|${JSON.stringify(m)}`), tell = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
@@ -38,7 +43,7 @@ export function createLan(ctx) {
     show(() => [`<section class="card mid tall"><h2>LAN game</h2><p>Play with other computers in the same house. Each one gets its own full screen, and can bring up to four players of its own.</p>${msg ? `<p class="good">${esc(msg)}</p>` : ''}<div class="stack">
       ${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${local ? btn('Host a game', 'host', undefined, 'main') : btn('Join the game', 'here', undefined, 'main')}</div>
       ${local ? `<h3>Join a game</h3><label>Address shown on the host's screen<div class="row"><input id="address" value="${esc(P.address)}" maxlength="60" placeholder="192.168.1.20:5188" spellcheck="false" autocomplete="off">${btn('Join', 'join', undefined, 'fit alt')}</div></label>` : ''}<p class="note"></p><div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
-    { crew: () => { P.crew = (P.crew % 4) + 1; savePrefs(); ctx.seat(P.crew); ctx.crew(P.crew); ctx.redraw(); }, seats: () => ctx.seats(front), host, here: () => join(location.host), join: () => { P.address = document.querySelector('#address').value.trim(); savePrefs(); join(P.address); }, back: ctx.menu }]);
+    { crew: () => { P.address = document.querySelector('#address')?.value.trim() ?? P.address; crewPick(() => 4); }, seats: () => ctx.seats(front), host, here: () => join(location.host), join: () => { P.address = document.querySelector('#address').value.trim(); savePrefs(); join(P.address); }, back: ctx.menu }], 'lan-front');
   }
   async function host() {
     try {
@@ -65,7 +70,9 @@ export function createLan(ctx) {
     if (m.t === 'hi' || (m.t === 'crew' && q.hello)) { const space = ROOM - seats().length + q.crew.length; q.crew = cleanCrew(m.crew, SLOTS).slice(0, Math.max(0, space)); q.hello = true; if (!q.crew.length) { say(id, { t: 'no', why: 'The room is full.' }); return ws.send(`x${id}|`); } update(); camp.crowd(); }
   }
   const list = () => seats().map((p) => ({ name: p.name, peer: p.peer, seat: p.seat, pc: p.peer ? [...peers].filter(([, q]) => q.hello).findIndex(([id]) => id === p.peer) + 2 : 1, wins: wins.get(`${p.peer}/${p.seat}`) ?? 0 }));
-  function update() { const m = { t: 'room', list: list(), play: title(), playing: !!wire || camp.on, camp: camp.on }; for (const [id, q] of peers) if (q.hello) say(id, { ...m, you: id }); if (!wire && !camp.on && ctx.stateIs('menu')) lobby(); }
+  function update() { const m = { t: 'room', list: list(), play: title(), playing: !!wire || camp.on, camp: camp.on }; for (const [id, q] of peers) if (q.hello) say(id, { ...m, you: id }); if (!wire && !camp.on && inRoom()) lobby(); }
+  /** Is the room itself on screen? Somebody in a list, the loadouts or the controller screen is left in peace: they see the news when they come back. */
+  const inRoom = () => ctx.stateIs('menu') && ctx.screen() === 'lan-room';
   /** Somebody's computer dropped out. A rival brain takes their birds over, or they leave a race that has none. */
   function gone(id) {
     if (!wire?.push) return; if (camp.place === 'hang') return hud.say(0, 'A computer has left the game', '#ffd21f'); const s = ctx.session().sim, birds = s.racers ?? s.birds; wire.gone(id); wire.seats.forEach((q, i) => { if (q.peer !== id) return; const b = birds.find((x) => x.human === 4 + i); if (!b) return; b.human = -1; if (s.racers) { if (spec.humansOnly) { if (!b.finished && !b.out) { b.out = b.left = true; b.outAt = b.finishTime = s.time; } } else b.ai = new AIDriver(AI_DATA.archetypes.technical, AI_DATA.leagues[spec.li], 'sub'); } }); hud.say(0, 'A computer has left the game', '#ffd21f');
@@ -80,16 +87,16 @@ export function createLan(ctx) {
     const ours = `${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}`, H = role === 'host', full = H && names.length > cap(), alone = H && !peers.size;
     show(() => [`<section class="card mid tall"><h2>LAN game</h2>${H ? `<p>On the other computers, open a browser and go to:</p>${door.addresses.map((a) => `<p class="big address">https://${a}:${door.port}</p>`).join('') || '<p class="good">This computer is not on a network yet. Connect to Wi-Fi, then host again.</p>'}<p>Their browser will warn that the page is not private, because your computer made its own certificate. Choose Advanced, then continue. If they have the game already, they can pick LAN game and type <b>${esc(door.addresses[0] ?? '')}:${door.port}</b> instead, with no warning.</p>` : `<p>${room ? (room.camp ? 'The campaign is under way. You join in at the next stop.' : room.playing ? 'A game is on. You are in the next one.' : `Next up: <b>${esc(room.play)}</b>. Waiting for the host to start.`) : 'Saying hello…'}</p>`}
       ${!H && !window.isSecureContext ? `<p class="good">Controllers do not work at this address. <a href="https://${esc(location.host)}/">Use the secure one</a> to turn them on.</p>` : ''}
-      <h3>Players</h3><div class="scroll"><table>${who}</table></div><div class="stack">${ours}${H ? `<h3>Next game</h3>${opt('Play', title(), 'play')}${P.play === 'race' ? btn('Change the race', 'race') : ''}${P.play === 'ops' ? `${opt('Mode', MODES[O.mode]?.name ?? 'Surprise us', 'mode')}${opt('Map', MAPS[O.map]?.name ?? 'Surprise us', 'map')}${opt('Twist', TWISTS[O.twist]?.name ?? 'Surprise us', 'twist')}` : ''}${P.play === 'royale' ? opt('Teams', FLOCKS[R.flock], 'flock') : ''}${setupRows(P, P.play, names.length)}${P.play === 'campaign' ? `<p>${campaignNote()}</p>` : `${opt('Computer rivals', LEVELS[P.level].name, 'level')}${opt('Upgrades', P.own ? 'Everyone\'s own' : 'Same for everyone', 'own')}`}${full ? `<p class="good">${esc(title())} takes up to ${cap()} players.</p>` : ''}${btn(alone ? 'Start without anyone else' : 'Start', 'start', undefined, alone ? '' : 'main')}` : btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Beak Ops loadouts', 'kits')}${btn(H ? 'Close the LAN game' : 'Leave', 'leave')}</div><p class="note"></p></section>`,
-    { crew: () => { const free = ROOM - names.length + P.crew; P.crew = P.crew >= Math.min(4, free) ? 1 : P.crew + 1; savePrefs(); ctx.seat(P.crew); if (H) update(); else { tell({ t: 'crew', crew: crew() }); } lobby(); }, seats: () => ctx.seats(lobby), kick: (id) => ws.send(`x${id}|`), create: () => ctx.create(P.crew, () => { tell({ t: 'crew', crew: crew() }); lobby(); }),
-      ...Object.fromEntries(['mode', 'map', 'twist'].map((k) => [k, () => { O[k] = next(['any', ...{ mode: MODE_IDS, map: MAP_IDS, twist: twistsFor(O.mode === 'any' ? 'tdm' : O.mode) }[k]], O[k]); if (O.twist !== 'any' && MODES[O.mode] && !twistsFor(O.mode).includes(O.twist)) O.twist = 'none'; savePrefs(); update(); lobby(); }])), kits: () => loadouts.open(0, P.crew, () => { if (role !== 'host') tell({ t: 'crew', crew: crew() }); lobby(); }),
-      deal: (k) => { SETUPS[P.play].turn(setupOf(P, P.play), k); savePrefs(); update(); lobby(); }, flock: () => { R.flock = { 1: 2, 2: 4, 4: 1 }[R.flock] ?? 1; savePrefs(); update(); lobby(); }, play: choose, race: raceMenu, level: () => { P.level = next([0, 1, 2, 3], P.level); savePrefs(); lobby(); }, own: () => { P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); P.play === 'campaign' ? camp.start() : start(); }, leave: () => { leave(); front(); } }]);
+      <h3>Players</h3><div class="scroll"><table>${who}</table></div><div class="stack">${ours}${H ? `<h3>Next game</h3>${opt('Play', title(), 'play')}${P.play === 'race' ? btn('Change the race', 'race') : ''}${P.play === 'ops' ? `${opt('Mode', MODES[O.mode]?.name ?? 'Surprise us', 'mode')}${opt('Map', MAPS[O.map]?.name ?? 'Surprise us', 'map')}${opt('Twist', TWISTS[O.twist]?.name ?? 'Surprise us', 'twist')}` : ''}${P.play === 'royale' ? opt('Teams', FLOCKS[R.flock], 'flock') : ''}${setupRows(P, P.play, names.length)}${P.play === 'campaign' ? `<p>${campaignNote()}</p>` : `${opt('Computer rivals', LEVELS[P.level].name, 'level')}${opt('Upgrades', P.own ? 'Everyone\'s own' : 'Same for everyone', 'own', true)}`}${full ? `<p class="good">${esc(title())} takes up to ${cap()} players.</p>` : ''}${btn(alone ? 'Start without anyone else' : 'Start', 'start', undefined, alone ? '' : 'main')}` : btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Beak Ops loadouts', 'kits')}${btn(H ? 'Close the LAN game' : 'Leave', 'leave')}</div><p class="note"></p></section>`,
+    { crew: () => crewPick(() => ROOM - (H ? list() : room?.list ?? []).length + P.crew, () => { if (H) update(); else tell({ t: 'crew', crew: crew() }); }), seats: () => ctx.seats(lobby), kick: (id) => ws.send(`x${id}|`), create: () => ctx.create(P.crew, () => { tell({ t: 'crew', crew: crew() }); lobby(); }),
+      ...Object.fromEntries(['mode', 'map', 'twist'].map((k) => [k, () => tune(opsPick(O, k, () => (O.mode === 'any' ? 'tdm' : O.mode)))])), kits: () => loadouts.open(0, P.crew, () => { if (role !== 'host') tell({ t: 'crew', crew: crew() }); lobby(); }),
+      deal: (k) => tune(setupPick(P, P.play, k, names.length)), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), race: raceMenu, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(), now: () => P.level, set: (v) => { P.level = v; } }),
+      play: () => tune({ title: 'What are we playing?', rows: () => [['campaign', 'Campaign', `Your story, up to ${ROOM} players`], ['race', 'Race', `Any map, any style, up to ${ROOM} players`], ...GAME_IDS.map((id) => [id, GAMES[id].name, `Up to ${GAMES[id].squad || id === 'hoops' ? ROOM : FIELD} players`])], now: () => P.play, set: (id) => { P.play = id; } }), own: () => { P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); P.play === 'campaign' ? camp.start() : start(); }, leave: () => { leave(); front(); } }], 'lan-room');
   }
-  function choose() { show(() => [`<section class="card wide tall"><h2>What are we playing?</h2><div class="wares">${item('Campaign', `Your story, up to ${ROOM} players`, 'Play', 'one', 'campaign')}${item('Race', 'Any map, any style', 'Play', 'one', 'race')}${GAME_IDS.map((id) => item(GAMES[id].name, GAMES[id].squad ? `Up to ${ROOM} players` : `Up to ${FIELD} players`, 'Play', 'one', id)).join('')}</div><div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { one: (id) => { P.play = id; savePrefs(); update(); lobby(); }, back: lobby }]); }
   function raceMenu() {
-    const turn = (k, l) => () => { quick[k] = next(l, quick[k]); savePrefs(); update(); raceMenu(); }, modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
+    const turn = (k, title, rows) => () => tune({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; } }, raceMenu), modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
     show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}${opt('Art style', quick.style === 'map' ? 'Match the map' : STYLES[quick.style].name, 'style')}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${opt('Laps', quick.laps, 'laps')}${btn('Done', 'back', undefined, 'main')}</div></section>`,
-      { mode: turn('mode', modes), biome: turn('biome', ['any', ...Object.keys(BIOMES)]), style: turn('style', ['map', ...Object.keys(STYLES)]), league: turn('league', [0, 1, 2, 3, 4]), laps: turn('laps', [1, 2, 3, 4, 5]), back: lobby }]);
+      { mode: turn('mode', 'Event', () => modes.map((m) => [m, ctx.modes[m], ctx.modeNotes[m]])), biome: turn('biome', 'Biome', () => ctx.biomeRows('Surprise us', 'A different map every race')), style: turn('style', 'Art style', ctx.styleRows), league: turn('league', 'Rivals and upgrades', ctx.leagueRows), laps: turn('laps', 'Laps', ctx.lapRows), back: lobby }], 'lan-race');
   }
 
   /** Whose campaign it is, and what everybody gets out of it. */
@@ -133,7 +140,7 @@ export function createLan(ctx) {
   function fromHost(raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'f') return wire?.guest && wire.heard(m); if (m.t === 'no') { note = text(m.why, 200); return; }
-    if (m.t === 'room') { me = m.you; room = m; if (!wire && !camp.on && ctx.stateIs('menu')) lobby(); return; }
+    if (m.t === 'room') { me = m.you; room = m; if (!wire && !camp.on && inRoom()) lobby(); return; }
     if (camp.fromHost(m)) return;
     if (m.t === 'start') { spec = m.spec; if (spec.camp) camp.place = spec.camp === 'race' ? 'race' : 'game'; looks(spec); build(spec); hold(); const g = spec.g, there = () => tell({ t: 'ready', g }); requestAnimationFrame(() => requestAnimationFrame(there)); /* covers a window that is behind another one */ setTimeout(there, 3000); return; }
     if (m.t === 'go' && wire) return play();
@@ -148,7 +155,7 @@ export function createLan(ctx) {
   function paused(msg = '') {
     const H = role === 'host'; if (H) say('*', { t: 'pause', on: true });
     show(() => [`<section class="card tall"><h2>${H ? 'Paused for everyone' : 'The game goes on!'}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Controllers', 'seats', undefined, 'alt')}${H && spec.camp ? `${spec.camp === 'race' ? btn('Restart race', 'redo') : ''}${btn('Leave, everybody back to the hangout', 'home')}` : ''}${H ? btn(spec.camp ? 'End the campaign for today' : 'End this game', 'stop') : btn('Leave', 'leave')}</div>${spec.kind === 'party' ? controlsTable(spec.id, kit.input.families()) : ''}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
-      { resume: () => { if (H) say('*', { t: 'pause', on: false }); ctx.resume(); }, seats: () => ctx.seats(() => { ctx.state('paused'); paused(msg); }), redo: () => ctx.launch(), home: () => (spec.camp === 'arcade' ? ctx.hang.back() : spec.camp === 'crib' ? ctx.crib.leave() : ctx.campaign('board')), stop: toRoom, leave: quit, opt: ctx.opt }]);
+      { resume: () => { if (H) say('*', { t: 'pause', on: false }); ctx.resume(); }, seats: () => ctx.seats(() => { ctx.state('paused'); paused(msg); }), redo: () => ctx.launch(), home: () => (spec.camp === 'arcade' ? ctx.hang.back() : spec.camp === 'crib' ? ctx.crib.leave() : ctx.campaign('board')), stop: toRoom, leave: quit, opt: ctx.opt }], 'pause');
   }
   function finished() {
     const s = ctx.session().sim, H = role === 'host', race = spec.kind === 'race'; ctx.state('results'); audio.hush = false; let rows;

@@ -31,6 +31,7 @@
 | 25. Behind the play | A second basketball camera, low and facing the hoop, chosen per computer; seats all round the court | One and four players, two windows on a LAN with different cameras; strobe check of play, cuts and replays; new tests |
 | 26. The whole playbook | Right-stick dribbles, driving finishes, the post, every kind of pass, screens and called plays, defence with cut-offs and charges, switching birds, bench, timeouts, energy, badges, hot spots, takeover, and the missing rules | Thirteen new tests of the moves through real buttons; whole matches measured at every level; one and four players and two windows on a LAN; strobe check 0.03 against 0.25 |
 | 27. Set plays | A court twice the size, eight plays that rivals line up and run, a defence that gets back and set, weight and collisions, stronger right-stick dribbles, a slower pace | New tests of sets, matchups, weight, bodies and dribbles; whole matches measured at two levels, three and five a side; one and four players and two windows on a LAN; strobe check 0.02 against 0.25 |
+| 28. Lists | Every setting with three or more choices opens a list with tick boxes that stays open until you go back; two choices still flip on the spot. Menus remember the highlighted button, and news from the LAN room no longer interrupts another screen | Every list walked row by row with a pretend controller, alone, on a LAN and from the pause page; mouse and Esc; new tests |
 
 ## Next
 
