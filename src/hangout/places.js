@@ -3,6 +3,7 @@
 //   bounce: [x, z, radius, height, throw]   ice: [x, z, radius]   vents: [x, z, radius, lift height]   water: [x, z, radius]
 //   feathers: [x, y, z], five to find. spots: what you can use.
 //   court: [x, z], a half court whose hoop stands over the painted key at its outer edge and faces the camp. fisher: [x, z], who buys fish, and [x, z], the counter. games: which party games stand in the arcade.
+import { grow } from './grow.js';
 export const R = 46, COURT_W = 13, COURT_D = 12.4;
 /** Everything the arcades ever got, which is what every town on the road has. */
 const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale'];
@@ -96,6 +97,7 @@ for (const P of PLACES) {
   const n = P.games.length, a = n > 8 ? Math.ceil(n / 2) : n, x0 = n > 16 ? -7.4 : -8.4, gap = n > 16 ? 2.15 : 2.35; P.cabinets = P.games.map((id, i) => (i < a ? { id, x: x0 - i * gap, z: -24.6, turn: Math.PI } : { id, x: x0 - (i - a) * gap, z: -37.4, turn: 0 }));
   P.hoop = { x: P.court[0], z: P.court[1] - COURT_D / 2 + 3.4, dx: 0, dz: -1 }; P.solids.push(['hoop', P.hoop.x, P.hoop.z - 2.6, 0.35, 0, 6], ['fishstand', ...P.fisher[1], 1.3, 0.6, 1.1], ...P.cabinets.map((c) => ['cabinet', c.x, c.z, 0.85, 0.6, 2.7]));
 }
+PLACES.forEach(grow);
 export const placeOf = (li) => PLACES[li];
 /** Which fish live where. The gold one turns up anywhere, seldom. */
 export const NAMES = { act: 'Attraction', tune: 'Upgrades', wear: 'Cosmetics', board: 'Race board', fish: 'Fishing', court: 'Flamingsketball', games: 'Party games', sell: 'Sell fish' };

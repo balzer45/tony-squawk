@@ -60,6 +60,18 @@ export class GameAudio {
   /** A few syllables of squawk for somebody who is talking, in their own voice. radio: heard through a small speaker. */
   chatter(form = {}, radio = false) { if (!this.ctx) return; const up = 2 ** ((form.voice ?? 0) * 0.9) * (0.88 + Math.random() * 0.26), long = 1.4 ** (form.rasp ?? 0), husk = form.husk ?? 0; if (husk > 0.1 && !radio) this.hiss(this.master, { t: 0.07 * long, f: 1300, g: 0.05 * husk }); this.tone(this.master, { f0: 330 * up * (1 + (Math.random() - 0.5) * 0.7 * (form.wobble ?? 0)), f1: 250 * up * (0.8 + Math.random() * 0.5), t: 0.075 * long, type: radio ? 'square' : 'sawtooth', g: radio ? 0.035 : 0.055, lp: radio ? [1500, 1100] : [1900, 650] }); }
   /** Bring the band down while somebody talks. */
+  /** The recorded voices: the list of what there is, asked for once. */
+  async voicesFrom(dir = 'data/voice/') { this.dir = dir; this.clips = new Map(); this.has = (id) => this.spoken !== false && !!id && this.known.has(id); this.known = new Set(); try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ } }
+  has() { return false; }
+  /** Fetches a recording, so that it starts at once when it is wanted. */
+  ready(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { c = fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).catch(() => null); this.clips.set(id, c); if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value); } return c; }
+  /** Says a line. who: one voice at a time for each of these. wire: over the radio. then(seconds) once it starts. Returns false if there is no recording. */
+  say(id, { who = 'story', wire = false, then } = {}) {
+    this.hush(who); const c = this.ready(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);
+    c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = 1.5; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } to.connect(g).connect(this.master); s.onended = () => { me.on = false; }; s.start(); then?.(buf.duration); }); return true;
+  }
+  hush(who = 'story') { const me = this.lips?.get(who); if (!me) return; this.lips.delete(who); me.on = false; try { me.s?.stop(); } catch { /* it was over */ } }
+  talking(who = 'story') { return !!this.lips?.get(who)?.on; }
   quiet(on) { if (this.ctx) this.music.gain.setTargetAtTime(on ? 0.13 : 0.32, this.ctx.currentTime, 0.4); }
   /** One foot landing. u: 0 standing to 1 at top speed. Faster feet land a little louder, deeper and longer; no hiss. */
   stomp(o, u, gear, rpm, at = this.ctx.currentTime) {

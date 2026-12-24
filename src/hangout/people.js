@@ -10,7 +10,10 @@ import { LEAGUES, cupsPassed, currentRace, eventOpen, record, rivalLook, rivalNa
 import { FISH, kilos } from '../party/fishing.js';
 import { fishPrice } from './hang.js';
 import { PLACES } from './places.js';
+import { clip, deal, spoken } from '../story/spoken.js';
 
+/** Passers-by share a few voices between them. Each voice has its own things to say, so nobody changes voice halfway. */
+export const POOL = 4;
 const always = () => true, S = Math.PI;
 const PICKLES = [
   [(p) => p.li === 9 && p.now >= 10, [['You\'ve got two mums, two dads, a hatchling and me. That\'s a lot of birthdays.', '>Can you remember them all?', 'I\'ve written them on my wing. And washed it. Hm.']]],
@@ -174,17 +177,42 @@ const CHAT = [
 ];
 const RIVAL = [['See you on the grid, {me}. Bring something to read. You\'ll be behind me a while.'], ['I\'ve been watching you corner.', '>And?', 'And I\'ve changed my plans. All of them.'], ['No hard feelings out there. Some hard elbows.'], ['You\'re in the next one? Oh good. I was worried I\'d have to try.'], ['I drew first row. You drew the back. I\'ll wave.'], ['My coach says ignore you. You\'re very hard to ignore. Is that a new {wearing}?']];
 
+/** Which passer-by voice has which conversation. */
+const TONE = new Map([...CHAT.flatMap(([, ...c]) => c), ...RIVAL].map((c, i) => [c, `s${i % POOL}`]));
+/** Every line anybody in a hangout can say, for the recording: [voice, words]. */
+export function hangLines() {
+  const out = [], add = (v, list) => { for (const t of list) if (t[0] === '>') for (const p of [1, 2, 3, 4]) out.push([`p${p}`, spoken(t.slice(1))]); else for (const crew of t.includes('{buddy}') ? [1, 2] : [1]) out.push([v, spoken(deal(t), { crew })]); };
+  for (const L of Object.values(PEOPLE)) for (const r of L) { const v = r.who ?? `x-${r.seed}`; for (const [, c] of r.talk) c.forEach((q) => add(v, q)); if (r.shop) WELCOME[r.shop].forEach((q) => add(v, q)); if (r.favor) add(v, [...r.favor.ask, ...r.favor.wait, ...r.favor.done, `>You mean this ${FISH[r.favor.fish].name.toLowerCase()}?`]); }
+  for (const [, c] of PICKLES) c.forEach((q) => add('pickles', q)); NOFISH.forEach((q) => add('gill', q)); add('gill', ['Let\'s see that basket.', 'Best of the lot', 'Deal?']); for (const [c, v] of TONE) add(v, c); PLACES.forEach((P) => (P.locals ?? []).forEach((q, i) => localTalk(q, i).forEach((c) => add(`s${i % POOL}`, c)))); return out;
+}
 export function progress(save, li) { const boss = LEAGUES[li].events.at(-1).id, now = LEAGUES.filter((l) => record(save, l.events.at(-1).id).won).length; return { li, now, cups: cupsPassed(save, LEAGUES[li]), here: now === li, open: eventOpen(save, boss) && now === li, known: seen(save, 'world.radio') }; }
 const STRANGER = (seed, li) => { const r = makeRng(seed); return { name: rivalName(r), look: rivalLook(r, li) }; };
+/** What the birds in the districts have to say about the place. */
+const LOCAL = {
+  village: [['Welcome to {it}. Mind the balloons. We don\'t know who ties them there.'], ['I live in the one with the door.', '>They all have doors.', 'It\'s a very sought-after street.'], ['Go up on the roofs if you like. Everybody does. I\'ve given up.']],
+  tower: [['Eight steps up, and there\'s a bell. I\'ve rung it once. I\'m still telling people.'], ['Going up {it}? Come down the line. The stairs are for cowards.', '>You\'re at the bottom.', 'I\'m a coward.']],
+  maze: [['My cousin went in there on Tuesday.', '>What day is it?', 'Wednesday. He\'s fine. I can hear him.'], ['Keep one wing on the wall. That\'s the whole secret. It\'s also how I lost my watch.']],
+  bowl: [['Run at the ball. Don\'t think. Thinking is for goalkeepers.'], ['We play every day in {it}. Nobody has ever kept score. Four hundred and six, two.']],
+  course: [['Twelve rings, all the way round. I walked it. Took me since breakfast.'], ['The trick is not stopping.', '>That\'s it?', 'That\'s all of racing, love.']],
+  steps: [['If you fall in, it isn\'t deep. It\'s just embarrassing.'], ['Short jumps. Everybody goes for a big one. That\'s why the fish are so well fed.']],
+  fair: [['Hit it when the bar is full. My wife does it with her eyes shut. I don\'t ask questions.'], ['The snacks make you faster. Nobody has checked why. Nobody wants to know.'], ['You can see everything from the big wheel. I saw my own house. It needs a roof.']],
+  camp: [['Sit down a bit. The race will still be there.'], ['I\'ve been stirring this since spring.', '>What is it?', 'We\'ll know when it\'s done.']],
+  dig: [['Hot means close. Cold means far. Wet means you\'ve gone too deep.'], ['I buried something nice here once. Then I forgot what. Then I forgot where. Go on, have a dig.']],
+  band: [['Watch the pads, then do what they did. It\'s like marriage.'], ['We only know six notes. We know them very, very well.']],
+  pen: [['Who left the gate open?', '>Was it you?', 'I asked first.'], ['Cut them off, don\'t chase them. They\'re quicker than they look. So was my first husband.']],
+  bouncy: [['Hold jump at the top and you glide. Then do it again. That\'s my whole weekend.'], ['There\'s a bell up there. I\'ve hit it with my head. It counts.']],
+};
+const localTalk = (q, i) => { const L = LOCAL[q.t]; return [L[i % L.length], L[(i + 1) % L.length]].map((w) => w.map((t) => t.replaceAll('{it}', q.name))); };
 /** Everybody here today. rivals from the race you are in the middle of drop by too. */
 export function folkOf(save, li) {
   const P = PLACES[li], p = progress(save, li), races = Object.values(save.events).reduce((n, e) => n + (e?.runs ?? e?.tries ?? 0), 0) + (save.story?.runs ?? 0) + (save.active?.race ?? 0), out = [];
-  for (const r of PEOPLE[P.id]) { if (r.late && p.now < r.late) continue; const c = r.who ? { name: nameOf(save, r.who), look: CAST[r.who].look } : { name: r.name, look: STRANGER(`folk/${r.seed}`, li).look }; if (r.small) c.look = { ...c.look, form: { ...c.look.form, length: -0.7, leg: -0.9, head: 0.9, neck: -0.8 } }; out.push({ ...c, key: r.who ?? r.seed, x: r.at[0], z: r.at[1], psi: r.face, roam: r.roam ?? 0, pace: r.pace, dances: r.dances, small: r.small, src: r }); }
-  out.push({ name: GILL.name, look: STRANGER(`folk/${GILL.seed}`, 1).look, key: 'gill', x: P.fisher[0][0], z: P.fisher[0][1], psi: S, roam: 0, src: GILL });
-  if (save.crew < 2) out.push({ name: CAST.pickles.name, look: CAST.pickles.look, key: 'pickles', x: 3.4, z: -23, psi: S * 0.9, roam: 3, src: { talk: PICKLES } });
+  for (const r of PEOPLE[P.id]) { if (r.late && p.now < r.late) continue; const c = r.who ? { name: nameOf(save, r.who), look: CAST[r.who].look } : { name: r.name, look: STRANGER(`folk/${r.seed}`, li).look }; if (r.small) c.look = { ...c.look, form: { ...c.look.form, length: -0.7, leg: -0.9, head: 0.9, neck: -0.8 } }; out.push({ ...c, voice: r.who ?? `x-${r.seed}`, key: r.who ?? r.seed, x: r.at[0], z: r.at[1], psi: r.face, roam: r.roam ?? 0, pace: r.pace, dances: r.dances, small: r.small, src: r }); }
+  out.push({ name: GILL.name, look: STRANGER(`folk/${GILL.seed}`, 1).look, voice: 'gill', key: 'gill', x: P.fisher[0][0], z: P.fisher[0][1], psi: S, roam: 0, src: GILL });
+  if (save.crew < 2) out.push({ name: CAST.pickles.name, look: CAST.pickles.look, voice: 'pickles', key: 'pickles', x: 3.4, z: -23, psi: S * 0.9, roam: 3, src: { talk: PICKLES } });
   const spots = [[-5, -5], [7, -4.6], [-26, -14], [26, 9], [-12, -14]], r = makeRng(`regulars/${P.id}/${races}`), used = new Set(out.map((o) => o.name));
   let grid = []; if (save.active) try { grid = currentRace(save).entrants.filter((e) => e.human < 0); } catch { /* an event from an older version */ } const here = save.active && LEAGUES[li].events.some((e) => e.id === save.active.id) && LEAGUES[li].events.at(-1).id !== save.active.id;
-  spots.forEach(([x, z], i) => { const g = here && i < 2 ? grid.at(-1 - i) : null, c = g ? { name: g.name, look: g.look } : STRANGER(`regulars/${P.id}/${races}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); out.push({ ...c, key: `r${i}`, rival: !!g, x, z, psi: r.range(-3, 3), roam: r.range(4, 7), pace: r.range(1.6, 2.6) }); });
+  spots.forEach(([x, z], i) => { const g = here && i < 2 ? grid.at(-1 - i) : null, c = g ? { name: g.name, look: g.look } : STRANGER(`regulars/${P.id}/${races}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); out.push({ ...c, voice: `s${i % POOL}`, key: `r${i}`, rival: !!g, x, z, psi: r.range(-3, 3), roam: r.range(4, 7), pace: r.range(1.6, 2.6) }); });
+  (P.locals ?? []).forEach((q, i) => { const c = STRANGER(`local/${P.id}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); const L = LOCAL[q.t]; out.push({ ...c, voice: `s${i % POOL}`, key: `l${i}`, x: q.x, z: q.z, psi: r.range(-3, 3), roam: r.range(2, 5), pace: r.range(1.6, 2.6), src: { talk: [[always, localTalk(q, i)]] } }); });
   return out;
 }
 const wearing = (look) => { const c = look?.shoes && look.shoes !== 'none' && COSMETICS.items.shoes.find((x) => x.id === look.shoes); return c ? `pair of ${c.name.toLowerCase()}` : 'beak'; };
@@ -192,10 +220,10 @@ const wearing = (look) => { const c = look?.shoes && look.shoes !== 'none' && CO
 export const basketOf = (save, i) => save.players[i].key ?? i;
 /** What one bird says to one player. Returns { lines, key }; key 'ask' or 'done' is a favor to settle once the talk is over. */
 export function chatWith(save, li, n, who = 0) {
-  const P = PLACES[li], p = progress(save, li), h = save.hang, id = P.id, F = n.src?.favor, me = save.players[who], fill = (t) => t.replace(/\{me\}/g, me.name).replace(/\{wearing\}/g, wearing(me.look)).replace(/\{p1\}/g, save.players[0].name).replace(/\{buddy\}/g, save.crew > 1 ? save.players[1].name : CAST.pickles.name), shop = n.src?.shop, give = (list, key) => ({ lines: list.map(fill), key, shop, end: shop && !key ? 'open the shop' : undefined });
-  if (n.src?.buys) { const deal = sale(h, basketOf(save, who)); if (deal) return deal; const k = h.heard.gill ?? 0; h.heard.gill = k + 1; return give(NOFISH[k % NOFISH.length]); }
+  const P = PLACES[li], p = progress(save, li), h = save.hang, id = P.id, F = n.src?.favor, me = save.players[who], fill = (t) => t.replace(/\{me\}/g, me.name).replace(/\{wearing\}/g, wearing(me.look)).replace(/\{p1\}/g, save.players[0].name).replace(/\{buddy\}/g, save.crew > 1 ? save.players[1].name : CAST.pickles.name), shop = n.src?.shop, say = (list) => list.map((t) => (t[0] === '>' ? clip(`p${(who % 4) + 1}`, spoken(t.slice(1), { crew: save.crew })) : clip(n.voice, spoken(deal(t), { crew: save.crew })))), give = (list, key) => ({ lines: list.map(fill), say: say(list), key, shop, end: shop && !key ? 'open the shop' : undefined });
+  if (n.src?.buys) { const sold = sale(h, basketOf(save, who)); if (sold) return { ...sold, say: say(sold.lines) }; const k = h.heard.gill ?? 0; h.heard.gill = k + 1; return give(NOFISH[k % NOFISH.length]); }
   if (F && h.favor[id] !== 2) { const got = h.fish[F.fish]?.[0] > 0; if (!h.favor[id]) return give(got ? [...F.ask, `>You mean this ${FISH[F.fish].name.toLowerCase()}?`, ...F.done] : F.ask, got ? 'done' : 'ask'); if (got) return give(F.done, 'done'); if (!(h.heard[`${id}/${n.key}/wait`] % 2)) { h.heard[`${id}/${n.key}/wait`] = (h.heard[`${id}/${n.key}/wait`] ?? 0) + 1; return give(F.wait); } h.heard[`${id}/${n.key}/wait`]++; }
-  const list = n.rival ? RIVAL : n.src ? n.src.talk.find(([when]) => when(p))[1] : CHAT.flatMap(([when, ...c]) => (when(p) ? c : [])), key = n.src ? `${id}/${n.key}/${n.src.talk.findIndex(([when]) => when(p))}` : n.rival ? 'rivals' : 'regulars', k = h.heard[key] ?? 0; h.heard[key] = k + 1;
+  const mine = (c) => TONE.get(c) === n.voice, list = n.rival ? RIVAL.filter(mine) : n.src ? n.src.talk.find(([when]) => when(p))[1] : CHAT.flatMap(([when, ...c]) => (when(p) ? c.filter(mine) : [])), key = n.src ? `${id}/${n.key}/${n.src.talk.findIndex(([when]) => when(p))}` : n.rival ? `rivals/${n.voice}` : `regulars/${n.voice}`, k = h.heard[key] ?? 0; h.heard[key] = k + 1;
   if (shop && k >= list.length) return give(WELCOME[shop][(k - list.length) % 3]);
   return give(list[(n.src ? k : k * 7 + id.length) % list.length]);
 }

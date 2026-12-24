@@ -51,3 +51,7 @@ Scenes use the whole window. Everybody's created flamingo is on set, players thr
 ## Adding a scene
 
 Add it to `SCENES`, then a row in `chapterScenes` in `story.js`. `test/story.test.mjs` checks names, sets, lengths and choices, and plays 160 whole campaigns by following the pointer. In the browser, `/test/story-sheet.js` draws a contact sheet of any shots.
+
+## Recorded voices
+
+Every line can have a recording in `data/voice`, named after who says it and what is said (`src/story/spoken.js`). `list.json` names the ones there are; a line without one is chirped. `node tools/voices.mjs --plan` counts what is missing, and `node tools/voices.mjs` records it with ElevenLabs. It asks for a key and keeps it only in memory. Who has which voice stands at the top of that file. If a line is rewritten, it needs a new recording. Names of players are never recorded: the spoken line leaves them out.

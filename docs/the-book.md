@@ -4,7 +4,7 @@ Everything that happens in the story, first scene to last. **Spoilers from the f
 
 ## The idea in one breath
 
-You race to save your home. On the way you find out who saved you as an egg, clear the name of the bird who did it, and win back all the color in the world. Then you do for somebody else what was done for you.
+You race to save your home. On the way you find out who saved you as an egg, clear the name of the bird who did it, and win back all the color in the world. Then you do for somebody else what was done for you. And when all that is over, you go and find the two birds who left you at the egg check, meaning to be back by supper.
 
 ## The world
 
@@ -26,6 +26,12 @@ One saying runs through the whole story. A late-night radio host signs off with 
 | **Duke Pelican** | Boss 3. Television star. Nobody has ever asked him a question. |
 | **Contessa Crane** | Boss 4. Head of the World Federation. Was once left waiting for a dance. |
 | **Disco Phoenix** | Boss 5. Owns Everglow. Terrified of being forgotten. |
+| **Sunny** | The chick from the last egg. Used to be Phoenix, and remembers none of it. Bites things. |
+| **Rita** | Boss 6. Keeps the Halfway Motel. Makes forty beds every morning, for nobody. |
+| **Major Homer Pidgeon** | Boss 7. Runs the pigeon post at the Old Front. One letter short of a clean record. |
+| **The Night Owl** | Boss 8. Official timekeeper. Wrote one thing down that he did not know. |
+| **Lou** | Boss 9. Keeps the lighthouse. Used to run. |
+| **Marathon Mae** | Boss 10. The fastest thing that ever ran. Does not stop. |
 
 These birds look, sound and behave the same in every playthrough. Every other rival is made up on the spot, face and name.
 
@@ -101,6 +107,64 @@ The pond, full of birds, none of them asleep. The egg has hatched. It says "Squa
 
 And on the radio, one last time: *"Knees high. Beak low. And every once in a while, go on. Look back."*
 
+## Chapter 6: Room twelve (The Halfway Motel)
+
+The chick gets a name, Sunny, because he bit the card it was printed on. Then Joan's crew clears out Everglow's cellar and finds a box marked "Apex, 1971. Lost property." In it is half a ticket: *Egg check. Number twelve. One egg, pink. Back by supper.*
+
+You were not abandoned. Your parents were running the **Long Way Round**, the race that goes right round the world. It started at the Apex on the day of the fire and was meant to finish there. The finish line burned, so nobody could ever tell the runners that they had finished. They are still out there, five years on. You can tell Nana you have to look, or that you already have a family. She takes it well either way, and comes along.
+
+Rita's motel is on the road. Nobody has stayed a night in five years: they run in at one door and out at the other. Every runner signs her guest book, but a guest's business is a guest's business. She will race you for it.
+
+**You beat her.** Summer of 1971, the morning after the fire: "Room twelve. Not stopping, only resting my eyes. Left behind: one egg, pink." There is no name, only an **M**. She comes by every summer, lies on the same bed for ten minutes with her shoes on, and goes.
+
+## Chapter 7: The last letter (The Old Front)
+
+Major Homer Pidgeon held this hill against the geese for two winters. The war ended. The post did not. He has delivered nine hundred thousand letters, all but one: "To the Egg Check, the Apex." When he got there, the address was on fire. It has been in his pocket ever since, and he will not hand it to any bird who merely says "that's me". Regulations.
+
+The runners throw postcards in as they pass. Every card, every year, says the same: *Nearly there.*
+
+**You beat him.** He may go home with an empty pocket, and you read the letter. She was one hill from home when she saw the smoke. The timekeeper told her nothing was left. She did not believe him. "If there is anything left of number twelve, tell it I'm on the road, and I'm running as fast as I can. M."
+
+She did not know which way to run. So she just ran.
+
+## Chapter 8: A correction (Low Town)
+
+The Night Owl keeps the official clock of the Long Way Round on the roofs of Low Town. It stops when the last runner crosses the finish line. There is no finish line, so he has wound it by hand, every hour, for five years. In his ledger it says that number twelve was lost.
+
+He is a night owl, and the fire was in the afternoon. He was asleep. He woke in the smoke with a runner in front of him, holding out half a ticket and shouting a number. He did not know. So he wrote something down.
+
+**You beat him**, and the ledger is corrected, in ink. *Number twelve: ~~lost~~ late.* He gives you two names. Number forty-one is **Mae**. She did not start alone: number forty is **Lou**. Two runners, one egg. Nana says those are good plain names, and is very quiet. You tell her she is coming with you.
+
+## Chapter 9: Two halves (Lighthouse Point)
+
+At the end of the land an old bird keeps a light on and a pot of soup warm. His feet are your feet. He stopped running in the first summer, so that there would be one place that stayed put for her to see.
+
+You show him your half of the ticket. He has had the other half in his hat for five years. He asks you to squawk, just once, because he only ever heard it through the shell. Then he meets Sunny, and you tell him who Sunny used to be. For five years he has known what he would say to that bird. He looks at him, with soup on his beak, and teaches him to light a lamp instead.
+
+Nana has been frightened the whole way here that there might only be room for one of them. It is a long table.
+
+Lou does not race. But if you cannot pass an old bird with a lamp on his back, you will never catch your mother. **You pass him**, right round the outside, and nobody has ever been so pleased to lose. Sunny minds the light. Lou gets his shoes.
+
+## Chapter 10: Never look back (The Edge of the Map)
+
+Everybody has come. The Contessa brought the good chairs. Mae has not stopped for a king, a blizzard or a sandwich. You cannot write to her and you cannot wait for her. You can only catch her.
+
+While you qualify, the others are busy. Joan's crew is building a new finish line. The Owl writes to all two hundred and six runners, "The finish line has moved. Please come in," and the Major delivers every letter in person, at a run. Rita shuts the motel for the first time ever, because Greg has kept her a chair.
+
+Then she comes past. She thinks you are a nice young bird with good feet, the left one a bit heavy. She cannot hear you for the wind. "Knees high, beak low, and never look back!" It was her saying all along. She once told it to Tony.
+
+**You catch her.** You have no breath left to explain, so you hum: "Moonlight on the Mudflats", the second verse, which nobody knows but her and Lou, and an egg. And Marathon Mae, who has not looked back in five years, looks back.
+
+"You're late for supper," you say. She does not know how to stop any more. "Then don't. Run home with me."
+
+### The finish
+
+The new finish line stands at the pond. They come over the hill, all two hundred and six of them, and this time there is something on the other side. Greg loses count. They are tired, and Rita takes forty bookings. Last of all, because they stopped to look at everything on the way, come three birds with the same left foot. The Owl stops the clock.
+
+Nana has set a place. She believes she always did, and never knew whose it was. "Never look back," says Tony, was the best advice he ever had, and he is glad he ignored it twice. "It was only ever meant for corners, you great fool," says Mae. Sunny says his first word. It is *supper*.
+
+*"Knees high. Beak low. Look back as often as you like. And be home by supper."*
+
 ## Between races
 
 Every chapter has a place you can walk around in, and the birds there talk about what just happened. You can finish the whole story without going.
@@ -110,6 +174,11 @@ Every chapter has a place you can walk around in, and the birds there talk about
 - **The Backlot.** Everything is painted. Duke turns kinder once the tower is off. A bird called Dolores said for five years that Tony turned round, in the wash house, to nobody.
 - **Federation Square.** The Contessa waits in the bandstand where the band once played. One of Tony's records went through the ice. She did not run after it. She does not run after things.
 - **The Last Camp.** The night below the summit, with everybody you have raced round one fire, and Tony there in person. It is gray when you arrive, and gets its color back as you win. He asks you to catch a moon ray, just to look at, and then you let it go.
+- **The Halfway Motel.** Forty rooms, a giant shrimp and a pool. Rita's key to room six is in the water.
+- **Pigeon Post.** The Major's loft on the old hill. His medal went into a shell hole in the second winter.
+- **The Rooftops.** Low Town from above, under the Owl's clock. A cog fell out of it in 1972 and has been in the water tank since.
+- **Lighthouse Point.** Lou put a letter in a bottle for Mae every summer. One came back.
+- **The Edge of the Map.** The whole family, and Nana's good spoon at the end of the world.
 
 ## The night with the video game
 
@@ -130,4 +199,4 @@ These scenes play when you do well in the side events:
 
 ## What your answers change
 
-There are five questions. They never change who wins or what opens. They change how that bird answers you, and two of them come back later: what you told Greg returns before the final chapter, and what you told Nana returns on the last morning.
+There are eleven questions. They never change who wins or what opens. They change how that bird answers you, and two of them come back later: what you told Greg returns before the final chapter, and what you told Nana returns on the last morning.

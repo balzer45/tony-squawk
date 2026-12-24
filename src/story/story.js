@@ -82,7 +82,8 @@ export function nameOf(save, who) {
 export const linesOf = (save, id) => SCENES[id].lines.filter((l) => { const o = Array.isArray(l) ? l[2] ?? {} : l; return (!o.crew || save.crew >= o.crew) && (!o.solo || save.crew === 1) && (!o.if || save.story?.picks[o.if[0]] === o.if[1]); });
 
 /** A word from the radio while the grid lines up. Never the same one twice running. */
-export function radioLine(save) { const a = save.active; if (!a) return null; const { league, li } = findEvent(a.id), list = RADIO[league.id].filter((t) => li < 4 || seen(save, REVEAL) || !t.startsWith('Tony here')); const n = a.run * 5 + a.race + LEAGUES[li].events.findIndex((e) => e.id === a.id) * 3; return fill(save, list[n % list.length]); }
+export function radioRaw(save) { const a = save.active; if (!a) return null; const { league, li } = findEvent(a.id), list = RADIO[league.id].filter((t) => li < 4 || seen(save, REVEAL) || !t.startsWith('Tony here')); const n = a.run * 5 + a.race + LEAGUES[li].events.findIndex((e) => e.id === a.id) * 3; return list[n % list.length]; }
+export const radioLine = (save) => { const t = radioRaw(save); return t && fill(save, t); };
 
 /** The codec: every scene that has played, chapter by chapter in story order. What has not played is left out completely, with no gaps, names or totals to give anything away. */
 export function album(save) {

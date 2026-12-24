@@ -3,6 +3,7 @@ import { FISH, FISH_IDS, kilos } from '../party/fishing.js';
 import { controlsTable } from '../party/menu.js';
 import { ACTS, MEDALS, MEDAL_PAY, RUN_PAY, medalOf } from './acts.js';
 import { ALL_FEATHERS, FAVOR_PAY, FEATHER_PAY, fishPrice, handOver, landFish, newHang, rows, sellFish } from './hang.js';
+import { AGAIN_PAY, JOB_PAY, SHRIMP_PAY } from './things.js';
 import { HangSession } from './HangSession.js';
 import { basketOf, chatWith, folkOf, grayOf, progress } from './people.js';
 import { PLACES } from './places.js';
@@ -19,9 +20,9 @@ export function createHang(ctx) {
   const tell = (i, words, color, time, cheer) => { const L = link(); if (L) return L.note(i, words, color, time, cheer); hud.say(i, words, color, time); }, tellAll = (...a) => { for (let i = 0; i < save().crew; i++) tell(i, ...a); };
   /** Everybody walks in. where: null for the entrance, 'board' for the race board, 'stay' for wherever they stood. guest: the recipe from the LAN host. */
   function enter(where = null, guest = null) {
-    const L = link(); if (L && !guest) L.sync(); const s = save(), id = P().id, p = progress(s, li), n = s.crew, still = where === 'stay' && !!L && ctx.busy(); if (!still) { ctx.crew(L ? L.here : n); hide(); document.activeElement?.blur(); hud.msg = []; hud.tune(null); } H().been[id] = 1; const found = (H().feathers[id] ??= []);
+    const L = link(); if (L && !guest) L.sync(); const s = save(), id = P().id, p = progress(s, li), n = s.crew, still = where === 'stay' && !!L && ctx.busy(); if (!still) { ctx.crew(L ? L.here : n); hide(); document.activeElement?.blur(); hud.msg = []; hud.tune(null); } H().been[id] = 1; const found = (H().feathers[id] ??= []), done = ((H().done ??= {})[id] ??= []), got = ((H().shrimp ??= {})[id] ??= []);
     const at = where ? byBoard(n).map((q, i) => (where === 'stay' && spots?.[C.keyOf(s, i)]) || q) : null, todo = S.nextStep(s), who = guest?.entrants ?? Array.from({ length: n }, (_, i) => ({ ...C.humanEntrant(s, i), kits: undefined, at: at?.[i] })), spec = guest ?? { li, seed: Math.floor(Math.random() * 1e6), entrants: (L ? L.seat(who) : who).map((e) => ({ ...e, boss: e.human })) };
-    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, chat: (m, b) => chatWith(s, li, m, b.id), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
+    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, done, got, chat: (m, b) => chatWith(s, li, m, b.id), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
     ses.purse = (i) => money(ctx.mine().players[i].bucks); if (where) ses.hello = 0; ctx.setSession(ses, still); L?.hang(ses, spec, where === 'stay'); if (still) return; audio.quiet(true); if (!where) audio.nextSong(BIOMES[P().biome].song ?? null); ctx.state('race'); ctx.persist(); L?.greet();
   }
   /** The LAN host opened a hangout: the same one here. */
@@ -51,6 +52,8 @@ export function createHang(ctx) {
       else if (m.type === 'feather') { payAll(FEATHER_PAY); const all = ses.sim.found.length >= 5; if (all) payAll(ALL_FEATHERS); tellAll(all ? `All five feathers! +${FEATHER_PAY + ALL_FEATHERS} SB each` : `Lost feather, ${ses.sim.found.length} of 5. +${FEATHER_PAY} SB each`, '#ffd21f', 2.6, all); if (all) audio.cheer(true); dirty = true; }
       else if (m.type === 'talked') { if (m.key === 'ask') { H().favor[id] = 1; tell(i, `Favor: catch ${an(FISH[ses.sim.folk[m.n].src.favor.fish].name)} in this water`, '#7ff5c0', 3.4); } else if (m.key === 'sell') { const r = sellFish(H(), basketOf(save(), i)); pay(i, r.pay); tell(i, `Sold! +${r.pay} SB`, '#ffd21f', 2.4); if (mine) audio.party?.(b.human, [{ type: 'grab' }]); } else if (m.key === 'done') { H().favor[id] = 2; handOver(H(), ses.sim.folk[m.n].src.favor.fish, basketOf(save(), i)); payAll(FAVOR_PAY); tellAll(`Favor done! +${FAVOR_PAY} SB each`, '#ffd21f', 2.8, true); audio.cheer(true); } dirty = true; }
       else if (m.type === 'fun') { const F = (H().fun ??= {}), was = medalOf(m.act, F[m.act] ?? 0), now = medalOf(m.act, m.pts), top = m.pts > (F[m.act] ?? 0); let sb = RUN_PAY[now]; for (let q = was + 1; q <= now; q++) sb += MEDAL_PAY[q]; if (top) F[m.act] = m.pts; pay(i, sb); tell(i, `${ACTS[m.act].name}: ${m.pts} points. ${now ? `${MEDALS[now]}! ` : ''}${top && !(now > was) ? 'New best! ' : ''}+${sb} SB`, now ? '#ffd21f' : '#7ff5c0', 4.5); if (now > was && mine) audio.cheer(true); dirty = true; }
+      else if (m.type === 'job') { if (m.first) { payAll(JOB_PAY); const all = P().things.length, n = ses.sim.done.length; tellAll(`${m.note ? `${m.note} ` : ''}${m.name}: done! +${JOB_PAY} SB each${n >= all ? '. That was the last thing to do here!' : ''}`, '#ffd21f', 2.8, n >= all); if (mine) audio.cheer(n >= all); } else { pay(i, AGAIN_PAY); tell(i, `${m.note ?? `${m.name}!`} +${AGAIN_PAY} SB`, '#7ff5c0', 2); } dirty = true; }
+      else if (m.type === 'shrimp') { pay(i, SHRIMP_PAY); const n = ses.sim.got.length, all = P().shrimps.length; tell(i, n >= all ? 'Every shrimp in the place!' : `Shrimp ${n} of ${all}. +${SHRIMP_PAY} SB`, '#ffb09a', 1.3); dirty = true; }
       else if (m.type === 'basket') { if (m.n > (H().hoops ?? 0)) { H().hoops = m.n; dirty = true; if (m.n > 2) tell(i, `New best: ${m.n} in a row!`, '#ff9a3d', 2); } }
     }
     if (dirty) { ctx.persist(); L?.fresh(); } if (then && !(L && ctx.busy())) { keep(); then(); }

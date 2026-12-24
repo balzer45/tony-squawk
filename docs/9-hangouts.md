@@ -82,3 +82,9 @@ Each hangout gets one big thing you can only do there, and they grow with the st
 A run pays 5 to 25 SB, and each medal pays once: 40, 70 and 120 SB. The save keeps the best score of each place (`hang.fun`).
 
 Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js` and `actSets2.js` to `actSets4.js`, and what they share in `actKit.js` and `actDraw.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
+
+## Districts
+
+Around the old middle of each hangout lie districts, and each hangout is larger than the one before: from 6 districts on 80 m at The Lily Pad to 21 on 176 m at Lighthouse Point. In them are things to do: balloons to pop, bells and chests up high, zip lines, a ball and two goals, gate runs, a strongman hammer, a big wheel, digging, songs to repeat, animals to round up, snacks and seats. The first time pays 40 SB to everybody, after that 4 SB. Shrimps lie about everywhere, 3 SB each, once. The round map shows what is left in pink and what is done in gray.
+
+`src/hangout/grow.js` lays it all out from templates, `things.js` has the rules, `outskirts.js` the looks, and `bricks.js` draws many simple shapes at once. The save keeps what is done in `hang.done` and `hang.shrimp`.

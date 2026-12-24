@@ -7,6 +7,7 @@ import { THINGS } from './things.js';
 import { BIOMES } from '../core/data.js';
 import * as S from './story.js';
 import { newStory } from './state.js';
+import { answer, clipOf } from './spoken.js';
 
 /** Seconds to rest after these characters. Everything else goes by at reading pace. */
 const REST = { '.': 0.24, ',': 0.1, '!': 0.2, '?': 0.24, ':': 0.14, ';': 0.12 };
@@ -20,19 +21,19 @@ export function createStory(ctx) {
     if (!ids.length) return then(); if (link?.host) link.scene(ids); ctx.save().story ??= newStory(); run = { save: ctx.save(), ids: [...ids], then, replay, link, n: 0, count: 0 }; ctx.state('scene'); audio.quiet(true); next();
   }
   function next() {
-    if (!run.ids.length) return finish(); const id = (run.id = run.ids.shift()), D = SCENES[id]; run.at = -1; run.armed = false; run.lines = S.linesOf(run.save, id); run.queue = null; stageFor(D.set, D.cast, D.gray ?? 0);
+    audio.hush?.();    if (!run.ids.length) return finish(); const id = (run.id = run.ids.shift()), D = SCENES[id]; run.at = -1; run.armed = false; run.lines = S.linesOf(run.save, id); run.queue = null; stageFor(D.set, D.cast, D.gray ?? 0);
     run.card = S.isEarlier(run.save, id) && !run.replay ? 'Earlier' : D.title; run.cardT = run.card ? 2.4 : 0; step();
   }
   function stageFor(set, cast, gray = 0) { const st = new SceneStage(set, S.crewOf(run.save), { gray }); st.place(cast); ctx.setStage(st, !run.replay); run.stage = st; const song = BIOMES[SETS[set].biome].song ?? null; if (song !== run.song || run.song === undefined) { audio.nextSong(song); run.song = song; } }
   const done = () => { if (!run.replay) { S.markSeen(run.save, run.id); if (run.save.story.pending === run.id) run.save.story.pending = null; ctx.persist(); } };
-  function finish() { const r = run; run = null; hide(); audio.quiet(false); audio.home = null; r.then(); }
+  function finish() { const r = run; run = null; audio.hush?.(); hide(); audio.quiet(false); audio.home = null; r.then(); }
 
   /** On to the next line, answer or scene. */
   function step() {
-    const l = run.queue ?? run.lines[++run.at]; run.queue = run.asking = null; if (!l) { done(); return next(); }
+    const l = run.queue?.shift() ?? run.lines[++run.at]; if (!run.queue?.length) run.queue = null; run.asking = null; audio.hush?.(); if (!l) { done(); return next(); }
     if (!Array.isArray(l)) return ask(l); const [who, text, o = {}] = l, D = SCENES[run.id];
     if (o.set && o.set !== run.stage.set) stageFor(o.set, o.stage ?? {}, 0); else if (o.back && run.stage.set !== D.set) stageFor(D.set, D.cast);
-    run.stage.line(who, o); look(o.show ?? (who === 'radio' ? 'radio' : null)); run.who = who; run.text = S.fill(run.save, text); run.n = 0; run.t = 0; run.voice = voiceOf(who); run.wire = who === 'radio' || !!o.voice; draw(o.as ?? S.nameOf(run.save, who), who === 'narrator');
+    run.stage.line(who, o); look(o.show ?? (who === 'radio' ? 'radio' : null)); run.who = who; run.text = S.fill(run.save, text); run.n = 0; run.t = 0; run.voice = voiceOf(who); run.wire = who === 'radio' || !!o.voice; run.rate = 1; const id = clipOf(who, text, run.save.crew), me = run.text; run.told = !!audio.say?.(id, { wire: run.wire, then: (s) => { if (!run || run.text !== me) return; if (!s) { run.told = false; return; } const T = [...me].reduce((n, c) => n + (REST[c] ?? 0.022), 0); run.rate = T / Math.max(0.3, s * 0.94); } }); const nx = run.queue?.[0] ?? run.lines[run.at + 1]; if (Array.isArray(nx)) audio.ready?.(clipOf(nx[0], nx[1], run.save.crew)); draw(o.as ?? S.nameOf(run.save, who), who === 'narrator');
   }
   /** What is being talked about goes in a frame beside the scene. The speaker, the name and the words stay where they always are. */
   const look = (id) => { run.held = !!id && run.stage.showing?.id === id; run.stage.thing(id || null); };
@@ -52,7 +53,7 @@ export function createStory(ctx) {
   function act(op, k) { const L = run.link; if (!L) return move(op, k); if (!L.host) return L.tell({ t: 'act', n: run.count, op, k }); run.count++; L.all({ t: 'act', n: run.count, op, k }); move(op, k); }
   function move(op, k) {
     if (op === 'step') return step(); if (op === 'skip') { done(); return next(); } const q = run.asking; if (!q) return;
-    if (!run.replay) { run.save.story.picks[q.key] = k; ctx.persist(); } run.queue = [q[k][1], q[k][2], { cam: 'close' }]; step();
+    if (!run.replay) { run.save.story.picks[q.key] = k; ctx.persist(); } const said = answer(q[k][0]); run.queue = [...(said ? [['p1', said, { cam: 'close' }]] : []), [q[k][1], q[k][2], { cam: 'close' }]]; step();
   }
   /** Word from another computer. The host lets a line be read out before somebody else's press ends it. */
   function heard(m) {
@@ -60,7 +61,7 @@ export function createStory(ctx) {
     if (!run.link.host) { run.count = m.n; return move(op, k); } if (m.n !== run.count || (op === 'step' && run.n < run.text.length)) return; act(op, k);
   }
   /** Gone from the scene without an ending: the LAN game closed. */
-  function drop() { if (!run) return; run = null; audio.quiet(false); audio.home = null; }
+  function drop() { if (!run) return; run = null; audio.hush?.(); audio.quiet(false); audio.home = null; }
   const fit = () => {
     const b = panel.querySelector('.say'), st = run?.stage, W = innerWidth, H = innerHeight; if (!b || !st) return; st.cover = Math.min(0.55, b.offsetHeight / H + 0.04);
     // The frame takes what the words leave free, never more than two fifths of the width, so whoever is talking keeps the larger share.
@@ -73,9 +74,9 @@ export function createStory(ctx) {
   /** Once a frame while a scene is up. */
   function update(dt) {
     if (!run) return; fit(); if (run.cardT > 0 && (run.cardT -= dt) <= 0) panel.querySelector('.chapter')?.remove(); if (!run.text) return;
-    if (run.n >= run.text.length) return run.stage.speak(false);
-    run.t -= dt; run.stage.speak(run.who !== 'narrator'); let moved = false;
-    while (run.t <= 0 && run.n < run.text.length) { const c = run.text[run.n++]; run.t += REST[c] ?? 0.022; moved = true; if (run.voice && /[a-z0-9]/i.test(c) && run.n % 4 === 1) audio.chatter(run.voice, run.wire); }
+    if (run.n >= run.text.length) return run.stage.speak(!!audio.talking?.() && run.who !== 'narrator');
+    run.t -= dt * (run.rate ?? 1); run.stage.speak(run.who !== 'narrator'); let moved = false;
+    while (run.t <= 0 && run.n < run.text.length) { const c = run.text[run.n++]; run.t += REST[c] ?? 0.022; moved = true; if (run.voice && !run.told && /[a-z0-9]/i.test(c) && run.n % 4 === 1) audio.chatter(run.voice, run.wire); }
     if (moved) reveal();
   }
   return { play, update, heard, drop, get on() { return !!run; } };
