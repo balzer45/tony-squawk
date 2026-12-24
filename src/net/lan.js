@@ -26,7 +26,7 @@ import { createSides, firstSides, seatBirds, sidesReady, turnSide } from '../par
 import { DEAL } from '../party/hoopsGame.js';
 import { CLUBS } from '../party/hoopsTeams.js';
 
-export const LAN_VERSION = 28, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 29, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
