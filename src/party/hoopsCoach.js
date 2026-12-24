@@ -109,9 +109,9 @@ export function team(s, b, E, P) {
 }
 export function timeout(s, t) { const C = s.coach[t]; if (s.pause > 0 || C.left <= 0 || s.free || s.ball.mode === 'shot' || s.tip || s.birds.some((b) => b.aim || b.slam)) return false; C.left--; s.wantRest = t; return true; }
 
-/** Rival benches think too: a rest when the other side runs away with it, a press when time is short, more room for good shooters. */
+/** Rival benches think too, and mostly play their own system (deal.plans): a rest when the other side runs away with it, a press when time is short, more room for good shooters. */
 export function coachThink(s, t) {
-  const C = s.coach[t]; if (s.birds.some((b) => b.team === t && b.human >= 0)) return; const down = s.goals[1 - t] - s.goals[t], late = s.period >= s.deal.periods && s.clock < s.deal.secs * 0.4, r = s.rng.next(); C.def = late && down > 3 ? 2 : r < 0.55 ? 0 : r < 0.72 ? 1 : r < 0.86 ? 3 : 4; const q = s.rng.next(); C.off = late && down > 0 ? 3 : late && down < -4 ? 4 : q < 0.5 ? 0 : q < 0.7 ? 1 : q < 0.85 ? 2 : 3; C.boards = q < 0.7 ? 0 : 1; C.tight = late && down > 0 ? 1 : 0;
+  const C = s.coach[t]; if (s.birds.some((b) => b.team === t && b.human >= 0)) return; const down = s.goals[1 - t] - s.goals[t], late = s.period >= s.deal.periods && s.clock < s.deal.secs * 0.4, r = s.rng.next(); const own = s.deal.plans?.[t]; C.def = late && down > 3 ? 2 : own?.[1] && r > 0.5 ? own[1] : r < 0.55 ? 0 : r < 0.72 ? 1 : r < 0.86 ? 3 : 4; const q = s.rng.next(); C.off = late && down > 0 ? 3 : late && down < -4 ? 4 : own && q < 0.65 ? own[0] : own ? 0 : q < 0.5 ? 0 : q < 0.7 ? 1 : q < 0.85 ? 2 : 3; C.boards = q < 0.7 ? 0 : 1; C.tight = late && down > 0 ? 1 : 0;
 }
 
 // ---------- plays, step by step

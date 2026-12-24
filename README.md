@@ -24,7 +24,7 @@ The Mac one is tested; the Windows and Linux launchers have not been run on real
 
 **Updates** arrive by themselves. Starting the game from its launcher checks here for a newer version and swaps it in; without internet you play the one you have. Saves are not touched. Switch it off under Options, Automatic updates. The main menu shows your version. On a LAN everybody needs the same one.
 
-**Saves** live in the browser you play in, and the game keeps a copy on disk in a folder of its own (`~/.local/share/tony-squawk-saves` on Linux, `~/Library/Application Support/tony-squawk-saves` on a Mac, `%APPDATA%\tony-squawk-saves` on Windows). If the browser loses them, or you open the game in another browser, they come back by themselves.
+**Saves** live in the browser you play in, and the game keeps a copy on disk in a folder of its own (`~/.local/share/tony-squawk-saves` on Linux, `~/Library/Application Support/tony-squawk-saves` on a Mac, `%APPDATA%\tony-squawk-saves` on Windows). If the browser loses them, or you open the game in another browser, they come back by themselves. Every Flamingsketball season is a file of its own in there, under `flamingsketball`.
 
 **Moving your save:** To carry one to another browser or computer, open Save slots, copy the backup code, and paste it into Save slots on the other side.
 **Test:** `npm test` (about a minute, uses all cores).

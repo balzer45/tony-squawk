@@ -58,6 +58,7 @@ export class SaveStore {
   /** The basketball season of a slot. It has a place of its own, because it is far bigger than the rest of a save. */
   loadLeague(n) { try { return this.st.getItem(LEAGUE(n)); } catch { return null; } }
   writeLeague(n, league) { try { this.st.setItem(LEAGUE(n), JSON.stringify(league)); this.copy(n, 'league', league); return true; } catch { return false; } }
+  dropLeague(n) { try { this.st.removeItem(LEAGUE(n)); this.copy(n, 'league', null); } catch { /* nothing stored */ } }
   erase(n) { try { this.st.removeItem(KEY(n)); this.st.removeItem(LEAGUE(n)); this.copy(n, 'slot', null); this.copy(n, 'league', null); } catch { /* nothing stored */ } }
 }
 export const exportSave = (save) => `FGP1.${btoa(encodeURIComponent(JSON.stringify(save)))}`;

@@ -1,4 +1,4 @@
-// The league: sixteen clubs in two conferences, their colours, and what kind of player each bird is.
+// The league: thirty-two clubs in two conferences, their colours, and what kind of player each bird is.
 import { clamp } from '../core/math.js';
 export const CLUBS = {
   stilts: { name: 'Lagoon City Stilts', nick: 'Stilts', short: 'LAG', color: '#ff3f97', trim: '#ffe27a' }, skaters: { name: 'Frostbeak Skaters', nick: 'Skaters', short: 'FRO', color: '#35c4ff', trim: '#ffffff' },
@@ -9,10 +9,18 @@ export const CLUBS = {
   drifters: { name: 'Driftwood Drifters', nick: 'Drifters', short: 'DRI', color: '#b8834a', trim: '#fff3d1' }, honkers: { name: 'Glacier Point Honkers', nick: 'Honkers', short: 'GLA', color: '#8fd8ff', trim: '#1d3f8a' },
   nightjars: { name: 'Neon Harbor Nightjars', nick: 'Nightjars', short: 'NEO', color: '#5a6cff', trim: '#ffe14d' }, dodos: { name: 'Dustbowl Dodos', nick: 'Dodos', short: 'DUS', color: '#d8c48a', trim: '#5b2a7d' },
   maulers: { name: 'Mangrove Maulers', nick: 'Maulers', short: 'MAN', color: '#a4d61e', trim: '#2a0d3f' }, strutters: { name: 'Sunset Strutters', nick: 'Strutters', short: 'SUN', color: '#ff7ad0', trim: '#5b2a7d' },
+  paddlers: { name: 'Pelican Bay Paddlers', nick: 'Paddlers', short: 'PEL', color: '#1f6fd6', trim: '#ffd21f' }, terns: { name: 'Tidewater Terns', nick: 'Terns', short: 'TID', color: '#5fd3c4', trim: '#1d3f8a' },
+  plumes: { name: 'Palmetto Plumes', nick: 'Plumes', short: 'PAL', color: '#c43fd6', trim: '#d9ff6a' }, bills: { name: 'Bayou Bills', nick: 'Bills', short: 'BAY', color: '#2f7d3f', trim: '#ffd21f' },
+  preeners: { name: 'Pearl City Preeners', nick: 'Preeners', short: 'PRL', color: '#f0dfe9', trim: '#c2185b' }, petrels: { name: 'Stormwatch Petrels', nick: 'Petrels', short: 'STO', color: '#51658c', trim: '#a8f0ff' },
+  herons: { name: 'Harborlight Herons', nick: 'Herons', short: 'HAR', color: '#8c1d3f', trim: '#ffe27a' }, stompers: { name: 'Cypress Swamp Stompers', nick: 'Stompers', short: 'CYP', color: '#7a8c1e', trim: '#fff3d1' },
+  quills: { name: 'Cactus Flats Quills', nick: 'Quills', short: 'CAC', color: '#0f9d58', trim: '#ffc9e3' }, rocs: { name: 'Thunder Mesa Rocs', nick: 'Rocs', short: 'THU', color: '#3b2a8c', trim: '#ffb347' },
+  condors: { name: 'Copper Canyon Condors', nick: 'Condors', short: 'COP', color: '#a8471f', trim: '#7ff5e6' }, vultures: { name: 'Velvet City Vultures', nick: 'Vultures', short: 'VEL', color: '#7a1fa8', trim: '#ff9ac9' },
+  runners: { name: 'Redrock Roadrunners', nick: 'Roadrunners', short: 'RED', color: '#ff9a6b', trim: '#1d3f8a' }, swifts: { name: 'Starfall Swifts', nick: 'Swifts', short: 'STA', color: '#2a3350', trim: '#ffd21f' },
+  grebes: { name: 'Granite Peak Grebes', nick: 'Grebes', short: 'GRA', color: '#8a8f98', trim: '#ff3f97' }, snipes: { name: 'Snowdrift Snipes', nick: 'Snipes', short: 'SNO', color: '#dff3ff', trim: '#d6202f' },
 };
 /** The two halves of the league. Playoffs start inside them. */
 export const WINGS = { tide: 'Tide Conference', dune: 'Dune Conference' };
-for (const id of ['stilts', 'boilers', 'croakers', 'divers', 'crabbers', 'drifters', 'maulers', 'nightjars']) CLUBS[id].wing = 'tide';
+for (const id of ['stilts', 'boilers', 'croakers', 'divers', 'crabbers', 'drifters', 'maulers', 'nightjars', 'paddlers', 'terns', 'plumes', 'bills', 'preeners', 'petrels', 'herons', 'stompers']) CLUBS[id].wing = 'tide';
 for (const c of Object.values(CLUBS)) c.wing ??= 'dune';
 export const CLUB_IDS = Object.keys(CLUBS);
 /** How far apart two colours look, roughly the way eyes see it. */

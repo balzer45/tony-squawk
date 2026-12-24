@@ -95,7 +95,7 @@ export function createParty(ctx) {
   }
   /** Season mode, behind its own button on the card of Flamingsketball. Quick play stays the first button. */
   const people = () => Array.from({ length: crew() }, (_, i) => humanEntrant(save(), i)), rivals = { name: () => LEVELS[P.level].off ? LEVELS[1].name : LEVELS[P.level].name, rows: () => levelRows('A season needs other clubs'), now: () => (LEVELS[P.level].off ? 1 : P.level), set: (v) => { P.level = v; savePrefs(); } };
-  const season = createSeason({ show, pickOne, btn, item, esc, humans: people, league: ctx.league, toast: ctx.toast, level: rivals, leave: () => begin(['hoops']),
+  const season = createSeason({ show, pickOne, btn, item, esc, humans: people, files: ctx.files, adopt: ctx.adopt, toast: ctx.toast, level: rivals, leave: () => begin(['hoops']),
     scene() { ctx.state('menu'); if (!(ctx.stage() instanceof LineupStage)) ctx.setStage(new LineupStage(looks())); },
     kick(S) { const level = rivals.now(); cup = newCup(save(), { players: crew(), level, own: true }, ['hoops'], randomSeedName()); cup.season = true; const M = entrantsFor(S, people(), LEVELS[level].skill); field = M.birds; cup.arms = { 0: { deal: M.deal } }; tipOff(); } });
   const tipOff = () => { ctx.setSession(new PartySession('hoops', field, { seed: cup.seed, skill: LEVELS[cup.rules.level].skill, extra: cup.arms[0] }, kit)); play(); };
