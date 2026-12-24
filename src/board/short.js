@@ -19,7 +19,7 @@ export function poolOf(open) { const own = open.filter((id) => !GAMES[id].teams 
 /** Ready-made choices of minigames: [name, what is in it, ids]. all: whatever is open; own: ticked one by one. */
 export const PRESETS = {
   all: ['Everything', 'Every minigame you have opened', null],
-  party: ['Party specials', 'The short ones made only for Flamingo Party', MINI_IDS],
+  party: ['Party specials', 'The short ones, over in a minute or so', MINI_IDS],
   simple: ['Simple ones', 'One stick, one or two buttons, understood in five seconds', ['hotTiles', 'shrimpStorm', 'hotEgg', 'skipBeak', 'rollOut', 'bumperNest', 'kingNest', 'paintPond', 'danceOff', 'redLight', 'nests', 'sink', 'bowl', 'walls', 'cargo', 'bounce', 'bonk', 'pump', 'draw', 'cups', 'clock']],
   action: ['Action', 'Shoving, shooting and falling off things', ['bumperNest', 'kingNest', 'hotEgg', 'brawl', 'ops', 'royale', 'rollOut', 'bowl', 'walls', 'snow', 'jail', 'trail', 'bonk']],
   sports: ['Sports day', 'Balls, clubs, hurdles and rods', ['flamingoal', 'hoops', 'baseball', 'golf', 'decathlon', 'longShot', 'fishing']],

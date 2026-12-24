@@ -92,9 +92,11 @@ export const PLACES = [
       ['tent', -27.6, 3, 2.4, 0, 3.6], ['tent', 27.6, 3, 2.4, 0, 3.6], ['dragonnest', 17.5, 33.4, 3.8, 2.6, 4], ['pin', -11, -21, 0.5, 0, 5], ['pin', 6, -21, 0.5, 0, 4]],
     bounce: [], ice: [], vents: [[25, 24, 1.9, 10], [-28.5, 22, 1.9, 9]], feathers: [[8.8, 8.8, 28.6], [25, 10.4, 24], [-28.5, 9.4, 22], [21, 1.8, 14], [-23, 1.2, 9.4]] },
 ];
-/** The arcade: a cabinet per party game, in one row facing the way in, or two rows facing each other. */
+/** The one cabinet in every arcade that holds all the short minigames. */
+export const SPECIALS = 'minis';
+/** The arcade: a cabinet per party game and one for the short ones, in one row facing the way in, or two rows facing each other. */
 for (const P of PLACES) {
-  const n = P.games.length, a = n > 8 ? Math.ceil(n / 2) : n, x0 = n > 16 ? -7.4 : -8.4, gap = n > 16 ? 2.15 : 2.35; P.cabinets = P.games.map((id, i) => (i < a ? { id, x: x0 - i * gap, z: -24.6, turn: Math.PI } : { id, x: x0 - (i - a) * gap, z: -37.4, turn: 0 }));
+  const all = [...P.games, SPECIALS], n = all.length, a = n > 8 ? Math.ceil(n / 2) : n, x0 = n > 16 ? -7.4 : -8.4, gap = n > 16 ? 2.15 : 2.35; P.cabinets = all.map((id, i) => (i < a ? { id, x: x0 - i * gap, z: -24.6, turn: Math.PI } : { id, x: x0 - (i - a) * gap, z: -37.4, turn: 0 }));
   P.hoop = { x: P.court[0], z: P.court[1] - COURT_D / 2 + 3.4, dx: 0, dz: -1 }; P.solids.push(['hoop', P.hoop.x, P.hoop.z - 2.6, 0.35, 0, 6], ['fishstand', ...P.fisher[1], 1.3, 0.6, 1.1], ...P.cabinets.map((c) => ['cabinet', c.x, c.z, 0.85, 0.6, 2.7]));
 }
 PLACES.forEach(grow);

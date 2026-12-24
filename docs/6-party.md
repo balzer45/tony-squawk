@@ -253,7 +253,7 @@ A player who has never joined the campaign gets the same head start as dropping 
 
 **Trade finder.** Season mode, Trades, Trade finder. Say which place, skill and age you want and who may go. It only lists deals the other clubs accept today (`findTrades` in `party/season.js`).
 
-**Party specials.** 21 minigames exist only here (`mini: true`, `MINI_IDS`). They are open from the start and are not in the party lobby or the arcades. Rules: `minis.js` (running and dodging), `minis2.js` (timing, memory, nerve), `who.js`; scenery: `miniSets.js`. Besides the usual hooks they have `sign(s)`, the plate at the top, `badge(s, b)`, words over a bird, `notes(s)`, words over things, and `least`, the fewest birds they need. In the ones marked `mindful` upgrades hardly count.
+**Party specials.** 21 short minigames (`mini: true`, `MINI_IDS`) were made for this board. They are open from the start, and are also in the party lobby, in LAN rooms and behind the **Party specials** cabinet of every arcade. Rules: `minis.js` (running and dodging), `minis2.js` (timing, memory, nerve), `who.js`; scenery: `miniSets.js`. Besides the usual hooks they have `sign(s)`, the plate at the top, `badge(s, b)`, words over a bird, `notes(s)`, words over things, and `least`, the fewest birds they need. In the ones marked `mindful` upgrades hardly count.
 
 | Name | id | What you do |
 |---|---|---|
@@ -280,3 +280,5 @@ A player who has never joined the campaign gets the same head start as dropping 
 | Flamin-Who? | `who` | One of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name. |
 
 **How Flamin-Who? keeps a secret on one screen.** Everybody presses one of four arrows. Then the screen shows four arrows for every bird, two marked fox and two marked flock. Only you know which of yours you pressed. A player who pressed nothing is never the fox. In the dark all birds look the same and have no names. Computer birds only go by where everybody stood when the lights went out and by who was near.
+
+**Groups.** `src/party/kinds.js` puts every minigame in exactly one of six: Sports, Fights and shoving, Dodge and survive, Grab and gather, Quick beaks, Brain games. The party lobby, the LAN list, the tick list of the board game and the Party specials cabinet all use them. A new minigame needs a place there; a test checks it.

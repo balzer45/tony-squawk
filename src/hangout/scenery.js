@@ -4,7 +4,7 @@ import { propMaterial } from '../render/psychedelia.js';
 import { INK, calmLand, canvas, deckArt, many, mesh, paint, put } from '../party/setkit.js';
 import { fishingKit } from '../party/fishingSet.js';
 import { ballKit, boards, hoopKit, playful } from '../party/hoopsSet.js';
-import { GAMES } from '../party/games.js';
+import { cabinetName } from '../party/kinds.js';
 import { COURT_D, COURT_W } from './places.js';
 import { actPose, actSkins, buildAct } from './actSets.js';
 import { OUTER, buildOutskirts } from './outskirts.js';
@@ -74,7 +74,7 @@ function court(S, C) {
 function arcade(S) {
   const L = S.place.cabinets, hue = ['#ff3f97', '#35c4ff', '#ffc61a', '#8a5cff', '#1fc7b6', '#ff7a14'], c = new THREE.Color(), white = paint('#ffffff'), body = many(S.scene, box(1.6, 2.5, 1.05), white, L.length), top = many(S.scene, box(1.72, 0.5, 1.25), white, L.length), desk = many(S.scene, box(1.6, 0.16, 0.7).rotateX(0.25), paint(INK), L.length), knob = many(S.scene, ball(0.1, 10), paint('#ff3f97'), L.length * 3);
   L.forEach((q, i) => { const s = Math.cos(q.turn); put(body, i, q.x, 1.25, q.z, 1, 1, 1, 0, q.turn, 0); put(top, i, q.x, 2.62, q.z, 1, 1, 1, 0, q.turn, 0); put(desk, i, q.x, 1, q.z + s * 0.7, 1, 1, 1, 0, q.turn, 0); body.setColorAt(i, c.set(hue[i % 6])); top.setColorAt(i, c.set(hue[(i + 2) % 6])); for (let k = 0; k < 3; k++) put(knob, i * 3 + k, q.x + (k - 1) * 0.42, 1.13, q.z + s * 0.72);
-    const face = mesh(S.scene, new THREE.PlaneGeometry(1.4, 1.28), new THREE.MeshBasicMaterial({ map: canvas(280, 256, (g, w, h) => { const a = hue[i % 6], b = hue[(i + 3) % 6]; g.fillStyle = INK; g.fillRect(0, 0, w, h); for (let k = 9; k > 0; k--) { g.fillStyle = k % 2 ? a : b; g.globalAlpha = 0.55; g.beginPath(); g.arc(w / 2, h * 1.05, k * 28, 0, 7); g.fill(); } g.globalAlpha = 1; const words = GAMES[q.id].name.replace('Flamingsketball', 'Flaming- sketball').split(' '); let z = 58; const font = () => { g.font = `${z}px "Arial Rounded MT Bold",system-ui`; }; font(); while (z > 20 && Math.max(...words.map((t) => g.measureText(t).width)) > w - 30) { z -= 2; font(); } g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = INK; g.fillStyle = '#fff3d1'; words.forEach((t, k) => { const y = h / 2 + (k - (words.length - 1) / 2) * z * 1.08; g.strokeText(t, w / 2, y); g.fillText(t, w / 2, y); }); }) }), q.x, 1.78, q.z + s * 0.54, false); face.rotation.y = q.turn; });
+    const face = mesh(S.scene, new THREE.PlaneGeometry(1.4, 1.28), new THREE.MeshBasicMaterial({ map: canvas(280, 256, (g, w, h) => { const a = hue[i % 6], b = hue[(i + 3) % 6]; g.fillStyle = INK; g.fillRect(0, 0, w, h); for (let k = 9; k > 0; k--) { g.fillStyle = k % 2 ? a : b; g.globalAlpha = 0.55; g.beginPath(); g.arc(w / 2, h * 1.05, k * 28, 0, 7); g.fill(); } g.globalAlpha = 1; const words = cabinetName(q.id).replace('Flamingsketball', 'Flaming- sketball').split(' '); let z = 58; const font = () => { g.font = `${z}px "Arial Rounded MT Bold",system-ui`; }; font(); while (z > 20 && Math.max(...words.map((t) => g.measureText(t).width)) > w - 30) { z -= 2; font(); } g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = INK; g.fillStyle = '#fff3d1'; words.forEach((t, k) => { const y = h / 2 + (k - (words.length - 1) / 2) * z * 1.08; g.strokeText(t, w / 2, y); g.fillText(t, w / 2, y); }); }) }), q.x, 1.78, q.z + s * 0.54, false); face.rotation.y = q.turn; });
 }
 /** Each place's flourishes, beyond its layout. */
 const EXTRA = {

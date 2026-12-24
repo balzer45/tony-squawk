@@ -7,7 +7,7 @@ import { STAT_NAMES } from '../src/party/stats.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { birds, full, play } from './party-fair.mjs';
 
-test('twenty-one of them, none in the ordinary lobby', () => { assert.equal(MINI_IDS.length, 21); assert.ok(MINI_IDS.every((id) => !GAME_IDS.includes(id))); assert.equal(new Set(MINI_IDS.map((id) => GAMES[id].name)).size, 21); for (const id of MINI_IDS) { const G = GAMES[id]; assert.ok(BIOMES[G.biome] && STYLES[G.style] && G.blurb && G.keys.length, id); assert.ok(G.helps.every((k) => STAT_NAMES[k]), id); } });
+test('twenty-one short ones, open from the start', () => { assert.equal(MINI_IDS.length, 21); assert.ok(MINI_IDS.every((id) => !GAME_IDS.includes(id))); assert.equal(new Set(MINI_IDS.map((id) => GAMES[id].name)).size, 21); for (const id of MINI_IDS) { const G = GAMES[id]; assert.ok(BIOMES[G.biome] && STYLES[G.style] && G.blurb && G.keys.length, id); assert.ok(G.helps.every((k) => STAT_NAMES[k]), id); } });
 for (const id of MINI_IDS) test(`${GAMES[id].name}: ends, repeats exactly, any number of birds, and the better one wins more often`, () => {
   const G = GAMES[id], skills = [0.2, 0.4, 0.6, 0.8, 1, 0.5], N = 24;
   for (const n of [2, 3, 4, 5, 6]) if (n >= (G.least ?? 2)) { const g = play(id, birds((i) => skills[i]).slice(0, n), `n${n}`); assert.ok(g.birds.some((b) => b.rank === 1)); assert.ok(g.time > 5, `${id} is over in ${g.time.toFixed(1)} s`); }

@@ -12,7 +12,7 @@ const play = (id, field, seed, idle) => { const g = new PartySim(id, field.map((
 
 test('party with rivals off: only the players take part, and every game on offer works', () => {
   for (const players of [1, 2, 3, 4]) {
-    const save = newSave(); Cup.seatPlayers(save, players); const pool = Cup.gamesFor(rules(players)); assert.equal(pool.length, players === 1 ? 10 : GAME_IDS.length);
+    const save = newSave(); Cup.seatPlayers(save, players); const pool = Cup.gamesFor(rules(players)); assert.equal(pool.length, players === 1 ? 10 : Cup.ALL_IDS.length - (players < 4 ? 1 : 0));
     const cup = Cup.newCup(save, rules(players), pool, `H${players}`), field = Cup.lineup(save, cup); assert.equal(field.length, players); assert.ok(field.every((e) => e.human >= 0));
     for (const id of pool) for (const idle of [false, true]) { const g = play(id, field, `H${players}`, idle); assert.ok(g.time > (idle ? 1.5 : 5), `${id} with ${players} ended at once`); assert.equal(g.ranked[0].rank, 1); }
   }

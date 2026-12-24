@@ -1,7 +1,7 @@
 // The campaign on a LAN. The host's save is the one being played; everybody else joins its crew with their own flamingos, and takes home what they earn.
 // lan.js is the room and carries matches. This keeps every computer in the same place: hangout, scene, race, results.
 import { GAMES } from '../party/games.js';
-import { armsNow, nextGame } from '../party/cup.js';
+import { armsNow, nextGame, tooFew } from '../party/cup.js';
 import { armsOf } from '../party/setups.js';
 import { FIELD } from '../party/PartySim.js';
 import { cribMatch } from '../story/crib.js';
@@ -29,7 +29,7 @@ export function createCamp(ctx, net) {
     event: (m) => { const f = place === 'hang' && C.findEvent(m.id); return f && C.eventOpen(table, m.id) && { text: `picked ${f.ev.name}`, go: () => { if (table.active?.id !== m.id) C.startEvent(table, m.id); ctx.out(ctx.launch); } }; },
     next: () => { const todo = place === 'hang' && S.nextStep(table); return todo && todo.act !== 'done' && { text: `picked ${todo.title}`, go: () => ctx.out(ctx.goNext) }; },
     go: (m) => place === 'hang' && PLACES[m.li] && ctx.hang.reached(m.li) && m.li !== ctx.hang.at && { text: `is taking everybody to ${PLACES[m.li].name}`, go: () => ctx.hang.open(m.li) },
-    game: (m) => { if (place !== 'hang' || !PLACES[ctx.hang.at].cabinets.some((c) => c.id === m.id)) return null; const G = GAMES[m.id], most = G.squad ? net.ROOM : FIELD; if (roster.players.length > most) return { no: `${G.name} takes up to ${most} players` }; return { text: `wants to play ${G.name}`, go: () => { ctx.hang.keep(); arcade(m.id); } }; },
+    game: (m) => { if (place !== 'hang' || !Object.hasOwn(GAMES, m.id) || !(GAMES[m.id].mini || PLACES[ctx.hang.at].cabinets.some((c) => c.id === m.id))) return null; const G = GAMES[m.id], most = G.squad ? net.ROOM : FIELD; if (roster.players.length > most) return { no: `${G.name} takes up to ${most} players` }; return { text: `wants to play ${G.name}`, go: () => { ctx.hang.keep(); arcade(m.id); } }; },
     on: () => place === 'results' && next && { text: 'is ready to go on', go: () => next() },
     again: () => place === 'results' && again && { text: 'wants another go', go: () => again() },
     yes: () => place === 'offer' && { text: 'wants to play', go: match }, no: () => place === 'offer' && { text: 'says not tonight', go: () => ctx.crib.leave() },
@@ -58,7 +58,7 @@ export function createCamp(ctx, net) {
   function results(info, then) { place = 'results'; next = then; all({ t: 'out', out: packOut(info) }); net.wire(null); }
   function arcade(id) {
     sync(); const P = ctx.arcade(), us = seat(roster.players.map((_, i) => C.humanEntrant(table, i))).map((e, i) => ({ ...e, up: roster.players[i].upgrades })); place = 'game'; next = ctx.hang.back; again = () => arcade(id);
-    net.run({ ...net.partySpec(id, us, { level: P.level, own: true, arms: armsOf(P.rules, id) }), camp: 'arcade', back: PLACES[ctx.hang.at].name });
+    net.run({ ...net.partySpec(id, us, { level: tooFew(id, us.length, P.level) ? 1 : P.level, own: true, arms: armsOf(P.rules, id) }), camp: 'arcade', back: PLACES[ctx.hang.at].name });
   }
   function offer() { sync(); place = 'offer'; all({ t: 'offer' }); ctx.crib.page(); }
   function match() { sync(); const { cup, field } = cribMatch(table), list = seat(field), g = nextGame(cup); place = 'game'; next = ctx.crib.leave; again = null; net.run({ kind: 'party', camp: 'crib', id: 'ops', extra: armsNow(cup), seed: g.seed, skill: g.skill, level: 1, entrants: roster.players.length > 6 ? squads(list, 6) : list }); }

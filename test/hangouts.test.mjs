@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PartySim } from '../src/party/PartySim.js';
 import { FISH, FISH_IDS, livesIn } from '../src/party/fishing.js';
 import { HANG, ALL_FEATHERS, FAVOR_PAY, FEATHER_PAY, cleanHang, fishPrice, handOver, landFish, newHang, onCourt, sellFish, solid } from '../src/hangout/hang.js';
-import { COURT_D, COURT_W, PLACES } from '../src/hangout/places.js';
+import { COURT_D, COURT_W, PLACES, SPECIALS } from '../src/hangout/places.js';
 import { JOB_PAY, SHRIMP_PAY, paceOf } from '../src/hangout/things.js';
 import { Teller, Listener } from '../src/net/graph.js';
 import { GAME_IDS } from '../src/party/games.js';
@@ -72,7 +72,7 @@ test('both shops in every hangout open by talking to the shopkeeper, and nowhere
   const save = at(0), s = begin(save, 0), n = s.folk.find((f) => f.key === 'nana'); assert.equal(chatWith(save, 0, n).key, 'ask'); assert.equal(chatWith(save, 0, n).shop, 'tune', 'a favor does not close the shop');
 });
 test('every hangout up to The Last Camp has more party games than the one before, from there on all of them, and each cabinet starts its game', () => {
-  let was = []; PLACES.forEach((P, li) => { assert.ok(P.games.includes('hoops')); assert.ok(was.every((g) => P.games.includes(g)) && (li > 4 ? P.games.length === was.length : P.games.length > was.length), P.id); assert.equal(new Set(P.games).size, P.games.length); was = P.games; const s = begin(at(li), li), b = s.birds[0], solids = P.solids.map(solid);
+  let was = []; PLACES.forEach((P, li) => { assert.equal(P.cabinets.filter((c) => c.id === SPECIALS).length, 1, 'one cabinet for the short ones'); assert.ok(P.games.includes('hoops')); assert.ok(was.every((g) => P.games.includes(g)) && (li > 4 ? P.games.length === was.length : P.games.length > was.length), P.id); assert.equal(new Set(P.games).size, P.games.length); was = P.games; const s = begin(at(li), li), b = s.birds[0], solids = P.solids.map(solid);
     for (const c of P.cabinets) { const x = c.x, z = c.z + Math.cos(c.turn) * 1.6; assert.ok(Math.hypot(x, z) < P.r - 0.5 && Math.hypot(c.x, c.z) < P.r, `${P.id} ${c.id}`); assert.ok(!solids.some((o) => inside(o, x, z, 0.6)), `${P.id} ${c.id} can be stood at`); s.spawnAt(b, x, z, 0); s.step([REST]); assert.equal(b.near?.id, c.id, `${P.id} ${c.id}`); s.step([{ ...REST, sq: true }]); assert.ok(s.marks.splice(0).some((m) => m.type === 'open' && m.spot === 'game' && m.game === c.id)); s.step([REST]); }
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(Math.hypot(P.court[0] + sx * COURT_W / 2, P.court[1] + sz * COURT_D / 2) < P.r); for (const o of solids) if (o.skin !== 'hoop') assert.ok(!inside(o, P.hoop.x, P.hoop.z - 3, 3), `${o.skin} on the court in ${P.id}`); }); assert.deepEqual([...was].sort(), [...GAME_IDS].sort());
 });

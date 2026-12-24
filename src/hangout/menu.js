@@ -6,7 +6,7 @@ import { ALL_FEATHERS, FAVOR_PAY, FEATHER_PAY, fishPrice, handOver, landFish, ne
 import { AGAIN_PAY, JOB_PAY, SHRIMP_PAY } from './things.js';
 import { HangSession } from './HangSession.js';
 import { basketOf, chatWith, folkOf, grayOf, progress } from './people.js';
-import { PLACES } from './places.js';
+import { PLACES, SPECIALS } from './places.js';
 import { BIOMES } from '../core/data.js';
 import * as S from '../story/story.js';
 import { SEATS } from '../input/InputManager.js';
@@ -46,7 +46,7 @@ export function createHang(ctx) {
     for (const m of list) {
       const b = ses.sim.birds[m.id]; if (!b) continue; const i = m.id, mine = here(b.human);
       if (mine && m.type === 'talked' && m.shop) then = () => ctx.garage(b.human, L ? L.here : save().crew, L ? ctx.settle : () => enter('stay'), m.shop);
-      if (mine && m.type === 'open') then = m.spot === 'game' ? () => { if (L) return L.want('game', { id: m.game }, b.human); audio.quiet(false); ctx.play(m.game, save().crew, P().name, back); } : ctx.board;
+      if (mine && m.type === 'open') then = m.spot === 'game' ? () => { const go = (g) => { if (L) return L.want('game', { id: g }, b.human); audio.quiet(false); ctx.play(g, save().crew, P().name, back); }; return m.game === SPECIALS ? ctx.specials((g) => { if (L) ctx.resume(); go(g); }) : go(m.game); } : ctx.board;
       if (!lead) continue;
       if (m.type === 'landed') { const r = landFish(H(), m.kind, m.kg, basketOf(save(), i)); pay(i, r.pay); tell(i, `${FISH[m.kind].name}, ${kilos(m.kg)}. ${r.first ? `A new one! +${r.pay} SB. ` : r.best ? 'Your best yet! ' : ''}${r.room ? `Worth ${r.worth} SB` : 'Basket full: sell to Skipper Gill'}`, r.first ? '#ffd21f' : '#7ff5c0', 2.8); dirty = true; }
       else if (m.type === 'feather') { payAll(FEATHER_PAY); const all = ses.sim.found.length >= 5; if (all) payAll(ALL_FEATHERS); tellAll(all ? `All five feathers! +${FEATHER_PAY + ALL_FEATHERS} SB each` : `Lost feather, ${ses.sim.found.length} of 5. +${FEATHER_PAY} SB each`, '#ffd21f', 2.6, all); if (all) audio.cheer(true); dirty = true; }

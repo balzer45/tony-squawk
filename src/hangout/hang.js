@@ -2,7 +2,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { FISH, livesIn, newRod, rodStep, stock, swim } from '../party/fishing.js';
 import { ARC, BALL, ballStep, buttons, carries, gait, handle, holdAll, lose, newBall, readyBird } from '../party/hoops.js';
-import { GAMES } from '../party/games.js';
+import { cabinetName } from '../party/kinds.js';
 import { cityFloor, cityWalls } from './city.js';
 import { drive } from './drive.js';
 import { armed, arms, outCold, troubleInit, troubleStep } from './trouble.js';
@@ -25,7 +25,7 @@ const stop = (b, x, z) => { if (hyp(b.x - x, b.z - z) > 1e-6) { const nx = b.x -
 /** What sits under your button right now, nearest first. */
 export function nearest(s, b) {
   let best = null, bd = 1; const P = s.place, try1 = (kind, id, label, x, z, r) => { const d = hyp(b.x - x, b.z - z) / r; if (d < bd) { bd = d; best = { kind, id, label }; } };
-  { const [x, z, r] = P.spots.board; try1('spot', 'board', NAMES.board, x, z, r); } for (const c of P.cabinets) try1('game', c.id, `Play ${GAMES[c.id].name}`, c.x, c.z + Math.cos(c.turn) * 1.6, 1.7);
+  { const [x, z, r] = P.spots.board; try1('spot', 'board', NAMES.board, x, z, r); } for (const c of P.cabinets) try1('game', c.id, `Play ${cabinetName(c.id)}`, c.x, c.z + Math.cos(c.turn) * 1.6, 1.7);
   s.folk.forEach((n, i) => { if (n.busy < 0 && Math.abs(n.y - b.y) < 1.5) try1('folk', i, `Talk to ${n.name}`, n.x, n.z, 2.9); });
   nearThings(s, b, try1); const X = actOf(s); if (X) try1('act', P.id, X.call, X.at[0], X.at[1], X.at[2]); if (P.city) nearFolk(s, b, try1);
   if (!best && b.grounded && b.y > -0.2 && b.y < 1.2) { const d = hyp(b.x - s.pool.x, b.z - s.pool.z); if (d < s.pool.r + 2.4 && d > s.pool.r - 0.4) best = { kind: 'fish', id: 0, label: 'Go fishing' }; }

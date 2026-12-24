@@ -7,12 +7,13 @@ import { randomSeedName } from '../core/rng.js';
 import { cleanForm } from '../core/form.js';
 import { AIDriver } from '../sim/AIDriver.js';
 import { lendRoad, packRoad, parseCode, roadMark } from '../track/library.js';
-import { GAMES, GAME_IDS } from '../party/games.js';
+import { GAMES } from '../party/games.js';
+import { grouped } from '../party/kinds.js';
 import { MODES, TWISTS } from '../party/opsModes.js';
 import { MAPS } from '../party/opsMaps.js';
 import { createLoadouts } from '../party/loadout.js';
 import * as S from '../story/story.js';
-import { LEVELS, armsNow, finishGame, gameOf, gameOpen, here, lineup, nextGame, shutWord } from '../party/cup.js';
+import { ALL_IDS, LEVELS, armsNow, finishGame, gameOf, gameOpen, here, lineup, needWord, nextGame, shutWord, tooFew } from '../party/cup.js';
 import { controlsTable, flockRows, levelRows, opsPick } from '../party/menu.js';
 import { tally } from '../party/PartyHUD.js';
 import { FIELD } from '../party/PartySim.js';
@@ -27,7 +28,7 @@ import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
 import { CLUBS } from '../party/hoopsTeams.js';
 
-export const LAN_VERSION = 36, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 37, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -102,7 +103,7 @@ export function createLan(ctx) {
     { season: () => club.open('season'), career: () => club.open('career'), club: club.look, crew: () => crewPick(() => ROOM - (H ? list() : room?.list ?? []).length + P.crew, () => { if (H) update(); else tell({ t: 'crew', crew: crew() }); }), seats: () => ctx.seats(lobby), kick: (id) => ws.send(`x${id}|`), create: () => ctx.create(P.crew, () => { tell({ t: 'crew', crew: crew() }); lobby(); }),
       ...Object.fromEntries(['mode', 'map', 'twist'].map((k) => [k, () => tune(opsPick(O, k, () => (O.mode === 'any' ? 'tdm' : O.mode)))])), kits: () => loadouts.open(0, P.crew, () => { if (role !== 'host') tell({ t: 'crew', crew: crew() }); lobby(); }),
       deal: (k) => tune(setupPick(P, P.play, k, names.length)), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), race: raceMenu, ...night.turns(tune, names.length), level: () => tune({ title: 'Computer rivals', rows: () => levelRows(), now: () => P.level, set: (v) => { P.level = v; } }),
-      play: () => tune({ title: 'What are we playing?', rows: () => [['campaign', 'Campaign', `Your story, up to ${ROOM} players`], ['race', 'Race', `Any map, any style, up to ${ROOM} players`], ['board', 'Flamingo party', `The board game, up to ${MOST} players`], ...GAME_IDS.map((id) => [id, GAMES[id].name, `Up to ${GAMES[id].squad || id === 'hoops' ? ROOM : FIELD} players`, { off: gameOpen(ctx.save() ?? null, id) ? '' : shutWord(id), see: `game:${id}` }])], now: () => P.play, set: (id) => { P.play = id; } }), own: () => { if (P.play === 'hoops') P.cards = !P.cards; else P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); P.play === 'campaign' ? camp.start() : P.play === 'board' ? (club.off(), night.start()) : start(); }, leave: () => { leave(); front(); } }], 'lan-room');
+      play: () => tune({ title: 'What are we playing?', rows: () => [['campaign', 'Campaign', `Your story, up to ${ROOM} players`], ['race', 'Race', `Any map, any style, up to ${ROOM} players`], ['board', 'Flamingo party', `The board game, up to ${MOST} players`], ...grouped(ALL_IDS).flatMap(([, group, L]) => L.map((id) => [id, GAMES[id].name, `Up to ${GAMES[id].squad || id === 'hoops' ? ROOM : FIELD} players`, { off: gameOpen(ctx.save() ?? null, id) ? '' : shutWord(id), see: `game:${id}`, group }]))], now: () => P.play, set: (id) => { P.play = id; } }), own: () => { if (P.play === 'hoops') P.cards = !P.cards; else P.own = !P.own; savePrefs(); lobby(); }, start: () => { if (full) return ctx.toast(`${title()} takes up to ${cap()} players.`); if (GAMES[P.play]?.mini && tooFew(P.play, names.length, P.level)) return ctx.toast(`${title()}: ${needWord(P.play).toLowerCase()}.`); P.play === 'campaign' ? camp.start() : P.play === 'board' ? (club.off(), night.start()) : start(); }, leave: () => { leave(); front(); } }], 'lan-room');
   }
   function raceMenu() {
     const turn = (k, title, rows) => () => tune({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; } }, raceMenu), modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
@@ -195,7 +196,7 @@ export function createLan(ctx) {
     if (race) rows = s.ranked.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.id, word: s.mode === 'drift' ? `${Math.round(r.stats.driftScore)} points` : r.left ? 'Left' : r.out ? 'Knocked out' : ctx.fmt(r.finishTime) }));
     else { const cup = { rules: { level: spec.level }, games: [spec.id], at: 0, points: {}, wins: {} }, f = finishGame(ctx.save(), cup, s, spec.entrants); ctx.persist(); const G = s.game; rows = f.rows.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.bird.id, paid: r.paid, word: G.survival ? (r.bird.out ? `${r.bird.outAt.toFixed(1)} s` : 'Survived') : tally(s, r.bird) })); }
     const top = rows.filter((r) => r.rank === 1); if (H) { for (const r of top) { const o = (spec.entrants.find((e) => e.human >= 0 && e.human === r.human) ?? spec.entrants[r.id]).owner; if (o) wins.set(o.join('/'), (wins.get(o.join('/')) ?? 0) + 1); } } audio.cheer(top.some((r) => here(r.human))); const look = (r) => ({ look: spec.entrants[r.id].look }); ctx.podium(rows.map(look), race ? spec : null);
-    shown = { rows: rows.filter((r) => rows.length < 20 || r.rank <= 10 || r.human >= 0), head: top.length > 3 ? (top.some((r) => here(r.human)) ? 'Your team wins!' : 'The other team wins') : `${top.map((r) => r.name).join(' and ')} win${top.length > 1 ? '' : 's'}!` }; wire = null; const R = spec.season && H ? club.season.result(s) : null; if (H) update(); const C2 = spec.camp; if (C2) camp.place = 'results';
+    shown = { rows: rows.filter((r) => rows.length < 20 || r.rank <= 10 || r.human >= 0), head: s.game?.final ? s.game.final(s) : top.length > 3 ? (top.some((r) => here(r.human)) ? 'Your team wins!' : 'The other team wins') : `${top.map((r) => r.name).join(' and ')} win${top.length > 1 ? '' : 's'}!` }; wire = null; const R = spec.season && H ? club.season.result(s) : null; if (H) update(); const C2 = spec.camp; if (C2) camp.place = 'results';
     show(() => [`<section class="card mid tall"><h2>${esc(R?.title ?? shown.head)}</h2>${(R?.lines ?? []).map((t) => `<p>${esc(t)}</p>`).join('')}<div class="stack" style="margin-bottom:14px">${C2 ? `${btn(C2 === 'arcade' ? `Back to ${esc(spec.back)}` : 'Continue', 'on', undefined, 'main')}${C2 === 'arcade' ? btn('Play again', 'more', undefined, 'alt') : ''}` : spec.season ? btn(R?.back ?? 'Back to the club', 'club', undefined, 'main') : `${H ? btn('Play again', 'again', undefined, 'main') : ''}${btn(H ? 'Choose the next game' : 'Back to the room', 'room', undefined, H ? 'alt' : 'main')}`}</div><div class="scroll"><table><tr><th>Pos</th><th>Flamingo</th><th>${race && s.mode !== 'drift' ? 'Time' : 'Result'}</th></tr>${shown.rows.map((r) => `<tr class="${here(r.human) ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}${r.human >= 4 ? ' <small>(LAN)</small>' : ''}</td><td>${esc(r.word)}</td></tr>`).join('')}</table></div>${shown.rows.filter((r) => here(r.human) && r.paid).map((r) => `<p class="purse"><span>${esc(r.name)}</span><b>+${money(r.paid)}</b></p>`).join('')}${race ? '' : sheetHTML(s, esc)}</section>`, { again: start, club: () => (H ? club.season.office() : club.on ? club.look() : lobby()), room: lobby, on: () => camp.link?.want('on'), more: () => camp.link?.want('again') }]);
   }
   const net = { ROOM, slots: SLOTS, peers, prefs: P, role: () => role, me: () => me, crew, say, tell, run, strip, partySpec, update, quit, toRoom, looks, clean: (list) => cleanCrew(list, SLOTS), playing: () => !!wire, wire: (w) => { wire = w; },

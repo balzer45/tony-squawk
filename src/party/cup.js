@@ -5,7 +5,7 @@ import { statKeys } from '../game/Save.js';
 import { PLACES } from '../hangout/places.js';
 import { LEAGUES, buildFor, catchUp, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
 import { FIELD } from './PartySim.js';
-import { GAMES, GAME_IDS } from './games.js';
+import { GAMES, GAME_IDS, MINI_IDS } from './games.js';
 import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
 import { MAPS, MAP_IDS } from './opsMaps.js';
 import { sampler } from './decathlon.js';
@@ -20,6 +20,8 @@ export function armsFor(id, seed, want = null) {
 /** The game being played, as it will be called and scored this time. */
 export const gameOf = (cup) => { const id = cup.games[cup.at]; return GAMES[id]?.variant ? GAMES[id].variant(armsNow(cup)) : GAMES[id]; };
 export const armsNow = (cup) => ((cup.arms ??= {})[cup.at] ??= armsFor(cup.games[cup.at], `${cup.seed}/${cup.at}`, cup.rules.arms));
+/** Every minigame: the ones that open with the campaign, then the short ones, which are always open. */
+export const ALL_IDS = [...GAME_IDS, ...MINI_IDS];
 export const LENGTHS = [3, 5, 8];
 export const POINTS = [10, 7, 5, 3, 2, 1], PAY = [300, 220, 160, 110, 80, 60], CUP_PAY = [600, 350, 200];
 
@@ -35,7 +37,11 @@ export const shutWord = (id) => `Opens in chapter ${chapterOf(id) + 1} of the ca
 /** The next chapter that brings new games, or null when all of them are open: { chapter, games, boss }. */
 export function nextGames(save) { const shut = GAME_IDS.filter((id) => !gameOpen(save, id)); if (!shut.length) return null; const li = Math.min(...shut.map(chapterOf)); return { chapter: li + 1, games: shut.filter((id) => chapterOf(id) === li).length, boss: LEAGUES[li - 1].events.at(-1).name }; }
 /** Games on offer: the ones the campaign has opened. A lone player with no rivals skips the ones that need somebody to beat. */
-export const gamesFor = ({ players, level }, save) => GAME_IDS.filter((id) => gameOpen(save, id) && !(LEVELS[level].off && players === 1 && GAMES[id].versus));
+export const gamesFor = ({ players, level }, save) => ALL_IDS.filter((id) => gameOpen(save, id) && !tooFew(id, players, level));
+/** Humans only, and not enough of them for this one? */
+export const needs = (id) => GAMES[id].least ?? (GAMES[id].versus || GAMES[id].mini ? 2 : 1);
+export const tooFew = (id, players, level) => !!LEVELS[level].off && players < needs(id);
+export const needWord = (id) => `Needs ${['', 'one', 'two', 'three', 'four'][needs(id)]} players, or computer rivals`;
 /** Party lengths for that many games, the last one being all of them. */
 export const lengthsFor = (pool) => [...LENGTHS.filter((n) => n < pool.length), pool.length];
 

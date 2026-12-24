@@ -69,6 +69,7 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;min-height:
 .aim{margin:0 0 10px}.aim b{font-weight:400;color:var(--gold)}
 #see{position:fixed;z-index:4;right:clamp(12px,calc(3*var(--vw)),56px);bottom:clamp(12px,calc(5*var(--vh)),64px);width:clamp(190px,calc(30*var(--vw)),480px);margin:0;pointer-events:none;border-radius:22px;overflow:hidden;background:var(--ink);box-shadow:0 0 0 5px var(--gold),0 0 0 10px var(--pink)}#see[hidden]{display:none}#see div{aspect-ratio:8/5;background:var(--plum)}#see img,#see svg{display:block;width:100%;height:100%;object-fit:cover}#see figcaption{padding:9px 16px 11px;font-size:17px;line-height:1.25;text-align:center;color:var(--gold)}#see .notes{aspect-ratio:auto;height:96px;display:grid;place-items:center}#see .wire{zoom:2.6;margin:0}
 #see.tight{top:12px;bottom:auto;right:12px;width:min(calc(34*var(--vw)),230px)}#see.tight figcaption{font-size:13px;padding:5px 8px 6px}#see.tight .notes{height:46px}#see.tight .wire{zoom:1.4}
+.ticks h3{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0}.ticks h3:first-child{margin-top:0}
 </style>
 </head>
 <body><canvas id="gl"></canvas><canvas id="hud"></canvas><p id="radio" hidden></p><p id="rate" hidden></p><main id="panel"></main><script type="module" src="/src/main.js"></script></body>
