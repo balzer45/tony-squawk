@@ -22,7 +22,7 @@ export function choose(found, want) {
 }
 const args = process.argv.slice(2), opt = (k) => args.includes(`--${k}`), only = args.find((a) => a.startsWith('--only='))?.slice(7).split(','), dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'voice');
 function ask(text, hidden) {
-  return new Promise((done) => { const i = process.stdin; let s = ''; process.stdout.write(text); i.setEncoding('utf8'); if (hidden) i.setRawMode?.(true); i.resume(); const end = () => { i.off('data', on); i.setRawMode?.(false); i.pause(); if (hidden) process.stdout.write('\n'); done(s.replace(/\x1b\[20[01]~/g, '').trim()); }; const on = (d) => { for (const c of d) { if (c === '\x03') { i.setRawMode?.(false); process.stdout.write('\n'); process.exit(1); } if (c === '\r' || c === '\n') return end(); if (c === '\x7f') s = s.slice(0, -1); else s += c; } }; i.on('data', on); });
+  return new Promise((done) => { const i = process.stdin; let s = ''; i.setEncoding('utf8'); if (hidden) i.setRawMode?.(true); process.stdout.write(text); i.resume(); const end = () => { i.off('data', on); i.setRawMode?.(false); i.pause(); if (hidden) process.stdout.write('\n'); done(s.replace(/\x1b\[20[01]~/g, '').trim()); }; const on = (d) => { for (const c of d) { if (c === '\x03') { i.setRawMode?.(false); process.stdout.write('\n'); process.exit(1); } if (c === '\r' || c === '\n') return end(); if (c === '\x7f') s = s.slice(0, -1); else s += c; } }; i.on('data', on); });
 }
 async function main() {
   fs.mkdirSync(dir, { recursive: true }); const file = (l) => path.join(dir, `${l.id}.mp3`), have = (l) => fs.existsSync(file(l)) && fs.statSync(file(l)).size > 400;
