@@ -49,7 +49,7 @@ export class InputManager {
     this.slots = Array.from({ length: SEATS }, () => ({ index: -1, model: '', id: '', prev: [], stickX: 0, stickY: 0, kb: -1, rumble: new Rumble() })); this.order = null;   // kb: keyboard half a player signed up with. order: set while everyone is taking a seat
     this.settings = { deadzone: 0.12, curve: 1.5, rumble: 1 }; this.maps = {}; this.setup = null;   // maps: buttons a player has set up, by pad id
     this.waiting = new Set();   // pads that must let go of every button before they can claim a seat again
-    this.onChange = () => {}; this.onLost = () => {};
+    this.onChange = () => {}; this.onLost = () => {}; this.only = null; this.shut = false;   // only: the one seat whose controller works the menu, or null for everybody's
     const used = new Set(KEYS.flatMap((k) => Object.values(k)));
     addEventListener('keydown', (e) => {
       if (e.target.matches?.('input,textarea') || e.metaKey || e.ctrlKey) return;
@@ -61,7 +61,7 @@ export class InputManager {
     addEventListener('gamepaddisconnected', (e) => {
       const i = this.slots.findIndex((s) => s.index === e.gamepad.index);
       if (i < 0) return;
-      this.slots[i].index = -1; this.slots[i].lost = true; this.onLost(i, this.slots[i].model); this.onChange();
+      this.slots[i].index = -1; this.slots[i].lost = true; if (this.only === i) this.only = null; this.onLost(i, this.slots[i].model); this.onChange();
     });
   }
 
@@ -72,6 +72,9 @@ export class InputManager {
     for (let i = 2; i < this.crew; i++) if (!pad(i)) { const from = [0, 1].find((k) => out[k] === k && (pad(k) || k >= this.crew)); if (from !== undefined) { out[i] = from; out[from] = -1; } }
     return out;
   }
+
+  /** Seats that really play on the keyboard: no pad in hand, and keys to press. */
+  typists(own = this.layouts()) { return this.slots.flatMap((s, i) => (i < this.crew && s.index < 0 && own[i] >= 0 ? [i] : [])); }
 
   /** Move whatever pad is in seat a to seat b, and the other way round. Either seat may be empty. */
   swap(a, b) {
@@ -121,7 +124,7 @@ export class InputManager {
       free.rumble.jolt(0.4, 0.8, 250);
       this.onChange();
     }
-    const menu = { up: false, down: false, left: false, right: false, ok: false, back: false, pause: false, scroll: 0, push: 0, turn: 0 };
+    const menu = { up: false, down: false, left: false, right: false, ok: false, back: false, pause: false, scroll: 0, push: 0, turn: 0 }, spare = {};
     const seats = this.slots.map(() => ({ any: false, left: false, right: false, ok: false, redo: false }));
     const own = this.layouts(), players = this.slots.map((slot, i) => {
       const K = KEYS[own[i]] ?? {}, down = (k) => this.keys.has(K[k]), hit = (k) => this.pressed.has(K[k]);
@@ -149,19 +152,21 @@ export class InputManager {
         inp.jump ||= on(BTN.CROSS); inp.dash ||= on(BTN.CIRCLE) || on(BTN.R1); inp.fire ||= val(BTN.R2) > 0.3 || on(BTN.R2);
         inp.circle ||= on(BTN.CIRCLE); inp.sq ||= on(BTN.SQUARE); inp.tri ||= on(BTN.TRIANGLE); inp.l2 ||= val(BTN.L2) > 0.3 || on(BTN.L2); inp.r1 ||= on(BTN.R1); inp.l1 ||= on(BTN.L1) || on(BTN.UP); inp.r3 = on(BTN.R3); inp.l3 = on(BTN.L3); inp.r2 = val(BTN.R2) > 0.3 || on(BTN.R2); inp.next ||= on(BTN.RIGHT); inp.prev = on(BTN.LEFT); inp.du = on(BTN.UP); inp.dd = on(BTN.DOWN); inp.dl = on(BTN.LEFT); inp.dr = on(BTN.RIGHT); inp.pad = on(BTN.TOUCH);
         [[BTN.LEFT, BTN.SQUARE], [BTN.DOWN, BTN.CROSS], [BTN.UP, BTN.TRIANGLE], [BTN.RIGHT, BTN.CIRCLE]].forEach((bs, n) => { if (bs.some(edge)) inp.taps.push(n); });
-        const my = pad.axes[1] ?? 0, mx = pad.axes[0] ?? 0;
-        menu.up ||= edge(BTN.UP) || (my < -0.6 && slot.stickY >= -0.6); menu.down ||= edge(BTN.DOWN) || (my > 0.6 && slot.stickY <= 0.6);
-        menu.left ||= edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6); menu.right ||= edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6);
-        const east = familyOf(slot.id) === 'nintendo'; menu.ok ||= edge(east ? BTN.CIRCLE : BTN.CROSS); menu.back ||= edge(east ? BTN.CROSS : BTN.CIRCLE);   // A says yes on a Nintendo pad, and A is on the right
-        menu.pause ||= edge(BTN.OPTIONS);
+        const M = this.only === null || this.only === i ? menu : spare; const my = pad.axes[1] ?? 0, mx = pad.axes[0] ?? 0;
+        M.up ||= edge(BTN.UP) || (my < -0.6 && slot.stickY >= -0.6); M.down ||= edge(BTN.DOWN) || (my > 0.6 && slot.stickY <= 0.6);
+        M.left ||= edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6); M.right ||= edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6);
+        const east = familyOf(slot.id) === 'nintendo'; M.ok ||= edge(east ? BTN.CIRCLE : BTN.CROSS); M.back ||= edge(east ? BTN.CROSS : BTN.CIRCLE);   // A says yes on a Nintendo pad, and A is on the right
+        if (edge(BTN.OPTIONS)) { M.pause = true; M.by ??= i; }
         seats[i] = { any: seats[i].any || pad.buttons.some((b) => b.pressed) || Math.hypot(mx, my) > 0.5, left: edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6), right: edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6), ok: edge(east ? BTN.CIRCLE : BTN.CROSS) || edge(BTN.OPTIONS), redo: edge(BTN.TRIANGLE), pick }; pick.left ||= seats[i].left; pick.right ||= seats[i].right; pick.ok ||= seats[i].ok; pick.alt ||= seats[i].redo; pick.back = edge(east ? BTN.CROSS : BTN.CIRCLE);
-        const ry = pad.axes[3] ?? 0; if (Math.abs(ry) > 0.15) menu.scroll = ry; const rx = pad.axes[2] ?? 0; if (Math.abs(rx) > 0.15) menu.turn = rx; menu.push ||= (on(BTN.RIGHT) || mx > 0.6 ? 1 : 0) - (on(BTN.LEFT) || mx < -0.6 ? 1 : 0);
+        const ry = pad.axes[3] ?? 0; if (Math.abs(ry) > 0.15) M.scroll = ry; const rx = pad.axes[2] ?? 0; if (Math.abs(rx) > 0.15) M.turn = rx; M.push ||= (on(BTN.RIGHT) || mx > 0.6 ? 1 : 0) - (on(BTN.LEFT) || mx < -0.6 ? 1 : 0);
         slot.stickX = mx; slot.stickY = my; slot.prev = pad.buttons.map((b) => b.pressed);
       }
       return inp;
     });
+    // the keyboard belongs to whoever plays on it; without such a player it is anybody's, like the mouse
+    const typing = this.typists(own); this.shut = this.only !== null && typing.length > 0 && !typing.includes(this.only); if (this.shut) for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape', 'Enter']) this.pressed.delete(k);
     menu.up ||= this.pressed.has('ArrowUp'); menu.down ||= this.pressed.has('ArrowDown'); menu.left ||= this.pressed.has('ArrowLeft'); menu.right ||= this.pressed.has('ArrowRight');
-    menu.pause ||= this.pressed.has('Escape');
+    if (this.pressed.has('Escape')) { menu.pause = true; if (menu.by === undefined) { menu.typed = typing; menu.by = typing[0] ?? (this.crew === 1 ? 0 : undefined); } }
     this.escaped = this.pressed.has('Escape'); this.entered = this.pressed.has('Enter');
     this.pressed.clear();
     return { players, menu, seats };

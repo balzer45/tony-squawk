@@ -39,6 +39,7 @@ import { createStory } from './story/player.js';
 import { createCrib } from './story/crib.js';
 import { createHang } from './hangout/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
+import { createHoopsPause } from './party/hoopsPause.js';
 import { createPicker, optRow } from './ui/picker.js';
 import { PLACES } from './hangout/places.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
@@ -355,8 +356,8 @@ function startRace(race, ctx, quickSpec) {
   show(() => ['<section class="card mid"><h2>Grand Tour</h2><p>Opening the portals…</p></section>', {}]); requestAnimationFrame(() => setTimeout(() => { if (state === 'loading') setOff(race, ctx, quickSpec); }, 30));
 }
 function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song, ses.world.style); hud.tune(settings.sound ? tune : null); }
-function pause(note = '') {
-  if (state !== 'race') return; state = 'paused'; if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
+function pause(note = '', by, typed) {
+  if (state !== 'race') return; state = 'paused'; coach.from(by, typed); if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
 }
 function pausePanel(note) {
   const camp = ses.ctx === 'campaign';
@@ -447,7 +448,7 @@ for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.star
 function tick(dt, time) {
   const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
-  if (live && m.pause) pause(); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) resume(); else menuNav(m);
+  if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
   watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
@@ -487,7 +488,10 @@ const files = courtFiles(storage), moveIn = (revive, tell) => adopt(files, store
 /** Basketball in quick play uses the skills and badges of a flamingo's own career. They are looked up when a menu opens, and kept up to date while a career is played. */
 const cards = () => { if (save) handOut(save.players, files).catch(() => {}); };
 { const write = files.write, drop = files.drop; files.write = (id, kind, title, sub, S) => { if (kind === 'career' && S?.career && save) for (const p of save.players) if (p.name === S.birds.h0?.name) p.court = courtOf(S); return write(id, kind, title, sub, S); }; files.drop = async (id) => { await drop(id); cards(); }; }
+const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toast: (t) => toast(t), redraw: () => redraw?.(), session: () => ses, tell: () => lan.guest });
+for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if (input.shut && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 const party = createParty({
+  coach,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
@@ -501,7 +505,7 @@ const story = createStory({ link, show, hide, btn, esc, panel, audio, persist, s
 const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
-const lan = createLan({ cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
+const lan = createLan({ coach, cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
   files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },

@@ -72,7 +72,8 @@ export const standings = (cup, birds) => birds.filter((b) => !b.extra).map((b) =
 
 /** Score a finished game and pay the players. Returns what the results screen shows. */
 export function finishGame(save, cup, sim, entrants) {
-  const K = LEVELS[cup.rules.level].pay, solo = entrants.length === 1, party = sim.ranked.filter((b) => !entrants[b.id].extra), rows = party.map((b) => { const rank = 1 + party.filter((o) => o.rank < b.rank).length; return { key: entrants[b.id].key, name: b.name, human: b.human, rank, bird: b, points: POINTS[rank - 1] ?? 0, paid: 0 }; });
+  const K = LEVELS[cup.rules.level].pay, solo = entrants.length === 1, seats = new Set(sim.birds.filter((b) => b.human >= 0).map((b) => b.human)), mine = (b) => (b.human >= 0 && entrants.find((e) => e.human === b.human)) || entrants[b.id],   // a player who changed sides in basketball counts where they finished
+    party = sim.ranked.filter((b) => (b.human >= 0 ? !mine(b).extra : !entrants[b.id].extra && !seats.has(entrants[b.id].human))), rows = party.map((b) => { const rank = 1 + party.filter((o) => o.rank < b.rank).length; return { key: mine(b).key, name: mine(b).human >= 0 ? mine(b).name : b.name, human: b.human, rank, bird: b, points: POINTS[rank - 1] ?? 0, paid: 0 }; });
   for (const r of rows) { cup.points[r.key] = (cup.points[r.key] ?? 0) + r.points; if (r.rank === 1) cup.wins[r.key] = (cup.wins[r.key] ?? 0) + 1; }
   cup.at++; const done = cup.at >= cup.games.length, table = standings(cup, entrants), five = (n) => Math.round((n * K) / 5) * 5;
   for (const r of rows) if (here(r.human)) {

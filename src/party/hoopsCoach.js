@@ -53,7 +53,11 @@ export const legs = (b) => 0.86 + 0.14 * clamp((b.energy ?? 1) / 0.5, 0, 1);
 export const locked = (b) => b.pilot >= 0 && b.lock === b.pilot;
 /** Control moves to another bird. The seat keeps its own bird only in name: b.owner says whose it is. */
 export function pilot(s, from, to) {
-  if (locked(from) || !to || from === to || from.human < 0 || to.human >= 0 || to.out || from.team !== to.team) return false; const seat = from.human, inp = from.inp ?? {}; to.human = to.pilot = seat; from.human = from.pilot = -1; for (const b of [from, to]) { b.latch = b.icons = false; b.planted = 0; } from.mind.t = 0; from.mind.inp = { wx: 0, wz: 0 }; from.mind.rel = 0; from.guarding = false; from.hands = 0; to.inp = inp; settle(s, to, inp); to.held.jump = true; return true;
+  if (locked(from) || !to || from === to || from.human < 0 || to.human >= 0 || to.out || from.team !== to.team) return false; takeOver(s, from, to); return true;
+}
+/** The hand-over itself, also to the other side. */
+export function takeOver(s, from, to) {
+  const seat = from.human, inp = from.inp ?? {}; to.human = to.pilot = seat; from.human = from.pilot = -1; for (const b of [from, to]) { b.latch = b.icons = false; b.planted = 0; } from.mind.t = 0; from.mind.inp = { wx: 0, wz: 0 }; from.mind.rel = 0; from.guarding = false; from.hands = 0; to.inp = inp; settle(s, to, inp); to.held.jump = true;
 }
 /** The rebound or the loose ball went to a friend nobody is playing: the player with least to do there takes over. */
 export function follow(s, b) { if (b.human >= 0) return; const L = mates(s, b).filter((m) => m.human >= 0 && !locked(m)); if (L.length) pilot(s, L.sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0], b); }

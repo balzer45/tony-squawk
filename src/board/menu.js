@@ -69,8 +69,8 @@ export function createBoard(ctx) {
   function leave() { put(); T = null; ses?.end(); ses = null; audio.still = false; ctx.lobby(); }
   function paused(note) {
     const G = job && ctx.session().sim.game;
-    show(() => [`<section class="card tall"><h2>Paused</h2>${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Controllers', 'seats', undefined, 'alt')}${job ? btn('Restart minigame', 'again') : ''}${btn('Put the party away for later', 'away')}</div>${G ? `<h3>${G.title ?? G.name}</h3>${keys(job.id, kit.input.families())}` : `<h3>Controls</h3>${keyTable(kit)}<h3>How it works</h3>${helpHTML()}<h3>Items</h3>${itemsHTML()}`}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
-      { resume: ctx.resume, seats: () => ctx.seats(() => { ctx.state('paused'); paused(note); }), again: intro, away: leave, opt: ctx.opt }], 'pause');
+    show(() => [`<section class="card tall"><h2>Paused</h2>${ctx.coach.by ? `<p>By <b>${esc(ctx.coach.by)}</b></p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${ctx.coach.rows()}${btn('Set up controllers', 'seats')}${job ? btn('Restart minigame', 'again') : ''}${btn('Put the party away for later', 'away')}</div>${G ? `<h3>${G.title ?? G.name}</h3>${keys(job.id, kit.input.families())}` : `<h3>Controls</h3>${keyTable(kit)}<h3>How it works</h3>${helpHTML()}<h3>Items</h3>${itemsHTML()}`}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
+      { ...ctx.coach.on(() => paused(note)), resume: ctx.resume, seats: () => ctx.seats(() => { ctx.state('paused'); paused(note); }), again: intro, away: leave, opt: ctx.opt }], 'pause');
   }
   return { open, paused, finished, get on() { return !!T; }, get table() { return T; }, get ses() { return ses; } };
 }
