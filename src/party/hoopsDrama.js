@@ -3,7 +3,7 @@
 import { makeRng } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { hands, settle } from './hoopsMoves.js';
-import { OUTS, pilot, sub } from './hoopsCoach.js';
+import { OUTS, locked, pilot, sub } from './hoopsCoach.js';
 
 const STEP = 1 / 60, HYPE = 4.6, ROUND = 20, BEEF = 2.6, OVER = 2.4, OUT = 3.2, RANGE = 2.15;
 const face = (b, x, z) => { b.psi = Math.atan2(x - b.x, z - b.z); }, put = (b, x, z, y = 0) => { b.x = x; b.z = z; b.y = y; b.vx = b.vz = b.vy = b.speed = 0; b.grounded = y < 0.05; };
@@ -22,7 +22,7 @@ export function wow(s, b, foe, pts, how) {
 }
 /** After a foul: tempers. Only between two birds when a player can be one of them, and never twice in a match. */
 export function temper(s, f, b, kind) {
-  if (s.fought || s.due || s.show || !luck(s).chance(kind === 'hack' ? 0.12 : 0.04)) return; const seat = (q) => q.human >= 0 || (s.deal.control === 'team' && people(s).some((h) => h.team === q.team)); if (seat(f) || seat(b)) s.due = { at: s.time + 0.7, kind: 'fight', what: kind, a: f.id, b: b.id };
+  if (s.fought || s.due || s.show || !luck(s).chance(kind === 'hack' ? 0.12 : 0.04)) return; const seat = (q) => q.human >= 0 || people(s).some((h) => h.team === q.team && !locked(h)); if (seat(f) || seat(b)) s.due = { at: s.time + 0.7, kind: 'fight', what: kind, a: f.id, b: b.id };
 }
 /** Called every step. True while the match stands still. */
 export function drama(s, dt) {

@@ -3,8 +3,8 @@ import { HANG } from '../hangout/hang.js';
 import { TEAM_NAMES } from './teams.js';
 import { randomSeedName } from '../core/rng.js';
 import { humanEntrant, lookOfPlayer } from '../game/Campaign.js';
-import { createSeason } from './seasonMenu.js';
-import { entrantsFor } from './season.js';
+import { courtOf, createSeason } from './seasonMenu.js';
+import { as, entrantsFor } from './season.js';
 import { LineupStage, PodiumStage } from '../render/Stage.js';
 import { ord } from '../ui/HUD.js';
 import { GAMES, GAME_IDS } from './games.js';
@@ -19,6 +19,9 @@ import { tally } from './PartyHUD.js';
 import { HEADS, padWords } from '../input/pads.js';
 import { VIEWS } from './hoopsCam.js';
 import { armsOf, setupPick, setupRows, sheetHTML } from './setups.js';
+import { createSides, firstSides, seatBirds, sidesHere } from './sides.js';
+import { DEAL } from './hoopsGame.js';
+import { CLUBS } from './hoopsTeams.js';
 import { optRow } from '../ui/picker.js';
 
 /** What each control is called on a pad and on both halves of the keyboard. */
@@ -38,7 +41,7 @@ const KEYS = {
   nbaShoot: ['Shoot: hold, let go in the green. Dunks have a green too. Tap for a pump fake', 'Square', 'Space', 'Right Shift'], nbaStick: ['Shoot with the stick: pull back and let go, or push up in rhythm', 'Hold the right stick away from the hoop', 'Hold Left Shift and that way', 'Hold Enter and that way'], nbaDribble: ['Dribble moves: crossover, between the legs, behind the back, hesitation, in and out, step back. Roll it for a spin', 'Flick the right stick. With R2 for the big ones', 'Left Shift and a direction', 'Enter and a direction'],
   nbaGather: ['Driving in: lay-up, scoop, reverse, floater, euro step, hop step, spin', 'Hold the right stick. Tap Square to hop, twice to spin', 'Left Shift and a direction', 'Enter and a direction'], nbaPost: ['Back to the hoop, and shield the ball. Hooks, fades and fakes on the stick', 'Hold L2', 'Hold G', 'Hold ]'], nbaFoot: ['In the post: drop step, hop or step back', 'Left stick and tap Square', 'A direction and tap Space', 'A direction and tap Right Shift'],
   nbaIn: ['Throw-in: you are the one getting it. Run free, then call for the ball', 'Cross, or Triangle for a high one. Square: be another bird', 'E, or F for a high one. Space: be another bird', '., or / for a high one. Right Shift: be another bird'],
-  nbaPass: ['Pass. Your bird throws it flat, bounced or high, whichever is safest. Hold for a give and go: let go to get it back', 'Cross', 'E', '.'], nbaBounce: ['Bounce pass. Twice: wrap pass. Hold: a friend cuts, let go to throw', 'Circle', 'R', 'Backspace'], nbaLob: ['Lob. Twice: alley-oop. Hold: skip pass', 'Triangle', 'F', '/'], nbaTricks: ['Off the glass to yourself. Fake pass', 'Square and Triangle. Triangle and Circle', 'Space and F. R and F', 'Right Shift and /. Backspace and /'], nbaIcon: ['Pick who gets the pass, or whom you play in defence. Right stick: no-look pass', 'Hold R1 and press the button shown', 'Pass towards them', 'Pass towards them'],
+  nbaPass: ['Pass. Your bird throws it flat, bounced or high, whichever is safest. Hold for a give and go: let go to get it back', 'Cross', 'E', '.'], nbaBounce: ['Bounce pass. Twice: wrap pass. Hold: a friend cuts, let go to throw', 'Circle', 'R', 'Backspace'], nbaLob: ['Lob. Twice: alley-oop. Hold: skip pass', 'Triangle', 'F', '/'], nbaTricks: ['Off the glass to yourself. Fake pass', 'Square and Triangle. Triangle and Circle', 'Space and F. R and F', 'Right Shift and /. Backspace and /'], nbaIcon: ['Pick who gets the pass. Without the ball: pick whom you play, also while a friend has it. Right stick: no-look pass', 'Hold R1 and press the button shown', 'Without the ball: hold G, then the key shown', 'Without the ball: hold ], then the key shown'],
   nbaPlay: ['Call a play, then pick one', 'L1', 'T', '['], nbaScreen: ['Call for a screen. Let go and your friend rolls', 'Hold L1', 'Hold T', 'Hold ['], nbaRoll: ['During the screen: roll or pop out, other side', 'R1, click the left stick', 'Pad only', 'Pad only'], nbaSteal: ['Steal. Hold: foul on purpose', 'Square', 'E', '.'], nbaBlock: ['Block, rebound', 'Triangle', 'Space', 'Right Shift'], nbaSwap: ['Play the bird nearest the ball', 'Cross', 'R', 'Backspace'],
   nbaHands: ['Wings up in the shooter\'s face, or down and out of foul trouble', 'Hold the right stick up or down', 'Left Shift and a direction', 'Enter and a direction'], nbaGuard: ['Low and close. Boxes out under the hoop', 'Hold L2', 'Hold G', 'Hold ]'], nbaCut: ['Cut the dribbler off. With R2 alone: lunge', 'L2 and flick the right stick', 'G, Left Shift and a direction', '], Enter and a direction'], nbaCharge: ['Take a charge. In attack without the ball: set a screen', 'Hold Circle', 'Defence: hold F. Attack: hold R', 'Defence: hold /. Attack: hold Backspace'],
   nbaDouble: ['Double-team. Tap, then a friend\'s button: that friend', 'Hold L1', 'Hold T', 'Hold ['], nbaCoach: ['Coach: how to attack, how to defend', 'D-pad left', 'C', 'M'], nbaTight: ['Coach: rebounds or get back, tight or loose', 'D-pad right', 'Pad only', 'Pad only'], nbaBench: ['Coach\'s board: timeout and substitutions. Up and down pick a row, left and right change it', 'D-pad down', 'In a timeout: W A S D', 'In a timeout: arrows'], nbaRest: ['Timeout, with the ball', 'touchpad', 'Hold C', 'Hold M'],
@@ -89,6 +92,17 @@ export function createParty(ctx) {
   /** was: come back to the party you left for the loadout screen. then: which card to show over the arena. */
   function begin(games, was = null, then = rules) { if (was) { cup = was; return intro(then); } seat(); cup = newCup(save(), { players: crew(), level: level(games[0]), own: away ? true : P.own, arms: games.length === 1 ? armsOf(P, games[0]) : undefined }, games, randomSeedName()); intro(then); }
 
+  /** Flamingsketball asks before every match who plays on which side, and whether you are the whole team or one bird. What you chose comes back next time. */
+  const sides = createSides({ show, esc, btn, audio, kit, toast: ctx.toast, grab: ctx.grab }); let kept = [];
+  const seated = (e, i, side) => ({ name: e.name, key: e.key, seat: i, side, lock: !!kept[i]?.lock, ready: false, birds: [e.name, e.name] });
+  function sideUp() {
+    const D = { ...DEAL, ...armsNow(cup)?.deal }, n = crew(), one = cup.games.length === 1, off = LEVELS[cup.rules.level].off, first = firstSides(n, D.sides === 'together', D.size);
+    sidesHere(sides, { clubs: D.clubs.map((c) => ({ name: CLUBS[c].name, color: CLUBS[c].color, sub: '' })), folk: Array.from({ length: n }, (_, i) => { const e = humanEntrant(save(), i), was = kept[i]?.side; return seated(e, i, was === undefined || (was < 0 && !one) ? first[i] : was); }), max: D.size, idle: one && n > 1, both: off && n > 1 }, { back: () => rules(), start(V) {
+      kept = V.folk.map((p) => ({ side: p.side, lock: p.lock })); const us = V.folk.filter((p) => p.side >= 0); if (us.length < cup.rules.players) { const arms = cup.arms; cup = newCup(save(), { ...cup.rules, players: us.length }, cup.games, cup.seed); cup.arms = arms; }
+      field = lineup(save(), cup, us.map((p) => humanEntrant(save(), p.seat))); const A = armsNow(cup); cup.arms[cup.at] = { ...A, deal: { ...A?.deal, ...seatBirds(field, Object.fromEntries(V.folk.map((p) => [p.key, p])), D.size) } };
+      const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: g.extra }, kit)); play();
+    } });
+  }
   /** Rules over a live view of the arena. Nothing moves until someone presses Play. */
   function intro(then = rules) {
     field = lineup(save(), cup); const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: g.extra }, kit)); then();
@@ -97,7 +111,11 @@ export function createParty(ctx) {
   const people = () => Array.from({ length: crew() }, (_, i) => humanEntrant(save(), i)), rivals = { name: () => LEVELS[P.level].off ? LEVELS[1].name : LEVELS[P.level].name, rows: () => levelRows('A season needs other clubs'), now: () => (LEVELS[P.level].off ? 1 : P.level), set: (v) => { P.level = v; savePrefs(); } };
   const season = createSeason({ show, pickOne, btn, item, esc, humans: people, files: ctx.files, adopt: ctx.adopt, toast: ctx.toast, level: rivals, leave: () => begin(['hoops']),
     scene() { ctx.state('menu'); if (!(ctx.stage() instanceof LineupStage)) ctx.setStage(new LineupStage(looks())); },
-    kick(S) { const level = rivals.now(); cup = newCup(save(), { players: crew(), level, own: true }, ['hoops'], randomSeedName()); cup.season = true; const M = entrantsFor(S, people(), LEVELS[level].skill); field = M.birds; cup.arms = { 0: { deal: M.deal } }; tipOff(); } });
+    kick(S, club) {
+      const hs = people(); sidesHere(sides, as(S, club, () => courtOf(S, hs, (i) => kept[i])), { back: () => season.office(), start(V) {
+        kept = V.folk.map((p) => ({ side: p.side, lock: p.lock })); const level = rivals.now(); cup = newCup(save(), { players: crew(), level, own: true }, ['hoops'], randomSeedName()); cup.season = true; const M = as(S, club, () => entrantsFor(S, hs, LEVELS[level].skill, V.folk)); field = M.birds; cup.arms = { 0: { deal: M.deal } }; tipOff();
+      } });
+    } });
   const tipOff = () => { ctx.setSession(new PartySession('hoops', field, { seed: cup.seed, skill: LEVELS[cup.rules.level].skill, extra: cup.arms[0] }, kit)); play(); };
   function matchOver(sim) {
     const R = season.result(sim), pay = shown.rows.filter((r) => r.human >= 0);
@@ -107,7 +125,7 @@ export function createParty(ctx) {
     ctx.state('menu'); const id = cup.games[cup.at], n = cup.games.length, A = armsNow(cup), G = gameOf(cup), ops = id === 'ops', isle = id === 'royale', one = ops && n === 1;
     show(() => [`<section class="card mid tall"><h2>${ops ? `${G.name}: ${G.title}` : G.name}</h2><p>${n > 1 ? `Game ${cup.at + 1} of ${n}. ` : ''}${G.blurb}</p>${ops && !one ? `<p>${G.place}${A.twist === 'none' ? '' : `. Twist: ${TWISTS[A.twist].name}`}</p>` : ''}<div class="stack">${btn('Play', 'play', undefined, 'main')}${away ? opt('Computer rivals', LEVELS[cup.rules.level].name, 'level') : ''}${one ? `${opt('Mode', `${G.title}${O.mode === 'any' ? ', by surprise' : ''}`, 'mode')}${opt('Map', `${G.place}${O.map === 'any' ? ', by surprise' : ''}`, 'map')}${opt('Twist', `${TWISTS[A.twist].name}${O.twist === 'any' ? ', by surprise' : ''}`, 'twist')}` : ''}${isle && n === 1 ? opt('Teams', FLOCKS[A.flock], 'flock') : ''}${n === 1 ? setupRows(P, id, crew()) : ''}${id === 'hoops' && n === 1 && !away ? btn('Season mode', 'season', undefined, 'alt') : ''}${id === 'hoops' ? opt('Camera', VIEWS[settings.court] ?? VIEWS.play, 'view', true) : ''}${ops ? btn('Loadouts and attachments', 'kits', undefined, 'alt') : ''}</div>${isle ? `<p>Touch chests and anything glowing to pick it up. Brighter colours are better guns: ${RARE.map(([n, c]) => `<b style="color:${c}">${n.toLowerCase()}</b>`).join(', ')}. Health does not come back by itself, so carry shrimp cocktails. If you fall early on, you get one second wind and drop back in.</p>` : ''}${ops ? `<p>Kills in one life earn killstreaks. When one is ready it says so on your screen: press ${kit.input.families().map((f) => padWords('L1', f)).join(' or ')}, or F or / on the keyboard, to call it in.</p>` : ''}
       <h3>Controls</h3>${controlsTable(id, kit.input.families())}<p>${cup.rules.own ? `Upgrades that help here: ${G.helps.map((k) => STAT_NAMES[k]).join(', ')}.` : 'Everyone has the same upgrades.'}</p><p class="pads">${padText()}</p><div class="row" style="margin-top:12px">${btn('Controllers', 'seats')}${btn(away ? `Back to ${esc(away.name)}` : 'Leave', 'back')}</div></section>`,
-    { play, season: () => season.open(), view: () => ctx.opt('court'), deal: (k) => tune(setupPick(P, id, k, crew())), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), seats: () => seats(rules), ...Object.fromEntries(Object.keys(TITLES).map((k) => [k, () => tune(opsPick(O, k, () => armsNow(cup).mode))])), kits: () => loadouts.open(0, crew(), () => { begin([...cup.games], cup); }), back: leave, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(away?.crew === 1 && GAMES[id].versus ? 'This one needs somebody to beat' : ''), now: () => level(id), set: (v) => { P.level = v; } }) }], 'rules');
+    { play: () => (id === 'hoops' ? sideUp() : play()), season: () => season.open(), view: () => ctx.opt('court'), deal: (k) => tune(setupPick(P, id, k, crew())), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), seats: () => seats(rules), ...Object.fromEntries(Object.keys(TITLES).map((k) => [k, () => tune(opsPick(O, k, () => armsNow(cup).mode))])), kits: () => loadouts.open(0, crew(), () => { begin([...cup.games], cup); }), back: leave, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(away?.crew === 1 && GAMES[id].versus ? 'This one needs somebody to beat' : ''), now: () => level(id), set: (v) => { P.level = v; } }) }], 'rules');
   }
   function play() { hide(); document.activeElement?.blur(); hud.msg = []; const id = cup.games[cup.at], tune = audio.nextSong(id === 'ops' || id === 'royale' ? 'thrash' : null); audio.still = id === 'danceOff'; hud.tune(null); ctx.state('race'); return tune; }
   function paused(note) {

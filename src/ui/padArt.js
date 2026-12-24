@@ -1,0 +1,7 @@
+// Pictures of controllers, for the screens where everybody finds their own.
+/** A simple picture of each kind of controller, drawn from its outline and where its sticks sit. */
+export function padArt(family) {
+  if (family === 'keyboard') return `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="16" width="108" height="50" rx="9"/>${[0, 1, 2].flatMap((r) => Array.from({ length: 9 - r }, (_, c) => `<rect class="k" x="${13 + c * 10.6 + r * 5}" y="${22 + r * 11}" width="8.4" height="8.4" rx="2"/>`)).join('')}<rect class="k" x="38" y="55" width="44" height="7" rx="2"/></svg>`;
+  const even = family === 'sony', body = even ? 'M28 18h64c12 0 16 12 20 32 3 16-1 24-8 24-8 0-12-14-20-16H36c-8 2-12 16-20 16-7 0-11-8-8-24 4-20 8-32 20-32z' : 'M30 16h60c14 0 20 14 23 34 2 15-3 23-10 23-9 0-12-15-22-17H39c-10 2-13 17-22 17-7 0-12-8-10-23 3-20 9-34 23-34z', sticks = even ? [[45, 47], [75, 47]] : [[32, 32], [72, 47]], cross = even ? [28, 32] : [48, 47], face = even ? [92, 32] : [89, 32];
+  return `<svg viewBox="0 0 120 80" aria-hidden="true"><path d="${body}"/>${sticks.map(([x, y]) => `<circle class="k" cx="${x}" cy="${y}" r="7"/>`).join('')}<path class="k" d="M${cross[0] - 2.5} ${cross[1] - 7}h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z"/>${[[0, -6], [6, 0], [0, 6], [-6, 0]].map(([x, y]) => `<circle class="k" cx="${face[0] + x}" cy="${face[1] + y}" r="2.9"/>`).join('')}${even ? '<rect class="k" x="44" y="22" width="32" height="13" rx="3"/>' : '<circle class="k" cx="60" cy="25" r="4"/>'}</svg>`;
+}

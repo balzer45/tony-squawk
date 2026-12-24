@@ -54,8 +54,8 @@ A covered browser window stops sending; after half a second its birds let go of 
 
 ## Season mode on a LAN
 
-Choose Flamingsketball in the room, then Season mode. Up to five players, from any mix of computers, play for one club. The host's computer keeps the league and runs the club. The others see the same office, can look at everything, and can send ideas for trades. The code is in `net/club.js`.
+Choose Flamingsketball in the room, then Season mode. Up to eight players, from any mix of computers, play for one club or each run their own: choose Clubs when the season starts, or Players and clubs later. The host's computer keeps the league and moves it on from day to day. Whoever runs a club trades, signs, drafts and picks its system from their own computer: the order is done there at once, goes to the host, and the host has the last word (`RUN` in `party/seasonMenu.js`). Everybody else can look at everything and send ideas for trades. Before each match the sides screen opens on every computer. The code is in `net/club.js` and `askSides` in `net/lan.js`.
 
 Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player.
 
-LAN rules version: 25. All computers need 0.38.0 or newer.
+LAN rules version: 26. All computers need 0.39.0 or newer.

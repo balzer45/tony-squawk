@@ -137,6 +137,10 @@ Left out on purpose or not yet: changing ends at half-time, the defensive three 
 
 **Rosters that make sense.** `hoopsBuilds.js` has nineteen builds, each for the places it can play: floor generals and shot creators, stretch fours and bruisers, rim protectors and post scorers. About one bird in twenty breaks the mould, such as a center who shoots threes. Every club has a coach with one of six systems, hires birds who suit it, and plays it on the court (`deal.plans`). `fitOf` says how well a bird suits a system, which is worth up to two points of strength either way. Clubs keep at least two birds for every place when they trade, draft and sign. A few clubs are built to win now with older birds, a few start over with young ones.
 
+**Sides.** `sides.js` is the screen before every full-court match, at one computer and on a LAN: each controller moves to a side or sits out, and picks the whole team or one bird. `deal.seats` and `deal.locks` carry the answer into the match. `locked` in `hoopsCoach.js` keeps control on that bird, whoever has the ball. Without the ball, R1 and a button put you in another bird, also while a friend has it.
+
+**Clubs of your own.** `S.users` lists the clubs that people run and `S.club` the one that acts; `as` does something for another. A flamingo is known by its name and stays with its club. A day ends when every game with people in it is done (`hold`, `workOut`). Between two players a trade is an offer that waits for an answer.
+
 **Files.** Every season is a file of its own (`game/courtFiles.js`, `saves.mjs`): on disk in `tony-squawk-saves/flamingsketball/`, with a copy in the browser. The disk counts, so another browser or a cleaned out one finds everything. A copy of each of the last days played, and of anything deleted, goes into `older/`. When the browser is full, it drops copies that are safe on disk. The season inside an old save slot moves into a file of its own the first time the list is opened.
 
 Matches between rivals come out near real basketball: about 48% from the floor, 33% on threes, 80 to 90% at the line, 15 seconds a possession.

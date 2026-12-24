@@ -10,12 +10,12 @@ import { feed, fetchStep, nearRef, newRefs, refGrip, refLook, refStep, refTo, si
 import { WAIT, closeBoards, gather, restBoard, waiting } from './hoopsBoard.js';
 import { drama, temper, wow } from './hoopsDrama.js';
 import { callSet, go, lane, lead, matchUp, pickSet, running, shell, trade } from './hoopsPlays.js';
-import { OUTS, badgesOf, changes, coachThink, edge, follow, icons, inPlay, lastBow, legs, newCoach, nextBird, pilot, playStep, runPlay, signUp, spotsOf, team, timeout, tire, wide } from './hoopsCoach.js';
+import { OUTS, badgesOf, changes, coachThink, edge, follow, icons, inPlay, lastBow, legs, locked, newCoach, nextBird, pilot, playStep, runPlay, signUp, spotsOf, team, timeout, tire, wide } from './hoopsCoach.js';
 
 const hyp = Math.hypot;
 /** PACE: how fast birds run here, next to the other games. */
 export const { HX, CX, CZ, ARC, LINE } = FLOOR, SHOT = 24, BONUS = 4, PACE = 0.94;
-/** control: team (you play whoever has the ball) or bird (only your own). calls: full (every whistle) or street (only the plain ones). bench: who else came along. */
+/** control: team (you play whoever has the ball) or bird (only your own). locks: the same choice for every bird by itself, true for locked. seats: the side of every bird. calls: full (every whistle) or street (only the plain ones). bench: who else came along. */
 export const DEAL = { size: 3, secs: 75, periods: 2, sides: 'mixed', clubs: ['stilts', 'skaters'], control: 'team', calls: 'street', bench: null };
 const other = (s, b) => s.birds.filter((q) => q.team !== b.team), own = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), flat = (b, h) => hyp(h.x - b.x, h.z - b.z);
 const shout = (s, text, color, secs = 1.5) => { s.call = { text, color, until: s.time + secs }; }, bell = (rng) => rng.next() + rng.next() + rng.next() - 1.5;
@@ -67,8 +67,8 @@ function throwIn(s, b, dt) {
   // after a basket the line is free to run along, so the thrower shifts away from whoever stands in front
   if (I.made) { const m = us[0] ?? L[0], z = clamp(m.z * 0.6, -CZ + 2, CZ - 2), k = Math.abs(z) < 3.2 ? 3.2 * (Math.sign(I.z) || 1) : z, v = clamp((k - I.pz) * 1.6, -3.4, 3.4); I.vz = v; I.pz += v * dt; I.z = I.pz; }
   for (const q of us) { const w = q.inp ?? {}, now = (w.pass ? 1 : 0) | (w.bounce ? 2 : 0) | (w.lob ? 4 : 0) | (w.shoot ? 8 : 0), hit = now & ~(I.down[q.human] ?? 15); I.down[q.human] = now; if (!hit) continue;
-    if (w.icon && s.deal.control === 'team') { const m = icons(s, q)[hit & 1 ? 0 : hit & 2 ? 1 : hit & 8 ? 2 : 3]; if (m && m !== b && m.human < 0) { I.down[q.human] = 15; pilot(s, q, m); } return; }
-    if (hit & 8) { const m = s.deal.control === 'team' && L.filter((n) => n.human < 0 && n.stun <= 0).sort((p, n) => (p.id > q.id ? 0 : 1) - (n.id > q.id ? 0 : 1) || p.id - n.id)[0]; if (m) { I.down[q.human] = 15; pilot(s, q, m); note(m, 'You', '#ffd21f'); } return; }
+    if (w.icon && !locked(q)) { const m = icons(s, q)[hit & 1 ? 0 : hit & 2 ? 1 : hit & 8 ? 2 : 3]; if (m && m !== b && m.human < 0) { I.down[q.human] = 15; pilot(s, q, m); } return; }
+    if (hit & 8) { const m = !locked(q) && L.filter((n) => n.human < 0 && n.stun <= 0).sort((p, n) => (p.id > q.id ? 0 : 1) - (n.id > q.id ? 0 : 1) || p.id - n.id)[0]; if (m) { I.down[q.human] = 15; pilot(s, q, m); note(m, 'You', '#ffd21f'); } return; }
     if (I.t > 0.1) return go1(q, hit & 4 ? 'lob' : hit & 2 ? 'bounce' : 'auto'); }
   if (us.length) { if (I.t < 3.4) return; const q = us.map((m) => ({ m, w: wise(b, m, foes) })).sort((p, n) => p.w.cost - n.w.cost)[0]; if (q.w.risk < 0.25 || I.t > 4.3) go1(q.m, 'auto'); return; }
   if (I.t < 0.45 || (I.look ?? 0) > I.t) return; I.look = I.t + 0.12; const q = options(s, b, L, foes, COURT.hoops[b.team])[0]; if (q && ((q.risk < 0.2 && q.room > 1.5 - I.t * 0.3) || (I.t > 2.6 && q.risk < 0.5) || I.t > 4)) go1(q.m, q.kind);
@@ -107,7 +107,7 @@ function outOfPlay(s) {
   if (ax > az) inbound(s, team, Math.sign(o.x) * (CX + 0.95), (o.z >= 0 ? 1 : -1) * Math.max(3.4, Math.min(CZ - 1, Math.abs(o.z))), -Math.sign(o.x), 0); else inbound(s, team, clamp(o.x, -CX + 2, CX - 2), Math.sign(o.z) * (CZ + 0.9), 0, -Math.sign(o.z));
 }
 export const COURT = {
-  hoops: [{ x: HX, z: 0, dx: 1, dz: 0 }, { x: -HX, z: 0, dx: -1, dz: 0 }], arc: ARC, hoop: (s, b) => b.team, foes: other, mates: own, calls: true, pro: (s, b, inp) => pro(s, COURT, b, inp), edge, team, icons, nextBird, pilot(s, b, m) { pilot(s, b, m); }, wide: (s, b, kind) => wide(s, b, kind, COURT.hoops[b.team]), faked: (s, b, A) => faked(s, COURT, b, A), style(s, b) { heat(s, b, 0.05, 'play'); },
+  hoops: [{ x: HX, z: 0, dx: 1, dz: 0 }, { x: -HX, z: 0, dx: -1, dz: 0 }], arc: ARC, hoop: (s, b) => b.team, foes: other, mates: own, calls: true, pro: (s, b, inp) => pro(s, COURT, b, inp), edge, team, icons, nextBird, locked, pilot(s, b, m) { return pilot(s, b, m); }, wide: (s, b, kind) => wide(s, b, kind, COURT.hoops[b.team]), faked: (s, b, A) => faked(s, COURT, b, A), style(s, b) { heat(s, b, 0.05, 'play'); },
   /** Touching a shot on its way down counts as if it had gone in. */
   tend(s, o) { const b = s.birds[o.last], h = COURT.hoops[o.hoop]; if (!strict(s) || !b || hyp(o.x - h.x, o.z - h.z) > 2.4) return false; const f = other(s, b).find((q) => !q.grounded && q.y > 0.5 && hyp(q.x - o.x, q.z - o.z) < 1.2 && o.y < q.y + 4.6 * q.S.reach ** 0.3); if (!f) return false; note(f, 'Goaltending', '#ff9a8a'); s.mark('call', o.x, 3, o.z, { sound: 'whistle' }); o.x = h.x; o.z = h.z; scored(s, COURT, o.pts, 'tend'); shout(s, 'Goaltending! It counts', '#ffe9a8', 1.8); return true; },
   /** Stopping the clock on purpose. */
@@ -196,7 +196,7 @@ export const hoops = {
     const D = (s.deal = { ...DEAL, ...s.game.deal }); Object.assign(s, { goals: [0, 0], lines: [[], []], fouls: [0, 0], side: -1, long: D.secs >= 100 ? 24 : SHOT, call: null, madeAt: -9, extra: false, late: 0, period: 1, clock: D.secs, asleep: true, pause: 0, next: '', over: 0, free: null, out: false, arrow: 0, reel: null, cheer: null, show: null, due: null, fought: false, floored: null, calm: 12, fans: [null, null], wantRest: -1, boards: [], front: false, bring: 0, run: null, news: null, coach: [0, 1].map((t) => { const [off, def] = D.plans?.[t] ?? [0, 0]; return { ...newCoach(), off, def }; }), ball: newBall(0, 0) }); s.shot = s.long; s.clubs = D.clubs.map((id) => CLUBS[id] ?? CLUBS.stilts); if (s.clubs[0] !== s.clubs[1] && clash(...D.clubs)) s.clubs[1] = { ...s.clubs[1], color: '#eee8de', trim: s.clubs[1].color };   // away shirts, when the colours are too alike
    
     const most = Math.ceil(s.birds.length / 2), n = [0, 0], put = (b, t) => { b.team = n[t] < most ? t : 1 - t; n[b.team]++; }; s.birds.forEach((b, i) => { b.team = i % 2; }); if (D.sides === 'together' && s.birds.some((b) => b.human < 0)) { for (const b of s.birds) if (b.human >= 0) put(b, 0); for (const b of s.birds) if (b.human < 0) put(b, n[0] < most ? 0 : 1); } if (D.seats) s.birds.forEach((b, i) => { b.team = D.seats[i]; });
-    s.birds.forEach((b) => { b.color = s.clubs[b.team].color; Object.assign(b, { fouled: null, over: false, icons: false, screen: null, planted: 0, key: 0, spinBy: 1, keep: 1, move: '', beat: 0, knock: 0 }); readyBird(b); const R = rating(b); b.ovr = R.n; b.type = R.type; b.badges = badgesOf(R.type, R.n); b.spots = spotsOf(makeRng(`${s.seed}/spots/${b.id}`), R.type); }); s.refs = D.calls === 'full' ? newRefs() : null; signUp(s); tipOff(s);
+    s.birds.forEach((b) => { b.color = s.clubs[b.team].color; Object.assign(b, { fouled: null, over: false, icons: false, screen: null, planted: 0, key: 0, spinBy: 1, keep: 1, move: '', beat: 0, knock: 0 }); readyBird(b); const R = rating(b); b.ovr = R.n; b.type = R.type; b.badges = badgesOf(R.type, R.n); b.spots = spotsOf(makeRng(`${s.seed}/spots/${b.id}`), R.type); }); s.refs = D.calls === 'full' ? newRefs() : null; signUp(s); s.birds.forEach((b, i) => { if (b.pilot >= 0 && (D.locks?.[i] ?? D.control === 'bird')) b.lock = b.pilot; }); tipOff(s);
   },
   floor: () => 0, walls: fence,
   feel(s, b) {

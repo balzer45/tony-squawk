@@ -135,7 +135,7 @@ export class InputManager {
         circle: down('boost'), sq: down('reset'), tri: down('camera'), l2: down('lookBack'), r1: down('noseDown'), l1: down('extra'), r3: false, r2: false, l3: false, next: down('noseUp'), prev: false, du: false, dd: false, dl: false, dr: false, pad: false,
         taps: ['left', 'brake', 'throttle', 'right'].flatMap((k, n) => (hit(k) ? [n] : [])),
       };
-      seats[i].any = Object.keys(K).some((k) => down(k)); const pad = slot.index >= 0 ? pads[slot.index] : null;
+      seats[i].any = Object.keys(K).some((k) => down(k)); const pick = (seats[i].pick = { left: hit('left'), right: hit('right'), ok: hit('drift'), alt: hit('extra'), back: false }); const pad = slot.index >= 0 ? pads[slot.index] : null;
       if (pad) {
         const val = (b) => pad.buttons[b]?.value ?? 0, on = (b) => !!pad.buttons[b]?.pressed, edge = (b) => on(b) && !slot.prev[b];
         const cross = !!this.maps[slot.id] && !this.maps[slot.id]['Left stick right']; if (cross) { pad.axes[0] = val(BTN.RIGHT) - val(BTN.LEFT); pad.axes[1] = val(BTN.DOWN) - val(BTN.UP); }   // no stick at all: the D-pad steers
@@ -154,7 +154,7 @@ export class InputManager {
         menu.left ||= edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6); menu.right ||= edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6);
         const east = familyOf(slot.id) === 'nintendo'; menu.ok ||= edge(east ? BTN.CIRCLE : BTN.CROSS); menu.back ||= edge(east ? BTN.CROSS : BTN.CIRCLE);   // A says yes on a Nintendo pad, and A is on the right
         menu.pause ||= edge(BTN.OPTIONS);
-        seats[i] = { any: seats[i].any || pad.buttons.some((b) => b.pressed) || Math.hypot(mx, my) > 0.5, left: edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6), right: edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6), ok: edge(east ? BTN.CIRCLE : BTN.CROSS) || edge(BTN.OPTIONS), redo: edge(BTN.TRIANGLE) };
+        seats[i] = { any: seats[i].any || pad.buttons.some((b) => b.pressed) || Math.hypot(mx, my) > 0.5, left: edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6), right: edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6), ok: edge(east ? BTN.CIRCLE : BTN.CROSS) || edge(BTN.OPTIONS), redo: edge(BTN.TRIANGLE), pick }; pick.left ||= seats[i].left; pick.right ||= seats[i].right; pick.ok ||= seats[i].ok; pick.alt ||= seats[i].redo; pick.back = edge(east ? BTN.CROSS : BTN.CIRCLE);
         const ry = pad.axes[3] ?? 0; if (Math.abs(ry) > 0.15) menu.scroll = ry; const rx = pad.axes[2] ?? 0; if (Math.abs(rx) > 0.15) menu.turn = rx; menu.push ||= (on(BTN.RIGHT) || mx > 0.6 ? 1 : 0) - (on(BTN.LEFT) || mx < -0.6 ? 1 : 0);
         slot.stickX = mx; slot.stickY = my; slot.prev = pad.buttons.map((b) => b.pressed);
       }

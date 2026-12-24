@@ -49,6 +49,7 @@
 | 43. Soundtrack and lightspeed | Ten long menu pieces and a tune for every art style, all instrumental; seven volume sliders; a warp tunnel with its own sounds between the worlds of a Grand Tour | Jukebox and warp tests; levels measured in the browser; strobe check at twenty portals; a guest goes through a jump over a simulated Wi-Fi. Not yet heard by ear |
 | 44. Beakathlon and flamingo names | Hammer to run, the World Athletics rules, single events; punning names for the minigames; a creator that always makes a flamingo, with patterns for back, wings, neck, beak and legs; a button to switch to an update that arrived while the game was open | New tests for each rule and for the creator's limits; events and birds viewed |
 | 45. A bigger league | Thirty-two clubs, seasons of up to 82 games, coaching systems, builds that fit each place on the floor, strong and weak clubs, and every season in a file of its own on disk | Seasons of several years simulated; file tests with a lost and a full browser |
+| 46. Sides and clubs of your own | A sides screen before every match, a club for every player on the couch or a LAN, offers between players, R1 to change birds while a friend has the ball, and a lock onto your own bird | Two computers through a match day; tests for sides, locks, offers and moves |
 
 ## Next
 

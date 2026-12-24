@@ -41,6 +41,7 @@ import { canFull, keepFull } from './ui/fullscreen.js';
 import { createPicker, optRow } from './ui/picker.js';
 import { PLACES } from './hangout/places.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
+import { padArt } from './ui/padArt.js';
 
 const $ = (s) => document.querySelector(s), panel = $('#panel'), rate = $('#rate');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), money = (n) => `${Math.round(n).toLocaleString('en-US')} SB`;
@@ -76,11 +77,11 @@ const setHang = (s, still) => { if (!still) return setSession(s, 'hang'); s.ctx 
 /** Back to the hangout, wherever it went. */
 const settle = () => { if (parked) { close1(stage); stage = null; ses = parked; parked = null; ses.park(false); post.cut(); } else if (ses?.ctx !== 'hang') hang.regroup(); };
 /** Close whatever this screen was busy with, because everybody is on the move. */
-const clearAway = () => { if (seating) { seating = null; input.endOrder(false); } if (setupUI) { input.setup = null; setupUI = null; } creator.close(); garageTry = garageFor = resultInfo = null; radio(null); hide(); };
+const clearAway = () => { choosing = null; if (seating) { seating = null; input.endOrder(false); } if (setupUI) { input.setup = null; setupUI = null; } creator.close(); garageTry = garageFor = resultInfo = null; radio(null); hide(); };
 const setSession = (race, ctx) => { close1(stage); stage = null; dropParked(); close1(ses); ses = race.party ? race : new Session(race, kit); ses.ctx = ctx; post.cut(); return ses; };
 
 // ---------- panels
-let redraw = null, seating = null;                      // seating: set while the controller screen is up
+let redraw = null, seating = null, choosing = null;                      // seating: set while the controller screen is up
 /** What is on the panel: { id, draw }. spots: where the highlight and the scroll bar were on screens left a moment ago. returning: a back button is being pressed right now. */
 let screen = null, returning = false; const spots = new Map();
 const spotNow = () => { const el = document.activeElement; return { tag: panel.contains(el) && el.dataset.do ? `[data-do="${el.dataset.do}"]${el.dataset.arg !== undefined ? `[data-arg="${CSS.escape(el.dataset.arg)}"]` : ''}` : null, top: panel.querySelector('.card')?.scrollTop ?? 0, folds: [...panel.querySelectorAll('details')].map((d) => d.open) }; };
@@ -89,7 +90,7 @@ const goBack = (f) => { returning = true; try { f(); } finally { returning = fal
 /** draw() returns [html, handlers]. id: the name of the screen. Drawing the same screen again, or going back to it, keeps the highlight, the scroll bar and the folds. */
 function show(draw, id = draw) {
   const same = !panel.hidden && screen?.id === id; if (screen && !panel.hidden) { spots.delete(screen.id); spots.set(screen.id, spotNow()); if (spots.size > 24) spots.delete(spots.keys().next().value); } const at = same || returning ? spots.get(id) : null;
-  const [html, on] = draw(); screen = { id, draw }; redraw = () => show(draw, id); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (at?.folds[i]) d.open = true; });
+  if (id !== 'sides') choosing = null; const [html, on] = draw(); screen = { id, draw }; redraw = () => show(draw, id); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (at?.folds[i]) d.open = true; });
   panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(); const act = () => on[b.dataset.do](b.dataset.arg, b); b.dataset.do === 'back' ? goBack(act) : act(); }));
   const card = panel.querySelector('.card'); if (card && at) card.scrollTop = at.top;
   // On the controller screen nothing starts highlighted, so testing a button there cannot press anything by accident.
@@ -97,7 +98,8 @@ function show(draw, id = draw) {
 }
 /** Choosing from a list: see src/ui/picker.js. */
 const pickOne = createPicker({ redraw: () => redraw(), families: () => input.families(), show: (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; } });
-const hide = () => { panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
+const grab = (f) => { choosing = f; };   // the sides screen of Flamingsketball reads every controller by itself
+const hide = () => { choosing = null; panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
 function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
 const btn = (label, act, arg, cls = '') => `<button class="${cls}" data-do="${act}"${arg !== undefined ? ` data-arg="${esc(arg)}"` : ''}>${label}</button>`;
 const tab = (label, act, arg, on) => `<button data-do="${act}" data-arg="${esc(arg)}" aria-pressed="${!!on}">${label}</button>`;
@@ -177,12 +179,6 @@ function runSeats(m, who, dt) {
   const hint = input.order?.hint, note = panel.querySelector('.note'); if (hint && performance.now() - hint.at < 60 && note) note.textContent = `${identifyPad(hint.id)}: press the left and right shoulder buttons together.`;
   if (input.escaped) return seating.cancel(); if (who[0].ok || input.entered) { if (input.slots.some((s) => s.index >= 0 || s.kb >= 0)) return seating.ok(); } if (who[0].redo) return seating.redo();
   const on = panel.querySelectorAll('.seat'); who.forEach((s, i) => { seating.glow[i] = s.any ? 0.3 : seating.glow[i] - dt; on[i]?.classList.toggle('lit', seating.glow[i] > 0); });
-}
-/** A simple picture of each kind of controller, drawn from its outline and where its sticks sit. */
-function padArt(family) {
-  if (family === 'keyboard') return `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="16" width="108" height="50" rx="9"/>${[0, 1, 2].flatMap((r) => Array.from({ length: 9 - r }, (_, c) => `<rect class="k" x="${13 + c * 10.6 + r * 5}" y="${22 + r * 11}" width="8.4" height="8.4" rx="2"/>`)).join('')}<rect class="k" x="38" y="55" width="44" height="7" rx="2"/></svg>`;
-  const even = family === 'sony', body = even ? 'M28 18h64c12 0 16 12 20 32 3 16-1 24-8 24-8 0-12-14-20-16H36c-8 2-12 16-20 16-7 0-11-8-8-24 4-20 8-32 20-32z' : 'M30 16h60c14 0 20 14 23 34 2 15-3 23-10 23-9 0-12-15-22-17H39c-10 2-13 17-22 17-7 0-12-8-10-23 3-20 9-34 23-34z', sticks = even ? [[45, 47], [75, 47]] : [[32, 32], [72, 47]], cross = even ? [28, 32] : [48, 47], face = even ? [92, 32] : [89, 32];
-  return `<svg viewBox="0 0 120 80" aria-hidden="true"><path d="${body}"/>${sticks.map(([x, y]) => `<circle class="k" cx="${x}" cy="${y}" r="7"/>`).join('')}<path class="k" d="M${cross[0] - 2.5} ${cross[1] - 7}h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z"/>${[[0, -6], [6, 0], [0, 6], [-6, 0]].map(([x, y]) => `<circle class="k" cx="${face[0] + x}" cy="${face[1] + y}" r="2.9"/>`).join('')}${even ? '<rect class="k" x="44" y="22" width="32" height="13" rx="3"/>' : '<circle class="k" cx="60" cy="25" r="4"/>'}</svg>`;
 }
 /** For odd pads whose buttons land in the wrong place. Kept out of the way, under Options. */
 function buttonsMenu() {
@@ -449,8 +445,8 @@ const inMenu = () => ['menu', 'garage', 'results', 'loading'].includes(state);  
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.start());        // a browser stays silent until somebody presses something
 function tick(dt, time) {
   const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
-  if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating)) useMouse(false);
-  if (live && m.pause) pause(); else if (seating) runSeats(m, seats, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) resume(); else menuNav(m);
+  if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
+  if (live && m.pause) pause(); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) resume(); else menuNav(m);
   watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
@@ -488,7 +484,7 @@ const pads = () => { try { return navigator.getGamepads(); } catch { return []; 
 /** Seasons and careers of Flamingsketball, each in a file of its own. */
 const files = courtFiles(storage), moveIn = (revive, tell) => adopt(files, store, revive, tell);
 const party = createParty({
-  files, adopt: moveIn, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  files, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({
@@ -502,7 +498,7 @@ const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), sta
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
 const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
-  files, adopt: moveIn, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
+  files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },
   create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race) => setStage(new PodiumStage(list, race ? parseCode(race.code).biome : 'salt', race ? race.style : 'liquid')),

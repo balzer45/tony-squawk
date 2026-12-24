@@ -133,7 +133,7 @@ function fakePass(s, K, b) { if (b.deke > 0) return false; b.deke = 0.35; b.free
 /** The hook hoops.js calls instead of its own simple buttons. inp comes from proButtons, or from a rival's head. */
 export function pro(s, K, b, inp) {
   const P = hands(s, b), E = presses(P, inp), o = s.ball, h = K.hoops[K.hoop(s, b)], mine = carries(s, b), H = o.by >= 0 ? s.birds[o.by] : null, G = stick(P, b, inp, h), ours = mine || (H ? H.team === b.team : s.side === b.team), man = b.human >= 0;
-  b.icons = man && !!inp.icon && !inp.call && b.stun <= 0; b.guarding = !!inp.guard && b.stun <= 0; b.hands = 0; if (b.stun > 0) { b.planted = 0; b.screen = null; return false; } if (man && K.team?.(s, b, E, P)) return true;
+  b.icons = man && !!(inp.icon || (inp.keys && inp.guard && ours && !mine)) && !inp.call && b.stun <= 0 && (mine || !K.locked?.(b)); b.guarding = !!inp.guard && b.stun <= 0; b.hands = 0; if (b.stun > 0) { b.planted = 0; b.screen = null; return false; } if (man && K.team?.(s, b, E, P)) return true;
   if (!mine) { b.trip = b.picked = b.post = false; return ours ? away(s, K, b, inp, E, H, P) : defend(s, K, b, inp, E, G, H, P); }
   b.planted = 0; b.screen = null; o.hoop = K.hoop(s, b); if (b.slam) { if (man && (P.m ?? 0) > 0.5) inp.shoot = true; return false; } const w = hyp(inp.wx ?? 0, inp.wz ?? 0);
   if (P.touch && P.touch > s.time) { P.touch = 0; const m = target(s, K, b, inp.wx, inp.wz); if (m) { note(b, 'Touch pass', '#ffc9e3'); return send(s, K, b, m, 'auto'); } } P.touch = 0;
@@ -191,15 +191,17 @@ function stickMove(s, K, b, G, h, inp) {
   if (G.type === 'spin') return dribble(s, K, b, 'spin', G.r); if (G.type === 'half') return dribble(s, K, b, 'half', G.r); if (G.f > 0.85) return dribble(s, K, b, run ? 'rush' : 'inout', b.hand);
   if (G.f < -0.85) return dribble(s, K, b, 'back'); if (own) return dribble(s, K, b, G.f < -0.4 ? 'snatch' : 'hesi', G.r, run); return dribble(s, K, b, G.f > 0.4 ? 'cross' : G.f < -0.4 ? 'behind' : 'legs', G.r, run)
 }
+/** R1 and the button over a friend: from now on you are that one, whoever has the ball. */
+function choose(s, K, b, inp, E, P) { const L = K.icons(s, b), i = ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => E[k].hit), m = L[i]; for (const k of KEYS) if (inp[k]) P.used[k] = true; if (!m) return false; if (m.human >= 0) { note(m, 'Taken', '#ffe9a8'); return false; } if (K.pilot(s, b, m)) note(m, 'You', '#ffd21f'); return true; }
 /** A friend has the ball: ask for it, ask for a lob, or stand in somebody's way. */
 function away(s, K, b, inp, E, H, P) {
-  b.planted = 0; if (second(s, K, b, E, P)) return true; const o = s.ball; if (o.mode === 'pass' && o.to === b.id && (E.pass.hit || E.bounce.hit)) { P.used.pass = P.used.bounce = true; P.touch = s.time + 0.8; return true; }
+  b.planted = 0; if (b.icons) { choose(s, K, b, inp, E, P); return true; } if (second(s, K, b, E, P)) return true; const o = s.ball; if (o.mode === 'pass' && o.to === b.id && (E.pass.hit || E.bounce.hit)) { P.used.pass = P.used.bounce = true; P.touch = s.time + 0.8; return true; }
   if (P.give && H && P.give.to === H.id && P.give.by === b.id) { if (E.pass.up || s.time - P.give.t > 2.6) { P.give = null; return H.human < 0 && !H.aim && !H.slam ? send(s, K, H, b, flat(b, K.hoops[o.hoop]) < 4 ? 'oop' : 'auto') : false; } return false; } if (P.give && s.time - P.give.t > 3) P.give = null;
   if (E.pass.hit && H) { b.wants = 1.2; note(b, 'Here!', '#ffe9a8'); return true; } if (E.lob.hit && H) { b.wants = b.askUp = 1.2; note(b, 'Up top!', '#ffe9a8'); return true; } b.screen = (inp.bounce || inp.screen) && b.grounded ? b.screen ?? { x: b.x, z: b.z, t: 0 } : null; if (b.screen) b.screen.t += STEP; return !!b.screen;
 }
 /** Low in front of somebody, wings up, a quick step across, a body in the way, a hand on the ball. */
 function defend(s, K, b, inp, E, G, H, P) {
-  b.screen = null; const v = H && K.foes(s, b).includes(H) ? H : null; if (b.icons) { const L = K.icons(s, b), i = ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => E[k].hit); for (const k of KEYS) if (inp[k]) P.used[k] = true; if (i >= 0 && L[i]) K.pilot?.(s, b, L[i], true); return i >= 0; }
+  b.screen = null; const v = H && K.foes(s, b).includes(H) ? H : null; if (b.icons) return choose(s, K, b, inp, E, P);
   if (inp.plant && b.grounded) { b.planted = (b.planted ?? 0) + STEP; return true; } b.planted = 0; if (b.human >= 0 && E.swap.hit && K.nextBird) { const m = K.nextBird(s, b); if (m) { P.used.swap = true; K.pilot(s, b, m, true); return true; } }
   if (G && (inp.guard || inp.run) && b.deke <= 0 && !b.blown && b.grounded) { const h = K.hoops[K.hoop(s, b)], d = flat(b, h) || 1, far = d > 14, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, x = fx * G.f - fz * G.r, z = fz * G.f + fx * G.r; cutoff(s, K, b, x, z, !!inp.run && !inp.guard); return true; }
   if ((P.m ?? 0) > 0.65 && !inp.guard) b.hands = P.f > -0.2 ? 1 : -1; else if (inp.hands) b.hands = inp.hands; if (E.steal.hold && v && b.human >= 0 && hyp(v.x - b.x, v.z - b.z) < 2.6 && K.hack) { P.used.steal = true; K.hack(s, b, v); return true; } if (E.steal.hit) { swipe(s, K, b); return true; } return false;
