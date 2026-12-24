@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { BOARDS, BOARD_IDS, STOPS } from '../src/board/boards.js';
 import { ITEMS, MOST, act, brain, far, gameOver, newBoardGame, ranking, reviveBoardGame, takeOver } from '../src/board/rules.js';
 import { PAY, birdOf, cast, cleanChoice, newTable, payTable, placesOf, reviveTable, seated, seatsAt } from '../src/board/table.js';
-import { SHORT, poolOf, shortFor } from '../src/board/short.js';
+import { NORMAL, SHORT, poolOf, shortFor } from '../src/board/short.js';
 import { GAMES, GAME_IDS } from '../src/party/games.js';
 import { PartySim } from '../src/party/PartySim.js';
+import { temper } from '../src/party/hoopsDrama.js';
 import { finishGame, lineup, newCup, seatPlayers } from '../src/party/cup.js';
 import { newSave } from '../src/game/Save.js';
 import { makeRng } from '../src/core/rng.js';
@@ -42,7 +43,17 @@ test('a new player has something to play in every kind of round', () => { const 
 test('the table: who sits there, two sides as the board says, and pay by place', () => {
   assert.equal(seatsAt(cleanChoice({ birds: 4 }), 2, 3), 2); assert.equal(seatsAt(cleanChoice({ birds: 4 }), 1, 3), 4); assert.equal(seatsAt(cleanChoice({ birds: 6 }), 2, 1), MOST); assert.equal(cleanChoice({ board: 'toString', rounds: 3 }).board, 'lagoon');
   const save = newSave(); seatPlayers(save, 2); const T = newTable(save, { choice: cleanChoice({}), players: 2, level: 1, own: true, seed: 'tb' }), E = seated(save, T); assert.equal(E.length, 4); assert.equal(new Set(E.map((e) => e.name)).size, 4); act(T.G);
-  for (const id of ['hoops', 'ops', 'baseball', 'flamingoal']) { T.G.phase = 'game'; T.G.game = { id, teams: true, side: [1, 1, 0, 0], birds: [0, 1, 2, 3], seed: `x/${id}` }; const j = cast(save, T, E), s = new PartySim(id, j.field, { seed: j.seed, skill: j.skill, extra: j.extra }); assert.deepEqual([0, 1, 2, 3].map((i) => birdOf(T, j.field, s, i).team), [1, 1, 0, 0], id); s.birds.forEach((b) => { b.rank = b.team ? 1 : 3; }); assert.deepEqual(placesOf(T, j.field, s), [1, 1, 3, 3]); }
+  for (const id of ['hoops', 'ops', 'baseball', 'flamingoal']) { T.G.phase = 'game'; T.G.game = { id, teams: true, side: [1, 1, 0, 0], birds: [0, 1, 2, 3], seed: `x/${id}` }; const j = cast(T, E), s = new PartySim(id, j.field, { seed: j.seed, skill: j.skill, extra: j.extra }); assert.deepEqual([0, 1, 2, 3].map((i) => birdOf(T, j.field, s, i).team), [1, 1, 0, 0], id); s.birds.forEach((b) => { b.rank = b.team ? 1 : 3; }); assert.deepEqual(placesOf(T, j.field, s), [1, 1, 3, 3]); }
   T.G.phase = 'turn'; T.G.game = null; assert.ok(reviveTable(JSON.parse(JSON.stringify(T)))); assert.equal(reviveTable({ ...T, cup: null }), null); T.G.people[1].eggs = 3; const was = save.players[1].bucks, rows = payTable(save, T, E); assert.equal(rows[0].name, E[1].name); assert.equal(save.players[1].bucks - was, PAY[0] * 10); assert.ok(rows.filter((r) => r.human < 0).every((r) => r.paid === 0));
 });
+for (const n of [2, 4, 5, 6]) test(`every minigame has exactly the ${n} birds of the board in it, from the first second to the last`, () => {
+  const save = newSave(); seatPlayers(save, 2); const T = newTable(save, { choice: cleanChoice({ birds: n }), players: n < 4 ? 2 : 1, level: n < 4 ? 3 : 1, own: true, seed: `same${n}` }), E = seated(save, T); assert.equal(E.length, n); act(T.G);
+  const play = (id, how, birds, side = null) => {
+    T.G.phase = 'game'; T.G.game = { id, birds, side, teams: !!side, seed: `same/${how}`, ...(how === 'duel' ? { duel: { a: birds[0], b: birds[1], stake: 5 } } : {}) }; const j = cast(T, E), want = birds.map((i) => E[i].name).sort(), s = new PartySim(id, j.field.map((e) => ({ ...e, human: -1 })), { seed: j.seed, skill: j.skill, extra: j.extra }), who = () => s.birds.map((b) => b.name).sort();
+    assert.deepEqual(who(), want, `${id} ${how}`); assert.ok(birds.every((i) => j.field.find((e) => e.key === E[i].key).look === E[i].look), 'dressed as on the board'); if (how === 'duel') birds.forEach((i) => assert.equal(birdOf(T, j.field, s, i).color, E[i].color)); if (id === 'ops') assert.ok(NORMAL.includes(s.map));
+    for (let k = 0; s.phase !== 'done' && k < 60 * 200; k++) { s.step([]); if (k % 60 === 0) assert.deepEqual(who(), want, `${id} ${how} after ${k / 60} s`); } assert.equal(s.phase, 'done', id); assert.deepEqual(who(), want); assert.ok(placesOf(T, j.field, s).every((p) => p >= 1 && p <= n));
+  };
+  const all = E.map((_, i) => i); for (const id of POOL.solo) play(id, 'solo', all); if (n % 2 === 0) for (const id of POOL.teams) play(id, 'teams', all, all.map((i) => (i < n / 2 ? 1 : 0))); if (n === 4) for (const id of POOL.duel) play(id, 'duel', [2, 1]);
+});
+test('nobody is thrown out of a basketball match on the board, so no stranger comes on', () => { const s = { deal: shortFor('hoops', 'x', true).deal, birds: [{ id: 0, human: 0, team: 0 }, { id: 1, human: -1, team: 1 }], seed: 'x', time: 5 }; for (let i = 0; i < 400; i++) temper(s, s.birds[0], s.birds[1], 'hack'); assert.ok(!s.due); s.deal = { ...s.deal, calm: false }; for (let i = 0; i < 400; i++) temper(s, s.birds[0], s.birds[1], 'hack'); assert.ok(s.due); });
 test('basketball counts inside an ordinary party', () => { const save = newSave(), cup = newCup(save, { players: 1, level: 1, own: true }, ['hoops', 'shrimpStorm'], 'b'), field = lineup(save, cup), s = new PartySim('hoops', field, { seed: 'b', skill: 0.6 }); s.birds.forEach((b) => { b.key = 0; b.rank = b.team ? 1 : 4; }); s.ranked = [...s.birds]; finishGame(save, cup, s, field); assert.deepEqual(Object.keys(cup.points).sort(), field.map((e) => e.key).sort()); });

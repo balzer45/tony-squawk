@@ -204,6 +204,8 @@ A board game with a button of its own in the party lobby. Everybody rolls and wa
 | `boardSet.js`, `BoardSession.js`, `boardHUD.js` | Scenery, the show, and what is on screen |
 | `menu.js` | The cards before, between and after |
 
+The birds at the table are the only ones in every minigame, with the same looks and, wherever it is not team against team, the same colours (`cast` in `table.js`). Beak Ops, Flockdown and the others are never filled up with extra birds, and nobody fights in the short basketball match, because a stranger would come on for whoever is thrown out. Beak Ops picks one of its twelve full-size maps, never the Shoebox. `test/board.test.mjs` plays every minigame to the end and checks who is in it.
+
 Only minigames the campaign has unlocked come up. Pay is 60, 42, 30, 22, 16 and 12 Shrimp Bucks a round by final place, times the usual factor for the rivals.
 
 ## Humans only

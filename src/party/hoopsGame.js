@@ -21,7 +21,7 @@ import { OUTS, badgesOf, changes, coachThink, edge, follow, icons, inPlay, lastB
 const hyp = Math.hypot;
 /** PACE: how fast birds run here, next to the other games. */
 export const { HX, CX, CZ, ARC, LINE } = FLOOR, SHOT = 24, BONUS = 4, PACE = 0.94;
-/** control: team (you play whoever has the ball) or bird (only your own). locks: the same choice for every bird by itself, true for locked. seats: the side of every bird. calls: full (every whistle) or street (only the plain ones). bench: who else came along. */
+/** control: team (you play whoever has the ball) or bird (only your own). locks: the same choice for every bird by itself, true for locked. seats: the side of every bird. calls: full (every whistle) or street (only the plain ones). calm: nobody ever fights. bench: who else came along. */
 export const DEAL = { size: 3, secs: 75, periods: 2, sides: 'mixed', clubs: ['stilts', 'skaters'], control: 'team', calls: 'street', bench: null };
 const other = (s, b) => s.birds.filter((q) => q.team !== b.team), own = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), flat = (b, h) => hyp(h.x - b.x, h.z - b.z);
 const shout = (s, text, color, secs = 1.5) => { s.call = { text, color, until: s.time + secs }; }, bell = (rng) => rng.next() + rng.next() + rng.next() - 1.5;

@@ -1,7 +1,8 @@
 // Everything around the board that is not the board: who sits at the table, who plays the next minigame and with what, and what the evening pays. Pure functions over a save, like party/cup.js.
 import { playerLevel } from '../game/Campaign.js';
 import { GAMES, GAME_IDS } from '../party/games.js';
-import { LEVELS, armsFor, gameOf, gameOpen, here, lineup, newCup } from '../party/cup.js';
+import { LEVELS, armsFor, gameOpen, here, lineup, newCup } from '../party/cup.js';
+import { COLORS } from '../party/PartySim.js';
 import { newBoardGame, placeOf, ranking, reviveBoardGame, ROUNDS, MOST } from './rules.js';
 import { BOARD_IDS } from './boards.js';
 import { poolOf, shortFor } from './short.js';
@@ -17,11 +18,11 @@ export function newTable(save, { choice, players, level, own, seed, us = null, l
   const T = { cup, G: null }, E = seated(save, T, us); T.G = newBoardGame({ seed, board: choice.board, rounds: choice.rounds, honours: choice.honours, people: E.map((e) => ({ key: e.key, name: e.name, human: e.human >= 0, skill: e.skill })), pool: poolOf(GAME_IDS.filter((id) => gameOpen(save, id))) }); return T;
 }
 /** The birds at the table, in the order of the board. */
-export const seated = (save, T, us = null) => lineup(save, { ...T.cup, games: ['shrimpStorm'], at: 0, arms: {} }, us).filter((e) => !e.extra);
-/** Who plays the minigame that is up, and how it is set: { id, seed, extra, field, skill }. Side against side the birds alternate, one from each, because that is how every team game deals them out. */
-export function cast(save, T, E, us = null) {
-  const Q = T.G.game, arms = shortFor(Q.id, Q.seed, Q.teams) ?? armsFor(Q.id, Q.seed), cup = { ...T.cup, seed: Q.seed, games: [Q.id], at: 0, arms: { 0: arms } }, birds = Q.birds.map((i) => E[i]), order = Q.teams ? [0, 1].map((t) => birds.filter((_, k) => Q.side[k] === t)) : null;
-  const mine = order ? order[0].flatMap((e, k) => [e, order[1][k]]) : birds, most = Math.max(0, (gameOf(cup)?.squad ?? 0) - birds.length), more = Q.duel || !most ? [] : lineup(save, cup, us).filter((e) => e.extra).slice(0, most); return { id: Q.id, seed: Q.seed, extra: arms, field: [...mine, ...more], skill: LEVELS[T.cup.rules.level].skill };
+export const seated = (save, T, us = null) => lineup(save, { ...T.cup, games: ['shrimpStorm'], at: 0, arms: {} }, us).filter((e) => !e.extra).map((e, i) => ({ ...e, color: COLORS[i] }));   // one colour for the whole evening, also in a duel
+/** Who plays the minigame that is up, and how it is set: { id, seed, extra, field, skill }. Only birds from the table, whatever the game: nobody is brought in to fill it up. Side against side the birds alternate, one from each, because that is how every team game deals them out. */
+export function cast(T, E) {
+  const Q = T.G.game, arms = shortFor(Q.id, Q.seed, Q.teams) ?? armsFor(Q.id, Q.seed), birds = Q.birds.map((i) => E[i]), order = Q.teams ? [0, 1].map((t) => birds.filter((_, k) => Q.side[k] === t)) : null;
+  return { id: Q.id, seed: Q.seed, extra: arms, field: order ? order[0].flatMap((e, k) => [e, order[1][k]]) : birds, skill: LEVELS[T.cup.rules.level].skill };
 }
 /** The bird that played for somebody at the table. By its place in the field, because basketball uses the name "key" for something else. */
 export const birdOf = (T, field, sim, i) => sim.birds[field.findIndex((e) => e.key === T.G.people[i].key)];

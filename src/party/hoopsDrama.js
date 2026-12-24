@@ -22,7 +22,7 @@ export function wow(s, b, foe, pts, how) {
 }
 /** After a foul: tempers. Only between two birds when a player can be one of them, and never twice in a match. */
 export function temper(s, f, b, kind) {
-  if (s.fought || s.due || s.show || !luck(s).chance(kind === 'hack' ? 0.12 : 0.04)) return; const seat = (q) => q.human >= 0 || people(s).some((h) => h.team === q.team && !locked(h)); if (seat(f) || seat(b)) s.due = { at: s.time + 0.7, kind: 'fight', what: kind, a: f.id, b: b.id };
+  if (s.deal.calm || s.fought || s.due || s.show || !luck(s).chance(kind === 'hack' ? 0.12 : 0.04)) return; const seat = (q) => q.human >= 0 || people(s).some((h) => h.team === q.team && !locked(h)); if (seat(f) || seat(b)) s.due = { at: s.time + 0.7, kind: 'fight', what: kind, a: f.id, b: b.id };
 }
 /** Called every step. True while the match stands still. */
 export function drama(s, dt) {

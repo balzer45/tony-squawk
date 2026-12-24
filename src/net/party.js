@@ -36,7 +36,7 @@ export function createNight(ctx, net) {
     T = newTable(ctx.save(), { choice: P.board, players: us.length, level, own: P.own, seed, us, lan: cup }); E = seated(ctx.save(), T, us); const was = structuredClone(G()), beats = act(G()); back(was, beats);
   }
   function back(was, beats) { tellAll((id) => ({ k: 'sit', E: forPeer(id), rules: T.cup.rules, was, G: G(), beats })); sit(was, beats); net.update(); }
-  function match() { const j = cast(ctx.save(), T, E, net.birds(E)); card = null; net.run({ kind: 'party', night: true, id: j.id, extra: j.extra, seed: j.seed, skill: j.skill, level: T.cup.rules.level, entrants: j.field }); }
+  function match() { const j = cast(T, E); card = null; net.run({ kind: 'party', night: true, id: j.id, extra: j.extra, seed: j.seed, skill: j.skill, level: T.cup.rules.level, entrants: j.field }); }
   /** A minigame is over. The host counts, and everybody gets the same card. */
   function finished(sim, field) {
     if (!host()) { show(() => [`<section class="card mid"><h2>${sim.game.title ?? sim.game.name}</h2><p>Counting…</p></section>`, {}], 'night-result'); if (card) result(card); return; }

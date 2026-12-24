@@ -11,12 +11,12 @@ export const RUN = 9, JUMP = 9.6, G = 26, DASH = 20, R = 0.88;   // metres and s
 const REST = { mx: 0, my: 0, ax: 0, ay: 0, jump: false, dash: false, fire: false, taps: [] };
 
 export class PartySim {
-  /** entrants: [{ key, name, human: 0..3 | -1, mods, look, skill? }] */
+  /** entrants: [{ key, name, human: 0..3 | -1, mods, look, skill?, color? }] */
   constructor(id, entrants, { seed = 'PARTY', skill = 0.6, game = GAMES[id], extra = {} } = {}) {   // game, extra: how the hangouts bring their own rules
     if (!game) throw new Error(`Unknown minigame: ${id}`); if (game.variant) game = game.variant(extra);
     Object.assign(this, { id, game, skill, seed, rng: makeRng(`${seed}/${id}`), time: -3.4, phase: 'countdown', marks: [], limit: game.time, ...extra });
     this.birds = entrants.map((e, i) => ({
-      id: i, key: e.key, name: e.name, at: e.at, kits: e.kits, ...(e.court ? { court: e.court } : {}), human: e.human, color: COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
+      id: i, key: e.key, name: e.name, at: e.at, kits: e.kits, ...(e.court ? { court: e.court } : {}), human: e.human, color: e.color ?? COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, psi: Math.PI, view: 0, tilt: 0, speed: 0, stride: 0, yawRate: 0, grounded: true, airTime: 0, stun: 0, safe: 0,
       dashT: 0, dashX: 0, dashZ: 0, charge: 0, wind: 1, zip: 0, latch: false, blown: false, held: {}, out: false, outAt: 0, finished: false, score: 0, rank: 1, hitBy: null, hitAt: -9, events: [], mind: { t: 0, inp: {} },
     }));
