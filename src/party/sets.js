@@ -14,9 +14,11 @@ import { decaSet } from './decaSet.js';
 import { hoopsSet } from './hoopsSet.js';
 import { fishingSet } from './fishingSet.js';
 import { longShotSet } from './longshotSet.js';
+import { MINI_SETS } from './miniSets.js';
 const FAR = [[-34, -6, 34, 1.4], [30, -6, 42, 1.7], [-52, -6, 14, 1.2], [54, -6, 18, 1.3], [6, -6, 60, 2]];
 
 export const SETS = {
+  ...MINI_SETS,
   ops: opsSet, royale: opsSet, golf: golfSet, decathlon: decaSet,
   hotTiles(s, scene) {
     const m = many(scene, new THREE.CylinderGeometry(1.42, 1.25, 0.7, 6).rotateY(Math.PI / 6), paint('#ffffff'), s.tiles.length); floaters(scene, FAR);

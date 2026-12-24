@@ -1,5 +1,5 @@
 // The minigames of a party on a board. Most are short already and go in as they are; the seven long ones get a version that is over in a minute or two.
-import { GAMES } from '../party/games.js';
+import { GAMES, MINI_IDS } from '../party/games.js';
 import { MAP_IDS } from '../party/opsMaps.js';
 import { makeRng } from '../core/rng.js';
 
@@ -14,14 +14,17 @@ export const SHORT = {
 export const shortFor = (id, seed, teams = false) => SHORT[id]?.(makeRng(`short/${seed}`), teams);
 const TEAMS = ['flamingoal', 'hoops', 'baseball', 'ops'];
 /** Which minigames a party can draw from, given the ones that are open: for everybody against everybody, side against side, and two birds alone. */
-export function poolOf(open) { const own = open.filter((id) => !GAMES[id].teams || id === 'ops'), solo = own.length ? own : ['shrimpStorm']; return { solo, only: !own.length, teams: open.filter((id) => TEAMS.includes(id)), duel: solo.filter((id) => !GAMES[id].squad).length ? solo.filter((id) => !GAMES[id].squad) : ['shrimpStorm'] }; }
+const pair = (id) => !GAMES[id].squad && !(GAMES[id].least > 2);
+export function poolOf(open) { const own = open.filter((id) => !GAMES[id].teams || id === 'ops'), solo = own.length ? own : ['shrimpStorm']; return { solo, only: !own.length, teams: open.filter((id) => TEAMS.includes(id)), duel: solo.filter(pair).length ? solo.filter(pair) : ['shrimpStorm'] }; }
 /** Ready-made choices of minigames: [name, what is in it, ids]. all: whatever is open; own: ticked one by one. */
 export const PRESETS = {
   all: ['Everything', 'Every minigame you have opened', null],
-  simple: ['Simple ones', 'One stick, one or two buttons, understood in five seconds', ['hotTiles', 'shrimpStorm', 'hotEgg', 'skipBeak', 'rollOut', 'bumperNest', 'kingNest', 'paintPond', 'danceOff']],
-  action: ['Action', 'Shoving, shooting and falling off things', ['bumperNest', 'kingNest', 'hotEgg', 'brawl', 'ops', 'royale', 'rollOut']],
+  party: ['Party specials', 'The short ones made only for Flamingo Party', MINI_IDS],
+  simple: ['Simple ones', 'One stick, one or two buttons, understood in five seconds', ['hotTiles', 'shrimpStorm', 'hotEgg', 'skipBeak', 'rollOut', 'bumperNest', 'kingNest', 'paintPond', 'danceOff', 'redLight', 'nests', 'sink', 'bowl', 'walls', 'cargo', 'bounce', 'bonk', 'pump', 'draw', 'cups', 'clock']],
+  action: ['Action', 'Shoving, shooting and falling off things', ['bumperNest', 'kingNest', 'hotEgg', 'brawl', 'ops', 'royale', 'rollOut', 'bowl', 'walls', 'snow', 'jail', 'trail', 'bonk']],
   sports: ['Sports day', 'Balls, clubs, hurdles and rods', ['flamingoal', 'hoops', 'baseball', 'golf', 'decathlon', 'longShot', 'fishing']],
-  calm: ['Take it easy', 'Nothing that shoots back', ['fishing', 'golf', 'shrimpStorm', 'paintPond', 'danceOff', 'longShot', 'skipBeak']],
+  calm: ['Take it easy', 'Nothing that shoots back', ['fishing', 'golf', 'shrimpStorm', 'paintPond', 'danceOff', 'longShot', 'skipBeak', 'herd', 'path', 'count', 'stack', 'cups', 'echo', 'clock']],
+  brains: ['Sharp minds', 'Remembering, counting, timing and catching the fox', ['path', 'count', 'cups', 'echo', 'clock', 'draw', 'stack', 'sink', 'who']],
   own: ['Your own choice', 'Tick exactly the ones you want', []],
 };
 /** The minigames a party is made of, out of the open ones. A choice that leaves nothing falls back to everything. */

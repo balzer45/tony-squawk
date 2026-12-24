@@ -1,4 +1,4 @@
-// The nineteen party minigames: rules and rival brains. Each one plugs into PartySim. No rendering here; PartyStage draws what these leave in `s`.
+// The nineteen party minigames: rules and rival brains. The short ones only Flamingo Party has are in minis.js, minis2.js and who.js. Each one plugs into PartySim. No rendering here; PartyStage draws what these leave in `s`.
 //   init(s)  floor(s,x,z,b) -> height   step(s,dt)   bot(s,b) -> { wx, wz, jump, dash, fire }
 //   optional: feel, walls, touch, fell, over, end, own (replaces walking), live (runs every tick for rivals), worth, survival, ghosts, radius
 import { clamp, wrapAngle } from '../core/math.js';
@@ -13,14 +13,12 @@ import { hoops } from './hoopsGame.js';
 import { golf } from './golf.js';
 import { decathlon } from './decathlon.js';
 import { TEAMS as TEAM_COLORS } from './teams.js';
+import { VOID, bell, go, inBox, inDisc, lined } from './feet.js';
+import { FEET } from './minis.js';
+import { NERVE } from './minis2.js';
+import { who } from './who.js';
 
-const VOID = -99, hyp = Math.hypot;
-const go = (b, x, z, slow = 0) => { const dx = x - b.x, dz = z - b.z, d = hyp(dx, dz) || 1, k = slow ? Math.min(1, d / slow) : 1; return { wx: (dx / d) * k, wz: (dz / d) * k }; };
-const inDisc = (b, r) => { const d = hyp(b.x, b.z); if (d > r) { const nx = b.x / d, nz = b.z / d, out = b.vx * nx + b.vz * nz; b.x = nx * r; b.z = nz * r; if (out > 0) { b.vx -= nx * out * 1.4; b.vz -= nz * out * 1.4; } } };
-const inBox = (b, hx, hz) => { if (Math.abs(b.x) > hx) { b.x = Math.sign(b.x) * hx; b.vx *= -0.4; } if (Math.abs(b.z) > hz) { b.z = Math.sign(b.z) * hz; b.vz *= -0.4; } };
-/** Is b lined up to dash into o, close enough to matter? */
-const lined = (b, o, range) => { const dx = o.x - b.x, dz = o.z - b.z, d = hyp(dx, dz), v = hyp(b.vx, b.vz); return d < range && v > 2 && (b.vx * dx + b.vz * dz) / (d * v) > 0.93; };
-const bell = (rng) => rng.next() + rng.next() + rng.next() - 1.5;   // roughly -1.5 to 1.5, mostly small
+const hyp = Math.hypot;
 
 // ---------- 1. Flamin' Floor: the floor falls away behind you
 const T = 2.6, TN = 6;
@@ -244,5 +242,8 @@ const danceOff = {
   step(s, dt) { const n = Math.floor((s.time / BEAT) * 2); if (n !== s.lastBeat) { s.lastBeat = n; s.mark('beat', 0, 0, 0, { n }); } }, bot: () => ({}),
 };
 
-export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, baseball, kingNest, danceOff };
-export const GAME_IDS = Object.keys(GAMES);
+export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, baseball, kingNest, danceOff, ...FEET, ...NERVE, who };
+/** The minigames of the party lobby, the hangouts and the LAN room. */
+export const GAME_IDS = Object.keys(GAMES).filter((id) => !GAMES[id].mini);
+/** The ones only Flamingo Party has. They are open from the start. */
+export const MINI_IDS = Object.keys(GAMES).filter((id) => GAMES[id].mini);

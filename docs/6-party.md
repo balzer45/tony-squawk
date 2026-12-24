@@ -252,3 +252,31 @@ A player who has never joined the campaign gets the same head start as dropping 
 **Coach's board.** D-pad down opens a small list: call a timeout, or choose who comes on for whom at the next whistle. In a timeout everybody gets the board, and play goes on when all players are ready (`party/hoopsBoard.js`).
 
 **Trade finder.** Season mode, Trades, Trade finder. Say which place, skill and age you want and who may go. It only lists deals the other clubs accept today (`findTrades` in `party/season.js`).
+
+**Party specials.** 21 minigames exist only here (`mini: true`, `MINI_IDS`). They are open from the start and are not in the party lobby or the arcades. Rules: `minis.js` (running and dodging), `minis2.js` (timing, memory, nerve), `who.js`; scenery: `miniSets.js`. Besides the usual hooks they have `sign(s)`, the plate at the top, `badge(s, b)`, words over a bird, `notes(s)`, words over things, and `least`, the fewest birds they need. In the ones marked `mindful` upgrades hardly count.
+
+| Name | id | What you do |
+|---|---|---|
+| Flamin-Go, Flamin-Stop | `redLight` | Run while the big goose looks away. When she turns round, stand still. If she sees you move, you go back. |
+| Sit-Flamin-Go | `nests` | Dance around while the music plays. When it stops, nests pop up, one too few. Get into one. |
+| Pink or Sink | `sink` | A color is called. Get onto a tile of that color before all the others drop away. |
+| Flamnesia | `path` | The safe way lights up, then goes dark. Cross from memory. Wrong tiles break under you. |
+| Flamin-Bowl | `bowl` | You are the pins. Dodge the balls, and hop over the small ones. Last bird standing wins. |
+| Flamin-Go Through | `walls` | Walls come at you. Stand where the hole is, or jump the low ones. The wall pushes whoever is in the way over the edge. |
+| Snowmingo | `snow` | Your snowball grows as you roll it. Ram the smaller ones to break them. Biggest snowball at the end wins. |
+| Flock Together | `herd` | The chicks run away from you. Drive them into the pen of your own color. |
+| Flamin-Cargo | `cargo` | Stand in the heap to load up on shrimp, then carry them to your own nest. The more you carry, the slower you are, and a dash knocks it all out of you. |
+| Jailbirds | `jail` | Collect the keys in the yard and stay out of the searchlights. Whoever is caught drops half and goes back to the cells. |
+| Flaminconga | `trail` | You never stop running, and you leave a line of feathers behind you. Whoever touches a line is out. Hop over one if you must. |
+| Flamin-Boing | `bounce` | The whole floor is a trampoline. Hold the jump button to bounce higher, and pop balloons with your beak. |
+| Flamin-Bonk | `bonk` | Crabs pop out of the holes. Bonk them with your beak. Gold ones are worth three. Leave the chicks alone. |
+| Flamingometry | `count` | Count the shrimp in the parade and ignore everything else. One press is one shrimp. Closest number wins the round. |
+| Inflamingo | `pump` | Pump up your rubber flamingo as big as you dare, then tie the knot. If it bursts, you get nothing. |
+| Draw, Flamin-Go! | `draw` | Wait for "Flamin-Go!", and nothing else. The first beak to press wins the round. Too early, and you sit it out. |
+| Flaminstack | `stack` | A slab slides past. Drop it on your tower. Whatever hangs over falls off, so aim well. The highest tower wins. |
+| Flimflamingo | `cups` | One nest hides the golden egg. Keep your eye on it while they shuffle, then stand in front of the right one. Being first there helps. |
+| Flamin-Echo | `echo` | Watch the arrows, then press them in the same order. The row gets longer every round. One wrong step ends your round. |
+| Flamin-O'Clock | `clock` | The clock starts, then hides. Press at exactly the right second. Closest wins the round. |
+| Flamin-Who? | `who` | One of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name. |
+
+**How Flamin-Who? keeps a secret on one screen.** Everybody presses one of four arrows. Then the screen shows four arrows for every bird, two marked fox and two marked flock. Only you know which of yours you pressed. A player who pressed nothing is never the fox. In the dark all birds look the same and have no names. Computer birds only go by where everybody stood when the lights went out and by who was near.

@@ -26,6 +26,9 @@ import { createBoard } from '../board/menu.js';
 
 /** What each control is called on a pad and on both halves of the keyboard. */
 const KEYS = {
+  steerRun: ['Steer. You never stop running', 'Left stick', 'W A S D', 'Arrows'], boing: ['Bounce higher: press as you land', 'Cross', 'Space', 'Right Shift'], bonk: ['Bonk', 'Cross, Square or R2', 'Space or E', 'Right Shift or .'], countUp: ['One more', 'Cross or up', 'Space or W', 'Right Shift or up arrow'], countDown: ['One less', 'Circle or down', 'Left Shift or S', 'Enter or down arrow'],
+  pumpUp: ['Pump', 'Cross', 'Space', 'Right Shift'], knot: ['Tie it off', 'Circle or R1', 'Left Shift', 'Enter'], quick: ['Press at the right moment', 'Any button', 'Space, E or Left Shift', 'Right Shift, . or Enter'], dropSlab: ['Drop the slab', 'Cross', 'Space', 'Right Shift'],
+  secret: ['Your secret arrow', 'D-pad', 'W A S D', 'Arrows'], grab: ['In the dark, fox only: grab a bird', 'Any button', 'Space, E or Left Shift', 'Right Shift, . or Enter'],
   move: ['Move', 'Left stick', 'W A S D', 'Arrows'], roll: ['Roll', 'Left stick', 'W A S D', 'Arrows'], steer: ['Steer the glide', 'Left stick', 'W A S D', 'Arrows'],
   jump: ['Jump', 'Cross', 'Space', 'Right Shift'], glide: ['Glide', 'Hold Cross', 'Hold Space', 'Hold Right Shift'], launch: ['Launch', 'Cross at the lip', 'Space', 'Right Shift'], soar: ['Steer. Up dives, down climbs', 'Left stick', 'W A S D', 'Arrows'], flap: ['Flap your wings for height', 'Circle or R1', 'Left Shift', 'Enter'], drop: ['Fold your wings and fall. Again opens them', 'Cross', 'Space', 'Right Shift'],
   look: ['Look around', 'Right stick', 'Follows you', 'Follows you'], light: ['Light hit, chains up to three', 'Square or R2', 'E', '.'], heavy: ['Heavy blow, breaks guards', 'Triangle', 'C', 'M'], block: ['Block, or parry at the last instant', 'L2', 'Q', ','], dodge: ['Dodge', 'Circle or R1', 'Left Shift', 'Enter'], dive: ['Jump, then hit to dive', 'Cross', 'Space', 'Right Shift'],

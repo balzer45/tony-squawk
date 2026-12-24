@@ -29,7 +29,7 @@ export function seatPlayers(save, n) { for (let i = 1; i < n; i++) if (!save.pla
 /** The chapter whose hangout first has this game in its arcade, 0 to 4. */
 export const chapterOf = (id) => PLACES.findIndex((p) => p.games.includes(id));
 /** A minigame opens for good, everywhere in the game, when the campaign reaches a place that has it. No save given: everything counts as open. */
-export const gameOpen = (save, id) => save === undefined || (save ? leagueOpen(save, chapterOf(id)) : chapterOf(id) === 0);
+export const gameOpen = (save, id) => save === undefined || !!GAMES[id]?.mini || (save ? leagueOpen(save, chapterOf(id)) : chapterOf(id) === 0);
 /** What to say about a game that is still shut, without giving away where the story goes. */
 export const shutWord = (id) => `Opens in chapter ${chapterOf(id) + 1} of the campaign`;
 /** The next chapter that brings new games, or null when all of them are open: { chapter, games, boss }. */

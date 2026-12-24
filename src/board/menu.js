@@ -12,7 +12,7 @@ import { padWords } from '../input/pads.js';
 import { BOARDS, BOARD_IDS } from './boards.js';
 import { BoardSession } from './BoardSession.js';
 import { ITEMS, MOST, ROUNDS, act, gameOver, newBoardGame } from './rules.js';
-import { GAMES, GAME_IDS } from '../party/games.js';
+import { GAMES, GAME_IDS, MINI_IDS } from '../party/games.js';
 import { gameOpen, shutWord } from '../party/cup.js';
 import { backWords } from '../ui/picker.js';
 import { PRESETS, chosen } from './short.js';
@@ -33,7 +33,7 @@ export const keyTable = (kit) => { const F = kit.input.families(); return `<div 
 const firstWords = (t) => t.split('. ')[0].replace(/\.$/, '');
 /** Which minigames may come up: a ready-made choice, or your own from a list of all of them. ctx: { show, pickOne, btn, save, families, changed(), back() }. */
 export function chooseGames(ctx, c) {
-  const open = () => openGames(ctx.save()), L = () => [...GAME_IDS].sort((a, b) => GAMES[a].name.localeCompare(GAMES[b].name));
+  const open = () => openGames(ctx.save()), L = () => [...GAME_IDS, ...MINI_IDS].sort((a, b) => GAMES[a].name.localeCompare(GAMES[b].name));
   const sets = () => ctx.pickOne({ title: 'Minigames', now: () => c.set, always: true, back: ctx.back, rows: () => Object.entries(PRESETS).map(([k, [name, word, ids]]) => { const n = k === 'own' ? c.own.filter((id) => open().includes(id)).length : ids ? open().filter((id) => ids.includes(id)).length : open().length; return [k, name, `${word}. ${k === 'own' ? `${n} ticked` : `${n} open`}`, { off: n || k === 'own' ? '' : 'Opens later in the campaign' }]; }), set: (v) => { if (v === 'own' && !c.own.some((id) => open().includes(id))) c.own = chosen(open(), c); c.set = v; ctx.changed(); if (v === 'own') own(); } });
   const own = () => { const S = ctx.show(() => { const now = open(); return [`<section class="card mid tall pick"><h2>Your own choice</h2><p class="hint">Tick every minigame you want, then press ${backWords(ctx.families())} or Esc to go back. At least one stays ticked.</p><div class="row" style="margin-bottom:10px">${ctx.btn('Tick all', 'every')}${ctx.btn('Only the first', 'none')}</div><div class="ticks">${L().map((id) => { const off = !gameOpen(ctx.save() ?? null, id); return `<button class="tick many" role="checkbox" aria-checked="${!off && c.own.includes(id)}" data-do="flip" data-arg="${id}"${off ? ' aria-disabled="true"' : ''}><i class="box"></i><span>${GAMES[id].name}</span><small>${off ? shutWord(id) : firstWords(GAMES[id].blurb)}</small></button>`; }).join('')}</div><div class="stack done"><button class="main" data-do="back">Done</button></div></section>`,
     { flip: (id) => { const on = c.own.includes(id); if (on && c.own.filter((q) => now.includes(q)).length < 2) return; c.own = on ? c.own.filter((q) => q !== id) : [...c.own, id]; ctx.changed(); S.redraw(); }, every: () => { c.own = [...now]; ctx.changed(); S.redraw(); }, none: () => { c.own = [L().find((id) => now.includes(id))]; ctx.changed(); S.redraw(); }, back: sets }]; }); };
