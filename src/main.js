@@ -28,6 +28,7 @@ import { PartySession } from './party/PartySession.js';
 import { LEVELS, seatPlayers } from './party/cup.js';
 import { createLan } from './net/lan.js';
 import { REST } from './net/wire.js';
+import { diskSaves } from './game/diskSaves.js';
 import { clipOf } from './story/spoken.js';
 import * as S from './story/story.js';
 import { CHAPTERS } from './story/script.js';
@@ -50,7 +51,7 @@ try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } cat
 cleanQuality(settings);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
-const store = new SaveStore(storage);
+const disk = diskSaves(), store = new SaveStore(storage, disk.copy);
 let slot = settings.slot, save = store.load(slot);
 /** The campaign on screen: the LAN host's while you are visiting, otherwise your own. mates: players of it at this computer. */
 const T = () => lan.camp.table ?? save, mates = () => (lan.camp.on ? lan.camp.link.here : save.crew);
@@ -194,7 +195,7 @@ function slotsMenu() {
     return `<div class="row">${item(`Slot ${n + 1}`, s ? `Level ${lv}, ${C.LEAGUES.filter((_, i) => C.leagueOpen(s, i)).at(-1).name}` : 'Empty', n === slot ? 'In use' : s ? 'Load' : 'New', 'use', n, { cls: n === slot ? 'on' : '' })}${s ? btn(erasing === n ? 'Really erase?' : 'Erase', 'erase', n, 'fit') : ''}</div>`; }).join('')}</div>
     <h3>Backup</h3><p>Copy this code somewhere safe, or paste one here to restore it into slot ${slot + 1}.</p><textarea aria-label="Save code" spellcheck="false">${save ? exportSave(save) : ''}</textarea><p class="note good"></p>
     <div class="row">${btn('Restore from code', 'restore')}${btn('Back', 'back', undefined, 'main')}</div></section>`,
-  { use: (n) => { slot = settings.slot = +n; savePrefs(); save = store.load(slot) ?? newSave(); persist(); erasing = -1; redraw(); }, erase: (n) => { if (erasing !== +n) { erasing = +n; return redraw(); } store.erase(+n); if (+n === slot) save = null; erasing = -1; redraw(); },
+  { use: (n) => { persist(); slot = settings.slot = +n; savePrefs(); save = store.load(slot) ?? newSave(); persist(); erasing = -1; redraw(); }, erase: (n) => { if (erasing !== +n) { erasing = +n; return redraw(); } store.erase(+n); if (+n === slot) save = null; erasing = -1; redraw(); },
     restore: () => { const s = importSave(panel.querySelector('textarea').value); if (!s) return toast('That code is not a valid save.'); save = s; persist(); redraw(); toast('Save restored.'); }, back: () => { erasing = -1; menu(); } }]);
 }
 
@@ -462,7 +463,7 @@ function frame(now) {
   tick(Math.min(raw, 0.1), now / 1000);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-addEventListener('pagehide', persist); addEventListener('pagehide', () => triggers.rest());
+addEventListener('pagehide', () => { persist(); disk.flush(); triggers.rest(); });
 const pads = () => { try { return navigator.getGamepads(); } catch { return []; } };
 const party = createParty({
   league: { load: () => store.loadLeague(slot), write: (S) => store.writeLeague(slot, S) }, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
@@ -486,3 +487,5 @@ const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, ou
 });
 menu(); if (lan.visiting) lan.open(); requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
 if (params.has('debug')) window.__game = { triggers, get parked() { return parked; }, T, post, get ses() { return ses; }, get sim() { return ses?.sim; }, get track() { return ses?.track; }, get state() { return state; }, get save() { return save; }, set save(s) { save = s; }, get stage() { return stage; }, get auto() { return auto; }, set auto(v) { auto = v; resize(); }, resize, opt, chip, tick, input, renderer, settings, quick, startQuick, launch, garage, campaign, C, results, audio, party, lan, seatsMenu, creator, story, crib, hang, S, codec };
+// Saves the browser has lost come back from the copies on disk.
+disk.sync(store).then((back) => { if (!back.length) return; if (!save || !store.has(slot)) { if (!back.includes(slot)) { slot = settings.slot = back[0]; savePrefs(); } save = store.load(slot); } if (state === 'menu') menu(); toast(`Your saves are back: ${back.map((n) => `slot ${n + 1}`).join(', ')}.`); });

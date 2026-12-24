@@ -5,6 +5,7 @@ import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createLan } from './lan-server.mjs';
+import { createSaves, serveSaves } from './saves.mjs';
 import { OFF } from './update.mjs';
 const root = import.meta.dirname, port = Number(process.env.PORT) || 5178;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css' };
@@ -27,6 +28,6 @@ const made = [...['server.mjs', 'lan-server.mjs'].map((f) => Math.round(statSync
 const about = (req, res) => { const quit = req.method === 'POST' && req.headers['x-tony-squawk'] === 'quit' && !req.headers.origin && !lan.open; res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ made, busy: !!lan.open }), () => { if (quit) process.exit(0); }); };
 /** The Automatic updates switch in Options. Only the game's own page on this computer can turn it. */
 const updates = (req, res) => { const want = req.headers['x-tony-squawk'], file = path.join(root, OFF); try { if (req.method === 'POST' && want === 'updates-off') writeFileSync(file, 'Automatic updates are off. Turn them on in Options, or delete this file.\n'); else if (req.method === 'POST' && want === 'updates-on') rmSync(file, { force: true }); } catch { /* a folder nobody may write to */ } res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ on: !existsSync(file) })); };
-const server = http.createServer((req, res) => (req.url === '/about' ? about(req, res) : req.url === '/updates' ? updates(req, res) : req.url.startsWith('/lan/') ? lan.control(req, res) : files(false)(req, res)));
+const saves = createSaves(), server = http.createServer((req, res) => (req.url === '/about' ? about(req, res) : req.url === '/updates' ? updates(req, res) : req.url === '/saves' ? serveSaves(req, res, saves) : req.url.startsWith('/lan/') ? lan.control(req, res) : files(false)(req, res)));
 server.on('upgrade', (req, socket) => lan.host(req, socket));
 server.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`Tony Squawk: http://localhost:${port}`));

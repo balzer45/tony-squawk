@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 
 export const REPO = 'balzer45/tony-squawk', OFF = 'updates-off.txt';   // OFF: while this file is in the game folder, nothing is updated
 const HOME = { version: `https://raw.githubusercontent.com/${REPO}/main/data/version.json`, pack: `https://codeload.github.com/${REPO}/tar.gz/refs/heads/main` };
-const NEEDED = ['index.html', 'launch.mjs', 'server.mjs', 'lan-server.mjs', 'update.mjs', 'src/main.js', 'data/version.json', 'node_modules/three/build/three.module.js'], MOST = 80e6;
+const NEEDED = ['index.html', 'launch.mjs', 'server.mjs', 'saves.mjs', 'lan-server.mjs', 'update.mjs', 'src/main.js', 'data/version.json', 'node_modules/three/build/three.module.js'], MOST = 260e6;
 const parts = (v) => (/^\d+(\.\d+){1,3}$/.test(v) ? v.split('.').map(Number) : null);
 /** Is version a later than b? Anything that is not a version number is not. */
 export function newer(a, b) { const x = parts(a), y = parts(b); if (!x || !y) return false; for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; }
@@ -30,7 +30,7 @@ export function untar(buf) {
 export function swapIn(root, files, work) {
   const fresh = path.join(work, 'new'), old = path.join(work, 'old'), done = [], put = (f, at) => { mkdirSync(path.dirname(at), { recursive: true }); writeFileSync(at, f.body); if (f.run && process.platform !== 'win32') chmodSync(at, 0o755); };
   const todo = files.filter((f) => { const at = path.join(root, f.name); return !(existsSync(at) && statSync(at).size === f.body.length && readFileSync(at).equals(f.body)); }); todo.forEach((f) => put(f, path.join(fresh, f.name)));
-  for (const f of ['launch.mjs', 'server.mjs', 'lan-server.mjs', 'update.mjs']) if (existsSync(path.join(fresh, f))) execFileSync(process.execPath, ['--check', path.join(fresh, f)], { stdio: 'ignore' });
+  for (const f of ['launch.mjs', 'server.mjs', 'saves.mjs', 'lan-server.mjs', 'update.mjs']) if (existsSync(path.join(fresh, f))) execFileSync(process.execPath, ['--check', path.join(fresh, f)], { stdio: 'ignore' });
   try { for (const f of todo) { const at = path.join(root, f.name), keep = path.join(old, f.name), had = existsSync(at); mkdirSync(path.dirname(at), { recursive: true }); if (had) { mkdirSync(path.dirname(keep), { recursive: true }); renameSync(at, keep); } done.push([at, had && keep]); renameSync(path.join(fresh, f.name), at); } }
   catch (e) { for (const [at, keep] of done.reverse()) { rmSync(at, { force: true }); if (keep) renameSync(keep, at); } throw e; }
   return todo.length;
@@ -45,7 +45,7 @@ export async function update(root, { from = HOME, say = () => {}, patience = 250
     say(`Updating Tony Squawk to version ${version}...`);
     if (existsSync(path.join(root, '.git'))) { execFileSync('git', ['pull', '--ff-only', '--quiet'], { cwd: root, timeout: 60000, stdio: 'ignore', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }); return newer(versionOf(root), now) ? versionOf(root) : null; }   // a copy made with git updates through git, which never overwrites your own changes
     if (existsSync(work) && Date.now() - statSync(work).mtimeMs > 6e5) rmSync(work, { recursive: true, force: true }); mkdirSync(work); mine = true;   // two launches at once: only one updates
-    const zip = Buffer.from(await (await get(from.pack, 120000)).arrayBuffer()), files = untar(gunzipSync(zip, { maxOutputLength: MOST })).filter((f) => allowed(f.name)), has = new Map(files.map((f) => [f.name, f]));
+    const zip = Buffer.from(await (await get(from.pack, 900000)).arrayBuffer()), files = untar(gunzipSync(zip, { maxOutputLength: MOST })).filter((f) => allowed(f.name)), has = new Map(files.map((f) => [f.name, f]));
     if (!NEEDED.every((f) => has.get(f)?.body.length)) throw new Error('The download is not complete'); const got = JSON.parse(has.get('data/version.json').body.toString('utf8')).version; if (!newer(got, now)) return null;
     swapIn(root, files, work); return got;
   } catch (e) { say(`No update this time (${e.message}). Starting the version you have.`); return null; } finally { if (mine) try { rmSync(work, { recursive: true, force: true }); } catch { /* next time */ } }

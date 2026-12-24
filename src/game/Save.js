@@ -47,13 +47,18 @@ export function normalise(raw) {
 }
 
 export class SaveStore {
-  constructor(storage) { this.st = storage; }
-  load(n) { try { return normalise(JSON.parse(this.st.getItem(KEY(n)))); } catch { return null; } }
-  write(n, save) { save.updated = Date.now(); try { this.st.setItem(KEY(n), JSON.stringify(save)); return true; } catch { return false; } }
+  /** copy(n, kind, value): also keeps every save somewhere else, such as on disk. */
+  constructor(storage, copy = () => {}) { this.st = storage; this.copy = copy; }
+  /** A save that is there but cannot be read is set aside before anything can be written over it. */
+  load(n) { let raw = null; try { raw = this.st.getItem(KEY(n)); const s = raw ? normalise(JSON.parse(raw)) : null; if (s) return s; } catch { /* set aside below */ } if (raw && raw !== 'null') try { this.st.setItem(`${KEY(n)}/unread`, raw); } catch { /* no room */ } return null; }
+  has(n) { try { const r = this.st.getItem(KEY(n)); return !!r && r !== 'null'; } catch { return false; } }
+  /** Saves the browser has lost, from the copies on disk. Slots that hold something stay as they are. Returns the numbers of those brought back. */
+  restore(all) { const back = []; (Array.isArray(all) ? all : []).slice(0, SLOTS).forEach((c, n) => { if (this.has(n) || !normalise(c?.save)) return; try { this.st.setItem(KEY(n), JSON.stringify(c.save)); if (c.league) this.st.setItem(LEAGUE(n), JSON.stringify(c.league)); back.push(n); } catch { /* no room */ } }); return back; }
+  write(n, save) { save.updated = Date.now(); try { this.st.setItem(KEY(n), JSON.stringify(save)); this.copy(n, 'slot', save); return true; } catch { return false; } }
   /** The basketball season of a slot. It has a place of its own, because it is far bigger than the rest of a save. */
   loadLeague(n) { try { return this.st.getItem(LEAGUE(n)); } catch { return null; } }
-  writeLeague(n, league) { try { this.st.setItem(LEAGUE(n), JSON.stringify(league)); return true; } catch { return false; } }
-  erase(n) { try { this.st.removeItem(KEY(n)); this.st.removeItem(LEAGUE(n)); } catch { /* nothing stored */ } }
+  writeLeague(n, league) { try { this.st.setItem(LEAGUE(n), JSON.stringify(league)); this.copy(n, 'league', league); return true; } catch { return false; } }
+  erase(n) { try { this.st.removeItem(KEY(n)); this.st.removeItem(LEAGUE(n)); this.copy(n, 'slot', null); this.copy(n, 'league', null); } catch { /* nothing stored */ } }
 }
 export const exportSave = (save) => `FGP1.${btoa(encodeURIComponent(JSON.stringify(save)))}`;
 export function importSave(text) { try { const [tag, body] = text.trim().split('.'); return tag === 'FGP1' ? normalise(JSON.parse(decodeURIComponent(atob(body)))) : null; } catch { return null; } }
