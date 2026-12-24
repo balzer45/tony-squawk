@@ -6,11 +6,11 @@
 import { grow } from './grow.js';
 export const R = 46, COURT_W = 13, COURT_D = 12.4;
 /** Everything the arcades ever got, which is what every town on the road has. */
-const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale'];
+const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale', 'decathlon'];
 export const PLACES = [
   { id: 'pond', name: 'The Lily Pad', sub: 'Nana\'s end of the water', biome: 'boardwalk', style: 'liquid', land: ['#57b86a', '#4da860'], water: ['#1a8fb0', '#38bcc4', '#a8f0e4'], tint: { ink: ['#ff8fb8', '#ff5a9e', '#8a5cff', '#1fc7b6', '#ffd34d'], horizon: '#ffb08a' },
     start: [0, -37], court: [14.5, -28.5], fisher: [[2.8, -6.2], [5.4, -6.2]],
-    games: ['hoops', 'fishing', 'hotEgg'],
+    games: ['hoops', 'fishing', 'hotEgg', 'decathlon'],
     pool: [0, 9, 12.5], shop: 'Webbed Feat', tuner: 'Nana\'s caravan',
     spots: { tune: [-17, -8, 3.4], wear: [17, -9, 3.4], board: [0, -14.5, 2.8] },
     solids: [['caravan', -21, -6.5, 3.4, 1.8, 3.6], ['stall', 21, -8.5, 2.6, 1.6, 3.4], ['board', 0, -12.8, 2.6, 0.3, 3.4],
@@ -19,7 +19,7 @@ export const PLACES = [
     bounce: [[12.5, 1, 1.7, 0.5, 14], [-13, 24, 1.7, 0.5, 14]], ice: [], vents: [], feathers: [[-1.2, 1.6, 10.6], [-24.6, 7.2, 17], [12.5, 6.2, 1], [-23, 1.2, -10.5], [23.5, 1.9, 21.5]] },
   { id: 'marsh', name: 'Joan\'s Yard', sub: 'Pumps, tires and tea', biome: 'boardwalk', style: 'liquid', land: ['#5a7a48', '#547244'], water: ['#2f6a4a', '#4f9a62', '#d6f0a0'], tint: { ink: ['#8fd14a', '#2f9a5a', '#1f5a6a', '#ffd34d', '#c0e060'], horizon: '#d8d06a' },
     start: [0, -37], court: [14.5, -28.5], fisher: [[15, -1.5], [17.5, -1.5]],
-    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal'],
+    games: ['hoops', 'fishing', 'hotEgg', 'decathlon', 'bumperNest', 'rollOut', 'flamingoal'],
     pool: [15, 11, 9.5], shop: 'The Thrift Bus', tuner: 'Joan\'s garage',
     spots: { tune: [-17, -7, 3.6], wear: [17.5, -11.5, 3.4], board: [2, -15.5, 2.8] },
     solids: [['garage', -22.5, -6, 4, 4, 4.4], ['bus', 18, -16, 5, 1.7, 3.3], ['board', 2, -13.8, 2.6, 0.3, 3.4],
@@ -28,7 +28,7 @@ export const PLACES = [
     bounce: [[0, 2.5, 1.7, 0.7, 13], [-3.5, 8, 1.7, 0.7, 15], [24, 24, 1.8, 0.7, 14]], ice: [], vents: [], feathers: [[-10, 3.9, 14], [-27.5, 5.7, 12.5], [-3.5, 7.2, 8], [18, 4.6, -16], [6.5, 1.2, 28]] },
   { id: 'lagoon', name: 'The Backlot', sub: 'Channel Five, behind the scenery', biome: 'salt', style: 'liquid', land: ['#c98aa8', '#c08098'], water: ['#1f7fc0', '#3fb0e0', '#c8f4ff'], tint: { ink: ['#ff2d86', '#ff7a14', '#ffc61a', '#5b2a7d', '#12b5a6'], horizon: '#ff9a6a' },
     start: [0, -37], court: [14.5, -28.5], fisher: [[13, 0], [15.6, 0]],
-    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf'],
+    games: ['hoops', 'fishing', 'hotEgg', 'decathlon', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf'],
     pool: [13, 13, 10], shop: 'Hair and Makeup', tuner: 'The prop shop',
     spots: { tune: [-18, -9.5, 3.4], wear: [18.5, -9.5, 3.4], board: [0, -15.5, 2.8] },
     solids: [['garage', -23, -9, 3.6, 3.8, 4.2], ['trailer', 23.4, -9, 2.8, 4.4, 3.3], ['board', 0, -13.8, 2.6, 0.3, 3.4],
@@ -36,7 +36,7 @@ export const PLACES = [
     bounce: [[-27, -18, 2, 0.6, 14], [8, -4.5, 2, 0.6, 14], [27, 20, 2, 0.6, 15]], ice: [], vents: [], feathers: [[8, 6.3, -4.5], [-27, 4.6, 13], [23.4, 4.6, -9], [-13, 1.4, 23.4], [27, 7.2, 20]] },
   { id: 'world', name: 'Federation Square', sub: 'Skates may be required', biome: 'frozen', style: 'glass', land: ['#cfe2f6', '#c4daf2'], water: ['#2f6fb0', '#5aa4dc', '#e8f8ff'],
     start: [0, -37], court: [14.5, -29], fisher: [[21, 3.5], [18.4, 3.5]],
-    games: ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles'],
+    games: ['hoops', 'fishing', 'hotEgg', 'decathlon', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles'],
     pool: [21, 14, 7.5], shop: 'Ilse, tailor', tuner: 'Sprocket and Blade',
     spots: { tune: [-18.5, -10.5, 3.4], wear: [18.5, -10.5, 3.4], board: [0, -15.5, 2.8] },
     solids: [['garage', -23.5, -10, 3.6, 3.8, 4.2], ['stall', 22.6, -10, 2.6, 1.6, 3.4], ['board', 0, -13.8, 2.6, 0.3, 3.4],

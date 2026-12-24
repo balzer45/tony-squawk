@@ -1,0 +1,9 @@
+// Dev helper for /?debug: plays the decathlon through emulated pads with the rivals' brain, one event at a time. await deca(['dash'], players), then until(mode, extra seconds).
+import { install } from './browser-harness.js';
+import { brain } from '/src/party/decaEvents.js';
+export async function deca(list, players = 1) {
+  const G = window.__game, W = window, H = (W.H ??= install(players)); G.settings.sound = false; W.sheet ??= (n) => { let c = document.getElementById('sheet'); if (!c) { c = document.createElement('canvas'); c.id = 'sheet'; c.width = 1280; c.height = 800; c.style.cssText = 'position:fixed;inset:0;z-index:99;width:100vw;height:100vh'; document.body.append(c); } c.style.display = 'block'; const g = c.getContext('2d'); for (const id of ['#gl', '#hud']) g.drawImage(document.querySelector(id), (n % 2) * 640, (n >> 1) * 400, 640, 400); };
+  const D = (await import('/src/party/games.js')).GAMES.decathlon; W.was ??= D.variant; D.variant = () => W.was({ list }); H.party(['decathlon'], players);
+  const step = () => { const s = G.sim; for (const b of s.locals()) { b.skill = W.skill ?? 0.9; const o = s.stage === 'play' && s.phase === 'play' ? brain(s, b, 1 / 60) : {}, i = b.human; H.set(i, 0, o.run || o.runs ? 1 : 0); H.set(i, 2, o.act || o.acts ? 1 : 0); H.pads[i].axes[0] = o.mx ? Math.sign(o.mx) * (0.12 + 0.85 * Math.abs(o.mx)) : 0; } H.g.tick(1 / 60, performance.now() / 1000); };
+  W.until = (f, more = 0, most = 60) => { const s = G.sim, b = s.locals()[0], ok = typeof f === 'function' ? f : () => b.mode === f && s.stage === 'play'; let n = 0; while (!ok(s, b) && n++ < most * 60 && s.phase !== 'done') step(); for (let i = 0; i < more * 60; i++) step(); return [s.ev, s.stage, b.mode, +b.modeT.toFixed(2), b.tries?.join()]; }; W.skip = () => { H.press(0, 0); H.press(0, 0); }; W.play = () => { until((s) => s.phase === 'play'); until(() => false, 0, 1); skip(); }; return G.sim.birds.length;
+}

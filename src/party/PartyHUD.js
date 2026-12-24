@@ -9,6 +9,7 @@ import { TEAMS, TEAM_NAMES } from './teams.js';
 import { DUNK, sweet } from './hoops.js';
 import { hoopsHUD } from './hoopsHUD.js';
 import { golfCard, golfPane } from './golfHUD.js';
+import { decaCard, decaPane } from './decaHUD.js';
 import { flightHUD } from './longshotHUD.js';
 
 const CREAM = '#fff3d1', INK = '#2a0d3f', PLUM = '#5b2a7d', v3 = new Vector3(), LANES = ['#ff3f97', '#35c4ff', '#4fe07f', '#ffd21f'];
@@ -23,6 +24,7 @@ export function drawParty(H, ses, ps, dt, quiet = false) {
   if (ses.shared) { tags(H, ses, ps[0], 0, 0, w, h, u); if (s.game.sprint && s.phase === 'play') for (const b of ses.humans) breath(H, b, ses.view[b.id], ps[0].camera, w, h, u); chips(H, s, w, h, u); if (s.id === 'danceOff') dance(H, ses, w, h, u); if (s.id === 'fishing') s.birds.forEach((b) => reel(H, s, b, ps[0].camera, 0, 0, w, h, b.human >= 0 ? u : u * 0.7)); if (s.id === 'baseball') { ballpark(H, s, w, h, u); message(H, ses, 0, 0, w, h, u, null, dt); return; } const left = s.limit - Math.max(0, s.time); if (s.id !== 'danceOff' || s.phase === 'countdown') T(clock(left), w / 2, 50 * u, 42 * u, { align: 'center', color: left < 10 ? '#ff7a7a' : CREAM }); if (s.game.teams) { T(s.goals[1], w / 2 - 92 * u, 54 * u, 52 * u, { align: 'center', color: '#7fdcff' }); T(s.goals[0], w / 2 + 92 * u, 54 * u, 52 * u, { align: 'center', color: '#ff7ab8' }); } message(H, ses, 0, 0, w, h, u, null, dt); return; }
   ps.forEach((p) => {
     const X = p.x * w, Y = (1 - p.y - p.h) * h, W = p.w * w, HH = p.h * h, k = clamp(Math.min(W / 760, HH / 400), 0.55, 1.4), m = 18 * k, b = p.seat; g.save(); g.beginPath(); g.rect(X, Y, W, HH); g.clip(); if (s.id === 'ops' || s.isle) { opsHUD(H, ses, b, p, X, Y, W, HH, k, m); message(H, ses, X, Y, W, HH, k, b, dt); g.restore(); return; } if (s.stage !== 'card') tags(H, ses, p, X, Y, W, HH, k, b);
+    if (s.id === 'decathlon') { decaPane(H, ses, b, p, X, Y, W, HH, k); if (s.stage !== 'card') message(H, ses, X, Y, W, HH, k, b, dt); g.restore(); return; }
     if (s.id === 'golf') { golfPane(H, ses, b, p, X, Y, W, HH, k); message(H, ses, X, Y, W, HH, k, b, dt); g.restore(); return; }
     const [, n, suf] = ord(b.rank).match(/(\d+)(\w+)/); T(n, X + m, Y + m + 44 * k, 56 * k, { color: b.rank === 1 ? '#ffd21f' : CREAM }); const nw = g.measureText(n).width; T(suf, X + m + nw + 3 * k, Y + m + 22 * k, 20 * k); const left = s.limit - Math.max(0, s.time); if (s.id !== 'longShot') T(clock(left), X + W / 2, Y + m + 26 * k, 32 * k, { align: 'center', color: left < 10 ? '#ff7a7a' : CREAM });
     T(s.game.timed ? tally(s, b) : `${b.score} ${b.score === 1 ? s.game.unit.replace(/s$/, '') : s.game.unit}`, X + W - m, Y + m + 30 * k, 32 * k, { align: 'right' });
@@ -31,7 +33,7 @@ export function drawParty(H, ses, ps, dt, quiet = false) {
     if (s.id === 'longShot') flightHUD(H, ses, b, p, X, Y, W, HH, k, m);
     message(H, ses, X, Y, W, HH, k, b, dt); g.restore();
   });
-  if (s.id !== 'golf' || s.stage !== 'card') borders(); if (s.id === 'golf') golfCard(H, ses, w, h, u);
+  if (s.stage !== 'card') borders(); if (s.id === 'golf') golfCard(H, ses, w, h, u); else if (s.id === 'decathlon') decaCard(H, ses, w, h, u);
   /** The spare quarter shows the island, following whoever is still alive. */
   function quarter() { g.fillStyle = INK; g.fillRect(w / 2, h / 2, w / 2, h / 2); islandMap(H, s, ses.humans.find((b) => !b.out) ?? ses.humans[0], w / 2 + 8, h / 2 + 8, w / 2 - 16, h / 2 - 16, u); }
   function borders() { const n = ps.length; if (n < 2) return; g.fillStyle = INK; if (n > 2 || ses.settings.split === 'horizontal') g.fillRect(0, h / 2 - 2, w, 4); if (n > 2 || ses.settings.split !== 'horizontal') g.fillRect(w / 2 - 2, 0, 4, h); if (n === 3 && s.isle) quarter(); else if (n === 3) board(H, s, w / 2, h / 2, w / 2, h / 2); }
@@ -70,7 +72,7 @@ export function reel(H, s, b, cam, X, Y, W, HH, k) {
 }
 function tags(H, ses, p, X, Y, W, HH, k, me = null) {
   const g = H.g, s = ses.sim; for (const v of ses.view) {
-    const b = s.birds[v.id]; if (b === me || b.out || b.aim || b.slam || (s.phase === 'done' && ses.idle > 2.6)) continue; const d = v3.set(v.x, v.y + (s.id === 'rollOut' ? 4.5 : 4), v.z).distanceTo(p.camera.position); if (me && (d > 70 || (s.id === 'brawl' && b.id !== ses.foe && !(d < 34 && seen(s, me, b))))) continue;
+    const b = s.birds[v.id]; if (b === me || b.out || b.aim || b.slam || (s.phase === 'done' && ses.idle > 2.6)) continue; const d = v3.set(v.x, v.y + (s.id === 'rollOut' ? 4.5 : s.id === 'decathlon' ? 2.7 : 4), v.z).distanceTo(p.camera.position); if (me && (d > 70 || (s.id === 'decathlon' && d < 4.5) || (s.id === 'brawl' && b.id !== ses.foe && !(d < 34 && seen(s, me, b))))) continue;
     v3.project(p.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.02 || Math.abs(v3.y) > 1.02) continue; const x = X + ((v3.x + 1) / 2) * W, y = Y + ((1 - v3.y) / 2) * HH, z = (b.human >= 0 ? 17 : 13) * k; g.globalAlpha = b.human >= 0 ? 1 : 0.85; H.text(b.name, x, y, z, { align: 'center', color: b.color }); if (s.id === 'brawl' && b.hp < 100) bar(g, x - 22 * k, y + 5 * k, 44 * k, 4 * k, b.hp / 100, '#7ff5c0'); g.globalAlpha = 1;
   }
 }
@@ -96,5 +98,5 @@ function message(H, ses, X, Y, W, HH, k, b, dt) {
   if (s.phase === 'done') { const top = s.ranked.filter((x) => x.rank === 1); T(s.flock > 1 ? `${top.map((x) => x.name).join(', ')} win!` : s.game.teams ? (top.length === s.birds.length ? 'A draw!' : s.clubs ? `The ${s.clubs[top[0].team].nick} win!` : s.birds.length > 6 ? `${TEAM_NAMES[top[0].team]} team wins!` : `${top.map((x) => x.name).join(', ')} win!`) : s.birds.length === 1 ? 'Finished!' : top.length > 1 ? 'A tie!' : `${top[0].name} wins!`, mid, ((s.game.teams && s.birds.length < 7) || s.flock > 2 ? 26 : s.flock > 1 ? 36 : 50) * k, '#ffd21f'); return; }
   if (s.id === 'fishing') { for (const x of ses.humans) { const M = H.msg[x.human]; if (!M) continue; v3.set(x.x, 5.5, x.z).project(ses.cams[0]); H.text(M.text, clamp(X + ((v3.x + 1) / 2) * W, X + 210 * k, X + W - 210 * k), clamp(Y + ((1 - v3.y) / 2) * HH, Y + 78 * k, Y + HH - 90 * k), 21 * k, { align: 'center', color: M.color }); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; } if (s.time < 0.9) T('Go!', mid + 44 * k, 90 * k, '#7ff5c0'); return; }   // everyone reads their own, over their own bird
   const list = b ? [b] : ses.humans; list.forEach((x, i) => { const M = H.msg[x.human]; if (!M) return; const off = b ? 0 : (i - (list.length - 1) / 2) * 34 * k; T(!b && list.length > 1 ? `${x.name}: ${M.text}` : M.text, (s.id === 'danceOff' ? Y + HH * 0.6 : s.id === 'golf' ? Y + HH * 0.24 : b ? Y + HH * 0.3 : mid) + off - (1 - M.time / M.max) * 12 * k, (b ? 30 : 28) * k, M.color); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; });
-  if (b?.finished) T('Home! Waiting for the others', mid + 30 * k, 26 * k, '#7ff5c0'); if (s.time < 0.9 && s.id !== 'golf') T('Go!', mid + 44 * k, 90 * k, '#7ff5c0');
+  if (b?.finished) T('Home! Waiting for the others', mid + 30 * k, 26 * k, '#7ff5c0'); if (s.time < 0.9 && s.id !== 'golf' && s.id !== 'decathlon') T('Go!', mid + 44 * k, 90 * k, '#7ff5c0');
 }

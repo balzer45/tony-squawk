@@ -24,8 +24,8 @@ test('the same code draws the same road on a computer whose maths differs in the
   assert.deepEqual(there, here);
 });
 test('the islands and golf courses are the same there too', () => {
-  const look = (id) => { const s = new PartySim(id, Array.from({ length: 4 }, (_, i) => ({ key: `k${i}`, name: `B${i}`, human: -1 })), { seed: 'TWIN' }); return JSON.stringify([s.isle ?? s.map ?? s.holes ?? s.round ?? s.game.map, s.birds.map((b) => [b.x, b.z])], (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : ArrayBuffer.isView(v) ? Array.from(v) : v)); };
-  for (const id of ['royale', 'golf', 'longShot']) assert.equal(elsewhere(() => look(id)), look(id), id);
+  const look = (id) => { const s = new PartySim(id, Array.from({ length: 4 }, (_, i) => ({ key: `k${i}`, name: `B${i}`, human: -1 })), { seed: 'TWIN' }); return JSON.stringify([s.isle ?? s.map ?? s.holes ?? s.round ?? s.list ?? s.game.map, s.birds.map((b) => [b.x, b.z])], (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : ArrayBuffer.isView(v) ? Array.from(v) : v)); };
+  for (const id of ['royale', 'golf', 'longShot', 'decathlon']) assert.equal(elsewhere(() => look(id)), look(id), id);
 });
 test('files that build worlds stay away from the maths that differs', () => {
   for (const f of ['track/TrackGenerator', 'track/wonders', 'track/war', 'party/isle', 'party/golfCourse', 'party/longshot']) { const s = readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'); assert.match(s, /import \{ Math(, sq)? \} from '\.\.\/core\/steady\.js'/, f); assert.doesNotMatch(s.replace(/\/\*\*/g, ''), /\*\*/, `${f}: ** is not the same everywhere, use sq() or Math.pow`); }

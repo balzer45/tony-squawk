@@ -1,4 +1,4 @@
-// The eighteen party minigames: rules and rival brains. Each one plugs into PartySim. No rendering here; PartyStage draws what these leave in `s`.
+// The nineteen party minigames: rules and rival brains. Each one plugs into PartySim. No rendering here; PartyStage draws what these leave in `s`.
 //   init(s)  floor(s,x,z,b) -> height   step(s,dt)   bot(s,b) -> { wx, wz, jump, dash, fire }
 //   optional: feel, walls, touch, fell, over, end, own (replaces walking), live (runs every tick for rivals), worth, survival, ghosts, radius
 import { clamp, wrapAngle } from '../core/math.js';
@@ -11,6 +11,7 @@ import { baseball } from './baseball.js';
 import { fishing } from './fishing.js';
 import { hoops } from './hoopsGame.js';
 import { golf } from './golf.js';
+import { decathlon } from './decathlon.js';
 import { TEAMS as TEAM_COLORS } from './teams.js';
 
 const VOID = -99, hyp = Math.hypot;
@@ -243,5 +244,5 @@ const danceOff = {
   step(s, dt) { const n = Math.floor((s.time / BEAT) * 2); if (n !== s.lastBeat) { s.lastBeat = n; s.mark('beat', 0, 0, 0, { n }); } }, bot: () => ({}),
 };
 
-export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, baseball, kingNest, danceOff };
+export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, baseball, kingNest, danceOff };
 export const GAME_IDS = Object.keys(GAMES);

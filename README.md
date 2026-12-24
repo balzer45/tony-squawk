@@ -1,6 +1,6 @@
 # Tony Squawk
 
-A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with eighteen minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
+A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with nineteen minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
 
 ## Play it
 
@@ -43,6 +43,8 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Golf:** aim, then press three times: start, power, and a clean hit on the green line. The rules card picks all eighteen holes, either nine, or three.
 
+**Decathlon:** tap to run, and use one other button to jump, plant or throw. A short card explains each event before it starts, and pressing run says you are ready.
+
 **DualSense trigger effects:** open the game in Chrome or Edge on the computer it runs on, then click Options, **DualSense trigger effects** and pick the controller. It has to be a real click or Enter. The browser may ask again after the controller was unplugged. On Linux, a controller that does not show up there may need the `steam-devices` package. Computers that joined a LAN game through the browser address do not have the effects.
 
 **Controllers swapped?** Open Controllers from the main menu, the party lobby, quick race, campaign or the pause menu. Everyone presses L + R in turn, player 1 first, then player 1 confirms.
@@ -62,7 +64,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 | [3. Track generation](docs/3-track-generation.md) | Splines, crossing checks, mesh, biomes, hazards, World War Two |
 | [4. Campaign and data](docs/4-campaign-and-data.md) | Leagues, AI, economy, upgrades, garage previews, save format |
 | [5. Roadmap](docs/5-roadmap.md) | What is done, what is next |
-| [6. Party mode](docs/6-party.md) | The eighteen minigames, how upgrades help, points and pay |
+| [6. Party mode](docs/6-party.md) | The nineteen minigames, how upgrades help, points and pay |
 | [7. LAN games](docs/7-lan.md) | Hosting, joining, keeping computers in step |
 | [8. Story](docs/8-story.md) | When scenes play, the cast, adding a scene |
 | [9. Hangouts and fishing](docs/9-hangouts.md) | The five places, their people, money, fish |

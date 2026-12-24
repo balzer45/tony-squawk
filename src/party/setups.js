@@ -1,5 +1,6 @@
 // How a single match of a sport is set up: the choices on its rules card, at this computer and on a LAN alike, and what they mean to the game.
 import { optRow } from '../ui/picker.js';
+import { PROGRAMMES, listFor } from './decathlon.js';
 import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
 
 export const COURSES = { full: ['All 18 holes', 0, 18], front: ['Front nine', 0, 9], back: ['Back nine', 9, 9], short: ['Three holes', 0, 3] };
@@ -19,6 +20,10 @@ export const SETUPS = {
   golf: {
     start: { holes: 'full' }, rows: (o) => [['holes', 'Course', COURSES[o.holes][0]]], list: () => Object.entries(COURSES).map(([k, [n, , holes]]) => [k, n, `${holes} holes`]), put(o, k, v) { o[k] = v; },
     extra: (o) => ({ round: { from: COURSES[o.holes][1], holes: COURSES[o.holes][2] } }), ok: (o) => !!COURSES[o.holes],
+  },
+  decathlon: {
+    start: { plan: 'all' }, rows: (o) => [['plan', 'Events', PROGRAMMES[o.plan][0]]], list: () => Object.entries(PROGRAMMES).map(([k, [n, w]]) => [k, n, w]), put(o, k, v) { o[k] = v; },
+    extra: (o) => ({ list: listFor(o.plan) }), ok: (o) => !!PROGRAMMES[o.plan],
   },
 };
 /** The player's own choices for one sport, or a fresh start if what was stored makes no sense. P: where they are kept. */

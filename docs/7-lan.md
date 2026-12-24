@@ -58,4 +58,4 @@ Choose Flamingsketball in the room, then Season mode. Up to five players, from a
 
 Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player.
 
-LAN rules version: 19. All computers need 0.32.0.
+LAN rules version: 20. All computers need 0.33.0.

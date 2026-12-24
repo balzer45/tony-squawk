@@ -1,6 +1,6 @@
 # 6. Party mode
 
-Eighteen minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. A minigame opens in Party when your campaign reaches the chapter whose hangout has it (`gameOpen` in `cup.js`); on a LAN the host's campaign decides. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
+Nineteen minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. A minigame opens in Party when your campaign reaches the chapter whose hangout has it (`gameOpen` in `cup.js`); on a LAN the host's campaign decides. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
 
 The rules run in Node without a screen, like the racing: `PartySim.js` is the shared engine (run, jump, glide, dash, shove) at 60 steps a second, and each game plugs its own rules and rival brain into it.
 
@@ -10,9 +10,10 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `opsModes.js`, `opsMaps.js`, `opsGuns.js`, `opsStreaks.js` | Beak Ops: modes and twists, maps, guns with attachments and loadouts, killstreaks |
 | `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
 | `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
-| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `fishing.js` | The eighteen games |
+| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `decathlon.js`, `fishing.js` | The nineteen games |
 | `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js`, `hoopsPlays.js`, `hoopsPass.js`, `hoopsRefs.js`, `arenaSet.js`, `season.js`, `seasonMenu.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach, the plays and who guards whom, passing, the referees, the arena, season mode and its screens |
 | `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
+| `decathlon.js`, `decaEvents.js`, `decaSet.js`, `decaHUD.js` | Decathlon: the running order, the ten events and their rivals, the stadium, the overlay |
 | `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
 | `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
 | `stats.js` | Turns racing parts into party stats |
@@ -39,6 +40,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | Flamingoal | Two teams, three a side with rivals, first to five | Shared | Dash, speed, balance, steering |
 | Flamingsketball | Full-court basketball with clubs, quarters, fouls and a box score | Shared | Speed, jump, reach, balance, dash |
 | Flamingolf | Eighteen holes, fewest strokes | Split | Dash (distance), balance (a wider clean zone), off-road, grip, speed, reach, boost tank (power shots) |
+| Decathlon | All ten events, most points | Split | Every upgrade helps somewhere: speed and accel in the sprints, tank and recharge in the 400 and 1500 metres, jump and glide in the jumps, dash and reach in the throws |
 | Flamingo Baseball | Two teams, two innings, three outs a side | Shared | Speed, dash, steering, reach |
 | King of the Nest | Hold a moving circle on ice | Shared | Balance, grip, dash, acceleration |
 | Dance-Off | Hit arrows on the beat | Shared | Balance (wider timing), recharge and boost tank (bigger streaks) |
@@ -140,6 +142,10 @@ In `hoopsMoves.js` the pad becomes a move and rivals choose from the same moves.
 **Flamingolf.** Everybody plays at once, each with their own ball. The caddy hands over a club and points the right way; you may change both. Press to start the meter, press for power, press again as it falls back through the green zone. Early and late bend the ball. Putts need two presses, and arrows on the green run downhill. Water and the sea cost a stroke. Holding L2 looks from above. A hole ends at twice par plus two, and when every player is in the rivals finish on the spot.
 
 The holes have windmills, drums, speed strips, hoops, pipes, geysers, ice, low gravity and a crater. `golfCourse.js` describes each in a few lines; the ball, the caddy and the shader that paints the ground all read the same shapes, so an edge is where it looks. On a LAN a press counts from the moment it was made (`ago`), so a delay does not spoil a swing.
+
+**Decathlon.** The ten events of the real thing in the real order, with the real points tables: 100 metres, long jump, shot put, high jump, 400 metres, 110 metre hurdles, discus, pole vault, javelin, 1500 metres. Everybody goes at once, so nobody waits for a turn. Two buttons do everything: one runs, one jumps, plants or throws. A card with two or three steps, in the player's own button names, comes before every event, and a line on screen says what to do at each moment. The rules card has the whole decathlon, either day, or a quick four. Among random party games it is one race, one jump and one throw.
+
+A press counts from the moment it was made, on a LAN too. A press on the act button far from the line is ignored rather than counted as a failed try. The 400 metres runs at twice the clock and the 1500 at four times, so ten events take about five minutes.
 
 **Flamingo Baseball.** Pitchers pick a spot and a speed; batters swing when the closing ring meets the plate. Fielders throw to a base with one button each. Three balls is a walk. A tie goes to as many as two extra innings.
 
