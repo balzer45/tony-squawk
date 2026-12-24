@@ -1,10 +1,11 @@
 // Building blocks for minigame arenas: paint, meshes, instanced crowds and calm painted floors.
+import { shine } from '../render/finish.js';
 import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
 import { merged } from '../render/gear.js';
 
 export const INK = '#2a0d3f', M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), C2 = new THREE.Color(), E = new THREE.Euler(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
-export const paint = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o });
+export const paint = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o }); return o.envMap ? m : shine(m, 0.5); };
 export const mesh = (scene, geo, mat, x = 0, y = 0, z = 0, shade = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shade; scene.add(m); return m; };
 export const many = (scene, geo, mat, n, shade = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = m.receiveShadow = shade; m.frustumCulled = false; for (let i = 0; i < n; i++) m.setMatrixAt(i, HIDE); scene.add(m); return m; };
 export const put = (m, i, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz)));

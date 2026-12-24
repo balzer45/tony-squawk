@@ -3,14 +3,16 @@
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
 import * as THREE from 'three';
-import { samples, tune } from './quality.js';
+import { Q, samples, tune } from './quality.js';
+import { Finish, Surroundings, settle, shine, tasteOf } from './finish.js';
 import { SKIN_GROUND, SKIN_LIB, SKIN_POST, SKIN_PROP, SKIN_SKY, SKIN_TRACK } from './skins.js';
 
 const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); };
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn. */
 export const PANE = { value: 1 };
 export const TRIP = {
-  uTime: { value: 0 }, uTrip: { value: 1 }, uSkyDim: { value: 0.86 }, uStyle: { value: 0 }, uGray: { value: 0 },   // uGray: the colour drained out of a story scene, 0 to 1
+  uTime: { value: 0 }, uTrip: { value: 1 }, uSkyDim: { value: 0.86 }, uStyle: { value: 0 }, uGray: { value: 0 }, uFine: { value: 1 },   // uFine: grain and gloss in roads and ground, from the graphics settings and the style.
+  // uGray: the colour drained out of a story scene, 0 to 1
   uInk: { value: ['#ff6b00', '#ff1a85', '#6b17d1', '#00b8ad', '#ffc70d'].map(linear) },
   uHorizon: { value: linear('#ff805c') }, uRoadA: { value: linear('#2b124f') }, uRoadB: { value: linear('#1a1a57') },
 };
@@ -25,13 +27,16 @@ export function advanceTrip(dt, level) {
 }
 
 export const GLSL = /* glsl */`
-uniform float uTime, uTrip, uSkyDim, uGray; uniform int uStyle; uniform vec3 uInk[5]; uniform vec3 uHorizon, uRoadA, uRoadB;
+uniform float uTime, uTrip, uSkyDim, uGray, uFine; uniform int uStyle; uniform vec3 uInk[5]; uniform vec3 uHorizon, uRoadA, uRoadB;
+float gFine=0., gGloss=0.;
 vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
 // Five-colour ink wheel; the active biome supplies the inks.
 vec3 ink(float t){ t=fract(t)*5.; int i=int(t); int j=i==4?0:i+1; return mix(uInk[i], uInk[j], smoothstep(.15,.85,fract(t))); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+// Fine grain close to the eye, long along the way so it streams past instead of flickering, gone before it could shimmer. Sets how rough the spot is too.
+void grain(inout vec3 c, vec2 p, float dist, float gloss){ gGloss=gloss*uFine; float k=uFine*(1.-smoothstep(12.,48.,dist)); if(k<=0.) return; gFine=(noise(p)*.6+noise(p*3.3+7.)*.4-.5)*k; c*=1.+gFine*.13; }
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*noise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
 // Oil-on-water: noise displaced by noise.
 float liquid(vec2 p, float t){ vec2 q=vec2(fbm(p+t*.13), fbm(p+vec2(5.2,1.3)-t*.11)); return fbm(p+3.2*q+t*.05); }
@@ -67,6 +72,7 @@ export function patch(mat, key, { vertHead = '', vert = '', fragHead = '', frag,
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${vertHead}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL}\n${fragHead}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${frag}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor - gGloss + gFine * .25, .12, 1.);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * glow;');
   };
   mat.customProgramCacheKey = () => key;
@@ -76,7 +82,7 @@ export function patch(mat, key, { vertHead = '', vert = '', fragHead = '', frag,
 export const KIND = { asphalt: 0, sand: 1, lagoon: 2, boardwalk: 3, ice: 4, mud: 5, kerb: 6, wall: 7, skirt: 8, ramp: 9, plain: 10, pad: 11, geyser: 12, snow: 13, lava: 14, ash: 15 };
 
 export function trackMaterial() {
-  return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'track', {
+  return patch(shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 0.16), 'track', {
     vertHead: 'attribute vec4 aTrk; varying vec4 vTrk; varying vec3 vW;', vert: 'vTrk = aTrk; vW = position;',
     fragHead: `varying vec4 vTrk; varying vec3 vW; ${SKIN_TRACK}`,
     frag: /* glsl */`
@@ -164,7 +170,7 @@ export function trackMaterial() {
           c=mix(c, vec3(.004,.003,.01), lead(q.x,k==0?.035:.05)*mix(.35,1.,far)*(pale?.6:1.)); glow=k==0?.28:.10;
         }
       }
-      diffuseColor.rgb=c;`,
+      grain(c, k==7||k==8?vec2(s*1.6,vW.y*5.):vec2(d*8.,s*3.), length(vW-cameraPosition), k==0||k==3?.16:k==2||k==4?.5:k==11?.3:0.); diffuseColor.rgb=c;`,
   });
 }
 
@@ -202,13 +208,13 @@ export function groundMaterial() {
       float f=flower(vW.xz*.045,6.,uTime*.15);
       c=mix(c, ink(hash(floor(vW.xz*.045))+uTime*.02), smoothstep(.02,-.02,f)*near*.85);
       vec2 q=fract(vW.xz*.045)-.5; c=mix(c, lin(vec3(1.,.93,.6)), smoothstep(.11,.09,length(q))*near); }
-      diffuseColor.rgb=c;`,
+      grain(c, vW.xz*2.2, dist, 0.); diffuseColor.rgb=c;`,
   });
 }
 
 /** Scenery: concentric bands that crawl up the object. */
 export function propMaterial(shift, scale = 0.35, glowAmt = 0.25) {
-  return patch(new THREE.MeshStandardMaterial({ roughness: 0.7 }), `prop${shift}/${scale}/${glowAmt}`, {
+  return patch(shine(new THREE.MeshStandardMaterial({ roughness: 0.7 }), 0.5), `prop${shift}/${scale}/${glowAmt}`, {
     vertHead: 'varying vec3 vL; varying float vId;', vert: 'vL=position; vId=0.; \n#ifdef USE_INSTANCING\n vId=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);\n#endif',
     fragHead: `varying vec3 vL; varying float vId; ${SKIN_PROP}`,
     frag: `float glow=${glowAmt.toFixed(2)}; float an=atan(vL.z,vL.x), r=length(vL.xz)*${scale.toFixed(2)}+vL.y*${(scale * 0.8).toFixed(2)}+.3*sin(an*3.+uTime*.6)*${scale.toFixed(2)}*(uStyle==4?0.:1.);
@@ -295,7 +301,7 @@ vec3 decal(int m, vec3 L, vec3 base, vec3 acc){
 `;
 /** Lit feathers: soft paisley drift, warm rim. decal: a pattern above. finish: 1 shot silk, 2 sequins. */
 export function plumage(color, decal = 0, { accent = '#ffffff', finish = 0, tip = null } = {}) {
-  return patch(new THREE.MeshStandardMaterial({ color, roughness: 0.6 }), 'plumage', {
+  return patch(shine(new THREE.MeshStandardMaterial({ color, roughness: 0.6 }), 0.45), 'plumage', {
     uniforms: { uDecal: { value: decal }, uFinish: { value: finish }, uAccent: { value: new THREE.Color(accent) }, uSheen: { value: new THREE.Color(tip ?? accent) } },
     vertHead: 'varying vec3 vL; varying vec3 vVN;', vert: 'vL=position; vVN=normalMatrix*normal;', fragHead: `varying vec3 vL; varying vec3 vVN; uniform float uDecal; uniform int uFinish; uniform vec3 uAccent, uSheen; ${DECALS}`,
     frag: `float a=atan(vL.y,vL.z), r=length(vL.yz); float sw=.5+.5*sin(a*3.+r*9.-uTime*1.2);
@@ -369,7 +375,7 @@ export function makeSky() {
       c=mix(uHorizon, c, uStyle>7?smoothstep(-.03,.012,v.y):smoothstep(-.02,.16,v.y));
       gl_FragColor=vec4(c*mix(uSkyDim,1.,uStyle==5||uStyle>7?1.:uStyle==6?smoothstep(.62,.40,ang):smoothstep(.45,.40,R)),1.); }`,
   }));
-  m.frustumCulled = false; m.renderOrder = 900;   // painted last and at the very back, so nothing is spent on sky behind a hill
+  m.userData.sky = true; m.frustumCulled = false; m.renderOrder = 900;   // painted last and at the very back, so nothing is spent on sky behind a hill
   return m;
 }
 
@@ -471,26 +477,29 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export class TripPost {
   constructor(renderer) {
     this.r = renderer;
-    const o = { type: THREE.HalfFloatType };
+    // Bright light in 32 bits a pixel instead of 64: nothing here needs see-through, and half the traffic pays for the glow, shade and shafts.
+    const o = renderer.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
     this.scene = new THREE.WebGLRenderTarget(2, 2, { ...o, samples: 4, depthTexture: new THREE.DepthTexture(2, 2, THREE.UnsignedIntType) });   // depth draws the outlines
     this.a = new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }); this.b = this.a.clone();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const vs = 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }';
     this.mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, vertexShader: vs,
-      uniforms: { ...TRIP, tNow: { value: null }, tPrev: { value: null }, uRect: { value: new THREE.Vector4() }, uRush: { value: 0 }, uFree: { value: 0 }, uMelt: { value: 1 }, tDepth: { value: this.scene.depthTexture }, uPx: { value: new THREE.Vector2() } },
-      fragmentShader: `${GLSL} varying vec2 vU; uniform sampler2D tNow,tPrev; uniform highp sampler2D tDepth; uniform vec4 uRect; uniform vec2 uPx; uniform float uRush,uFree,uMelt;
+      uniforms: { ...TRIP, tNow: { value: null }, tPrev: { value: null }, uRect: { value: new THREE.Vector4() }, uRush: { value: 0 }, uFree: { value: 0 }, uMelt: { value: 1 }, tDepth: { value: this.scene.depthTexture }, uPx: { value: new THREE.Vector2() }, tShade: { value: null }, tGlow: { value: null }, uShade: { value: 0 }, uGlow: { value: 0 }, uFrame: { value: 0 } },
+      fragmentShader: `${GLSL} varying vec2 vU; uniform sampler2D tNow,tPrev,tShade,tGlow; uniform highp sampler2D tDepth; uniform vec4 uRect; uniform vec2 uPx; uniform float uRush,uFree,uMelt,uShade,uGlow,uFrame;
         vec2 at(vec2 u){ return uRect.xy + clamp(u,.002,.998)*uRect.zw; }
         float zi(vec2 u){ return 1.-texture2D(tDepth,at(u)).r; }
         // Inverse depth is linear across any flat surface, so its second difference is zero except at a silhouette or crease.
         float edge(vec2 u, float w){ float m=zi(u); vec2 p=uPx*w*clamp(m/.006,.45,1.)/uRect.zw; float l=zi(u-vec2(p.x,0.)), r=zi(u+vec2(p.x,0.)), d=zi(u-vec2(0.,p.y)), t=zi(u+vec2(0.,p.y));
           float hi=max(m,max(max(l,r),max(d,t))); return smoothstep(.05,.16,(abs(l+r-2.*m)+abs(d+t-2.*m))/max(hi,1e-6))*smoothstep(.0007,.0036,hi); }
-        vec3 halo(vec2 u, float w, float cut){ vec3 s=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.7854, k=mod(float(i),2.)<.5?1.:.45; s+=max(texture2D(tNow,at(u+vec2(cos(a),sin(a))*uPx*w*k/uRect.zw)).rgb-cut,0.); } return s*.125; }
+        vec3 halo(vec2 u, float w, float cut){ if(uGlow>.5) return vec3(0.); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.7854, k=mod(float(i),2.)<.5?1.:.45; s+=max(texture2D(tNow,at(u+vec2(cos(a),sin(a))*uPx*w*k/uRect.zw)).rgb-cut,0.); } return s*.125; }
         void main(){ vec2 c=vU-.5; float liq=uStyle==0?1.:uStyle==6?.6:uStyle==1||uStyle==5||uStyle>7?0.:.2;   // space and black light stay sharp to the edges: no melt, no split colours, no echo
            float e=smoothstep(.22,.62,length(c*vec2(1.,.9))); float amt=e*uTrip*liq*uMelt;
           vec2 melt=vec2(sin(vU.y*9.+uTime*1.1)+sin(vU.y*17.-uTime*.7)*.5, cos(vU.x*8.-uTime*.9))*.011*amt;
           vec2 u=vU+melt; vec2 ca=c*(.004+.014*uRush)*amt;
           vec3 now=vec3(texture2D(tNow,at(u+ca)).r, texture2D(tNow,at(u)).g, texture2D(tNow,at(u-ca)).b);
+          if(uShade>0.) now*=mix(1.,texture2D(tShade,at(u)).r,uShade*(1.-smoothstep(.7,1.4,dot(now,vec3(.3,.6,.1)))));   // things that glow keep their light
+          if(uGlow>.5) now+=texture2D(tGlow,at(u)).rgb;
           vec3 old=texture2D(tPrev,at(.5+c*(.985-.012*uRush))).rgb;
           vec3 col=mix(now, max(now*.75,old), clamp((.42+.3*uRush)*amt,0.,.72)*(1.-uFree));
           float px=uPx.y>0.?1./(uPx.y*820.):1.;   // line weights hold at any resolution
@@ -511,13 +520,17 @@ export class TripPost {
             vec2 q=uPx*px/uRect.zw; vec3 near=(texture2D(tNow,at(u+vec2(q.x,0.))).rgb+texture2D(tNow,at(u-vec2(q.x,0.))).rgb+texture2D(tNow,at(u+vec2(0.,q.y))).rgb+texture2D(tNow,at(u-vec2(0.,q.y))).rgb)*.25;
             col=max(col+clamp(now-near,-.12,.12)*.55,0.); col+=halo(u,2.6*px,.6)*.28; col=mix(col,vec3(.006,.004,.02),edge(u,.8*px)*.6); col*=1.-.22*smoothstep(.45,.8,length(c)); }
           else if(uStyle==4){ col+=halo(u,7.*px,.8)*.5; col=mix(col,vec3(.004,.003,.01),edge(u,1.8*px)); }
-          gl_FragColor=vec4(max(col,0.),1.); }`,
+          col*=1.-uFrame*smoothstep(.40,.80,length(c)); gl_FragColor=vec4(max(col,0.),1.); }`,
     });
     this.copy = new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, vertexShader: vs, uniforms: { ...TRIP, tNow: { value: null }, tCalm: { value: null }, uKeep: { value: new THREE.Vector4() } },
-      fragmentShader: `${GLSL} varying vec2 vU; uniform sampler2D tNow,tCalm; uniform vec4 uKeep; void main(){ vec3 c=min(texture2D(tNow,vU).rgb,1.); vec2 k=texture2D(tCalm,vU).rg;
+      depthTest: false, depthWrite: false, vertexShader: vs, uniforms: { ...TRIP, tNow: { value: null }, tCalm: { value: null }, uKeep: { value: new THREE.Vector4() }, uFilm: { value: 1 }, uTone: { value: new THREE.Vector3(1, 0, 1) } },
+      fragmentShader: `${GLSL} varying vec2 vU; uniform sampler2D tNow,tCalm; uniform vec4 uKeep; uniform float uFilm; uniform vec3 uTone;
+        // Bright colours ease into white instead of hitting a wall, everything darker stays exactly as it was painted (after the Khronos neutral tone curve).
+        vec3 film(vec3 c){ float p=max(c.r,max(c.g,c.b)); if(p<.9) return c; float n=1.-.01/(p-.8); vec3 h=min(c,1.); c=mix(c*n/p,h,.6); return mix(c,vec3(n),1.-1./(.08*(p-n)+1.)); }
+        void main(){ vec3 c=texture2D(tNow,vU).rgb; c=uFilm>.5?film(c):min(c,1.); vec2 k=texture2D(tCalm,vU).rg;
         c*=(k.r+.004)/(k.g+.004); c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722)))*vec3(.94,.98,1.06),all(greaterThan(vU,uKeep.xy))&&all(lessThan(vU,uKeep.xy+uKeep.zw))?0.:uGray);
-        c+=(hash(vU*917.+fract(uTime))-.5)*.018*c; gl_FragColor=vec4(min(c,1.),1.);\n#include <colorspace_fragment>\n}`,
+        float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,uTone.x),0.); c=mix(c,c*c*(3.-2.*c),uTone.y);
+        c+=(hash(vU*917.+fract(uTime))-.5)*.018*c*uTone.z; gl_FragColor=sRGBTransferOETF(vec4(clamp(c,0.,1.),1.)); }`,
     });
     // Strobe guard. Each cell of a coarse grid remembers the brightness it showed (r), what the frame wanted (g) and how much it has
     // darkened in the last second or so (b). A lone change passes quickly; a cell that keeps dipping may only recover slowly, so it settles.
@@ -539,11 +552,11 @@ export class TripPost {
         for(int i=-4;i<=4;i++){ float d=float(i), w=exp(-d*d/(2.*uWide*uWide)); s+=vec3(texture2D(tNow,clamp(at+uWay*d,lo,hi)).rg,1.)*w; } gl_FragColor=vec4(s.rg/s.b,0.,1.); }`,
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.quad.frustumCulled = false;
-    this.qs = new THREE.Scene(); this.qs.add(this.quad);
+    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.finish = new Finish(renderer, this.quad, this.qs, this.cam, this.scene.depthTexture, o); this.around = new Surroundings(renderer);
   }
   /** Samples per edge pixel. The target is made anew on the next frame. */
   smooth(n) { if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
-  resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); }
+  resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); this.finish.resize(w, h); }
   /** One picture of a scene from a camera, as raw light, to hang inside another scene. */
   photo(world, camera, size, look) {
     const t = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), was = this.r.getRenderTarget();
@@ -563,10 +576,11 @@ export class TripPost {
   render(world, panes, keep = null) {   // keep: a part of the window that stays in color when the rest is drained
     this.copy.uniforms.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
     this.smooth(samples()); tune(world); const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
-    for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); if (p.look) setLook(p.look); if (p.scene) tune(p.scene); p.before?.(); r.render(p.scene ?? world, p.camera); p.after?.(); }
-    this.quad.material = this.mat;
-    for (const p of panes) {
-      set(this.a, p); const u = this.mat.uniforms; if (p.look) setLook(p.look);
+    for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); if (p.look) setLook(p.look); const s = p.scene ?? world; if (p.scene) tune(s); p.before?.(); TRIP.uFine.value = Q.fine * tasteOf(TRIP.uStyle.value)[3]; s.userData.suns.forEach(settle); this.around.use(s, `${TRIP.uStyle.value}/${TRIP.uInk.value[0].toArray()}`); r.setRenderTarget(this.scene); r.render(s, p.camera); p.after?.(); }
+    const styles = panes.map((p) => { if (p.look) setLook(p.look); return tasteOf(TRIP.uStyle.value); }), extras = this.finish.extras(panes, styles, this.scene.texture, (p) => (p.scene ?? world).userData.sky?.visible);
+    for (const [i, p] of panes.entries()) {
+      const u = this.mat.uniforms, taste = styles[i], { shade, glow } = extras[i]; if (p.look) setLook(p.look); set(this.a, p); this.quad.material = this.mat;
+      u.tShade.value = shade; u.uShade.value = shade ? taste[1] : 0; u.tGlow.value = glow; u.uGlow.value = glow ? 1 : 0; u.uFrame.value = Q.frame ? 0.1 : 0;
       u.tNow.value = this.scene.texture; u.tPrev.value = this.b.texture; u.uRect.value.set(p.x, p.y, p.w, p.h); u.uRush.value = p.rush; u.uFree.value = p.free || p.crisp || p.cut ? 1 : 0; u.uMelt.value = p.still ? 0 : 1; u.uPx.value.set(1 / w, 1 / h);
       r.setRenderTarget(this.a); r.render(this.qs, this.cam);
     }
@@ -577,7 +591,7 @@ export class TripPost {
     for (const [i, p] of panes.entries()) { if (p.look) setLook(p.look); q.uCut.value = first || p.cut ? 1 : 0; q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 || TRIP.uStyle.value > 7 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
     this.quad.material = this.soft;
     for (const p of panes) { S.uRect.value.set(p.x, p.y, p.w, p.h); S.tNow.value = this.calmA.texture; S.uWay.value.set(1 / 80, 0); small(this.softA, p); S.tNow.value = this.softA.texture; S.uWay.value.set(0, 1 / 60); small(this.softB, p); }
-    r.setRenderTarget(null); this.quad.material = this.copy; this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.render(this.qs, this.cam);
+    const end = this.finish.more; this.quad.material = this.copy; this.copy.uniforms.uFilm.value = Q.film; this.copy.uniforms.uTone.value.set(...{ natural: [1, 0], vivid: [1.16, 0.18], soft: [0.84, 0] }[Q.colour], Q.grain); this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.setRenderTarget(end ? this.finish.ldrA : null); r.render(this.qs, this.cam); if (end) this.finish.toScreen();
     [this.calmA, this.calmB] = [this.calmB, this.calmA];
     [this.a, this.b] = [this.b, this.a];
   }

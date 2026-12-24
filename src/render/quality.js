@@ -1,22 +1,40 @@
-// How finely the picture is drawn. The rule for everything in here: a setting may only make the same picture coarser. Nobody sees less, more or farther than anybody else:
-// no setting touches how far you see, fog, smoke, bushes, cover, shadows being there, the field of view, or the rules, which run on a clock of their own.
+// How finely the picture is drawn, and how much beauty goes on top. The rule for everything in here: nobody sees less, more or farther than anybody else.
+// A setting may draw the same picture coarser, or add gloss, glow and soft shade to it. No setting touches how far you see, fog, smoke, bushes, cover, shadows being there, how bright a bird is,
+// the field of view, or the rules, which run on a clock of their own.
 
-/** res: share of the sharpest picture. smooth: samples per edge pixel. shadow: share of the shadow map's width. */
-export const PRESETS = { high: { res: 1, smooth: 4, shadow: 1 }, medium: { res: 0.85, smooth: 2, shadow: 0.5 }, low: { res: 0.7, smooth: 0, shadow: 0.5 } };
-export const CHOICES = { res: [1, 0.85, 0.7, 0.6], smooth: [4, 2, 0], shadow: [1, 0.5] };
+/** res: share of the sharpest picture. upscale: a sharp cubic to the screen's own size instead of the browser's stretch. sharpen: how much crisper. smooth: samples per edge pixel. polish: clean edges inside patterns too.
+ *  shadow: width of the shadow map against the usual one. contact: soft shade where things meet. shine: reflections of the sky. bloom: glow. shafts: light streaming from the sun. fine: grain and gloss in the ground. aniso: sharpness of textures seen at a slant. */
+export const PRESETS = {
+  ultra: { res: 1, upscale: 1, sharpen: 1, smooth: 8, polish: 1, shadow: 2, contact: 2, shine: 2, bloom: 1, shafts: 1, fine: 1, aniso: 16 },
+  high: { res: 1, upscale: 1, sharpen: 1, smooth: 4, polish: 1, shadow: 1, contact: 1, shine: 1, bloom: 1, shafts: 1, fine: 1, aniso: 8 },
+  medium: { res: 0.85, upscale: 1, sharpen: 1, smooth: 2, polish: 1, shadow: 0.5, contact: 0, shine: 1, bloom: 1, shafts: 0, fine: 0, aniso: 4 },
+  low: { res: 0.7, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0, shafts: 0, fine: 0, aniso: 1 },
+};
+export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [1, 0], sharpen: [2, 1, 0], smooth: [8, 4, 2, 0], polish: [1, 0], shadow: [2, 1, 0.5], contact: [2, 1, 0], shine: [2, 1, 0], bloom: [1, 0.5, 0], shafts: [1, 0], fine: [1, 0], aniso: [16, 8, 4, 1] };
+/** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. */
+export const LOOKS = { film: [1, 0], colour: ['natural', 'vivid', 'soft'], frame: [1, 0], grain: [1, 0], edge: ['soft', 'crisp'] };
+export const PLAIN = { film: 1, colour: 'natural', frame: 1, grain: 1, edge: 'soft' };
 export const FLOOR = 0.6, SHARPEST = 1.5;   // never blurrier than this, by choice or by itself: a bird far away has to stay visible for everybody
-const Q = { ...PRESETS.high, turn: 0 };
+export const Q = { ...PRESETS.high, ...PLAIN, turn: 0 };
 /** Which preset these settings are, or 'custom'. */
 export const presetOf = (s) => Object.keys(PRESETS).find((k) => Object.keys(CHOICES).every((c) => PRESETS[k][c] === s[c])) ?? 'custom';
-/** Fills in what is missing and drops anything that is not on the list, so an edited settings file cannot ask for more, or less, than the screen offers. */
-export function cleanQuality(s) { for (const k in CHOICES) if (!CHOICES[k].includes(s[k])) s[k] = PRESETS.high[k]; return s; }
-export function setQuality(s) { let changed = false; for (const k in CHOICES) if (Q[k] !== s[k]) { Q[k] = s[k]; changed = true; } if (changed) Q.turn++; }
-/** Screen pixels per page pixel. auto: what the frame rate guard allows, 1 or less. */
+/** Fills in what is missing and drops anything that is not on the list, so an edited settings file cannot ask for more, or less, than the screen offers. What is missing comes from the preset nearest to the sharpness, so an older, slower computer is not handed the heavy extras. */
+export function cleanQuality(s) {
+  const near = PRESETS[!CHOICES.res.includes(s.res) || s.res >= 1 ? 'high' : s.res >= 0.85 ? 'medium' : 'low']; for (const k in CHOICES) if (!CHOICES[k].includes(s[k])) s[k] = near[k]; for (const k in LOOKS) if (!LOOKS[k].includes(s[k])) s[k] = PLAIN[k]; return s;
+}
+export function setQuality(s) { let changed = false; for (const k of [...Object.keys(CHOICES), ...Object.keys(LOOKS)]) if (s[k] !== undefined && Q[k] !== s[k]) { Q[k] = s[k]; changed = true; } if (changed) Q.turn++; }
+/** Screen pixels per page pixel that are really drawn. auto: what the frame rate guard allows, 1 or less. */
 export const pixelsFor = (device, auto = 1) => Math.min(device, SHARPEST) * Math.max(FLOOR, Q.res * auto);
-/** Called before a scene is drawn: brings its shadow maps in line when the setting has changed since. */
+/** Screen pixels per page pixel of the finished picture, after upscaling. */
+export const canvasFor = (device, auto = 1) => (Q.upscale ? Math.min(device, SHARPEST) : pixelsFor(device, auto));
+/** Called before a scene is drawn: finds its sun and its sky, and brings shadows and textures in line when a setting has changed since. */
 export function tune(scene) {
-  if (scene.userData.tuned === Q.turn) return; scene.userData.tuned = Q.turn;
-  scene.traverse((o) => { if (!o.isLight || !o.castShadow || !o.shadow) return; const full = (o.userData.shadowSize ??= o.shadow.mapSize.x), n = Math.max(512, full * Q.shadow); if (o.shadow.mapSize.x !== n) { o.shadow.mapSize.set(n, n); o.shadow.map?.dispose(); o.shadow.map = null; } });
+  const U = scene.userData; if (U.tuned === Q.turn) return; U.tuned = Q.turn; U.suns = []; U.sky = null;
+  scene.traverse((o) => {
+    if (o.userData.sky) U.sky = o;
+    for (const m of o.material ? [].concat(o.material) : []) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (!t?.image?.width || t.isRenderTargetTexture || t.anisotropy === Q.aniso) continue; t.anisotropy = Q.aniso; t.needsUpdate = true; }
+    if (!o.isLight || !o.castShadow || !o.shadow) return; U.suns.push(o); const full = (o.userData.shadowSize ??= o.shadow.mapSize.x), n = Math.min(4096, Math.max(512, full * Q.shadow)); if (o.shadow.mapSize.x !== n) { o.shadow.mapSize.set(n, n); o.shadow.map?.dispose(); o.shadow.map = null; } o.shadow.radius = Q.edge === 'soft' ? 1.35 * Math.max(1, Q.shadow) : 0.8;
+  });
 }
 export const samples = () => Q.smooth;
 /** The graphics chip the browser draws with, in plain words. soft: no chip at all, the processor draws everything. */

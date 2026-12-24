@@ -33,7 +33,7 @@ export class Jukebox {
   take(key) { const all = this.takes(key); if (!all.length) return null; const n = (this.turn[key] = (this.turn[key] ?? Math.floor(this.rand() * all.length)) + 1); return all[n % all.length]; }
   /** The next piece for the menus. The theme opens the show, then every piece plays once before any comes back. */
   nextMenu() {
-    if (this.first && this.has('theme')) { this.first = false; return this.take('theme'); } this.first = false;
+    if (this.first && this.has('theme')) { this.first = false; this.last = 'theme'; return this.take('theme'); } this.first = false;
     if (!this.bag.length) { this.bag = MENU_TUNES.filter((k) => this.has(k)); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } if (this.bag.length > 1 && this.bag.at(-1) === this.last) this.bag.reverse(); }
     if (!this.bag.length) return null; this.last = this.bag.pop(); return this.take(this.last);
   }

@@ -60,6 +60,9 @@ test('the menus open with the theme and then play every piece once before any co
   const { J, log, run } = box(files); await run('menu'); for (let i = 0; i < 3 * MENU_TUNES.length - 1; i++) { J.menu.el.end(); await run('menu', 0.3); } assert.equal(log[0], 'theme');
   for (const at of [1, 1 + MENU_TUNES.length]) assert.deepEqual(log.slice(at, at + MENU_TUNES.length).sort(), [...MENU_TUNES].sort()); log.forEach((f, i) => assert.notEqual(f, log[i + 1]));
 });
+test('no menu piece ever plays twice in a row, the opening theme included', () => {
+  for (let n = 0; n < 200; n++) { const J = new Jukebox({ open: async () => '' }); J.have = [...MENU_TUNES]; let was = null; for (let i = 0; i < 3 * MENU_TUNES.length; i++) { const f = J.nextMenu(); assert.notEqual(f, was); was = f; } }
+});
 test('a race plays the tune of its art style, waits while paused, goes round again, and hurries on the last lap', async () => {
   const { J, log, run } = box(['theme', 'reef', 'reef-2']); await run('menu'); const song = J.menu.el; assert.ok(!song.paused); J.cue('reef'); await run('race'); assert.ok(song.paused, 'the menu music makes room'); const a = J.race.el; assert.ok(!a.paused); await run(null); assert.ok(a.paused); await run('race', 1, true); assert.ok(!a.paused); assert.equal(a.playbackRate, 1.07);
   a.end(); await run('race'); a.end; J.race.el.end(); await run('race'); const l = log.slice(1); assert.equal(l.length, 3); assert.notEqual(l[0], l[1]); assert.equal(l[0], l[2], 'the two versions take turns'); await run('menu'); assert.equal(J.menu.el, song, 'the menus pick up where they left off');

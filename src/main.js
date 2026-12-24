@@ -14,7 +14,7 @@ import { gunOf } from './party/ops.js';
 import { VIEWS, nextView } from './party/hoopsCam.js';
 import { HEADS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
-import { CHOICES, FLOOR, PRESETS, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
+import { CHOICES, FLOOR, LOOKS, PRESETS, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
 import { styleFor } from './render/styles.js';
 import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
@@ -50,9 +50,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0 };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
-cleanQuality(settings); settings.levels = cleanLevels(settings.levels);
+cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const disk = diskSaves(), store = new SaveStore(storage, disk.copy);
@@ -61,12 +61,12 @@ let slot = settings.slot, save = store.load(slot);
 const T = () => lan.camp.table ?? save, mates = () => (lan.camp.on ? lan.camp.link.here : save.crew);
 const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)) toast('Could not save. Browser storage is full or blocked.'); };
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true;
+const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance', depth: false, stencil: false }); renderer.shadowMap.enabled = true;
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
 audio.voicesFrom(); audio.box.load();
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
-function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
+function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); hud.resize(w, h, Math.min(devicePixelRatio, 2)); }
 addEventListener('resize', resize); resize();
 /** Tidying up after a place must never keep anybody from the next one: a slip there is written down, and the game goes on. */
 const close1 = (s) => { try { s?.dispose(); } catch (e) { console.error(e); } };
@@ -113,18 +113,38 @@ const OPTIONS = {
   gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Story voices', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
-/** Graphics. Every choice shows the same birds, cover, shadows and distances, only drawn coarser: see src/render/quality.js. */
-const NAMES = { high: 'High', medium: 'Medium', low: 'Low', custom: 'Your own mix' }, GRAPHICS = {
-  res: ['Sharpness', CHOICES.res, (v) => `${Math.round(v * 100)}%`], steady: ['Lower sharpness when it gets slow', [true, false], (v) => (v ? 'On' : 'Off')], smooth: ['Smooth edges', CHOICES.smooth, (v) => ({ 4: 'Best', 2: 'Good', 0: 'Off' })[v]],
-  shadow: ['Shadows', CHOICES.shadow, (v) => (v === 1 ? 'Fine' : 'Coarse')], fps: ['Show frame rate', [true, false], (v) => (v ? 'On' : 'Off')],
-};
+/** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */
+const onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low', custom: 'Your own mix' }, GROUPS = {
+  Picture: {
+    res: ['Sharpness', CHOICES.res, (v) => `${Math.round(v * 100)}%`, 'How many points the picture is drawn with. The biggest saving there is for a slow computer.', 3], upscale: ['Sharp upscaling', CHOICES.upscale, onOff], sharpen: ['Crispness', CHOICES.sharpen, much('Off', 'Normal', 'Strong'), 'Brings out fine detail after everything is drawn.', 1],
+    smooth: ['Smooth edges', CHOICES.smooth, (v) => ({ 8: 'Best (8x)', 4: 'Fine (4x)', 2: 'Good (2x)', 0: 'Off' })[v], 'Takes the stair steps off the edges of things.', 3], polish: ['Smooth patterns and lines', CHOICES.polish, onOff], aniso: ['Textures at a slant', CHOICES.aniso, (v) => ({ 16: 'Sharpest (16x)', 8: 'Sharp (8x)', 4: 'Normal (4x)', 1: 'Simple' })[v], 'Keeps signs and floors readable when you see them from the side.', 1],
+  },
+  'Light and shadow': {
+    shadow: ['Shadow detail', CHOICES.shadow, (v) => ({ 2: 'Finest', 1: 'Fine', 0.5: 'Coarse' })[v], 'Shadows are always there, because they give birds away. This is how finely they are drawn.', 2], edge: ['Shadow edges', LOOKS.edge, (v) => (v === 'soft' ? 'Soft' : 'Crisp')], contact: ['Contact shade', CHOICES.contact, much('Off', 'Normal', 'Fine'), 'Soft shade in corners and under feet, so things sit on the ground.', 2],
+    bloom: ['Glow', CHOICES.bloom, (v) => ({ 1: 'Full', 0.5: 'Light', 0: 'Off' })[v], 'Neon, lava and bright paint light up the air around them.', 2], shafts: ['Sun shafts', CHOICES.shafts, onOff],
+  },
+  Surfaces: { shine: ['Reflections', CHOICES.shine, much('Off', 'Normal', 'Fine'), 'Feathers, gear and polished things mirror the sky of the world they are in.', 1], fine: ['Fine grain in roads and ground', CHOICES.fine, onOff] },
+  Colors: { colour: ['Color', LOOKS.colour, (v) => ({ natural: 'As painted', vivid: 'Vivid', soft: 'Soft' })[v], 'A matter of taste. It costs nothing.', 0], film: ['Gentle highlights', LOOKS.film, onOff], frame: ['Darker corners', LOOKS.frame, onOff], grain: ['Film grain', LOOKS.grain, onOff] },
+  Speed: { hz: ['Frame rate limit', [0, 120, 60, 30], (v) => (v ? `${v} a second` : 'None, follow the screen'), 'A limit keeps a laptop cooler and its battery going longer.', 0], steady: ['Lower sharpness when it gets slow', [true, false], onOff], fps: ['Show frame rate', [true, false], onOff] },
+}, GRAPHICS = Object.assign({}, ...Object.values(GROUPS)), WORK = ['Costs no speed.', 'Easy work for the graphics chip.', 'Some work for the graphics chip.', 'Hard work for the graphics chip. Lower this first if the game is slow.'];
 const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
 const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
 /** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
 const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
 const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}</div>
   <details><summary>Volume</summary>${soundList()}</details>
-  <details><summary>More graphics settings</summary><div class="stack">${list(GRAPHICS)}</div><p class="pads">${chip.soft ? SLOW_CHIP : `Graphics chip in use: ${esc(chip.name)}.`} Every setting shows the same birds, cover and distances, so nobody gets an edge.</p></details>`;
+  <div class="stack" style="margin-top:10px">${btn('Advanced graphics', 'opt', 'gfxall')}</div>`;
+/** Every part of the picture on one page. It opens from any list of options and goes back to the same place. */
+function graphicsPage() {
+  const from = screen; show(() => [`<section class="card mid tall"><h2>Graphics</h2><p>${chip.soft ? SLOW_CHIP : `Graphics chip: ${esc(chip.name)}.`} Every setting shows the same birds, shadows, cover and distances, so nobody gets an edge.</p>
+    <div class="stack">${optRow('Preset', NAMES[presetOf(settings)], 'opt', 'gfx')}${btn('Find the best for this computer', 'opt', 'gfxfit')}</div>${Object.entries(GROUPS).map(([name, rows]) => `<h3>${name}</h3><div class="stack">${list(rows)}</div>`).join('')}<div class="stack done">${btn('Done', 'back', undefined, 'main')}</div></section>`, { opt, back: () => show(from.draw, from.id) }], 'graphics');
+}
+/** Draws what is behind the menu with one preset after another, finest first, and keeps the first that leaves plenty of time to spare: a busy four-player race takes about twice as long as a menu. */
+function fitGraphics() {
+  const gl = renderer.getContext(), one = new Uint8Array(4), w = innerWidth, h = innerHeight, ps = stage ? [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }] : ses.panes(settings.split, 0, w, h, idle(), false), world = stage ? stage.scene : ses.world.scene, wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+  auto = 1; let pick = 'low'; for (const q of Object.keys(PRESETS)) { setQuality(PRESETS[q]); resize(); for (let i = 0; i < 4; i++) post.render(world, ps); wait(); const t = performance.now(); for (let i = 0; i < 6; i++) post.render(world, ps); wait(); if ((performance.now() - t) / 6 < 7.5) { pick = q; break; } }
+  post.cut(); Object.assign(settings, PRESETS[pick]); setOpt('gfx'); toast(`${NAMES[pick]} suits this computer best.`); redraw?.();
+}
 /** The adaptive triggers of a DualSense. The browser wants a real click before it lets a page near them, and forgets some controllers when they are unplugged. */
 const triggers = new Triggers(input), triggerWord = () => (!settings.triggers ? 'Off' : triggers.on < Math.max(1, triggers.seats().length) ? (triggers.on ? `On for ${triggers.on}. Click to add another` : 'Click to connect') : 'On');
 const triggerOption = () => (triggers.able && (triggers.on || triggers.seats().length) ? `<button class="opt" data-do="opt" data-arg="triggers">DualSense trigger effects <b>${triggerWord()}</b></button>${triggers.note ? `<p class="pads">${triggers.note}</p>` : ''}` : '');
@@ -139,9 +159,9 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
-const opt = (k) => { if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
-  else { const [title, all, f] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, rows: () => all.map((v) => [v, f(v)]), now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
-const GFX_NOTE = { high: 'Everything as sharp and smooth as it gets', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
+const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
+  else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v)]), now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
+const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
 function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.setLevels(settings.levels); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
 applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
@@ -484,10 +504,10 @@ const idle = () => Array.from({ length: SEATS }, () => ({ ...REST, taps: [] }));
 /** The small counter in the corner: frames a second over the last half second, and the size they are drawn at. */
 const seen = { n: 0, t: 0 }; const countFrame = (raw) => { seen.n++; if ((seen.t += raw) < 0.5) return; rate.textContent = `${Math.round(seen.n / seen.t)} FPS at ${post.w} \u00d7 ${post.h}`; seen.n = seen.t = 0; };
 function frame(now) {
-  if (gone) return; requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (raw <= 0) return; if (settings.fps) countFrame(raw);
+  if (gone) return; requestAnimationFrame(frame); if (settings.hz && now - last < 1000 / settings.hz - 2) return; const raw = (now - last) / 1000, ask = settings.hz ? 1 / settings.hz : 0; last = now; if (raw <= 0) return; if (settings.fps) countFrame(raw);
   // Hold the frame rate: after a second of slow frames, render at a lower resolution.
-  if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > 1 / 45 ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && settings.steady && settings.res * auto > FLOOR + 0.001) { auto = Math.max(FLOOR / settings.res, auto - 0.15); slowFrames = 0; fastT = 0; resize(); }
-    fastT = raw < 1 / 55 ? fastT + raw : 0; if (fastT > 8 && auto < 1 && raises < 3) { auto = Math.min(1, auto + 0.15); raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
+  if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > Math.max(1 / 45, ask * 1.3) ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && settings.steady && settings.res * auto > FLOOR + 0.001) { auto = Math.max(FLOOR / settings.res, auto - 0.15); slowFrames = 0; fastT = 0; resize(); }
+    fastT = raw < Math.max(1 / 55, ask * 1.1) ? fastT + raw : 0; if (fastT > 8 && auto < 1 && raises < 3) { auto = Math.min(1, auto + 0.15); raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
   tick(Math.min(raw, 0.1), now / 1000);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });

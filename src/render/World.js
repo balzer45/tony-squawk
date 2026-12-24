@@ -1,4 +1,5 @@
 // Track mesh, scenery, lights and the shared particle pool.
+import { shine } from './finish.js';
 import { Wonders } from './wonders/index.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -100,7 +101,7 @@ export function buildTrackMesh(track) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('aTrk', new THREE.Float32BufferAttribute(trk, 4));
-  const m = new THREE.Mesh(g, trackMaterial());
+  const m = new THREE.Mesh(g, trackMaterial()); m.renderOrder = 700;
   m.receiveShadow = true;
   return m;
 }
@@ -142,7 +143,7 @@ const slab = (w, h, d, x, y, z = 0) => new THREE.BoxGeometry(w, h, d).translate(
 const limb = (r0, r1, h, tilt, lean, y) => new THREE.CylinderGeometry(r0, r1, h, 6).translate(0, h / 2, 0).rotateZ(-tilt).rotateX(lean).translate(0, y, 0);
 const gable = (w, h, d) => new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w, 0), new THREE.Vector2(w, 0), new THREE.Vector2(0, h)]), { depth: d, bevelEnabled: false });
 const marble = () => new THREE.MeshStandardMaterial({ color: 0xb59a8e, roughness: 0.7, emissive: 0x3a1206 });
-const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 }), chrome = () => new THREE.MeshStandardMaterial({ color: 0xffc94d, roughness: 0.35, metalness: 0.4 });
+const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 }), chrome = () => shine(new THREE.MeshStandardMaterial({ color: 0xffc94d, roughness: 0.35, metalness: 0.4 }), 0.9);
 const towerMaterial = () => propMaterial(0.0, 0.055, 0.35);
 
 function gantry(track, s, label) {
@@ -235,7 +236,7 @@ export class World {
     this.scene.add(this.sun, this.sun.target);
     const b = track.bounds, size = Math.max(b.x1 - b.x0, b.z1 - b.z0) + 2400;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial());
-    ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
+    ground.renderOrder = 800; /* after the road and the scenery, so nothing is spent on ground behind them */ ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
     this.particles = new Particles(); this.weather = new Weather(STYLES[this.style]?.weather ?? biome.weather);
     this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });

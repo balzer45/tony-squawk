@@ -1,5 +1,6 @@
 // What each garage upgrade looks like. One entry per part, one look per tier, bolted onto the bird's joints.
 // Everything on a joint is merged into one vertex-coloured mesh, so a bird with all 25 parts still draws in a few calls.
+import { shine } from './finish.js';
 import * as THREE from 'three';
 import { UPGRADES } from '../core/data.js';
 import { INK, seg, box, ball, rod, hoop, at, size, coil, plate, web, both, range, ring, cone, face, side, pipe, heart, cog, gem, polar, RAINBOW, straps, blade, blades, quill, fan, ridge, round, sash, setFine } from './gearShapes.js';
@@ -226,7 +227,7 @@ export function merged(parts) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(glo, 1)); return g;
 }
 export const gearMaterial = () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.12, side: THREE.DoubleSide });
+  const m = shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.12, side: THREE.DoubleSide }), 0.7);
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=aGlow;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * .75 * vGlow;');
