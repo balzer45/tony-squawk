@@ -165,3 +165,13 @@ In the lobby, **Upgrades: Same for everyone** gives all six birds one identical 
 Ties share the better place. Pay is × 0.8, 1 or 1.3 for Chill, Groovy or Wild rivals, and × 0.8 with rivals off. The top three also share a bonus at the end of a party (600, 350, 200 for five games; more games, bigger bonus). It all goes into the same wallet as the campaign. Rivals' garages match the average of the players'.
 
 A player who has never joined the campaign gets the same head start as dropping in there: 80% of what player 1 has earned, once.
+
+## New in 0.23.0
+
+**Killcams.** Beak Ops and the battle royale show a short replay after you fall, from the shooter's sights, or from an outside camera for grenades and falls. In split screen it plays only in that player's own pane. The last kill of a match is shown to everybody. Cross skips it, and it can be turned off in the options. The code is in `party/killcam.js`.
+
+**Basketball.** Every bird has oversized moves: ten dunks, shot follow-throughs, celebrations, sulks and falls (`party/hoopsFlair.js`). The game clock waits until a bird on the court touches the ball.
+
+**Coach's board.** D-pad down opens a small list: call a timeout, or choose who comes on for whom at the next whistle. In a timeout everybody gets the board, and play goes on when all players are ready (`party/hoopsBoard.js`).
+
+**Trade finder.** Season mode, Trades, Trade finder. Say which place, skill and age you want and who may go. It only lists deals the other clubs accept today (`findTrades` in `party/season.js`).

@@ -231,7 +231,6 @@ export function flameMaterial(H) {
   });
 }
 
-/** Tie-dye spiral mixed into the racer's own colour, which stays dominant so rivals are recognisable. decal: 0 plain, 1 flames, 2 stripes, 3 daisies, 4 checker. */
 /** Body patterns. L is a point on the unit sphere of the body part: z runs beak to tail, y up. */
 const DECALS = /* glsl */`
 float star5(vec2 p){ float a=atan(p.x,p.y), r=length(p); return r*(1.+.42*abs(fract(a*.795775+.5)-.5)*2.)-.0; }
@@ -262,6 +261,31 @@ vec3 decal(int m, vec3 L, vec3 base, vec3 acc){
   if(m==22){ vec2 p=q-vec2(-.1,.3); float a=atan(p.y,p.x)*.159155*2.; n=fract(log(length(p)+.02)*1.1+a-uTime*.05); return n<.5?acc:dk; }                 // spiral
   if(m==23){ vec2 p=q*4.5, g=floor(p), f=fract(p)-.5; float h=hash(g); float l=h<.35?abs(f.y):h<.7?abs(f.x):min(abs(f.x),abs(f.y)); c=mix(dk,lin(vec3(.2,1.,.5)),smoothstep(.09,.05,l)); return mix(c,lin(vec3(1.,.8,.2)),smoothstep(.17,.13,length(f))*step(.6,h)); } // circuit
   if(m==24){ n=fbm(q*2.2+uTime*.02); c=mix(vec3(.01,.005,.05),ink(n*1.4+uTime*.01),smoothstep(.35,.75,n)*.8); return c+vec3(1.,.95,.8)*stars(q*9.,.35)*1.2; }  // galaxy
+  if(m==25){ float a=step(.5,fract(q.x*3.)), b=step(.5,fract(q.y*3.)); return mix(vec3(.95),acc.g>.9&&acc.r>.9?base:acc,.5*a+.5*b); }                  // gingham
+  if(m==26){ vec2 p=q*6., g=floor(p); float a=hash(g)*6.28; vec2 f=mat2(cos(a),-sin(a),sin(a),cos(a))*(fract(p)-.5); return max(abs(f.x)*1.1,abs(f.y)*2.6)<.33&&hash(g+3.)>.3?ink(hash(g+7.)):base; } // confetti
+  if(m==27){ n=fbm(q*2.1+vec2(uTime*.03,2.)); return mix(base,mix(vec3(.82,.88,1.),vec3(1.),smoothstep(.55,.68,n)),smoothstep(.48,.53,n)); }        // clouds
+  if(m==28){ vec2 p=q*2.2; p.x+=.5*floor(mod(p.y,2.)); vec2 f=fract(p)-.5; float r=length(f), a=abs(fract(atan(f.y,f.x)*1.2732)-.5); vec3 o=hash(floor(p))<.5?lin(vec3(1.,.55,.05)):lin(vec3(.75,.95,.15)); return r<.40?(r>.35?o:r>.31||a>.42?vec3(1.,.97,.85):mix(o,vec3(1.),.25)):base; } // citrus
+  if(m==29){ n=fract(q.y*2.6+abs(fract(q.x*1.6)-.5)*1.7); return n<.25?acc:n<.5?dk:base; }                                                          // chevrons
+  if(m==30){ float w=q.x*4.6+.9*noise(q*2.4)+.5*sin(q.y*4.); return mix(vec3(.03),vec3(.96),smoothstep(.20,.26,abs(fract(w)-.5))); }                // zebra
+  if(m==31){ n=noise(q*2.5+3.)*.8+noise(q*6.)*.2; return mix(vec3(.97),mix(vec3(.04),base,.25),smoothstep(.55,.58,n)); }                            // cow
+  if(m==32){ vec3 g=pane(q*2.7); return mix(vec3(1.,.93,.75),mix(lin(vec3(.66,.35,.12)),base,.35),smoothstep(.05,.10,g.x)); }                        // giraffe
+  if(m==33){ vec2 p=q*vec2(3.2,6.4); p.x+=.5*mod(floor(p.y),2.); vec2 f=abs(fract(p)-.5); return f.x>.46||f.y>.42?vec3(.86,.80,.72):mix(lin(vec3(.72,.24,.13)),base,.25+.4*hash(floor(p))); } // bricks
+  if(m==34){ vec2 p=q*2.4, g=floor(p), f=fract(p)-.5; float k=hash(g); float d=abs(f.x)+abs(f.y); c=k<.34?(f.x*f.y>0.?acc:base):k<.67?(d<.5?ink(hash(g+2.)):base):(max(abs(f.x),abs(f.y))<.25?dk:ink(hash(g+5.))); return max(abs(f.x),abs(f.y))>.465?vec3(.95):c; } // quilt
+  if(m==35){ vec2 p=q-vec2(-.1,-.35); float a=atan(p.y,p.x); return length(p)<.24?lin(vec3(.95,.10,.12)):fract(a*2.5465)<.5?lin(vec3(1.,.78,.15)):mix(base,vec3(1.),.15); } // rising sun
+  if(m==36){ n=(noise(q*1.3+9.)*.75+noise(q*2.6)*.25)*7.; return mix(acc,mix(base*.6,base*1.15,fract(floor(n)*.27)),smoothstep(.06,.12,abs(fract(n)-.5))); }                 // contour map
+  if(m==37){ vec2 p=q*1.9; p.x+=.5*floor(mod(p.y,2.)); vec2 f=fract(p)-.5; float w=abs(f.x-(f.y>0.?.16:-.16)+f.y*.55); return mix(lin(vec3(1.,.90,.15)),base,max(smoothstep(.10,.13,w),step(.44,abs(f.y)))); } // bolts
+  if(m==38){ vec2 p=q*2.1; p.x+=.5*floor(mod(p.y,2.)); vec2 f=fract(p)-.5; f=mat2(.8,-.6,.6,.8)*f; f.x+=.55*f.y*abs(f.y); float r=length(f*vec2(1.7-.9*f.y,1.)); return r<.11?dk:r<.19?acc:r<.27?ink(hash(floor(p))):r<.33?vec3(1.):base; } // paisley
+  if(m==39){ vec2 p=q*1.7; p.x+=.5*floor(mod(p.y,2.)); return abs(L.x)<.05&&L.y>0.?vec3(.02):length(fract(p)-.5)<.24?vec3(.02):lin(vec3(.92,.08,.08)); } // ladybird
+  if(m==40){ vec2 p=mat2(.707,-.707,.707,.707)*q*6.5; float k=.14+.34*smoothstep(-.8,.8,q.y); return mix(acc,base,smoothstep(k-.03,k+.03,length(fract(p)-.5))); } // halftone
+  if(m==41){ c=lin(vec3(.05,.16,.45)); for(int i=0;i<2;i++){ vec2 p=q*vec2(2.4,4.)+vec2(.5*float(i),.5*float(i)); vec2 f=vec2(fract(p.x)-.5,fract(p.y)*.55); float r=length(f); if(r<.5) c=fract(r*6.+.1)<.5?vec3(.95):mix(lin(vec3(.08,.30,.70)),base,.3); } return c; } // woodblock waves
+  if(m==42){ vec3 g=pane(q*3.1); return mix(vec3(.01),ink(g.y*1.7)*1.25,smoothstep(.04,.08,g.x)); }                                                  // cathedral glass
+  if(m==43){ vec3 g=pane(q*2.6+.12*noise(q*8.)); return mix(lin(mix(vec3(1.,.28,.02),vec3(1.,.85,.25),.5+.5*sin(uTime*.9+g.y*6.))),mix(vec3(.035,.02,.02),base,.12),smoothstep(.03,.14,g.x)); } // magma cracks
+  if(m==44){ vec2 p=q*1.8, f=fract(p)-.5; float a=atan(f.y,f.x), r=length(f), arm=abs(fract(a*.95493+.5)-.5)*r*2.1; float k=min(arm,abs(fract(r*7.)-.5)*.16+arm*.45); return mix(vec3(.93,.98,1.),mix(base,lin(vec3(.35,.65,1.)),.45),smoothstep(.02,.055,k+step(.46,r))); } // frost
+  if(m==45){ c=mix(vec3(.01,.015,.07),base*.25,.4); vec2 p=q*2.6, g=floor(p), f=fract(p); vec2 A=vec2(hash(g),hash(g+4.))*.6+.2; for(int i=0;i<2;i++){ vec2 o=i==0?vec2(1.,0.):vec2(0.,1.); vec2 B=o+vec2(hash(g+o),hash(g+o+4.))*.6+.2, e=B-A; float t=clamp(dot(f-A,e)/dot(e,e),0.,1.); c=mix(c,acc*.8,smoothstep(.03,.012,length(f-A-e*t))*step(.35,hash(g+o*7.))); } return mix(c,vec3(1.,.95,.75),smoothstep(.10,.05,length(f-A))); } // star map
+  if(m==46){ vec2 w=vec2(fbm(q*1.6),fbm(q*1.6+5.)); n=fbm(q*1.5+w*1.8); return mix(mix(base,vec3(1.),.35),ink(n*1.6+.1),smoothstep(.25,.7,w.x+.12)*.8)*(.85+.3*smoothstep(.45,.5,n)); } // watercolour
+  if(m==47){ n=noise(q*2.3+7.); float k=noise(q*3.+20.); return n>.60?lin(vec3(.95,.22,.05)):k>.68?vec3(.04):mix(vec3(.97),vec3(.86,.88,.92),step(.40,length(fract(q*6.+vec2(.5*mod(floor(q.y*6.),2.),0.))-vec2(.5,.1)))); } // koi
+  if(m==48){ float w=q.y*2.+.6*fbm(vec2(q.x*2.2+uTime*.06,1.)), r=pow(.5+.5*sin(w*5.),3.); return mix(vec3(.01,.02,.08),mix(lin(vec3(.1,1.,.5)),lin(vec3(.65,.2,1.)),smoothstep(-.6,.8,q.y)),r*.95)+vec3(.9)*stars(q*10.,.2)*(1.-r); } // aurora
+  if(m==49){ vec2 p=q-vec2(-.1,.1); float a=abs(fract(atan(p.y,p.x)*.95493+uTime*.01)-.5), r=length(p); vec2 k=vec2(a*r*2.2,r*1.7); return ink(floor(k.x*3.+sin(k.y*4.)*1.2)*.23+floor(k.y*2.)*.31)*1.1; } // kaleidoscope
   return base; }
 `;
 /** Lit feathers: soft paisley drift, warm rim. decal: a pattern above. finish: 1 shot silk, 2 sequins. */
@@ -369,7 +393,28 @@ vec4 ribbon(int m, vec2 u){
   if(m==16){ n=fbm(vec2(q.x*.9-slide*1.4,u.y*3.)); return vec4(mix(mix(vec3(1.,.9,.3),vec3(1.,.3,.02),smoothstep(.3,.45,n)),vec3(.16,.02,.02),smoothstep(.5,.62,n)),1.); } // lava
   if(m==17){ float l=min(abs(fract(q.x*1.4-slide)-.5),abs(fract(u.y*4.)-.5)); return vec4(mix(vec3(1.,.2,.85),vec3(.10,.02,.32),smoothstep(.06,.14,l))+vec3(0.,.5,.7)*smoothstep(.1,.0,l)*u.y,1.); }   // neon grid
   if(m==18){ g=vec2(q.x*5.-slide*2.,u.y*7.); vec2 k=floor(g); n=smoothstep(.45,.2,length(fract(g)-.5)); return vec4(mix(vec3(.75,.42,.04),mix(vec3(1.,.78,.15),vec3(1.,.98,.8),hash(k)),n),.45+.55*n); } // glitter
-  n=fbm(vec2(q.x*.7-slide*.5,u.y*2.5)); c=mix(vec3(.05,.02,.2),mix(vec3(.9,.25,.8),vec3(.3,.7,1.),u.y),smoothstep(.3,.7,n)*(1.-1.5*abs(u.y-.5))); return vec4(c+vec3(1.)*stars(vec2(q.x*3.-slide,u.y*3.5),.5),1.);   // milky way
+  if(m==19){ n=fbm(vec2(q.x*.7-slide*.5,u.y*2.5)); c=mix(vec3(.05,.02,.2),mix(vec3(.9,.25,.8),vec3(.3,.7,1.),u.y),smoothstep(.3,.7,n)*(1.-1.5*abs(u.y-.5))); return vec4(c+vec3(1.)*stars(vec2(q.x*3.-slide,u.y*3.5),.5),1.); }   // milky way
+  float x=q.x-slide, e=abs(u.y-.5);
+  if(m==20){ n=fract(x*.9+e*1.1); return vec4(n<.45?vec3(1.,.85,.1):vec3(.13,.11,.2),1.); }                                                          // arrows
+  if(m==21){ g=vec2(x*1.5,u.y*4.); g.x+=.5*mod(floor(g.y),2.); vec2 f=abs(fract(g)-.5); return vec4(f.x>.45||f.y>.40?vec3(.55,.32,.08):mix(vec3(1.,.78,.12),vec3(1.,.9,.35),hash(floor(g))),1.); } // yellow bricks
+  if(m==22){ n=fbm(vec2(x*1.3,u.y*2.5)); return vec4(mix(vec3(.55,.78,1.),vec3(1.),smoothstep(.42,.6,n)),smoothstep(.02,.2,.5-e+.35*(n-.5))); }      // clouds
+  if(m==23){ g=vec2(x*1.2,u.y*2.); vec2 k=floor(g); float a=hash(k)*6.28+uTime*.5; vec2 p=mat2(cos(a),-sin(a),sin(a),cos(a))*(fract(g)-.5); float r=length(p)*(1.25+.45*cos(atan(p.y,p.x)*5.)); n=smoothstep(.36,.32,r); return vec4(mix(mix(vec3(1.,.55,.05),vec3(.85,.12,.05),hash(k+3.)),vec3(.95,.8,.15),step(.7,hash(k+6.))),.12+.88*n); } // leaves
+  if(m==24){ float l=smoothstep(.10,.04,abs(fract(u.y*7.)-.5))*step(.14,u.y)*step(u.y,.86); g=vec2(fract(x*1.1)-.5,u.y-.28-.42*hash(vec2(floor(x*1.1),2.))); bool note=length(g*vec2(1.,1.5))<.13||(abs(g.x-.11)<.022&&g.y>0.&&g.y<.32); return vec4(note?vec3(.10,.07,.16):mix(vec3(1.,.96,.84),vec3(.45,.40,.42),l),1.); } // sheet music
+  if(m==25){ g=vec2(fract(x*.95)-.5,(u.y-.5)*1.05); float r=length(g), a=abs(fract(atan(g.y,g.x)*1.2732)-.5); c=mod(floor(x*.95),3.)<.5?vec3(1.,.5,.02):mod(floor(x*.95),3.)<1.5?vec3(.65,.95,.12):vec3(1.,.22,.35); return vec4(r<.44?(r>.38?c:r>.34||a>.42?vec3(1.,.96,.85):mix(c,vec3(1.),.25)):vec3(1.,.93,.65),r<.44?1.:.35); } // fruit salad
+  if(m==26){ n=0.; for(int i=0;i<2;i++){ float s=2.+float(i)*1.6; g=vec2(x*s,u.y*s*.9+uTime*.12*float(i+1)); vec2 k=floor(g), p=fract(g)-.5-.25*(vec2(hash(k),hash(k+5.))-.5); n=max(n,smoothstep(.20,.12,length(p))); } return vec4(mix(vec3(.35,.6,1.),vec3(1.),n),.30+.70*n); } // snowfall
+  if(m==27){ float s=sin(x*4.4), a=abs(u.y-.5-.22*s), b2=abs(u.y-.5+.22*s); bool top=cos(x*4.4)>0.; float d=top?a:b2, o=top?b2:a; c=top?vec3(1.,.25,.45):vec3(.15,.75,.95); vec3 c2=top?vec3(.15,.75,.95):vec3(1.,.25,.45); return d<.19?vec4(c*(1.1-d*2.4),1.):o<.19?vec4(c2*(.8-o*2.),1.):vec4(0.,0.,0.,0.); } // braid
+  if(m==28){ g=vec2(x*2.6,u.y*4.); vec2 k=floor(g); float a=hash(k)*6.28+uTime*(hash(k+1.)-.5)*2.; vec2 p=mat2(cos(a),-sin(a),sin(a),cos(a))*(fract(g)-.5); n=step(max(abs(p.x),abs(p.y)*2.2),.34)*step(.25,hash(k+4.)); return vec4(.5+.5*cos(6.28*(hash(k+8.)+vec3(0.,.33,.67))),n*.95+.06); } // ticker tape
+  if(m==29){ g=vec2(floor(x*1.5),fract(x*1.5)-.5); float d=.30+.55*hash(vec2(g.x,3.))-g.y*g.y*1.1; n=step(1.-u.y,d); return vec4(mix(vec3(1.,.72,.05),vec3(1.,.9,.45),smoothstep(.12,.05,abs(g.y+.16))),.16+.84*n); } // honey
+  if(m==30){ float s=step(.5,fract(x*2.6)); bool tooth=e<.17&&((s>.5&&u.y>.40)||(s<.5&&u.y<.60)); return vec4(tooth?vec3(1.,.82,.25):e<.20?vec3(.10,.08,.14):mix(vec3(.85,.10,.30),vec3(1.,.25,.45),step(.40,e)),1.); } // zipper
+  if(m==31){ bool rail=abs(e-.24)<.035; bool tie=fract(x*1.7)<.34&&e<.40; return vec4(rail?vec3(.86,.90,.97):tie?vec3(.50,.28,.12):vec3(.62,.56,.50),rail||tie?1.:.35); } // railway
+  if(m==32){ c=vec3(.05,.18,.50); for(int i=0;i<3;i++){ g=vec2(x*.95+.5*mod(float(i),2.),u.y*2.6-float(i)*.65); vec2 f=vec2(fract(g.x)-.5,g.y*.55); float r=length(f); if(r<.5&&g.y>0.) c=fract(r*5.)<.5?vec3(.96,.97,.92):vec3(.12,.42,.78); } return vec4(c,1.); } // great wave
+  if(m==33){ vec3 k=pane(vec2(x*1.5,u.y*2.4)); return vec4(mix(vec3(.02),(.5+.5*cos(6.28*(k.y*1.7+vec3(0.,.33,.67))))*1.15,smoothstep(.04,.09,k.x)),1.); }   // stained glass
+  if(m==34){ g=vec2(x*1.8,u.y*4.); vec2 k=floor(g), f=fract(g)-.5; float h=hash(k), l=h<.5?abs(f.y):h<.75?abs(f.x):min(abs(f.x),abs(f.y)); c=mix(vec3(.02,.13,.10),vec3(.2,1.,.55),smoothstep(.13,.06,l)); return vec4(mix(c,vec3(1.,.85,.3),smoothstep(.22,.17,length(f))*step(.72,h)),1.); } // circuit
+  if(m==35){ n=99.; for(int i=0;i<2;i++){ float o=float(i)*7.; n=min(n,abs(u.y-.5-.34*(noise(vec2(x*1.9+o,1.+o+0.))-.5)*2.-.07*(noise(vec2(x*7.+o,4.))-.5))); } return vec4(mix(vec3(.45,.25,1.),vec3(1.,.98,.85),smoothstep(.05,.015,n)),.18+.82*smoothstep(.16,.02,n)); } // lightning
+  if(m==38){ float w=u.y-.5+.22*sin(x*1.1+uTime*.4)*fbm(vec2(x*.7,2.)); n=.5+.5*sin(x*5.+4.*fbm(vec2(x*.8,uTime*.1))); return vec4(mix(vec3(.15,1.,.55),vec3(.7,.25,1.),smoothstep(-.25,.35,w)),(.35+.65*n)*smoothstep(.5,.15,abs(w))); } // aurora
+  if(m==36){ float s=sin(x*3.2)*.36, a=abs(u.y-.5-s), b2=abs(u.y-.5+s); float rung=step(abs(fract(x*2.4)-.5),.10)*step(e,abs(s)); c=a<.07?vec3(1.,.25,.55):b2<.07?vec3(.2,.75,1.):vec3(1.,.9,.4); return vec4(c,a<.07||b2<.07?1.:rung>.5?.9:.10); } // helix
+  if(m==37){ float s=mix(.05,.5,clamp(u.x*1.6,0.,1.)); n=(u.y-.5)/s; vec3 r=clamp(1.5-abs(vec3(n+.6,n,n-.6))*2.2,0.,1.); return vec4(mix(vec3(1.),r*1.2,smoothstep(.0,.25,u.x)),smoothstep(1.05,.9,abs(n))); } // prism
+  n=fract(x*.5+e*.9); c=mix(vec3(.02,.0,.06),mix(vec3(1.,.45,.05),vec3(.35,.5,1.),e*2.),smoothstep(.35,.0,abs(n-.5))*smoothstep(.02,.16,e)); return vec4(e<.10?vec3(0.,0.,.02):c+vec3(1.)*stars(vec2(x*3.,u.y*4.),.35)*step(.14,e),1.);   // event horizon
 }`;
 export class RainbowTrail {
   /** mode: see RIBBON below; cosmetics.json gives each trail its number. */
@@ -505,7 +550,7 @@ export class TripPost {
   render(world, panes, keep = null) {   // keep: a part of the window that stays in color when the rest is drained
     this.copy.uniforms.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
     this.smooth(samples()); tune(world); const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
-    for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); p.before?.(); r.render(world, p.camera); }
+    for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); p.before?.(); r.render(world, p.camera); p.after?.(); }
     this.quad.material = this.mat;
     for (const p of panes) {
       set(this.a, p); const u = this.mat.uniforms;

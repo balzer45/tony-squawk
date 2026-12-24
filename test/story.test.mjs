@@ -20,7 +20,7 @@ function campaign(save, { sides = false, rnd = Math.random, lose = false } = {})
   const log = []; let cribs = 0, n = 0;
   const settle = () => { watch(save, S.due(save), log); if (S.cribWaiting(save)) { cribs++; watch(save, [S.cribScene(save)], log); const a = S.cribDone(save, rnd); if (a) watch(save, [a], log); } };
   const race = (id, place) => { C.startEvent(save, id); watch(save, S.beforeRace(save), log); assert.ok(S.radioLine(save)?.length > 10); assert.doesNotMatch(S.radioLine(save), /\{/); finish(save, id, place, rnd); settle(); };
-  settle(); for (; n < 90; n++) {
+  settle(); for (; n < 180; n++) {
     const t = S.nextStep(save); if (t.act === 'done') break; assert.ok(t.why && t.title); if (t.act === 'travel') { watch(save, [t.id, ...(t.li === 2 ? ['lagoon.nana'] : [])], log); settle(); if (sides) for (const e of C.LEAGUES[t.li].events) if (['drift', 'elimination', 'rally'].includes(e.type)) race(e.id, 1); continue; }
     if (sides && t.id === 'pond-cup1') for (const e of C.LEAGUES[0].events) if (['drift', 'elimination', 'rally'].includes(e.type)) race(e.id, 1);
     if (t.id.endsWith('-boss') && lose && !S.seen(save, `${t.id.split('-')[0]}.boss.lost`)) { race(t.id, 2); continue; } race(t.id, t.id.endsWith('-boss') ? 1 : 2);
@@ -38,20 +38,20 @@ test('every scene is well formed: known sets, actors, choices and placeholders',
       if (o.gone || o.look) assert.ok((o.gone ?? o.look) in s.cast || o.stage || s.lines.some((x) => x[2]?.stage), id);
     }
   }
-  assert.equal(CHAPTERS.length, 5); for (const L of C.LEAGUES) { assert.ok(RADIO[L.id].length >= 8); for (const e of L.events) assert.ok(WHY[e.id], e.id); }
+  assert.equal(CHAPTERS.length, 10); for (const L of C.LEAGUES) { assert.ok(RADIO[L.id].length >= 8); for (const e of L.events) assert.ok(WHY[e.id], e.id); }
 });
 test('the cast is the same in every playthrough, and wears things that exist', () => {
   for (const [k, c] of Object.entries(CAST)) { assert.deepEqual(cleanForm(c.look.form), c.look.form, k); for (const slot of Object.keys(COSMETICS.items)) assert.ok(COSMETICS.items[slot].some((i) => i.id === c.look[slot]), `${k} ${slot} ${c.look[slot]}`); resolveLook(c.look); }
   C.LEAGUES.forEach((L, li) => { const s = newSave(); C.startEvent(s, `${L.id}-boss`); const one = copy(s.active.field); C.startEvent(s, `${L.id}-boss`); assert.deepEqual(one, copy(s.active.field)); assert.equal(one[0].name, CAST[BOSS[L.id]].name); assert.deepEqual(C.currentRace(s).entrants[0].look.form, C.bossOf(li).look.form); });
 });
 test('rivals are generated: names and faces differ within a race and between races', () => {
-  const names = new Set(), faces = new Set(); let n = 0; for (let i = 0; i < 300; i++) { const f = C.makeField(`T${i}`, 11, i % 5, { avoid: ['Jeans'] }); assert.equal(new Set(f.map((x) => x.name.split(' ')[0])).size, 11); for (const x of f) { n++; names.add(x.name); faces.add(JSON.stringify(x.look.form)); assert.ok(x.name.length <= 18); assert.deepEqual(cleanForm(x.look.form), x.look.form); } }
+  const names = new Set(), faces = new Set(); let n = 0; for (let i = 0; i < 300; i++) { const f = C.makeField(`T${i}`, 11, i % 10, { avoid: ['Jeans'] }); assert.equal(new Set(f.map((x) => x.name.split(' ')[0])).size, 11); for (const x of f) { n++; names.add(x.name); faces.add(JSON.stringify(x.look.form)); assert.ok(x.name.length <= 18); assert.deepEqual(cleanForm(x.look.form), x.look.form); } }
   assert.ok(names.size > n * 0.85, `${names.size} of ${n}`); assert.equal(faces.size, n); assert.deepEqual(C.makeField('same', 8, 1), C.makeField('same', 8, 1));
 });
 test('following the pointer plays the whole story once, in order', () => {
   for (const opts of [{}, { sides: true }, { lose: true }, { sides: true, lose: true }]) for (let k = 0; k < 40; k++) {
-    const save = newSave(); save.crew = 1 + (k % 4); const { log, cribs, n } = campaign(save, opts); assert.ok(n < 60); const once = log.filter((x) => x !== 'crib.again'); assert.equal(new Set(once).size, once.length, 'no scene twice'); assert.ok(cribs >= 1, 'the crib night always comes');
-    const at = (x) => { const i = log.indexOf(x); assert.ok(i >= 0, x); return i; }; let last = -1; for (const x of ['prologue', 'pond.cup1', 'pond.cup2', 'pond.boss.pre', 'pond.boss.won', 'marsh.arrive', 'marsh.cup2', 'marsh.boss.won', 'lagoon.arrive', 'lagoon.nana', 'lagoon.boss.won', 'world.arrive', 'world.boss.won', 'world.radio', 'apex.arrive', 'apex.boss.pre', 'apex.boss.won', 'epilogue']) { assert.ok(at(x) > last, x); last = at(x); }
+    const save = newSave(); save.crew = 1 + (k % 4); const { log, cribs, n } = campaign(save, opts); assert.ok(n < 130); const once = log.filter((x) => x !== 'crib.again'); assert.equal(new Set(once).size, once.length, 'no scene twice'); assert.ok(cribs >= 1, 'the crib night always comes');
+    const at = (x) => { const i = log.indexOf(x); assert.ok(i >= 0, x); return i; }; let last = -1; for (const x of ['prologue', 'pond.cup1', 'pond.cup2', 'pond.boss.pre', 'pond.boss.won', 'marsh.arrive', 'marsh.cup2', 'marsh.boss.won', 'lagoon.arrive', 'lagoon.nana', 'lagoon.boss.won', 'world.arrive', 'world.boss.won', 'world.radio', 'apex.arrive', 'apex.boss.pre', 'apex.boss.won', 'epilogue', 'ticket', 'motel.arrive', 'motel.boss.won', 'front.arrive', 'front.boss.won', 'city.arrive', 'city.boss.won', 'light.arrive', 'light.cup2', 'light.boss.won', 'edge.arrive', 'edge.boss.pre', 'edge.boss.won', 'finish', 'homecoming']) { assert.ok(at(x) > last, x); last = at(x); }
     assert.ok(at('crib.in') > at('pond.boss.won')); assert.equal(log.includes('crib.clue') ? 1 : 0, 1 - (log.includes('crib.known') ? 1 : 0)); if (log.includes('crib.clue')) assert.ok(at('crib.clue') < at('world.radio')); if (opts.lose) assert.ok(at('marsh.boss.lost') < at('marsh.boss.won')); if (opts.sides) assert.ok(at('marsh.drift') < at('marsh.boss.won'));
   }
 });
@@ -73,7 +73,7 @@ test('the buddy is player 2 when there is one, and shares a team in the crib mat
 });
 
 /** The page itself needs a browser, so what things.js offers is read from its source. */
-const shown = [...readFileSync(new URL('../src/story/things.js', import.meta.url), 'utf8').matchAll(/^  ([a-z0-9]+): (?:\{|portrait\()/gm)].map((m) => m[1]);
+const keysIn = (f, pad) => [...readFileSync(new URL(`../src/story/${f}.js`, import.meta.url), 'utf8').matchAll(new RegExp(`^ {${pad}}([a-z0-9]+): (?:\\{|portrait\\()`, 'gm'))].map((m) => m[1]), shown = [...keysIn('things', 2), ...keysIn('roadThings', 4)];
 const showOf = (l) => (Array.isArray(l) ? l[2]?.show ?? (l[0] === 'radio' ? 'radio' : undefined) : l.show);
 test('every company, place and object is shown the first time a scene brings it up', () => {
   const used = new Set(Object.values(SCENES).flatMap((s) => s.lines.map(showOf)).filter(Boolean)); assert.ok(shown.length >= 45); assert.deepEqual([...used].filter((k) => !shown.includes(k)), []); assert.deepEqual(shown.filter((k) => !used.has(k)), []);

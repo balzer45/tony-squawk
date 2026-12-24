@@ -20,7 +20,8 @@ export function chapterScenes(li) {
   for (const t of TYPES) out.push({ id: `${id}.${t}`, earned: (s) => shone(s, li, t), name: evOf(li, t).name });
   out.push({ id: `${id}.boss.won`, main: true, earned: (s) => beaten(s, li), name: `${CAST[BOSS[id]].short}, beaten` });
   if (id === 'world') out.push({ id: REVEAL, main: true, earned: (s) => beaten(s, li), name: 'Reedmouth, 2 a.m.' });
-  if (id === 'apex') out.push({ id: 'epilogue', main: true, earned: (s) => beaten(s, li), name: 'Morning' });
+  if (id === 'apex') out.push({ id: 'epilogue', main: true, earned: (s) => beaten(s, li), name: 'Morning' }, { id: 'ticket', main: true, earned: (s) => beaten(s, li), name: 'Lost property' });
+  if (id === 'edge') out.push({ id: 'finish', main: true, earned: (s) => beaten(s, li), name: 'The finish line' }, { id: 'homecoming', main: true, earned: (s) => beaten(s, li), name: 'Supper' });
   return out;
 }
 const ALL = LEAGUES.map((_, li) => chapterScenes(li));
@@ -60,7 +61,7 @@ export function cribDone(save, rnd = Math.random) { const st = save.story, first
 /** The one thing the story wants from you now: { act: 'travel' | 'resume' | 'event' | 'done', id, title, why }. */
 export function nextStep(save) {
   if (save.active) { const { ev } = findEvent(save.active.id); return { act: 'resume', id: ev.id, title: ev.type === 'cup' ? `${ev.name}, race ${save.active.race + 1} of ${ev.races.length}` : ev.name, why: WHY[ev.id] }; }
-  const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); if (li < 0) return { act: 'done', title: 'You are the champion', why: 'Every track is yours to run again, just for the joy of it.' };
+  const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); if (li < 0) return { act: 'done', title: 'Everybody is home', why: 'Every track is yours to run again, just for the joy of it.' };
   const L = LEAGUES[li], boss = L.events.at(-1); if (li && !seen(save, arrival(li))) return { act: 'travel', li, id: arrival(li), title: `Travel to ${CHAPTERS[li].place}`, why: CHAPTERS[li].hook };
   if (eventOpen(save, boss.id)) return { act: 'event', id: boss.id, title: boss.name, why: WHY[boss.id] };
   const cup = L.events.find((e) => { const r = record(save, e.id); return e.type === 'cup' && !(r.best && r.best <= CAMPAIGN.unlock.cupPodium); }); return { act: 'event', id: cup.id, title: cup.name, why: WHY[cup.id] };
@@ -75,7 +76,7 @@ export const fill = (save, text) => { const c = crewOf(save); return text.replac
 /** Name on the dialogue box. Once you know who Al is, everybody calls him Tony. */
 export function nameOf(save, who) {
   const c = crewOf(save); if (who in c) return c[who]?.name ?? ''; if (who === 'narrator') return ''; const known = seen(save, REVEAL);
-  if (who === 'radio') return known ? 'Tony, on the radio' : 'Al Batross, on the radio'; if (who === 'al' && known) return CAST.tony.name; return CAST[who].name;
+  if (who === 'radio') return known ? 'Tony, on the radio' : 'Al Batross, on the radio'; if (who === 'al' && known) return CAST.tony.name; if (who === 'chick' && seen(save, 'ticket')) return 'Sunny'; return CAST[who].name;
 }
 /** The lines of a scene for this crew and these choices, in order. A question keeps its answers. */
 export const linesOf = (save, id) => SCENES[id].lines.filter((l) => { const o = Array.isArray(l) ? l[2] ?? {} : l; return (!o.crew || save.crew >= o.crew) && (!o.solo || save.crew === 1) && (!o.if || save.story?.picks[o.if[0]] === o.if[1]); });

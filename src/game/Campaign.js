@@ -15,12 +15,16 @@ export const bossOf = (li) => CAST[BOSS[LEAGUES[li].id]];
 export const findEvent = (id) => { for (const [li, league] of LEAGUES.entries()) for (const ev of league.events) if (ev.id === id) return { league, li, ev }; return null; };
 
 // ---------- upgrades and cosmetics
+/** Tiers 1 to 5 add up by `perLevel`. From tier 6 on the steps are the smaller ones in `more`, and anything being whittled down shrinks by a share of what is left, so it never reaches nothing. */
+export const TIERS = UPGRADES.costs.length, STEEP = 5;
 export function modsFor(levels) {
-  const mods = {};
-  for (const k of statKeys) for (const [stat, m] of Object.entries(UPGRADES.stats[k].perLevel)) { const x = (mods[stat] ??= { mul: 1, add: 0 }), n = levels[k] ?? 0; x.mul += (m.mul ?? 0) * n; x.add += (m.add ?? 0) * n; }   // several parts can help the same number
-  return mods;
+  const mods = {}, at = (stat) => (mods[stat] ??= { mul: 1, add: 0 }), late = {};
+  for (const k of statKeys) {
+    const n = levels[k] ?? 0, U = UPGRADES.stats[k]; for (const [stat, m] of Object.entries(U.perLevel)) { const x = at(stat), q = Math.min(n, STEEP); x.mul += (m.mul ?? 0) * q; x.add += (m.add ?? 0) * q; }   // several parts can help the same number
+    if (n > STEEP) for (const [stat, m] of Object.entries(U.more)) { const x = at(stat), q = n - STEEP; x.add += (m.add ?? 0) * q; if ((m.mul ?? 0) < 0) late[stat] = (late[stat] ?? 0) + m.mul * q; else x.mul += (m.mul ?? 0) * q; }
+  }
+  for (const [stat, v] of Object.entries(late)) mods[stat].mul *= Math.exp(v); return mods;
 }
-export const TIERS = UPGRADES.costs.length;
 const costsOf = (stat) => (UPGRADES.stats[stat].core ? UPGRADES.costs : UPGRADES.tuneCosts);
 export const upgradeCost = (stat, level) => costsOf(stat)[level] ?? null;
 /** What a set of fitted parts cost. This is the yardstick rivals are matched to. */
@@ -59,7 +63,7 @@ export function buyUpgrade(player, stat) {
   if (cost === null || player.bucks < cost) return false;
   player.bucks -= cost; player.upgrades[stat]++; return true;
 }
-export const playerLevel = (p) => Math.floor(Math.sqrt(p.xp / CAMPAIGN.xpPerLevel)) + 1;
+export const playerLevel = (p) => Math.min(CAMPAIGN.maxLevel, Math.floor(Math.sqrt(p.xp / CAMPAIGN.xpPerLevel)) + 1);
 export const cosmetic = (slot, id) => COSMETICS.items[slot].find((c) => c.id === id) ?? COSMETICS.items[slot][0];
 /** Returns 'equipped' | 'bought' | 'locked' | 'poor'. */
 export function chooseCosmetic(player, slot, id) {
@@ -89,7 +93,7 @@ export function rivalName(rng) {
 /** A whole bird out of the creator, dressed from the shop. Better leagues dress better. */
 export function rivalLook(rng, li) {
   const any = (slot) => rng.pick(COSMETICS.items[slot]).id, r = () => rng.range(0, 1), form = randomForm(r); if (rng.chance(0.4)) { delete form.cBody; delete form.cTip; delete form.cAccent; }   // some keep a shop colour, patterns and shine included
-  return { palette: any('palette'), shoes: any('shoes'), eyewear: any('eyewear'), decal: rng.chance(0.25 + li * 0.15) ? any('decal') : 'none', trail: any('trail'), dance: any('dance'), form };
+  return { palette: any('palette'), shoes: any('shoes'), eyewear: any('eyewear'), decal: rng.chance(Math.min(0.9, 0.25 + li * 0.15)) ? any('decal') : 'none', trail: any('trail'), dance: any('dance'), form };
 }
 export function makeField(key, count, li, { avoid = [] } = {}) {
   const rng = makeRng(`field/${key}`), D = AI_DATA, archs = Object.keys(D.archetypes), names = new Set(avoid);
@@ -174,7 +178,7 @@ export function finishRace(save, sim) {
   const top = Math.min(...hs.map((r) => r.rank)), won = ev.type === 'drift' ? !!sim.won : top === 1;
   const pay = hs.map((r) => ({ racer: r, ...payFor(r, { fastest: bestLapOf(r) === fast && sim.mode !== 'drift', mult: league.pay, type: ev.type, won: ev.type === 'boss' ? r.rank === 1 : won }) }));
   const out = { type: ev.type, title: ev.name, won, eventDone: true, bonus: [], unlocked: [], standings: null, pay };
-  const wasOpen = LEAGUES.map((_, i) => leagueOpen(save, i)), bossWas = eventOpen(save, league.events.at(-1).id);
+  const wasWon = !!rec.won, wasOpen = LEAGUES.map((_, i) => leagueOpen(save, i)), bossWas = eventOpen(save, league.events.at(-1).id);
 
   if (ev.type === 'cup') {
     for (const r of sim.ranked) a.points[r.key] = (a.points[r.key] ?? 0) + (CAMPAIGN.points[r.rank - 1] ?? 0);
@@ -195,7 +199,8 @@ export function finishRace(save, sim) {
   if (out.eventDone) { rec.runs = a.run; save.active = null; }
   LEAGUES.forEach((l, i) => { if (wasOpen[i] || !leagueOpen(save, i)) return; out.unlocked.push(`${l.name} unlocked`); const n = PLACES[i].games.length - PLACES[i - 1].games.length; if (n > 0) out.unlocked.push(`${n} new minigames unlocked, in the next hangout and in Party`); });
   if (!bossWas && eventOpen(save, league.events.at(-1).id)) out.unlocked.push(`${league.events.at(-1).name} unlocked`);
-  if (li === LEAGUES.length - 1 && ev.type === 'boss' && won && !save.champion) { save.champion = true; out.unlocked.push('Campaign complete: Apex Avian Champion'); }
+  if (league.id === 'apex' && ev.type === 'boss' && won && !save.champion) { save.champion = true; out.unlocked.push('You are the Apex Avian Champion'); }
+  if (li === LEAGUES.length - 1 && ev.type === 'boss' && won && !wasWon) out.unlocked.push('Campaign complete: the Long Way Round is finished');
   return out;
 }
 

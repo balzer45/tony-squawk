@@ -2,20 +2,8 @@
 // Everything on a joint is merged into one vertex-coloured mesh, so a bird with all 25 parts still draws in a few calls.
 import * as THREE from 'three';
 import { UPGRADES } from '../core/data.js';
-
-const INK = { black: '#17151f', carbon: '#262433', chrome: '#dfe6f2', gold: '#ffc61a', red: '#ff2f3f', orange: '#ff7a14', teal: '#12d6c0', blue: '#2f8dff', lime: '#a6ff2e', pink: '#ff4fb0', cream: '#fff3d1', violet: '#8b3dff', web: '#ff9d76', brass: '#d99a2b', copper: '#e0703a', mint: '#7ff5c0', sky: '#8fd8ff', brown: '#8a4b22', plum: '#5b2a7d', green: '#3fae3a', white: '#ffffff' };
-/** Smoothness of curves while parts are being built: 1 up close, less for rivals and busy split screens. */
-let fine = 1; const seg = (n, least = 5) => Math.max(least, Math.round(n * fine)), tubeSides = () => (fine < 1 ? 4 : 6);
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = (r, n = 12) => new THREE.SphereGeometry(r, seg(n), Math.ceil(seg(n) * 0.7)), rod = (r0, r1, h, n = 10) => new THREE.CylinderGeometry(r1, r0, h, seg(n)), hoop = (r, t, n = 18) => new THREE.TorusGeometry(r, t, tubeSides(), seg(n, 9)).rotateX(Math.PI / 2);
-const at = (g, x = 0, y = 0, z = 0) => g.translate(x, y, z), size = (g, x, y, z) => g.scale(x, y, z);
-/** A coil round the y axis from y0 to y1. */
-function coil(r, wire, turns, y0, y1) {
-  class Helix extends THREE.Curve { getPoint(t, v = new THREE.Vector3()) { const a = t * turns * Math.PI * 2; return v.set(Math.cos(a) * r, y0 + (y1 - y0) * t, Math.sin(a) * r); } }
-  return new THREE.TubeGeometry(new Helix(), turns * seg(12, 7), wire, fine < 1 ? 3 : 5);
-}
-/** Flat outline in x (width) and z (length, + is forward), h thick. */
-function plate(points, h) { const s = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z))); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(Math.PI / 2); }
-const web = (w, l, toes = 3) => { const p = [[-0.05, -0.1]]; for (let i = 0; i < toes; i++) { const a = (i / (toes - 1)) * 2 - 1; p.push([a * w, l * (1 - 0.22 * Math.abs(a))]); if (i < toes - 1) { const b = a + 1 / (toes - 1); p.push([b * w * 0.85, l * 0.74]); } } p.push([0.05, -0.1]); return p; };
+import { INK, seg, box, ball, rod, hoop, at, size, coil, plate, web, both, range, ring, cone, face, side, pipe, heart, cog, gem, polar, RAINBOW, straps, blade, blades, quill, fan, ridge, round, sash, setFine } from './gearShapes.js';
+import { HIGH } from './gearHigh.js';
 
 // Shin space: knee at the origin, +y runs 0.7 down to the ankle. Knee space is the same. Foot space: ankle at the origin, +z forward, +y up.
 // Back and tail are in body space. Wing space: shoulder at the origin, feathers trail along -z.
@@ -57,7 +45,6 @@ const TAIL = [null, null, null,
   () => [['gold', at(box(1.25, 0.045, 0.24).rotateX(0.2), 0, 0.7, -0.8)], ['pink', at(box(1.1, 0.035, 0.18).rotateX(0.2), 0, 0.53, -0.76), 1], ...[-1, 1].flatMap((s) => [['black', at(box(0.04, 0.52, 0.1), s * 0.24, 0.42, -0.74)], ['violet', at(box(0.04, 0.36, 0.42), s * 0.63, 0.62, -0.8)]])],
 ];
 const tank = (color, x, r, l, cap = 'chrome', glow = 0) => [[color, at(rod(r, r, l, 14).rotateX(Math.PI / 2), x, 0.46, -0.12), glow], [color, at(ball(r, 14), x, 0.46, -0.12 + l / 2), glow], [cap, at(rod(r * 0.4, r * 0.5, 0.1).rotateX(Math.PI / 2), x, 0.46, 0.05 - 0.12 + l / 2 + r)]];
-const straps = (c = 'black') => [-0.24, 0.06].map((z) => [c, at(size(new THREE.TorusGeometry(0.45, 0.025, 5, 28), 1, 1.02, 1), 0, 0.01, z)]);
 const nozzles = (x, r) => [-1, 1].map((s) => ['carbon', at(rod(r * 1.35, r * 0.7, 0.2, 14).rotateX(Math.PI / 2), s * x, 0.46, -0.58)]);
 const BACK = [null,
   () => [...tank('teal', 0, 0.12, 0.3), ...straps('cream')],
@@ -68,16 +55,6 @@ const BACK = [null,
 ];
 
 // ---- the twenty tuning parts
-const both = (f) => [-1, 1].flatMap(f), range = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) : 0.5)).flat(1);
-const ring = (r, t, n = 20) => new THREE.TorusGeometry(r, t, tubeSides(), seg(n, 10)), cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, seg(n, 4));     // ring faces +z
-const face = (points, h) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: h, bevelEnabled: false });   // outline in xy, h thick along z
-const side = (points, h) => face(points, h).translate(0, 0, -h / 2).rotateY(-Math.PI / 2);                                       // outline in z (first number) and y, h thick along x
-const pipe = (pts, r, n = 10) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), seg(n, 3), r, fine < 1 ? 4 : 7);
-const heart = (k, h) => face(Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2; return [k * Math.sin(a) ** 3, k * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]; }), h);
-const cog = (r, teeth, h) => face(Array.from({ length: teeth * 4 }, (_, i) => { const a = (i / (teeth * 4)) * Math.PI * 2, q = i % 4 < 2 ? r : r * 0.78; return [Math.cos(a) * q, Math.sin(a) * q]; }), h).rotateY(Math.PI / 2);   // faces +x
-const gem = (r, h) => new THREE.OctahedronGeometry(1, 0).scale(r, h, r), polar = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
-const RAINBOW = ['red', 'orange', 'gold', 'lime', 'teal', 'blue', 'violet', 'pink'];
-
 // Thigh space: hip at the origin, +y runs 0.68 down to the knee. The mesh is widened with the muscle.
 const THIGH = [null,
   () => [['red', at(rod(0.1, 0.1, 0.09), 0, 0.42)], ['cream', at(rod(0.103, 0.103, 0.03), 0, 0.42)]],
@@ -100,9 +77,6 @@ const HEART = [null,
   () => [['chrome', at(heart(0.2, 0.08), 0, 0.02, 0.68)], ['red', at(heart(0.12, 0.05), 0, 0.02, 0.75), 1], ...both((s) => [0.1, -0.02].map((y) => ['chrome', pipe([[s * 0.12, y, 0.72], [s * 0.26, y + 0.05, 0.7], [s * 0.33, y - 0.02, 0.5]], 0.03)]))],
   () => [['red', at(heart(0.19, 0.1), 0, 0.02, 0.68), 1], ['cream', at(heart(0.09, 0.03), 0, 0.02, 0.78), 1], ...[0, 1.047, 2.094].flatMap((a, i) => [[['gold', 'teal', 'pink'][i], at(size(ring(0.3, 0.014, 30), 1, 0.36, 1).rotateZ(a), 0, 0.02, 0.76)], ['sky', at(ball(0.035, 8), Math.cos(a) * 0.3, 0.02 + Math.sin(a) * 0.3, 0.76), 1]])],
 ];
-/** Propeller blades fan out in the xy plane and face backwards. */
-const blade = (r, w, a, twist = 0.5) => at(size(ball(0.5, 8), w, r, 0.02), 0, r * 0.55).rotateY(0).applyMatrix4(new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeRotationY(twist)));
-const blades = (n, r, w, cols, glow = 0, twist) => range(n, (i) => [[cols[i % cols.length], blade(r, w, (i / n) * Math.PI * 2, twist), glow]]);
 const ROTOR = [null,
   () => [...blades(4, 0.2, 0.13, ['red', 'gold', 'teal', 'blue']), ['cream', ball(0.035, 8)]],
   () => [...blades(6, 0.27, 0.13, ['cream', 'pink']), ['gold', ball(0.045, 8)]],
@@ -189,8 +163,6 @@ const GULLET = [null,
   () => [['copper', at(size(ball(0.16, 16), 1, 1.15, 1), 0, -0.02, 0.17)], ['chrome', at(hoop(0.163, 0.018, 24), 0, -0.02, 0.17)], ['cream', at(rod(0.06, 0.06, 0.03, 16).rotateX(Math.PI / 2), 0, 0.02, 0.335)], ['red', at(box(0.012, 0.05, 0.01), 0.01, 0.035, 0.352)]],
   () => [['violet', at(rod(0.13, 0.085, 0.36, 16), 0, 0, 0.18), 1], ['gold', at(rod(0.09, 0.14, 0.09, 16), 0, -0.22, 0.18)], ['gold', at(rod(0.095, 0.05, 0.09, 16), 0, 0.22, 0.18)], ...[[0.06, -0.08, 0.29], [-0.05, 0.02, 0.29], [0.03, 0.1, 0.275]].map(([x, y, z], i) => ['orange', at(ball(0.05 - i * 0.008, 10), x, y, z), 1])],
 ];
-const quill = (c, l, w, up, spread, glow = 0, eye) => { const m = new THREE.Matrix4().makeRotationZ(spread).multiply(new THREE.Matrix4().makeRotationX(up)), put = (g) => g.applyMatrix4(m).translate(0, 0.1, -0.72); return [[c, put(at(size(ball(0.5, 7), w, 0.03, l), 0, 0, -l / 2)), glow], ...(eye ? [[eye, put(at(ball(w * 0.55, 8), 0, 0, -l)), 1]] : [])]; };
-const fan = (n, arc, f) => range(n, (i, t) => f(i, (t - 0.5) * arc));
 const SPARKS = [null,
   () => fan(3, 1.6, (i, a) => quill('chrome', 0.6, 0.05, 0.85, a, 0, 'gold')),
   () => fan(5, 2, (i, a) => quill('copper', 0.6, 0.08, 0.55, a, 0, 'orange')),
@@ -214,7 +186,6 @@ const ANKLES = [null,
   () => [['chrome', at(hoop(0.15, 0.035, 22), 0, 0.42)], ['lime', at(hoop(0.17, 0.018, 22), 0, 0.49), 1], ['lime', at(hoop(0.2, 0.016, 22), 0, 0.55), 1], ['lime', at(hoop(0.23, 0.014, 22), 0, 0.61), 1]],
 ];
 // Nape: +y runs up the middle of the neck, -z is its back.
-const ridge = (n, f) => range(n, (i, t) => f(i, -0.18 + t * 0.52, 1 - 0.35 * Math.abs(t - 0.4)));
 const SPINE = [null,
   () => ridge(4, (i, y, k) => [['pink', at(cone(0.05, 0.13 * k, 8).rotateX(-Math.PI / 2), 0, y, -0.15)]]),
   () => ridge(4, (i, y, k) => [['brown', at(rod(0.09 * k, 0.09 * k, 0.035, 14).rotateZ(Math.PI / 2), 0, y, -0.14)], ['gold', at(rod(0.04, 0.04, 0.045, 10).rotateZ(Math.PI / 2), 0, y, -0.16)]]),
@@ -230,7 +201,6 @@ const GYRO = [null,
   () => [['blue', ring(0.2, 0.025, 28)], ['chrome', ring(0.17, 0.02, 26).rotateY(Math.PI / 2)], ['gold', at(rod(0.135, 0.135, 0.05, 22))], ['chrome', rod(0.015, 0.015, 0.42)]],
   () => [['violet', ball(0.11, 16), 1], ['gold', ring(0.24, 0.018, 30)], ['teal', ring(0.2, 0.016, 28).rotateY(1.05), 1], ['pink', ring(0.16, 0.016, 26).rotateX(1.2), 1], ...range(3, (i) => { const [x, y] = polar(0.24, i * 2.094); return [['cream', at(ball(0.03, 7), x, y, 0), 1]]; })],
 ];
-const round = (n, r, f) => range(n, (i) => { const a = (i / n) * Math.PI * 2 + 0.2, [x, y] = polar(r, a); return f(i, (g) => g.rotateZ(a).translate(x, y, 0.2)); }), sash = (c, r, w, z = 0.2, glow = 0) => [c, at(size(ring(r, w, 32), 1, 1.02, 1.6), 0, 0, z), glow];
 const BELT = [null,
   () => [sash('cream', 0.46, 0.022), ...round(12, 0.485, (i, put) => [[i % 2 ? 'brown' : 'cream', put(ball(0.03, 6))]])],
   () => [sash('plum', 0.465, 0.03), ...round(16, 0.5, (i, put) => [[['chrome', 'pink', 'sky', 'gold'][i % 4], put(box(0.03, 0.12, 0.1)), i % 2]])],
@@ -238,6 +208,9 @@ const BELT = [null,
   () => [sash('brown', 0.465, 0.035), ...round(9, 0.53, (i, put) => [['brass', put(rod(0.06, 0.06, 0.2, 12).rotateX(Math.PI / 2))], ['red', put(rod(0.063, 0.063, 0.04, 12).rotateX(Math.PI / 2))]])],
   () => [sash('gold', 0.47, 0.03), sash('teal', 0.56, 0.018, 0.2, 1), ...round(8, 0.57, (i, put) => [[i % 2 ? 'violet' : 'pink', put(gem(0.06, 0.09)), 1]])],
 ];
+
+/** Tiers 6 to 10 live in gearHigh.js. */
+for (const [k, low] of Object.entries({ thighs: THIGH, legs: SHIN, mud: MUD, ankles: ANKLES, knees: KNEE, feet: FOOT, claws: CLAWS, heels: HEELS, skids: SKIDS, wings: WING, tail: TAIL, diet: BACK, gears: GEARS, heart: HEART, nitro: NITRO, sparks: SPARKS, scoop: SCOOP, belt: BELT, rotor: ROTOR, gyro: GYRO, brakes: BRAKES, glider: GLIDER, crest: CREST, neck: NECK, gullet: GULLET, spine: SPINE })) low.push(...HIGH[k]);
 
 /** joint -> { part: looks by tier }. Parts on one joint become one mesh. */
 const TABLE = {
@@ -262,7 +235,7 @@ export const gearMaterial = () => {
 };
 /** Copies share triangles: parts are built once per tier and kept, then joined per bird. */
 const cache = new Map();
-export function partsOf(joint, stat, tier, light = false) { const key = `${joint}/${stat}/${tier}/${light}`; fine = light ? 0.5 : 1; if (!cache.has(key)) cache.set(key, (TABLE[joint][stat]?.[tier]?.() ?? []).map(([c, g, lit]) => [c, g.index ? g.toNonIndexed() : g, lit])); return cache.get(key); }
+export function partsOf(joint, stat, tier, light = false) { const key = `${joint}/${stat}/${tier}/${light}`; setFine(light ? 0.5 : 1); if (!cache.has(key)) cache.set(key, (TABLE[joint][stat]?.[tier]?.() ?? []).map(([c, g, lit]) => [c, g.index ? g.toNonIndexed() : g, lit])); return cache.get(key); }
 export const TIERS = UPGRADES.costs.length, STATS = Object.keys(UPGRADES.stats), JOINTS = Object.keys(TABLE);
 export const jointsFor = (stat) => JOINTS.filter((j) => TABLE[j][stat]);
 export const gearLevels = (g = {}) => Object.fromEntries(STATS.map((k) => [k, Math.min(TIERS, Math.max(0, Math.round(g?.[k] ?? 0)))]));
@@ -281,9 +254,10 @@ export const VIEWS = {
   wings: [2.2, 2.2, 1.35, -0.4], crest: [0.8, 3.45, 2.2, 0.6], neck: [0.5, 2.7, 2, 0.45], brakes: [1.4, 2.1, 1.9], glider: [1.6, 1.9, 1.6], diet: [2.5, 2.5, 1.7], nitro: [2.4, 2, 1.7, -0.6], gullet: [0.6, 3.05, 2.3, 0.6], sparks: [2.6, 2.4, 1.5, -0.8], scoop: [0.5, 2.5, 2, 0.3],
   knees: [0.7, 1.4, 1.8], ankles: [0.7, 1, 2.1], spine: [2.1, 3, 2.1, 0.5], gyro: [1, 1.7, 2.1], belt: [0.9, 2.1, 1.8],
 };
-/** Rocket flames for the two top boost tiers. */
+/** Rocket flames from the fourth boost tier up: how far out and how high each jet sits, how big it is, and its outer and inner colours. */
+const JETS = { 4: [[-0.19, 0.19], 0.46, -0.66, 1, 0xff5a14, 0xffe14d], 5: [[-0.22, 0.22], 0.46, -0.66, 1, 0xb03dff, 0x8ffcff], 6: [[-0.15, 0.15], 0.46, -0.34, 0.8, 0x38e0b0, 0xffffff], 7: [[0], 0.46, -0.4, 1.15, 0xff8a3a, 0xfff3d1], 8: [[-0.2, 0.2], 0.44, -0.36, 1.05, 0xff4fd8, 0xffc61a], 9: [[-0.23, 0, 0.23], 0.52, -0.6, 1.05, 0xff3a1f, 0xffe14d], 10: [[-0.27, 0, 0.27], 0.46, -0.56, 1.35, 0x5a8cff, 0xffffff] };
 export function flames(tier) {
-  if (tier < 4) return null; const g = new THREE.Group(), x = tier === 5 ? 0.22 : 0.19;
-  for (const s of [-1, 1]) for (const [r, l, c] of [[0.15, 0.95, tier === 5 ? 0xb03dff : 0xff5a14], [0.085, 0.6, tier === 5 ? 0x8ffcff : 0xffe14d]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, l, 12).rotateX(-Math.PI / 2).translate(0, 0, -l / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(s * x, 0.46, -0.66); g.add(m); }
+  const J = JETS[tier]; if (!J) return null; const [xs, y, z, k, outer, inner] = J, g = new THREE.Group();
+  for (const x of xs) for (const [r, l, c] of [[0.15, 0.95, outer], [0.085, 0.6, inner]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(r * k, l * k, 12).rotateX(-Math.PI / 2).translate(0, 0, (-l * k) / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(x, y, z); g.add(m); }
   g.visible = false; return g;
 }

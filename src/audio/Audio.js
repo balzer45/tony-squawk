@@ -53,10 +53,12 @@ export class GameAudio {
     a.gain.setValueAtTime(g, at); a.gain.exponentialRampToValueAtTime(0.001, at + t); s.connect(b).connect(a).connect(out); s.start(at, Math.random() * 0.5, t + 0.02);
   }
   /** Give a seat its bird's own squawk. */
-  tune(i, form = {}) { (this.squawks ??= [])[i] = { up: 2 ** ((form.voice ?? 0) * 0.9), long: 1.7 ** (form.rasp ?? 0) }; }
-  honk(i) { if (!this.ctx) return; const o = this.voices[i].pan, { up = 1, long = 1 } = this.squawks?.[i] ?? {}; for (const k of [0, 0.16 * long]) this.tone(o, { f0: (520 - (k / long) * 500) * up, f1: 260 * up, t: 0.17 * long, type: 'sawtooth', g: 0.3, at: this.ctx.currentTime + k, lp: [2600, 700] }); }
+  tune(i, form = {}) { (this.squawks ??= [])[i] = { up: 2 ** ((form.voice ?? 0) * 0.9), long: 1.7 ** (form.rasp ?? 0), wob: form.wobble ?? 0, husk: Math.min(1.6, form.husk ?? 0) }; }
+  honk(i) { if (!this.ctx) return; const o = this.voices[i].pan, { up = 1, long = 1, wob = 0, husk = 0 } = this.squawks?.[i] ?? {}; if (husk) this.hiss(o, { t: 0.3 * long, f: 1500 * up, g: 0.28 * husk });
+    if (wob > 0.05) { const n = Math.round(4 + 4 * long); for (let k = 0; k < n; k++) this.tone(o, { f0: (500 - k * 26) * up * (1 + (k % 2 ? 0.16 : -0.1) * wob), f1: (430 - k * 24) * up, t: 0.075, type: 'sawtooth', g: 0.26 * (1 - 0.35 * husk), at: this.ctx.currentTime + k * 0.055, lp: [2600 - 1200 * husk, 700] }); return; }
+    for (const k of [0, 0.16 * long]) this.tone(o, { f0: (520 - (k / long) * 500) * up, f1: 260 * up, t: 0.17 * long, type: 'sawtooth', g: 0.3 * (1 - 0.35 * husk), at: this.ctx.currentTime + k, lp: [2600 - 1200 * husk, 700] }); }
   /** A few syllables of squawk for somebody who is talking, in their own voice. radio: heard through a small speaker. */
-  chatter(form = {}, radio = false) { if (!this.ctx) return; const up = 2 ** ((form.voice ?? 0) * 0.9) * (0.88 + Math.random() * 0.26), long = 1.4 ** (form.rasp ?? 0); this.tone(this.master, { f0: 330 * up, f1: 250 * up * (0.8 + Math.random() * 0.5), t: 0.075 * long, type: radio ? 'square' : 'sawtooth', g: radio ? 0.035 : 0.055, lp: radio ? [1500, 1100] : [1900, 650] }); }
+  chatter(form = {}, radio = false) { if (!this.ctx) return; const up = 2 ** ((form.voice ?? 0) * 0.9) * (0.88 + Math.random() * 0.26), long = 1.4 ** (form.rasp ?? 0), husk = form.husk ?? 0; if (husk > 0.1 && !radio) this.hiss(this.master, { t: 0.07 * long, f: 1300, g: 0.05 * husk }); this.tone(this.master, { f0: 330 * up * (1 + (Math.random() - 0.5) * 0.7 * (form.wobble ?? 0)), f1: 250 * up * (0.8 + Math.random() * 0.5), t: 0.075 * long, type: radio ? 'square' : 'sawtooth', g: radio ? 0.035 : 0.055, lp: radio ? [1500, 1100] : [1900, 650] }); }
   /** Bring the band down while somebody talks. */
   quiet(on) { if (this.ctx) this.music.gain.setTargetAtTime(on ? 0.13 : 0.32, this.ctx.currentTime, 0.4); }
   /** One foot landing. u: 0 standing to 1 at top speed. Faster feet land a little louder, deeper and longer; no hiss. */

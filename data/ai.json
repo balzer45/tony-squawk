@@ -14,6 +14,11 @@
     {"corner": 0.65, "drift": 0.8, "pace": 0.91, "reaction": 0.15, "wobble": 0.7, "garage": 6000, "follow": 0.65, "hot": 1.0, "boss": {"edge": 1.02, "sharp": 0.2}},
     {"corner": 0.72, "drift": 0.86, "pace": 0.93, "reaction": 0.12, "wobble": 0.55, "garage": 14000, "follow": 0.7, "hot": 1.05, "boss": {"edge": 0.78, "sharp": 0.25}},
     {"corner": 0.77, "drift": 0.92, "pace": 0.94, "reaction": 0.09, "wobble": 0.4, "garage": 28000, "follow": 0.72, "hot": 1.1, "boss": {"edge": 1.15, "sharp": 0.35}},
-    {"corner": 0.84, "drift": 1.0, "pace": 0.96, "reaction": 0.06, "wobble": 0.25, "garage": 50000, "follow": 0.75, "hot": 1.11, "boss": {"edge": 1.12, "sharp": 0.46}}
+    {"corner": 0.84, "drift": 1.0, "pace": 0.96, "reaction": 0.06, "wobble": 0.25, "garage": 50000, "follow": 0.75, "hot": 1.11, "boss": {"edge": 1.12, "sharp": 0.46}},
+    {"corner": 0.85, "drift": 1.0, "pace": 0.962, "reaction": 0.058, "wobble": 0.24, "garage": 90000, "follow": 0.77, "hot": 1.115, "boss": {"edge": 1.15, "sharp": 0.5}},
+    {"corner": 0.86, "drift": 1.0, "pace": 0.964, "reaction": 0.056, "wobble": 0.22, "garage": 140000, "follow": 0.78, "hot": 1.12, "boss": {"edge": 1.1, "sharp": 0.54}},
+    {"corner": 0.87, "drift": 1.0, "pace": 0.966, "reaction": 0.054, "wobble": 0.2, "garage": 210000, "follow": 0.79, "hot": 1.125, "boss": {"edge": 1.12, "sharp": 0.58}},
+    {"corner": 0.88, "drift": 1.0, "pace": 0.968, "reaction": 0.053, "wobble": 0.18, "garage": 300000, "follow": 0.8, "hot": 1.13, "boss": {"edge": 1.07, "sharp": 0.62}},
+    {"corner": 0.89, "drift": 1.0, "pace": 0.97, "reaction": 0.052, "wobble": 0.16, "garage": 400000, "follow": 0.81, "hot": 1.135, "boss": {"edge": 1.2, "sharp": 0.66}}
   ]
 }

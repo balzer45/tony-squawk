@@ -6,6 +6,7 @@ import { partyStats } from './stats.js';
 import { FLOOR, note } from './hoops.js';
 import { rating } from './hoopsTeams.js';
 import { settle } from './hoopsMoves.js';
+import { liveBoard } from './hoopsBoard.js';
 import { CARD, callSet, go, inSet, setStep } from './hoopsPlays.js';
 
 const { ARC } = FLOOR, hyp = Math.hypot, mates = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), foes = (s, b) => s.birds.filter((q) => q.team !== b.team);
@@ -71,8 +72,9 @@ export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [
 export function changes(s) {
   for (const t of [0, 1]) {
     const B = s.squad[t], C = s.coach[t], L = s.birds.filter((b) => b.team === t), free = () => B.filter((p) => p.fouls < OUTS).sort((p, q) => q.energy * q.ovr - p.energy * p.ovr)[0], held = new Set([s.free?.by, s.inb?.by, ...(s.tip?.ids ?? [])]);
-    if (s.deal.calls !== 'street') for (const b of L) if (b.fouls >= OUTS && free()) sub(s, b, free(), 'fouled out'); if (C.sub >= 0) { const b = L.find((q) => q.who === C.sub && !held.has(q.id)), p = free(); if (b && p) { sub(s, b, p); C.sub = -1; } }
-    const tired = L.filter((b) => b.energy < 0.34 && b.owner < 0 && !held.has(b.id)).sort((p, q) => p.energy - q.energy)[0], p = free(); if (tired && p && p.energy > tired.energy + 0.3) sub(s, tired, p, 'to rest');
+    if (s.deal.calls !== 'street') for (const b of L) if (b.fouls >= OUTS && free()) sub(s, b, free(), 'fouled out'); 
+    for (const out of Object.keys(C.subs)) { const b = L.find((q) => q.who === +out), p = B.find((q) => q.who === C.subs[out]); if (b && held.has(b.id)) continue; delete C.subs[out]; if (b && p && p.fouls < OUTS) { sub(s, b, p); b.asked = s.time; } }
+    const tired = L.filter((b) => b.energy < 0.34 && b.owner < 0 && !held.has(b.id) && !(s.time - (b.asked ?? -99) < 40)).sort((p, q) => p.energy - q.energy)[0], p = free(); if (tired && p && p.energy > tired.energy + 0.3) sub(s, tired, p, 'to rest');
   }
 }
 /** Starters are put back before anybody reads the final table, so a party knows whose points they are. */
@@ -80,7 +82,7 @@ export function lastBow(s) { for (let i = 0; i < 40; i++) { const b = s.birds.fi
 
 // ---------- the coach
 export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], DEFENCE = ['Man to man', 'Two-three zone', 'Full-court press', 'Pack the paint', 'Guard the arc'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'];
-export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, sub: -1, play: null, ran: '', freeAt: -9, stir: 0, dbl: 0, dblBy: -1, menu: 0 });
+export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, subs: {}, play: null, ran: '', freeAt: -9, stir: 0, dbl: 0, dblBy: -1, menu: 0 });
 /** The five plays on the call button, in the order of the buttons that pick them. */
 export const PLAYS = { pass: ['iso', 'Isolation'], bounce: ['post', 'Post up'], shoot: ['three', 'Three off a screen'], lob: ['cut', 'Backdoor lob'], call: ['pick', 'Pick and roll'] };
 const cycle = (C, k, L) => { C[k] = (C[k] + 1) % L.length; return L[C[k]]; }, tell = (s, b, text) => { s.news = { text, team: b.team, until: s.time + 1.8 }; };
@@ -93,7 +95,7 @@ export function runPlay(s, b, kind, m = null) {
 /** D-pad, call button and touchpad. Works with and without the ball. Returns true when a press was used up here. */
 export function team(s, b, E, P) {
   const C = s.coach[b.team], ours = s.side === b.team, H = s.ball.by >= 0 ? s.birds[s.ball.by] : null, mine = H === b;
-  if (E.plan.tap) tell(s, b, ours ? cycle(C, 'off', OFFENCE) : cycle(C, 'def', DEFENCE)); if (E.tight.hit) tell(s, b, ours ? cycle(C, 'boards', BOARDS) : cycle(C, 'tight', TIGHT)); if (E.bench.hit) callSub(s, b); if (E.rest.hit || (E.plan.hold && b.inp?.keys)) { P.used.plan = true; if (mine || (ours && !H)) timeout(s, b.team); }
+  if (liveBoard(s, b, E, P)) { /* the D-pad belongs to the board */ } else if (E.plan.tap) tell(s, b, ours ? cycle(C, 'off', OFFENCE) : cycle(C, 'def', DEFENCE)); if (E.tight.hit) tell(s, b, ours ? cycle(C, 'boards', BOARDS) : cycle(C, 'tight', TIGHT)); if (E.rest.hit || (E.plan.hold && b.inp?.keys)) { P.used.plan = true; if (mine || (ours && !H)) timeout(s, b.team); }
   if (!ours) { if (E.call.hold) { C.dbl = 4; C.dblBy = -1; tell(s, b, 'Double the ball'); } if (E.call.tap) C.menu = s.time + 2; if (C.menu > s.time) { const k = ['pass', 'bounce', 'shoot', 'lob'].findIndex((q) => E[q].hit), m = icons(s, b)[k]; if (m) { C.menu = 0; for (const q of ['pass', 'bounce', 'shoot', 'lob', 'steal', 'swap', 'plant', 'up']) P.used[q] = true; C.dbl = 4; C.dblBy = m.id; tell(s, b, `${m.name} doubles the ball`); return true; } } return false; }
   const Q = C.play; if (E.call.hold && mine) { runPlay(s, b, 'pick'); note(b, 'Screen!', '#ffd21f'); C.menu = 0; return false; }
   if (Q?.kind === 'pick' && Q.hand === b.id && P.t.call !== undefined) { if (E.icon.hit) { Q.roll = Q.roll === 'roll' ? 'fade' : 'roll'; note(b, Q.roll === 'roll' ? 'Rolls to the hoop' : 'Pops out', '#ffd21f'); } if (E.l3.hit) { Q.side = -Q.side; if (Q.st === 'set') Q.st = 'go'; Q.t = 0; note(b, 'Other side', '#ffd21f'); } }
@@ -102,8 +104,6 @@ export function team(s, b, E, P) {
   if (E.call.tap) C.menu = C.menu > s.time ? 0 : s.time + 2.2; else if (C.menu > s.time && mine) for (const k of ['pass', 'bounce', 'shoot', 'lob']) if (E[k].hit) { P.used[k] = true; C.menu = 0; delete E[k].hit; runPlay(s, b, PLAYS[k][0]); tell(s, b, `${PLAYS[k][1]}: ${s.birds[C.play.by].name}`); return true; }
   return false;
 }
-/** The most tired of your birds comes off at the next whistle; ask again to change your mind. */
-function callSub(s, b) { const C = s.coach[b.team]; if (C.sub >= 0) { C.sub = -1; return tell(s, b, 'No change'); } const p = s.squad[b.team].find((q) => q.fouls < OUTS); if (!p) return tell(s, b, 'Nobody on the bench'); const out = best(s.birds.filter((q) => q.team === b.team), (q) => 1 - q.energy + (q.owner >= 0 ? -0.3 : 0)); C.sub = out.who; tell(s, b, `${out.name} comes off at the next whistle`); }
 export function timeout(s, t) { const C = s.coach[t]; if (s.pause > 0 || C.left <= 0 || s.free || s.ball.mode === 'shot' || s.tip || s.birds.some((b) => b.aim || b.slam)) return false; C.left--; s.wantRest = t; return true; }
 
 /** Rival benches think too: a rest when the other side runs away with it, a press when time is short, more room for good shooters. */

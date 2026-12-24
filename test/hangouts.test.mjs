@@ -12,13 +12,13 @@ import { FULL_GARAGE, LEAGUES } from '../src/game/Campaign.js';
 import * as S from '../src/story/story.js';
 
 /** A save with everything up to chapter li won, and n events of that chapter. */
-const at = (li, n = 0, crew = 1) => { const s = newSave(); s.crew = crew; LEAGUES.forEach((L, i) => L.events.forEach((e, k) => { if (i < li || (i === li && k < n)) s.events[e.id] = { runs: 1, best: 1, won: 1 }; })); S.catchUp(s); if (li && li < 5) S.markSeen(s, S.arrival(li)); return s; };
+const at = (li, n = 0, crew = 1) => { const s = newSave(); s.crew = crew; LEAGUES.forEach((L, i) => L.events.forEach((e, k) => { if (i < li || (i === li && k < n)) s.events[e.id] = { runs: 1, best: 1, won: 1 }; })); S.catchUp(s); if (li && li < 10) S.markSeen(s, S.arrival(li)); return s; };
 const REST = { mx: 0, my: 0, ax: 0, ay: 0, taps: [] }, begin = (save, li, n = 1, folk = folkOf(save, li), found = []) => new PartySim('hang', Array.from({ length: n }, (_, i) => ({ key: `P${i + 1}`, name: `B${i}`, human: i })), { game: HANG, seed: 'T', extra: { place: PLACES[li], folk, found, chat: (f, b) => chatWith(save, li, f, b.human) } });
 const inside = (o, x, z, m) => (o.hz ? Math.abs(x - o.x) < o.hx + m && Math.abs(z - o.z) < o.hz + m : Math.hypot(x - o.x, z - o.z) < o.hx + m);
 
 test('one hangout per league, and nobody stands in a wall or the water', () => {
-  assert.deepEqual(PLACES.map((p) => p.id), LEAGUES.map((l) => l.id)); assert.equal(new Set(PLACES.map((p) => p.name)).size, 5);
-  PLACES.forEach((P, li) => { for (const save of [at(li), at(5)]) { const s = begin(save, li); assert.ok(s.folk.length >= 9, P.id); for (const n of s.folk) { assert.ok(!s.solids.some((o) => o.h > n.y + 0.7 && inside(o, n.x, n.z, 0.4)), `${n.name} in ${P.id}`); assert.ok(n.y >= 0, `${n.name} is wet`); assert.ok(Math.hypot(n.x, n.z) < R); } assert.equal(new Set(s.folk.map((n) => n.name)).size, s.folk.length); }
+  assert.deepEqual(PLACES.map((p) => p.id), LEAGUES.map((l) => l.id)); assert.equal(new Set(PLACES.map((p) => p.name)).size, 10);
+  PLACES.forEach((P, li) => { for (const save of [at(li), at(10)]) { const s = begin(save, li); assert.ok(s.folk.length >= 9, P.id); for (const n of s.folk) { assert.ok(!s.solids.some((o) => o.h > n.y + 0.7 && inside(o, n.x, n.z, 0.4)), `${n.name} in ${P.id}`); assert.ok(n.y >= 0, `${n.name} is wet`); assert.ok(Math.hypot(n.x, n.z) < R); } assert.equal(new Set(s.folk.map((n) => n.name)).size, s.folk.length); }
     for (const [k, [x, z]] of Object.entries(P.spots)) assert.ok(!P.solids.map(solid).some((o) => inside(o, x, z, 0.6)), `${P.id} ${k} can be stood at`); assert.equal(P.feathers.length, 5); });
 });
 test('four birds wander for a minute without leaving, sinking or walking through anything', () => {
@@ -32,7 +32,7 @@ test('a bird with no upgrades can reach every feather', () => {
   assert.deepEqual(missing, []);
 });
 test('everybody has something to say at every point of the story, short enough to read', () => {
-  for (let now = 0; now <= 5; now++) for (const n of [0, 3]) for (const crew of [1, 3]) PLACES.forEach((P, li) => { if (li > now) return; const save = at(now, now < 5 ? n : 0, crew); save.players.forEach((p, i) => { p.name = `Player ${i}`; }); if (n && now < 5) save.active = null;
+  for (let now = 0; now <= 10; now++) for (const n of [0, 3]) for (const crew of [1, 3]) PLACES.forEach((P, li) => { if (li > now) return; const save = at(now, now < 10 ? n : 0, crew); save.players.forEach((p, i) => { p.name = `Player ${i}`; }); if (n && now < 10) save.active = null;
     const folk = folkOf(save, li); assert.equal(folk.some((f) => f.key === 'pickles'), crew === 1); for (const f of folk) for (let k = 0; k < 4; k++) { const c = chatWith(save, li, f, crew - 1); assert.ok(c.lines.length >= 1 && c.lines.length <= 8, f.name); for (const t of c.lines) { assert.ok(typeof t === 'string' && t.length > 1 && t.length < 150, t); assert.ok(!/[{}]|undefined|NaN/.test(t), t); } assert.ok(!c.lines[0].startsWith('>'), 'they speak first'); } });
 });
 test('nobody gives the story away: no Al before Reedmouth, no gray before the last chapter', () => {
@@ -54,8 +54,8 @@ test('every water has fish of its own, and every fish can be caught there', () =
     for (const k of livesIn(P.id)) assert.ok(got.has(k), `${FISH[k].name} in ${P.id}: ${[...got]}`); });
 });
 test('a hangout is a nice extra, not a way around racing', () => {
-  const h = newHang(); let first = 0; for (const k of FISH_IDS) { const r = landFish(h, k, 1); assert.ok(r.first); first += r.pay; const again = landFish(h, k, 0.5); assert.ok(!again.first && !again.best && again.pay === 0); } const sold = sellFish(h, 0); assert.equal(sold.n, FISH_IDS.length * 2); first += sold.pay; assert.equal(h.fish.minnow[0], 2);
-  const all = first + 5 * (5 * FEATHER_PAY + ALL_FEATHERS + FAVOR_PAY); assert.ok(all < FULL_GARAGE * 0.12, `${all} of ${FULL_GARAGE}`);
+  const h = newHang(); let first = 0, n = 0; for (const k of FISH_IDS) { const r = landFish(h, k, 1); assert.ok(r.first); first += r.pay; const again = landFish(h, k, 0.5); assert.ok(!again.first && !again.best && again.pay === 0); if (h.basket && k !== FISH_IDS.at(-1) && FISH_IDS.indexOf(k) % 20 !== 19) continue; const sold = sellFish(h, 0); n += sold.n; first += sold.pay; } assert.equal(n, FISH_IDS.length * 2); assert.equal(h.fish.minnow[0], 2);
+  const all = first + PLACES.length * (5 * FEATHER_PAY + ALL_FEATHERS + FAVOR_PAY); assert.ok(all < FULL_GARAGE * 0.12, `${all} of ${FULL_GARAGE}`);
   assert.deepEqual(cleanHang(JSON.parse(JSON.stringify(h)), PLACES.map((p) => p.id)), h); const junk = cleanHang({ been: 3, feathers: { pond: [1, 1, 9, 'x', 2] }, fish: { minnow: ['a', 1], gold: [2, 1.23] }, favor: { marsh: 7, pond: 2 }, heard: { a: -1, b: 2 } }, ['pond', 'marsh']); assert.deepEqual(junk, { been: {}, feathers: { pond: [1, 2] }, fish: { gold: [2, 1.2] }, favor: { pond: 2 }, heard: { b: 2 }, basket: {}, hoops: 0 }); assert.deepEqual(cleanHang(null, []), newHang());
 });
 test('a fish is worth more the rarer and the bigger it is, and Skipper Gill buys the basket of whoever talks to him', () => {
@@ -69,8 +69,8 @@ test('both shops in every hangout open by talking to the shopkeeper, and nowhere
     meet(); assert.equal(tap({ tri: true }).find((m) => m.type === 'talked')?.shop, kind, 'straight to the shop'); meet(); assert.ok(!tap({ dash: true }).some((m) => m.shop), 'or not now'); const [x, z] = P.spots[kind]; s.spawnAt(b, x, z, 0); tap({}); assert.ok(!tap({ sq: true }).some((m) => m.type === 'open')); } });
   const save = at(0), s = begin(save, 0), n = s.folk.find((f) => f.key === 'nana'); assert.equal(chatWith(save, 0, n).key, 'ask'); assert.equal(chatWith(save, 0, n).shop, 'tune', 'a favor does not close the shop');
 });
-test('every hangout has more party games than the last, The Last Camp has them all, and each cabinet starts its game', () => {
-  let was = []; PLACES.forEach((P, li) => { assert.ok(P.games.includes('hoops')); assert.ok(was.every((g) => P.games.includes(g)) && P.games.length > was.length, P.id); assert.equal(new Set(P.games).size, P.games.length); was = P.games; const s = begin(at(li), li), b = s.birds[0], solids = P.solids.map(solid);
+test('every hangout up to The Last Camp has more party games than the one before, from there on all of them, and each cabinet starts its game', () => {
+  let was = []; PLACES.forEach((P, li) => { assert.ok(P.games.includes('hoops')); assert.ok(was.every((g) => P.games.includes(g)) && (li > 4 ? P.games.length === was.length : P.games.length > was.length), P.id); assert.equal(new Set(P.games).size, P.games.length); was = P.games; const s = begin(at(li), li), b = s.birds[0], solids = P.solids.map(solid);
     for (const c of P.cabinets) { const x = c.x, z = c.z + Math.cos(c.turn) * 1.6; assert.ok(Math.hypot(x, z) < R - 0.5 && Math.hypot(c.x, c.z) < R, `${P.id} ${c.id}`); assert.ok(!solids.some((o) => inside(o, x, z, 0.6)), `${P.id} ${c.id} can be stood at`); s.spawnAt(b, x, z, 0); s.step([REST]); assert.equal(b.near?.id, c.id, `${P.id} ${c.id}`); s.step([{ ...REST, sq: true }]); assert.ok(s.marks.splice(0).some((m) => m.type === 'open' && m.spot === 'game' && m.game === c.id)); s.step([REST]); }
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(Math.hypot(P.court[0] + sx * COURT_W / 2, P.court[1] + sz * COURT_D / 2) < R); for (const o of solids) if (o.skin !== 'hoop') assert.ok(!inside(o, P.hoop.x, P.hoop.z - 3, 3), `${o.skin} on the court in ${P.id}`); }); assert.deepEqual([...was].sort(), [...GAME_IDS].sort());
 });

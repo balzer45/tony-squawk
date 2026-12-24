@@ -12,11 +12,15 @@ import { clear } from './arena.js';
 import { eyeOf, gunOf } from './ops.js';
 import { BEAT } from './games.js';
 import { drawParty } from './PartyHUD.js';
+import { KillCam } from './killcam.js';
 import { partyStats } from './stats.js';
 import { buildTuning } from '../sim/tuning.js';
 
 export const calm = { drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 }, pitch: 0, slope: 0, steer: 0, throttle: 0, brake: 0 };
 const v3 = new THREE.Vector3(), here = (h) => h >= 0 && h < 4;
+
+/** The numbers a model wants, from a bird b and where it is drawn, v. */
+const stance = (b, v, ball = false) => ({ ...calm, ...v, x: v.x, y: v.y + (ball ? 0.22 : 0), speed: Math.min(34, v.speed * 1.7), fwd: v.speed, yawRate: clamp(v.yawRate ?? 0, -3, 3) * 0.6, boosting: b.dashT > 0 || b.chili > 0 || b.rush > 0.6, ...(b.took ? { pitch: b.mode === 'drop' ? -1.25 : b.mode === 'fly' ? (b.tip ?? 0) - 0.5 : 0, speed: b.grounded ? Math.min(34, v.speed) : 3 } : {}), ...(v.fly ? { pitch: v.fly === 'dive' ? -1.25 : v.fly === 'glide' ? -0.55 : 0, speed: 3 } : {}), airTime: v.grounded ? 0 : Math.max(v.airTime, 0.01) });
 
 export class PartySession {
   constructor(id, entrants, opts, { hud, audio, input, settings }) {
@@ -26,15 +30,15 @@ export class PartySession {
     this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4 * lit); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); const w = s.isle ? 52 : this.first ? Math.max(62, Math.hypot(s.hx, s.hz) * 0.98) : id === 'baseball' ? 42 : id === 'hang' ? 40 : id === 'golf' ? 44 : this.shared ? 24 : 32; Object.assign(this.sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: s.isle ? 260 : this.first ? 190 : 120 }); this.sun.shadow.bias = -0.0012; scene.add(this.sun, this.sun.target);
     const drop = { longShot: -1.2, rollOut: -48, baseball: -0.6, hoops: -1.9, hang: 0 }[id] ?? -16; const land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); land.rotation.x = -Math.PI / 2; land.position.y = drop; scene.add(land); this.land = land;
     this.fx = new Particles(1400); scene.add(this.fx.mesh);
-    const light = !this.shared && this.humans.length > 2; this.models = entrants.map((e) => new FlamingoModel(e.look, { simple: e.human < 0, light: light || !here(e.human) })); this.models.forEach((m) => scene.add(m.root));
+    this.tame = id === 'hang' ? null : this.first || s.isle ? 'all' : 'trunk'; const light = !this.shared && this.humans.length > 2; this.models = entrants.map((e) => new FlamingoModel(e.look, { tame: this.tame, simple: e.human < 0, light: light || !here(e.human) })); this.models.forEach((m) => scene.add(m.root));
     this.discs = s.birds.map((b) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.78, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: b.human >= 0 ? 0.95 : 0.55, depthWrite: false })); m.renderOrder = 2; scene.add(m); return m; });
     this.scene = scene; this.watching = {}; this.set = (opts?.set ?? SETS[id])(s, scene, this); if (s.bend?.night) scene.traverse((o) => { if (o.isLight) o.intensity *= o === this.sun ? 0.06 : 0.2; });
     this.colors = s.birds.map((b) => b.color); this.cams = Array.from({ length: Math.max(1, this.shared ? 1 : this.humans.length) }, () => new THREE.PerspectiveCamera(60, 1, 0.1, 2000)); this.eyes = this.cams.map(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3(), on: false }));
-    for (const e of entrants) if (here(e.human)) audio.tune(e.human, e.look?.form); this.shown = this.models.map(() => true); this.snap(); this.build(1); hud.msg = [];
+    for (const e of entrants) if (here(e.human)) audio.tune(e.human, e.look?.form); this.shown = this.models.map(() => true); this.snap(); this.build(1); hud.msg = []; this.kcam = this.first ? new KillCam(this) : null;
   }
   /** New clothes, parts or a name for one bird, while everything goes on. */
   redress(i, name, look, mods) {
-    const b = this.sim.birds[i], old = this.models[i]; if (!b) return; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { light: !here(b.human) || (!this.shared && this.humans.length > 2) }); this.scene.add(this.models[i].root); b.name = name; b.S = partyStats(buildTuning(mods)); if (here(b.human)) this.audio.tune(b.human, look?.form);
+    const b = this.sim.birds[i], old = this.models[i]; if (!b) return; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { tame: this.tame, light: !here(b.human) || (!this.shared && this.humans.length > 2) }); this.scene.add(this.models[i].root); b.name = name; b.S = partyStats(buildTuning(mods)); if (here(b.human)) this.audio.tune(b.human, look?.form);
   }
   snap() { const g = this.sim.goose; if (g) this.flock = { x: g.x, z: g.z }; this.prev = this.sim.birds.map((b) => ({ x: b.x, y: b.y, z: b.z, psi: b.psi, stride: b.stride, view: b.view, tilt: b.tilt, ads: b.ads, duck: b.duck, flat: b.flat, ...(b.ball ? { bx: b.ball.x, by: b.ball.y, bz: b.ball.z } : {}) })); }
   build(a) {
@@ -49,25 +53,27 @@ export class PartySession {
     this.worn ??= s.birds.map((b) => b.id); s.birds.forEach((b, i) => { if (b.who === this.worn[i]) return; this.worn[i] = b.who; const p = s.people[b.who]; b.S = p.S; this.wear(i, p.look ?? this.born[b.who]); });
   }
   /** Another bird takes this place on the court. */
-  wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { simple: true, light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
+  wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { tame: this.tame, simple: true, light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
   tick(dt, time, players, live) {
     const { sim, audio, wire } = this, evs = sim.birds.map(() => []), told = []; this.time += dt; players.forEach((p, i) => { (this.taps[i] ??= []).push(...(p.taps ?? [])); p.taps = this.taps[i]; }); players = this.set.sticks?.(players, dt) ?? players;   // a fast screen has frames with no step in them
     if (wire?.guest) { wire.pull(this, dt, players, live, evs); players.forEach((p, i) => { this.taps[i].length = 0; }); } else if (live || sim.phase === 'done') for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) {
       this.snap(); sim.step(live ? players : []); this.reseat(); players.forEach((p, i) => { this.taps[i].length = 0; });
       sim.birds.forEach((b, i) => evs[i].push(...b.events.splice(0))); const m = sim.marks.splice(0); if (wire) told.push(...m); this.marks(m);
     }
-    this.reseat(); wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done';
+    this.reseat(); wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done'; this.kcam?.step(dt, players);
     this.view.forEach((v, i) => {
       const b = sim.birds[i], m = this.models[i]; if (sim.isle && !b.out && this.humans.length && !this.near(v)) { m.root.visible = this.discs[i].visible = this.shown[i] = false; this.react(b, evs[i]); return; } const ball = this.id === 'rollOut', gone = b.out && !(over && sim.game.survival && b.rank === 1) && !(this.first && this.gore && !b.gibbed); m.root.visible = !gone && v.y > -14 && !(b.mode === 'rest' && b.got === 0);
       const dancing = this.id === 'danceOff' ? (over ? b.rank <= 3 : b.combo > 0) : over ? b.rank === 1 : b.finished, mood = dancing ? 'cheer' : (over && !dancing) || b.stun > 0.05 || (this.id === 'danceOff' && b.grade?.text === 'Missed') ? 'sulk' : undefined, t = this.id === 'danceOff' && !over ? (sim.time / (BEAT * 2)) * ((Math.PI * 2) / 7) : this.time + i;
-      const f = { ...calm, ...v, x: v.x, y: v.y + (ball ? 0.22 : 0), speed: Math.min(34, v.speed * 1.7), fwd: v.speed, yawRate: clamp(v.yawRate ?? 0, -3, 3) * 0.6, boosting: b.dashT > 0 || b.chili > 0 || b.rush > 0.6, ...(b.took ? { pitch: b.mode === 'drop' ? -1.25 : b.mode === 'fly' ? (b.tip ?? 0) - 0.5 : 0, speed: b.grounded ? Math.min(34, v.speed) : 3 } : {}), ...(v.fly ? { pitch: v.fly === 'dive' ? -1.25 : v.fly === 'glide' ? -0.55 : 0, speed: 3 } : {}), airTime: v.grounded ? 0 : Math.max(v.airTime, 0.01) }; m.pose(f, dt, t, this.first && b.out ? undefined : mood);
+      const f = stance(b, v, ball); m.pose(f, dt, t, this.first && b.out ? undefined : mood, this.set.flair?.(i, v, dt, this.time) ?? null);
       if (b.safe > 0 && !over && sim.phase === 'play') m.root.scale.setScalar(1 - 0.06 * (0.5 + 0.5 * Math.sin(this.time * 9))); else m.root.scale.setScalar(1);
       const d = this.discs[i], y = ball || this.id === 'longShot' ? (b.mode === 'slide' || b.mode === 'rest' ? 0 : -99) : sim.game.floor(sim, v.x, v.z, b); d.visible = m.root.visible && !b.out && y > -50; d.position.set(v.x, y + 0.06, v.z);
       this.shown[i] = m.root.visible; this.react(b, evs[i]); if (here(b.human) && live) { audio.events(b.human, evs[i], v.speed / 14); audio.party(b.human, evs[i]); feedRumble(this.input.slots[b.human].rumble, { ...f, fwd: 0, brake: 0 }, 0, evs[i]); for (const e of evs[i]) if (e.type === 'crack') this.input.slots[b.human].rumble.jolt(0.4 + 0.6 * e.q, 0.8, 200); else if (e.type === 'thwack') this.input.slots[b.human].rumble.jolt(e.force, e.force * 0.7, 160); else if (e.type === 'clang' || e.type === 'parry') this.input.slots[b.human].rumble.jolt(0.3, 0.9, e.type === 'parry' ? 240 : 110); else if (e.type === 'hurt' || e.type === 'dash') this.input.slots[b.human].rumble.jolt(0.35, 0.3, 120); else if (e.type === 'shot') { const k = e.gun ? 6 + gunOf(b).kick * 400 : 0; this.input.slots[b.human].rumble.jolt(k * 0.022, 0.16 + k * 0.012, 50 + k * 3); } else if (e.type === 'ready') this.input.slots[b.human].rumble.jolt(0.8, 0.8, 420); }
     });
-    this.set.update?.(dt, this.time, this.view); this.fx.update(dt); if (over) this.idle += dt;
+    this.set.update?.(dt, this.time, this.view); this.fx.update(dt); if (over && !this.kcam?.busy) this.idle += dt;
     const c = this.first || this.shared || !this.humans.length ? { x: 0, y: 0, z: 0 } : this.humans.reduce((a, b) => ({ x: a.x + b.x / this.humans.length, y: a.y + b.y / this.humans.length, z: a.z + b.z / this.humans.length }), { x: 0, y: 0, z: 0 }); this.sun.target.position.set(c.x, c.y, c.z); if (sim.isle) return; const far = this.first ? 2 : 1; this.sun.position.set(c.x - 14 * far, c.y + 42 * far, c.z - 18 * far);
   }
+  /** One bird posed as v says, for a killcam. */
+  stand(i, v, dt) { this.models[i].pose(stance(v, v), dt, this.time + i); this.models[i].root.scale.setScalar(1); }
   /** Close enough to somebody at this screen to be worth drawing. */
   near(v) { if (v.fly === 'ride' && v.id >= [40, 40, 25, 12, 10][this.humans.length]) return false; const far = this.humans.length > 2 ? 230 : 330; return this.humans.some((b) => { const o = this.view[this.watching[b.id] ?? b.id]; return Math.abs(o.x - v.x) < far && Math.abs(o.z - v.z) < far; }); }
   react(b, evs) {
@@ -101,13 +107,13 @@ export class PartySession {
   /** Chase views need a pane each; everything else shares one screen. */
   panes(split, dt, w, h) {
     const n = this.shared ? 1 : Math.max(1, this.humans.length), rects = n < 2 ? [[0, 0, 1, 1]] : n > 2 ? [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]] : split === 'horizontal' ? [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]] : [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]];
-    return Array.from({ length: n }, (_, k) => { const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h), cam = this.cams[k], seat = this.shared ? null : this.humans[k] ?? this.sim.birds[0]; this.aim(cam, k, seat, aspect, dt); return { x, y, w: pw, h: ph, camera: cam, seat, rush: seat && seat.dashT > 0 ? 0.5 : 0, free: this.sim.game.free || ['first', 'orbit', 'stroll'].includes(this.sim.game.camera) ? 1 : 0, crisp: !!this.sim.game.crisp, still: !!this.set.still, before: () => { this.sky.position.copy(cam.position); this.set.before?.(cam, seat); } }; });
+    return Array.from({ length: n }, (_, k) => { const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h), cam = this.cams[k], seat = this.shared ? null : this.humans[k] ?? this.sim.birds[0]; this.aim(cam, k, seat, aspect, dt); return { x, y, w: pw, h: ph, camera: cam, seat, rush: seat && seat.dashT > 0 ? 0.5 : 0, free: this.sim.game.free || ['first', 'orbit', 'stroll'].includes(this.sim.game.camera) ? 1 : 0, crisp: !!this.sim.game.crisp, still: !!this.set.still, before: () => { this.sky.position.copy(cam.position); this.set.before?.(cam, seat); }, after: () => this.set.after?.(cam, seat) }; });
   }
   /** Through the bird's own eyes. Knocked out, you watch whoever got you. */
   eyesOf(cam, k, seat, aspect, dt) {
     const E = this.eyes[k], v = this.view[seat.id], G = gunOf(v), base = (aspect > 2.4 ? 50 : 66) + (v.rush ? 9 * v.rush * v.rush : 0), t = clamp(v.ads, 0, 1), z = t * t * (3 - 2 * t); E.shake = damp(E.shake ?? 0, 0, 5, dt); const wob = E.shake * 0.05;
-    cam.near = this.sim.isle ? 0.06 : 0.04; cam.far = this.sim.isle ? 3200 : 1500; cam.fov = lerp(base, G.fov * (base / 66), z);
-    if (v.out && v.back > 60 && !(v.wind > 0) && this.sim.phase === 'play') { const all = this.sim.birds.filter((b) => !b.out && b.id !== seat.id), mates = this.sim.rule?.teams || this.sim.flock > 1 ? all.filter((b) => b.team === seat.team) : all, list = mates.length ? mates : all; if (list.length && this.sim.time - v.outAt > 2.2) { const o = this.view[list[(seat.watch ?? 0) % list.length].id], q = Math.cos(o.tilt); this.watching[seat.id] = o.id; cam.fov = base; const y = o.y + eyeOf(o); cam.position.set(o.x, y, o.z); E.l.set(o.x + Math.sin(o.view) * q * 10, y + Math.sin(o.tilt) * 10, o.z + Math.cos(o.view) * q * 10); cam.lookAt(E.l); return; } } delete this.watching[seat.id];
+    cam.near = this.sim.isle ? 0.06 : 0.04; cam.far = this.sim.isle ? 3200 : 1500; cam.fov = lerp(base, G.fov * (base / 66), z); const K = this.kcam?.now(seat.id); if (K) return this.kcam.aim(K, cam, base);
+    if (v.out && v.back > 60 && !(this.sim.isle && v.wind > 0) && this.sim.phase === 'play') { const all = this.sim.birds.filter((b) => !b.out && b.id !== seat.id), mates = this.sim.rule?.teams || this.sim.flock > 1 ? all.filter((b) => b.team === seat.team) : all, list = mates.length ? mates : all; if (list.length && this.sim.time - v.outAt > 2.2) { const o = this.view[list[(seat.watch ?? 0) % list.length].id], q = Math.cos(o.tilt); this.watching[seat.id] = o.id; cam.fov = base; const y = o.y + eyeOf(o); cam.position.set(o.x, y, o.z); E.l.set(o.x + Math.sin(o.view) * q * 10, y + Math.sin(o.tilt) * 10, o.z + Math.cos(o.view) * q * 10); cam.lookAt(E.l); return; } } delete this.watching[seat.id];
     if (v.out) { const o = v.killer && this.view[v.killer.id]; cam.fov = base; cam.position.set(v.x - Math.sin(v.view) * 2.5, v.y + 5.2, v.z - Math.cos(v.view) * 2.5); if (o && !o.out) v3.set(o.x, o.y + 2, o.z); else v3.set(v.x, v.y + 1, v.z); E.l.lerp(v3, 1 - Math.exp(-5 * dt)); cam.lookAt(E.l); return; }
     // Riding the goose or in the air, you see yourself from behind.
     if (v.fly) { const ride = v.fly === 'ride', far = ride ? 21 : 8.5, up = ride ? 8 : 3.2, q = Math.cos(v.tilt - (ride ? 0.18 : 0.12)), n = Math.sin(v.tilt - (ride ? 0.18 : 0.12)), X = ride ? this.goose.x : v.x, Z = ride ? this.goose.z : v.z, x = X - Math.sin(v.view) * q * far, z = Z - Math.cos(v.view) * q * far, y = Math.max(v.y + up - n * far, this.sim.land(x, z) + 1.2); cam.fov = ride ? 62 : base + (v.fly === 'dive' ? 10 : 2); cam.position.set(x, y, z); E.l.set(X + Math.sin(v.view) * q * 14, v.y + up * 0.55 + n * 14, Z + Math.cos(v.view) * q * 14); cam.lookAt(E.l); return; }

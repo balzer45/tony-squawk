@@ -16,7 +16,7 @@ export function playRace(save, corner, arch = 'technical', extra = {}) {
 export function playCampaign([a, b], { everything = false } = {}) {
   let save = newSave(); const log = []; let races = 0, seconds = 0;
   const go = (id, li) => { const ev = C.findEvent(id).ev; C.startEvent(save, id); let out; const ranks = [];
-    do { const r = playRace(save, a + (b - a) * (li / 4), ev.type === 'drift' ? 'drifter' : 'technical', ev.type === 'drift' ? { eager: 0.35 } : {}); out = r.out; races++; seconds += r.sim.time; ranks.push(ev.type === 'drift' ? Math.round(r.sim.racers[0].stats.driftScore) : r.sim.humans()[0].rank); save = normalise(JSON.parse(JSON.stringify(save))); } while (!out.eventDone);
+    do { const r = playRace(save, a + (b - a) * (li / (C.LEAGUES.length - 1)), ev.type === 'drift' ? 'drifter' : 'technical', ev.type === 'drift' ? { eager: 0.35 } : {}); out = r.out; races++; seconds += r.sim.time; ranks.push(ev.type === 'drift' ? Math.round(r.sim.racers[0].stats.driftScore) : r.sim.humans()[0].rank); save = normalise(JSON.parse(JSON.stringify(save))); } while (!out.eventDone);
     const p = save.players[0]; for (;;) { const k = [...statKeys].sort((x, y) => (C.upgradeCost(x, p.upgrades[x]) ?? 1e9) - (C.upgradeCost(y, p.upgrades[y]) ?? 1e9))[0]; if (!C.buyUpgrade(p, k)) break; }   // cheapest first
     log.push(`${id.split('-')[1]}:${ranks.join('')}${ev.type === 'cup' ? `(${out.place})` : out.won ? '*' : ''}`); return out; };
   for (const [li, league] of C.LEAGUES.entries()) {
@@ -26,7 +26,7 @@ export function playCampaign([a, b], { everything = false } = {}) {
     let tries = 0; while (!C.eventOpen(save, boss.id) && tries++ < 4) go(league.events[tries % 3].id, li);
     if (!C.eventOpen(save, boss.id)) break;
     tries = 0; while (!go(boss.id, li).won && ++tries < 5); if (tries >= 5) break;
-    log.push(`$${save.players[0].earned} fitted ${Object.values(save.players[0].upgrades).reduce((a, b) => a + b)}/125 worth ${C.garageValue(save.players[0].upgrades)} Lv${C.playerLevel(save.players[0])} heat ${save.heat}`);
+    log.push(`$${save.players[0].earned} fitted ${Object.values(save.players[0].upgrades).reduce((a, b) => a + b)}/${statKeys.length * C.TIERS} worth ${C.garageValue(save.players[0].upgrades)} Lv${C.playerLevel(save.players[0])} heat ${save.heat}`);
   }
   return { save, log: log.join(' '), races, minutes: seconds / 60 };
 }

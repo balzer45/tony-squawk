@@ -26,6 +26,13 @@ export class Stage {
 }
 
 /** Camera close-ups for cosmetics: [turn of the bird, height, zoom, distance forward]. Upgrades have their own in gear.js. */
+/** A close-up made for a standard bird, [turn, height, zoom, forward], moved to where that part is on this one. */
+export function fitView([turn, y, zoom, ...more], m) {
+  const { high, wide } = m.size, hip = 1.38 * m.long, head = Math.max(1, m.D('head', 0.72, 1.5) / 1.3), was = y;
+  if (was > 3) { y = high + 0.5 + (was - 3.52) * head; zoom /= head ** 0.85; } else if (was > 2.6) { y = (high + hip) / 2 + 0.6; zoom /= Math.max(1, (high - hip) / 2.2); } else if (was < 1.7) { y = Math.max(0.8, hip * 0.9 + was - 1.25); zoom /= Math.max(1, hip / 1.75); }
+  else if (zoom > 1.2) { y += hip - 1.38; zoom /= Math.max(1, wide / 0.95, m.gut / 0.62); } else { y = Math.max(was - 0.4, high * 0.5) + 0.55; zoom /= Math.max(1, high / 3.8, wide / 1.1); }
+  return [turn, y, zoom, ...more];
+}
 const SLOT_VIEWS = { eyewear: [0.8, 3.4, 2.7, 0.95], shoes: [0.7, 0.85, 2.3], decal: [1.25, 2.1, 1.55], dance: [null, 2.35, 0.78] };
 export class GarageStage extends Stage {
   constructor(look) {
@@ -38,12 +45,12 @@ export class GarageStage extends Stage {
   preview(look, slot) {
     this.setLook(look, slot === 'dance'); if (slot === 'dance') this.danceT = Infinity;
     if (slot === 'trail') { this.trail = new RainbowTrail(resolveLook(look).trail.mode ?? 0); this.scene.add(this.trail.mesh); this.b.s.psi = -0.95; }
-    this.focus = SLOT_VIEWS[slot] ?? null;
+    this.focus = SLOT_VIEWS[slot] ? fitView(SLOT_VIEWS[slot], this.b.m) : null;
   }
   /** fresh: the upgrade on show. The bird turns that part to the camera, which moves in. */
-  setLook(look, dance = false, fresh) { if (this.trail) { this.scene.remove(this.trail.mesh); disposeScene(this.trail.mesh); this.trail = null; } if (this.b) { this.scene.remove(this.b.m.root); disposeScene(this.b.m.root); this.birds.length = 0; } this.focus = VIEWS[fresh] ?? null; this.b = this.bird(look, { y: 0.5, psi: this.b?.s.psi ?? 0.6 }, dance ? 'cheer' : undefined); this.danceT = dance ? 3.5 : 0; }
+  setLook(look, dance = false, fresh) { if (this.trail) { this.scene.remove(this.trail.mesh); disposeScene(this.trail.mesh); this.trail = null; } if (this.b) { this.scene.remove(this.b.m.root); disposeScene(this.b.m.root); this.birds.length = 0; } this.b = this.bird(look, { y: 0.5, psi: this.b?.s.psi ?? 0.6 }, dance ? 'cheer' : undefined); this.b.m.pose(this.b.s, 1 / 60, 0); this.focus = VIEWS[fresh] ? fitView(VIEWS[fresh], this.b.m) : null; this.rest = fitView([null, 1.95, 1], this.b.m); this.danceT = dance ? 3.5 : 0; }
   sparkle() { this.fx.burst(0, 2, 0, 70, [0xffd21f, 0xff4fd8, 0x5ff0df, 0xffffff], 9, 1.1, 7); }
-  update(dt) { const F = this.focus, s = this.b.s, c = this.close; c.y = damp(c.y, F?.[1] ?? 1.95, 6, dt); c.zoom = damp(c.zoom, F?.[2] ?? 1, 6, dt); c.x = damp(c.x, (F?.[3] ?? 0) * Math.sin(s.psi), 6, dt);
+  update(dt) { const F = this.focus, s = this.b.s, c = this.close; c.y = damp(c.y, F?.[1] ?? this.rest?.[1] ?? 1.95, 6, dt); c.zoom = damp(c.zoom, F?.[2] ?? this.rest?.[2] ?? 1, 6, dt); c.x = damp(c.x, (F?.[3] ?? 0) * Math.sin(s.psi), 6, dt);
     if (F && F[0] !== null) { const gap = F[0] + this.turn + (this.turn ? 0 : 0.45) * Math.sin(this.t * 0.8) - s.psi; s.psi += (gap - Math.PI * 2 * Math.round(gap / (Math.PI * 2))) * Math.min(1, dt * 6); } else s.psi += dt * (this.trail ? 0.12 : 0.55);
     this.trail?.showcase(this.b.s, dt); if (this.danceT > 0 && (this.danceT -= dt) <= 0) this.b.mood = undefined; super.update(dt); }
   view(aspect) { this.frame(aspect, aspect > 1.1 ? Math.min(0.32, Math.max(0.2, 325 / innerWidth)) : 0, [this.close.x, this.close.y + 0.95 / this.close.zoom, (aspect > 1.1 ? 8.6 : 13) / this.close.zoom], [this.close.x, this.close.y, 0]); }

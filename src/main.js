@@ -44,7 +44,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, court: 'play', sound: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', sound: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, ...PRESETS.high, steady: true, fps: false };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 cleanQuality(settings);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, laps: 3, seed: randomSeedName(), ...settings.quick });
@@ -100,7 +100,7 @@ const item = (title, sub, right, act, arg, { cls = '', off = false } = {}) => `<
 const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
-  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Music', ['shuffle', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'Off' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Shuffle')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances, only drawn coarser: see src/render/quality.js. */
@@ -255,10 +255,10 @@ function raceBoard(li) {
   settle(); state = 'paused'; league = li ?? hang.at; const save = T(), L0 = lan.camp.link, n = mates(), crewed = () => { setCrew(save.crew); persist(); hang.regroup(); raceBoard(league); }, more = (k) => { L0.more(k); raceBoard(league); }, off = () => (L0 ? L0.quit() : hang.out(menu));
   show(() => {
     const L = C.LEAGUES[league], open = C.leagueOpen(save, league), a = save.active, act = a && C.findEvent(a.id), types = { cup: (e) => `${e.races.length} races`, drift: (e) => `Drift trial: ${e.target} points in ${e.seconds} s`, elimination: () => 'Last place is out every lap', rally: () => 'Point-to-point rally', boss: () => '1v1 rival showdown, unlocks the next league' };
-    const todo = S.nextStep(save);
+    const todo = S.nextStep(save), last = Math.max(4, C.LEAGUES.findLastIndex((_, i) => C.leagueOpen(save, i)) + 1);     // the road past the Apex is not on the board until there is one
     const list = L.events.map((e) => { const r = C.record(save, e.id), can = C.eventOpen(save, e.id); return item(esc(e.name), can || !open ? types[e.type](e) : `Reach the podium in ${CAMPAIGN.unlock.cupsForBoss - C.cupsPassed(save, L)} more cup${CAMPAIGN.unlock.cupsForBoss - C.cupsPassed(save, L) > 1 ? 's' : ''}`, !can ? 'Locked' : r.won ? 'Won' : r.best ? ord(r.best) : 'New', 'event', e.id, { off: !can }); }).join('');
-    return [`<section class="card mid tall"><h2>${save.champion ? 'Apex Avian Champion' : 'Race board'}</h2>
-      <div class="tabs">${C.LEAGUES.map((l, i) => tab(C.leagueOpen(save, i) ? l.name.replace(' Championship', '').replace(' Grand Prix', '') : `Locked ${i + 1}`, 'league', i, i === league)).join('')}</div>
+    return [`<section class="card mid tall"><h2>${todo.act === 'done' ? 'Home by supper' : save.champion && league < 5 ? 'Apex Avian Champion' : 'Race board'}</h2>
+      <div class="tabs">${C.LEAGUES.map((l, i) => (i <= last ? tab(C.leagueOpen(save, i) ? l.name.replace(' Championship', '').replace(' Grand Prix', '') : `Locked ${i + 1}`, 'league', i, i === league) : '')).join('')}</div>
       ${save.players.slice(0, save.crew).map((p, i) => { const at = L0 ? L0.seatOf(i) : i; return `<p class="purse"><span>${esc(p.name)}</span><b>${at >= 0 ? money(mine().players[at].bucks) : 'On the LAN'}</b><span>Level ${C.playerLevel(p)}</span></p>`; }).join('')}
       <div class="stack" style="margin-bottom:14px">${todo.act === 'done' ? `<p class="aim"><b>${todo.title}.</b> ${todo.why}</p>` : item(`Next: ${esc(todo.title)}`, esc(S.fill(save, todo.why)), 'Go', 'next', '', { cls: 'go' })}${league !== hang.at && hang.reached(league) ? item(`Go to ${PLACES[league].name}`, PLACES[league].sub, save.hang?.been[PLACES[league].id] ? 'Visit' : 'New', 'hang') : ''}${btn(`Back to ${PLACES[hang.at].name}`, 'resume')}</div>
       ${open ? `<h3>Chapter ${league + 1}: ${CHAPTERS[league].title}</h3><p class="aim">${esc(S.fill(save, S.goalOf(save, league)))}</p>` : ''}
@@ -297,6 +297,8 @@ panel.addEventListener('pointermove', (e) => { if (mouse) tryFrom(e.target, fals
 const watchFocus = () => { const el = document.activeElement; if (el !== lastFocus) { lastFocus?.classList.remove('lit'); lastFocus = el; if (panel.contains(el)) lastIn = el; tryFrom(el, true); } el?.classList.toggle('lit', !mouse && panel.contains(el)); };
 const byPrice = Object.fromEntries(Object.entries(COSMETICS.items).map(([k, list]) => [k, [...list].sort((a, b) => a.price - b.price || a.level - b.level)]));
 let garageFor = null;                                  // party mode and the hangouts borrow the garage: { crew, back, only: 'tune' | 'wear' }
+/** Ten dots in two groups of five, so a tier can be read at a glance. The second five of a part also do a little of something else. */
+const pips = (n) => [0, 5].map((a) => { const k = Math.min(5, Math.max(0, n - a)); return '●'.repeat(k) + '○'.repeat(5 - k); }).join(' '), does = (u, tier) => (tier > 5 && u.plus ? `${u.role}, ${u.plus}` : u.role);
 function garage(who, slotTab = 'engine') {
   const crew = garageFor?.crew ?? save.crew, only = garageFor?.only;
   const parts = () => statKeys.filter((k) => UPGRADES.stats[k].group === slotTab), tuning = () => Object.hasOwn(UPGRADES.groups, slotTab);
@@ -307,7 +309,7 @@ function garage(who, slotTab = 'engine') {
     if (id === trying || !(stage instanceof GarageStage)) return; const P = p(); trying = id; if (armed !== id) armed = null;
     const up = tuning() && id && UPGRADES.stats[id], c = !up && id && COSMETICS.items[slotTab].find((x) => x.id === id), note = panel.querySelector('.note'); panel.querySelectorAll('.item.arm').forEach((b) => { b.classList.remove('arm'); b.querySelector('b').textContent = b.dataset.was; });
     if (up) { // show the next tier's gear
-      const n = P.upgrades[id], look = C.lookOfPlayer(P); look.gear[id] = Math.min(C.TIERS, n + 1); stage.setLook(look, false, id); if (note) note.textContent = n >= C.TIERS ? `${up.tiers[n]}: fully upgraded.` : `Trying on ${up.tiers[n + 1]}. ${up.role}.`; return;
+      const n = P.upgrades[id], look = C.lookOfPlayer(P); look.gear[id] = Math.min(C.TIERS, n + 1); stage.setLook(look, false, id); if (note) note.textContent = n >= C.TIERS ? `${up.tiers[n]}: fully upgraded.` : `Trying on ${up.tiers[n + 1]}. ${does(up, n + 1)}.`; return;
     }
     if (!c) { stage.setLook(C.lookOfPlayer(P)); if (note) note.textContent = ''; return; }
     stage.preview({ ...C.lookOfPlayer(P), [slotTab]: id }, slotTab); const s = costOf(P, c);
@@ -318,7 +320,7 @@ function garage(who, slotTab = 'engine') {
   show(() => {
     const P = p(), lv = C.playerLevel(P), S = COSMETICS.slots;
     const fitted = (keys) => keys.reduce((n, k) => n + P.upgrades[k], 0), owned = (k) => COSMETICS.items[k].filter((c) => c.price === 0 || P.owned.includes(`${k}:${c.id}`)).length;
-    const body = tuning() ? parts().map((k) => { const u = UPGRADES.stats[k], n = P.upgrades[k], cost = C.upgradeCost(k, n); return item(`${u.name} <span class="pips">${'●'.repeat(n)}${'○'.repeat(C.TIERS - n)}</span>`, `${u.role}. ${cost === null ? u.tiers[n] : `${u.tiers[n]}, next: ${u.tiers[n + 1]}`}`, cost === null ? 'Maxed' : money(cost), 'buy', k, { off: cost === null || P.bucks < cost }); }).join('')
+    const body = tuning() ? parts().map((k) => { const u = UPGRADES.stats[k], n = P.upgrades[k], cost = C.upgradeCost(k, n); return item(`${u.name} <span class="pips">${pips(n)}</span>`, `${does(u, n + 1)}. ${cost === null ? u.tiers[n] : `${u.tiers[n]}, next: ${u.tiers[n + 1]}`}`, cost === null ? 'Maxed' : money(cost), 'buy', k, { off: cost === null || P.bucks < cost }); }).join('')
       : byPrice[slotTab].map((c) => { const own = c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`), on = P.look[slotTab] === c.id, low = lv < c.level; return item(`${c.body ? `<i class="dot" style="background:linear-gradient(120deg,${c.body} 45%,${c.tip ?? c.body} 55% 78%,${c.accent} 79%)"></i>` : ''}${esc(c.name)}`, own ? 'Owned' : low ? `Level ${c.level}` : 'Available', on ? 'Wearing' : own ? 'Wear' : money(c.price), 'wear', c.id, { cls: on ? 'on' : !own && (low || P.bucks < c.price) ? 'dim' : '' }); }).join('');
     return [`<section class="card mid tall"><h2>${only ? esc(PLACES[hang.at][only === 'tune' ? 'tuner' : 'shop']) : 'Garage'}</h2>${crew > 1 ? `<div class="tabs">${save.players.slice(0, crew).map((q, i) => tab(esc(q.name), 'who', i, i === who)).join('')}</div>` : ''}
       <p class="purse"><b>${money(P.bucks)}</b><span>Level ${lv}</span><span>${fitted(statKeys)} of ${statKeys.length * C.TIERS} upgrades</span></p>
@@ -326,7 +328,7 @@ function garage(who, slotTab = 'engine') {
       <p style="margin-bottom:10px">${tuning() ? 'Highlight to see the next tier on your flamingo. Press to buy. Rivals spend more as you do, from the next event on.' : `Highlight to try on. Press twice to buy. You own ${owned(slotTab)} of ${COSMETICS.items[slotTab].length}.`}</p><div class="${tuning() ? 'stack' : 'wares'}">${body}</div><p class="note tryon" aria-live="polite"></p>
       <label style="margin-top:14px">Name<input id="name" maxlength="14" value="${esc(P.name)}"></label><div class="stack" style="margin-top:14px">${btn('Done', 'back', undefined, 'main')}</div></section>`,
     { create: () => { rename(); garageTry = null; creator.open(who, { crew, back: () => { garage(who, slotTab); } }); }, who: (i) => { rename(); garage(+i, slotTab); }, tab: (k) => { rename(); tryOn(null); slotTab = k; redraw(); if (k === 'dance') stage.setLook(C.lookOfPlayer(p()), true); }, back: () => { rename(); const g = garageFor; garageFor = null; g ? g.back() : resultInfo ? results(true) : campaign('board'); },
-      buy: (k) => { if (C.buyUpgrade(P, k)) { persist(); trying = k; stage.setLook(C.lookOfPlayer(P), false, k); stage.sparkle(); redraw(); toast(`${UPGRADES.stats[k].tiers[P.upgrades[k]]} fitted. ${UPGRADES.stats[k].role}.`); } }, wear: (id, b) => {
+      buy: (k) => { if (C.buyUpgrade(P, k)) { persist(); trying = k; stage.setLook(C.lookOfPlayer(P), false, k); stage.sparkle(); redraw(); toast(`${UPGRADES.stats[k].tiers[P.upgrades[k]]} fitted. ${does(UPGRADES.stats[k], P.upgrades[k])}.`); } }, wear: (id, b) => {
         const c = COSMETICS.items[slotTab].find((x) => x.id === id), s = costOf(P, c); tryOn(id);
         if (s.why) return toast(`${c.name}: ${s.why.toLowerCase()}. Preview only.`);
         if (!s.own && armed !== id) { armed = id; const t = b.querySelector('b'); b.dataset.was = t.textContent; b.classList.add('arm'); t.textContent = `Buy for ${money(c.price)}?`; return toast(`Press again to buy ${c.name}.`); }
@@ -466,7 +468,7 @@ const party = createParty({
 });
 const creator = createCreator({
   show, btn, tab, esc, panel, audio, persist, save: () => save, look: C.lookOfPlayer, redraw: () => redraw(), state: (s) => { state = s; garageTry = null; }, stage: () => stage,
-  natural: (p, k) => { const { form, ...rest } = p.look, L = resolveLook(k === 'cTip' && form?.cBody ? { ...rest, form: { cBody: form.cBody } } : rest); return { cBody: L.body, cTip: L.tip ?? form?.cBody ?? L.body, cAccent: L.accent, cBeak: form?.cAccent ?? L.accent, cNib: '#1c1a22', cEye: '#1c1a22', cLegs: '#ff9d76', cTuft: form?.cTip ?? form?.cBody ?? L.tip ?? L.body, cMark: '#ff6b8f' }[k]; },
+  natural: (p, k) => { const { form, ...rest } = p.look, L = resolveLook(k === 'cTip' && form?.cBody ? { ...rest, form: { cBody: form.cBody } } : rest); return { cBody: L.body, cTip: L.tip ?? form?.cBody ?? L.body, cAccent: L.accent, cBeak: form?.cAccent ?? L.accent, cNib: '#1c1a22', cEye: '#1c1a22', cLegs: '#ff9d76', cTuft: form?.cTip ?? form?.cBody ?? L.tip ?? L.body, cMark: '#ff6b8f', cNeck: L.body, cHead: L.tip ?? L.body, cWing: L.tip ?? L.body, cWingTip: '#1c1a22', cTail: L.body, cBrow: form?.cTuft ?? '#1c1a22', cLid: L.tip ?? L.body, cKnee: form?.cLegs ?? '#ff9d76', cFoot: form?.cLegs ?? '#ff9d76' }[k]; },
   ready: (look, who) => { if (!(stage instanceof GarageStage)) setStage(new GarageStage(look(save.players[who]))); return stage; }, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const link = () => lan.camp.link, mine = () => save;
@@ -475,7 +477,7 @@ const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), sta
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
 const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioLine(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
-  show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
+  league: { load: () => store.loadLeague(slot), write: (S) => store.writeLeague(slot, S) }, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },
   create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race) => setStage(new PodiumStage(list, race ? parseCode(race.code).biome : 'salt', race ? race.style : 'liquid')),

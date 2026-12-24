@@ -7,8 +7,9 @@ import { nextStreak } from './opsStreaks.js';
 import { GUNS, NEST_TIME, gunOf, sees, slot, tall, trespass } from './ops.js';
 import { TEAMS } from './teams.js';
 import { royaleHUD } from './royaleHUD.js';
+import { backIn } from './killcam.js';
 
-const CREAM = '#fff3d1', INK = '#2a0d3f', RED = '#ff5a5a', v3 = new Vector3(), glass = 'rgba(42,13,63,.62)';
+const CREAM = '#fff3d1', INK = '#2a0d3f', RED = '#ff5a5a', GOLD = '#ffd21f', v3 = new Vector3(), glass = 'rgba(42,13,63,.62)';
 const mins = (t) => { const n = Math.max(0, Math.ceil(t)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 
 /** What to call a control for whoever sits in this seat: their own pad's name for it, or their half of the keyboard. */
@@ -16,7 +17,17 @@ export function word(ses, b, pad, keys) { const I = ses.input, seat = b.human; r
 /** A button drawn as a key cap, starting at x. Returns how wide it came out. */
 export function cap(H, text, x, y, z) { const g = H.g; g.font = `${z}px "Arial Rounded MT Bold",system-ui`; const w = Math.max(z * 1.7, g.measureText(text).width + z); g.fillStyle = INK; g.beginPath(); g.roundRect(x - 2, y - z * 1.12, w + 4, z * 1.64, z * 0.5); g.fill(); g.fillStyle = CREAM; g.beginPath(); g.roundRect(x, y - z * 1.04, w, z * 1.42, z * 0.42); g.fill(); g.fillStyle = INK; g.textAlign = 'center'; g.fillText(text, x + w / 2, y); g.textAlign = 'left'; return w; }
 
+/** A killcam: black bars, who did it and with what, and a mark over whoever is about to be hit. */
+function replay(H, ses, b, K, p, X, Y, W, HH, k, m) {
+  const g = H.g, s = ses.sim, cx = X + W / 2, cy = Y + HH / 2, T = (t, x, y, z, o) => H.text(t, x, y, z, o), by = s.birds[K.by], v = K.inside ? ses.kcam.eye(K, K.by) : null, bar = 46 * k; if (v && gunOf(v).scope && v.ads > 0.86) scope(g, X, Y, W, HH, cx, cy, k);
+  else if (v && !gunOf(v).melee) { g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, 3.4 * k, 0, 7); g.fill(); g.fillStyle = CREAM; g.beginPath(); g.arc(cx, cy, 2 * k, 0, 7); g.fill(); }
+  if (K.at < K.died) { const o = ses.kcam.eye(K, K.on); v3.set(o.x, o.y + 0.4 + 3.7 * tall(o), o.z).project(p.camera); if (v3.z < 1 && Math.abs(v3.x) < 0.95 && Math.abs(v3.y) < 0.8) T(K.on === b.id ? 'You' : s.birds[K.on].name, X + ((v3.x + 1) / 2) * W, Y + ((1 - v3.y) / 2) * HH, 16 * k, { align: 'center', color: GOLD }); }
+  else if (v && K.at < K.died + 0.25) { g.strokeStyle = RED; g.lineWidth = 3 * k; g.lineCap = 'round'; for (const [x, y] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.beginPath(); g.moveTo(cx + x * 8 * k, cy + y * 8 * k); g.lineTo(cx + x * 21 * k, cy + y * 21 * k); g.stroke(); } }
+  g.fillStyle = INK; g.fillRect(X, Y, W, bar); g.fillRect(X, Y + HH - bar, W, bar); T(K.final ? 'Final kill' : 'Killcam', cx, Y + 32 * k, 24 * k, { align: 'center', color: GOLD });
+  const back = backIn(s, b); T(`${by.name}${K.how ? `, ${K.how}` : ''}`, X + m, Y + HH - 17 * k, 18 * k, { color: by.color }); if (!K.final) T(`${K.left} health left`, cx, Y + HH - 17 * k, 14 * k, { align: 'center', color: '#ffc9e3' }); T(`${!K.final && back < 60 ? `Back in ${Math.max(1, Math.ceil(back))}.  ` : ''}${word(ses, b, 'Cross', ['Space', 'Right Shift'])}: skip`, X + W - m, Y + HH - 17 * k, 14 * k, { align: 'right' });
+}
 export function opsHUD(H, ses, b, p, X, Y, W, HH, k, m) {
+  const K = ses.kcam?.now(b.id); if (K) return replay(H, ses, b, K, p, X, Y, W, HH, k, m);
   const g = H.g, s = ses.sim, cx = X + W / 2, cy = Y + HH / 2, T = (t, x, y, z, o) => H.text(t, x, y, z, o), G = gunOf(b), live = !b.out && s.phase !== 'done' && !b.fly, isle = !!s.isle;
   const scoped = live && G.scope && b.ads > 0.86; if (scoped) scope(g, X, Y, W, HH, cx, cy, k);
   // Scores and clock. On your own, it is you against whoever is in front.

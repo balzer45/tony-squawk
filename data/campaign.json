@@ -18,6 +18,7 @@
   "driftTrial": 250
  },
  "xpPerLevel": 220,
+ "maxLevel": 50,
  "leagues": [
   {
    "id": "pond",
@@ -375,7 +376,7 @@
     {
      "id": "apex-rally",
      "type": "rally",
-     "name": "Edge of the Map",
+     "name": "Top of the World",
      "biome": "salt"
     },
     {
@@ -390,6 +391,132 @@
       "color": "#ff5a1f"
      }
     }
+   ]
+  },
+  {
+   "id": "motel", "name": "Desert Stage", "field": 10, "pay": 7,
+   "events": [
+    { "id": "motel-cup1", "type": "cup", "name": "Truck Stop Cup", "races": [
+     { "biome": "salt", "laps": 3, "style": "poster" },
+     { "biome": "volcano", "laps": 3 },
+     { "biome": "boardwalk", "laps": 3 },
+     { "biome": "salt", "laps": 3, "style": "comic" } ] },
+    { "id": "motel-cup2", "type": "cup", "name": "Neon Cup", "races": [
+     { "biome": "salt", "laps": 3, "style": "blacklight" },
+     { "biome": "concrete", "laps": 3 },
+     { "biome": "salt", "laps": 3 },
+     { "biome": "volcano", "laps": 3, "style": "poster" } ] },
+    { "id": "motel-cup3", "type": "cup", "name": "Big Shrimp Trophy", "races": [
+     { "biome": "salt", "laps": 3 },
+     { "biome": "boardwalk", "laps": 3, "style": "poster" },
+     { "biome": "volcano", "laps": 3 },
+     { "biome": "concrete", "laps": 3, "style": "comic" },
+     { "biome": "salt", "laps": 3, "style": "opart" } ] },
+    { "id": "motel-drift", "type": "drift", "name": "Round the Big Shrimp", "biome": "salt", "style": "comic", "seconds": 90, "target": 900 },
+    { "id": "motel-elim", "type": "elimination", "name": "No Vacancy", "biome": "salt", "style": "blacklight", "field": 7 },
+    { "id": "motel-rally", "type": "rally", "name": "The Worn Road", "biome": "salt" },
+    { "id": "motel-boss", "type": "boss", "name": "Showdown: Roadrunner Rita", "biome": "salt", "laps": 3, "rival": { "name": "Roadrunner Rita", "arch": "demon", "color": "#c8945a" } }
+   ]
+  },
+  {
+   "id": "front", "name": "Old Front Stage", "field": 10, "pay": 8.4,
+   "events": [
+    { "id": "front-cup1", "type": "cup", "name": "Pigeon Post Cup", "races": [
+     { "biome": "war", "laps": 3 },
+     { "biome": "boardwalk", "laps": 3, "style": "comic" },
+     { "biome": "frozen", "laps": 3 },
+     { "biome": "war", "laps": 3, "style": "comic" } ] },
+    { "id": "front-cup2", "type": "cup", "name": "Sandbag Cup", "races": [
+     { "biome": "war", "laps": 3, "style": "poster" },
+     { "biome": "concrete", "laps": 3 },
+     { "biome": "volcano", "laps": 3 },
+     { "biome": "war", "laps": 3 } ] },
+    { "id": "front-cup3", "type": "cup", "name": "Two Winters Trophy", "races": [
+     { "biome": "frozen", "laps": 3 },
+     { "biome": "war", "laps": 3 },
+     { "biome": "salt", "laps": 3, "style": "comic" },
+     { "biome": "frozen", "laps": 3, "style": "poster" },
+     { "biome": "war", "laps": 3, "style": "inferno" } ] },
+    { "id": "front-drift", "type": "drift", "name": "Trench Waltz", "biome": "war", "seconds": 90, "target": 950 },
+    { "id": "front-elim", "type": "elimination", "name": "Last Post", "biome": "war", "field": 7 },
+    { "id": "front-rally", "type": "rally", "name": "Over the Hill", "biome": "war" },
+    { "id": "front-boss", "type": "boss", "name": "Showdown: Homer Pidgeon", "biome": "war", "laps": 3, "rival": { "name": "Homer Pidgeon", "arch": "hunter", "color": "#8a90a0" } }
+   ]
+  },
+  {
+   "id": "city", "name": "Night Stage", "field": 11, "pay": 10,
+   "events": [
+    { "id": "city-cup1", "type": "cup", "name": "Rooftop Cup", "races": [
+     { "biome": "concrete", "laps": 3, "style": "blacklight" },
+     { "biome": "salt", "laps": 3, "style": "space" },
+     { "biome": "concrete", "laps": 3 },
+     { "biome": "boardwalk", "laps": 3, "style": "blacklight" } ] },
+    { "id": "city-cup2", "type": "cup", "name": "Graveyard Shift Cup", "races": [
+     { "biome": "concrete", "laps": 3, "style": "comic" },
+     { "biome": "frozen", "laps": 3, "style": "blacklight" },
+     { "biome": "concrete", "laps": 3, "style": "blacklight" },
+     { "biome": "volcano", "laps": 3, "style": "blacklight" } ] },
+    { "id": "city-cup3", "type": "cup", "name": "Low Town Trophy", "races": [
+     { "biome": "concrete", "laps": 3 },
+     { "biome": "fire", "laps": 3 },
+     { "biome": "concrete", "laps": 3, "style": "opart" },
+     { "biome": "salt", "laps": 3, "style": "blacklight" },
+     { "biome": "concrete", "laps": 3, "style": "blacklight" } ] },
+    { "id": "city-drift", "type": "drift", "name": "Neon Slide", "biome": "concrete", "style": "blacklight", "seconds": 95, "target": 1050 },
+    { "id": "city-elim", "type": "elimination", "name": "Against the Clock", "biome": "concrete", "style": "opart", "field": 8 },
+    { "id": "city-rally", "type": "rally", "name": "String of Lights", "biome": "concrete", "style": "blacklight" },
+    { "id": "city-boss", "type": "boss", "name": "Showdown: The Night Owl", "biome": "concrete", "style": "blacklight", "laps": 3, "rival": { "name": "The Night Owl", "arch": "technical", "color": "#7a4a2e" } }
+   ]
+  },
+  {
+   "id": "light", "name": "Lighthouse Stage", "field": 11, "pay": 12,
+   "events": [
+    { "id": "light-cup1", "type": "cup", "name": "High Tide Cup", "races": [
+     { "biome": "boardwalk", "laps": 3 },
+     { "biome": "frozen", "laps": 3 },
+     { "biome": "boardwalk", "laps": 3, "style": "glass" },
+     { "biome": "salt", "laps": 3 } ] },
+    { "id": "light-cup2", "type": "cup", "name": "Foghorn Cup", "races": [
+     { "biome": "boardwalk", "laps": 3, "style": "opart" },
+     { "biome": "volcano", "laps": 3 },
+     { "biome": "frozen", "laps": 3, "style": "glass" },
+     { "biome": "boardwalk", "laps": 3 } ] },
+    { "id": "light-cup3", "type": "cup", "name": "Keeper's Trophy", "races": [
+     { "biome": "boardwalk", "laps": 3, "style": "glass" },
+     { "biome": "war", "laps": 3 },
+     { "biome": "frozen", "laps": 3 },
+     { "biome": "fire", "laps": 3 },
+     { "biome": "boardwalk", "laps": 3, "style": "poster" } ] },
+    { "id": "light-drift", "type": "drift", "name": "Wet Rocks", "biome": "boardwalk", "style": "glass", "seconds": 95, "target": 1100 },
+    { "id": "light-elim", "type": "elimination", "name": "Lamps Out", "biome": "boardwalk", "style": "blacklight", "field": 8 },
+    { "id": "light-rally", "type": "rally", "name": "Left at the Rocks", "biome": "boardwalk", "style": "glass" },
+    { "id": "light-boss", "type": "boss", "name": "Showdown: Lighthouse Lou", "biome": "boardwalk", "style": "glass", "laps": 3, "rival": { "name": "Lighthouse Lou", "arch": "drifter", "color": "#ff8fb8" } }
+   ]
+  },
+  {
+   "id": "edge", "name": "The Last Stage", "field": 12, "pay": 14,
+   "events": [
+    { "id": "edge-cup1", "type": "cup", "name": "Compass Cup", "races": [
+     { "biome": "salt", "laps": 3, "style": "space" },
+     { "biome": "boardwalk", "laps": 3, "style": "space" },
+     { "biome": "frozen", "laps": 3 },
+     { "biome": "war", "laps": 3 } ] },
+    { "id": "edge-cup2", "type": "cup", "name": "Here Be Monsters", "races": [
+     { "biome": "volcano", "laps": 3, "style": "space" },
+     { "biome": "concrete", "laps": 3 },
+     { "biome": "fire", "laps": 3 },
+     { "biome": "salt", "laps": 3, "style": "opart" },
+     { "biome": "frozen", "laps": 3, "style": "space" } ] },
+    { "id": "edge-cup3", "type": "cup", "name": "Rim of the World Trophy", "races": [
+     { "biome": "war", "laps": 3 },
+     { "biome": "concrete", "laps": 3, "style": "blacklight" },
+     { "biome": "boardwalk", "laps": 3, "style": "glass" },
+     { "biome": "fire", "laps": 3 },
+     { "biome": "salt", "laps": 3, "style": "space" } ] },
+    { "id": "edge-drift", "type": "drift", "name": "Off the Map", "biome": "frozen", "style": "space", "seconds": 100, "target": 1200 },
+    { "id": "edge-elim", "type": "elimination", "name": "Nearly There", "biome": "salt", "style": "space", "field": 8 },
+    { "id": "edge-rally", "type": "rally", "name": "The Last Hill", "biome": "volcano", "style": "space" },
+    { "id": "edge-boss", "type": "boss", "name": "Showdown: Marathon Mae", "biome": "salt", "style": "space", "laps": 3, "rival": { "name": "Marathon Mae", "arch": "technical", "color": "#ff3f97" } }
    ]
   }
  ]

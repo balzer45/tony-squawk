@@ -127,7 +127,7 @@ export function isleSet(s, scene, ses) {
     /** Each pane has its own neighbourhood: what to draw in full, and where the shadows fall. */
     before(cam, seat) {
       const [a, b, c] = span(), up = clamp((cam.position.y - s.land(cam.position.x, cam.position.z) - 30) / 90, 0, 1), P = cam.position, d = (x, z) => Math.hypot(x - P.x, z - P.z); for (const q of spots) { const n = d(q.p.x, q.p.z), full = !!q.near && n < a; if (q.near) q.near.g.visible = full; q.far.visible = !full && n < c + up * (ses.humans.length > 2 ? 350 : 900); } for (const o of trees) o.m.visible = d(o.x, o.z) < b + up * (ses.humans.length > 2 ? 160 : 420);
-      const v = ses.view[seat.out ? ses.watching?.[seat.id] ?? seat.id : seat.id], S = ses.sun; S.target.position.set(v.x + Math.sin(v.view) * 22, v.y, v.z + Math.cos(v.view) * 22); S.position.set(S.target.position.x - 40, v.y + 120, S.target.position.z - 52); S.updateMatrixWorld(); S.target.updateMatrixWorld();
+      const K = ses.kcam?.now(seat.id), v = K ? ses.kcam.eye(K, K.inside ? K.by : K.on) : ses.view[seat.out ? ses.watching?.[seat.id] ?? seat.id : seat.id], S = ses.sun; S.target.position.set(v.x + Math.sin(v.view) * 22, v.y, v.z + Math.cos(v.view) * 22); S.position.set(S.target.position.x - 40, v.y + 120, S.target.position.z - 52); S.updateMatrixWorld(); S.target.updateMatrixWorld();
     },
   };
 }

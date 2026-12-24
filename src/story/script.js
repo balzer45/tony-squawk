@@ -2,6 +2,8 @@
 // A scene is { set, cast: { who: [x, z, turn] }, lines }. A line is [who, text, options]. {p1} and {buddy} become names: the buddy is player 2, or Pickles when you play alone.
 // Options: do: how they hold themselves; cam: 'wide', 'close' or 'two'; if: ['choice key', 'a']; crew: players needed; solo: only when playing alone; fx: something happens on the set; show: what is being talked about, from things.js, in a frame beside the speaker for that line. The radio shows itself.
 // { ask, key, a: [button, who answers, what], b: [...] } is a question for everyone at the screen.
+import { ROAD, ROAD_CHAPTERS, ROAD_RADIO, ROAD_WHY } from './road.js';
+
 const two = { p1: [-1.5, 0, 0.5], buddy: [-3.2, -0.6, 0.6] }, trio = (who) => ({ ...two, [who]: [1.9, 0, -0.6] }), nana = trio('nana');
 
 export const SCENES = {
@@ -386,6 +388,7 @@ export const SCENES = {
     ['p1', 'Rematch?', { cam: 'close' }],
     ['buddy', 'REMATCH.', { cam: 'close', do: 'cheer' }],
   ] },
+  ...ROAD,
 };
 
 /** One chapter per league. hook: why to travel there. done: how it stands once you have won. */
@@ -395,6 +398,7 @@ export const CHAPTERS = [
   { title: 'The firebug\'s kid', place: 'the National Lagoon', hook: 'Somebody on television knows whose number seven that is.', done: 'Everybody has seen the film now.' },
   { title: 'The verdict', place: 'the World Grand Prix', hook: 'Take the film to the one bird who can clear his name.', done: 'Innocent. Written down, and written large.' },
   { title: 'Color', place: 'the Apex', hook: 'Phoenix has all of it. Go and get it back.', done: 'The color is home, and so are you.' },
+  ...ROAD_CHAPTERS,
 ];
 
 /** Why each event matters, in one line, for the campaign screen. */
@@ -403,7 +407,8 @@ export const WHY = {
   'marsh-cup1': 'Every podium brings {buddy} closer to home.', 'marsh-cup2': 'Joan only races birds with two podiums.', 'marsh-cup3': 'The bullfrog choir\'s trophy. The choir has gone quiet.', 'marsh-drift': 'Joan wants to see how you slide.', 'marsh-elim': 'Joan\'s crew is taking bets.', 'marsh-rally': 'Follow the pumps and find out where they lead.', 'marsh-boss': 'Beat Joan and she tears up {buddy}\'s contract.',
   'lagoon-cup1': 'They boo when you walk out. Give them something else to shout.', 'lagoon-cup2': 'Two podiums buys you an answer from Duke.', 'lagoon-cup3': 'One race is on the fire track, where it all happened.', 'lagoon-drift': 'Duke is watching this one himself.', 'lagoon-elim': 'A noisy race: the perfect cover for {buddy} to climb the tower.', 'lagoon-rally': 'Something is stored in the caldera.', 'lagoon-boss': 'Beat Duke and he shows the film of that night.',
   'world-cup1': 'Win the right to be heard.', 'world-cup2': 'Two podiums and the Contessa will hear the case.', 'world-cup3': '{buddy} has an idea about those records.', 'world-drift': 'The Contessa admires a bird who can dance on ice.', 'world-elim': 'You have friends in the stands today.', 'world-rally': 'Follow the beams to the mountain.', 'world-boss': 'Beat the Contessa and Tony\'s name is cleared.',
-  'apex-cup1': 'Tony is in your ear. Make him proud.', 'apex-cup2': 'Two podiums, and Phoenix has to face you.', 'apex-cup3': 'The last lap before the last lap.', 'apex-drift': 'The infinite groove. It is what all this is for.', 'apex-elim': 'The whole world is watching, free of charge.', 'apex-rally': 'To the edge of the map, and one good look down.', 'apex-boss': 'Win, and the champion decides what happens to all that color.',
+  'apex-cup1': 'Tony is in your ear. Make him proud.', 'apex-cup2': 'Two podiums, and Phoenix has to face you.', 'apex-cup3': 'The last lap before the last lap.', 'apex-drift': 'The infinite groove. It is what all this is for.', 'apex-elim': 'The whole world is watching, free of charge.', 'apex-rally': 'To the top of the world, and one good look down.', 'apex-boss': 'Win, and the champion decides what happens to all that color.',
+  ...ROAD_WHY,
 };
 
 /** Al Batross on the radio as a race lines up, a new one each time. After the reveal it is Tony, in your ear. */
@@ -413,4 +418,5 @@ export const RADIO = {
   lagoon: ['A lot of booing on the television tonight. That\'s why I prefer radio.', 'I met Tony Squawk once. Talked too much. Decent sort.', 'Funny thing about a crowd: it\'s only ever one brave bird away from changing its mind.', 'If the lava\'s on your left, you\'re going the right way. If it\'s underneath you, you are not.', 'You can\'t choose what they shout. You can choose how fast it goes past.', 'Whoever is selling those number seven shirts: I\'d like a medium.', 'Some nights I nearly say it. And then I play a record.', 'The fire track is just a track, kid. It\'s only heat. Knees high.', 'Duke leans on you in the corners. Let him lean on nothing.'],
   world: ['It\'s snowing in Reedmouth, and it is snowing where you are, so we are practically neighbors.', 'Ice rule number one: small hands, big patience.', 'This record goes out every year to the same lady. She knows. Or she doesn\'t. Lovely song.', 'They tell me the World Federation has a case number for old Tony. About time somebody read it.', 'Save a nitro for the last lap. Always keep one good thing back for the last lap.', 'You\'re a long way from home, kid. The pond says hello.', 'A phoenix, a pelican and a crane walk into a racetrack. I\'m still working on the ending.', 'The Contessa has never lost on ice. Everybody\'s never lost, right up until.'],
   apex: ['Tony here. Feels good to say. All right, kid, first corner\'s tighter than it looks.', 'Nana says eat something. I\'m only passing it on.', 'I led here once by half a lap. Best half a lap I ever threw away.', 'There\'s a big gray world out there with its fingers crossed. No pressure.', '{buddy} is in the pit wearing four number seven shirts. At once.', 'You\'re quicker than I was. I\'ve been waiting nineteen corners to tell you.', 'If you get tired, run for somebody. It weighs less.', 'Don\'t race his fire. Race his fear. He looks back a lot.', 'I\'m not looking at the track, I\'m looking at you. Go on.'],
+  ...ROAD_RADIO,
 };

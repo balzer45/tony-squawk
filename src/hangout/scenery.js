@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
 import { INK, calmLand, canvas, deckArt, many, mesh, paint, put } from '../party/setkit.js';
 import { fishingKit } from '../party/fishingSet.js';
-import { ballKit, boards, hoopKit } from '../party/hoopsSet.js';
+import { ballKit, boards, hoopKit, playful } from '../party/hoopsSet.js';
 import { GAMES } from '../party/games.js';
 import { COURT_D, COURT_W, R } from './places.js';
+import { roadExtras, roadSkins } from './roadScenery.js';
 
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tube = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 20) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
 const rnd = (n) => { const s = Math.sin(n * 91.7) * 43758.5; return s - Math.floor(s); };
@@ -85,7 +86,9 @@ function reeds(S, n, inner, outer) { const stem = many(S.scene, tube(0.04, 0.07,
 /** A few reeds standing in the far edge of the fishing water. */
 function reedsAt(S, n, [x, z, r], spread) { const stem = many(S.scene, tube(0.035, 0.06, 1, 6), paint('#4fae52'), n); for (let i = 0; i < n; i++) { const a = (rnd(i) - 0.5) * spread * 1.6, d = r - 0.3 - rnd(i + 0.3) * 0.9, h = 1.2 + rnd(i + 0.6) * 1.2; put(stem, i, x + Math.sin(a) * d, h / 2 - 0.3, z + Math.cos(a) * d, 1, h, 1); } }
 
-const TINT = { pond: ['#ff5a9e', '#1fc7b6', '#c98a4a', '#e0a860'], marsh: ['#ffc61a', '#3d7a5a', '#8a7a4a', '#a0905a'], lagoon: ['#c2185b', '#5b2a7d', '#ff7a14', '#ffa04a'], world: ['#2f6bff', '#22407a', '#dceafa', '#ffffff'], apex: ['#ff4fd8', '#5b2a7d', '#8a5cff', '#a07aff'] };
+const KIT = { box, tube, ball, rnd, glow, sign, patch, group, scatter, bench };
+Object.assign(SKIN, roadSkins(KIT)); Object.assign(EXTRA, roadExtras(KIT));
+const TINT = { motel: ['#ff5a3a', '#0fb8ae', '#ffc61a', '#ffe0a0'], front: ['#c2185b', '#6b7430', '#c8945a', '#e0b078'], city: ['#ff5fd0', '#5a4a9a', '#19b8ff', '#5ff0df'], light: ['#e0243a', '#22407a', '#fff3d1', '#dfe6f2'], edge: ['#ff3f97', '#8a3a1c', '#ffc61a', '#fff3d1'], pond: ['#ff5a9e', '#1fc7b6', '#c98a4a', '#e0a860'], marsh: ['#ffc61a', '#3d7a5a', '#8a7a4a', '#a0905a'], lagoon: ['#c2185b', '#5b2a7d', '#ff7a14', '#ffa04a'], world: ['#2f6bff', '#22407a', '#dceafa', '#ffffff'], apex: ['#ff4fd8', '#5b2a7d', '#8a5cff', '#a07aff'] };
 /** Builds the place around a session. p: story progress. Returns the update and mark functions the session calls. */
 export function buildPlace(S, p) {
   const P = S.place, C = TINT[P.id], moves = []; S.pumping = 1; calmLand(S, ...P.land); const extra = EXTRA[P.id](S, p); if (extra) moves.push(extra);
@@ -96,7 +99,7 @@ export function buildPlace(S, p) {
   const play = court(S, C); arcade(S);
   const quill = many(S.scene, new THREE.CapsuleGeometry(0.2, 0.9, 6, 12).scale(1, 1, 0.3), glow('#ffd21f', 1.15), 5, false), halo = many(S.scene, new THREE.TorusGeometry(0.72, 0.05, 8, 32), glow('#fff3d1', 1.05), 5, false);
   return {
-    mark(m) { kit.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {
+    flair: playful(S.sim, S), mark(m) { kit.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {
       kit.update(dt, t, view); play.update(dt, t, view); moves.forEach((f) => f(t, dt)); P.feathers.forEach(([x, y, z], i) => { const off = S.sim.found.includes(i); put(quill, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off ? 0 : 1, off ? 0 : 1, off ? 0 : 1, 0, t * 1.5, 0.4); put(halo, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off ? 0 : 1, off ? 0 : 1, off ? 0 : 1, 0, t * 0.8, 0); }); quill.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
       if (steam) { P.vents.forEach(([x, z, r, h], k) => { for (let i = 0; i < 12; i++) { const u = (t * 0.45 + i / 12) % 1, a = i * 2.4; put(steam, k * 12 + i, x + Math.sin(a) * r * 0.45, u * h, z + Math.cos(a) * r * 0.45, (0.5 + u) * (1 - u) * 1.6 + 0.05); } }); steam.instanceMatrix.needsUpdate = true; }
     },

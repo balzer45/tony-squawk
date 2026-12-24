@@ -23,7 +23,7 @@ export function opsSet(s, scene, ses) {
   const hands = ses.humans.map((b) => {
     const rig = new THREE.Group(), gun = new THREE.Group(), feather = paint(models[b.id].look.body, { roughness: 0.7 }), tip = paint(INK, { roughness: 0.8 }), wing = () => { const w = new THREE.Group(); for (const [r, y, z, sx, sy, sz, m] of [[0.05, 0, 0, 1, 0.75, 1.5, feather], [0.045, -0.05, -0.12, 1.1, 1, 2.4, feather], [0.06, -0.13, -0.32, 1.1, 1.2, 2.6, feather], [0.018, 0.012, 0.062, 1, 1, 2.4, tip], [0.018, 0.0, 0.07, 1, 1, 2.2, tip]]) { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); q.position.set(m === tip && y ? 0.022 : m === tip ? -0.02 : 0, y, z); q.scale.set(sx, sy, sz); w.add(q); } gun.add(w); return w; };
     const right = wing(), left = wing(), flash = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.1), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })), beak = new THREE.Group(); beak.add(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 14).rotateX(-Math.PI / 2), paint('#fff3d1')), new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 14).rotateX(-Math.PI / 2 + 0.5).translate(0, -0.03, -0.24), tip));
-    gun.rotation.y = Math.PI; gun.add(flash); rig.add(gun, beak); rig.traverse((o) => { o.frustumCulled = false; }); scene.add(rig); return { b, rig, gun, right, left, flash, beak, guns: {}, sway: 0, lag: 0, was: b.view };
+    gun.rotation.y = Math.PI; gun.add(flash); rig.add(gun, beak); rig.traverse((o) => { o.frustumCulled = false; }); scene.add(rig); return { b, rig, gun, feather, who: b.id, right, left, flash, beak, guns: {}, sway: 0, lag: 0, was: b.view };
   });
   const arm = (box, v, shade) => { const parts = partsNow(v), id = v.gun + (parts ?? ''); if (box.now !== id) { box.now = id; const L = box.guns, all = Object.keys(L); if (!L[id]) { if (all.length > 5) { const old = all.find((k) => k !== id); L[old].removeFromParent(); delete L[old]; } L[id] = make(v.gun, shade, parts); if (!shade) L[id].traverse((o) => { o.frustumCulled = false; }); (box.gun ?? box.g).add(L[id]); } for (const k in L) L[k].visible = k === id; } return box.guns[id]; };
   // ---- bullets, holes, grenades, warnings
@@ -48,13 +48,22 @@ export function opsSet(s, scene, ses) {
     for (const k in box) { for (let i = n[k]; i < cap[k]; i++) box[k].setMatrixAt(i, HIDE); box[k].instanceMatrix.needsUpdate = true; } for (const q of heads) { tumble(q, dt, 0.2); q.h.position.set(q.x, q.y, q.z); q.h.rotation.set(q.a, q.a * 0.4, q.still ? 1.4 : q.a * 0.2); if (!q.still && Math.random() < dt * 40) ses.fx.emit(q.x, q.y, q.z, 0, 1, 0, 0x9c0012, 0.6, 12); } while (heads.length && heads[0].t > 12) scene.remove(heads.shift().h);
   }
   /** Shot dead: over it goes, away from the bullet, and lies there until it is needed again. */
-  function corpse(m, v, dt) {
-    const t = s.time - v.outAt, k = smooth(clamp(t / 0.42, 0, 1)), side = Math.sin(v.fallen - v.psi), front = Math.cos(v.fallen - v.psi), down = 1 - 0.12 * Math.sin(clamp((t - 0.42) / 0.25, 0, 1) * Math.PI); m.root.rotation.z = -side * k * 1.42 * down; m.root.rotation.x = front * k * 1.42 * down; m.root.position.y += 0.34 * k; m.wings.forEach((w) => w.g.rotation.set(0.4, w.side * (1.2 + 0.7 * k), 0)); m.head.visible = !v.lost;
-    if (v.lost && t < 1.6) { const h = 2.9 * (1 - k * 0.85); for (let i = 0; i < 90 * dt * (1.6 - t); i++) ses.fx.emit(v.x + Math.sin(v.fallen) * 2.6 * k, v.y + h, v.z + Math.cos(v.fallen) * 2.6 * k, Math.sin(v.fallen) * 5 * k + (Math.random() - 0.5) * 2, 6 * (1 - k * 0.7) * (0.7 + 0.3 * Math.sin(t * 9)), Math.cos(v.fallen) * 5 * k + (Math.random() - 0.5) * 2, i % 3 ? 0x8a0010 : 0xc81020, 0.8, 15); }
+  function corpse(m, v, dt, now) {
+    const t = now - v.outAt, k = smooth(clamp(t / 0.42, 0, 1)), side = Math.sin(v.fallen - v.psi), front = Math.cos(v.fallen - v.psi), down = 1 - 0.12 * Math.sin(clamp((t - 0.42) / 0.25, 0, 1) * Math.PI); m.root.rotation.z = -side * k * 1.42 * down; m.root.rotation.x = front * k * 1.42 * down; m.root.position.y += 0.34 * k; m.wings.forEach((w) => w.g.rotation.set(0.4, w.side * (1.2 + 0.7 * k), 0)); m.head.visible = !v.lost;
+    if (v.lost && t < 1.6 && dt > 0) { const h = 2.9 * (1 - k * 0.85); for (let i = 0; i < 90 * dt * (1.6 - t); i++) ses.fx.emit(v.x + Math.sin(v.fallen) * 2.6 * k, v.y + h, v.z + Math.cos(v.fallen) * 2.6 * k, Math.sin(v.fallen) * 5 * k + (Math.random() - 0.5) * 2, 6 * (1 - k * 0.7) * (0.7 + 0.3 * Math.sin(t * 9)), Math.cos(v.fallen) * 5 * k + (Math.random() - 0.5) * 2, i % 3 ? 0x8a0010 : 0xc81020, 0.8, 15); }
   }
   let hole = 0; const Z = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3(), W = new THREE.Vector3(), Qt = new THREE.Quaternion(), M4 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
   const muzzleOf = (v) => { const f = shapeOf(v.gun, partsNow(v)).muzzle * 1.9 + 0.62, c = Math.cos(v.tilt); return V.set(v.x + Math.sin(v.view) * f * c - Math.cos(v.view) * 0.24, v.y + 2.12 * tall(v) + Math.sin(v.tilt) * f, v.z + Math.cos(v.view) * f * c + Math.sin(v.view) * 0.24); };
   const live = toys(s, scene, ses);
+  /** Gun in the wings, crouching, lying down, or lying dead. now: the moment it is, or was. */
+  const dress = (i, v, dt, t, now = s.time) => {
+        const h = held[i], m = models[i], on = !v.out; h.g.visible = on; m.root.rotation.order = 'YXZ'; m.root.rotation.x = m.root.rotation.z = 0; m.head.visible = true; if (!on) { if (ses.gore && !v.gibbed) corpse(m, v, dt, now); return; } const mine = arm(h, v, true); if (mine.shape.spin) mine.slide.rotation.z += dt * (v.cool > 0 ? 26 : 1); mine.mag.visible = v.gun !== 'rpg' || v.ammo.rpg > 0; const kick = clamp(1 - (gunOf(v).every - v.cool) / 0.1, 0, 1) * (v.cool > 0 ? 1 : 0), load = v.load > 0 ? 1 : 0; if (s.bend.head) m.head.scale.setScalar(s.bend.head); h.g.position.set(-0.24, 2.05, 0.55 - kick * 0.1); h.g.rotation.set(-v.tilt + load * 0.45 + (v.sprint ? 0.5 : 0), v.sprint ? 0.5 : 0, 0);
+        m.root.scale.y *= (1 - 0.32 * v.duck) * (1 - v.flat) + 0.62 * v.flat; m.root.position.y -= 0.6 * v.flat; h.g.position.y -= 0.3 * v.flat; if (v.fly) { m.wings.forEach((w) => { const f = v.fly === 'ride' ? 0.1 : v.fly === 'dive' ? 0.55 : 1; w.g.rotation.set(-0.15 - 0.5 * (1 - f), 0, w.side * (0.15 + 0.1 * Math.sin(t * 7 + i)) * f); w.g.scale.set(0.5 + f * 0.9, 1, 0.8 + 0.5 * f); }); h.g.visible = false; } else if (v.gun === 'beak') m.wings.forEach((w) => { w.g.rotation.set(-0.5 + 0.3 * Math.sin(t * 9 + i), w.side * 1.1, 0); }); else m.wings.forEach((w) => { w.g.rotation.set(0.05 - v.tilt * 0.8, w.side * (w.side > 0 ? 2.45 : 2.85), 0); w.g.scale.set(1, 0.85, 1.25); });
+  };
+  const sight = (cam, seat) => {
+      for (const R of hands) { R.rig.visible = R.b === seat && R.on && !R.scoped && (s.phase !== 'done' || !!ses.kcam?.now(seat.id)); if (!R.rig.visible) continue; const k = (Math.tan((cam.fov * Math.PI) / 360) / Math.tan(0.541)) * 0.6; R.rig.position.copy(cam.position); R.rig.quaternion.copy(cam.quaternion); R.rig.scale.set(k, k, 0.6); }
+  };
+  let bare = null; const dressThen = (i, v, dt, at) => dress(i, v, dt, ses.time, at);
   return {
     build: place.build,
     mark(m) {
@@ -65,11 +74,10 @@ export function opsSet(s, scene, ses) {
     update(dt, t, view) {
       place.update(dt, t); live.update(dt, t, view); view.forEach((v, i) => {
         if (bands[i].was !== v.color) { bands[i].was = v.color; bands[i].k.color.set(v.color); ses.discs[i].material.color.set(v.color); ses.colors[i] = v.color; }
-        const h = held[i], m = models[i], on = !v.out; h.g.visible = on; m.root.rotation.order = 'YXZ'; m.root.rotation.x = m.root.rotation.z = 0; m.head.visible = true; if (!on) { if (ses.gore && !v.gibbed) corpse(m, v, dt); return; } const mine = arm(h, v, true); if (mine.shape.spin) mine.slide.rotation.z += dt * (v.cool > 0 ? 26 : 1); mine.mag.visible = v.gun !== 'rpg' || v.ammo.rpg > 0; const kick = clamp(1 - (gunOf(v).every - v.cool) / 0.1, 0, 1) * (v.cool > 0 ? 1 : 0), load = v.load > 0 ? 1 : 0; if (s.bend.head) m.head.scale.setScalar(s.bend.head); h.g.position.set(-0.24, 2.05, 0.55 - kick * 0.1); h.g.rotation.set(-v.tilt + load * 0.45 + (v.sprint ? 0.5 : 0), v.sprint ? 0.5 : 0, 0);
-        m.root.scale.y *= (1 - 0.32 * v.duck) * (1 - v.flat) + 0.62 * v.flat; m.root.position.y -= 0.6 * v.flat; h.g.position.y -= 0.3 * v.flat; if (v.fly) { m.wings.forEach((w) => { const f = v.fly === 'ride' ? 0.1 : v.fly === 'dive' ? 0.55 : 1; w.g.rotation.set(-0.15 - 0.5 * (1 - f), 0, w.side * (0.15 + 0.1 * Math.sin(t * 7 + i)) * f); w.g.scale.set(0.5 + f * 0.9, 1, 0.8 + 0.5 * f); }); h.g.visible = false; } else if (v.gun === 'beak') m.wings.forEach((w) => { w.g.rotation.set(-0.5 + 0.3 * Math.sin(t * 9 + i), w.side * 1.1, 0); }); else m.wings.forEach((w) => { w.g.rotation.set(0.05 - v.tilt * 0.8, w.side * (w.side > 0 ? 2.45 : 2.85), 0); w.g.scale.set(1, 0.85, 1.25); });
+        dress(i, v, dt, t);
       });
       for (const R of hands) {
-        const v = view[R.b.id], G = gunOf(v), q = arm(R, v, false), A = q.shape, a = smooth(clamp(v.ads, 0, 1)), since = G.every - v.cool, k = v.cool > 0 ? clamp(1 - since / (G.auto ? 0.09 : 0.24), 0, 1) : 0; R.on = !v.out && !v.fly; let dv = v.view - R.was; R.was = v.view; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); R.lag = lerp(R.lag, clamp(dv / Math.max(dt, 0.004), -4, 4), Math.min(1, 9 * dt)); const run = (R.sway = lerp(R.sway, v.sprint ? 1 : 0, Math.min(1, 9 * dt)));
+        const K = ses.kcam?.now(R.b.id), v = K?.inside ? ses.kcam.eye(K, K.by) : view[R.b.id], who = K?.inside ? K.by : R.b.id, G = gunOf(v), q = arm(R, v, false), A = q.shape, a = smooth(clamp(v.ads, 0, 1)), since = G.every - v.cool, k = v.cool > 0 ? clamp(1 - since / (G.auto ? 0.09 : 0.24), 0, 1) : 0; R.on = !v.out && !v.fly && (!K || K.inside); if (R.who !== who) { R.who = who; R.feather.color.set(models[who].look.body); R.was = v.view; } let dv = v.view - R.was; R.was = v.view; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); R.lag = lerp(R.lag, clamp(dv / Math.max(dt, 0.004), -4, 4), Math.min(1, 9 * dt)); const run = (R.sway = lerp(R.sway, v.sprint ? 1 : 0, Math.min(1, 9 * dt)));
         const bob = Math.sin(v.stride * Math.PI * 2), side = Math.sin(v.stride * Math.PI), go = clamp(v.speed / 9, 0, 1) * (1 - 0.85 * a) * (v.grounded ? 1 : 0.2), p = v.load > 0 ? 1 - v.load / G.reload : 0, dip = v.load > 0 ? bump(p, 0, 0.14, 0.84, 1) : 0, low = smooth(clamp(v.swap / 0.3, 0, 1)), jab = v.peck > 0.35 ? Math.sin(((0.75 - v.peck) / 0.4) * Math.PI) : 0, fling = v.throwT > 0 ? Math.sin((1 - v.throwT / 0.35) * Math.PI) : 0;
         R.gun.position.set(lerp(0.165, 0, a) + side * 0.012 * go + R.lag * 0.006 * (1 - a), lerp(-0.195, -A.sight, a) - Math.abs(bob) * 0.012 * go - dip * 0.07 - low * 0.3 - run * 0.05 - jab * 0.12 + Math.sin(t * 1.6) * 0.0015 * (1 - a), lerp(A.hip, A.aim, a) + k * lerp(0.05, 0.022, a));
         R.gun.rotation.set(k * (G.auto ? 0.03 : 0.13) * (1 - 0.75 * a) + dip * 0.25 + run * -0.25 + low * 0.5, Math.PI + run * 0.85 + R.lag * 0.012, dip * 0.5 + side * 0.012 * go);
@@ -87,12 +95,14 @@ export function opsSet(s, scene, ses) {
     },
     /** Each pane hides its own bird and shows its own gun. */
     before(cam, seat) {
-      place.before(cam, seat);
+      place.before(cam, seat); const K = ses.kcam?.now(seat.id); if (K) { bare = [lines, pops, nades, rings, smoke, splats, pools, meat, bones, plumes, ses.fx.mesh, ...heads.map((q) => q.h)].filter((m) => m.visible); for (const m of bare) m.visible = false; ses.kcam.stage(K, cam, dressThen); return sight(cam, seat); }
       models.forEach((m, i) => { m.root.visible = ses.shown[i] && (seat.fly && !seat.out ? true : i !== (seat.out ? ses.watching?.[seat.id] ?? -1 : seat.id)); ses.discs[i].visible = false; });
       // A friend pressed up behind you would poke a gun through your eyes.
       const me = ses.view[seat.out ? ses.watching?.[seat.id] ?? seat.id : seat.id], fx = Math.sin(me.view), fz = Math.cos(me.view); ses.view.forEach((v, i) => { const dx = v.x - me.x, dz = v.z - me.z; held[i].g.visible = !v.out && !v.fly && !(dx * dx + dz * dz < 9 && dx * fx + dz * fz < 0.7); });
-      for (const R of hands) { R.rig.visible = R.b === seat && R.on && !R.scoped && s.phase !== 'done'; if (!R.rig.visible) continue; const k = (Math.tan((cam.fov * Math.PI) / 360) / Math.tan(0.541)) * 0.6; R.rig.position.copy(cam.position); R.rig.quaternion.copy(cam.quaternion); R.rig.scale.set(k, k, 0.6); }
+      sight(cam, seat);
     },
+    /** A replay leaves the stage as it found it. */
+    after() { if (!bare) return; for (const m of bare) m.visible = true; bare = null; ses.kcam.strike(dressThen); },
   };
 }
 

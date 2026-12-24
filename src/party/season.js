@@ -35,7 +35,7 @@ export const lookOf = (p) => ({ ...rivalLook(makeRng(`look/${p.face}`), 3), gear
 // ---------- people who play: their flamingo is on the roster like everybody else
 /** ps: [{ name, mods }] for every player at this computer. Whoever is not here today stays off the floor. */
 export function seatHumans(S, ps) {
-  const club = S.clubs[S.club]; ps.forEach((h, i) => { const id = `h${i}`, B = partyStats(buildTuning(h.mods)), R = rating({ S: B, human: 0, id: 0 }), up = (k, span) => clamp((B[k] - 1) / span, 0, 1) * 24 - 9, L = R.n + 9; let p = S.birds[id]; if (!p) { p = S.birds[id] = { id, me: i, name: h.name, pos: i === 0 ? 0 : [2, 4, 1][i - 1], age: 20, r: [], pot: 99, hurt: 0, years: 9, pay: 0, exp: 0, t: ZERO(), car: [] }; }
+  const club = S.clubs[S.club]; ps.forEach((h, i) => { const id = `h${i}`, B = partyStats(buildTuning(h.mods)), R = rating({ S: B, human: 0, id: 0 }), up = (k, span) => clamp((B[k] - 1) / span, 0, 1) * 24 - 9, L = R.n + 9; let p = S.birds[id]; if (!p) { p = S.birds[id] = { id, me: i, name: h.name, pos: i === 0 ? 0 : [2, 4, 1, 3][i - 1] ?? 2, age: 20, r: [], pot: 99, hurt: 0, years: 9, pay: 0, exp: 0, t: ZERO(), car: [] }; }
     p.name = h.name; p.away = false; const by = { rim: up('jump', 0.45), mid: up('steady', 0.6), three: up('steady', 0.6), free: up('steady', 0.6), handle: up('turn', 0.55), pass: up('grip', 0.7), board: up('jump', 0.45), guard: up('stop', 0.7), protect: up('reach', 0.5), speed: up('speed', 0.4), power: up('dash', 0.6), motor: up('tank', 0.7) }; p.r = SK.map((k) => round(clamp(L + by[k] * 0.7, 30, 99))); if (!club.roster.includes(id)) club.roster.push(id); });
   for (const id of club.roster) { const p = S.birds[id]; if (p.me !== undefined) p.away = p.me >= ps.length; } if (S.auto) tidy(S, S.club); else mend(S, S.club);
 }
@@ -140,18 +140,37 @@ function awards(S) {
 
 // ---------- moving birds about
 function swapBirds(S, a, b, from, back) { const A = S.clubs[a], B = S.clubs[b]; A.roster = [...A.roster.filter((id) => !from.includes(id)), ...back]; B.roster = [...B.roster.filter((id) => !back.includes(id)), ...from]; for (const c of [a, b]) if (c === S.club && !S.auto) mend(S, c); else tidy(S, c); }
+/** Birds on your roster who are paid to be there. The people who play come on top of those, however many they are. */
+export const hired = (S) => S.clubs[S.club].roster.filter((id) => S.birds[id].me === undefined).length;
 /** What the other side says to a trade. give: your birds, get: theirs. { ok, why } */
 export function weigh(S, foe, give, get) {
   if (!canTrade(S)) return { ok: false, why: 'The deadline has passed. Trades open again next season.' }; if (!give.length || !get.length) return { ok: false, why: 'Pick at least one bird from each club.' }; if (give.some((id) => S.birds[id].me !== undefined)) return { ok: false, why: 'You cannot trade yourself away.' };
-  const mine = S.clubs[S.club].roster.length - give.length + get.length, theirs = S.clubs[foe].roster.length - get.length + give.length; if (mine > ROSTER.max + 1 || theirs > ROSTER.max + 1) return { ok: false, why: `A club can have ${ROSTER.max} birds at most.` }; if (mine < ROSTER.min || theirs < ROSTER.min) return { ok: false, why: `A club needs at least ${ROSTER.min} birds.` };
+  const mine = hired(S) - give.length + get.length, theirs = S.clubs[foe].roster.length - get.length + give.length; if (mine > ROSTER.max + 1 || theirs > ROSTER.max + 1) return { ok: false, why: `A club can have ${ROSTER.max} birds at most.` }; if (mine < ROSTER.min || theirs < ROSTER.min) return { ok: false, why: `A club needs at least ${ROSTER.min} birds.` };
   const pay = (L) => sum(L, (id) => S.birds[id].pay), over = (c, add, off) => payroll(S, c) - off + add > CAP && add > off * 1.25 + 2; if (over(S.club, pay(get), pay(give))) return { ok: false, why: `That takes you over the ${CAP} million cap. Send about as much pay as you take in.` }; if (over(foe, pay(give), pay(get))) return { ok: false, why: 'That takes them over the cap. Ask for more pay in return.' };
   const v = (L) => sum([...L].map((id) => worth(S.birds[id])).sort((x, y) => y - x), (x) => x), k = v(give) / v(get), top = Math.max(...get.map((id) => worth(S.birds[id]))), best = Math.max(...give.map((id) => worth(S.birds[id]))), need = 1.04 + 0.22 * clamp(1 - best / top, 0, 1); return k >= need ? { ok: true, why: k > need * 1.35 ? 'They would say yes at once. You are giving a lot.' : 'They accept this.', k } : { ok: false, why: k > need * 0.88 ? 'Close. They want a little more.' : k > need * 0.6 ? 'They want a good deal more for that.' : 'They laugh. That is nowhere near enough.', k };
 }
 export function trade(S, foe, give, get) { const q = weigh(S, foe, give, get); if (!q.ok) return q; const n = (L) => L.map((id) => `${S.birds[id].name} (${overall(S.birds[id])})`).join(' and '), text = `You trade ${n(give)} to the ${CLUBS[foe].nick} for ${n(get)}.`; swapBirds(S, S.club, foe, give, get); trim(S, foe); say(S, text); return q; }
+// ---------- the trade finder
+/** What you can ask the scouts for: a place, one thing to be good at, and an age. */
+export const WANTS = { kind: { any: 'Anybody good', three: 'Threes', rim: 'Close to the hoop', pass: 'Passing', handle: 'Dribbling', board: 'Rebounds', guard: 'Guarding the ball', protect: 'Guarding the hoop' }, age: { any: 'Any age', young: 'Under 25', prime: '25 to 29', old: '30 and up' } };
+const OLD = { any: () => true, young: (p) => p.age < 25, prime: (p) => p.age > 24 && p.age < 30, old: (p) => p.age > 29 };
+/** Deals the other clubs would agree to right now. offer: your birds that may go (none: anybody you do not keep). keep: never these. pos: -1 for any place. At most two for each club, the best first. */
+export function findTrades(S, { offer = [], keep = [], pos = -1, kind = 'any', age = 'any' } = {}, most = 12) {
+  if (!canTrade(S)) return []; const T = S.clubs[S.club].roster.filter((id) => S.birds[id].me === undefined), pool = (offer.length ? offer.filter((id) => T.includes(id)) : T.filter((id) => !keep.includes(id))), v = Object.fromEntries(CLUB_IDS.flatMap((c) => S.clubs[c].roster).map((id) => [id, worth(S.birds[id])])), cost = (L) => sum(L, (id) => v[id]);
+  const packs = []; pool.forEach((a, i) => { packs.push([a]); for (let j = i + 1; j < pool.length; j++) { packs.push([a, pool[j]]); if (offer.length) for (let k = j + 1; k < pool.length; k++) packs.push([a, pool[j], pool[k]]); } }); packs.sort((a, b) => cost(a) - cost(b) || a.length - b.length);
+  const merit = (p) => overall(p) * (kind === 'any' ? 1 : 0.45) + (kind === 'any' ? Math.max(0, p.pot - overall(p)) * 0.15 : at(p, kind) * 0.55), out = [];
+  for (const foe of CLUB_IDS) {
+    if (foe === S.club) continue; const their = S.clubs[foe].roster, list = their.filter((id) => (pos < 0 || S.birds[id].pos === pos) && OLD[age](S.birds[id]) && !(S.birds[id].hurt > 8)).sort((a, b) => merit(S.birds[b]) - merit(S.birds[a])); let n = 0;
+    for (const id of list.slice(0, 7)) { if (n > 1) break; let give = null, get = [id]; for (const P of packs) if (cost(P) > v[id] * 1.02 && weigh(S, foe, P, [id]).ok) { give = P; break; } if (!give) continue; if (cost(give) > v[id] * 1.45) { const extra = their.filter((q) => q !== id).sort((a, b) => v[b] - v[a]).find((q) => weigh(S, foe, give, [id, q]).ok); if (extra) get = [id, extra]; } n++; out.push({ foe, give, get, merit: merit(S.birds[id]) - Math.max(0, cost(give) / cost(get) - 1.1) * 6 }); }
+  }
+  return out.sort((a, b) => b.merit - a.merit).slice(0, most).map((q) => ({ ...q, ...afterDeal(S, q) }));
+}
+/** How strong you would be with a deal done, next to now. */
+export function afterDeal(S, { foe, give, get }) { const now = strength(S, S.club), N = structuredClone(S); N.auto = true; swapBirds(N, S.club, foe, give, get); return { now, then: strength(N, S.club) }; }
 /** Why a free bird cannot be signed, or an empty text. */
 export function signWhy(S, id) { const p = S.birds[id], T = S.clubs[S.club]; return S.phase === 'playoffs' || S.phase === 'over' ? 'Not during the playoffs' : T.roster.filter((q) => S.birds[q].me === undefined).length >= ROSTER.max ? 'Your roster is full' : askOf(p) > MIN_PAY + 1.5 && payroll(S, S.club) + askOf(p) > CAP ? 'No room under the cap' : ''; }
 export function signFree(S, id, years = 1) { if (signWhy(S, id)) return false; const p = S.birds[id]; sign(S, S.club, p, years); S.free = S.free.filter((q) => q !== id); S.clubs[S.club].roster.push(id); if (S.auto) tidy(S, S.club); else mend(S, S.club); say(S, `You sign ${p.name} (${overall(p)}) for ${p.pay} million a season.`); return true; }
-export function cut(S, id) { const T = S.clubs[S.club], p = S.birds[id]; if (p.me !== undefined || T.roster.length <= ROSTER.min) return false; T.roster = T.roster.filter((q) => q !== id); S.free.push(id); p.years = 0; p.pay = 0; if (S.auto) tidy(S, S.club); else mend(S, S.club); say(S, `You let ${p.name} go.`); return true; }
+export function cut(S, id) { const T = S.clubs[S.club], p = S.birds[id]; if (p.me !== undefined || hired(S) <= ROSTER.min) return false; T.roster = T.roster.filter((q) => q !== id); S.free.push(id); p.years = 0; p.pay = 0; if (S.auto) tidy(S, S.club); else mend(S, S.club); say(S, `You let ${p.name} go.`); return true; }
 function trim(S, c) { const T = S.clubs[c]; while (T.roster.length > ROSTER.max) { const id = [...T.roster].filter((q) => S.birds[q].me === undefined).sort((a, b) => worth(S.birds[a]) - worth(S.birds[b]))[0]; T.roster = T.roster.filter((q) => q !== id); S.free.push(id); S.birds[id].years = S.birds[id].pay = 0; } tidy(S, c); }
 
 // ---------- between seasons: over, draft, resign, market, and round again

@@ -7,6 +7,7 @@ import { FlamingoModel } from '../render/FlamingoModel.js';
 import { INK, canvas, deckArt, many, mesh, paint, put } from '../party/setkit.js';
 import { still } from '../render/Stage.js';
 import { CAST } from './cast.js';
+import { roadThings } from './roadThings.js';
 import { ball, box, glow, rnd, sign, tube } from './sets.js';
 
 const TAU = Math.PI * 2, ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3, FONT = '"Arial Rounded MT Bold",system-ui', PRESS = 'Georgia,"Times New Roman",serif';
@@ -125,4 +126,6 @@ export const THINGS = {
   // your place, late
   beakops: { name: 'The new game: Beak Ops', eye: [0.5, 2.1, 5.4], look: [0, 1.95, 0], build(G) { booth(G, '#c4582e', '#cf6439', 'rings'); const c = group(G, 0, 2, 0); mesh(c, box(2.5, 3.1, 0.5), paint('#1c2a34')); mesh(c, box(2.2, 2.75, 0.06), picture(440, 550, (g, W, H) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#12202a'); s.addColorStop(1, '#a8341c'); g.fillStyle = s; g.fillRect(0, 0, W, H); words(g, W, H, [['BEAK', 0.5, 0.2, 130], ['OPS', 0.5, 0.42, 150]], '#ff5040'); g.fillStyle = '#0c1418'; g.beginPath(); g.ellipse(W * 0.5, H * 0.82, 110, 70, 0, 0, TAU); g.fill(); g.lineWidth = 34; g.strokeStyle = '#0c1418'; g.lineCap = 'round'; g.beginPath(); g.moveTo(W * 0.58, H * 0.8); g.quadraticCurveTo(W * 0.82, H * 0.7, W * 0.66, H * 0.6); g.stroke(); g.fillRect(W * 0.12, H * 0.7, 210, 22); }), 0, 0, 0.27); return (t) => { c.rotation.y = Math.sin(t * 1) * 0.5; }; } },
   scores: { name: 'Beak Ops, all-time high scores', eye: [0, 2.2, 6.6], look: [0, 2.05, 0], build(G) { booth(G, '#7a3a6a', '#874476', 'daisy'); set(G, 0, 2.05, 0, 1.3, (g, W, H) => { g.fillStyle = '#0c1a14'; g.fillRect(0, 0, W, H); g.fillStyle = '#7ee081'; g.font = '40px Menlo,Consolas,monospace'; g.textAlign = 'center'; g.fillText('HIGH SCORES', W / 2, 52); for (let i = 0; i < 6; i++) g.fillText(`${i + 1}. TNY ${99900 - i * 1700}`, W / 2, 112 + i * 48); }); return null; } },
+  // act two
+  ...roadThings({ booth, group, picture, card, bird, words, label, map, portrait, ease }),
 };

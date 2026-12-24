@@ -51,3 +51,11 @@ A covered browser window stops sending; after half a second its birds let go of 
 ## Checked
 
 `test/lan.test.mjs` joins a host and guest by a pretend cable, up to 40 ms late with jitter: the guest's bird moves about as evenly as the host's. `test/lan-campaign.test.mjs` covers the campaign: eight people in every event, leaving and coming back in a cup, every hangout over the same cable, and nonsense arriving. `test/lan-door.test.mjs` covers the door. `test/same-road.test.mjs` builds roads, islands and golf courses with maths that is off by the last digit and expects the same result; 84 roads also came out the same in the engines of Chrome, Safari and Firefox. In the browser, on one Mac: four against four split screen in a race and Beak Ops, all 14 minigames two against two, and eight computers' worth of connections with the host at 120 fps. The campaign was played in two windows with `test/camp-check.js`: scenes, hangout, shops, cup, party game, crib night, and eight players. Not yet tried between two real computers.
+
+## Season mode on a LAN
+
+Choose Flamingsketball in the room, then Season mode. Up to five players, from any mix of computers, play for one club. The host's computer keeps the league and runs the club. The others see the same office, can look at everything, and can send ideas for trades. The code is in `net/club.js`.
+
+Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player.
+
+LAN rules version: 11. All computers need 0.23.0.

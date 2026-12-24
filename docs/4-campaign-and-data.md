@@ -177,3 +177,7 @@ Three slots in `localStorage`, saved after every race and purchase, with a text 
 `crew` is the number of players, 1 to 4; `players` always holds four. Older saves with `p2`, or with only the first five parts, still load at the same strength. `heat` is how hard rivals try. `active.budget` holds the rivals' budget for a running event. `upgrades` is shortened here; it lists all 25 parts. Storage keys and backup codes still say `flamingo-gp` and `FGP1`, the game's old name, so existing saves keep working.
 
 `normalise()` checks every load: bad numbers reset, unknown fields drop, and saves from a newer version are refused rather than damaged.
+
+## Longer campaign, from 0.23.0
+
+Every part has ten upgrade tiers and there are ten leagues, each with its own hangout. The first five chapters are unchanged. Chapters 6 to 10 follow the road on from there. Old saves keep everything and carry on.

@@ -9,11 +9,11 @@ import * as THREE from 'three';
 const still = { x: 0, y: 0, z: 0, psi: 0, speed: 0, fwd: 0, stride: 0, slope: 0, pitch: 0, steer: 0, throttle: 0, brake: 0, yawRate: 0, airTime: 0, grounded: true, boosting: false, drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 } };
 const print = (parts) => parts.map(([c, g, lit]) => { g.computeBoundingBox(); const b = g.boundingBox; return `${c}${lit ? '*' : ''}${[...b.min, ...b.max].map((x) => x.toFixed(3))}`; }).join('|');
 
-test('all 125 upgrades change the bird, each in its own way', () => {
+test('all 250 upgrades change the bird, each in its own way', () => {
   const seen = new Set();
   for (const k of STATS) { assert.ok(VIEWS[k], `${k} has a garage view`); assert.ok(jointsFor(k).length, k); assert.ok(UPGRADES.groups[UPGRADES.stats[k].group]);
     for (let t = 1; t <= TIERS; t++) { const p = jointsFor(k).flatMap((j) => partsOf(j, k, t)); assert.ok(p.length, `${k} ${t} shows nothing`); for (const [, g] of p) assert.ok(g.attributes.position.array.every(Number.isFinite)); const id = print(p); assert.ok(!seen.has(id), `${k} ${t} repeats a look`); seen.add(id); } }
-  assert.equal(seen.size, 125);
+  assert.equal(seen.size, 250);
 });
 test('every pair of shoes and glasses is its own shape; every trail and decal its own pattern', () => {
   const made = COSMETICS.items.shoes.filter((s) => s.kind); for (const s of made) assert.ok(shoeParts(s).length, s.id); assert.equal(new Set(made.map((s) => print(shoeParts(s)))).size, made.length);

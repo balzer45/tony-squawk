@@ -13,9 +13,9 @@ export function proButtons(p, s) {
   const k = !!p.keys, st = k && !!p.dash, tip = !!s?.tip; return { ...p, dash: false, sx: st ? p.mx ?? 0 : p.ax ?? 0, sy: st ? p.my ?? 0 : p.ay ?? 0, stick: st, mx: st ? 0 : p.mx, my: st ? 0 : p.my,
     shoot: k ? !!p.jump : !!p.sq, pass: k ? !!p.fire : !!p.jump, bounce: k ? !!p.sq : !!p.circle, lob: k ? !!p.l1 : !!p.tri, guard: k ? !!p.r1 : !!p.l2,
     steal: k ? !!p.fire : !!p.sq, jump: k ? !!p.jump : !!p.tri || (tip && !!p.jump), up: k ? !!p.jump : !!p.tri, swap: k ? !!p.sq : !!p.jump, plant: k ? !!p.l1 : !!p.circle,
-    call: k ? !!p.next : !!p.l1 && !p.du, icon: k ? false : !!p.r1, plan: k ? !!p.tri : !!p.dl, tight: !!p.dr, bench: !!p.dd, rest: !!p.pad };
+    call: k ? !!p.next : !!p.l1 && !p.du, icon: k ? false : !!p.r1, plan: k ? !!p.tri : !!p.dl, tight: !!p.dr, bench: !!p.dd, du: !!p.du, rest: !!p.pad };
 }
-const KEYS = ['shoot', 'pass', 'bounce', 'lob', 'steal', 'swap', 'plant', 'call', 'plan', 'tight', 'bench', 'rest', 'up', 'icon', 'l3'];
+const KEYS = ['shoot', 'pass', 'bounce', 'lob', 'steal', 'swap', 'plant', 'call', 'plan', 'tight', 'bench', 'du', 'rest', 'up', 'icon', 'l3'];
 /** Where the presses of one player are remembered. It belongs to the seat, so it follows when control moves to another bird. */
 export const hands = (s, b) => (b.human >= 0 ? ((s.held ??= {})[b.human] ??= { t: {}, used: {} }) : (b.held.pro ??= { t: {}, used: {} }));
 /** Every button as an event: hit (just went down), tap (let go quickly), hold (just became a long press), up, on, and how long. */

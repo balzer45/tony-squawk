@@ -11,7 +11,7 @@ test('minigames open with the campaign: each new place brings the games in its a
   const s = newSave(), P = { players: 2, level: 1, own: true };
   for (let li = 0; li < PLACES.length; li++) {
     assert.ok(leagueOpen(s, li)); const open = Cup.gamesFor(P, s); assert.deepEqual([...open].sort(), [...PLACES[li].games].sort(), PLACES[li].id); assert.ok(open.includes('hoops'), 'basketball and its season are there from the start');
-    const N = Cup.nextGames(s); if (li < PLACES.length - 1) { assert.equal(N.games, PLACES[li + 1].games.length - PLACES[li].games.length); assert.equal(N.boss, LEAGUES[li].events.at(-1).name); } else assert.equal(N, null);
+    const N = Cup.nextGames(s); if (open.length < GAME_IDS.length) { assert.ok(li < 4, 'chapter 5 has them all'); assert.equal(N.games, PLACES[li + 1].games.length - PLACES[li].games.length); assert.equal(N.boss, LEAGUES[li].events.at(-1).name); } else assert.equal(N, null);
     assert.ok(Cup.lengthsFor(open).every((n) => n <= open.length)); assert.equal(new Set(Cup.pickGames(99, 'x', open)).size, open.length); beat(s, li);
   }
   assert.equal(Cup.gamesFor(P, s).length, GAME_IDS.length);

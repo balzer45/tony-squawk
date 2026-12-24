@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { flameMaterial, propMaterial } from '../render/psychedelia.js';
 import { INK, calmLand, canvas, deckArt, disc, many, mesh, paint, put } from '../party/setkit.js';
+import { roadSets } from './roadSets.js';
 
 export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tube = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ball = (r) => new THREE.SphereGeometry(r, 24, 16);
 export const glow = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
@@ -18,9 +19,9 @@ function reeds(S, n, inner, outer, front = false) {
 function pool(S, x, z, r, a, b) { const m = mesh(S.scene, new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), paint('#ffffff', { map: deckArt(a, b, a, 'rings'), roughness: 0.25 }), x, 0.04, z); m.castShadow = false; for (let i = 0; i < 7; i++) { const p = mesh(S.scene, tube(0.55, 0.55, 0.06, 18), paint(i % 3 ? '#2f9a4a' : '#ff8fb8'), x + Math.cos(i * 2.1) * r * (0.35 + 0.5 * rnd(i)), 0.09, z + Math.sin(i * 2.1) * r * (0.35 + 0.5 * rnd(i))); p.castShadow = false; } return (t) => { m.rotation.y = t * 0.02; }; }
 /** Rows of birds, watching. */
 function crowd(S, n, rows, near, colors = ['#ff3f97', '#ff9d2e', '#b06bff', '#2fe0c0', '#ffe14d'], jump = 0.35) {
-  const geo = new THREE.LatheGeometry([[0, 0], [0.5, 0.25], [0.58, 0.7], [0.3, 1.05], [0.13, 1.3], [0.11, 2], [0.24, 2.15], [0.24, 2.4], [0, 2.55]].map(([x, y]) => new THREE.Vector2(x, y)), 10), m = many(S.scene, geo, paint('#ffffff'), n), C = new THREE.Color(), at = [];
+  const geo = new THREE.LatheGeometry([[0, 0], [0.5, 0.25], [0.58, 0.7], [0.3, 1.05], [0.13, 1.3], [0.11, 2], [0.24, 2.15], [0.24, 2.4], [0, 2.55]].map(([x, y]) => new THREE.Vector2(x, y)), 10), m = many(S.scene, geo, paint('#ffffff'), n), beak = many(S.scene, new THREE.ConeGeometry(0.13, 0.46, 8).rotateX(Math.PI / 2 + 0.4), paint(INK), n, false), C = new THREE.Color(), at = [];
   for (let i = 0; i < n; i++) { const per = Math.ceil(n / rows), row = Math.floor(i / per), a = ((i % per) / (per - 1) - 0.5) * 2, d = near + row * 2; at.push([Math.sin(a) * d, row * 1.1, 2 - Math.cos(a) * d, rnd(i) * 6]); m.setColorAt(i, C.set(colors[(i * 7) % colors.length])); }
-  return (t) => { at.forEach(([x, y, z, p], i) => put(m, i, x, y + Math.max(0, Math.sin(t * 3 + p)) * jump, z)); m.instanceMatrix.needsUpdate = true; };
+  return (t) => { at.forEach(([x, y, z, p], i) => { const h = y + Math.max(0, Math.sin(t * 3 + p)) * jump; put(m, i, x, h, z); put(beak, i, x, h + 2.2, z + 0.36); }); m.instanceMatrix.needsUpdate = beak.instanceMatrix.needsUpdate = true; };
 }
 /** Three walls and a floor, open to the camera. */
 function room(S, wall, trim, a, b, kind = 'rings') {
@@ -88,4 +89,5 @@ export const SETS = {
     mesh(S.scene, box(2.1, 2.3, 0.12), sign('7', 2.1, 2.3, { bg: '#f4e2c4', fg: '#3a1c1c', size: 420, ring: '#7a3a1c' }), 0, 6.8, -6.1); mesh(S.scene, tube(1.5, 1.5, 0.12, 40).rotateX(Math.PI / 2), glow('#1a2358'), -6, 7, -6.15); mesh(S.scene, new THREE.TorusGeometry(1.5, 0.18, 12, 40), paint('#ffc61a'), -6, 7, -6.05); mesh(S.scene, tube(0.42, 0.42, 0.1, 28).rotateX(Math.PI / 2), glow('#fff3d1', 1.05), -5.5, 7.4, -6.02, false); mesh(S.scene, box(1.4, 1.5, 1.2), paint('#7a4a2e'), -5.4, 0.75, -4); lava(S, -5.4, 1.5, -4, 0.15); lava(S, 9.8, 0, -1.2, 0.55).scale.setScalar(1.2); return null;
   } },
 };
+Object.assign(SETS, roadSets({ box, tube, ball, glow, rnd, sign, floor, lamps, crowd }));
 SETS.egg = (scene, x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); mesh(g, new THREE.SphereGeometry(1.1, 24, 10).scale(1, 0.22, 1), paint('#6a5a5e'), 0, 0.05, 0); mesh(g, ball(0.42).scale(1, 1.3, 1), propMaterial(0.1, 1.4, 0.7), 0, 0.72, 0); return g; };
