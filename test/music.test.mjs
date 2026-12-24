@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { BIOMES } from '../src/core/data.js';
 import { GameAudio } from '../src/audio/Audio.js';
 import { SHUFFLE, SONGS, SONG_KEYS, KINDS, parseLine, notesAt, songLength } from '../src/audio/songs.js';
@@ -27,4 +28,16 @@ test('World on Fire always plays its opera, and nothing else does', () => {
   a.setMusic('fuzz'); assert.equal(a.song, 'opera', 'changing the option mid-race waits for the next map'); a.nextSong(); assert.equal(a.song, 'fuzz');
   a.setMusic('off'); assert.equal(a.nextSong('opera'), null, 'music off means off');
   a.setMusic('shuffle'); for (let i = 0; i < 40; i++) { a.nextSong(); assert.notEqual(a.song, 'opera'); }
+});
+/** A pretend sound card: every part accepts whatever is plugged into it. */
+const node = () => new Proxy(function () {}, { get: (t, k) => (k in t ? t[k] : k === Symbol.toPrimitive ? () => 0 : node()), set: (t, k, v) => { t[k] = v; return true; }, apply: () => node() });
+const card = () => { const c = { currentTime: 0, sampleRate: 800, destination: node(), createBuffer: (n, len) => ({ getChannelData: () => new Float32Array(len) }) }; return new Proxy(c, { get: (t, k) => (k in t ? t[k] : node), set: (t, k, v) => { t[k] = v; return true; } }); };
+test('the band really plays during a race, and only the dance-off silences it', () => {
+  const a = new GameAudio(), c = card(); a.start(c); a.nextSong(); let n = 0; a.band.play = () => { n++; };
+  const run = (active) => { n = 0; for (let i = 0; i < 60; i++) { c.currentTime += 1 / 60; a.update([], { active, listeners: 1 }); } return n; };
+  assert.ok(run(true) >= 5, 'music in a race'); assert.equal(run(false), 0, 'the song waits while paused'); a.still = true; assert.equal(run(true), 0, 'the dance-off has its own beat'); a.still = false; assert.ok(run(true) >= 5); a.setMusic('off'); assert.equal(run(true), 0);
+});
+test('nothing in the game overwrites one of the sound engine\'s own functions', () => {
+  const own = Object.getOwnPropertyNames(GameAudio.prototype).filter((k) => k !== 'has'), dir = new URL('../src/', import.meta.url);
+  for (const f of fs.readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) for (const [, k] of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/\baudio\.(\w+) = /g)) assert.ok(!own.includes(k), `${f} overwrites audio.${k}`);
 });

@@ -141,7 +141,7 @@ export function createLan(ctx) {
     if (!ready || role !== 'host' || !wire) return; clearTimeout(ready.t); const t = performance.now() - ready.from, waiting = wire.seats.some((q) => peers.has(q.peer) && peers.get(q.peer).ready !== spec.g);
     if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; say('*', { t: 'go' }); play(); update();
   }
-  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null); audio.hush = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
+  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null); audio.still = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
 
   // ---------- the guest listens
   function fromHost(raw) {
@@ -165,7 +165,7 @@ export function createLan(ctx) {
       { resume: () => { if (H) say('*', { t: 'pause', on: false }); ctx.resume(); }, seats: () => ctx.seats(() => { ctx.state('paused'); paused(msg); }), redo: () => ctx.launch(), home: () => (spec.camp === 'arcade' ? ctx.hang.back() : spec.camp === 'crib' ? ctx.crib.leave() : ctx.campaign('board')), stop: toRoom, leave: quit, opt: ctx.opt }], 'pause');
   }
   function finished() {
-    const s = ctx.session().sim, H = role === 'host', race = spec.kind === 'race'; ctx.state('results'); audio.hush = false; let rows;
+    const s = ctx.session().sim, H = role === 'host', race = spec.kind === 'race'; ctx.state('results'); audio.still = false; let rows;
     if (race) rows = s.ranked.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.id, word: s.mode === 'drift' ? `${Math.round(r.stats.driftScore)} points` : r.left ? 'Left' : r.out ? 'Knocked out' : ctx.fmt(r.finishTime) }));
     else { const cup = { rules: { level: spec.level }, games: [spec.id], at: 0, points: {}, wins: {} }, f = finishGame(ctx.save(), cup, s, spec.entrants); ctx.persist(); const G = s.game; rows = f.rows.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.bird.id, paid: r.paid, word: G.survival ? (r.bird.out ? `${r.bird.outAt.toFixed(1)} s` : 'Survived') : tally(s, r.bird) })); }
     const top = rows.filter((r) => r.rank === 1); if (H) { for (const r of top) { const o = spec.entrants[r.id].owner; if (o) wins.set(o.join('/'), (wins.get(o.join('/')) ?? 0) + 1); } } audio.cheer(top.some((r) => here(r.human))); const look = (r) => ({ look: spec.entrants[r.id].look }); ctx.podium(rows.map(look), race ? spec : null);

@@ -77,7 +77,7 @@ export function createParty(ctx) {
   const seat = () => { if (!away) seatPlayers(save(), P.players); ctx.persist(); }, crew = () => away?.crew ?? P.players;
   /** A lone player in a hangout still gets rivals in the games that need somebody to beat. */
   const level = (id) => (away && LEVELS[P.level].off && away.crew === 1 && GAMES[id].versus ? 1 : P.level);
-  function leave() { audio.hush = false; if (cup?.season) { cup = null; return season.office(); } if (!away) return lobby(); const { back } = away; away = null; cup = null; back(); }
+  function leave() { audio.still = false; if (cup?.season) { cup = null; return season.office(); } if (!away) return lobby(); const { back } = away; away = null; cup = null; back(); }
   /** One game from a hangout's arcade, then straight back. */
   function visit(id, players, name, back) { away = { crew: players, name, back }; ctx.crew(players); begin([id]); }
   function open() { away = null; ctx.ensureSave(); seat(); lobby(); }
@@ -109,7 +109,7 @@ export function createParty(ctx) {
       <h3>Controls</h3>${controlsTable(id, kit.input.families())}<p>${cup.rules.own ? `Upgrades that help here: ${G.helps.map((k) => STAT_NAMES[k]).join(', ')}.` : 'Everyone has the same upgrades.'}</p><p class="pads">${padText()}</p><div class="row" style="margin-top:12px">${btn('Controllers', 'seats')}${btn(away ? `Back to ${esc(away.name)}` : 'Leave', 'back')}</div></section>`,
     { play, season: () => season.open(), view: () => ctx.opt('court'), deal: (k) => tune(setupPick(P, id, k, crew())), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), seats: () => seats(rules), ...Object.fromEntries(Object.keys(TITLES).map((k) => [k, () => tune(opsPick(O, k, () => armsNow(cup).mode))])), kits: () => loadouts.open(0, crew(), () => { begin([...cup.games], cup); }), back: leave, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(away?.crew === 1 && GAMES[id].versus ? 'This one needs somebody to beat' : ''), now: () => level(id), set: (v) => { P.level = v; } }) }], 'rules');
   }
-  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const id = cup.games[cup.at], tune = audio.nextSong(id === 'ops' || id === 'royale' ? 'thrash' : null); audio.hush = id === 'danceOff'; hud.tune(null); ctx.state('race'); return tune; }
+  function play() { hide(); document.activeElement?.blur(); hud.msg = []; const id = cup.games[cup.at], tune = audio.nextSong(id === 'ops' || id === 'royale' ? 'thrash' : null); audio.still = id === 'danceOff'; hud.tune(null); ctx.state('race'); return tune; }
   function paused(note) {
     const G = gameOf(cup);
     show(() => [`<section class="card tall"><h2>Paused</h2>${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${btn('Controllers', 'seats', undefined, 'alt')}${btn(cup.season ? 'Restart the match' : 'Restart minigame', 'again')}${btn(cup.season ? 'Leave the match, it will not count' : away ? `Back to ${esc(away.name)}` : 'Leave party', 'quit')}</div><h3>${G.title ?? G.name}</h3>${controlsTable(cup.games[cup.at], kit.input.families())}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
@@ -118,7 +118,7 @@ export function createParty(ctx) {
 
   /** Called once the winner has had their dance. */
   function finished() {
-    const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; ctx.persist(); audio.hush = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); if (cup.season) matchOver(sim); else scores();
+    const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; ctx.persist(); audio.still = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); if (cup.season) matchOver(sim); else scores();
   }
   function scores() {
     const { rows, table, done, game, sim } = shown, multi = cup.games.length > 1, top = rows.filter((r) => r.rank === 1), solo = rows.length === 1, draw = !solo && top.length === rows.length, title = solo ? 'Finished!' : sim.clubs && !draw ? `The ${sim.clubs[sim.ranked[0].team].name} win!` : sim.flock > 1 && !draw ? `${sim.ranked.filter((b) => b.rank === 1).map((b) => esc(b.name)).join(', ')} win!` : draw ? 'A draw!' : game.teams ? (rows.every((r) => r.human >= 0) ? `${top.map((r) => esc(r.name)).join(' and ')} win${top.length > 1 ? '' : 's'}!` : top.some((r) => r.human >= 0) ? (rows.some((r) => r.human >= 0 && r.rank !== 1) ? `${TEAM_NAMES[sim.birds.find((b) => b.human === top.find((r) => r.human >= 0).human).team]} team wins!` : 'Your team wins!') : 'Rivals win') : top.length > 1 ? 'A tie at the top!' : `${esc(top[0].name)} wins!`;

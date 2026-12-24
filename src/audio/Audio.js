@@ -178,7 +178,7 @@ export class GameAudio {
     const S = SONGS[this.song]; this.tempo += ((finalLap ? S.last : S.bpm) - this.tempo) * 0.02;
     if (this.nextBeat < now - 0.2) this.nextBeat = now + 0.05;
     while (this.nextBeat < now + 0.12) {
-      const beat = 15 / this.tempo; if (active && !this.hush && this.choice !== 'off') this.band.play(this.song, this.step++, this.nextBeat, beat);
+      const beat = 15 / this.tempo; if (active && !this.still && this.choice !== 'off') this.band.play(this.song, this.step++, this.nextBeat, beat);
       this.nextBeat += beat;
     }
   }
