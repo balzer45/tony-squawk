@@ -6,6 +6,7 @@ import { fishingKit } from '../party/fishingSet.js';
 import { ballKit, boards, hoopKit, playful } from '../party/hoopsSet.js';
 import { GAMES } from '../party/games.js';
 import { COURT_D, COURT_W, R } from './places.js';
+import { actPose, actSkins, buildAct } from './actSets.js';
 import { roadExtras, roadSkins } from './roadScenery.js';
 
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tube = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 20) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
@@ -87,7 +88,7 @@ function reeds(S, n, inner, outer) { const stem = many(S.scene, tube(0.04, 0.07,
 function reedsAt(S, n, [x, z, r], spread) { const stem = many(S.scene, tube(0.035, 0.06, 1, 6), paint('#4fae52'), n); for (let i = 0; i < n; i++) { const a = (rnd(i) - 0.5) * spread * 1.6, d = r - 0.3 - rnd(i + 0.3) * 0.9, h = 1.2 + rnd(i + 0.6) * 1.2; put(stem, i, x + Math.sin(a) * d, h / 2 - 0.3, z + Math.cos(a) * d, 1, h, 1); } }
 
 const KIT = { box, tube, ball, rnd, glow, sign, patch, group, scatter, bench };
-Object.assign(SKIN, roadSkins(KIT)); Object.assign(EXTRA, roadExtras(KIT));
+Object.assign(SKIN, roadSkins(KIT), actSkins); Object.assign(EXTRA, roadExtras(KIT));
 const TINT = { motel: ['#ff5a3a', '#0fb8ae', '#ffc61a', '#ffe0a0'], front: ['#c2185b', '#6b7430', '#c8945a', '#e0b078'], city: ['#ff5fd0', '#5a4a9a', '#19b8ff', '#5ff0df'], light: ['#e0243a', '#22407a', '#fff3d1', '#dfe6f2'], edge: ['#ff3f97', '#8a3a1c', '#ffc61a', '#fff3d1'], pond: ['#ff5a9e', '#1fc7b6', '#c98a4a', '#e0a860'], marsh: ['#ffc61a', '#3d7a5a', '#8a7a4a', '#a0905a'], lagoon: ['#c2185b', '#5b2a7d', '#ff7a14', '#ffa04a'], world: ['#2f6bff', '#22407a', '#dceafa', '#ffffff'], apex: ['#ff4fd8', '#5b2a7d', '#8a5cff', '#a07aff'] };
 /** Builds the place around a session. p: story progress. Returns the update and mark functions the session calls. */
 export function buildPlace(S, p) {
@@ -96,11 +97,11 @@ export function buildPlace(S, p) {
   const [px, pz, pr] = P.pool, bank = mesh(S.scene, new THREE.RingGeometry(pr - 0.1, pr + 0.55, 72).rotateX(-Math.PI / 2), paint(P.id === 'world' ? '#ffffff' : P.id === 'apex' ? '#ff8fd0' : '#e8c07a'), px, 0.035, pz); bank.castShadow = false; const kit = fishingKit(S.sim, S.scene, { a: P.water[0], b: P.water[1], c: P.water[2], y: 0.04 });
   for (const [x, z, r, h] of P.bounce) { if (P.id === 'pond') { const g = group(S, x, z); mesh(g, tube(0.5, 0.9, h, 14), paint('#3f9a4a'), 0, h / 2 - 0.1, 0); for (let i = 0; i < 10; i++) { const a = i * 0.628; mesh(g, ball(0.62, 12), paint('#ffffff'), Math.sin(a) * r * 0.72, h - 0.06, Math.cos(a) * r * 0.72).scale.set(1, 0.2, 1); } mesh(g, ball(0.85, 18), paint('#ffd21f'), 0, h - 0.08, 0).scale.y = 0.3; } else { const tire = P.id === 'marsh'; mesh(S.scene, new THREE.TorusGeometry(r * 0.86, 0.34, 12, 32).rotateX(Math.PI / 2), paint(tire ? '#2b2630' : '#c2185b'), x, h - 0.28, z); mesh(S.scene, tube(r * 0.8, r * 0.8, 0.12, 28), paint(tire ? '#ffc61a' : '#fff3d1'), x, h - 0.08, z); } }
   const steam = P.vents.length ? many(S.scene, ball(0.5, 10), new THREE.MeshBasicMaterial({ color: P.id === 'world' ? '#ffffff' : '#ffc9f0', transparent: true, opacity: 0.4, depthWrite: false }), P.vents.length * 12, false) : null; for (const [x, z, r] of P.vents) mesh(S.scene, new THREE.TorusGeometry(r, 0.3, 10, 30).rotateX(Math.PI / 2), paint(P.id === 'world' ? '#bfe6ff' : '#ff8fd0'), x, 0.12, z);
-  const play = court(S, C); arcade(S);
+  const play = court(S, C), act = buildAct(S), fun = playful(S.sim, S); arcade(S);
   const quill = many(S.scene, new THREE.CapsuleGeometry(0.2, 0.9, 6, 12).scale(1, 1, 0.3), glow('#ffd21f', 1.15), 5, false), halo = many(S.scene, new THREE.TorusGeometry(0.72, 0.05, 8, 32), glow('#fff3d1', 1.05), 5, false);
   return {
-    flair: playful(S.sim, S), mark(m) { kit.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {
-      kit.update(dt, t, view); play.update(dt, t, view); moves.forEach((f) => f(t, dt)); P.feathers.forEach(([x, y, z], i) => { const off = S.sim.found.includes(i); put(quill, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off ? 0 : 1, off ? 0 : 1, off ? 0 : 1, 0, t * 1.5, 0.4); put(halo, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off ? 0 : 1, off ? 0 : 1, off ? 0 : 1, 0, t * 0.8, 0); }); quill.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
+    flair: (i, v, dt, t) => (v.act ? actPose(v, t) : fun?.(i, v, dt, t) ?? null), mark(m) { kit.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {
+      kit.update(dt, t, view); play.update(dt, t, view); act?.(t, dt, view); moves.forEach((f) => f(t, dt)); P.feathers.forEach(([x, y, z], i) => { const off = S.sim.found.includes(i); put(quill, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off ? 0 : 1, off ? 0 : 1, off ? 0 : 1, 0, t * 1.5, 0.4); put(halo, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off ? 0 : 1, off ? 0 : 1, off ? 0 : 1, 0, t * 0.8, 0); }); quill.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
       if (steam) { P.vents.forEach(([x, z, r, h], k) => { for (let i = 0; i < 12; i++) { const u = (t * 0.45 + i / 12) % 1, a = i * 2.4; put(steam, k * 12 + i, x + Math.sin(a) * r * 0.45, u * h, z + Math.cos(a) * r * 0.45, (0.5 + u) * (1 - u) * 1.6 + 0.05); } }); steam.instanceMatrix.needsUpdate = true; }
     },
   };

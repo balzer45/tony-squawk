@@ -1,6 +1,7 @@
 // The hangouts are where the campaign lives. This opens them, and handles what needs a card: shops, the pause page and the way to the race board. Money and memories go into the save here.
 import { FISH, FISH_IDS, kilos } from '../party/fishing.js';
 import { controlsTable } from '../party/menu.js';
+import { ACTS, MEDALS, MEDAL_PAY, RUN_PAY, medalOf } from './acts.js';
 import { ALL_FEATHERS, FAVOR_PAY, FEATHER_PAY, fishPrice, handOver, landFish, newHang, rows, sellFish } from './hang.js';
 import { HangSession } from './HangSession.js';
 import { basketOf, chatWith, folkOf, grayOf, progress } from './people.js';
@@ -35,7 +36,7 @@ export function createHang(ctx) {
   /** Someone sat down or left: the same walk about, with whoever is here now. */
   function regroup() { if (link()) keep(); enter('stay'); }
   const out = (then) => { ctx.persist(); audio.quiet(false); audio.home = null; then(); };
-  const keep = () => { if (cur) spots = Object.fromEntries(cur.sim.birds.map((b) => [b.key, [b.x, b.z, b.view]])); };
+  const keep = () => { if (cur) spots = Object.fromEntries(cur.sim.birds.map((b) => [b.key, b.act?.from ?? [b.x, b.z, b.view]])); };
   const drop = () => { cur = null; }, dress = (i, name, look, up) => cur?.redress(i, name, { ...look, gear: up }, C.modsFor(up));
 
   /** Once a frame: whatever happened out there that the save should know about. A LAN guest only opens what its own players walked up to. */
@@ -49,6 +50,7 @@ export function createHang(ctx) {
       if (m.type === 'landed') { const r = landFish(H(), m.kind, m.kg, basketOf(save(), i)); pay(i, r.pay); tell(i, `${FISH[m.kind].name}, ${kilos(m.kg)}. ${r.first ? `A new one! +${r.pay} SB. ` : r.best ? 'Your best yet! ' : ''}${r.room ? `Worth ${r.worth} SB` : 'Basket full: sell to Skipper Gill'}`, r.first ? '#ffd21f' : '#7ff5c0', 2.8); dirty = true; }
       else if (m.type === 'feather') { payAll(FEATHER_PAY); const all = ses.sim.found.length >= 5; if (all) payAll(ALL_FEATHERS); tellAll(all ? `All five feathers! +${FEATHER_PAY + ALL_FEATHERS} SB each` : `Lost feather, ${ses.sim.found.length} of 5. +${FEATHER_PAY} SB each`, '#ffd21f', 2.6, all); if (all) audio.cheer(true); dirty = true; }
       else if (m.type === 'talked') { if (m.key === 'ask') { H().favor[id] = 1; tell(i, `Favor: catch ${an(FISH[ses.sim.folk[m.n].src.favor.fish].name)} in this water`, '#7ff5c0', 3.4); } else if (m.key === 'sell') { const r = sellFish(H(), basketOf(save(), i)); pay(i, r.pay); tell(i, `Sold! +${r.pay} SB`, '#ffd21f', 2.4); if (mine) audio.party?.(b.human, [{ type: 'grab' }]); } else if (m.key === 'done') { H().favor[id] = 2; handOver(H(), ses.sim.folk[m.n].src.favor.fish, basketOf(save(), i)); payAll(FAVOR_PAY); tellAll(`Favor done! +${FAVOR_PAY} SB each`, '#ffd21f', 2.8, true); audio.cheer(true); } dirty = true; }
+      else if (m.type === 'fun') { const F = (H().fun ??= {}), was = medalOf(m.act, F[m.act] ?? 0), now = medalOf(m.act, m.pts), top = m.pts > (F[m.act] ?? 0); let sb = RUN_PAY[now]; for (let q = was + 1; q <= now; q++) sb += MEDAL_PAY[q]; if (top) F[m.act] = m.pts; pay(i, sb); tell(i, `${ACTS[m.act].name}: ${m.pts} points. ${now ? `${MEDALS[now]}! ` : ''}${top && !(now > was) ? 'New best! ' : ''}+${sb} SB`, now ? '#ffd21f' : '#7ff5c0', 4.5); if (now > was && mine) audio.cheer(true); dirty = true; }
       else if (m.type === 'basket') { if (m.n > (H().hoops ?? 0)) { H().hoops = m.n; dirty = true; if (m.n > 2) tell(i, `New best: ${m.n} in a row!`, '#ff9a3d', 2); } }
     }
     if (dirty) { ctx.persist(); L?.fresh(); } if (then && !(L && ctx.busy())) { keep(); then(); }

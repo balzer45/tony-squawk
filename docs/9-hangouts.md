@@ -61,3 +61,17 @@ Aim, cast, press when it bites, then hold to reel and let go while it pulls. Big
 ## Adding to it
 
 A new line goes in `PEOPLE` or `CHAT`; one starting with `>` is the player's. A new object goes in `solids` with a skin from `scenery.js`. `test/hangouts.test.mjs` then checks that nobody stands in a wall, that every feather can be reached without upgrades, and that every line fits.
+
+## Attractions
+
+Each hangout gets one big thing you can only do there, and they grow with the story. The first three are in; the other seven follow. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
+
+| Place | Attraction | What you do |
+|---|---|---|
+| The Lily Pad | Bullfrog Rodeo | 60 seconds on a giant frog. Hold Cross to leap, Square for the tongue, Circle in the air for a belly flop that leaves flies dizzy and worth double. Flies caught without touching the ground build a combo up to ten; the lily pads, branches and roofs do not count as ground. The last 15 seconds count double |
+| Joan's Yard | The Pump Cannon | Three shots. Fire when the pressure is in the red, steer through sixteen rings, bounce off tires, land on one of four targets. Rings give speed and wing flaps; the golden ring is the next one in order and counts double |
+| The Backlot | Monster Movie | Three scenes on Stage Nine: flatten a cardboard city, fight off tanks and helicopters, then beat Shrimpzilla. Kick, charge, ground pound, and a beam that wrecking things charges. The red circle is where a claw lands, and the yellow ring has to be jumped |
+
+A run pays 5 to 25 SB, and each medal pays once: 40, 70 and 120 SB. The save keeps the best score of each place (`hang.fun`).
+
+Rules are in `src/hangout/acts.js`, looks in `src/hangout/actSets.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
