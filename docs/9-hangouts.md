@@ -19,7 +19,9 @@ While Phoenix has the color, the first four are gray too.
 | `places.js` | Where everything stands, as plain data |
 | `hang.js` | Rules: walking, talking, spots, feathers, the save field `hang`, what a catch pays |
 | `people.js` | Residents, regulars and all their lines, chosen by story progress |
-| `scenery.js` | How each kind of thing is drawn, and each place's flourishes |
+| `kits/` | One file per hangout with everything it is built from: props, toys, ground, lettering, court, cabinets, its edge and its wonder |
+| `kit.js` | The brush those files draw with, and the list of them |
+| `scenery.js` | Puts a hangout together from its kit |
 | `HangSession.js` | Cameras, talk box, signs |
 | `menu.js` | Going in and out, shops, pause, fish log, money. The race board's page is `raceBoard` in `main.js` |
 
@@ -87,7 +89,7 @@ Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js` and `ac
 
 Around the old middle of each hangout lie districts, and each hangout is larger than the one before: from 6 districts on 80 m at The Lily Pad to 21 on 176 m at Lighthouse Point. In them are things to do: balloons to pop, bells and chests up high, zip lines, a ball and two goals, gate runs, a strongman hammer, a big wheel, digging, songs to repeat, animals to round up, snacks and seats. The first time pays 40 SB to everybody, after that 4 SB. Shrimps lie about everywhere, 3 SB each, once. The round map shows what is left in pink and what is done in gray.
 
-`src/hangout/grow.js` lays it all out from templates, `things.js` has the rules, `outskirts.js` the looks, and `bricks.js` draws many simple shapes at once. The save keeps what is done in `hang.done` and `hang.shrimp`.
+`src/hangout/grow.js` lays it all out from templates, `things.js` has the rules, `outskirts.js` draws them from the kit of the place, and `bricks.js` draws many simple shapes at once. The save keeps what is done in `hang.done` and `hang.shrimp`.
 
 ## The city at the Edge of the Map
 
@@ -112,3 +114,9 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 | Shoot while racing | L1, aims by itself | F |
 
 With a gun out you are on foot, also on a street. Put it away to race. Birds plead when aimed at and run when they hear a shot. Up to five wanted stars bring up to ten police, better armed with each star. At one star they only want to catch you. Stay out of sight and the stars go. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
+
+## A look of its own
+
+The things you can do are the same kinds everywhere, but no two hangouts share a drawing. Each kit draws its own lamps, seats, shops, trees, fences, stage, court, ball, net, arcade cabinets, balloons, bells, goals and so on, and a test compares all of them.
+
+Each one is larger and grander than the last, and each has a wonder you see from far away. None of them stops at an empty plain: `border` in the kit draws what lies past the last step you can take, such as a reed bed with water and willows behind it at The Lily Pad, and a horizon beyond that. The far part is left out for a camera high above it.

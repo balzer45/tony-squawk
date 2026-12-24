@@ -7,6 +7,7 @@ import { MODES, TWISTS } from './opsModes.js';
 import { MAPS, raise } from './opsMaps.js';
 import { call, earn, stepStreaks } from './opsStreaks.js';
 import { TEAMS } from './teams.js';
+import { ease as easy } from './stats.js';
 
 export { GUNS, MAINS };
 const hyp = Math.hypot, REGEN = 5;
@@ -59,7 +60,7 @@ export const ops = {
     for (const [k, v] of [['rule', R], ['bend', T]]) Object.defineProperty(s, k, { value: v, enumerable: false }); raise(s, MAPS[s.map], r); s.nests = R.nests && MAPS[s.map].nests !== false; s.grav = (MAPS[s.map].grav ?? 1) * (T.grav ?? 1);
     const n = s.birds.length; s.win = R.win(n); Object.assign(s, { goals: Array(R.teams ? 2 : n).fill(0), feed: [], tracers: [], nades: [], strikes: [], holes: 0, graves: [], rockets: [], fires: [], drops: [], guns: [], ships: [], gulls: [], radar: {}, nextDrop: r.range(18, 30), hold: 0 });
     s.only = T.guns && !R.ownGuns ? T.guns : null; s.pool = s.only ?? MAINS;
-    s.birds.forEach((b, i) => { b.team = R.teams ? i % 2 : i; b.color = R.teams ? TEAMS[b.team] : HUES[i % HUES.length]; b.kits ??= b.human >= 0 ? KITS : rivalKits(r, b.skill); Object.assign(b, { kills: 0, deaths: 0, deeds: 0, seenAt: -9, radar: -9, jam: 0, perks: [], pick: b.human >= 0 ? 0 : r.int(0, KITS.length - 1), max: 100, called: -9, perkAt: -9 }); });
+    s.birds.forEach((b, i) => { b.team = R.teams ? b.corner ?? i % 2 : i; b.color = R.teams ? TEAMS[b.team] : HUES[i % HUES.length]; b.kits ??= b.human >= 0 ? KITS : rivalKits(r, b.skill); Object.assign(b, { kills: 0, deaths: 0, deeds: 0, seenAt: -9, radar: -9, jam: 0, perks: [], pick: b.human >= 0 ? 0 : r.int(0, KITS.length - 1), max: 100, called: -9, perkAt: -9 }); });
     R.init?.(s, ops); if (R.paint) s.birds.forEach((b) => { b.color = R.paint(s, b); });
     s.birds.forEach((b) => { if (R.home && !MAPS[s.map].loose) { const mates = s.birds.filter((o) => o.team === b.team); s.spawnAt(b, (mates.indexOf(b) - (mates.length - 1) / 2) * Math.min(5.5, (s.hx * 1.7) / mates.length), ops.end(b) * (s.hz - 3)); } else { const n = s.nodes.filter((p) => p.y < 0.1), far = (p) => Math.min(99, ...s.birds.filter((o) => o.id < b.id).map((o) => hyp(o.x - p.x, o.z - p.z))); const p = Array.from({ length: 12 }, () => r.pick(n)).sort((p, q) => far(q) - far(p))[0]; s.spawnAt(b, p.x, p.z); } ops.arm(s, b); });
   },
@@ -211,7 +212,7 @@ export const ops = {
     const M = b.mind, r = s.rng, G = gunOf(b), R = s.rule, was = M.see, bare = G.melee || (R.sure && b.ammo[b.gun] <= 0); let foe = null, bs = Infinity; if (s.time < s.hold) return {};
     if (b.blind < 0.6) for (const o of foes(s, b)) { const d = hyp(o.x - b.x, o.z - b.z), off = Math.abs(wrapAngle(Math.atan2(o.x - b.x, o.z - b.z) - b.view)); if (off > 1.25 && d > 6 && o !== M.foe && o !== was) continue; if (s.bend.night && d > 26) continue; if (!sees(s, b, o)) continue; const v = d + o.hp * 0.05 - (o === was ? 5 : 0) - (o === M.foe ? 3 : 0); if (v < bs) { bs = v; foe = o; } }
     if (foe !== was) { M.met = s.time + (b.jam > s.time ? 0.25 : 0); M.high = r.chance((0.12 + 0.3 * b.skill) * (s.bend.head ? 2 : 1)); } M.see = foe; if (foe) { M.wasAt = { x: foe.x, y: foe.y, z: foe.z, t: s.time }; M.foe = null; }
-    const wild = G.scope ? 1.5 : 1; M.ex = (r.next() - 0.5) * (0.25 - 0.16 * b.skill) * wild; M.ey = (r.next() - 0.5) * (0.13 - 0.08 * b.skill) * wild; const out = { fire: false, sights: false, reload: false, side: false, lobs: false, peck: false, duck: false, lie: false, rise: false, jump: false, dash: false, call: false }, have = b.ammo[b.gun] / full(b);
+    const wild = G.scope ? 1.5 : 1; M.ex = (r.next() - 0.5) * (0.25 - 0.16 * b.skill) * wild * (1 + 1.3 * easy(b)); M.ey = (r.next() - 0.5) * (0.13 - 0.08 * b.skill) * wild * (1 + easy(b)); const out = { fire: false, sights: false, reload: false, side: false, lobs: false, peck: false, duck: false, lie: false, rise: false, jump: false, dash: false, call: false }, have = b.ammo[b.gun] / full(b);
     if (b.gun === b.side && b.ammo[b.main] > 0 && !foe) out.side = true; if (!foe && have < 0.5 && s.time - (M.wasAt?.t ?? -9) > 0.8) out.reload = true;
     // A bird that hears someone nearby, or is shot at, turns to look.
     if (!foe) { const o = M.foe && !M.foe.out ? M.foe : foes(s, b).find((q) => s.time - q.radar < 1 && hyp(q.x - b.x, q.z - b.z) < 26); M.turn = o ? Math.atan2(o.x - b.x, o.z - b.z) : null; if (r.chance(0.2)) M.foe = null; }
@@ -241,9 +242,9 @@ export const ops = {
   },
   live(s, b, dt) {
     const M = b.mind, o = M.see, G = gunOf(b); let yaw, tilt = 0, on = false;
-    if (o && !o.out) { const d = hyp(o.x - b.x, o.z - b.z) || 1, settle = clamp(1.5 - (s.time - (M.met ?? 0)) * (0.5 + b.skill), 0.45, 1.5); yaw = Math.atan2(o.x - b.x, o.z - b.z) + M.ex * settle; tilt = Math.atan2(o.y + (G.rocket ? 0.3 : (M.high ? 2.9 : 1.6) * tall(o)) - b.y - eyeOf(b), d) + M.ey * settle; on = s.time - (M.met ?? 0) > (0.9 - 0.6 * b.skill) * (G.scope ? 1.7 : 1); } else yaw = M.turn ?? Math.atan2(M.inp.wx ?? 0, M.inp.wz ?? 1);
+    if (o && !o.out) { const d = hyp(o.x - b.x, o.z - b.z) || 1, settle = clamp(1.5 - (s.time - (M.met ?? 0)) * (0.5 + b.skill), 0.45, 1.5); yaw = Math.atan2(o.x - b.x, o.z - b.z) + M.ex * settle; tilt = Math.atan2(o.y + (G.rocket ? 0.3 : (M.high ? 2.9 : 1.6) * tall(o)) - b.y - eyeOf(b), d) + M.ey * settle; on = s.time - (M.met ?? 0) > (0.9 - 0.6 * b.skill + 0.7 * easy(b)) * (G.scope ? 1.7 : 1); } else yaw = M.turn ?? Math.atan2(M.inp.wx ?? 0, M.inp.wz ?? 1);
     const gap = wrapAngle(yaw - b.view), turn = (2.2 + 3.4 * b.skill) * Math.sqrt(b.S.turn) * dt; b.view += clamp(gap * Math.min(1, 14 * dt), -turn, turn); b.tilt += clamp((tilt - b.tilt) * Math.min(1, 14 * dt), -turn, turn); const d = o ? hyp(o.x - b.x, o.z - b.z) : 99, wide = Math.atan2(G.pellets ? 1.6 : 1, d) + 0.02;
-    M.beat = (M.beat ?? 0) + dt; const pull = G.auto ? d < 12 || M.beat % 0.75 < 0.5 : M.beat % ((G.gap ?? G.every) + 0.12) < 0.05; return { sights: !!o && d > (G.scope ? 4 : 8), fire: on && !o.out && Math.abs(gap) < wide && o.safe <= 0 && pull && (!G.scope || b.ads > 0.95) && d < G.range[1] * 1.15 && !(G.rocket && d < 6) };
+    M.beat = (M.beat ?? 0) + dt; const pull = G.auto ? easy(b) ? M.beat % 1.1 < 0.5 - 0.2 * easy(b) : d < 12 || M.beat % 0.75 < 0.5 : M.beat % ((G.gap ?? G.every) + 0.12 + 0.5 * easy(b)) < 0.05; return { sights: !!o && d > (G.scope ? 4 : 8), fire: on && !o.out && Math.abs(gap) < wide && o.safe <= 0 && pull && (!G.scope || b.ads > 0.95) && d < G.range[1] * 1.15 && !(G.rocket && d < 6) };
   },
 };
 /** The killstreaks a bird is holding, newest last, for the overlay. */

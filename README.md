@@ -37,7 +37,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Full screen:** the game fills the screen from your first click, key or button press. Switch it off under Options, Full screen. In Safari the first press has to be a click or a key. Hold Esc to leave for a moment.
 
-**Just the humans?** Set Computer rivals to Off in Quick race or the party lobby.
+**Too hard, or too easy?** Computer rivals can be Chill, Groovy or Wild, in Quick race, the party lobby and a LAN room. **Just the humans?** Set them to Off. In Beak Ops you also choose how many computers there are and who is on which team.
 
 **Sprint:** hold the right trigger in the sports games, or click the left stick in a hangout. On the keyboard it is Q, or comma for player 2.
 

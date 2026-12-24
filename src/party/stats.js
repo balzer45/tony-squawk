@@ -1,4 +1,5 @@
 // Racing upgrades, translated for running about on foot. Every part in the garage moves at least one of these.
+import { clamp } from '../core/math.js';
 import { BASE } from '../sim/tuning.js';
 
 /** What each party stat is called on the "your upgrades help here" line. */
@@ -25,3 +26,6 @@ export function partyStats(T) {
   };
   return Object.defineProperty(out, 'race', { value: T });   // the racing numbers themselves, for the streets of the city
 }
+
+/** How much of a beginner a computer is: 0 for most, up to 1 on the easiest setting. Beginners think slowly, run at less than full speed, aim badly and daydream. */
+export const ease = (b) => (b.human >= 0 ? 0 : clamp((0.3 - b.skill) / 0.2, 0, 1));

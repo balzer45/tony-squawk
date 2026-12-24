@@ -10,7 +10,7 @@ const STARTS = new Set(['pop', 'dash', 'herd', 'song', 'hammer']);
 export function seatAt(T, t) { if (!T.wheel) return [T.pose[0], T.pose[2], T.pose[1]]; const [x, z, y, r] = T.hub, a = t * 0.35; return [x + Math.sin(a) * r, y - Math.cos(a) * r - 0.9, z + 0.9]; }
 
 export function toysOf(s) {
-  const P = s.place; s.got ??= []; s.done ??= [];
+  const P = s.place; s.got = (s.got ?? []).filter((i) => i < (P.shrimps?.length ?? 0)); s.done ??= [];
   s.toys = (P.things ?? []).map((T) => (T.k === 'ball' ? { x: T.x, y: BALL, z: T.z, vx: 0, vy: 0, vz: 0, by: -1 } : T.k === 'dig' ? { g: s.rng.int(0, T.spots.length - 1), dug: [] } : T.k === 'pop' ? { on: 0, left: [] } : T.k === 'herd' ? { on: 0, c: [] } : T.k === 'song' ? { seq: [], lit: -1 } : T.k === 'hammer' ? { u: 0, top: 0 } : {}));
 }
 /** The thing under your button, for nearest(). */

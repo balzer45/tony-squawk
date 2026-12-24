@@ -10,8 +10,9 @@ import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
 import { MAPS, MAP_IDS } from './opsMaps.js';
 import { sampler } from './decathlon.js';
 import { SETUPS, setupOf } from './setups.js';
+import { crewFor } from './opsCrew.js';
 
-export const LEVELS = [{ name: 'Chill', skill: 0.35, pay: 0.8 }, { name: 'Groovy', skill: 0.6, pay: 1 }, { name: 'Wild', skill: 0.85, pay: 1.3 }, { name: 'Off, humans only', skill: 0.6, pay: 0.8, off: true }];
+export const LEVELS = [{ name: 'Chill', skill: 0.1, pay: 0.8 }, { name: 'Groovy', skill: 0.5, pay: 1 }, { name: 'Wild', skill: 0.85, pay: 1.3 }, { name: 'Off, humans only', skill: 0.6, pay: 0.8, off: true }];
 /** How a round is set up. Beak Ops: want is { mode, map, twist }, each a name or 'any', and the seed settles whatever is left open. The sports bring their own choices, or play a short match inside a party. */
 export function armsFor(id, seed, want = null) {
   if (id === 'golf' && !want) return { round: { from: 3 * makeRng(`arms/${seed}`).int(0, 5), holes: 3 } }; if (id === 'decathlon' && !want) return { list: sampler(makeRng(`arms/${seed}`)) }; if (SETUPS[id]) return want ? SETUPS[id].extra(setupOf({ [id]: want }, id)) : undefined;
@@ -63,10 +64,12 @@ export function lineup(save, cup, seated = null) {
   const taken = new Set();
   const us = folk.map((e) => (own ? e : { ...e, mods: even, court: null }));
   const them = cup.field.map((f, i) => { const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.purse); const [first, last] = f.name.split(' '), name = taken.has(first) ? last : first; taken.add(name); return { ...e, name, key: f.key, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.08, 0, -0.08, 0.04, -0.04][i % 5] }; });
+  // Beak Ops on its own lets you say how many computers there are, and which team everybody is on.
+  const G = gameOf(cup), want = them.length && cup.games.length === 1 && cup.games[cup.at] === 'ops' ? cup.rules.arms?.crew : null, crew = want ? crewFor(want, us.length, G.squad, G.teams) : null; if (crew) them.length = Math.min(them.length, crew.n);
   // Big team games fill out both sides. These extras fight, but they are not in the party: no points, no podium.
-  const extra = Math.max(0, them.length ? (gameOf(cup)?.squad ?? 0) - us.length - them.length : 0), names = new Set([...us, ...them].map((e) => e.name));
+  const extra = Math.max(0, crew ? crew.n - them.length : them.length ? (G?.squad ?? 0) - us.length - them.length : 0), names = new Set([...us, ...them].map((e) => e.name));
   const more = extra ? crowd(`party/${cup.seed}/${cup.at}/squad`, extra + 8, [...names]).flatMap((f, i) => { const name = f.name.split(' ').find((n) => !names.has(n)); if (!name) return []; names.add(name); const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.purse); return [{ ...e, name, key: `X${i}`, extra: true, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.04, -0.04, 0][i % 3] }]; }).slice(0, extra) : [];
-  return [...us, ...them, ...more];
+  const list = [...us, ...them, ...more]; return crew && G.teams ? list.map((e, i) => ({ ...e, corner: i < us.length ? crew.us[i] : crew.ai[i - us.length] })) : list;
 }
 export const nextGame = (cup) => ({ id: cup.games[cup.at], seed: `${cup.seed}/${cup.at}`, skill: LEVELS[cup.rules.level].skill, extra: cup.games[cup.at] === 'hoops' ? withBench(cup, armsNow(cup)) : armsNow(cup) });
 /** Two or three more birds for each side of a basketball match, to come on when somebody is tired or has fouled out. Humans only means nobody else at all. */

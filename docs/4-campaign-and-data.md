@@ -120,7 +120,7 @@ Each rival thinks 8 to 55 times a second depending on league, then holds that de
 
 Each rival gets up to 18% more or less, and each archetype buys its favourite parts first. Upgrades bought mid-cup are therefore an edge until the next event. A full garage always beats the field's.
 
-**Heat.** `save.heat`, 0 to 1, is how hard rivals try. It starts at 0.25. Winning by more than an eighth of a lap adds 0.14, a close win 0.02 to 0.07; third place or worse takes a little off. Each value below slides from its cool end to its hot end with it. Quick races use 0.4. Saves from before heat start between 0.35 and 0.70, by the share of events won.
+**Heat.** `save.heat`, -0.45 to 1, is how hard rivals try. It starts at 0.25. Winning by more than an eighth of a lap adds 0.14, a close win 0.02 to 0.07; third place takes a little off, and a bad result up to 0.16. Each value below slides from its cool end (0) to its hot end (1) with it, and goes on below the cool end after a run of bad days. Quick races and LAN races have three levels (`RIVALS` in `Campaign.js`): Chill at -0.65 with 40% of the usual parts, Groovy at 0.3, Wild at 1 with 15% more. A Chill winner needs about a quarter more time than a Groovy one. Saves from before heat start between 0.35 and 0.70, by the share of events won.
 
 | League | Corner skill | Drift skill | Pace | Reaction | League budget | Follow |
 |---|---|---|---|---|---|---|

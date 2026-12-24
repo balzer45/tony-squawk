@@ -1,8 +1,7 @@
 // Everything outside the middle of a hangout: districts, each with something to do, and more of them in every hangout than in the last. Plain data and arithmetic, the same on every computer.
 //   A district is a template at a place with a name. Templates write solids (as in places.js), things to do (things.js) and shiny shrimps, in their own coordinates; the kit turns them to face the middle.
 export const SIZE = [80, 92, 104, 116, 128, 140, 152, 164, 176];
-/** How many districts stand on which circle. */
-const RINGS = [[[62, 6]], [[68, 7]], [[63, 4], [88, 5]], [[63, 5], [99, 5]], [[63, 5], [111, 6]], [[63, 5], [123, 7]], [[63, 5], [98, 4], [136, 6]], [[63, 5], [104, 6], [147, 7]], [[63, 6], [108, 7], [159, 8]]];
+import { BEDS, BUILD, HOUSES, PADS, SITES } from './plans.js';
 const LOOP = 47.5, TAU = Math.PI * 2;
 /** Template and name of every district, from the entrance round. */
 const NAMES = {
@@ -25,21 +24,20 @@ const rnd = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v
 /** What each template builds. e: the kit below. */
 const T = {
   village(e) {
-    for (const [i, x] of [-8.4, 0, 8.4].entries()) for (const z of [-6.6, 6.6]) { const h = 3.8 + ((i + (z > 0 ? 1 : 0)) % 2) * 1.2; e.s('house', x, z, 2.9, 2.5, h); if (i !== 1) e.shrimp(x, h + 1, z); }
-    e.s('crateb', -4.2, -6.6, 0.9, 0.9, 1.4); e.s('crateb', -4.2, -8.6, 0.9, 0.9, 2.8); e.s('crateb', 4.2, 6.6, 0.9, 0.9, 1.4); e.s('crateb', 4.2, 8.6, 0.9, 0.9, 2.8); e.shrimp(-4.2, 1, -4); e.shrimp(12.2, 1, 9);
+    const L = HOUSES[e.id]; L.forEach(([x, z, hx, hz, h]) => e.s('house', x, z, hx, hz, h)); const [x, z, hx, , h] = L[0]; e.s('crateb', x + hx + 1, z, 0.9, 0.9, 1.4); e.s('crateb', x + hx + 1, z - 2, 0.9, 0.9, 2.8); e.shrimp(x, h + 1, z); e.shrimp(x + hx + 1, 3.8, z - 2); e.shrimp(-12.6, 1, 0.6); e.shrimp(2, 1, 3.6); e.shrimp(-4.2, 1, -4); e.shrimp(12.6, 1, -6);
     e.thing({ k: 'pop', label: 'Pop the balloons', at: [0, 0], secs: 34, spots: [[-8.4, 6, -6.6], [0, 7, -6.6], [8.4, 6, -6.6], [8.4, 7, 6.6], [0, 6, 6.6], [-8.4, 7, 6.6], [-11.6, 2, 0], [11.6, 2, 0]] }); e.local(3, -1.5); e.local(-5, 1.6);
   },
   tower(e) {
-    e.s('landmark', 0, 0, 2.6, 0, 12.6); for (let i = 0; i < 8; i++) { const a = i * 0.9, h = 1.4 * (i + 1); e.s('plat', Math.sin(a) * 5.2, Math.cos(a) * 5.2, 1.5, 0, h, { from: h - 0.5 }); if (i % 2) e.shrimp(Math.sin(a) * 5.2, h + 1.1, Math.cos(a) * 5.2); }
-    e.thing({ k: 'bell', label: 'Ring the bell', at: [0, 0], y: 12.6 }); e.thing({ k: 'zip', label: 'Ride the line down', at: [0, 1.6], y: 12.6, r: 1.1 }); e.local(-3.5, -9);
+    const n = e.v.steps, top = +(1.4 * (n + 1)).toFixed(1); e.s('landmark', 0, 0, 2.6, 0, top); for (let i = 0; i < n; i++) { const [x, z] = e.v.turn ? [Math.sin(i * e.v.turn) * e.v.far, Math.cos(i * e.v.turn) * e.v.far] : [[4.4, -4.4], [4.4, 0], [4.4, 4.4], [0, 5], [-4.4, 4.4], [-4.4, 0], [-4.4, -4.4], [0, -5]][i % 8], h = 1.4 * (i + 1); e.s('plat', x, z, 1.5, 0, h, { from: h - 0.5 }); if (i % 2 && i < 8) e.shrimp(x, h + 1.1, z); }
+    e.thing({ k: 'bell', label: 'Ring the bell', at: [0, 0], y: top }); e.thing({ k: 'zip', label: 'Ride the line down', at: [0, 1.6], y: top, r: 1.1 }); e.local(-3.5, -9);
   },
   maze(e) {
-    const n = 5, w = 4.2, seen = new Set(), open = new Set(), key = (a, b) => (a < b ? `${a}/${b}` : `${b}/${a}`), walk = [0]; seen.add(0); let r = e.seed; const ends = [];
+    const n = e.v.cells, w = 21 / n, seen = new Set(), open = new Set(), key = (a, b) => (a < b ? `${a}/${b}` : `${b}/${a}`), walk = [0]; seen.add(0); let r = e.seed; const ends = [];
     while (walk.length) { const c = walk.at(-1), x = c % n, y = Math.floor(c / n), to = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !seen.has(b * n + a)); if (!to.length) { const g = walk.pop(); if (!ends.length || ends.at(-1)[1]) ends.push([g, false]); continue; } if (ends.length) ends.at(-1)[1] = true; const [a, b] = to[Math.floor(rnd(r += 1.7) * to.length)], q = b * n + a; open.add(key(c, q)); seen.add(q); walk.push(q); }
     const at = (i) => (i - (n - 1) / 2) * w, H = w / 2, wall = (x, z, hx, hz) => e.s('hedge', x, z, hx, hz, 3.1);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = y * n + x; if (x < n - 1 && !open.has(key(c, c + 1))) wall(at(x) + H, at(y), 0.35, H + 0.35); if (y < n - 1 && !open.has(key(c, c + n))) wall(at(x), at(y) + H, H + 0.35, 0.35); }
     const E = (n * w) / 2; wall(0, E, E + 0.35, 0.35); wall(-E, 0, 0.35, E); wall(E, 0, 0.35, E); wall(H, -E, E - H, 0.35);   // the way in is the first corner
-    const spots = ends.map(([g]) => g).filter((g, i, L) => g && L.indexOf(g) === i); const best = spots[0] ?? 24; for (const g of spots.slice(1, 5)) e.shrimp(at(g % n), 1, at(Math.floor(g / n))); e.thing({ k: 'bell', chest: 1, label: 'Open the chest', at: [at(best % n), at(Math.floor(best / n))], y: 0 }); e.local(-4, -E - 2.4);
+    const spots = ends.map(([g]) => g).filter((g, i, L) => g && L.indexOf(g) === i); const best = spots[0] ?? n * n - 1; for (const g of spots.slice(1, 5)) e.shrimp(at(g % n), 1, at(Math.floor(g / n))); e.thing({ k: 'bell', chest: 1, label: 'Open the chest', at: [at(best % n), at(Math.floor(best / n))], y: 0 }); e.local(-4, -E - 2.4);
   },
   bowl(e) {
     const g = 11.5; for (const x of [-g, g]) { for (const z of [-2.6, 2.6]) e.s('post', x, z, 0.16, 0, 2.6); e.s('hedge', x + Math.sign(x) * 1.7, 0, 0.2, 2.8, 2.2); } for (const x of [-7, 0, 7]) e.s('bench2', x, 8.6, 2.6, 0.6, 0.8);
@@ -49,7 +47,7 @@ const T = {
     for (const x of [-3, 3]) e.s('post', x, -9, 0.3, 0, 5); for (let i = 0; i < 4; i++) e.s('bench2', 0, 1 + i * 1.8, 8, 0.9, 0.7 + i * 0.7); e.shrimp(-6, 3.9, 6.4); e.shrimp(6, 3.9, 6.4); e.thing({ k: 'dash', label: 'Start the run', at: [0, -9], loop: true }); e.local(-5, -5); e.local(9.6, 2);
   },
   steps(e) {
-    e.water(0, 0, 11); const L = Array.from({ length: 10 }, (_, i) => { const u = i / 9; return [Math.sin(u * 5.2) * 6.4, -9.6 + u * 19.2, 0.4 + Math.sin(u * Math.PI) * 3.4]; }); for (const [i, [x, z, h]] of L.entries()) { e.s('plat', x, z, 1.25, 0, h, { from: Math.max(0, h - 0.5) }); if (i % 3 === 1) e.shrimp(x, h + 1.1, z); }
+    e.water(0, 0, 11); const L = Array.from({ length: 10 }, (_, i) => { const u = i / 9; const [wide, bends, tall] = e.v.weave; return [Math.sin(u * bends) * Math.min(wide, 21 / bends), -9.6 + u * 19.2, 0.4 + Math.sin(u * Math.PI) * Math.min(tall, 4)]; }); for (const [i, [x, z, h]] of L.entries()) { e.s('plat', x, z, 1.25, 0, h, { from: Math.max(0, h - 0.5) }); if (i % 3 === 1) e.shrimp(x, h + 1.1, z); }
     e.thing({ k: 'dash', label: 'Cross without falling in', at: [0, -12.6], dry: 1, path: L.map(([x, z, h]) => [x, h, z]), secs: 26 }); e.shrimp(-7, 0.8, 2); e.local(-4, -13);
   },
   fair(e) {
@@ -64,13 +62,13 @@ const T = {
     const spots = []; for (let i = 0; i < 9; i++) { const x = ((i % 3) - 1) * 5.6 + (rnd(e.seed + i) - 0.5) * 2, z = (Math.floor(i / 3) - 1) * 5 + (rnd(e.seed + i + 0.5) - 0.5) * 1.6; spots.push([x, z]); } e.s('rockb', -11, 6, 1.6, 0, 2.2); e.s('rockb', 11, -4, 1.4, 0, 1.4); e.thing({ k: 'dig', label: 'Dig here', at: [0, 0], spots }); e.shrimp(-11, 3.2, 6); e.shrimp(11, 1, -7); e.local(0, -9.6);
   },
   band(e) {
-    e.floor(0, 0, 8, 8, 1); const spots = Array.from({ length: 6 }, (_, i) => [Math.sin(i * 1.0472) * 5.4, Math.cos(i * 1.0472) * 5.4]); e.s('stand', 0, 0, 0.45, 0.45, 1.3); e.thing({ k: 'song', label: 'Play it back', at: [0, 0], r: 2, spots }); e.s('stage2', 0, 10.4, 5, 1.6, 0.8); e.shrimp(0, 1.9, 10.4); e.shrimp(-7.4, 1, -7.4); e.local(-3, 10.4); e.local(3, 10.4);
+    e.floor(0, 0, 8, 8, 1); const spots = Array.from({ length: 6 }, (_, i) => PADS[e.v.pads](i)); e.s('stand', 0, 0, 0.45, 0.45, 1.3); e.thing({ k: 'song', label: 'Play it back', at: [0, 0], r: 2, spots }); e.s('stage2', 0, 10.4, 5, 1.6, 0.8); e.shrimp(0, 1.9, 10.4); e.shrimp(-7.4, 1, -7.4); e.local(-3, 10.4); e.local(3, 10.4);
   },
   pen(e) {
     const w = 6; for (const [x, z, a, b] of [[0, w, w, 0.2], [-w, 0, 0.2, w], [w, 0, 0.2, w], [-w * 0.65, -w, w * 0.35, 0.2], [w * 0.65, -w, w * 0.35, 0.2]]) e.s('fence', x, z, a, b, 1.2); e.s('house', -9.6, 3, 1.8, 1.8, 2.8); e.s('crateb', -9.6, 0, 0.9, 0.9, 1.4); e.shrimp(-9.6, 3.9, 3); e.shrimp(4, 1, 4); e.thing({ k: 'herd', label: `Round up the ${e.critter}`, at: [0, -8], n: 6, secs: 45, home: [0, 0] }); e.local(-3, -9);
   },
   bouncy(e) {
-    for (let i = 0; i < 5; i++) { const a = i * 1.2566; e.bounce(Math.sin(a) * 6.4, Math.cos(a) * 6.4, 1.8, 0.7, 15 + (i % 3) * 2.4); if (i % 2 === 0) e.shrimp(Math.sin(a) * 6.4, 5.4 + (i % 3), Math.cos(a) * 6.4); } e.s('plat', 0, 0, 1.7, 0, 5.4, { from: 4.9 }); e.thing({ k: 'bell', label: 'Ring the high bell', at: [0, 0], y: 5.4 }); e.local(-4, -10);
+    for (let i = 0; i < 5; i++) { const [x, z] = BEDS[e.v.beds](i); e.bounce(x, z, 1.8, 0.7, 15 + (i % 3) * 2.4); if (i % 2 === 0) e.shrimp(x, 5.4 + (i % 3), z); } e.s('plat', 0, 0, 1.7, 0, 5.4, { from: 4.9 }); e.thing({ k: 'bell', label: 'Ring the high bell', at: [0, 0], y: 5.4 }); e.local(-4, -10);
   },
 };
 /** The way it is told to the players. */
@@ -79,17 +77,17 @@ export const TOLD = { pop: 'Pop every balloon before the time is up', dash: 'Thr
 /** Makes the rest of the hangout P. */
 export function grow(P, li) {
   P.r = SIZE[li] ?? 46; P.districts = []; P.things = []; P.shrimps = []; P.locals = []; P.floors = []; P.paths = []; P.waters ??= []; if (!NAMES[P.id]) return P;
-  const names = NAMES[P.id], spots = P.city ? theCity().parks.map(([x, z], i) => ({ x, z, a: (i % 4) * (Math.PI / 2), d: Math.hypot(x, z), ring: 0 })) : []; let k = 0; if (!P.city) RINGS[li].forEach(([d, n], ring) => { for (let i = 0; i < n; i++) { const a = 0.45 + ring * 0.42 + (i / n) * TAU; spots.push({ x: Math.sin(a) * d, z: Math.cos(a) * d, a, d, ring }); } });
+  const names = NAMES[P.id], spots = P.city ? theCity().parks.map(([x, z], i) => ({ x, z, a: (i % 4) * (Math.PI / 2), d: Math.hypot(x, z), ring: 0 })) : []; if (!P.city) for (const [x, z] of SITES[P.id](names.length)) spots.push({ x: +x.toFixed(2), z: +z.toFixed(2), a: Math.atan2(x, z), d: Math.hypot(x, z) });
   spots.forEach((o, i) => {
-    const [t, name] = names[i % names.length], q = (Math.round(o.a / (Math.PI / 2)) % 4 + 4) % 4, c = [1, 0, -1, 0][q], s = [0, 1, 0, -1][q], w = (x, z) => [+(o.x + x * c + z * s).toFixed(2), +(o.z - x * s + z * c).toFixed(2)], D = { t, name, x: o.x, z: o.z, q, i }; P.districts.push(D);
-    const e = { seed: li * 100 + i * 7 + 1, critter: CRITTER[P.id], w,
+    const [t, name] = names[i % names.length], q = (Math.round(o.a / (Math.PI / 2)) % 4 + 4) % 4, c = [1, 0, -1, 0][q], s = [0, 1, 0, -1][q], m = BUILD[P.id].flip, w = (x0, z, x = x0 * m) => [+(o.x + x * c + z * s).toFixed(2), +(o.z - x * s + z * c).toFixed(2)], D = { t, name, x: o.x, z: o.z, q, i }; P.districts.push(D);
+    const e = { id: P.id, v: BUILD[P.id], seed: li * 100 + i * 7 + 1, critter: CRITTER[P.id], w,
       s: (skin, x, z, hx, hz, h, opt) => P.solids.push([skin, ...w(x, z), ...(hz && q % 2 ? [hz, hx] : [hx, hz]), +h.toFixed(2), { ...opt, d: i, q }]), shrimp: (x, y, z) => { const [a, b] = w(x, z); P.shrimps.push([a, +y.toFixed(2), b]); }, local: (x, z) => { const [a, b] = w(x, z); if (!P.city && P.locals.length < 4 + li * 1.25) P.locals.push({ x: a, z: b, t, name }); }, water: (x, z, r) => P.waters.push([...w(x, z), r]), bounce: (x, z, r, h, up) => P.bounce.push([...w(x, z), r, h, up]), floor: (x, z, hx, hz, ink) => P.floors.push([...w(x, z), ...(q % 2 ? [hz, hx] : [hx, hz]), ink]),
       thing: (o2) => { const [x, z] = w(...o2.at), N = { y: null, r: 2.4, ...o2, x, z, i: P.things.length, d: i, name }; for (const f of ['spots', 'goals', 'path']) if (N[f]) N[f] = N[f].map((p) => { if (p.length === 2) return w(...p); const [a, b] = w(p[0], p[2]); return [a, p[1], b]; }); for (const f of ['top', 'face', 'home']) if (N[f]) N[f] = w(...N[f]); if (N.hub) { const [a, b] = w(N.hub[0], N.hub[1]); N.hub = [a, b, N.hub[2], N.hub[3]]; } if (N.pose) N.pose = [...w(N.pose[0], N.pose[1]), N.pose[2]]; delete N.at; P.things.push(N); } };
-    T[t](e); k++;
-  }); void k;
+    T[t](e);
+  });
   if (P.city) return cityExtras(P);
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  spots.forEach((o, i) => { const inner = spots.filter((p) => p.ring === o.ring - 1).sort((a, b) => far(a, o) - far(b, o))[0]; const f = inner ? [inner.x, inner.z] : [(o.x / o.d) * 40, (o.z / o.d) * 40]; P.paths.push([f[0], f[1], o.x, o.z]); void i; });
+  spots.forEach((o, i) => { const inner = o.d < 72 ? null : spots.filter((p) => p.d < o.d - 8 && far(p, o) < o.d - 40).sort((a, b) => far(a, o) - far(b, o))[0]; const f = inner ? [inner.x, inner.z] : [(o.x / o.d) * 40, (o.z / o.d) * 40]; P.paths.push([f[0], f[1], o.x, o.z]); void i; });
   // the running loops, and where the lines from the towers come down
   let loops = 0; for (const t of P.things) {
     if (t.k === 'dash' && t.loop) { const big = loops++, R = big ? P.r - 2.6 : LOOP, a0 = Math.atan2(t.x, t.z), n = 12; t.path = Array.from({ length: n }, (_, i) => { const a = a0 + ((i + 1) / n) * TAU; return [+(Math.sin(a) * R).toFixed(1), 0, +(Math.cos(a) * R).toFixed(1)]; }); let len = 0, p = [t.x, 0, t.z]; for (const g of t.path) { len += Math.hypot(g[0] - p[0], g[2] - p[2]); p = g; } t.secs = Math.ceil(len / 10.4 + 4); }

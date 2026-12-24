@@ -11,6 +11,7 @@ import { GAME_IDS } from '../src/party/games.js';
 import { PEOPLE, chatWith, favorOf, folkOf, grayOf } from '../src/hangout/people.js';
 import { newSave } from '../src/game/Save.js';
 import { FULL_GARAGE, LEAGUES } from '../src/game/Campaign.js';
+import { KITS } from '../src/hangout/kit.js';
 import * as S from '../src/story/story.js';
 
 /** A save with everything up to chapter li won, and n events of that chapter. */
@@ -73,7 +74,7 @@ test('both shops in every hangout open by talking to the shopkeeper, and nowhere
 });
 test('every hangout up to The Last Camp has more party games than the one before, from there on all of them, and each cabinet starts its game', () => {
   let was = []; PLACES.forEach((P, li) => { assert.equal(P.cabinets.filter((c) => c.id === SPECIALS).length, 1, 'one cabinet for the short ones'); assert.ok(P.games.includes('hoops')); assert.ok(was.every((g) => P.games.includes(g)) && (li > 4 ? P.games.length === was.length : P.games.length > was.length), P.id); assert.equal(new Set(P.games).size, P.games.length); was = P.games; const s = begin(at(li), li), b = s.birds[0], solids = P.solids.map(solid);
-    for (const c of P.cabinets) { const x = c.x, z = c.z + Math.cos(c.turn) * 1.6; assert.ok(Math.hypot(x, z) < P.r - 0.5 && Math.hypot(c.x, c.z) < P.r, `${P.id} ${c.id}`); assert.ok(!solids.some((o) => inside(o, x, z, 0.6)), `${P.id} ${c.id} can be stood at`); s.spawnAt(b, x, z, 0); s.step([REST]); assert.equal(b.near?.id, c.id, `${P.id} ${c.id}`); s.step([{ ...REST, sq: true }]); assert.ok(s.marks.splice(0).some((m) => m.type === 'open' && m.spot === 'game' && m.game === c.id)); s.step([REST]); }
+    for (const c of P.cabinets) { const x = c.x + Math.sin(c.turn) * 1.6, z = c.z + Math.cos(c.turn) * 1.6; assert.ok(Math.hypot(x, z) < P.r - 0.5 && Math.hypot(c.x, c.z) < P.r, `${P.id} ${c.id}`); assert.ok(!solids.some((o) => inside(o, x, z, 0.6)), `${P.id} ${c.id} can be stood at`); s.spawnAt(b, x, z, 0); s.step([REST]); assert.equal(b.near?.id, c.id, `${P.id} ${c.id}`); s.step([{ ...REST, sq: true }]); assert.ok(s.marks.splice(0).some((m) => m.type === 'open' && m.spot === 'game' && m.game === c.id)); s.step([REST]); }
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(Math.hypot(P.court[0] + sx * COURT_W / 2, P.court[1] + sz * COURT_D / 2) < P.r); for (const o of solids) if (o.skin !== 'hoop') assert.ok(!inside(o, P.hoop.x, P.hoop.z - 3, 3), `${o.skin} on the court in ${P.id}`); }); assert.deepEqual([...was].sort(), [...GAME_IDS].sort());
 });
 test('the court in a hangout: pick the ball up, shoot, dunk, count a streak; it stays when you leave, and a friend can take it', () => {
@@ -90,7 +91,7 @@ test('no code hides behind a comment on its own line', () => {
 test('every hangout is bigger than the one before, with more to do, and nothing stands in the way of any of it', () => {
   PLACES.slice(0, 9).forEach((P, li) => { const was = PLACES[li - 1], solids = P.solids.map(solid); if (was) for (const [a, b] of [[P.r, was.r], [P.districts.length, was.districts.length], [P.shrimps.length, was.shrimps.length]]) assert.ok(a > b, P.id); assert.equal(new Set(P.districts.map((d) => d.name)).size, P.districts.length);
     for (const D of P.districts) { assert.ok(Math.hypot(D.x, D.z) + 14 < P.r + 1, `${P.id} ${D.name}`); assert.ok(P.things.some((T) => T.d === D.i), D.name); for (const E of P.districts) if (E.i > D.i) assert.ok(Math.hypot(D.x - E.x, D.z - E.z) > 25, `${P.id}: ${D.name} and ${E.name}`); }
-    for (const T of P.things) { const at = T.k === 'dig' || T.k === 'song' ? T.spots : [[T.x, T.z]]; for (const [x, z] of [...at, ...(T.to ? [T.to] : []), ...(T.loop ? T.path.map((g) => [g[0], g[2]]) : [])]) { const y = T.y && !(T.to && x === T.to[0]) ? T.y : 0, bad = solids.find((o) => o.h > y + 0.7 && o.from < y + 2 && inside(o, x, z, 0.3)); assert.ok(!bad || (T.chest || T.k === 'song'), `${P.id} ${T.name} ${T.k}: ${bad?.skin}`); } if (T.path) assert.ok(paceOf(T) < 1.35, `${P.id} ${T.name} ${paceOf(T)}`); }
+    for (const T of P.things) { const at = T.k === 'dig' || T.k === 'song' ? T.spots : [[T.x, T.z]]; for (const [x, z] of [...at, ...(T.to ? [T.to] : []), ...(T.loop ? T.path.map((g) => [g[0], g[2]]) : [])]) { const y = T.y && !(T.to && x === T.to[0] && z === T.to[1]) ? T.y : 0, bad = solids.find((o) => o.h > y + 0.7 && o.from < y + 2 && inside(o, x, z, 0.3)); assert.ok(!bad || (T.chest || T.k === 'song'), `${P.id} ${T.name} ${T.k}: ${bad?.skin}`); } if (T.path) assert.ok(paceOf(T) < 1.35, `${P.id} ${T.name} ${paceOf(T)}`); }
     P.shrimps.forEach(([x, y, z], i) => { const bad = solids.find((o) => o.h > y - 0.3 && o.from < y && inside(o, x, z, -0.2)); assert.ok(!bad, `${P.id} shrimp ${i} in ${bad?.skin}`); assert.ok(Math.hypot(x, z) < P.r); }); });
 });
 test('every kind of thing to do can be started, won, and paid once', () => {
@@ -107,4 +108,9 @@ test('two players busy in the biggest hangout stay the same on both computers, i
   const s = begin(at(8), 8), far = begin(at(8), 8), T = new Teller(s), L = new Listener(far); let most = 0; const P = s.place, job = P.things.find((q) => q.k === 'herd'), b = s.birds[0]; s.spawnAt(b, job.x, job.z, 0); s.step([REST]); s.step([{ ...REST, sq: true }]);
   for (let i = 0; i < 600; i++) { s.step([{ ...REST, y: -1 }]); s.marks.length = 0; if (i % 3 === 0) { const m = JSON.stringify(T.diff()); if (i > 60) most = Math.max(most, m.length); L.apply(JSON.parse(m)); } }
   L.apply(JSON.parse(JSON.stringify(T.diff()))); assert.ok(most < 9000, `${most}`); assert.deepEqual(far.toys[job.i], s.toys[job.i]); assert.deepEqual(far.got, s.got);
+});
+test('no two hangouts share a drawing: every prop, toy, ground, edge and lettering is its own, and each is complete', () => {
+  const ids = Object.keys(KITS); assert.deepEqual(ids, PLACES.map((p) => p.id)); const seen = new Map(), one = (what, id, v) => { const k = `${what}|${String(v).replace(/\s+/g, ' ')}`; assert.ok(!seen.has(k), `${id} and ${seen.get(k)} have the same ${what}`); seen.set(k, id); };
+  const props = Object.keys(KITS.pond.skins), toys = Object.keys(KITS.pond.toys); assert.ok(props.length >= 30 && toys.length >= 11);
+  for (const id of ids) { const K = KITS[id]; for (const k of props) assert.equal(typeof K.skins[k], 'function', `${id} ${k}`); for (const k of toys) assert.ok(K.toys[k], `${id} ${k}`); for (const [k, f] of Object.entries(K.skins)) one(k, id, f); for (const [k, f] of Object.entries(K.toys)) one(k, id, typeof f === 'function' ? f : JSON.stringify(f)); for (const k of ['ground', 'border', 'wonder', 'font', 'ink']) one(k, id, K[k]); one('court', id, K.court.paint); one('ball', id, K.court.ball); one('cabinet', id, K.cabinet.art); one('net', id, K.net.draw); one('patch', id, K.patch.draw); }
 });

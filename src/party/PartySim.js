@@ -2,7 +2,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { buildTuning } from '../sim/tuning.js';
-import { partyStats } from './stats.js';
+import { ease, partyStats } from './stats.js';
 import { GAMES } from './games.js';
 
 export const STEP = 1 / 60, FIELD = 6;
@@ -16,7 +16,7 @@ export class PartySim {
     if (!game) throw new Error(`Unknown minigame: ${id}`); if (game.variant) game = game.variant(extra);
     Object.assign(this, { id, game, skill, seed, rng: makeRng(`${seed}/${id}`), time: -3.4, phase: 'countdown', marks: [], limit: game.time, ...extra });
     this.birds = entrants.map((e, i) => ({
-      id: i, key: e.key, name: e.name, at: e.at, kits: e.kits, ...(e.court ? { court: e.court } : {}), human: e.human, color: e.color ?? COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
+      id: i, key: e.key, name: e.name, at: e.at, kits: e.kits, ...(e.court ? { court: e.court } : {}), human: e.human, ...(e.corner === undefined ? {} : { corner: e.corner }), color: e.color ?? COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, psi: Math.PI, view: 0, tilt: 0, speed: 0, stride: 0, yawRate: 0, grounded: true, airTime: 0, stun: 0, safe: 0,
       dashT: 0, dashX: 0, dashZ: 0, charge: 0, wind: 1, zip: 0, latch: false, blown: false, held: {}, out: false, outAt: 0, finished: false, score: 0, rank: 1, hitBy: null, hitAt: -9, events: [], mind: { t: 0, inp: {} },
     }));
@@ -64,7 +64,8 @@ export class PartySim {
   }
   /** Rivals decide a few times a second and hold it, so better ones are quicker rather than psychic. */
   think(b, dt) {
-    const M = b.mind, fresh = (M.t -= dt) <= 0; if (fresh) { M.t = 0.26 - 0.19 * b.skill; M.inp = { ...REST, wx: 0, wz: 0, ...this.game.bot(this, b) }; if (this.rng.chance((1 - b.skill) * 0.2)) { M.inp.wx *= 0.25; M.inp.wz *= 0.25; } const m = Math.hypot(M.inp.wx, M.inp.wz); if (m > 1) { M.inp.wx /= m; M.inp.wz /= m; } }
+    const M = b.mind, slow = ease(b), fresh = (M.t -= dt) <= 0; if (fresh) { M.t = 0.26 - 0.19 * b.skill + 0.22 * slow; M.inp = { ...REST, wx: 0, wz: 0, ...this.game.bot(this, b) }; if (this.rng.chance((1 - b.skill) * 0.2)) { M.inp.wx *= 0.25; M.inp.wz *= 0.25; } const m = Math.hypot(M.inp.wx, M.inp.wz); if (m > 1) { M.inp.wx /= m; M.inp.wz /= m; } M.inp.wx *= 1 - 0.2 * slow; M.inp.wz *= 1 - 0.2 * slow; }
+    if (slow && this.time > 0) { if ((M.idle = (M.idle ?? this.rng.range(1, 5)) - dt) < -0.35 - 0.6 * slow) M.idle = this.rng.range(2.5, 6.5); if (M.idle < 0) return { ...REST, wx: M.inp.wx * 0.25, wz: M.inp.wz * 0.25 }; }   // a beginner loses the plot now and then
     const out = this.game.live && !fresh ? { ...M.inp, ...this.game.live(this, b, dt) } : M.inp; return this.game.sprint ? { ...out, run: Math.hypot(out.wx ?? 0, out.wz ?? 0) > 0.9 && this.keen(b) } : out;
   }
   /** Does a rival feel like sprinting? It runs down to its last breath and rests; better ones rest for less long. */

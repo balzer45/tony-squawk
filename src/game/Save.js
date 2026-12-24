@@ -37,7 +37,7 @@ export function normalise(raw) {
   });
   for (const k of ['events', 'records']) if (raw[k] && typeof raw[k] === 'object') s[k] = raw[k];
   // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.
-  const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1, Math.max(0, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
+  const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1, Math.max(-0.45, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
   s.hang = cleanHang(raw.hang, PLACES.map((p) => p.id));
   s.story = cleanStory(raw.story);   // null: from before there was a story
   s.active = raw.active?.id && Array.isArray(raw.active.field) ? raw.active : null;

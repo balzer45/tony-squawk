@@ -10,14 +10,16 @@ const DRAWN = {   // things quicker to draw than to photograph
 /** The file of a picture, or null for what has none. */
 export const fileOf = (see) => { const [kind, id] = see.split(':'); return !id || kind === 'song' || kind === 'row' || DRAWN[see] ? null : `${PICTURES}${kind}-${id}.webp`; };
 
-/** panel: where the menus are. audio: has taste(key) and untaste(). songName(key): what to write under it. wait: how long the highlight rests before anything happens, so that running down a list stays quiet. */
-export function createPreviews({ panel, audio, songName, wait = { song: 0.3, other: 0.07 } }) {
-  const box = document.createElement('figure'); box.id = 'see'; box.hidden = true; box.setAttribute('aria-hidden', 'true'); document.body.append(box); let over = null, now = '', due = '', t = 0, row = null, rowOn = false;
+/** panel: where the menus are. audio: has taste(key) and untaste(). songName(key): what to write under it. about(see): a longer text for the space above the picture, or nothing. wait: how long the highlight rests before anything happens, so that running down a list stays quiet. */
+export function createPreviews({ panel, audio, songName, about, wait = { song: 0.3, other: 0.07 } }) {
+  const box = document.createElement('figure'); box.id = 'see'; box.hidden = true; box.setAttribute('aria-hidden', 'true'); document.body.append(box); const more = document.createElement('aside'); more.id = 'about'; more.hidden = true; more.setAttribute('aria-live', 'polite'); document.body.append(more); let over = null, now = '', due = '', t = 0, row = null, rowOn = false;
   panel.addEventListener('pointerover', (e) => { over = e.target.closest?.('[data-see]') ?? null; }); panel.addEventListener('pointerleave', () => { over = null; });
-  const clear = () => { if (now.startsWith('song:')) audio.untaste(); if (rowOn) { rowOn = false; row?.(null); } now = ''; box.hidden = true; };
+  const clear = () => { if (now.startsWith('song:')) audio.untaste(); if (rowOn) { rowOn = false; row?.(null); } now = ''; box.hidden = more.hidden = true; };
   /** As wide as the room beside the card allows. */
-  const place = () => { const c = panel.querySelector('.card'), z = UI.menu, free = c ? innerWidth - boxOf(c).right - 70 * z : innerWidth; box.style.width = free > 170 * z ? `${Math.min(480, free / z)}px` : ''; box.classList.toggle('tight', free <= 170 * z); };
-  function put(see, name) { place();
+  const place = () => { const c = panel.querySelector('.card'), z = UI.menu, free = c ? innerWidth - boxOf(c).right - 84 * z : innerWidth; box.style.width = free > 170 * z ? `${Math.min(480, free / z)}px` : ''; box.classList.toggle('tight', free <= 170 * z); };
+  /** The long text fills what is left above the picture, in the largest letters that fit. Where there is no room beside the card, it goes under the small picture. */
+  const tell = (see, name) => { const text = about?.(see, name); more.hidden = !text; if (!text) return; more.innerHTML = text; const z = UI.menu, tight = box.classList.contains('tight'), wide = tight ? 230 : parseFloat(box.style.width) || 300, pic = Math.min(wide, (innerHeight / z) * 0.48), high = tight ? (innerHeight / z) * 0.62 : innerHeight / z - (pic * 5) / 8 - 118; more.style.width = `${wide}px`; if (!tight) box.style.width = `${pic}px`; more.classList.toggle('tight', tight); let size = Math.min(20, wide / 19); more.style.maxHeight = `${high}px`; do more.style.fontSize = `${size}px`; while (more.scrollHeight > more.clientHeight + 1 && (size -= 0.5) > 9); };
+  function put(see, name) { place(); tell(see, name);
     if (now.startsWith('song:') && !see.startsWith('song:')) audio.untaste(); now = see; const [kind, id] = [see.slice(0, see.indexOf(':')), see.slice(see.indexOf(':') + 1)];
     if (kind === 'row') { rowOn = true; box.hidden = true; return row?.(id); } if (rowOn) { rowOn = false; row?.(null); }
     if (kind === 'song') { audio.taste(id); const says = songName(id); box.innerHTML = `<div class="notes"><span class="wire on"><i></i><i></i><i></i><i></i></span></div><figcaption></figcaption>`; box.lastChild.textContent = says; box.hidden = false; return; }

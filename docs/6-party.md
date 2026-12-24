@@ -237,6 +237,12 @@ In the lobby, **Upgrades: Same for everyone** gives all six birds one identical 
 | Points | 10 | 7 | 5 | 3 | 2 | 1 |
 | Shrimp Bucks | 300 | 220 | 160 | 110 | 80 | 60 |
 
+**How good the computers are.** Chill, Groovy and Wild are skill 0.1, 0.5 and 0.85 (`LEVELS` in `cup.js`). Below 0.3 a computer is a beginner (`ease` in `stats.js`): it thinks slowly, runs at up to a fifth less than full speed, stops to daydream every few seconds, and in the shooters reacts late, aims wide and fires short bursts.
+
+**Beak Ops: computers and teams.** On its own, here or on a LAN, Beak Ops lets you choose how many computers play and which team every player and every computer is on (`opsCrew.js`). There is always somebody to play against. Inside a party the sides are filled evenly.
+
+**Descriptions.** `about.js` says for every minigame what it is about, how it is played and how it is won. The list shows it next to the picture. A new minigame needs an entry; a test checks it.
+
 Ties share the better place. Pay is × 0.8, 1 or 1.3 for Chill, Groovy or Wild rivals, and × 0.8 with rivals off. The top three also share a bonus at the end of a party (600, 350, 200 for five games; more games, bigger bonus). It all goes into the same wallet as the campaign. Rivals' garages match the average of the players'.
 
 A player who has never joined the campaign gets the same head start as dropping in there: 80% of what player 1 has earned, once.

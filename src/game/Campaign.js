@@ -50,14 +50,14 @@ export function rivalBudget(li, players = null) {
 export const bossBudget = (li, players, heat) => Math.min(FULL_GARAGE, Math.round(Math.max(rivalBudget(li, players), worthOf(players), AI_DATA.leagues[li].garage * 1.5) * AI_DATA.leagues[li].boss.edge * lerp(0.9, 1.35, heat)));
 
 // ---------- heat: how hard the rivals try, 0 to 1. Win by a distance and they sharpen up; have a bad day and they ease off.
-export const HEAT = 0.4;
+export const HEAT = 0.4, EASIEST = -0.45;   // after enough bad days the rivals go easy on you
 export const heatOf = (save) => save.heat ?? HEAT;
 /** A boss is sharper than the field, but every loss to him since you last won makes him a little surer of himself, and easier to catch. */
 export const bossHeat = (save, li) => { const r = save.events[LEAGUES[li].events.at(-1).id]; return clamp(heatOf(save) + AI_DATA.leagues[li].boss.sharp - (r?.won ? 0 : 0.2 * Math.min(7, r?.runs ?? 0)), -0.9, 1.4); };
 /** Driving for a league at this heat. Same physics for everyone: only skill, nerve and attention change. */
 export function levelFor(li, heat = HEAT, form = 0) { const L = AI_DATA.leagues[li], t = clamp(heat, -0.9, 1.4); return { corner: lerp(L.corner, L.hot, t) * (1 + form), pace: lerp(L.pace, 1.02, t) + form * 0.3, drift: lerp(L.drift, 1, Math.min(1, t)), reaction: Math.max(0.03, lerp(L.reaction, 0.05, t)), wobble: Math.max(0.05, lerp(L.wobble, 0.15, t)) }; }
 /** After a race. margin: how far ahead of the best rival the best player was, in laps; negative when beaten. */
-export function heatAfter(heat, { rank, margin, boss = false }) { const d = rank === 1 ? (margin > 0.12 ? 0.14 : margin > 0.04 ? 0.07 : 0.02) : boss ? -0.04 : rank === 2 ? 0 : rank === 3 ? -0.03 : rank < 6 ? -0.07 : -0.11; return clamp(Math.round((heat + d) * 100) / 100, 0, 1); }
+export function heatAfter(heat, { rank, margin, boss = false }) { const d = rank === 1 ? (margin > 0.12 ? 0.14 : margin > 0.04 ? 0.07 : 0.02) : boss ? -0.04 : rank === 2 ? 0 : rank === 3 ? -0.03 : rank < 6 ? -0.1 : -0.16; return clamp(Math.round((heat + d) * 100) / 100, EASIEST, 1); }
 export function buyUpgrade(player, stat) {
   const cost = upgradeCost(stat, player.upgrades[stat]);
   if (cost === null || player.bucks < cost) return false;
@@ -97,6 +97,9 @@ export function toEntrant(ai, li, raceKey, budget = rivalBudget(li), heat = HEAT
   const own = AI_DATA.archetypes[ai.arch], arch = ai.key === 'BOSS' ? { ...own, corner: Math.max(1, own.corner), straight: Math.max(1, own.straight) } : own, levels = buildFor(budget * (ai.share ?? 1), arch.build, makeRng(`build/${ai.name}`));
   return { key: ai.key, name: ai.name, human: -1, mods: modsFor(levels), ai: new AIDriver(arch, levelFor(li, heat, ai.form ?? 0), `${raceKey}/${ai.key}`), look: { ...(ai.look ?? { color: ai.color, shoes: ai.shoes, eyewear: ai.eyewear, decal: ai.decal, trail: ai.trail, dance: ai.dance }), gear: levels }, arch: ai.arch };
 }
+/** How good the computers are in a quick race or on a LAN: { heat, gear: how much of the league's garage they have }. */
+export const RIVALS = [{ name: 'Chill', note: 'They take it easy, brake early and wander about', heat: -0.65, gear: 0.4 }, { name: 'Groovy', note: 'A fair fight', heat: 0.3, gear: 1 }, { name: 'Wild', note: 'They race to win', heat: 1, gear: 1.15 }];
+export const rivalAt = (level, ai, li, raceKey) => { const R = RIVALS[level] ?? RIVALS[1]; return toEntrant(ai, li, raceKey, rivalBudget(li) * R.gear, R.heat); };
 /** A player's cosmetics plus the upgrades they have bought, which show on the bird. */
 export const lookOfPlayer = (p) => ({ ...p.look, gear: { ...p.upgrades } });
 /** Players at the campaign's own computer are P1 to P4. Visitors on a LAN carry a key of their own, so a cup keeps their points if they leave and come back. */
