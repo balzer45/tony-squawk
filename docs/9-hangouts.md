@@ -88,3 +88,15 @@ Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js` and `ac
 Around the old middle of each hangout lie districts, and each hangout is larger than the one before: from 6 districts on 80 m at The Lily Pad to 21 on 176 m at Lighthouse Point. In them are things to do: balloons to pop, bells and chests up high, zip lines, a ball and two goals, gate runs, a strongman hammer, a big wheel, digging, songs to repeat, animals to round up, snacks and seats. The first time pays 40 SB to everybody, after that 4 SB. Shrimps lie about everywhere, 3 SB each, once. The round map shows what is left in pink and what is done in gray.
 
 `src/hangout/grow.js` lays it all out from templates, `things.js` has the rules, `outskirts.js` the looks, and `bricks.js` draws many simple shapes at once. The save keeps what is done in `hang.done` and `hang.shrimp`.
+
+## The city at the Edge of the Map
+
+The last hangout is a whole city, about one kilometre each way, around the old plaza: downtown, midtown, old town, the hills, a beach, the docks, a cannery, an airport, a stadium, a farm and a big park, with two raised highways.
+
+**On a street you race, off it you walk.** `hangout/drive.js` runs the real race model for a bird on a street, a highway, the runway or the track in the Bowl: gears, drift, boost and jumps, with the racing upgrades. Leave the street and slow down, and the bird walks and sprints as in the other hangouts. The dials appear only while racing.
+
+**Everybody has a day.** `hangout/townsfolk.js` gives 900 birds on foot a name, a home, a job, a place for lunch and somewhere to go afterwards, and 100 more run in the traffic. Where somebody is follows from the clock alone, so a LAN message carries only the birds that have been disturbed. Square stops somebody and asks what they are up to.
+
+**They react.** They jump out of the way, get knocked over and complain, stare, cheer at big jumps, join a dance, flinch at a honk, and wait impatiently behind you. Afterwards they go back to their day, as late as the trouble made them.
+
+`hangout/city.js` holds the streets, blocks and buildings, `citySet.js` and `crowdSet.js` draw them, and `cityHUD.js` draws the map and dials.

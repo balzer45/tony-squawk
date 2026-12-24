@@ -83,7 +83,7 @@ export const PLACES = [
       ['lighthouse', -16, 17, 3.2, 0, 17], ['searock', -9.4, 14.6, 1.7, 0, 1.4], ['searock', -8.4, 19, 1.7, 0, 2.8], ['searock', -10.4, 23.4, 1.7, 0, 4.2], ['searock', -15, 25.4, 2, 0, 5.6], ['boat', -27, 6, 2, 3.8, 1.5], ['lobster', -7, 5, 1.1, 1.1, 1.2], ['lobster', 24.6, -13.4, 1.1, 1.1, 1.2],
       ['jetty', 0, 33.8, 3.6, 2, 3], ['bench', -5.6, -10.5, 1.7, 0.5, 0.8], ['buoy', 28, 3, 0.9, 0, 3], ['buoy', -11, -21, 0.9, 0, 3], ['buoy', 5, -21, 0.9, 0, 3]],
     bounce: [[26.6, -18, 1.9, 0.6, 14]], ice: [], vents: [[26, 25, 1.9, 9]], feathers: [[-15, 6.8, 25.4], [-27, 2.7, 6], [26, 9.4, 25], [26.6, 6.2, -18], [-22.6, 1.2, 17]] },
-  { id: 'edge', name: 'The Edge of the Map', sub: 'Here be everybody', biome: 'salt', style: 'space', land: ['#ecdcb0', '#e6d5a6'], water: ['#2f8fb8', '#6fd0e0', '#ffffff'], rim: '#a8683a', tint: { horizon: '#5b2a7d' },
+  { id: 'edge', city: true, name: 'The Edge of the Map', sub: 'Here be everybody', biome: 'salt', style: 'space', land: ['#ecdcb0', '#e6d5a6'], water: ['#2f8fb8', '#6fd0e0', '#ffffff'], rim: '#a8683a', tint: { horizon: '#5b2a7d' },
     start: [0, -37], court: [14.5, -30.5], fisher: [[2.6, -0.5], [5.2, -0.5]], games: EVERY,
     pool: [0, 13, 10.5], shop: 'The Contessa\'s trunk', tuner: 'Nana\'s caravan',
     spots: { tune: [-17, -8, 3.4], wear: [17.5, -8.5, 3.4], board: [0, -14.5, 2.8] },

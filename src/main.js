@@ -441,7 +441,7 @@ function tick(dt, time) {
   } else {
     if (moving) ses.tick(dt, time, lan.inputs(live || !shared ? players : idle()), live || shared);
     const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, ps);
-    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update([], { active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && ses.first && ses.sim.limit - ses.sim.time < 45 }); }
+    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && ses.first && ses.sim.limit - ses.sim.time < 45 }); }
     else {
     if (ses.ctx !== 'attract') { ps.forEach((p) => hud.draw(p.seat.human, ses.view[p.seat.id], ses.sim, p, moving ? dt : 0, settings.metric, ses.colors, ses.view, p.camera)); hud.frame(ps.length, settings.split, ses.sim, ses.view, ses.colors); }
     const heard = []; if (live) ps.forEach((p) => { heard[p.seat.human] = ses.view[p.seat.id]; });

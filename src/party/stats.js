@@ -7,7 +7,7 @@ export const STAT_NAMES = { speed: 'top speed', accel: 'acceleration', grip: 'gr
 /** T: a tuning table from buildTuning. 1 = a stock bird; bigger is always better. */
 export function partyStats(T) {
   const r = (k) => T[k] / BASE[k], up = (k) => r(k) - 1, down = (k) => 1 - r(k);
-  return {
+  const out = {
     speed: 1 + up('vMax'),
     accel: 1 + up('accelMul') * 0.7 + down('shiftTime') * 0.2,
     grip: 1 + up('grip') + up('driftGrip') * 0.4 + T.downforce * 0.4,
@@ -23,4 +23,5 @@ export function partyStats(T) {
     rough: 1 + up('offroad') * 0.35,
     reach: 1 + down('draftTime') * 0.6 + down('draftDrag') * 0.8,
   };
+  return Object.defineProperty(out, 'race', { value: T });   // the racing numbers themselves, for the streets of the city
 }

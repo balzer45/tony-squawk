@@ -41,7 +41,8 @@
 | 35. Attractions, part four | A storm with a kraken in it, and a dragon ride over the whole map and off its edge | Done, 0.28.0 |
 | 36. Bigger hangouts | Each hangout larger than the last, with districts, jobs, rides, shrimps to find and a map | Done, 0.29.0 |
 | 37. Voices | Every character speaks, each with their own voice | Done, 0.30.0 |
-| 38. The open world | The Edge of the Map as a whole city | Planned |
+| 38. The open world | The Edge of the Map as a whole city: race on the streets, walk off them, 1,000 birds with a day of their own | Done, 0.31.0 |
+| 39. Trouble in the city | Beak Ops guns, police and a city that reacts to them | Planned |
 
 ## Next
 
