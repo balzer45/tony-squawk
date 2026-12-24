@@ -64,7 +64,7 @@ A new line goes in `PEOPLE` or `CHAT`; one starting with `>` is the player's. A 
 
 ## Attractions
 
-Each hangout gets one big thing you can only do there, and they grow with the story. The first six are in; the other four follow. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
+Each hangout gets one big thing you can only do there, and they grow with the story. The first eight are in; the last two follow. Walk to the sign that says Attraction and press Square. Everybody in the hangout can take part at once, on one screen or over a LAN. Hold L1 to leave early.
 
 | Place | Attraction | What you do |
 |---|---|---|
@@ -74,7 +74,9 @@ Each hangout gets one big thing you can only do there, and they grow with the st
 | Federation Square | Snowball Season | 90 seconds with a very small snowball. Anything smaller than the ball sticks and makes it bigger: baubles, penguins, presents, snowmen, trees, sleighs, cabins, towers, and at last the Ice Palace in the middle. A yeti wakes up and kicks small balls about, until yours is big enough to roll him up too. A much bigger ball steals snow from a smaller one. Small things come back after a while |
 | The Last Camp | Star Swing | 50 seconds of swinging from star to star. Hold Cross to throw the line, let go on the way up for a perfect release, flip with Square, and pick up stardust. The chain multiplies everything up to five times. Then a comet comes by, and you ride it through the rings for 26 seconds. Rocks break the chain |
 | The Halfway Motel | Room Forty Pinball | 110 seconds as the ball in a giant pinball machine. L2 and R2 are the flippers, and everybody's buttons work the same two. Sky loops raise the multiplier, M-O-T-E-L makes everything count double, making all twelve beds pays a bonus, and eight knocks wake the guest in room forty, after which every hit on him is a jackpot |
+| Pigeon Post | The Last Post | Fly a biplane for a minute over sixteen houses: drop mail with Triangle or L2 on the lit ones, shoot down the hawks with Square, roll out of trouble with Circle. Then a zeppelin comes, with six engines to take out and flak to dodge. Deliveries, hawks and engines build one chain; a hit ends it |
+| The Rooftops | The Neon Run | A road of light, 3.7 km long, over and through the city: loops, corkscrews, a dive down the side of a tower, holes, bars, walls and rails to grind. Tricks in the air on Square, Triangle and Circle fill the boost, but have to be finished before landing. First home gets a bonus |
 
 A run pays 5 to 25 SB, and each medal pays once: 40, 70 and 120 SB. The save keeps the best score of each place (`hang.fun`).
 
-Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js` and `actSets2.js`, and what they share in `actKit.js` and `actDraw.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
+Rules are in `src/hangout/acts.js` and `acts2.js`, looks in `actSets.js`, `actSets2.js` and `actSets3.js`, and what they share in `actKit.js` and `actDraw.js`. A bird taking part has `b.act`; what everybody shares is in `s.fun`. To add one, give it `name`, `call`, `at`, `medals`, `how`, `keys`, `enter`, `ride`, `play`, `hud` and `eye` in `ACTS`, and something to look at in `SETS`. `test/act-bots.js` holds stand-in players for the tests and for watching it in the browser.
