@@ -25,8 +25,10 @@ export const badgesOf = (type, ovr) => FITS[type].slice(0, ovr < 72 ? 2 : 3);
 /** Takeovers come in five kinds, and each has a meter of its own that good plays fill and bad ones drain. */
 export const TAKES = { shoot: ['Shooting', { cover: 0.65, deep: 1.2 }], finish: ['Finishing', { dunk: 1.4, soft: 1.25 }], play: ['Playmaking', { break: 1.5, hold: 1.6, tire: 0.4, dime: 1.15 }], guard: ['Defence', { steal: 1.4, block: 1.45, contest: 1.2, cut: 1.15 }], board: ['Rebounding', { board: 1.35, push: 1.3 }] };
 export const TIERS = ['Frozen', 'Cold', 'Neutral', 'Warm', 'Hot', 'Takeover'], tierOf = (b) => (b.fire > 0 ? 5 : b.heat < -0.55 ? 0 : b.heat < -0.15 ? 1 : b.heat < 0.3 ? 2 : b.heat < 0.65 ? 3 : 4);
+/** How strong a badge is as bronze, silver, gold and hall of fame. */
+const TIERED = [0.5, 0.85, 1.2, 1.6];
 /** How much better than plain a bird is at one thing, from badges, takeover, and how well the ball is looked after. */
-export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) k *= BADGES[id][1][what] ?? 1; if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; if (what === 'steal' && b.hands < 0) k *= 0.6; return k; }
+export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) { const v = BADGES[id][1][what]; if (v) k *= 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1); } if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; if (what === 'steal' && b.hands < 0) k *= 0.6; return k; }
 /** Seven places to shoot from: at the rim, left, middle and right inside the arc, and the same beyond it. */
 export function zoneOf(b, h) { const f = (h.x - b.x) * h.dx, r = (b.z - h.z) * h.dx, d = hyp(f, r); return d < 4 ? 0 : (d > ARC ? 4 : 1) + (Math.abs(r) < d * 0.5 ? 1 : r > 0 ? 2 : 0); }
 export const ZONES = ['at the rim', 'left, inside', 'middle, inside', 'right, inside', 'left, deep', 'middle, deep', 'right, deep'];
@@ -59,11 +61,11 @@ export function nextBird(s, b) { if (locked(b)) return null; const o = s.ball, d
 
 // ---------- the bench
 /** Everything that belongs to a player rather than to a place on the court. */
-const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'onFloor'];
+const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'onFloor'];
 export const LINE = { blocks: 0, reb: 0, ast: 0, stl: 0, tov: 0, fouls: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, plus: 0, pts: 0, best: 0, streak: 0, fire: 0, heat: 0, take: 'shoot', energy: 1 };
-const fresh = () => ({ ...LINE, card: null, gift: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
+const fresh = () => ({ ...LINE, card: null, gift: null, tiers: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
 /** A bird from the season brings its own card: how good it is, what kind, and what it does well. */
-const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: badgesOf(c.type, c.ovr) } : {});
+const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: c.badges ? c.badges.filter((id) => BADGES[id]) : badgesOf(c.type, c.ovr), tiers: c.tiers ?? null } : {});
 /** s.people: everybody who can play, by number; what they look like and what they are made of never travels, both ends of a LAN build it from the same recipe. s.squad: the bench of each side. */
 export function signUp(s) {
   s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...dealt(s.deal.cards?.[b.id]) }); }); s.squad = [[], []]; const D = s.deal.bench;

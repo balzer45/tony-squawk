@@ -3,6 +3,8 @@ import { Vector3 } from 'three';
 import { COURT, periodName } from './hoopsGame.js';
 import { boardOf, nextFor, rowsOf, waiting } from './hoopsBoard.js';
 import { padWords } from '../input/pads.js';
+import { GRADES, gradeOf } from './career.js';
+import { lineOf } from './season.js';
 import { PLAYS, TAKES, TIERS, icons, tierOf, zoneOf } from './hoopsCoach.js';
 
 const v3 = new Vector3(), SIGNS = { sony: ['✕', '○', '□', '△'], xbox: ['A', 'B', 'X', 'Y'], nintendo: ['B', 'A', 'Y', 'X'], steam: ['A', 'B', 'X', 'Y'], plain: ['↓', '→', '←', '↑'] }, SIGN_INK = ['#7fb8ff', '#ff8a9a', '#ff9ae0', '#7ff5c0'], TIER_INK = ['#8fd8ff', '#8fd8ff', '#ffc9e3', '#ffd21f', '#ff9a3d', '#ff7a14'];
@@ -22,9 +24,11 @@ function bug(H, s, w, u) {
   const X = x + side; g.fillStyle = PLUM; g.fillRect(X, y, mid, h); put(g, periodName(s), X + mid / 2, y + 17 * u, 13 * u, '#ffc9e3', 'center'); put(g, time(s.clock), X + mid / 2 - 16 * u, y + 41 * u, 25 * u, s.clock < 10 ? '#ff9a8a' : CREAM, 'center'); const live = s.side >= 0 && s.shot > 0 && !s.free; put(g, live ? `${Math.ceil(s.shot)}` : '–', X + mid - 12 * u, y + 41 * u, 20 * u, s.shot < 5 && live ? '#ff7a7a' : GOLD, 'right');
 }
 /** Points, rebounds, assists, breath and the way to a takeover. */
+/** In a career: what the coach would give you if the game ended now. It means little in the first moments, so it waits. */
+function mark(g, s, b, x, y, W, u) { const t = s.played ?? 0; if (t < 25) return; const n = gradeOf(lineOf(b, 2880 / t, t, true), b.ovr, true), K = 58 * u, X = x + W - K; box(g, X, y - 40 * u, K, 48 * u, 12 * u); put(g, GRADES[n], X + K / 2, y - 14 * u, 26 * u, n > 5 ? '#7ff5c0' : n > 2 ? GOLD : '#ff9a8a', 'center'); }
 function cards(H, ses, w, h, u) {
   const g = H.g, s = ses.sim, L = ses.humans, n = L.length, W = Math.min(262 * u, (w - 16) / n - 10 * u), x0 = (w - (W + 10 * u) * n + 10 * u) / 2, y = h - 66 * u;
-  L.forEach((b, i) => { const x = x0 + i * (W + 10 * u); box(g, x, y, W, 54 * u, 14 * u); g.strokeStyle = b.color; g.lineWidth = 3 * u; g.stroke(); put(g, L.length > 1 ? `P${b.human + 1}  ${b.name}` : b.name, x + 14 * u, y + 21 * u, 17 * u, b.fire > 0 ? '#ff9a3d' : CREAM, 'left', W - 74 * u); put(g, `${b.ovr}`, x + W - 13 * u, y + 21 * u, 17 * u, GOLD, 'right'); const T = tierOf(b), z = s.ball.by === b.id && b.spots[zoneOf(b, COURT.hoops[b.team])]; put(g, `${b.pts} pts  ${b.reb} reb  ${b.ast} ast`, x + 14 * u, y + 38 * u, 13 * u, '#ffc9e3', 'left', W * 0.55); put(g, z > 0 ? 'Hot spot' : z < 0 ? 'Cold spot' : T === 5 ? TAKES[b.take][0] : b.fouls > 3 ? `${b.fouls} fouls` : TIERS[T], x + W - 13 * u, y + 38 * u, 13 * u, z > 0 ? '#ff9a3d' : z < 0 ? '#8fd8ff' : TIER_INK[T], 'right', W * 0.36);
+  L.forEach((b, i) => { const x = x0 + i * (W + 10 * u); if (b.card?.grade) mark(g, s, b, x, y, W, u); box(g, x, y, W, 54 * u, 14 * u); g.strokeStyle = b.color; g.lineWidth = 3 * u; g.stroke(); put(g, L.length > 1 ? `P${b.human + 1}  ${b.name}` : b.name, x + 14 * u, y + 21 * u, 17 * u, b.fire > 0 ? '#ff9a3d' : CREAM, 'left', W - 74 * u); put(g, `${b.ovr}`, x + W - 13 * u, y + 21 * u, 17 * u, GOLD, 'right'); const T = tierOf(b), z = s.ball.by === b.id && b.spots[zoneOf(b, COURT.hoops[b.team])]; put(g, `${b.pts} pts  ${b.reb} reb  ${b.ast} ast`, x + 14 * u, y + 38 * u, 13 * u, '#ffc9e3', 'left', W * 0.55); put(g, z > 0 ? 'Hot spot' : z < 0 ? 'Cold spot' : T === 5 ? TAKES[b.take][0] : b.fouls > 3 ? `${b.fouls} fouls` : TIERS[T], x + W - 13 * u, y + 38 * u, 13 * u, z > 0 ? '#ff9a3d' : z < 0 ? '#8fd8ff' : TIER_INK[T], 'right', W * 0.36);
     const X = x + 14 * u, bw = W - 28 * u; g.fillStyle = PLUM; g.fillRect(X, y + 43 * u, bw, 8 * u); g.fillStyle = b.energy < 0.4 ? '#ff7a7a' : '#7ff5c0'; g.fillRect(X, y + 49 * u, bw * b.energy, 2.5 * u); g.fillStyle = b.fire > 0 ? '#ff7a14' : GOLD; g.fillRect(X, y + 43 * u, bw * (b.fire > 0 ? b.fire / 14 : Math.max(0, b.heat)), 4 * u); });
 }
 /** The coach's board of every player at this screen, right above their own card. */

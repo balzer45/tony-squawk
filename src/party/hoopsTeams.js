@@ -23,12 +23,23 @@ export const WINGS = { tide: 'Tide Conference', dune: 'Dune Conference' };
 for (const id of ['stilts', 'boilers', 'croakers', 'divers', 'crabbers', 'drifters', 'maulers', 'nightjars', 'paddlers', 'terns', 'plumes', 'bills', 'preeners', 'petrels', 'herons', 'stompers']) CLUBS[id].wing = 'tide';
 for (const c of Object.values(CLUBS)) c.wing ??= 'dune';
 export const CLUB_IDS = Object.keys(CLUBS);
+/** Two teams of hopefuls for a showcase on the beach. They belong to no league. */
+Object.assign(CLUBS, { sand: { name: 'Sandbar Skippers', nick: 'Skippers', short: 'SAN', color: '#ffb84d', trim: '#2a0d3f', wing: 'tide' }, shell: { name: 'Shell Beach Shufflers', nick: 'Shufflers', short: 'SHE', color: '#2fb8d8', trim: '#fff3d1', wing: 'dune' } });
+// ---------- clubs that players built themselves. They live inside a season's file and join the list while that season is open
+const HEX = /^#[0-9a-f]{6}$/i, plain = (v, n) => `${v ?? ''}`.replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+/** A built club made safe to show, or null when it has no name. */
+export function cleanClub(c) { const place = plain(c?.place, 16), nick = plain(c?.nick, 14); if (!place || !nick) return null; return { place, nick, name: `${place} ${nick}`, short: (place.replace(/[^\p{L}\p{N}]/gu, '') + nick + 'XXX').slice(0, 3).toUpperCase(), color: HEX.test(c.color) ? c.color : '#ff3f97', trim: HEX.test(c.trim) ? c.trim : '#ffe27a', wing: c.wing === 'dune' ? 'dune' : 'tide', sys: plain(c.sys, 12) || null, own: true }; }
+export const OWN_ID = /^x\d{1,2}$/;
+/** The built clubs of the season that is open now. The ones of the season before leave the list. */
+export function useClubs(extra = {}) { const L = Object.entries(extra ?? {}).filter(([id]) => OWN_ID.test(id)).map(([id, c]) => [id, cleanClub(c)]).filter((q) => q[1]); for (const id of Object.keys(CLUBS)) if (CLUBS[id].own && !L.some((q) => q[0] === id)) delete CLUBS[id]; for (const [id, c] of L) CLUBS[id] = c; return Object.fromEntries(L); }
 /** How far apart two colours look, roughly the way eyes see it. */
 const lab = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), f = Math.cbrt, x = f(0.4124 * r + 0.3576 * g + 0.1805 * b), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089); return [116 * y, 500 * (x / 0.983 - y), 200 * (y - z)]; };
-export const apart = (a, b) => { const p = lab(CLUBS[a].color), q = lab(CLUBS[b].color); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], p[2] - q[2]); };
+/** Clubs by their name in the list, or as they are. */
+const paint = (c) => (typeof c === 'string' ? CLUBS[c] : c).color;
+export const apart = (a, b) => { const p = lab(paint(a)), q = lab(paint(b)); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], p[2] - q[2]); };
 /** Clubs whose colours are too close to tell apart on one court. */
 const ALIKE = [['stilts', 'cinders'], ['boilers', 'cinders'], ['skaters', 'pigeons'], ['skaters', 'walkers'], ['stilts', 'walkers'], ['boilers', 'mirages'], ['walkers', 'pigeons']];
-export const clash = (a, b) => a === b || ALIKE.some((p) => p.includes(a) && p.includes(b)) || apart(a, b) < 44;
+export const clash = (a, b) => a === b || ALIKE.some((p) => [a, b].every((c) => p.some((k) => k === c || CLUBS[k] === c))) || apart(a, b) < 44;
 /** The next club that can play against `foe`, going round. */
 export const nextClub = (id, foe) => { for (let i = CLUB_IDS.indexOf(id) + 1; ; i++) { const c = CLUB_IDS[i % CLUB_IDS.length]; if (!foe || !clash(c, foe)) return c; } };
 

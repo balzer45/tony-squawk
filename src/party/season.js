@@ -5,9 +5,10 @@ import { makeRng } from '../core/rng.js';
 import { rivalLook, rivalName } from '../game/Campaign.js';
 import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
-import { CLUBS, CLUB_IDS, WINGS, rating } from './hoopsTeams.js';
+import { CLUBS, CLUB_IDS, OWN_ID, WINGS, cleanClub, rating, useClubs } from './hoopsTeams.js';
 import { BUILDS, LEAN, SKILLS, SPOTS, SPOT_NAMES, SYSTEMS, fitOf, fitWord, pickBuild } from './hoopsBuilds.js';
 
+import { benchSpot, cardFor, careerNight, soundCareer } from './career.js';
 export { SKILLS, SPOTS, SPOT_NAMES, SYSTEMS, BUILDS, fitOf, fitWord };
 const SK = Object.keys(SKILLS);
 export const LENGTHS = { 16: 3, 31: 5, 62: 7, 82: 7, 15: 3, 30: 5, 60: 7 };   // games for every club, and how long a playoff series is. 15, 30 and 60 are from the days of sixteen clubs
@@ -17,6 +18,8 @@ const COLS = ['g', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga'
 const WEIGH = [[9, 8, 12, 4, 15, 16, 3, 12, 1, 12, 3, 5], [11, 11, 17, 5, 10, 7, 4, 13, 2, 11, 4, 5], [13, 10, 13, 4, 7, 6, 8, 12, 6, 10, 6, 5], [15, 7, 8, 3, 4, 4, 14, 9, 14, 7, 10, 5], [18, 4, 3, 3, 2, 4, 18, 6, 21, 5, 12, 4]].map((w) => { const n = w.reduce((a, b) => a + b, 0); return w.map((x) => x / n); });
 /** The clubs of this league, which ones people run, and whose turn it is to say "you". */
 export const ids = (S) => Object.keys(S.clubs), runs = (S, c) => S.users.includes(c);
+/** In a career the club belongs to its coach: you play there, and the club does its own business. */
+const hands = (S, c) => runs(S, c) && !S.career;
 /** Does something as another club: S.club is always the one that acts and that the screens belong to. */
 export function as(S, club, f) { const was = S.club; if (!runs(S, club)) return undefined; S.club = club; try { return f(); } finally { S.club = was; } }
 const bell = (r) => (r.next() + r.next() + r.next()) / 1.5 - 1, round = Math.round, sum = (L, f) => L.reduce((n, x) => n + f(x), 0), at = (p, k) => p.r[SK.indexOf(k)];
@@ -28,7 +31,7 @@ export const askOf = (p) => { const o = overall(p) + Math.max(0, p.pot - overall
 /** What a club would give for it. Stars are worth far more than two good birds, the young more than the old. */
 export const worth = (p) => { const o = overall(p), eff = o + Math.max(0, p.pot - o) * (p.age < 23 ? 0.55 : p.age < 26 ? 0.35 : 0.1) - Math.max(0, p.age - 30) * 1.3 - (p.hurt > 5 ? 3 : 0), cheap = clamp((askOf(p) - p.pay) / 12, -1, 1) * 1.6; return 1.13 ** (eff + cheap - 60); };
 
-function hatch(S, rng, { pos, level, age, sys, odd }) {
+export function hatch(S, rng, { pos, level, age, sys, odd }) {
   const id = `p${S.next++}`, called = (S.called ??= new Set(Object.values(S.birds).map((q) => q.name))), first = (S.firsts ??= new Set([...called].map((n) => n.split(' ')[0]))); let name; for (let i = 0; i < 60; i++) { name = rivalName(rng); if (!called.has(name) && (i > 12 || !first.has(name.split(' ')[0]))) break; } called.add(name); first.add(name.split(' ')[0]);
   const b = pickBuild(rng, pos, sys, odd), bend = BUILDS[b][2], r = LEAN[pos].map((d, i) => round(clamp(level + d + (bend[SK[i]] ?? 0) + bell(rng) * 5, 25, 98))), p = { id, name, pos, b, age, r, pot: 0, hurt: 0, years: 0, pay: 0, exp: Math.max(0, age - 20), t: ZERO(), car: [], face: `${S.seed}/${id}` }, off = level - overall(p); p.r = r.map((v) => round(clamp(v + off, 25, 99))); p.pot = round(clamp(overall(p) + (age < 28 ? (28 - age) * 1.5 * rng.range(0.1, 1.35) : 0), overall(p), 99)); return (S.birds[id] = p);
 }
@@ -40,6 +43,7 @@ export const lookOf = (p) => ({ ...rivalLook(makeRng(`look/${p.face}`), 3), gear
 // ---------- people who play: their flamingo is on the roster like everybody else
 /** ps: [{ name, mods, club?, owner? }] for every player here. A flamingo is known by its name, stays with its club, and stays off the floor while its player is not here. Newcomers join S.club, or a club of their own when it is full. */
 export function seatHumans(S, ps) {
+  if (S.career) { const p = S.birds.h0; p.me = 0; p.away = false; if (ps[0]) p.name = ps[0].name; if (S.career.stage === 'pro') order(S, S.club); return; }
   const H = Object.values(S.birds).filter((p) => p.me !== undefined), used = new Set(), mineNow = ps.map((h) => { const p = H.find((q) => q.name === h.name && !used.has(q)); if (p) used.add(p); return p; });
   ps.forEach((h, i) => { if (mineNow[i]) return; let p = h.owner?.[0] ? null : H.find((q) => q.id === `h${i}` && !used.has(q)); if (!p) { let n = 0; while (S.birds[`h${n}`]) n++; if (n > 15) p = H.find((q) => !used.has(q)); if (!p) p = S.birds[`h${n}`] = { id: `h${n}`, me: i, name: h.name, pos: -1, age: 20, r: [], pot: 99, hurt: 0, years: 9, pay: 0, exp: 0, t: ZERO(), car: [] }; } used.add(p); mineNow[i] = p; });
   for (const p of H) { p.away = true; p.me = 99; }
@@ -51,7 +55,7 @@ export function seatHumans(S, ps) {
 }
 /** How many people play for a club today. here: is anybody of that club in the room? */
 export const people = (S, c) => S.clubs[c].roster.filter((id) => S.birds[id].me !== undefined && !S.birds[id].away).length, here = (S, c) => people(S, c) > 0;
-const takeOver = (S, c) => { if (!runs(S, c)) { S.users.push(c); Object.assign(S.clubs[c], { auto: true, focus: 'all', log: [], past: [], ending: [], last: null }); } return c; };
+export const takeOver = (S, c) => { if (!runs(S, c)) { S.users.push(c); Object.assign(S.clubs[c], { auto: true, focus: 'all', log: [], past: [], ending: [], last: null }); } return c; };
 function join(S, p, club) { for (const c of ids(S)) if (c !== club && S.clubs[c].roster.includes(p.id)) { S.clubs[c].roster = S.clubs[c].roster.filter((q) => q !== p.id); S.clubs[c].line = S.clubs[c].line.filter((q) => q !== p.id); } const T = S.clubs[club], taken = T.roster.filter((id) => id !== p.id && S.birds[id].me !== undefined && !S.birds[id].away).map((id) => S.birds[id].pos); if (p.pos < 0 || taken.includes(p.pos)) p.pos = [0, 2, 4, 1, 3].find((x) => !taken.includes(x)) ?? 2; if (!T.roster.includes(p.id)) T.roster.push(p.id); }
 /** A player changes clubs, and runs the new one if nobody did. The club left behind goes back to its own coach. */
 export function moveTo(S, id, club) {
@@ -62,9 +66,9 @@ export function moveTo(S, id, club) {
 // ---------- line-ups
 const fit = (S, id) => { const p = S.birds[id]; return !p.away && !(p.hurt > 0); };
 /** Best five for the five places, then the bench by strength. */
-export function tidy(S, c) { const T = S.clubs[c], left = T.roster.filter((id) => fit(S, id)).map((id) => S.birds[id]), five = [], take = new Set(); for (const p of left) if (p.me !== undefined && !take.has(p.pos)) { p.slot = p.pos; take.add(p.pos); five.push(p); } const put = (p, pos) => { five.push(p); p.slot = pos; take.add(pos); }, as1 = (p, pos) => overall(p, pos) - Math.abs(p.pos - pos) * 4, top = (L, pos) => L.filter((p) => !five.includes(p)).sort((a, b) => as1(b, pos) - as1(a, pos))[0];
+export function tidy(S, c) { const T = S.clubs[c], sits = S.career && runs(S, c) ? benchSpot(S) : null, left = T.roster.filter((id) => fit(S, id) && (sits === null || S.birds[id].me === undefined)).map((id) => S.birds[id]), five = [], take = new Set(); for (const p of left) if (p.me !== undefined && !take.has(p.pos)) { p.slot = p.pos; take.add(p.pos); five.push(p); } const put = (p, pos) => { five.push(p); p.slot = pos; take.add(pos); }, as1 = (p, pos) => overall(p, pos) - Math.abs(p.pos - pos) * 4, top = (L, pos) => L.filter((p) => !five.includes(p)).sort((a, b) => as1(b, pos) - as1(a, pos))[0];
   for (const own of [true, false]) for (const pos of [4, 0, 3, 1, 2]) if (!take.has(pos)) { const p = top(own ? left.filter((q) => q.pos === pos) : left, pos); if (p) put(p, pos); }
-  for (const p of [...five]) { if (p.me !== undefined) continue; const q = top(left, p.slot); if (q && q.me === undefined && as1(q, p.slot) > as1(p, p.slot) + 3) { five[five.indexOf(p)] = q; q.slot = p.slot; delete p.slot; } } five.sort((a, b) => a.slot - b.slot); T.line = [...five, ...left.filter((p) => !five.includes(p)).sort((a, b) => overall(b) - overall(a))].map((p) => { delete p.slot; return p.id; }); }
+  for (const p of [...five]) { if (p.me !== undefined) continue; const q = top(left, p.slot); if (q && q.me === undefined && as1(q, p.slot) > as1(p, p.slot) + 3) { five[five.indexOf(p)] = q; q.slot = p.slot; delete p.slot; } } five.sort((a, b) => a.slot - b.slot); T.line = [...five, ...left.filter((p) => !five.includes(p)).sort((a, b) => overall(b) - overall(a))].map((p) => { delete p.slot; return p.id; }); if (sits !== null && T.roster.includes('h0')) T.line.splice(sits, 0, 'h0'); }
 /** Puts a club's line-up in order again: the coach's way, or the player's own with the holes filled. */
 const order = (S, c) => (!runs(S, c) || S.clubs[c].auto ? tidy : mend)(S, c);
 /** Keeps the player's own order, only filling the holes. */
@@ -72,18 +76,18 @@ function mend(S, c) { const T = S.clubs[c], ok = T.line.filter((id) => T.roster.
 export function swapLine(S, a, b) { const L = S.clubs[S.club].line, i = L.indexOf(a), j = L.indexOf(b); if (i < 0 || j < 0) return; [L[i], L[j]] = [L[j], L[i]]; S.clubs[S.club].auto = false; }
 const MINS = [36, 35, 34, 32, 31, 23, 18, 14, 10, 7];
 /** How good a bird is for the club it plays for: its own number, a little up or down for how it suits the coach. */
-export const useful = (S, c, p) => overall(p) + (p.me === undefined ? fitOf(p, S.clubs[c].sys) * 1.8 : 0);
+export const useful = (S, c, p) => overall(p) + (p.me === undefined ? fitOf(p, S.clubs[c]?.sys) * 1.8 : 0);
 /** The strength of a club as it stands, 60 to 99. */
 export const strength = (S, c) => { const L = S.clubs[c].line.slice(0, 8).map((id) => useful(S, c, S.birds[id])), W = [1, 1, 1, 1, 1, 0.6, 0.4, 0.25].slice(0, L.length); return round(L.reduce((n, o, i) => n + o * W[i], 0) / Math.max(1, sum(W, (x) => x))); };
 export const payroll = (S, c) => round(sum(S.clubs[c].roster, (id) => S.birds[id].pay) * 10) / 10;
 
 // ---------- a new league
-/** o: { seed, club, games, mins, injuries, users?, ids? }. users: every club that people run, S.club among them. */
+/** o: { seed, club, games, mins, injuries, users?, ids?, extra? }. users: every club that people run, S.club among them. extra: clubs that players built, see useClubs. */
 export function newLeague(o) {
-  const S = { v: 2, seed: o.seed, club: o.club, users: [...new Set([o.club, ...(o.users ?? [])])], games: LENGTHS[o.games] ? +o.games : 31, mins: o.mins ?? 2, injuries: o.injuries !== false, year: 1, day: 0, phase: 'regular', next: 1, birds: {}, clubs: {}, free: [], days: [], today: {}, offers: [], news: [], out: null, draft: null }, rng = makeRng(`league/${o.seed}`), all = o.ids ?? CLUB_IDS, n = all.length, rank = shuffle([...all], rng), systems = Object.keys(SYSTEMS);
+  const S = { v: 2, seed: o.seed, club: o.club, users: [...new Set([o.club, ...(o.users ?? [])])], games: LENGTHS[o.games] ? +o.games : 31, mins: o.mins ?? 2, injuries: o.injuries !== false, year: 1, day: 0, phase: 'regular', next: 1, birds: {}, clubs: {}, free: [], days: [], today: {}, offers: [], news: [], out: null, draft: null }, extra = useClubs(o.extra), rng = makeRng(`league/${o.seed}`), all = o.ids ?? [...CLUB_IDS, ...Object.keys(extra)], n = all.length, rank = shuffle([...all], rng), systems = Object.keys(SYSTEMS); if (Object.keys(extra).length) S.extra = extra;
   for (const c of all) {
     // A few clubs are built to win now, a few are starting over, and most are somewhere between.
-    const q = 1 - (2 * rank.indexOf(c)) / (n - 1), lift = Math.sign(q) * Math.abs(q) ** 1.4 * 5.5, sys = rng.pick(systems), T = (S.clubs[c] = blank(sys)), extra = { post: [3, 4], grind: [4, 1], run: [0, 2], space: [1, 2] }[sys] ?? [2, 3], old = lift > 2 ? [24, 35] : lift < -2 ? [19, 28] : [20, 33];
+    const q = 1 - (2 * rank.indexOf(c)) / (n - 1), lift = Math.sign(q) * Math.abs(q) ** 1.4 * 5.5, luck = rng.pick(systems), sys = SYSTEMS[CLUBS[c].sys] ? CLUBS[c].sys : luck, T = (S.clubs[c] = blank(sys)), extra = { post: [3, 4], grind: [4, 1], run: [0, 2], space: [1, 2] }[sys] ?? [2, 3], old = lift > 2 ? [24, 35] : lift < -2 ? [19, 28] : [20, 33];
     [85, 80, 77, 75, 73, 71, 69, 67, 65, 63, 61, 59].forEach((lv, i) => { const p = hatch(S, rng, { pos: i < 5 ? [2, 0, 4, 1, 3][(i + rank.indexOf(c)) % 5] : i < 10 ? i % 5 : extra[i - 10], level: clamp(lv + lift * (i < 6 ? 1 : 0.5) + bell(rng) * 4, 50, 97), age: rng.int(...old), sys }); sign(S, c, p, rng.int(1, 4), 0.88); T.roster.push(p.id); }); tidy(S, c);
   }
   for (let i = 0; i < round(n * 1.6); i++) S.free.push(hatch(S, rng, { pos: i % 5, level: rng.range(54, 70), age: rng.int(21, 36) }).id); named(S); calendar(S); say(S, 'Year 1 begins.'); return S;
@@ -92,7 +96,7 @@ const blank = (sys) => ({ roster: [], line: [], w: 0, l: 0, pf: 0, pa: 0, run: 0
 const shuffle = (L, rng) => { for (let i = L.length - 1; i > 0; i--) { const j = rng.int(0, i); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const sign = (S, c, p, years, cut = 1) => { p.years = years; p.pay = Math.max(MIN_PAY, round(askOf(p) * cut * 10) / 10); void c; void S; };
 /** club: whoever "you" is in the text. Everybody else reads the club's name there. */
-const say = (S, text, club) => { S.news.unshift({ y: S.year, d: S.day, text, ...(club ? { c: club } : {}) }); S.news.length = Math.min(S.news.length, 60); };
+export const say = (S, text, club) => { S.news.unshift({ y: S.year, d: S.day, text, ...(club ? { c: club } : {}) }); S.news.length = Math.min(S.news.length, 60); };
 export const newsText = (S, n) => { if (!n.c || n.c === S.club) return n.text; const nick = CLUBS[n.c].nick; return n.text.replace(/\bYour\b/, `The ${nick}'`).replace(/\byour\b/, `the ${nick}'`).replace(/\bYou\b/, `The ${nick}`).replace(/\byou\b/, `the ${nick}`); };
 /** Everybody meets everybody: a list of rounds in which each club plays once. Clubs must be even in number. */
 function rounds(L) { const n = L.length; return Array.from({ length: n - 1 }, (_, d) => Array.from({ length: n / 2 }, (_, i) => [L[i === 0 ? n - 1 : (d + i) % (n - 1)], L[(d + n - 1 - i) % (n - 1)]])); }
@@ -144,13 +148,14 @@ export function simulate(S, home, away, key) {
 function enter(S, home, away, r, key) {
   const won = r.score[0] > r.score[1] ? 0 : 1, C = [home, away], post = S.phase === 'playoffs'; for (const id in r.box) { const p = S.birds[id]; if (!p) continue; const into = post ? (p.po ??= ZERO()) : p.t; r.box[id].forEach((v, i) => { into[i] += v; }); }
   if (!post) C.forEach((c, i) => { const T = S.clubs[c], k = r.scale ?? 1; if (i === won) { T.w++; T.run = Math.max(1, T.run + 1); } else { T.l++; T.run = Math.min(-1, T.run - 1); } T.pf += round(r.score[i] * k); T.pa += round(r.score[1 - i] * k); });
+  if (S.career?.stage === 'pro') { const i = C.indexOf(S.club); if (i >= 0) S.career.todo.push({ foe: C[1 - i], won: i === won, us: r.score[i], them: r.score[1 - i], post, real: !!r.real, goals: r.goals, s: r.box.h0 ?? null }); }
   C.forEach((mine, i) => { if (!runs(S, mine)) return; const T = S.clubs[mine], best = Object.keys(r.box).filter((id) => T.roster.includes(id)).sort((a, b) => r.box[b][2] - r.box[a][2])[0]; T.log.unshift({ y: S.year, d: S.day, foe: C[1 - i], at: i === 0, us: r.score[i], them: r.score[1 - i], post, best: best && [S.birds[best].name.split(' ')[0], r.box[best][2]], real: !!r.real }); T.log.length = Math.min(T.log.length, 82); T.last = { home, away, score: r.score, box: Object.fromEntries(Object.entries(r.box).map(([id, s]) => [id, s])), names: Object.fromEntries(Object.keys(r.box).map((id) => [id, [S.birds[id].name, C.findIndex((c) => S.clubs[c].roster.includes(id))]])), real: !!r.real }; });
   if (S.injuries) { const rng = makeRng(`${S.seed}/${S.year}/hurt/${key}/${home}`); for (const id in r.box) { const p = S.birds[id]; if (p.me === undefined && r.box[id][1] > 5 && rng.chance(0.008)) { p.hurt = 1 + Math.floor(rng.next() ** 2 * Math.min(30, S.games * 0.3)); if (S.users.some((c) => S.clubs[c].roster.includes(id))) say(S, `${p.name} is hurt and misses ${p.hurt} game${p.hurt > 1 ? 's' : ''}.`); } } } return C[won];
 }
 /** After every day of games: injuries heal, young birds learn, clubs trade, and the last day leads to the playoffs. */
 function night(S) {
   S.day++; S.today = {}; for (const c of ids(S)) for (const id of S.clubs[c].roster) { const p = S.birds[id]; if (p.hurt > 0 && --p.hurt === 0 && runs(S, c)) say(S, `${p.name} is fit again.`); }
-  if (S.phase === 'regular' && S.day % Math.max(2, round(S.games / 10)) === 0) learn(S); if (S.phase === 'regular' && canTrade(S)) barter(S); for (const c of ids(S)) order(S, c);
+  if (S.phase === 'regular' && S.day % Math.max(2, round(S.games / 10)) === 0) learn(S); if (S.phase === 'regular' && canTrade(S)) barter(S); if (S.career) careerNight(S); for (const c of ids(S)) order(S, c);
   if (S.phase === 'regular' && S.day === round(S.games / 2)) { S.stars = leaders(S, 'rate', 10, 1).map((q) => q.p.id); say(S, `Halfway. All-stars: ${S.stars.slice(0, 5).map((id) => S.birds[id].name).join(', ')}.`); for (const c of S.users) { const ours = S.stars.filter((id) => S.clubs[c].roster.includes(id)); if (ours.length) say(S, `You have ${ours.length} of the ten all-stars.`, c); } }
   if (S.phase === 'regular' && S.day === deadline(S) + 1) say(S, 'The trade deadline has passed.'); if (S.phase === 'regular' && S.day >= S.games) knockout(S);
 }
@@ -158,7 +163,7 @@ function learn(S) { const rng = makeRng(`${S.seed}/${S.year}/learn/${S.day}`); f
 /** Would a club still have two birds for every place? out leaves, inn comes. */
 const count = (S, c) => { const n = [0, 0, 0, 0, 0]; for (const id of S.clubs[c].roster) n[S.birds[id].pos]++; return n; }, evenly = (S, c, out, inn) => { const n = count(S, c); n[out.pos]--; n[inn.pos]++; return out.pos === inn.pos || n[out.pos] > 1; };
 /** Now and then two other clubs swap birds of about the same worth. */
-function barter(S) { const rng = makeRng(`${S.seed}/${S.year}/barter/${S.day}`); if (!rng.chance(0.1 + (0.2 * ids(S).length) / S.games)) return; const L = ids(S), [a, b] = [rng.pick(L), rng.pick(L)]; if (a === b || runs(S, a) || runs(S, b)) return; const P = S.birds[rng.pick(S.clubs[a].roster)], q = S.clubs[b].roster.map((id) => S.birds[id]).filter((x) => Math.abs(x.pos - P.pos) < 2 && Math.abs(worth(x) / worth(P) - 1) < 0.2 && Math.abs(x.pay - P.pay) < 6 && evenly(S, a, P, x) && evenly(S, b, x, P)).sort((x, y) => fitOf(y, S.clubs[a].sys) - fitOf(x, S.clubs[a].sys))[0]; if (!q) return; swapBirds(S, a, b, [P.id], [q.id]); say(S, `Trade: ${P.name} (${overall(P)}) to the ${CLUBS[b].nick}, ${q.name} (${overall(q)}) to the ${CLUBS[a].nick}.`); }
+function barter(S) { const rng = makeRng(`${S.seed}/${S.year}/barter/${S.day}`); if (!rng.chance(0.1 + (0.2 * ids(S).length) / S.games)) return; const L = ids(S), [a, b] = [rng.pick(L), rng.pick(L)]; if (a === b || hands(S, a) || hands(S, b)) return; const P = S.birds[rng.pick(S.clubs[a].roster)]; if (P.me !== undefined) return; const q = S.clubs[b].roster.map((id) => S.birds[id]).filter((x) => x.me === undefined && Math.abs(x.pos - P.pos) < 2 && Math.abs(worth(x) / worth(P) - 1) < 0.2 && Math.abs(x.pay - P.pay) < 6 && evenly(S, a, P, x) && evenly(S, b, x, P)).sort((x, y) => fitOf(y, S.clubs[a].sys) - fitOf(x, S.clubs[a].sys))[0]; if (!q) return; swapBirds(S, a, b, [P.id], [q.id]); say(S, `Trade: ${P.name} (${overall(P)}) to the ${CLUBS[b].nick}, ${q.name} (${overall(q)}) to the ${CLUBS[a].nick}.`); }
 
 /** One day. r: the player's own game as it was played, or nothing to have it worked out too. */
 export function playDay(S, r = null) {
@@ -186,11 +191,11 @@ export const clubOf = (S, id) => ids(S).find((c) => S.clubs[c].roster.includes(i
 export function leaders(S, k, n = 5, least = 0.5) { const all = ids(S).flatMap((c) => S.clubs[c].roster.map((id) => ({ c, p: S.birds[id] }))).filter((q) => q.p.t[0] >= Math.max(1, S.clubs[q.c].w + S.clubs[q.c].l) * least * 0.8), f = k === 'rate' ? (q) => rate(q.p.t) : k === 'fg' ? (q) => (q.p.t[AT.fga] / q.p.t[0] > 5 ? pct(q.p.t, 'fgm', 'fga') : 0) : k === 'tp' ? (q) => (q.p.t[AT.tpa] / q.p.t[0] > 2.5 ? pct(q.p.t, 'tpm', 'tpa') : 0) : (q) => avg(q.p, k); return all.map((q) => ({ ...q, v: f(q) })).sort((a, b) => b.v - a.v || a.p.id.localeCompare(b.p.id)).slice(0, n); }
 function awards(S) {
   const wins = (c) => S.clubs[c].w / Math.max(1, S.clubs[c].w + S.clubs[c].l), L = leaders(S, 'rate', 600), mk = (q) => q && [q.p.id, q.p.name, q.c, line(q.p.t)], best = (list, f) => mk([...list].sort((a, b) => f(b) - f(a))[0]);
-  return { mvp: best(L, (q) => q.v + wins(q.c) * 9), guard: best(L, (q) => avg(q.p, 'stl') * 3 + avg(q.p, 'blk') * 2.6 + (at(q.p, 'guard') + at(q.p, 'protect')) * 0.07), young: best(L.filter((q) => q.p.exp === 0 && q.p.me === undefined), (q) => q.v), sixth: best(L.filter((q) => S.clubs[q.c].line.indexOf(q.p.id) > 4), (q) => q.v), top: best(L, (q) => avg(q.p, 'pts')) };
+  return { mvp: best(L, (q) => q.v + wins(q.c) * 9), guard: best(L, (q) => avg(q.p, 'stl') * 3 + avg(q.p, 'blk') * 2.6 + (at(q.p, 'guard') + at(q.p, 'protect')) * 0.07), young: best(L.filter((q) => q.p.exp === 0 && (S.career || q.p.me === undefined)), (q) => q.v), sixth: best(L.filter((q) => S.clubs[q.c].line.indexOf(q.p.id) > 4), (q) => q.v), top: best(L, (q) => avg(q.p, 'pts')) };
 }
 
 // ---------- moving birds about
-function swapBirds(S, a, b, from, back) { const A = S.clubs[a], B = S.clubs[b]; A.roster = [...A.roster.filter((id) => !from.includes(id)), ...back]; B.roster = [...B.roster.filter((id) => !back.includes(id)), ...from]; for (const c of [a, b]) order(S, c); }
+export function swapBirds(S, a, b, from, back) { const A = S.clubs[a], B = S.clubs[b]; A.roster = [...A.roster.filter((id) => !from.includes(id)), ...back]; B.roster = [...B.roster.filter((id) => !back.includes(id)), ...from]; for (const c of [a, b]) order(S, c); }
 /** Birds on your roster who are paid to be there. The people who play come on top of those, however many they are. */
 export const hired = (S) => S.clubs[S.club].roster.filter((id) => S.birds[id].me === undefined).length;
 /** What the other side says to a trade. give: your birds, get: theirs. { ok, why } */
@@ -231,7 +236,7 @@ export function signFree(S, id, years = 1) { if (signWhy(S, id)) return false; c
 export function cut(S, id) { const T = S.clubs[S.club], p = S.birds[id]; if (p.me !== undefined || hired(S) <= ROSTER.min) return false; T.roster = T.roster.filter((q) => q !== id); S.free.push(id); p.years = 0; p.pay = 0; order(S, S.club); say(S, `You let ${p.name} go.`, S.club); return true; }
 /** Who can be missed: the least use, but never the last two birds for a place. */
 const spare = (S, c, id) => { const p = S.birds[id]; return worth(p) * (1 + 0.15 * fitOf(p, S.clubs[c].sys)) + (count(S, c)[p.pos] < 3 ? 1e3 : 0); };
-function trim(S, c) { const T = S.clubs[c]; while (T.roster.length > ROSTER.max) { const id = [...T.roster].filter((q) => S.birds[q].me === undefined).sort((a, b) => spare(S, c, a) - spare(S, c, b))[0]; T.roster = T.roster.filter((q) => q !== id); S.free.push(id); S.birds[id].years = S.birds[id].pay = 0; } tidy(S, c); }
+function trim(S, c) { const T = S.clubs[c]; while (T.roster.filter((q) => S.birds[q].me === undefined).length > ROSTER.max) { const id = [...T.roster].filter((q) => S.birds[q].me === undefined).sort((a, b) => spare(S, c, a) - spare(S, c, b))[0]; T.roster = T.roster.filter((q) => q !== id); S.free.push(id); S.birds[id].years = S.birds[id].pay = 0; } tidy(S, c); }
 
 // ---------- between seasons: over, draft, resign, market, and round again
 /** Season done: careers are written down, birds get older, some stop, and the new ones arrive. */
@@ -246,15 +251,17 @@ function quits(S, id, rng, c) { const p = S.birds[id]; if (p.me !== undefined) r
 export const onClock = (S) => S.draft?.order[S.draft.at];
 /** Whom a club would draft: talent first, then whom it needs and who suits the coach. */
 function wish(S, c) { const n = count(S, c); return S.draft.pool.slice(0, 7).map((id, i) => [id, scout(S, id) - i * 0.4 - n[S.birds[id].pos] * 1.1 + fitOf(S.birds[id], S.clubs[c].sys) * 2]).sort((a, b) => b[1] - a[1])[0][0]; }
-function autoPicks(S, all = false) { const D = S.draft; while (D.at < D.order.length && (all || !here(S, D.order[D.at]))) take(S, wish(S, D.order[D.at])); if (D.at >= D.order.length) finishDraft(S); }
-function take(S, id) { const D = S.draft, c = D.order[D.at], p = S.birds[id]; D.pool = D.pool.filter((q) => q !== id); D.took.push([D.at + 1, c, id]); S.clubs[c].roster.push(id); p.years = 3; p.pay = Math.max(MIN_PAY, round((8 - (D.at * 3.5) / (D.order.length / 2)) * 10) / 10); if (runs(S, c)) say(S, `Pick ${D.at + 1}: you draft ${p.name}, ${SPOT_NAMES[p.pos].toLowerCase()} (${overall(p)}).`, c); D.at++; }
+function autoPicks(S, all = false) { const D = S.draft; while (D.at < D.order.length && (all || S.career || !here(S, D.order[D.at]))) take(S, wish(S, D.order[D.at])); if (D.at >= D.order.length) finishDraft(S); }
+function take(S, id) { const D = S.draft, c = D.order[D.at], p = S.birds[id]; D.pool = D.pool.filter((q) => q !== id); D.took.push([D.at + 1, c, id]); S.clubs[c].roster.push(id); p.years = 3; p.pay = Math.max(MIN_PAY, round((8 - (D.at * 3.5) / (D.order.length / 2)) * 10) / 10); if (S.career && runs(S, c)) say(S, `Pick ${D.at + 1}: the ${CLUBS[c].nick} draft ${p.name}, ${SPOT_NAMES[p.pos].toLowerCase()} (${overall(p)}).`); else if (runs(S, c)) say(S, `Pick ${D.at + 1}: you draft ${p.name}, ${SPOT_NAMES[p.pos].toLowerCase()} (${overall(p)}).`, c); D.at++; }
 export function draftPick(S, id) { if (S.phase !== 'draft' || onClock(S) !== S.club || !S.draft.pool.includes(id)) return false; take(S, id); autoPicks(S); return true; }
-export const skipDraft = (S) => autoPicks(S, true);
+export const skipDraft = (S) => { if (S.phase === 'draft') autoPicks(S, true); };
 /** The scouts of this club pick, for as long as it is its turn. */
 export function scoutPicks(S) { if (S.phase !== 'draft' || onClock(S) !== S.club) return false; while (S.phase === 'draft' && onClock(S) === S.club) { take(S, wish(S, S.club)); autoPicks(S); } return true; }
+/** For a career: a club makes room, and every line-up is put in order. */
+export const dropWorst = (S, c) => trim(S, c), settleAll = (S) => { for (const c of ids(S)) if (S.clubs[c].roster.length) order(S, c); };
 /** The line-up of this club after a change of plan. */
 export const settle = (S) => order(S, S.club);
-function finishDraft(S) { S.free.push(...S.draft.pool); S.phase = 'resign'; const rng = makeRng(`${S.seed}/${S.year}/deals`); for (const c of ids(S)) S.clubs[c].ending = []; for (const c of ids(S)) for (const id of [...S.clubs[c].roster]) { const p = S.birds[id]; if (p.me !== undefined || (p.exp === 0 && p.years === 3)) continue; if (--p.years > 0) continue; if (runs(S, c)) { S.clubs[c].ending.push(id); continue; } const o = overall(p); if (o > 63 && rng.chance(p.age > 33 ? 0.4 : 0.72)) sign(S, c, p, rng.int(1, 4), 0.96); else letGo(S, c, id); } }
+function finishDraft(S) { S.free.push(...S.draft.pool); S.phase = 'resign'; const rng = makeRng(`${S.seed}/${S.year}/deals`); for (const c of ids(S)) S.clubs[c].ending = []; for (const c of ids(S)) for (const id of [...S.clubs[c].roster]) { const p = S.birds[id]; if (p.me !== undefined || (p.exp === 0 && p.years === 3)) continue; if (--p.years > 0) continue; if (hands(S, c)) { S.clubs[c].ending.push(id); continue; } const o = overall(p); if (o > 63 && rng.chance(p.age > 33 ? 0.4 : 0.72)) sign(S, c, p, rng.int(1, 4), 0.96); else letGo(S, c, id); } }
 function letGo(S, c, id) { const p = S.birds[id]; S.clubs[c].roster = S.clubs[c].roster.filter((q) => q !== id); S.free.push(id); p.years = p.pay = 0; }
 /** Keep one of your own whose deal has run out. You may go over the cap for them. */
 export function keepBird(S, id, years = 3) { if (S.phase !== 'resign' || !S.clubs[S.club].ending.includes(id)) return false; const p = S.birds[id]; sign(S, S.club, p, years, 0.96); S.clubs[S.club].ending = S.clubs[S.club].ending.filter((q) => q !== id); say(S, `${p.name} stays, for ${p.pay} million a season.`); return true; }
@@ -263,12 +270,28 @@ export function toMarket(S) { for (const c of S.users) { for (const id of S.club
 export function newYear(S) {
   const rng = makeRng(`${S.seed}/${S.year}/market`), clubs = shuffle(ids(S), rng), paid = (c) => S.clubs[c].roster.filter((id) => S.birds[id].me === undefined).length, holes = (c) => count(S, c).some((k) => k < 2), num = new Map(S.free.map((id) => [id, overall(S.birds[id])]));
   for (let turn = 0; turn < 14; turn++) for (const c of clubs) {
-    const ours = runs(S, c), need = ours ? paid(c) < ROSTER.min : paid(c) < 12 || (holes(c) && paid(c) < ROSTER.max); if (!need) continue; const n = count(S, c), room = CAP - payroll(S, c), top = Math.max(ours ? 0 : room, MIN_PAY + 1.5), sys = S.clubs[c].sys, value = (id) => { const p = S.birds[id]; return num.get(id) - n[p.pos] * 2.5 + (n[p.pos] < 2 ? 12 : 0) + fitOf(p, sys) * 2; }; let id = null, v = -1e9; for (const q of S.free) if (askOf(S.birds[q]) <= top) { const x = value(q); if (x > v) { v = x; id = q; } }
+    const ours = hands(S, c), need = ours ? paid(c) < ROSTER.min : paid(c) < 12 || (holes(c) && paid(c) < ROSTER.max); if (!need) continue; const n = count(S, c), room = CAP - payroll(S, c), top = Math.max(ours ? 0 : room, MIN_PAY + 1.5), sys = S.clubs[c].sys, value = (id) => { const p = S.birds[id]; return num.get(id) - n[p.pos] * 2.5 + (n[p.pos] < 2 ? 12 : 0) + fitOf(p, sys) * 2; }; let id = null, v = -1e9; for (const q of S.free) if (askOf(S.birds[q]) <= top) { const x = value(q); if (x > v) { v = x; id = q; } }
     id ??= hatch(S, rng, { pos: n.indexOf(Math.min(...n)), level: 58, age: 24, sys }).id; S.free = S.free.filter((q) => q !== id); sign(S, c, S.birds[id], rng.int(1, 3)); S.clubs[c].roster.push(id); if (ours) say(S, `${S.birds[id].name} joins the ${CLUBS[c].nick} to fill the bench.`);
   }
-  named(S); S.year++; S.day = 0; S.today = {}; for (const c of ids(S)) { Object.assign(S.clubs[c], { w: 0, l: 0, pf: 0, pa: 0, run: 0 }); if (!runs(S, c)) trim(S, c); else while (paid(c) > ROSTER.max) { const id = S.clubs[c].roster.filter((q) => S.birds[q].me === undefined).sort((a, b) => worth(S.birds[a]) - worth(S.birds[b]))[0]; letGo(S, c, id); say(S, `${S.birds[id].name} does not make the roster of ${ROSTER.max}.`); } }
+  named(S); S.year++; S.day = 0; S.today = {}; for (const c of ids(S)) { Object.assign(S.clubs[c], { w: 0, l: 0, pf: 0, pa: 0, run: 0 }); if (!hands(S, c)) trim(S, c); else while (paid(c) > ROSTER.max) { const id = S.clubs[c].roster.filter((q) => S.birds[q].me === undefined).sort((a, b) => worth(S.birds[a]) - worth(S.birds[b]))[0]; letGo(S, c, id); say(S, `${S.birds[id].name} does not make the roster of ${ROSTER.max}.`); } }
   S.free = S.free.sort((a, b) => scout(S, b) - scout(S, a)); for (const id of S.free.splice(ids(S).length * 2)) delete S.birds[id]; for (const id in S.birds) { S.birds[id].t = ZERO(); delete S.birds[id].po; } S.out = S.draft = S.prize = S.stars = null; S.phase = 'regular'; for (const c of ids(S)) order(S, c); calendar(S); say(S, `Year ${S.year} begins.`);
 }
+// ---------- expansion: two built clubs join between seasons and pick birds from everybody else
+export const MOST = 36, SAFE = 8, EXPO = 12;
+/** specs: two built clubs. boss: the bird of a player who leaves to run the first one, or nothing. */
+export function expand(S, specs, boss) {
+  const L = specs.map(cleanClub), n = Object.keys(S.extra ?? {}).length; if (S.phase !== 'market' || L.length !== 2 || L.some((c) => !c) || ids(S).length + 2 > MOST) return false; L[0].wing = 'tide'; L[1].wing = 'dune'; const at1 = L.map((c, i) => { let k = n + i; while (S.extra?.[`x${k}`]) k++; return [`x${k}`, c]; }); S.extra = useClubs({ ...S.extra, ...Object.fromEntries(at1) });
+  for (const [id, c] of at1) S.clubs[id] = blank(SYSTEMS[c.sys] ? c.sys : 'balance'); say(S, `The league grows to ${ids(S).length} clubs: the ${L[0].name} and the ${L[1].name}.`); if (boss) moveTo(S, boss, at1[0][0]); const [a, b] = at1.map((q) => q[0]); S.expo = { at: 0, order: Array.from({ length: EXPO * 2 }, (_, i) => (i % 4 === 0 || i % 4 === 3 ? a : b)), took: [] }; S.phase = 'expo'; autoExpo(S); return true;
+}
+/** Whom the new clubs may take: every club keeps its best eight safe and loses one bird at most. */
+export function expoPool(S) { const E = S.expo, gone = new Set(E.took.map((q) => q[2])); return ids(S).filter((c) => !E.order.includes(c) && !gone.has(c)).flatMap((c) => { const L = S.clubs[c].roster.filter((id) => S.birds[id].me === undefined).sort((a, b) => worth(S.birds[b]) - worth(S.birds[a])); return L.slice(SAFE).map((id) => ({ c, p: S.birds[id] })); }).sort((x, y) => scout(S, y.p.id) - scout(S, x.p.id) || (x.p.id < y.p.id ? -1 : 1)); }
+export const expoTurn = (S) => S.expo?.order[S.expo.at];
+function claim(S, id) { const E = S.expo, c = E.order[E.at], q = expoPool(S).find((x) => x.p.id === id); if (!q) return false; S.clubs[q.c].roster = S.clubs[q.c].roster.filter((x) => x !== id); S.clubs[c].roster.push(id); if (!q.p.pay) sign(S, c, q.p, 2); E.took.push([c, id, q.c]); E.at++; if (E.at >= E.order.length) { S.expo = null; S.phase = 'market'; for (const k of ids(S)) order(S, k); say(S, 'The expansion draft is done.'); } return true; }
+const expoWish = (S, c) => { const n = count(S, c); return expoPool(S).slice(0, 40).map((x) => [x.p.id, scout(S, x.p.id) - n[x.p.pos] * 3 + fitOf(x.p, S.clubs[c].sys) * 2]).sort((a, b) => b[1] - a[1])[0]?.[0]; };
+/** The scouts of new clubs pick, until it is the turn of one that somebody here runs. club: for that one too. */
+function autoExpo(S, club) { while (S.expo && (expoTurn(S) === club || !here(S, expoTurn(S)))) if (!claim(S, expoWish(S, expoTurn(S)))) { S.expo = null; S.phase = 'market'; } }
+export function expoPick(S, id) { if (S.phase !== 'expo' || expoTurn(S) !== S.club || !claim(S, id)) return false; autoExpo(S); return true; }
+export function expoScouts(S) { if (S.phase !== 'expo' || !runs(S, S.club)) return false; autoExpo(S, S.club); return true; }
 /** Runs days until something needs the player. to: 'one', 'week', 'deadline', 'season', 'playoffs' */
 export function skip(S, to) { const stop = { one: () => true, week: (n) => n >= Math.min(7, Math.max(2, round(S.games / 12))), deadline: () => S.day >= deadline(S), season: () => S.phase !== 'regular', playoffs: () => S.phase !== 'playoffs' || !!nextGame(S) }[to] ?? (() => true), was = S.phase; for (let n = 1; n < 900; n++) { playDay(S); if (stop(n) || S.phase !== was) return; } }
 
@@ -282,23 +305,29 @@ const TYPE = { rim: 'High flyer', mid: 'Sharpshooter', three: 'Sharpshooter', fr
 export const typeOf = (p) => TYPE[SK.map((k, i) => [k, p.r[i] - LEAN[p.pos][i]]).sort((a, b) => b[1] - a[1])[0][0]];
 /** In words: what a bird is, for the screens. */
 export const kindOf = (p) => (p.b ? BUILDS[p.b][0] : typeOf(p));
-export const cardOf = (p) => ({ ovr: overall(p), type: typeOf(p), gift: p.me === undefined ? giftOf(p) : null, id: p.id });
+export const cardOf = (p, S = null) => ({ ovr: overall(p), type: typeOf(p), gift: p.me === undefined || S?.career ? giftOf(p) : null, id: p.id, ...(S?.career && p.me !== undefined ? cardFor(S) : {}) });
 /** Everybody for the next game. humans: entrants for the players here, in order. level: how clever rivals are, 0 to 1. picks: [{ side: 0 home, 1 away, -1 watching, lock }] for each of them.
  *  Whoever plays for a club that is not their own takes over one of its birds; their own flamingo stays with its club and the coach plays it. */
-export function entrantsFor(S, humans, level = 0.6, picks = firstPicks(S, humans)) {
-  const g = nextGame(S), names = new Set(), call = (p) => { const [a, b = ''] = p.name.split(' '), n = names.has(a) ? b || `${a}2` : a; names.add(n); return p.me === undefined ? n : p.name; }, wit = (p, c) => clamp(level + (useful(S, c, p) - 76) * 0.014, 0.08, 0.97), self = (p) => (p.me !== undefined ? humans[p.me] : null), row = (p, c) => ({ name: call(p), look: self(p)?.look ?? lookOf(p), mods: self(p)?.mods ?? modsOf(p), skill: wit(p, c), card: cardOf(p) }), birds = [], seats = [], cards = [], locks = [], bench = [[], []];
-  [g.home, g.away].forEach((c, t) => {
-    const L = S.clubs[c].line.map((id) => S.birds[id]), side = humans.map((_, i) => i).filter((i) => picks[i]?.side === t), own = L.filter((p) => side.includes(p.me)), five = [...own, ...L.filter((p) => !own.includes(p))].slice(0, 5), hand = new Map(own.map((p) => [p, p.me])), left = five.filter((p) => !hand.has(p)).sort((a, b) => useful(S, c, b) - useful(S, c, a)); for (const i of side) if (![...hand.values()].includes(i) && left.length) hand.set(left.shift(), i);
-    for (const p of five) { const i = hand.get(p), h = i === undefined ? null : humans[i]; if (h && p.me === i) { names.add(p.name); birds.push({ ...h }); } else { const r = row(p, c); birds.push(h ? { ...h, name: r.name, look: r.look, mods: r.mods } : { key: p.id, human: -1, name: r.name, look: r.look, mods: r.mods, skill: r.skill }); } seats.push(t); cards.push(cardOf(p)); locks.push(!!h && !!picks[i].lock); } bench[t] = L.filter((p) => !five.includes(p)).slice(0, 5).map((p) => row(p, c));
+export function entrantsFor(S, humans, level = 0.6, picks = firstPicks(S, humans)) { const g = nextGame(S), C = [g.home, g.away]; return lineUps(S, C, C.map((c) => S.clubs[c].line.map((id) => S.birds[id])), humans, level, picks); }
+/** Any two line-ups, onto the court. C: their shirts, lines: the birds of each side, the first five start. */
+export function lineUps(S, C, lines, humans, level, picks, more = {}) {
+  const size = more.size ?? 5, names = new Set(), call = (p) => { const [a, b = ''] = p.name.split(' '), n = names.has(a) ? b || `${a}2` : a; names.add(n); return p.me === undefined ? n : p.name; }, wit = (p, c) => clamp(level + (useful(S, c, p) - 76) * 0.014, 0.08, 0.97), mate = S.career?.stage === 'pro' ? (S.career.chem - 50) * 0.0016 : 0, self = (p) => (p.me !== undefined ? humans[p.me] : null), own1 = (p) => (S.career ? modsOf(p) : self(p)?.mods ?? modsOf(p)), row = (p, c) => ({ name: call(p), look: self(p)?.look ?? lookOf(p), mods: own1(p), skill: wit(p, c) + (c === S.club ? mate : 0), card: cardOf(p, S) }), birds = [], seats = [], cards = [], locks = [], bench = [[], []];
+  C.forEach((c, t) => {
+    const L = lines[t], side = humans.map((_, i) => i).filter((i) => picks[i]?.side === t), own = L.filter((p) => side.includes(p.me)), five = [...own, ...L.filter((p) => !own.includes(p))].slice(0, size), hand = new Map(own.map((p) => [p, p.me])), left = five.filter((p) => !hand.has(p)).sort((a, b) => useful(S, c, b) - useful(S, c, a)); for (const i of side) if (![...hand.values()].includes(i) && left.length) hand.set(left.shift(), i);
+    for (const p of five) { const i = hand.get(p), h = i === undefined ? null : humans[i]; if (h && p.me === i) { names.add(p.name); birds.push({ ...h, mods: own1(p) ?? h.mods }); } else { const r = row(p, c); birds.push(h ? { ...h, name: r.name, look: r.look, mods: r.mods } : { key: p.id, human: -1, name: r.name, look: r.look, mods: r.mods, skill: r.skill }); } seats.push(t); cards.push(cardOf(p, S)); locks.push(!!h && !!picks[i].lock); } bench[t] = L.filter((p) => !five.includes(p)).slice(0, 5).map((p) => row(p, c));
   });
-  const first = birds.map((b, i) => i).sort((a, b) => (birds[b].human >= 0) - (birds[a].human >= 0) || (birds[a].human >= 0 ? birds[a].human - birds[b].human : a - b)), by = (L) => first.map((i) => L[i]); return { birds: by(birds), deal: { size: 5, secs: S.mins * 60, periods: 4, calls: 'full', control: 'team', sides: 'together', clubs: [g.home, g.away], seats: by(seats), cards: by(cards), locks: by(locks), bench, plans: [g.home, g.away].map((c) => SYSTEMS[S.clubs[c].sys]?.[4] ?? [0, 0]) } };
+  const first = birds.map((b, i) => i).sort((a, b) => (birds[b].human >= 0) - (birds[a].human >= 0) || (birds[a].human >= 0 ? birds[a].human - birds[b].human : a - b)), by = (L) => first.map((i) => L[i]); return { birds: by(birds), deal: { size, secs: S.mins * 60, periods: 4, calls: 'full', control: 'team', sides: 'together', clubs: C, ...builtOnes(...C), seats: by(seats), cards: by(cards), locks: by(locks), bench, plans: C.map((c) => SYSTEMS[S.clubs[c]?.sys]?.[4] ?? [0, 0]), ...more } };
 }
+/** A match takes the clubs it needs along, so the other computers on a LAN know them too. */
+const builtOnes = (...L) => { const own = L.filter((c) => CLUBS[c].own); return own.length ? { built: Object.fromEntries(own.map((c) => [c, CLUBS[c]])) } : {}; };
 /** The side everybody starts on: with their own club, or watching when it does not play. */
-export function firstPicks(S, humans) { const g = nextGame(S); return humans.map((_, i) => ({ side: [g.home, g.away].findIndex((c) => S.clubs[c].roster.some((id) => S.birds[id].me === i && !S.birds[id].away)), lock: false })); }
+export function firstPicks(S, humans) { const g = nextGame(S); if (S.career) return humans.map((_, i) => ({ side: g.home === S.club ? 0 : 1, lock: !i })); return humans.map((_, i) => ({ side: [g.home, g.away].findIndex((c) => S.clubs[c].roster.some((id) => S.birds[id].me === i && !S.birds[id].away)), lock: false })); }
 /** Whom a player would be on each side: their own flamingo, or the best bird of the other club. */
 export function standIns(S, i) { const g = nextGame(S); return [g.home, g.away].map((c) => { const L = S.clubs[c].line.map((id) => S.birds[id]), p = L.find((q) => q.me === i) ?? L.slice(0, 5).filter((q) => q.me === undefined).sort((a, b) => useful(S, c, b) - useful(S, c, a))[0]; return p?.name ?? ''; }); }
+/** The numbers of one bird on the court as a line of a full game. k: how much longer a real game is. Numbers nobody would believe are bent back, all of them alike. */
+export function lineOf(b, k, played, tame = false) { const raw = (b.fgm ?? 0) * 2 + (b.tpm ?? 0) + (b.ftm ?? 0), big = raw * k, m = k * (tame && big > 26 ? (26 + (big - 26) * 0.3) / big : 1), n = (v) => round((v ?? 0) * m), fgm = n(b.fgm), tpm = Math.min(fgm, n(b.tpm)), ftm = n(b.ftm); return [1, round(clamp((b.onFloor ?? 0) / Math.max(1, played ?? 1), 0, 1) * 48), fgm * 2 + tpm + ftm, n(b.reb), n(b.ast), n(b.stl), n(b.blocks), n(b.tov), fgm, Math.max(fgm, n(b.fga)), tpm, Math.max(tpm, n(b.tpa)), ftm, Math.max(ftm, n(b.fta))]; }
 /** The box score of a match on the court, as a result for playDay. A short match is counted as a full one of 48 minutes in everybody's averages; the score stays what it was. */
-export function played(S, sim) { const g = nextGame(S), k = 48 / (S.mins * 4), box = {}, all = [...sim.birds, ...sim.squad.flat()], C = [g.home, g.away]; for (const b of all) { const id = b.card?.id ?? null; if (!id) continue; const n = (v) => round((v ?? 0) * k), fgm = n(b.fgm), tpm = Math.min(fgm, n(b.tpm)), ftm = n(b.ftm); if (!sim.birds.includes(b) && !(b.energy < 1 || b.fga || b.reb || b.fouls)) continue; box[id] = [1, round(clamp((b.onFloor ?? 0) / Math.max(1, sim.played ?? 1), 0, 1) * 48), fgm * 2 + tpm + ftm, n(b.reb), n(b.ast), n(b.stl), n(b.blocks), n(b.tov), fgm, Math.max(fgm, n(b.fga)), tpm, Math.max(tpm, n(b.tpa)), ftm, Math.max(ftm, n(b.fta))]; } void C; return { score: [...sim.goals], box, scale: k, real: true }; }
+export function played(S, sim) { const k = 48 / (S.mins * 4), box = {}; for (const b of [...sim.birds, ...sim.squad.flat()]) { const id = b.card?.id; if (!id || (!sim.birds.includes(b) && !(b.energy < 1 || b.fga || b.reb || b.fouls))) continue; box[id] = lineOf(b, k, sim.played, !!S.career); } return { score: [...sim.goals], box, scale: k, real: true }; }
 
 // ---------- kept on disk
 /** A league from before there were thirty-two clubs, coaches and more than one owner: it goes on with the clubs it has. */
@@ -309,8 +338,9 @@ function modern(S) {
 /** A league read back from storage, or null when it makes no sense. Anything damaged is refused rather than half used. */
 export function reviveLeague(raw) {
   try {
-    const S = modern(typeof raw === 'string' ? JSON.parse(raw) : raw); if (S?.v !== 2 || !S.clubs[S.club] || !LENGTHS[S.games] || !['regular', 'playoffs', 'over', 'draft', 'resign', 'market'].includes(S.phase) || !Array.isArray(S.users) || !S.users.includes(S.club) || S.users.some((c) => !S.clubs[c])) return null;
-    for (const c of ids(S)) { const T = S.clubs[c]; if (!CLUBS[c] || !Array.isArray(T.roster) || !T.roster.length || T.roster.some((id) => !Array.isArray(S.birds[id]?.r) || S.birds[id].r.length !== SK.length || S.birds[id].r.some((v) => !Number.isFinite(v)))) return null; T.line = T.line.filter((id) => T.roster.includes(id)); if (!SYSTEMS[T.sys]) T.sys = 'balance'; if (!FOCUS[T.focus]) T.focus = 'all'; for (const k of ['log', 'past', 'ending']) if (!Array.isArray(T[k])) T[k] = []; }
-    S.today = S.today && typeof S.today === 'object' ? S.today : {}; S.free = S.free.filter((id) => S.birds[id]); S.offers = Array.isArray(S.offers) ? S.offers.filter((o) => S.clubs[o?.a] && S.clubs[o.b] && Array.isArray(o.give) && Array.isArray(o.get)) : []; return S;
+    const S = modern(typeof raw === 'string' ? JSON.parse(raw) : raw); if (S?.v !== 2 || !S.clubs[S.club] || !LENGTHS[S.games] || !['regular', 'playoffs', 'over', 'draft', 'resign', 'market', 'expo'].includes(S.phase) || !Array.isArray(S.users) || !S.users.includes(S.club) || S.users.some((c) => !S.clubs[c])) return null;
+    const extra = useClubs(S.extra); if (Object.keys(extra).length) S.extra = extra; else delete S.extra; if ((S.phase === 'expo') !== !!S.expo) return null;
+    for (const c of ids(S)) { const T = S.clubs[c]; if (!CLUBS[c] || (CLUBS[c].own ? !OWN_ID.test(c) : !CLUB_IDS.includes(c)) || !Array.isArray(T.roster) || (!T.roster.length && S.phase !== 'expo') || T.roster.some((id) => !Array.isArray(S.birds[id]?.r) || S.birds[id].r.length !== SK.length || S.birds[id].r.some((v) => !Number.isFinite(v)))) return null; T.line = T.line.filter((id) => T.roster.includes(id)); if (!SYSTEMS[T.sys]) T.sys = 'balance'; if (!FOCUS[T.focus]) T.focus = 'all'; for (const k of ['log', 'past', 'ending']) if (!Array.isArray(T[k])) T[k] = []; }
+    if (S.career && !soundCareer(S)) return null; S.today = S.today && typeof S.today === 'object' ? S.today : {}; S.free = S.free.filter((id) => S.birds[id]); S.offers = Array.isArray(S.offers) ? S.offers.filter((o) => S.clubs[o?.a] && S.clubs[o.b] && Array.isArray(o.give) && Array.isArray(o.get)) : []; return S;
   } catch { return null; }
 }

@@ -10,7 +10,7 @@ const on = (V, side) => V.folk.filter((p) => p.side === side).length;
 /** One person changes their mind. patch: { side } or { lock } or { ready }. Returns false when that cannot be. */
 export function turnSide(V, i, patch) {
   const p = V.folk[i]; if (!p || !patch) return false;
-  if (patch.side !== undefined) { if (!sideOrder(V).includes(patch.side) || patch.side === p.side || (patch.side !== WATCH && on(V, patch.side) >= V.max)) return false; p.side = patch.side; p.ready = false; return true; }
+  if (patch.side !== undefined) { if (p.stay || !sideOrder(V).includes(patch.side) || patch.side === p.side || (patch.side !== WATCH && on(V, patch.side) >= V.max)) return false; p.side = patch.side; p.ready = false; return true; }
   if (patch.lock !== undefined) { if (p.fixed || p.side === WATCH) return false; p.lock = !!patch.lock; return true; }
   if (patch.ready !== undefined) { p.ready = !!patch.ready; return true; } return false;
 }

@@ -141,6 +141,10 @@ Left out on purpose or not yet: changing ends at half-time, the defensive three 
 
 **Clubs of your own.** `S.users` lists the clubs that people run and `S.club` the one that acts; `as` does something for another. A flamingo is known by its name and stays with its club. A day ends when every game with people in it is done (`hold`, `workOut`). Between two players a trade is an offer that waits for an answer.
 
+**Career.** `career.js` puts one flamingo into an ordinary league: `S.career` sits next to the clubs, `careerNight` runs after every day, and the club's own coach does everything a season leaves to you (`hands` in `season.js`). Skills, feathers and badges belong to that file alone; the garage does not count on the court there (`modsOf` and `cardFor`). A game is graded against what is expected at your strength (`gradeOf`), and the same sum gives the letter on the screen during a match. Talks are a list in `careerTalks.js`: the first one whose `when` fits happens. The screens are in `careerMenu.js`.
+
+**Built clubs.** `cleanClub` makes a club safe to show, `useClubs` puts those of the open season into `CLUBS`, and `S.extra` keeps them in the file. `expand` lets two in between seasons, up to 36, with a draft of birds the others could not protect.
+
 **Files.** Every season is a file of its own (`game/courtFiles.js`, `saves.mjs`): on disk in `tony-squawk-saves/flamingsketball/`, with a copy in the browser. The disk counts, so another browser or a cleaned out one finds everything. A copy of each of the last days played, and of anything deleted, goes into `older/`. When the browser is full, it drops copies that are safe on disk. The season inside an old save slot moves into a file of its own the first time the list is opened.
 
 Matches between rivals come out near real basketball: about 48% from the floor, 33% on threes, 80 to 90% at the line, 15 seconds a possession.
