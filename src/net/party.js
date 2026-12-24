@@ -5,11 +5,13 @@ import { cleanForm } from '../core/form.js';
 import { randomSeedName } from '../core/rng.js';
 import { BOARDS } from '../board/boards.js';
 import { BoardSession } from '../board/BoardSession.js';
-import { boardOpts, boardTurns, endTable, endTitle, gameRows, gameTable, gameTitle, helpHTML, itemsHTML, keyTable } from '../board/menu.js';
+import { chooseGames, boardOpts, boardTurns, endTable, endTitle, gameRows, gameTable, gameTitle, helpHTML, itemsHTML, keyTable } from '../board/menu.js';
 import { act, gameOver, reviveBoardGame, takeOver } from '../board/rules.js';
 import { cast, cleanChoice, newTable, payTable, placesOf, seated, seatsAt } from '../board/table.js';
 import { FIELD } from '../party/PartySim.js';
 import { LEVELS } from '../party/cup.js';
+import { GAMES } from '../party/games.js';
+import { shortFor } from '../board/short.js';
 import { text } from './crew.js';
 
 export function createNight(ctx, net) {
@@ -22,7 +24,7 @@ export function createNight(ctx, net) {
   const hooks = {
     mine: mineAt, choose(v) { if (host()) pick(v); else net.tell({ t: 'pick', v, tick: G().tick }); },
     /** Everybody sees the turn to its end before the minigame starts, but nobody waits for a sleeping computer for ever. */
-    game() { if (!host()) return net.tell({ t: 'seen', tick: G().tick }); clearTimeout(wait); const from = performance.now(), go = () => { if (!T || G().phase !== 'game') return; if (!ctx.stateIs('race') || (performance.now() - from < 12000 && [...net.peers].some(([id, q]) => q.hello && !seen.has(id)))) { wait = setTimeout(go, 200); return; } match(); }; go(); },
+    game() { if (!host()) return net.tell({ t: 'seen', tick: G().tick }); clearTimeout(wait); const from = performance.now(), go = () => { if (!T || G().phase !== 'game') return; if (!ctx.stateIs('race') || (performance.now() - from < 12000 && [...net.peers].some(([id, q]) => q.hello && !seen.has(id)))) { wait = setTimeout(go, 200); return; } rules(); }; go(); },
     over() { if (host()) awards(); else net.tell({ t: 'seen', tick: G().tick }); },
   };
   function pick(v) { const b = act(G(), v); if (!b) return; all({ k: 'more', G: G(), beats: b }); ses.push(b); }
@@ -36,9 +38,15 @@ export function createNight(ctx, net) {
     T = newTable(ctx.save(), { choice: P.board, players: us.length, level, own: P.own, seed, us, lan: cup }); E = seated(ctx.save(), T, us); const was = structuredClone(G()), beats = act(G()); back(was, beats);
   }
   function back(was, beats) { tellAll((id) => ({ k: 'sit', E: forPeer(id), rules: T.cup.rules, was, G: G(), beats })); sit(was, beats); net.update(); }
-  function match() { const j = cast(T, E); card = null; net.run({ kind: 'party', night: true, id: j.id, extra: j.extra, seed: j.seed, skill: j.skill, level: T.cup.rules.level, entrants: j.field }); }
+  /** The card before a minigame. The host decides whether everybody practises first. */
+  function rules(tried = false) {
+    const Q = G().game; if (!Q) return; const g = GAMES[Q.id], v = g.variant && shortFor(Q.id, Q.seed, Q.teams) ? g.variant(shortFor(Q.id, Q.seed, Q.teams)) : g, H = host(); if (H) all({ k: 'rules', tried, G: G() }); ctx.state('menu');
+    show(() => [`<section class="card mid tall"><h2>${v.title ? `${v.name}: ${v.title}` : v.name}</h2>${tried ? '<p>That was practice. Nothing counted.</p>' : ''}<p>${v.blurb}</p><div class="stack">${H ? btn('Play', 'play', undefined, 'main') + btn(tried ? 'Practice again' : 'Practice first', 'try', undefined, 'alt') : '<p class="hint">The host starts the game, or a practice round.</p>'}</div>${net.controls(Q.id)}</section>`, { play: () => match(), try: () => match(true) }], 'night-rules');
+  }
+  function match(trial = false) { const j = cast(T, E); card = null; net.run({ kind: 'party', night: true, trial, id: j.id, extra: j.extra, seed: trial ? `${j.seed}/try${Math.floor(Math.random() * 1e6)}` : j.seed, skill: j.skill, level: T.cup.rules.level, entrants: j.field }); }
   /** A minigame is over. The host counts, and everybody gets the same card. */
-  function finished(sim, field) {
+  function finished(sim, field, trial) {
+    if (trial) { if (host()) return rules(true); return show(() => ['<section class="card mid"><h2>That was practice</h2><p>Nothing counted.</p></section>', {}], 'night-result'); }
     if (!host()) { show(() => [`<section class="card mid"><h2>${sim.game.title ?? sim.game.name}</h2><p>Counting…</p></section>`, {}], 'night-result'); if (card) result(card); return; }
     const Q = G().game, places = placesOf(T, field, sim), was = structuredClone(G()), out = gameOver(G(), places), rows = gameRows(T, E, Q, field, sim, places, out.won), beats = [...late.splice(0), ...out.beats]; tellAll((id) => ({ k: 'card', rows: rows.map((r) => ({ ...r, mine: E[r.i].owner?.[0] === id })) })); result(rows, () => back(was, beats));
   }
@@ -53,7 +61,7 @@ export function createNight(ctx, net) {
   return {
     get on() { return !!T; }, get table() { return T; }, start, finished, off,
     /** What the room's card shows for it. */
-    rows: (n) => boardOpts(P.board, LEVELS[P.level].off && n > 1 ? 0 : seatsAt(P.board, n, P.level)), turns: (tune, n) => ({ ...boardTurns((title, rows, now, set) => () => tune({ title, rows, now, set, always: true }), P.board, n, () => seatsAt(P.board, n, P.level)), honours: () => { P.board.honours = !P.board.honours; ctx.savePrefs(); net.lobby(); } }),
+    match, rows: (n) => boardOpts(P.board, LEVELS[P.level].off && n > 1 ? 0 : seatsAt(P.board, n, P.level), ctx.save()), turns: (tune, n) => ({ ...boardTurns((title, rows, now, set) => () => tune({ title, rows, now, set, always: true }), P.board, n, () => seatsAt(P.board, n, P.level)), minis: () => chooseGames({ show: net.listen, pickOne: net.pickOne, btn, save: ctx.save, families: () => kit.input.families(), changed: ctx.savePrefs, back: net.lobby }, P.board), honours: () => { P.board.honours = !P.board.honours; ctx.savePrefs(); net.lobby(); } }),
     title: () => `Flamingo party: ${BOARDS[P.board.board].name}, ${P.board.rounds} rounds`,
     /** Somebody new in the room while a party is on gets to watch. */
     joined(id) { if (T && !net.playing()) net.say(id, { t: 'night', k: 'sit', E: forPeer(id), rules: T.cup.rules, was: G(), G: G(), beats: [] }); },
@@ -61,7 +69,7 @@ export function createNight(ctx, net) {
     gone(id) { if (!T || !host()) return; E.forEach((e, i) => { if (e.owner?.[0] !== id) return; e.owner = null; e.human = -1; const b = takeOver(G(), i); if (G().phase === 'game' && !b.some((q) => q.t === 'game')) late.push(...b); else if (b.length) { all({ k: 'more', G: G(), beats: b }); ses.push(b); } }); },
     fromGuest(id, m) { if (!T) return; if (m.t === 'seen') { if (m.tick === G().tick) seen.add(id); return; } const W = G().want; if (m.t === 'pick' && W && m.tick === G().tick && E[W.p].owner?.[0] === id) pick(m.v); },
     fromHost(m) {
-      if (m.t !== 'night') return false; if (m.k === 'card') { card = cleanRows(m.rows); if (ctx.stateIs('results')) result(card); return true; } if (m.k === 'off') { if (T) off(); return true; }
+      if (m.t !== 'night') return false; if (m.k === 'rules') { const Q = reviveBoardGame(m.G, () => true); if (T && Q) { T.G = Q; if (ses) ses.G = Q; net.unwire(); rules(!!m.tried); } return true; } if (m.k === 'card') { card = cleanRows(m.rows); if (ctx.stateIs('results')) result(card); return true; } if (m.k === 'off') { if (T) off(); return true; }
       const Q = reviveBoardGame(m.G, () => true), beats = Array.isArray(m.beats) ? m.beats : []; if (!Q) return true;
       if (m.k === 'sit') { const was = reviveBoardGame(m.was, () => true) ?? Q, L = Array.isArray(m.E) ? m.E.slice(0, 6) : []; if (L.length !== Q.people.length || !LEVELS[m.rules?.level]) return true; E = L.map((e) => ({ key: text(e.key, 24), name: text(e.name, 24), human: e.human | 0, owner: e.owner, look: { ...e.look, form: cleanForm(e.look?.form) } })); T = { G: Q, cup: { rules: m.rules } }; net.unwire(); sit(was, beats); }
       else if (T && m.k === 'more') { T.G = ses.G = Q; ses.push(beats); } else if (T && m.k === 'end') { T.G = Q; end(); } return true;

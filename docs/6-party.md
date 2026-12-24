@@ -208,6 +208,16 @@ The birds at the table are the only ones in every minigame, with the same looks 
 
 Only minigames the campaign has unlocked come up. Pay is 60, 42, 30, 22, 16 and 12 Shrimp Bucks a round by final place, times the usual factor for the rivals.
 
+**Big boards.** Boards are drawn small in `DEFS` and made `BIG` (2) times as large, with one more space between each two. The scenery is drawn at the old size inside a group with that scale; spaces, stalls and birds keep their own size. The goose picks a nest the birds can get to, so a long board does not mean a long wait for an egg. Parties saved before 0.48.0 are moved to the new spaces (`moved`, `newer`).
+
+**Staying with your bird.** During a turn the big picture stays with whoever is walking. Whatever happens to somebody else, such as a theft, shows in a small window with their name and purse (`look` and `window` in `BoardSession.js`).
+
+**The last two rounds** (`wild` in `rules.js`, parties of five rounds or more): two dice for everybody, two plain spaces out of three turn into something else, three upsets at the start of the round (`UPSETS`), a goose that may panic after any turn, and minigames that pay double.
+
+**Practice.** The card before a minigame has Practice first. It is the real minigame with other luck, it counts for nothing, and it ends when the players pause and choose Play for real.
+
+**Which minigames.** Minigames on the setup card opens the ready-made choices (`PRESETS` in `short.js`) or a list to tick (`chooseGames` in `menu.js`).
+
 ## Humans only
 
 With computer rivals off, only the players take part. Flamingoal, Flamingsketball, Beak Ops and Beaksball split them one against one, two against one, or two against two. Survival games end when one bird is left.

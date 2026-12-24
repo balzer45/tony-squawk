@@ -1,10 +1,10 @@
 // Flamingo party: the boards make sense, an evening always ends, parties survive being put away or losing a computer, and every short minigame finishes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, BOARD_IDS, STOPS } from '../src/board/boards.js';
-import { ITEMS, MOST, act, brain, far, gameOver, newBoardGame, ranking, reviveBoardGame, takeOver } from '../src/board/rules.js';
+import { BOARDS, BOARD_IDS, STOPS, moved } from '../src/board/boards.js';
+import { ITEMS, MOST, act, brain, far, gameOver, newBoardGame, ranking, reviveBoardGame, takeOver, wild } from '../src/board/rules.js';
 import { PAY, birdOf, cast, cleanChoice, newTable, payTable, placesOf, reviveTable, seated, seatsAt } from '../src/board/table.js';
-import { NORMAL, SHORT, poolOf, shortFor } from '../src/board/short.js';
+import { NORMAL, PRESETS, SHORT, chosen, poolOf, shortFor } from '../src/board/short.js';
 import { GAMES, GAME_IDS } from '../src/party/games.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { temper } from '../src/party/hoopsDrama.js';
@@ -57,3 +57,19 @@ for (const n of [2, 4, 5, 6]) test(`every minigame has exactly the ${n} birds of
 });
 test('nobody is thrown out of a basketball match on the board, so no stranger comes on', () => { const s = { deal: shortFor('hoops', 'x', true).deal, birds: [{ id: 0, human: 0, team: 0 }, { id: 1, human: -1, team: 1 }], seed: 'x', time: 5 }; for (let i = 0; i < 400; i++) temper(s, s.birds[0], s.birds[1], 'hack'); assert.ok(!s.due); s.deal = { ...s.deal, calm: false }; for (let i = 0; i < 400; i++) temper(s, s.birds[0], s.birds[1], 'hack'); assert.ok(s.due); });
 test('basketball counts inside an ordinary party', () => { const save = newSave(), cup = newCup(save, { players: 1, level: 1, own: true }, ['hoops', 'shrimpStorm'], 'b'), field = lineup(save, cup), s = new PartySim('hoops', field, { seed: 'b', skill: 0.6 }); s.birds.forEach((b) => { b.key = 0; b.rank = b.team ? 1 : 4; }); s.ranked = [...s.birds]; finishGame(save, cup, s, field); assert.deepEqual(Object.keys(cup.points).sort(), field.map((e) => e.key).sort()); });
+
+test('the last two rounds are chaos, and only those', () => {
+  const G = fresh({ seed: 'wild', rounds: 8 }); act(G); let upsets = 0; const seen = {};
+  for (let k = 0; G.phase !== 'over' && k < 999; k++) { if (G.phase === 'game') { const was = G.round, B = gameOver(G, G.game.birds.map((_, i) => i + 1)).beats, n = B.filter((b) => b.t === 'upset').length; upsets += n; if (G.phase !== 'over') { seen[G.round] = n; assert.equal(n, wild(G) ? 3 : 0, `round ${G.round}`); assert.equal(wild(G), G.round > 6); } } else { if (wild(G) && G.want.kind === 'turn') assert.ok(G.stage); act(G, brain(G, G.want)); } }
+  assert.equal(upsets, 6); assert.equal(new Set(G.upsets).size, 6);
+});
+test('a party saved on the small boards carries on on the big ones', () => {
+  for (const board of BOARD_IDS) { const G = fresh({ board, seed: 'old' }); act(G); const N = BOARDS[board].nodes, old = JSON.parse(JSON.stringify(G)); old.v = 1; old.goose = 3; old.people.forEach((p, i) => { p.pos = i; }); const was = reviveBoardGame(old, () => true); assert.ok(was, board); assert.deepEqual(was.people.map((p) => p.pos), old.people.map((_, i) => i * 2)); assert.equal(was.goose, 6); for (let i = 0; i < 40; i++) assert.ok(moved(board, i) < N.length); }
+});
+test('the choice of minigames holds, and never leaves nothing', () => {
+  for (const [k, [, , ids]] of Object.entries(PRESETS)) { const L = chosen(GAME_IDS, { set: k, own: ['golf'] }); assert.ok(L.length); if (ids?.length) { assert.deepEqual([...L].sort(), [...ids].sort(), k); const P = poolOf(L); assert.ok(P.solo.length && P.duel.length, k); } }
+  assert.deepEqual(chosen(GAME_IDS, { set: 'own', own: ['golf'] }), ['golf']); assert.deepEqual(chosen(['golf', 'fishing'], { set: 'action', own: [] }), ['golf', 'fishing']); for (const id of GAME_IDS) { const P = poolOf([id]); assert.ok(P.solo.length && P.duel.length, id); }
+});
+test('only team games chosen: nothing else comes up, with any number of birds', () => {
+  for (const n of [2, 3, 4, 5, 6]) { const G = fresh({ seed: `only${n}`, people: people(n), pool: poolOf(['flamingoal', 'hoops', 'baseball']) }); act(G); for (let k = 0; G.phase !== 'over' && k < 999; k++) { if (G.phase !== 'game') { act(G, brain(G, G.want)); continue; } if (!G.game.duel) { assert.ok(['flamingoal', 'hoops', 'baseball'].includes(G.game.id)); const blue = G.game.side.filter((s) => s === 0).length; assert.ok(Math.abs(blue * 2 - n) <= 1); } gameOver(G, G.game.birds.map((_, i) => i + 1)); } }
+});

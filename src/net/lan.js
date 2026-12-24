@@ -27,7 +27,7 @@ import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
 import { CLUBS } from '../party/hoopsTeams.js';
 
-export const LAN_VERSION = 33, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 34, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -155,7 +155,7 @@ export function createLan(ctx) {
   const strip = (s, id) => { let k = 0; return { ...s, entrants: s.entrants.map(({ ai, ...e }) => ({ ...e, human: !e.owner ? -1 : e.owner[0] === id ? e.owner[1] : 4 + k++ })) }; };
   function build(s) {
     if (s.road) lendRoad(s.code, s.road); const race = s.kind === 'race' ? { ...s, title: s.title } : null; ctx.clear(); ctx.begin(race ?? { id: s.id, entrants: s.entrants, opts: { seed: s.seed, skill: s.skill, extra: s.extra } }, !!race); const ses = ctx.session(); shown = null;
-    if (role === 'host') { wire = new HostWire(ses, s.entrants.filter((e) => e.owner?.[0]).map((e) => ({ peer: e.owner[0], seat: e.owner[1] })), (m) => say('*', m)); } else wire = new GuestWire(ses, me, tell); ses.wire = wire;
+    if (role === 'host') { wire = new HostWire(ses, s.entrants.filter((e) => e.owner?.[0]).map((e) => ({ peer: e.owner[0], seat: e.owner[1] })), (m) => say('*', m)); } else wire = new GuestWire(ses, me, tell); ses.wire = wire; ses.trial = !!s.trial;
   }
   const gameNow = () => ctx.session().sim.game;
   function hold() { ctx.state('waiting'); show(() => [`<section class="card mid"><h2>${esc(spec.kind === 'race' ? 'Get ready' : gameNow().title ?? gameNow().name)}</h2><p>${spec.kind === 'race' ? 'Loading the track on every computer…' : esc(gameNow().blurb)}</p>${spec.kind === 'race' ? '' : controlsTable(spec.id, kit.input.families())}</section>`, {}]); if (role === 'host') go(); }
@@ -187,11 +187,11 @@ export function createLan(ctx) {
   const goOn = () => { if (role === 'host') say('*', { t: 'pause', on: false }); ctx.resume(); };
   function paused(msg = '') {
     const H = role === 'host'; if (H) say('*', { t: 'pause', on: true }); if (night.on && !wire) return night.paused(msg, H);
-    show(() => [`<section class="card tall"><h2>${H ? 'Paused for everyone' : 'The game goes on!'}</h2>${ctx.coach.by ? `<p>Paused by <b>${esc(ctx.coach.by)}</b></p>` : ''}${msg ? `<p>${esc(msg)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${ctx.coach.rows()}${btn('Set up controllers', 'seats')}${H && spec.camp ? `${spec.camp === 'race' ? btn('Restart race', 'redo') : ''}${btn('Leave, everybody back to the hangout', 'home')}` : ''}${H ? btn(spec.camp ? 'End the campaign for today' : 'End this game', 'stop') : btn('Leave', 'leave')}</div>${spec.kind === 'party' ? controlsTable(spec.id, kit.input.families()) : ''}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
-      { ...ctx.coach.on(() => paused(msg)), resume: goOn, seats: () => ctx.seats(() => { ctx.state('paused'); paused(msg); }), redo: () => ctx.launch(), home: () => (spec.camp === 'arcade' ? ctx.hang.back() : spec.camp === 'crib' ? ctx.crib.leave() : ctx.campaign('board')), stop: toRoom, leave: quit, opt: ctx.opt }], 'pause');
+    show(() => [`<section class="card tall"><h2>${H ? 'Paused for everyone' : 'The game goes on!'}</h2>${ctx.coach.by ? `<p>Paused by <b>${esc(ctx.coach.by)}</b></p>` : ''}${msg ? `<p>${esc(msg)}</p>` : ''}<div class="stack">${H && spec.trial ? btn('Play for real', 'real', undefined, 'main') : ''}${btn('Resume', 'resume', undefined, 'main')}${ctx.coach.rows()}${btn('Set up controllers', 'seats')}${H && spec.camp ? `${spec.camp === 'race' ? btn('Restart race', 'redo') : ''}${btn('Leave, everybody back to the hangout', 'home')}` : ''}${H ? btn(spec.camp ? 'End the campaign for today' : 'End this game', 'stop') : btn('Leave', 'leave')}</div>${spec.kind === 'party' ? controlsTable(spec.id, kit.input.families()) : ''}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
+      { ...ctx.coach.on(() => paused(msg)), resume: goOn, real: () => { wire = null; night.match(); }, seats: () => ctx.seats(() => { ctx.state('paused'); paused(msg); }), redo: () => ctx.launch(), home: () => (spec.camp === 'arcade' ? ctx.hang.back() : spec.camp === 'crib' ? ctx.crib.leave() : ctx.campaign('board')), stop: toRoom, leave: quit, opt: ctx.opt }], 'pause');
   }
   function finished() {
-    const s = ctx.session().sim, H = role === 'host', race = spec.kind === 'race'; ctx.state('results'); audio.still = false; if (spec.night) { wire = null; return night.finished(s, spec.entrants); } let rows;
+    const s = ctx.session().sim, H = role === 'host', race = spec.kind === 'race'; ctx.state('results'); audio.still = false; if (spec.night) { wire = null; return night.finished(s, spec.entrants, spec.trial); } let rows;
     if (race) rows = s.ranked.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.id, word: s.mode === 'drift' ? `${Math.round(r.stats.driftScore)} points` : r.left ? 'Left' : r.out ? 'Knocked out' : ctx.fmt(r.finishTime) }));
     else { const cup = { rules: { level: spec.level }, games: [spec.id], at: 0, points: {}, wins: {} }, f = finishGame(ctx.save(), cup, s, spec.entrants); ctx.persist(); const G = s.game; rows = f.rows.map((r) => ({ rank: r.rank, name: r.name, human: r.human, id: r.bird.id, paid: r.paid, word: G.survival ? (r.bird.out ? `${r.bird.outAt.toFixed(1)} s` : 'Survived') : tally(s, r.bird) })); }
     const top = rows.filter((r) => r.rank === 1); if (H) { for (const r of top) { const o = (spec.entrants.find((e) => e.human >= 0 && e.human === r.human) ?? spec.entrants[r.id]).owner; if (o) wins.set(o.join('/'), (wins.get(o.join('/')) ?? 0) + 1); } } audio.cheer(top.some((r) => here(r.human))); const look = (r) => ({ look: spec.entrants[r.id].look }); ctx.podium(rows.map(look), race ? spec : null);
@@ -200,7 +200,7 @@ export function createLan(ctx) {
   }
   const net = { ROOM, slots: SLOTS, peers, prefs: P, role: () => role, me: () => me, crew, say, tell, run, strip, partySpec, update, quit, toRoom, looks, clean: (list) => cleanCrew(list, SLOTS), playing: () => !!wire, wire: (w) => { wire = w; },
     all: (m) => say('*', m) };
-  const camp = createCamp(ctx, net), night = createNight(ctx, Object.assign(net, { people, lobby: () => lobby(), unwire: () => { wire = null; }, won: (o) => { if (o) wins.set(o.join('/'), (wins.get(o.join('/')) ?? 0) + 1); } })), club = createClub(ctx, Object.assign(net, { seats, people, lobby, askSides, keptSide: (e) => keptSides.get(e.owner.join('/')) }));
+  const camp = createCamp(ctx, net), night = createNight(ctx, Object.assign(net, { controls: (id) => `<h3>Controls</h3>${controlsTable(id, kit.input.families())}`, listen: ctx.listen, pickOne: ctx.pickOne, people, lobby: () => lobby(), unwire: () => { wire = null; }, won: (o) => { if (o) wins.set(o.join('/'), (wins.get(o.join('/')) ?? 0) + 1); } })), club = createClub(ctx, Object.assign(net, { seats, people, lobby, askSides, keptSide: (e) => keptSides.get(e.owner.join('/')) }));
   /** The host's window went out of sight, so nothing moves in the hangout until it is back. Races and minigames pause by themselves. */
   document.addEventListener('visibilitychange', () => { if (camp.on && role === 'host' && camp.place === 'hang') say('*', { t: 'pause', on: document.hidden }); });
   return { camp, night, quit, open, paused, resume: goOn, finished, /** How a player at a guest's computer reaches the host, or null. */ get guest() { return role === 'guest' && wire ? tell : null; }, get role() { return role; }, get wire() { return wire; }, get spec() { return spec; }, inputs: (players) => (wire?.inputs ? wire.inputs(players) : players), /** A page that came from somebody's LAN game goes straight to its front door. */ get visiting() { return !local; }, start, lobby, prefs: P, join, host };

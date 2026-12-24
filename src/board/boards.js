@@ -12,6 +12,9 @@ export function trace(pts, n, closed) {
 }
 const TYPE = { '+': 'plus', '-': 'minus', '?': 'event', i: 'item', l: 'luck', x: 'count', d: 'duel', E: 'plus', s: 'shop', b: 'bank', p: 'pigeon' };
 export const STOPS = ['shop', 'bank', 'pigeon'];
+/** How much bigger a board is than its drawing below: every length is doubled, and between two drawn spaces lies one more. The space drawn as number i is number 2i. */
+export const BIG = 2;
+const BETWEEN = ['+', '?', '+', 'i', '-', '+', 'l', '+', '-', '+', 'E', '+', 'x', '+', '-', '?', '+', 'd', '+', 'i', '-', '+', 'l'];
 const DEFS = {
   lagoon: {
     name: 'Flamingo Lagoon', biome: 'boardwalk', style: 'liquid', word: 'Warm water, soft sand, a whale with places to be', trick: 'The tide turns every third round. At high tide the sandbar is under water, and whoever stands on it floats ashore.',
@@ -41,13 +44,20 @@ const DEFS = {
   hotel: {
     name: 'The Pink Grand', biome: 'volcano', style: 'popup', word: 'Three floors, one lift, and a slot machine in the lobby', trick: 'The goose changes her price every round, from 10 shrimp to 40. The lift takes you to the floor of your choice, if it is in the mood.',
     main: [[-30, 0, 18], [-34, 0, 3], [-26, 3.5, -8], [-12, 7, -7], [4, 7, -7], [20, 7, -7], [31, 10.5, -13], [22, 14, -23], [4, 14, -23], [-14, 14, -23], [-31, 9, -21], [-43, 3, -8], [-43, 0, 14], [-32, 0, 29], [-10, 0, 29], [10, 0, 27], [28, 0, 20], [25, 0, 8], [6, 0, 8], [-12, 0, 12]], types: '+E+-?i+sE+-+l+?+bx+E-+d+i+?E+-p+l+?-E+-+i+?+E-+s+l+',
-    ways: [{ id: 'stairs', from: 12, to: 22, pts: [[-1, 10.5, -14.5], [-6, 13.5, -18]], types: '+lE' }, { id: 'slide', from: 16, to: 41, pts: [[41, 11.5, -20], [50, 5, -4], [42, 0.6, 14]], types: '?i+-+' }],
+    ways: [{ id: 'stairs', from: 12, to: 22, pts: [[-1, 10.5, -14.5], [-6, 13.5, -18]], types: '+lE' }, { id: 'slide', from: 16, to: 41, pts: [[43, 12.6, -25], [51, 5, -6], [42, 0.6, 14]], types: '?i+-+' }],
+    floors: [[-25.6, 23.6, -14.1, -2.9, 7], [-34.1, 28.1, -30.6, -17.4, 14]],   // x from, to, z from, to, height: no space may sink into a balcony
   },
 };
-function make(id, D) {
+/** The letters of a stretch with one more between each two. A loop also gets a second shop, bank and pigeon loft, on the far side. */
+function fill(types, k, loop) { const L = [...types], n = L.length, B = L.map((_, i) => BETWEEN[(i * 5 + k * 7) % BETWEEN.length]); if (loop) for (const c of 'sbp') B[(L.indexOf(c) + (n >> 1)) % n] = c; const out = L.flatMap((c, i) => (loop ? [c, B[i]] : [B[i], c])); if (!loop) out.push('+'); return out; }
+function make(id, D0, k) {
+  const up = (P) => P.map((p) => p.map((v) => v * BIG)), D = { ...D0, main: up(D0.main), types: fill(D0.types, k, true), ice: D0.ice?.map((i) => i * 2), ways: D0.ways.map((W, j) => ({ ...W, from: W.from * 2, to: W.to * 2, pts: up(W.pts), types: fill(W.types, k + j + 3, false) })) };
   const nodes = [], add = (p, ch, way) => { const n = { id: nodes.length, x: p[0], y: p[1], z: p[2], type: TYPE[ch], egg: ch === 'E', way, next: [], prev: [], ice: false }; nodes.push(n); return n; }, link = (a, b) => { nodes[a].next.push(b); nodes[b].prev.push(a); };
   const M = trace(D.main, D.types.length, true).map((p, i) => add(p, D.types[i], '')); M.forEach((n, i) => link(i, (i + 1) % M.length)); for (const i of D.ice ?? []) nodes[i].ice = true;
-  for (const W of D.ways) { const a = nodes[W.from], b = nodes[W.to], P = trace([[a.x, a.y, a.z], ...W.pts, [b.x, b.y, b.z]], W.types.length + 1, false); let was = W.from; for (let i = 1; i <= W.types.length; i++) { const n = add(P[i], W.types[i - 1], W.id); n.ice = !!W.slick && i % 2 === 0; link(was, n.id); was = n.id; } link(was, W.to); }
+  for (const W of D.ways) { const a = nodes[W.from], b = nodes[W.to], P = trace([[a.x, a.y, a.z], ...W.pts, [b.x, b.y, b.z]], W.types.length + 1, false); let was = W.from; for (let i = 1; i <= W.types.length; i++) { const n = add(P[i], W.types[i - 1], W.id); n.ice = !!W.slick && i % 4 === 0; link(was, n.id); was = n.id; } link(was, W.to); }
+  for (const [x0, x1, z0, z1, y] of D.floors ?? []) for (const n of nodes) if (n.x > x0 * BIG && n.x < x1 * BIG && n.z > z0 * BIG && n.z < z1 * BIG && n.y > (y - 3.5) * BIG) n.y = Math.max(n.y, y * BIG);
   return { id, name: D.name, biome: D.biome, style: D.style, word: D.word, trick: D.trick, nodes, loop: M.length, eggs: nodes.filter((n) => n.egg).map((n) => n.id) };
 }
-export const BOARDS = Object.fromEntries(Object.entries(DEFS).map(([k, D]) => [k, make(k, D)])), BOARD_IDS = Object.keys(BOARDS);
+export const BOARDS = Object.fromEntries(Object.entries(DEFS).map(([k, D], i) => [k, make(k, D, i)])), BOARD_IDS = Object.keys(BOARDS);
+/** Where a space of the old, small boards is now (parties put away before 0.48.0). */
+export function moved(id, i) { const D = DEFS[id]; let n = D.types.length, m = n * 2; if (i < n) return i * 2; i -= n; for (const W of D.ways) { const w = W.types.length; if (i < w) return m + i * 2 + 1; i -= w; m += w * 2 + 1; } return 0; }

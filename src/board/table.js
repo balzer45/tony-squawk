@@ -5,24 +5,26 @@ import { LEVELS, armsFor, gameOpen, here, lineup, newCup } from '../party/cup.js
 import { COLORS } from '../party/PartySim.js';
 import { newBoardGame, placeOf, ranking, reviveBoardGame, ROUNDS, MOST } from './rules.js';
 import { BOARD_IDS } from './boards.js';
-import { poolOf, shortFor } from './short.js';
+import { PRESETS, chosen, poolOf, shortFor } from './short.js';
 
-export const START = { board: 'lagoon', rounds: 10, birds: 4, honours: true };
+export const START = { board: 'lagoon', rounds: 10, birds: 4, honours: true, set: 'all', own: [] };
 /** Stored choices, with anything odd put right. */
-export function cleanChoice(o) { const c = { ...START, ...o }; if (!BOARD_IDS.includes(c.board)) c.board = START.board; if (!ROUNDS.includes(c.rounds)) c.rounds = START.rounds; if (!(Number.isInteger(c.birds) && c.birds >= 2 && c.birds <= MOST)) c.birds = START.birds; c.honours = !!c.honours; return c; }
+export function cleanChoice(o) { const c = { ...START, ...o }; if (!BOARD_IDS.includes(c.board)) c.board = START.board; if (!ROUNDS.includes(c.rounds)) c.rounds = START.rounds; if (!(Number.isInteger(c.birds) && c.birds >= 2 && c.birds <= MOST)) c.birds = START.birds; c.honours = !!c.honours; if (!Object.hasOwn(PRESETS, c.set)) c.set = 'all'; c.own = (Array.isArray(c.own) ? c.own : []).filter((id) => Object.hasOwn(GAMES, id)); return c; }
 /** How many flamingos sit down: at least four, unless it is people only. One person alone always gets company. */
 export const seatsAt = (choice, players, level) => (LEVELS[level].off && players > 1 ? players : Math.min(MOST, Math.max(4, choice.birds, players)));
+/** Every minigame a board can draw, as far as this save has opened them. */
+export const openGames = (save) => GAME_IDS.filter((id) => gameOpen(save, id));
 /** The next table: { G, cup }. us: the entrants of the people, for a LAN; otherwise the garage birds of this computer. lan: a cup made for them. */
 export function newTable(save, { choice, players, level, own, seed, us = null, lan = null }) {
   const lv = LEVELS[level].off && players < 2 ? 1 : level, n = seatsAt(choice, players, lv), cup = lan ?? newCup(save, { players, level: lv, own }, ['shrimpStorm'], `board/${seed}`); cup.field = cup.field.slice(0, n - players);
-  const T = { cup, G: null }, E = seated(save, T, us); T.G = newBoardGame({ seed, board: choice.board, rounds: choice.rounds, honours: choice.honours, people: E.map((e) => ({ key: e.key, name: e.name, human: e.human >= 0, skill: e.skill })), pool: poolOf(GAME_IDS.filter((id) => gameOpen(save, id))) }); return T;
+  const T = { cup, G: null }, E = seated(save, T, us); T.G = newBoardGame({ seed, board: choice.board, rounds: choice.rounds, honours: choice.honours, people: E.map((e) => ({ key: e.key, name: e.name, human: e.human >= 0, skill: e.skill })), pool: poolOf(chosen(openGames(save), choice)) }); return T;
 }
 /** The birds at the table, in the order of the board. */
 export const seated = (save, T, us = null) => lineup(save, { ...T.cup, games: ['shrimpStorm'], at: 0, arms: {} }, us).filter((e) => !e.extra).map((e, i) => ({ ...e, color: COLORS[i] }));   // one colour for the whole evening, also in a duel
 /** Who plays the minigame that is up, and how it is set: { id, seed, extra, field, skill }. Only birds from the table, whatever the game: nobody is brought in to fill it up. Side against side the birds alternate, one from each, because that is how every team game deals them out. */
 export function cast(T, E) {
   const Q = T.G.game, arms = shortFor(Q.id, Q.seed, Q.teams) ?? armsFor(Q.id, Q.seed), birds = Q.birds.map((i) => E[i]), order = Q.teams ? [0, 1].map((t) => birds.filter((_, k) => Q.side[k] === t)) : null;
-  return { id: Q.id, seed: Q.seed, extra: arms, field: order ? order[0].flatMap((e, k) => [e, order[1][k]]) : birds, skill: LEVELS[T.cup.rules.level].skill };
+  return { id: Q.id, seed: Q.seed, extra: arms, field: order ? order[0].flatMap((e, k) => [e, order[1][k]]).filter(Boolean) : birds, skill: LEVELS[T.cup.rules.level].skill };
 }
 /** The bird that played for somebody at the table. By its place in the field, because basketball uses the name "key" for something else. */
 export const birdOf = (T, field, sim, i) => sim.birds[field.findIndex((e) => e.key === T.G.people[i].key)];

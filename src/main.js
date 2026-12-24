@@ -99,7 +99,9 @@ function show(draw, id = draw) {
   const was = at?.tag && panel.querySelector(at.tag); (was || (seating ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!at });
 }
 /** Choosing from a list: see src/ui/picker.js. */
-const pickOne = createPicker({ redraw: () => redraw(), families: () => input.families(), show: (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; } });
+/** Puts a screen up and gives back a handle to redraw it, or to go back to the one before. */
+const listen = (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; };
+const pickOne = createPicker({ redraw: () => redraw(), families: () => input.families(), show: listen });
 const grab = (f) => { choosing = f; };   // the sides screen of Flamingsketball reads every controller by itself
 const hide = () => { choosing = null; panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
 function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
@@ -489,7 +491,7 @@ function tick(dt, time) {
   } else {
     if (moving) ses.tick(dt, time, lan.inputs(live || !shared ? players : idle()), live || shared);
     const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, ps);
-    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && ses.first && ses.sim.limit - ses.sim.time < 45 }); }
+    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && (ses.hurry || (ses.first && ses.sim.limit - ses.sim.time < 45)) }); }
     else {
     if (ses.ctx !== 'attract') { ps.forEach((p) => hud.draw(p.seat.human, ses.view[p.seat.id], ses.sim, p, moving ? dt : 0, settings.metric, ses.colors, ses.view, p.camera)); hud.frame(ps.length, settings.split, ses.sim, ses.view, ses.colors); }
     const heard = []; if (live) ps.forEach((p) => { heard[p.seat.human] = ses.view[p.seat.id]; });
@@ -522,7 +524,7 @@ const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toas
 for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if (input.shut && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 const party = createParty({
   coach,
-  files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({
@@ -536,7 +538,7 @@ const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), sta
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
 const lan = createLan({ coach, cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
-  files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
+  files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, listen, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },
   create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race, at) => setStage(new PodiumStage(list, at ? at.biome : race ? parseCode(race.code).biome : 'salt', at ? at.style : race ? race.style : 'liquid')),

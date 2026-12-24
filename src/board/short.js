@@ -14,4 +14,15 @@ export const SHORT = {
 export const shortFor = (id, seed, teams = false) => SHORT[id]?.(makeRng(`short/${seed}`), teams);
 const TEAMS = ['flamingoal', 'hoops', 'baseball', 'ops'];
 /** Which minigames a party can draw from, given the ones that are open: for everybody against everybody, side against side, and two birds alone. */
-export function poolOf(open) { const own = open.filter((id) => !GAMES[id].teams || id === 'ops'), solo = own.length ? own : ['shrimpStorm']; return { solo, teams: open.filter((id) => TEAMS.includes(id)), duel: solo.filter((id) => !GAMES[id].squad).length ? solo.filter((id) => !GAMES[id].squad) : ['shrimpStorm'] }; }
+export function poolOf(open) { const own = open.filter((id) => !GAMES[id].teams || id === 'ops'), solo = own.length ? own : ['shrimpStorm']; return { solo, only: !own.length, teams: open.filter((id) => TEAMS.includes(id)), duel: solo.filter((id) => !GAMES[id].squad).length ? solo.filter((id) => !GAMES[id].squad) : ['shrimpStorm'] }; }
+/** Ready-made choices of minigames: [name, what is in it, ids]. all: whatever is open; own: ticked one by one. */
+export const PRESETS = {
+  all: ['Everything', 'Every minigame you have opened', null],
+  simple: ['Simple ones', 'One stick, one or two buttons, understood in five seconds', ['hotTiles', 'shrimpStorm', 'hotEgg', 'skipBeak', 'rollOut', 'bumperNest', 'kingNest', 'paintPond', 'danceOff']],
+  action: ['Action', 'Shoving, shooting and falling off things', ['bumperNest', 'kingNest', 'hotEgg', 'brawl', 'ops', 'royale', 'rollOut']],
+  sports: ['Sports day', 'Balls, clubs, hurdles and rods', ['flamingoal', 'hoops', 'baseball', 'golf', 'decathlon', 'longShot', 'fishing']],
+  calm: ['Take it easy', 'Nothing that shoots back', ['fishing', 'golf', 'shrimpStorm', 'paintPond', 'danceOff', 'longShot', 'skipBeak']],
+  own: ['Your own choice', 'Tick exactly the ones you want', []],
+};
+/** The minigames a party is made of, out of the open ones. A choice that leaves nothing falls back to everything. */
+export function chosen(open, choice) { const want = choice.set === 'own' ? choice.own : PRESETS[choice.set]?.[2]; const L = want ? open.filter((id) => want.includes(id)) : open; return L.length ? L : open; }

@@ -140,6 +140,9 @@ export class PartySession {
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1;
   }
   /** quiet: only the pane borders, for when a menu card is up. */
-  draw(ps, dt, quiet) { drawParty(this.hud, this, ps, dt, quiet); }
+  draw(ps, dt, quiet) {
+    drawParty(this.hud, this, ps, dt, quiet); if (!this.trial || quiet) return; const H = this.hud, { g, w, h } = H, u = Math.max(0.6, Math.min(1.5, w / 1200, h / 760)), t = 'Practice. Pause when you are ready to play for real'; g.font = `${18 * u}px "Arial Rounded MT Bold",system-ui`; const W = g.measureText(t).width + 40 * u, y = h * 0.13;
+    g.fillStyle = 'rgba(42,13,63,.9)'; g.strokeStyle = '#7ff5c0'; g.lineWidth = 3; g.beginPath(); g.roundRect((w - W) / 2, y, W, 36 * u, 18 * u); g.fill(); g.stroke(); g.fillStyle = '#7ff5c0'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(t, w / 2, y + 24 * u);
+  }
   dispose() { disposeScene(this.world.scene); }
 }
