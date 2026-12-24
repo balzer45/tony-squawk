@@ -30,6 +30,7 @@
 | 24. Golf, basketball and triggers | Eighteen holes of Flamingolf; Flamingsketball with clubs, quarters, fouls, box score and replays; Square shoots; DualSense trigger effects | Every hole viewed; one and four players, two windows on a LAN; strobe check of the flights; new tests. The trigger effects have only met a pretend controller |
 | 25. Behind the play | A second basketball camera, low and facing the hoop, chosen per computer; seats all round the court | One and four players, two windows on a LAN with different cameras; strobe check of play, cuts and replays; new tests |
 | 26. The whole playbook | Right-stick dribbles, driving finishes, the post, every kind of pass, screens and called plays, defence with cut-offs and charges, switching birds, bench, timeouts, energy, badges, hot spots, takeover, and the missing rules | Thirteen new tests of the moves through real buttons; whole matches measured at every level; one and four players and two windows on a LAN; strobe check 0.03 against 0.25 |
+| 27. Set plays | A court twice the size, eight plays that rivals line up and run, a defence that gets back and set, weight and collisions, stronger right-stick dribbles, a slower pace | New tests of sets, matchups, weight, bodies and dribbles; whole matches measured at two levels, three and five a side; one and four players and two windows on a LAN; strobe check 0.02 against 0.25 |
 
 ## Next
 

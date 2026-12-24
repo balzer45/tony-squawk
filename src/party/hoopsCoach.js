@@ -3,11 +3,12 @@ import { makeRng } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
-import { ARC, note } from './hoops.js';
+import { FLOOR, note } from './hoops.js';
 import { rating } from './hoopsTeams.js';
 import { settle } from './hoopsMoves.js';
+import { CARD, callSet, go, inSet, setStep } from './hoopsPlays.js';
 
-const hyp = Math.hypot, mates = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), foes = (s, b) => s.birds.filter((q) => q.team !== b.team);
+const { ARC } = FLOOR, hyp = Math.hypot, mates = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), foes = (s, b) => s.birds.filter((q) => q.team !== b.team);
 export const OUTS = 6, REST = 3;
 
 // ---------- badges, spots and legs
@@ -35,7 +36,7 @@ export function wide(s, b, kind, h) {
   return clamp((1 + 0.18 * (b.spots?.[z] ?? 0)) * (0.8 + 0.2 * clamp((b.energy ?? 1) / 0.6, 0, 1)) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? edge(s, b, 'deep') : 1) * late * touch * (b.heat < -0.55 ? 0.9 : 1), 0.6, 1.7);
 }
 /** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. */
-export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.4 + 0.08 * Math.min(9, b.speed) + 0.5 * b.zip) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
+export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
 export const legs = (b) => 0.86 + 0.14 * clamp((b.energy ?? 1) / 0.5, 0, 1);
 
 // ---------- who plays whom
@@ -74,15 +75,15 @@ export function lastBow(s) { for (let i = 0; i < 40; i++) { const b = s.birds.fi
 
 // ---------- the coach
 export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], DEFENCE = ['Man to man', 'Two-three zone', 'Full-court press', 'Pack the paint', 'Guard the arc'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'];
-export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, sub: -1, play: null, dbl: 0, dblBy: -1, menu: 0 });
+export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, sub: -1, play: null, ran: '', freeAt: -9, stir: 0, dbl: 0, dblBy: -1, menu: 0 });
 /** The five plays on the call button, in the order of the buttons that pick them. */
 export const PLAYS = { pass: ['iso', 'Isolation'], bounce: ['post', 'Post up'], shoot: ['three', 'Three off a screen'], lob: ['cut', 'Backdoor lob'], call: ['pick', 'Pick and roll'] };
 const cycle = (C, k, L) => { C[k] = (C[k] + 1) % L.length; return L[C[k]]; }, tell = (s, b, text) => { s.news = { text, team: b.team, until: s.time + 1.8 }; };
 /** Best bird on a side for a job. */
 const best = (L, f) => [...L].sort((p, q) => f(q) - f(p) || p.id - q.id)[0];
 export function runPlay(s, b, kind, m = null) {
-  const L = mates(s, b).filter((q) => q.stun <= 0); if (!L.length) return false; const S = (k) => (q) => q.S[k], who = m ?? (kind === 'post' ? best(L, (q) => q.S.dash + q.S.steady) : kind === 'three' ? best(L, S('steady')) : kind === 'cut' ? best(L, S('jump')) : [...L].sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]);
-  const side = Math.sign(b.z) || 1; s.coach[b.team].play = { kind, by: who.id, hand: b.id, t: 0, st: 'go', roll: 'roll', side }; return true;
+  const L = mates(s, b).filter((q) => q.stun <= 0); if (!L.length) return false; const S = (k) => (q) => q.S[k], who = m ?? (kind === 'post' ? best(L, (q) => q.S.dash + q.S.steady) : kind === 'three' ? best(L, S('steady')) : kind === 'cut' ? best(L, S('jump')) : kind === 'iso' ? null : [...L].sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]);
+  if (CARD[kind]) { callSet(s, b, CARD[kind], { kind, star: who, fast: true }); return true; } const side = Math.sign(b.z) || 1; s.coach[b.team].play = { kind, by: who.id, hand: b.id, t: 0, st: 'go', roll: 'roll', side }; return true;
 }
 /** D-pad, call button and touchpad. Works with and without the ball. Returns true when a press was used up here. */
 export function team(s, b, E, P) {
@@ -106,23 +107,18 @@ export function coachThink(s, t) {
 }
 
 // ---------- plays, step by step
-const go = (b, x, z, slow = 0) => { const dx = x - b.x, dz = z - b.z, d = hyp(dx, dz) || 1, k = slow ? Math.min(1, d / slow) : 1; return { wx: (dx / d) * k, wz: (dz / d) * k }; };
 /** Keeps the running play honest: it ends with a shot, a turnover, or after a while. */
 export function playStep(s, dt) {
-  for (const C of s.coach) { C.dbl = Math.max(0, C.dbl - dt); const Q = C.play; if (!Q) continue; Q.t += dt; const h = s.birds[Q.hand], m = s.birds[Q.by], live = s.side === h.team && s.ball.mode !== 'shot' && s.ball.mode !== 'net' && s.ball.mode !== 'dead'; if (!live || Q.t > 6 || (Q.kind === 'pick' && s.ball.by >= 0 && s.ball.by !== h.id) || m.stun > 0) { C.play = null; if (m.human < 0) m.screen = null; } }
+  for (const C of s.coach) { C.dbl = Math.max(0, C.dbl - dt); const Q = C.play; if (!Q) continue; if (Q.set) { setStep(s, C, dt); continue; } Q.t += dt; const h = s.birds[Q.hand], m = s.birds[Q.by], live = s.side === h.team && s.ball.mode !== 'shot' && s.ball.mode !== 'net' && s.ball.mode !== 'dead'; if (!live || Q.t > 6 || (Q.kind === 'pick' && s.ball.by >= 0 && s.ball.by !== h.id) || m.stun > 0) { C.play = null; if (m.human < 0) m.screen = null; } }
 }
 /** Where a friend goes while a play runs. Returns inputs, or null for "carry on". h: the hoop they attack. */
 export function inPlay(s, b, H, h) {
-  const Q = s.coach[b.team].play; if (!Q) return null; const by = s.birds[Q.by], dir = h.dx;
+  const Q = s.coach[b.team].play; if (!Q) return null; if (Q.set) return inSet(s, b, H, h); const by = s.birds[Q.by], dir = h.dx;
   if (Q.kind === 'pick') {
     if (by !== b) return null; const f = foes(s, b).sort((p, q) => hyp(p.x - H.x, p.z - H.z) - hyp(q.x - H.x, q.z - H.z))[0];
-    if (Q.st === 'go') { const x = f.x + (h.x - H.x > 0 ? 0.3 : -0.3), z = f.z - Q.side * 1.75, d = hyp(x - b.x, z - b.z); if (d < 0.55 || (d < 1.2 && Q.t > 1.4)) { Q.st = 'set'; Q.t = 0; } return go(b, x, z, 0.6); }
+    if (Q.st === 'go') { const x = f.x + (h.x - H.x > 0 ? 0.3 : -0.3), z = f.z - Q.side * 1.75, d = hyp(x - b.x, z - b.z); if ((d < 0.7 && b.speed < 6) || (d < 1.3 && Q.t > 1.6)) { Q.st = 'set'; Q.t = 0; } return go(b, x, z, 1); }
     if (Q.st === 'set') { if (Q.t > (H.human >= 0 ? 4 : 1.1) || hyp(H.x - b.x, H.z - b.z) > 6) { Q.st = 'roll'; Q.t = 0; } return { wx: 0, wz: 0, screen: true }; }
-    if (Q.t > 2.2) { s.coach[b.team].play = null; return null; } return Q.roll === 'fade' ? go(b, h.x - dir * 5.6, h.z - Q.side * 6.3, 0.8) : go(b, h.x - dir * 1.8, h.z - Q.side * 0.8, 0.6);
+    if (Q.t > 2.2) { s.coach[b.team].play = null; return null; } return Q.roll === 'fade' ? go(b, h.x - dir * 8, h.z - Q.side * 8.4, 1) : go(b, h.x - dir * 1.8, h.z - Q.side * 0.8, 1);
   }
-  if (Q.kind === 'iso') { const i = mates(s, H).sort((p, q) => p.id - q.id).indexOf(b), far = H.z > 0 ? -1 : 1; return go(b, h.x - dir * [2.2, 7.6, 1.4, 9][i % 4], h.z + far * [7.8, 7.4, -7.9, 2.5][i % 4], 1); }
-  if (by !== b) { if (Q.kind === 'three' && Q.helper === undefined) Q.helper = mates(s, b).filter((m) => m !== H && m !== by && m.human < 0)[0]?.id ?? (b !== H && b !== by ? b.id : -1); if (Q.kind === 'three' && Q.helper === b.id) { const x = h.x - dir * 4.5, z = h.z + Q.side * 5; return hyp(x - b.x, z - b.z) < 0.6 ? { wx: 0, wz: 0, screen: true } : go(b, x, z, 0.5); } return null; }
-  if (Q.kind === 'post') { const x = h.x - dir * 2.9, z = h.z + Q.side * 2.6; if (hyp(x - b.x, z - b.z) < 0.8) b.wants = 0.4; return go(b, x, z, 0.6); }
-  if (Q.kind === 'three') { const x = h.x - dir * 3.4, z = h.z + Q.side * 7.6; if (hyp(x - b.x, z - b.z) < 1.2) b.wants = 0.4; return Q.t < 0.8 ? go(b, h.x - dir * 2, h.z + Q.side * 3, 0.5) : go(b, x, z, 0.5); }
-  if (Q.t < 0.9) return go(b, h.x - dir * 6.8, h.z - Q.side * 6.4, 0.5); b.wants = b.askUp = 0.4; return go(b, h.x - dir * 1.5, h.z, 0.5);
+  return null;
 }

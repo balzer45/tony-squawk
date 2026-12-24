@@ -2,9 +2,9 @@
 // It sits on top of hoops.js, which knows what a ball does. The hangout courts stay with the simple buttons.
 //   More of K, used here: pilot(s,b,m) (control goes along with the ball), wide(s,b,kind) (how kind this spot is to this shooter), team(s,b,hit,T) (plays, screens, coaching), hack(s,b,v), icons(s,b)
 import { clamp, wrapAngle } from '../core/math.js';
-import { BALL, G as GB, RIM, aimAs, carries, leap, note, slamRange, swipe, SHOTS } from './hoops.js';
+import { BALL, FLOOR, G as GB, RIM, aimAs, carries, leap, note, slamRange, swipe, SHOTS } from './hoops.js';
 
-const hyp = Math.hypot, HOLD = 0.2, STEP = 1 / 60;
+const { HX } = FLOOR, hyp = Math.hypot, HOLD = 0.2, STEP = 1 / 60;
 const flat = (b, h) => hyp(h.x - b.x, h.z - b.z), near = (s, K, b) => { let best = null, d = 99; for (const f of K.foes(s, b)) { const q = hyp(f.x - b.x, f.z - b.z); if (q < d && f.stun <= 0) { d = q; best = f; } } return { f: best, d }; };
 /** What the buttons mean in a match, laid out like the big basketball games. Offence and defence share buttons; possession decides.
  *  A keyboard has no second stick: holding its dribble key turns the walking keys into one. */
@@ -26,7 +26,7 @@ export const settle = (s, b, inp) => { const P = hands(s, b); for (const k of KE
 
 /** The right stick, read against the hoop: f towards it, r to the right of somebody facing it. Returns { type: tap | hold | spin | half, f, r } once per gesture. */
 function stick(P, b, inp, h) {
-  const ax = inp.sx ?? 0, ay = inp.sy ?? 0, S = Math.sin(b.view), C = Math.cos(b.view), x = S * ay - C * ax, z = C * ay + S * ax, m = hyp(x, z), d = flat(b, h) || 1, far = d > 11, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, f = x * fx + z * fz, r = z * fx - x * fz, a = Math.atan2(r, f), Q = P.s;
+  const ax = inp.sx ?? 0, ay = inp.sy ?? 0, S = Math.sin(b.view), C = Math.cos(b.view), x = S * ay - C * ax, z = C * ay + S * ax, m = hyp(x, z), d = flat(b, h) || 1, far = d > 14, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, f = x * fx + z * fz, r = z * fx - x * fz, a = Math.atan2(r, f), Q = P.s;
   P.f = f; P.r = r; P.m = m; if (m > 0.65) {
     if (!Q || Q.off) { P.s = { t: 0, f: f / m, r: r / m, a, sum: 0, done: false }; return null; } Q.t += STEP; Q.sum += wrapAngle(a - Q.a); Q.a = a; if (Q.done) return null; if (Q.t < 0.05 && Math.abs(Q.sum) < 0.5) { Q.f = f / m; Q.r = r / m; }
     if (Math.abs(Q.sum) > 2.5) { Q.done = true; return { type: 'spin', f: f / m, r: Math.sign(Q.sum), on: true }; } if (Q.t >= 0.13 && Math.abs(Q.sum) < 0.7) { Q.done = true; return { type: 'hold', f: Q.f, r: Q.r }; } return null;
@@ -37,24 +37,24 @@ function stick(P, b, inp, h) {
 // ---------- dribbling
 /** side, fwd: how fast the step goes, away from the ball hand and towards the hoop. shake: how likely a defender going the wrong way ends up on the floor. burst: how long the next steps are quicker. keep: how well the ball is protected. */
 export const DRIBBLES = {
-  cross: { name: 'Crossover', side: 12.5, fwd: 2, shake: 1, burst: 0.25, keep: 0.8, swap: true }, legs: { name: 'Between the legs', side: 10.5, fwd: 0, shake: 0.8, burst: 0.2, keep: 1.2, swap: true }, behind: { name: 'Behind the back', side: 11.5, fwd: 1, shake: 0.9, burst: 0.3, keep: 1.5, swap: true },
-  hesi: { name: 'Hesitation', side: -2, fwd: 0, shake: 0.55, burst: 0.7, keep: 1, stop: true }, inout: { name: 'In and out', side: -5, fwd: 7, shake: 0.7, burst: 0.55, keep: 0.9 }, spin: { name: 'Spin', side: 10, fwd: 7, shake: 0.75, burst: 0.35, keep: 0.7, swap: true, turn: 1 }, half: { name: 'Half spin', side: -6, fwd: 5, shake: 0.6, burst: 0.4, keep: 0.8, turn: 0.5 },
-  back: { name: 'Step back', side: 0, fwd: -13.5, shake: 0.7, burst: 0, keep: 1, free: 0.7 }, snatch: { name: 'Snatch back', side: -5, fwd: -10, shake: 0.8, burst: 0, keep: 1, free: 0.45 }, rush: { name: 'Breakdown', side: 0, fwd: 9, shake: 0.5, burst: 0.9, keep: 0.8 },
+  cross: { name: 'Crossover', side: 10.5, fwd: 3, shake: 1, burst: 0.5, keep: 0.8, swap: true }, legs: { name: 'Between the legs', side: 8.5, fwd: 1.5, shake: 0.85, burst: 0.45, keep: 1.2, swap: true }, behind: { name: 'Behind the back', side: 9.5, fwd: 2, shake: 0.9, burst: 0.55, keep: 1.5, swap: true },
+  hesi: { name: 'Hesitation', side: -2, fwd: 0, shake: 0.65, burst: 0.95, keep: 1, stop: true }, inout: { name: 'In and out', side: -4.5, fwd: 7, shake: 0.75, burst: 0.75, keep: 0.9 }, spin: { name: 'Spin', side: 8, fwd: 6.5, shake: 0.8, burst: 0.6, keep: 0.7, swap: true, turn: 1 }, half: { name: 'Half spin', side: -5, fwd: 5, shake: 0.65, burst: 0.6, keep: 0.8, turn: 0.5 },
+  back: { name: 'Step back', side: 0, fwd: -11, shake: 0.7, burst: 0, keep: 1, free: 0.7 }, snatch: { name: 'Snatch back', side: -4.5, fwd: -8.5, shake: 0.8, burst: 0, keep: 1, free: 0.45 }, rush: { name: 'Breakdown', side: 0, fwd: 8.5, shake: 0.55, burst: 1.1, keep: 0.8 },
 };
 /** Who was leaning the wrong way? (x, z): where the handler went. */
 function shake(s, K, b, x, z, k) {
   for (const f of K.foes(s, b)) {
-    const d = hyp(f.x - b.x, f.z - b.z); if (d > 3 || f.stun > 0 || !f.grounded) continue; const lean = -(f.vx * x + f.vz * z), wrong = f.swipe > 0.35 || lean > 1.5, p = clamp((wrong ? 0.16 + clamp(lean, 0, 8) * 0.03 : 0.03) * k * (K.edge?.(s, b, 'break') ?? 1) * b.S.turn / f.S.steady * (f.guarding ? 0.8 : 1), 0.02, 0.7);
-    if (s.rng.chance(p)) { f.stun = 0.85; f.vx = -x * 3; f.vz = -z * 3; note(f, 'Whoops!', '#ff9a8a'); note(b, 'Ankle breaker!', '#7ff5c0'); s.mark('pow', f.x, f.y + 0.6, f.z, { color: b.color }); K.broke?.(s, b, f); return true; } if (s.rng.chance(p * 1.6)) bite(f, 0.3, -x, -z);
+    const d = hyp(f.x - b.x, f.z - b.z); if (d > 3 || f.stun > 0 || !f.grounded) continue; const lean = -(f.vx * x + f.vz * z), wrong = f.swipe > 0.35 || lean > 1.5, p = clamp((wrong ? 0.05 + clamp(lean, 0, 8) * 0.016 : 0.012) * k * (K.edge?.(s, b, 'break') ?? 1) * b.S.turn / f.S.steady * (f.guarding ? 0.8 : 1), 0.02, 0.7);
+    if (s.rng.chance(p)) { f.stun = 0.85; f.vx = -x * 3; f.vz = -z * 3; note(f, 'Whoops!', '#ff9a8a'); note(b, 'Ankle breaker!', '#7ff5c0'); s.mark('pow', f.x, f.y + 0.6, f.z, { color: b.color }); K.broke?.(s, b, f); return true; } if (s.rng.chance(clamp(p * (wrong ? 5 : 6), 0, 0.85))) { bite(f, 0.4, -x, -z); f.snag = Math.max(f.snag ?? 0, f.human < 0 ? 0.45 : 0.25); b.free = Math.max(b.free ?? 0, 0.5); if (wrong) { b.beat = 0.7; s.dusted = (s.dusted ?? 0) + 1; } }
   } return false;
 }
 /** A rival fooled for a moment goes the wrong way. People have to be fooled by themselves. */
 const bite = (f, t, x, z) => { if (f.human < 0) { f.bite = t; f.bx = x; f.bz = z; } };
 export function dribble(s, K, b, kind, r = 0, escape = false) {
   const M = DRIBBLES[kind]; if (!M || b.deke > 0 || b.blown || !b.grounded || b.picked || b.aim || b.slam) return false; const h = K.hoops[s.ball.hoop], d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d, way = r ? Math.sign(r) : -b.hand, side = M.side < 0 ? -way * Math.abs(M.side) : way * M.side, g = b.S.turn ** 0.4 * (escape ? 1.25 : 1);
-  let vx = (fx * M.fwd - fz * side) * g, vz = (fz * M.fwd + fx * side) * g; if (M.stop) { vx = b.vx * 0.25 - fz * side; vz = b.vz * 0.25 + fx * side; } else { vx += b.vx * 0.15; vz += b.vz * 0.15; }
-  b.trip = false; b.vx = vx; b.vz = vz; b.deke = 0.34; b.burst = M.burst * (escape ? 1.3 : 1); b.keep = M.keep; b.free = Math.max(b.free ?? 0, M.free ?? 0); if (M.turn) { b.spin = 0.4 * M.turn; b.spinBy = way * M.turn; } if (M.swap) b.hand = way; b.wind = Math.max(0, b.wind - 0.09 * (escape ? 1.4 : 1) * (K.edge?.(s, b, 'tire') ?? 1)); s.tell(b, 'squeak');
-  b.size = s.time - (b.sizeAt ?? -9) < 0.75 ? Math.min(5, (b.size ?? 0) + 1) : 1; b.sizeAt = s.time; const v = hyp(vx, vz) || 1; if (!shake(s, K, b, vx / v, vz / v, M.shake * (0.85 + 0.15 * b.size))) note(b, b.size > 2 ? `${M.name} ×${b.size}` : M.name, '#ffc9e3'); return true;
+  let vx = (fx * M.fwd - fz * side) * g, vz = (fz * M.fwd + fx * side) * g; if (M.stop) { vx = b.vx * 0.25 - fz * side; vz = b.vz * 0.25 + fx * side; } else { vx += b.vx * 0.3; vz += b.vz * 0.3; }
+  b.trip = false; b.vx = vx; b.vz = vz; b.deke = 0.34; b.move = kind; s.moves = (s.moves ?? 0) + 1; b.burst = M.burst * (escape ? 1.3 : 1); b.keep = M.keep; b.free = Math.max(b.free ?? 0, M.free ?? 0); if (M.turn) { b.spin = 0.4 * M.turn; b.spinBy = way * M.turn; } if (M.swap) b.hand = way; b.wind = Math.max(0, b.wind - 0.09 * (escape ? 1.4 : 1) * (K.edge?.(s, b, 'tire') ?? 1)); s.tell(b, 'squeak');
+  b.size = s.time - (b.sizeAt ?? -9) < 0.75 ? Math.min(5, (b.size ?? 0) + 1) : 1; b.sizeAt = s.time; const v = hyp(vx, vz) || 1; if (!shake(s, K, b, vx / v, vz / v, M.shake * (0.85 + 0.15 * b.size))) note(b, `${M.name}${b.size > 2 ? ` ×${b.size}` : ''}${b.beat > 0 ? ', past!' : ''}`, b.beat > 0 ? '#7ff5c0' : '#ffc9e3'); return true;
 }
 /** Standing with the ball before the first bounce: a sharp step that asks the defender a question. */
 function jab(s, K, b, f, r, h) {
@@ -68,7 +68,7 @@ export function shootAs(s, K, b, kind, more = {}) { b.spin = 0; aimAs(b, kind, {
 function natural(s, K, b, h, by = {}) {
   const d = flat(b, h), to = ((h.x - b.x) * b.vx + (h.z - b.z) * b.vz) / (d || 1); if (!b.grounded) { if (d < 2.9) return leap(s, K, b, h); b.aim = { t: 0, best: Math.max(0.1, b.vy / 26), kind: 'jumper', wide: 1, ...by }; return true; }
   if (b.fake > 0 && b.picked && d < 5.6) return through(s, K, b, h, by); if (d < slamRange(b) && (to > 3 || b.S.jump > 1.2 || d < 2)) return leap(s, K, b, h);
-  if (d < 4.3) return shootAs(s, K, b, Math.abs(b.x) > 12.4 && Math.abs(b.z) > 1.9 ? 'reverse' : near(s, K, b).d < 1.9 ? 'scoop' : 'layup', by); return shootAs(s, K, b, to > 5 && d < 6.9 ? 'floater' : to < -3 ? 'fade' : 'jumper', by);
+  if (d < 4.3) return shootAs(s, K, b, Math.abs(b.x) > HX - 1.6 && Math.abs(b.z) > 1.9 ? 'reverse' : near(s, K, b).d < 1.9 ? 'scoop' : 'layup', by); return shootAs(s, K, b, to > 5 && d < 6.9 ? 'floater' : to < -3 ? 'fade' : 'jumper', by);
 }
 /** After a fake, past the defender who bought it. */
 function through(s, K, b, h, by, r = 0) { const d = flat(b, h) || 1, way = r ? Math.sign(r) : -b.hand; b.vx = ((h.x - b.x) / d) * 8 - ((h.z - b.z) / d) * way * 5; b.vz = ((h.z - b.z) / d) * 8 + ((h.x - b.x) / d) * way * 5; b.free = 0.8; note(b, 'Step through', '#ffc9e3'); return shootAs(s, K, b, d < 5.6 ? 'through' : 'floater', { t: -0.2, ...by }); }
@@ -144,10 +144,15 @@ export function pro(s, K, b, inp) {
   if ((E.lob.hit && inp.bounce && P.t.bounce < 0.15) || (E.bounce.hit && inp.lob && P.t.lob < 0.15)) { P.used.lob = P.used.bounce = true; return fakePass(s, K, b); }
   if (b.trip && w > 0.5) { b.go = (b.go ?? 0) + STEP; if (b.go > 0.1) { b.trip = false; b.go = 0; } } else b.go = 0;
   const wasPost = b.post; b.post = !!inp.guard && !b.picked && !(b.faced > 0) && (wasPost ? flat(b, h) < 10 && near(s, K, b).d < 4 : inPost(s, K, b, h)); if (b.post) b.trip = false;
-  if (throws(s, K, b, inp, E, P)) return true;
+  if (throws(s, K, b, inp, E, P)) return true; nudge(s, K, b, inp, P, w);
   if (b.post) { if (E.shoot.tap) return footwork(s, K, b, h, inp); if (E.shoot.hold) return shootAs(s, K, b, flat(b, h) < 5.5 ? 'hook' : 'postfade'); if (G) return postMove(s, K, b, G, h, inp); return false; }
   if (E.shoot.hit) { if (P.hop && s.time - P.hop < 0.3) { P.hop = 0; return gather(s, K, b, h, 'spin', 0, { run: !!inp.run }); } return natural(s, K, b, h); }
   return G ? stickMove(s, K, b, G, h, inp) : false;
+}
+/** Somebody running into a set defender again and again hears about the right stick, three times a match at most. */
+function nudge(s, K, b, inp, P, w) {
+  if (b.deke > 0 || b.post || (P.told ?? 0) > 2) { P.stuck = 0; return; } const q = near(s, K, b), h = K.hoops[s.ball.hoop]; if (w < 0.5 || q.d > 2.4 || !q.f.guarding || (q.f.x - b.x) * (h.x - b.x) + (q.f.z - b.z) * (h.z - b.z) < 0) { P.stuck = Math.max(0, (P.stuck ?? 0) - STEP); return; }
+  if ((P.stuck = (P.stuck ?? 0) + STEP) > 0.8) { P.stuck = -4; P.told = (P.told ?? 0) + 1; note(b, inp.keys ? 'A dribble move gets you past' : 'Flick the right stick to get past', '#ffd21f'); b.grade.t = 1.8; }
 }
 /** The shoot button was let go before the feet left the floor. On the run that is a hop step, standing still a pump fake; either way the dribble is spent. */
 export function faked(s, K, b, A) {
@@ -176,7 +181,7 @@ function stickMove(s, K, b, G, h, inp) {
   if (drive && G.type === 'spin') return gather(s, K, b, h, 'spin', G.r, any);
   if (drive && G.type === 'hold') {
     if (G.f < -0.35 && side) return gather(s, K, b, h, run ? 'hop' : 'euro', G.r, any); if (G.f < -0.6) return shootAs(s, K, b, 'floater', { stick: 'down' }); if (run && d < slamRange(b) + 0.9) { if (side) b.hand = Math.sign(G.r); return leap(s, K, b, h); }
-    if (d < 6) return shootAs(s, K, b, G.f > 0.8 ? 'layup' : Math.abs(b.x) > 11.8 && Math.abs(b.z) > 1.6 && G.r * Math.sign(b.z) * h.dx > 0 ? 'reverse' : 'scoop', any);
+    if (d < 6) return shootAs(s, K, b, G.f > 0.8 ? 'layup' : Math.abs(b.x) > HX - 2.2 && Math.abs(b.z) > 1.6 && G.r * Math.sign(b.z) * h.dx > 0 ? 'reverse' : 'scoop', any);
   }
   if (G.type === 'hold') { if (G.f < -0.8) return shootAs(s, K, b, to < -3 ? 'fade' : 'jumper', down); if (G.f > 0.85 && !run && to < 3) return shootAs(s, K, b, 'goto', any); }
   if (G.type === 'spin') return dribble(s, K, b, 'spin', G.r); if (G.type === 'half') return dribble(s, K, b, 'half', G.r); if (G.f > 0.85) return dribble(s, K, b, run ? 'rush' : 'inout', b.hand);
@@ -192,12 +197,12 @@ function away(s, K, b, inp, E, H, P) {
 function defend(s, K, b, inp, E, G, H, P) {
   b.screen = null; const v = H && K.foes(s, b).includes(H) ? H : null; if (b.icons) { const L = K.icons(s, b), i = ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => E[k].hit); for (const k of KEYS) if (inp[k]) P.used[k] = true; if (i >= 0 && L[i]) K.pilot?.(s, b, L[i], true); return i >= 0; }
   if (inp.plant && b.grounded) { b.planted = (b.planted ?? 0) + STEP; return true; } b.planted = 0; if (b.human >= 0 && E.swap.hit && K.nextBird) { const m = K.nextBird(s, b); if (m) { P.used.swap = true; K.pilot(s, b, m, true); return true; } }
-  if (G && (inp.guard || inp.run) && b.deke <= 0 && !b.blown && b.grounded) { const h = K.hoops[K.hoop(s, b)], d = flat(b, h) || 1, far = d > 11, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, x = fx * G.f - fz * G.r, z = fz * G.f + fx * G.r; cutoff(s, K, b, x, z, !!inp.run && !inp.guard); return true; }
+  if (G && (inp.guard || inp.run) && b.deke <= 0 && !b.blown && b.grounded) { const h = K.hoops[K.hoop(s, b)], d = flat(b, h) || 1, far = d > 14, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, x = fx * G.f - fz * G.r, z = fz * G.f + fx * G.r; cutoff(s, K, b, x, z, !!inp.run && !inp.guard); return true; }
   if ((P.m ?? 0) > 0.65 && !inp.guard) b.hands = P.f > -0.2 ? 1 : -1; else if (inp.hands) b.hands = inp.hands; if (E.steal.hold && v && b.human >= 0 && hyp(v.x - b.x, v.z - b.z) < 2.6 && K.hack) { P.used.steal = true; K.hack(s, b, v); return true; } if (E.steal.hit) { swipe(s, K, b); return true; } return false;
 }
 /** Cutting somebody off. The long one is a lunge: it can knock the ball loose, and it can miss by a mile. */
 export function cutoff(s, K, b, x, z, lunge = false) {
-  const m = hyp(x, z) || 1, v = (lunge ? 17 : 12) * (0.6 + 0.4 * b.S.accel ** 0.5) * (K.edge?.(s, b, 'cut') ?? 1); x /= m; z /= m; b.deke = lunge ? 0.8 : 0.42; b.wind = Math.max(0, b.wind - (lunge ? 0.16 : 0.07)); s.tell(b, 'squeak'); if (lunge) { b.dashT = 0.2; b.dashX = x; b.dashZ = z; } else { b.vx = x * v; b.vz = z * v; }
+  const m = hyp(x, z) || 1, v = (lunge ? 16 : 10.5) * (0.6 + 0.4 * b.S.accel ** 0.5) * (K.edge?.(s, b, 'cut') ?? 1); x /= m; z /= m; b.deke = lunge ? 0.8 : 0.42; b.wind = Math.max(0, b.wind - (lunge ? 0.16 : 0.07)); s.tell(b, 'squeak'); if (lunge) { b.dashT = 0.2; b.dashX = x; b.dashZ = z; } else { b.vx = x * v; b.vz = z * v; }
   const H = s.ball.by >= 0 ? s.birds[s.ball.by] : null; if (H && K.foes(s, b).includes(H) && hyp(H.x - b.x, H.z - b.z) < 3.4 && H.vx * x + H.vz * z > 1.5) { note(b, 'Cut off!', '#7ff5c0'); H.snag = 0.35; H.wind = Math.max(0, H.wind - 0.16); if (H.blown || H.wind <= 0) H.keep = 0.4; }
 }
 /** Rivals name what they want instead of wiggling a stick: move, shot, throw. */

@@ -11,7 +11,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
 | `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
 | `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `fishing.js` | The eighteen games |
-| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach |
+| `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js`, `hoopsPlays.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach, the plays and who guards whom |
 | `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
 | `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
 | `arena.js`, `guns.js`, `teams.js`, `opsSet.js`, `opsHUD.js`, `brawlSet.js`, `baseballSet.js`, `hoopsSet.js`, `setkit.js` | Maps, guns and scenery for the big ones |
@@ -101,7 +101,11 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 **Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.
 
-**Flamingsketball.** Alone it opens with five a side, four quarters of a minute and two of eight clubs, all on the rules card; a party plays a short three-a-side match.
+**Flamingsketball.** Alone it opens with five a side, four quarters of two minutes and two of eight clubs, all on the rules card; a party plays a short three-a-side match.
+
+**A half-court game.** The court has twice the floor of the first one (`FLOOR` in `hoops.js`); the hangouts keep their small one. `hoopsPlays.js` holds eight plays: high screen, horns, staggered screens, give and go, backdoor, post, isolation, swing. Rivals walk the ball up, line up, run one, and only then improvise; a steal or a long rebound is run out as a fast break. Friends of a player do the same for a called play, and set screens for each other when none is called. In defence everybody has their own bird, gets back between it and the hoop, faces the ball, helps from the far side, and trades birds on a good screen.
+
+**Weight.** `heft` in `hoopsGame.js` gives feet a body to carry: walking answers at once, a sprint takes a step or two to stop or turn. A dribble move on the right stick is the quick way out, and it freezes a defender who leans the wrong way. `crash` handles bodies: the faster they meet, the more both lose, up to a fumble, a foul or a bird on the floor. A set defender or a screen gives little, and friends brush past.
 
 **Its two cameras.** *Behind the play* looks down the court at the hoop under attack, keeps every player at this computer in the picture, and cuts to the other end when the ball changes hands. *From the side* never moves round. The choice belongs to each computer, also on a LAN: `hoopsCam.js` turns the sticks to match before the game sees them, so the rules only know one direction. A direction held through a cut keeps its meaning until the stick moves, at most 0.9 seconds. The cut replaced a swing, which failed the strobe check at 0.96 against a limit of 0.25; the court's quiet lines and flower are there for the same reason.
 
