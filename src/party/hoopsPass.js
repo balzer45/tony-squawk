@@ -26,8 +26,8 @@ function heightAt(kind, from, to, T, t) {
   const v = (to - from + 0.5 * GB * T * T) / T; return from + v * t - 0.5 * GB * t * t;
 }
 /** 0: nobody gets near it. 1: somebody is standing in the way. foes: the other side. */
-export function risk(b, m, kind, foes, sure = 1) {
-  const { x, z, T } = meet(b, m, kind, sure), from = b.y + handOf(kind), to = m.y + catchOf(kind); let worst = 0;
+export function risk(b, m, kind, foes, sure = 1, ox = 0, oz = 0) {
+  const at = meet(b, m, kind, sure), T = at.T, x = at.x + ox, z = at.z + oz, from = b.y + handOf(kind), to = m.y + catchOf(kind); let worst = 0;
   for (const f of foes) { if (f.stun > 0 || f.out) continue; for (let i = 1; i <= 9; i++) {
     const u = i / 10, t = T * u, bx = b.x + (x - b.x) * u, bz = b.z + (z - b.z) * u, y = heightAt(kind, from, to, T, t), late = Math.max(0, t - 0.24), fx = f.x + f.vx * Math.min(t, 0.4), fz = f.z + f.vz * Math.min(t, 0.4), hop = late > 0.1 ? 0.9 : 0; if (y > f.y + 4 + hop) continue;
     const low = kind === 'bounce' || kind === 'wrap', reach = (low ? 0.55 : 0.8) * f.S.reach ** 0.5 + Math.min(2.4, late * 4.6), d = hyp(bx - fx, bz - fz); worst = Math.max(worst, clamp(1 - (d - reach) / 0.9, 0, 1) * (i > 8 ? 0.8 : 1));
@@ -37,6 +37,14 @@ const COST = { chest: 0, bounce: 0.1, lob: 0.2 };
 /** The best way to reach one friend: { kind, risk }. A straight pass if the way is free, over the top or off the floor if it is not. */
 export function wise(b, m, foes, sure = 1) {
   const d = hyp(m.x - b.x, m.z - b.z); let best = null; if (d < 2.3) return { kind: 'chest', risk: 0, cost: 0 }; for (const kind of ['chest', 'bounce', 'lob']) { if (kind === 'bounce' && d > 17) continue; if (kind === 'lob' && d < 4) continue; const r = risk(b, m, kind, foes, sure), cost = r + COST[kind]; if (!best || cost < best.cost - 1e-6) best = { kind, risk: r, cost }; if (kind === 'chest' && r < 0.12) break; } return best;
+}
+const STYLE = { chest: 0, bounce: 0.09, skip: 0.06, wrap: 0.1 };
+/** The pass for one certain friend, never a lob: from the ways a flat, bounced, skipped or wrapped ball would go. iq 0 to 1, from passing and its badges: how well the bird reads who could get a wing on it, and where the friend is running. A good one also throws to the open side of the friend, away from whoever leans into the way: ox, oz in metres. */
+export function pick(b, m, foes, iq, rng, hoop = null) {
+  const d = hyp(m.x - b.x, m.z - b.z), lead = 0.55 + 0.45 * iq; if (d < 2.3) return { kind: 'chest', risk: 0, lead, ox: 0, oz: 0 }; const side = 1.9 * clamp((iq - 0.25) / 0.6, 0, 1), nx = -(m.z - b.z) / d, nz = (m.x - b.x) / d, tight = foes.some((f) => f.stun <= 0 && hyp(f.x - b.x, f.z - b.z) < 2 && (f.x - b.x) * (m.x - b.x) + (f.z - b.z) * (m.z - b.z) > 0), cut = hoop && hyp(m.vx, m.vz) > 3.5 && hyp(m.x - hoop.x, m.z - hoop.z) < 9; let best = null;
+  for (const kind of ['chest', 'bounce', 'skip', 'wrap']) {
+    if ((kind === 'bounce' && d > 15) || (kind === 'skip' && d < 12) || (kind === 'wrap' && (d > 9 || !tight))) continue; for (const k of side > 0.3 ? [0, 1, -1] : [0]) { const ox = nx * k * side, oz = nz * k * side, r = risk(b, m, kind, foes, lead, ox, oz), like = STYLE[kind] + (kind === 'skip' && d < 16 ? 0.1 : 0) + (kind === 'chest' && d > 18 ? 0.12 : 0) - (kind === 'bounce' && cut ? 0.14 * iq : 0), cost = r + like + (k ? 0.05 : 0) + rng.range(-1, 1) * (1 - iq); if (!best || cost < best.cost) best = { kind, risk: r, cost, lead, ox, oz }; }
+  } return best;
 }
 /** Everybody a bird could throw to, the safest and best placed first. h: the hoop they attack. */
 export function options(s, b, mates, foes, h) {

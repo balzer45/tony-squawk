@@ -1,6 +1,7 @@
 // Who is playing on a LAN: checking what other computers send, telling names apart, and the shared view of a campaign. No screen, no network.
 import { cleanForm } from '../core/form.js';
 import { normalise, statKeys } from '../game/Save.js';
+import { cleanCourt } from '../party/hoopsCards.js';
 import { cleanKits } from '../party/opsGuns.js';
 import { findEvent } from '../game/Campaign.js';
 
@@ -8,7 +9,7 @@ export const text = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, '').sl
 const num = (v, max = 1e9) => { const x = +v; return Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0; };
 /** Whatever arrives from another computer is checked before use. */
 export function cleanCrew(list, slots, most = 4) {
-  return (Array.isArray(list) ? list : []).slice(0, most).map((p, i) => ({ name: text(p?.name, 14).trim() || `Guest ${i + 1}`, look: { ...Object.fromEntries(slots.map((k) => [k, text(p?.look?.[k], 24)]).filter(([, v]) => v)), form: cleanForm(p?.look?.form) }, up: Object.fromEntries(statKeys.map((k) => [k, Math.floor(num(p?.up?.[k], 99))])), kits: cleanKits(p?.kits), xp: num(p?.xp), earned: num(p?.earned) }));
+  return (Array.isArray(list) ? list : []).slice(0, most).map((p, i) => ({ name: text(p?.name, 14).trim() || `Guest ${i + 1}`, look: { ...Object.fromEntries(slots.map((k) => [k, text(p?.look?.[k], 24)]).filter(([, v]) => v)), form: cleanForm(p?.look?.form) }, up: Object.fromEntries(statKeys.map((k) => [k, Math.floor(num(p?.up?.[k], 99))])), kits: cleanKits(p?.kits), court: cleanCourt(p?.court), xp: num(p?.xp), earned: num(p?.earned) }));
 }
 
 /** No two players share a name: a second Player 2 takes the next free number, a second Jeans becomes Jeans II. */
@@ -30,7 +31,7 @@ export const numbered = (list) => { let n = 0; return list.map((e) => (e.owner?.
 /** Everybody in the house as one crew: the host's own players first, then each computer's. guests: [[id, { crew, birds }]]. Returns { players, owners }, owners being [computer, seat]. */
 export function rosterOf(save, guests) {
   const players = save.players.slice(0, save.crew), owners = players.map((_, i) => [0, i]);
-  for (const [id, q] of guests) q.crew.forEach((c, seat) => { const g = ((q.birds ??= [])[seat] ??= { bucks: 0, owned: [], joined: true }); Object.assign(g, { name: c.name, look: c.look, upgrades: c.up, kits: c.kits, xp: c.xp, earned: c.earned }); players.push(g); owners.push([id, seat]); });
+  for (const [id, q] of guests) q.crew.forEach((c, seat) => { const g = ((q.birds ??= [])[seat] ??= { bucks: 0, owned: [], joined: true }); Object.assign(g, { court: c.court ?? null, name: c.name, look: c.look, upgrades: c.up, kits: c.kits, xp: c.xp, earned: c.earned }); players.push(g); owners.push([id, seat]); });
   const names = distinct(players.map((p) => ({ name: p.name }))), keys = new Set(players.map((p) => p.key).filter(Boolean));
   players.forEach((p, i) => { if (!owners[i][0]) return; p.name = names[i].name; if (!p.key) { let k = `G:${p.name}`; while (keys.has(k)) k += '+'; keys.add(k); p.key = k; } }); return { players, owners };
 }

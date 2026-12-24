@@ -103,7 +103,7 @@ export const lookOfPlayer = (p) => ({ ...p.look, gear: { ...p.upgrades } });
 export const keyOf = (save, i) => save.players[i].key ?? `P${i + 1}`;
 export const playerAt = (save, key) => save.players.find((p) => p.key === key) ?? (/^P\d$/.test(key) ? save.players[key[1] - 1] : null);
 const isPlayer = (key) => /^(P\d|G:.*)$/.test(key);
-export const humanEntrant = (save, i) => ({ key: keyOf(save, i), name: save.players[i].name, human: i, kits: save.players[i].kits, mods: modsFor(save.players[i].upgrades), look: lookOfPlayer(save.players[i]) });
+export const humanEntrant = (save, i) => ({ court: save.players[i].court ?? null, key: keyOf(save, i), name: save.players[i].name, human: i, kits: save.players[i].kits, mods: modsFor(save.players[i].upgrades), look: lookOfPlayer(save.players[i]) });
 
 const budgetNow = (save, ev, li) => { const us = save.players.slice(0, save.crew); return ev.type === 'boss' ? bossBudget(li, us, bossHeat(save, li)) : Math.round(rivalBudget(li, us) * lerp(0.7, 1.15, heatOf(save))); };
 /** Begin (or restart) an event. State lives in save.active so a cup survives closing the game. */

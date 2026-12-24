@@ -1,14 +1,18 @@
 // Flamingsketball, the party game: two clubs, three or five a side, played in quarters. Tip-off, throw-ins, shot clock, fouls and free throws, lobs, takeovers and a box score.
 // The ball itself is in hoops.js. s.deal is how the match was set up: { size, secs, periods, sides, clubs }.
+import { partyStats } from './stats.js';
+import { buildTuning } from '../sim/tuning.js';
+import { PLAIN, bodyOf, cleanCourt } from './hoopsCards.js';
 import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
-import { BALL, DUNK, FLOOR, FREE, G as GB, ballStep, carries, gait, handle, lose, newBall, note, readyBird, rest, scored, slamRange } from './hoops.js';
+import { BALL, DUNK, FLOOR, FREE, G as GB, ballStep, carries, gait, handle, lose, newBall, note, readyBird, rest, scored, slamRange, SHOTS, hopeless } from './hoops.js';
 import { CLUBS, OWN_ID, clash, cleanClub, rating } from './hoopsTeams.js';
-import { cutoff, faked, hands, pro, proButtons, send, settle, stickShot, target } from './hoopsMoves.js';
+import { cutoff, faked, hands, iconMenu, pro, proButtons, send, settle, stickShot, target } from './hoopsMoves.js';
 import { options, reachFor, wise } from './hoopsPass.js';
 import { feed, fetchStep, nearRef, newRefs, refGrip, refLook, refStep, refTo, signal } from './hoopsRefs.js';
 import { WAIT, closeBoards, gather, restBoard, waiting } from './hoopsBoard.js';
 import { drama, temper, wow } from './hoopsDrama.js';
+import { flowLead, inFlow } from './hoopsMotion.js';
 import { callSet, go, lane, lead, matchUp, pickSet, running, shell, trade } from './hoopsPlays.js';
 import { OUTS, badgesOf, changes, coachThink, edge, follow, icons, inPlay, lastBow, legs, locked, newCoach, nextBird, pilot, playStep, runPlay, signUp, spotsOf, team, timeout, tire, wide } from './hoopsCoach.js';
 
@@ -58,7 +62,7 @@ function inboundStep(s, dt) {
   if (I.got) { o.x = b.x + Math.sin(b.psi) * 0.6; o.z = b.z + Math.cos(b.psi) * 0.6; o.y = b.y + 2.6; } if (!I.set) return;
   b.outside = true; if (!own(s, b).length) { s.inb = null; b.safe = 1.4; o.t = 0; settle(s, b, w); return; }   // nobody to pass to: walk it in
   if (b.human < 0) return throwIn(s, b, dt); const hit = tap && !I.pad; I.pad = tap; if (!hit && strict(s) && I.t > 5) return fiveSeconds(s, b); if (!hit && (strict(s) || I.t < 4)) return; s.inb = null; b.trip = false; settle(s, b, w); if (hyp(w.wx ?? 0, w.wz ?? 0) < 0.3) b.psi = Math.atan2(I.nx, I.nz);
-  const L = icons(s, b), i = w.icon ? ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => w[k]) : -1; send(s, COURT, b, L[i] ?? target(s, COURT, b, w.wx ?? 0, w.wz ?? 0) ?? L[0], w.lob && i < 0 ? 'lob' : w.bounce && i < 0 ? 'bounce' : 'auto'); b.outside = true;
+  const L = icons(s, b), i = b.icons ? ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => w[k]) : -1; send(s, COURT, b, L[i] ?? target(s, COURT, b, w.wx ?? 0, w.wz ?? 0) ?? L[0], i >= 0 ? 'smart' : w.lob ? 'lob' : w.bounce ? 'bounce' : 'auto'); b.outside = true;
 }
 function fiveSeconds(s, b) { const I = s.inb; b.tov++; shout(s, 'Five seconds!', '#ff9a8a'); s.mark('call', b.x, 2, b.z, { sound: 'whistle' }); inbound(s, 1 - I.team, I.x, I.z, I.nx, I.nz); }
 /** The thrower is nobody's bird. A player calls for the ball where they are running: Cross for whatever pass gets there, Circle off the floor, Triangle over the top. Square plays another friend instead, R1 and a button a certain one. */
@@ -67,7 +71,7 @@ function throwIn(s, b, dt) {
   // after a basket the line is free to run along, so the thrower shifts away from whoever stands in front
   if (I.made) { const m = us[0] ?? L[0], z = clamp(m.z * 0.6, -CZ + 2, CZ - 2), k = Math.abs(z) < 3.2 ? 3.2 * (Math.sign(I.z) || 1) : z, v = clamp((k - I.pz) * 1.6, -3.4, 3.4); I.vz = v; I.pz += v * dt; I.z = I.pz; }
   for (const q of us) { const w = q.inp ?? {}, now = (w.pass ? 1 : 0) | (w.bounce ? 2 : 0) | (w.lob ? 4 : 0) | (w.shoot ? 8 : 0), hit = now & ~(I.down[q.human] ?? 15); I.down[q.human] = now; if (!hit) continue;
-    if (w.icon && !locked(q)) { const m = icons(s, q)[hit & 1 ? 0 : hit & 2 ? 1 : hit & 8 ? 2 : 3]; if (m && m !== b && m.human < 0) { I.down[q.human] = 15; pilot(s, q, m); } return; }
+    if (q.icons && !locked(q)) { const m = icons(s, q)[hit & 1 ? 0 : hit & 2 ? 1 : hit & 8 ? 2 : 3]; if (m && m !== b && m.human < 0) { I.down[q.human] = 15; hands(s, q).menu = false; pilot(s, q, m); } return; }
     if (hit & 8) { const m = !locked(q) && L.filter((n) => n.human < 0 && n.stun <= 0).sort((p, n) => (p.id > q.id ? 0 : 1) - (n.id > q.id ? 0 : 1) || p.id - n.id)[0]; if (m) { I.down[q.human] = 15; pilot(s, q, m); note(m, 'You', '#ffd21f'); } return; }
     if (I.t > 0.1) return go1(q, hit & 4 ? 'lob' : hit & 2 ? 'bounce' : 'auto'); }
   if (us.length) { if (I.t < 3.4) return; const q = us.map((m) => ({ m, w: wise(b, m, foes) })).sort((p, n) => p.w.cost - n.w.cost)[0]; if (q.w.risk < 0.25 || I.t > 4.3) go1(q.m, 'auto'); return; }
@@ -196,7 +200,7 @@ export const hoops = {
     const D = (s.deal = { ...DEAL, ...s.game.deal }); Object.assign(s, { goals: [0, 0], lines: [[], []], fouls: [0, 0], side: -1, long: D.secs >= 100 ? 24 : SHOT, call: null, madeAt: -9, extra: false, late: 0, period: 1, clock: D.secs, asleep: true, pause: 0, next: '', over: 0, free: null, out: false, arrow: 0, reel: null, cheer: null, show: null, due: null, fought: false, floored: null, calm: 12, fans: [null, null], wantRest: -1, boards: [], front: false, bring: 0, run: null, news: null, coach: [0, 1].map((t) => { const [off, def] = D.plans?.[t] ?? [0, 0]; return { ...newCoach(), off, def }; }), ball: newBall(0, 0) }); s.shot = s.long; const own = D.built ?? {}, known = (id) => (OWN_ID.test(id) && Object.hasOwn(own, id) ? cleanClub(own[id]) : null) ?? CLUBS[id] ?? CLUBS.stilts; s.clubs = D.clubs.map(known); if (s.clubs[0] !== s.clubs[1] && clash(...s.clubs)) s.clubs[1] = { ...s.clubs[1], color: '#eee8de', trim: s.clubs[1].color };   // away shirts, when the colours are too alike
    
     const most = Math.ceil(s.birds.length / 2), n = [0, 0], put = (b, t) => { b.team = n[t] < most ? t : 1 - t; n[b.team]++; }; s.birds.forEach((b, i) => { b.team = i % 2; }); if (D.sides === 'together' && s.birds.some((b) => b.human < 0)) { for (const b of s.birds) if (b.human >= 0) put(b, 0); for (const b of s.birds) if (b.human < 0) put(b, n[0] < most ? 0 : 1); } if (D.seats) s.birds.forEach((b, i) => { b.team = D.seats[i]; });
-    s.birds.forEach((b) => { b.color = s.clubs[b.team].color; Object.assign(b, { fouled: null, over: false, icons: false, screen: null, planted: 0, key: 0, spinBy: 1, keep: 1, move: '', beat: 0, knock: 0 }); readyBird(b); const R = rating(b); b.ovr = R.n; b.type = R.type; b.badges = badgesOf(R.type, R.n); b.spots = spotsOf(makeRng(`${s.seed}/spots/${b.id}`), R.type); }); s.refs = D.calls === 'full' ? newRefs() : null; signUp(s); s.birds.forEach((b, i) => { if (b.pilot >= 0 && (D.locks?.[i] ?? D.control === 'bird')) b.lock = b.pilot; }); tipOff(s);
+    s.birds.forEach((b) => { b.color = s.clubs[b.team].color; if (b.human >= 0 && !D.cards) { b.court = cleanCourt(b.court); b.S = partyStats(buildTuning(bodyOf((b.court ?? PLAIN).r))); } Object.assign(b, { fouled: null, over: false, icons: false, screen: null, planted: 0, key: 0, spinBy: 1, keep: 1, move: '', beat: 0, knock: 0 }); readyBird(b); const R = rating(b); b.ovr = R.n; b.type = R.type; b.badges = badgesOf(R.type, R.n); b.spots = spotsOf(makeRng(`${s.seed}/spots/${b.id}`), R.type); }); s.refs = D.calls === 'full' ? newRefs() : null; signUp(s); s.birds.forEach((b, i) => { if (b.pilot >= 0 && (D.locks?.[i] ?? D.control === 'bird')) b.lock = b.pilot; }); tipOff(s);
   },
   floor: () => 0, walls: fence,
   feel(s, b) {
@@ -236,7 +240,7 @@ export const hoops = {
     if (o.by >= 0 && !s.birds[o.by].aim && !s.birds[o.by].slam && (s.shot -= dt) <= 0) { const b = s.birds[o.by], k = b.z >= 0 ? 1 : -1; b.tov++; lose(s, b, 0, 3, 0); shout(s, 'Shot clock!', '#ff9a8a'); s.mark('call', b.x, 2, b.z, { sound: 'whistle' }); return inbound(s, 1 - b.team, clamp(b.x, -CX + 3, CX - 3), k * (CZ + 0.9), 0, -k); }
   },
   /** While the ball waits for a throw-in, only the coach's buttons and swapping birds do anything. */
-  idle(s) { for (const b of s.birds) b.icons = b.human >= 0 && !!b.inp?.icon; },
+  idle(s) { for (const b of s.birds) b.icons = b.human >= 0 && iconMenu(s, b, b.inp ?? {}, s.side === b.team); },
   end: lastBow,
   over: (s) => s.over > 0 && s.time - s.over > 0.8, worth: (s, b) => s.goals[b.team],
   /** The box score, for the results and the breaks. */
@@ -253,7 +257,15 @@ export const hoops = {
     if (b.aim) { const near = b.aim.best < 0.31; return { shoot: b.aim.t < b.aim.best + rel, wx: near ? b.mind.inp.wx : 0, wz: near ? b.mind.inp.wz : 0 }; } if (b.slam) return { shoot: b.slam.win >= 1 || b.slam.t / b.slam.T < DUNK + rel * 0.45 }; if (b.bite > 0 && b.stun <= 0) return { wx: b.bx, wz: b.bz, guard: false }; if (b.mind.plant > s.time) return { plant: true, wx: 0, wz: 0 };
     if (b.oop > 0 && s.ball.lob && s.ball.to === b.id) { const h = COURT.hoops[b.team]; return go(b, h.x - h.dx * 1.6, h.z, 1); } return null;
   },
-  bot(s, b) {
+  bot(s, b) { const w = hoops.plan(s, b); return w.shoot && s.ball.by === b.id && !b.aim && !b.slam && !b.picked && !s.free && !s.tip && !s.inb && w.shot !== 'pump' ? hoops.doubt(s, b, w) : w; },
+  /** About to shoot with somebody all over it: such a shot hardly ever falls, so look for a friend or make room first, unless there is no time left. */
+  doubt(s, b, w) {
+    const h = COURT.hoops[b.team], d = flat(b, h), R = s.rng, near = d < 6, k = b.skill; if (d < slamRange(b) || s.shot < 3 || (s.clock > 0 && s.clock < 2) || R.chance(0.2 - 0.16 * k)) return w; const soon = (q) => { const x = q.x - b.x, z = q.z - b.z, v = hyp(x, z) || 0.1, by = -(q.vx * x + q.vz * z) / v; return q.stun <= 0 && v - Math.max(0, by) * 0.4 < 2.7; };   // who will be here when the ball leaves the wing
+    if (hopeless(s, COURT, b, SHOTS[near ? 'layup' : 'jumper'], near) < 0.4 && (near || !other(s, b).some(soon))) return w;
+    const m = options(s, b, own(s, b), other(s, b), h).filter((q) => q.risk < 0.32)[0]; if (m && R.chance(0.45 + 0.3 * k)) return { ...go(b, m.m.x, m.m.z), pass: true, how: hyp(m.m.x - b.x, m.m.z - b.z) > 17 ? 'skip' : m.kind };
+    return near && b.fake <= 0 && R.chance(0.35) ? { ...w, shot: 'pump' } : { ...w, shoot: false, shot: undefined, move: b.deke <= 0 && R.chance(0.5) ? R.pick(['back', 'cross', 'hesi']) : undefined };
+  },
+  plan(s, b) {
     const o = s.ball, M = b.mind, h = COURT.hoops[b.team], home = COURT.hoops[1 - b.team], side = h.dx, mates = own(s, b), foes = other(s, b), k = b.skill, R = s.rng, still = { wx: 0, wz: 0 };
     if (s.free) return hoops.live(s, b); if (s.pause > 0 || s.over) return still; if (s.tip) return s.tip.ids.includes(b.id) ? still : { ...still };
     if (s.inb?.team === b.team) {
@@ -262,14 +274,16 @@ export const hoops = {
     }
     if (o.by === b.id) {
       if (b.aim || b.slam) return { ...hoops.live(s, b) }; if (Object.values(s.held ?? {}).some((P) => P.give?.to === b.id)) return { ...still, guard: true }; const C = s.coach[b.team], d = flat(b, h), f = s.nearest(b, foes), open = f ? f.d : 9, hurry = s.shot < 2.2 || (s.clock > 0 && s.clock < 1.2), up = { ...go(b, h.x, h.z), shoot: true }; M.rel = bell(R) * (0.42 - 0.27 * k); const ask = mates.find((m) => m.wants > 0 && (m.human >= 0 || (C.play && !C.play.set && C.play.by === m.id))); if (ask && R.chance(0.75)) return { ...go(b, ask.x, ask.z), ...(ask.askUp > 0 && flat(ask, h) < 7 ? { lob: true } : { pass: true, how: lane(b, ask, foes) < 1.3 ? 'bounce' : 'chest' }) };
+      if (d > 5 && foes.filter((q) => q.stun <= 0 && hyp(q.x - b.x, q.z - b.z) < 3.3).length > 1 && R.chance(0.25 + 0.35 * k)) { const m = options(s, b, mates, foes, h)[0]; if (m && m.risk < 0.5) return { ...go(b, m.m.x, m.m.z), pass: true, how: hyp(m.m.x - b.x, m.m.z - b.z) > 17 ? 'skip' : m.kind }; }   // two on the ball: somebody is alone
       if (b.picked) { const m = options(s, b, mates, foes, h).sort((p, q) => p.risk - q.risk)[0]; return d < 6.5 && open > 1 ? up : m ? { ...go(b, m.m.x, m.m.z), pass: true } : up; }
       const big = b.type === 'Powerhouse' || (C.play?.set === 'post' && C.play.parts[b.id] === 5); if (b.post) { M.back = (M.back ?? 0) + 0.15; if (d < 3.4 || M.back > 1.2 || hurry || b.key > 1.5) { M.back = 0; return { ...go(b, h.x, h.z), guard: true, shoot: true }; } return { ...go(b, h.x, h.z), guard: true }; } M.back = 0; if (big && d < 6 && d > 3 && open < 2.6 && R.chance(0.3)) return { ...go(b, h.x, h.z), guard: true };
       const rushing = (b.vx * (h.x - b.x) + b.vz * (h.z - b.z)) / (d || 1); if (rushing > 4 && d < 6.4 && d > 3 && open < 3 && R.chance(0.14 + 0.22 * k)) return { ...up, shot: R.pick(['euro', 'hop', 'spin', 'floater', 'scoop']) };
       // set it up: walk it over half court, everybody to their place, then a play. Only a real break skips that
       if (mates.length && !hurry && s.shot > 5 && !running(s, b, h)) {
-        const Q = C.play; if (!Q && (d > 21 || s.time - C.freeAt > 3.4)) { const pg = [b, ...mates.filter((m) => m.stun <= 0 && m.human < 0)].sort((p, q) => q.S.turn + q.S.speed - p.S.turn - p.S.speed || p.id - q.id)[0]; if (pg !== b && d > 28 && lane(b, pg, foes) > 2 && hyp(pg.x - b.x, pg.z - b.z) < 17) { if (R.chance(0.3)) return { ...go(b, pg.x, pg.z), pass: true }; return { ...go(b, h.x, b.z * 0.7), wx: side * 0.4 }; } callSet(s, b, pickSet(s, b.team, C.ran)); }
+        const Q = C.play; if (!Q && (d > 21 || (s.time - C.freeAt > 3.4 && !(C.flow && (C.flow.t < 7 || s.shot < 11))))) { const pg = [b, ...mates.filter((m) => m.stun <= 0 && m.human < 0)].sort((p, q) => q.S.turn + q.S.speed - p.S.turn - p.S.speed || p.id - q.id)[0]; if (pg !== b && d > 28 && lane(b, pg, foes) > 2 && hyp(pg.x - b.x, pg.z - b.z) < 17) { if (R.chance(0.3)) return { ...go(b, pg.x, pg.z), pass: true }; return { ...go(b, h.x, b.z * 0.7), wx: side * 0.4 }; } callSet(s, b, pickSet(s, b.team, C.ran)); }
         if (C.play?.set) { if (d < slamRange(b) - 0.2) return up; const deep = d > ARC, late = C.play.t > 2.4; if (C.play.st === 'run' && d < ARC + 0.9 && open > (deep ? 4.2 : 3.6) - (late ? 1.2 : 0) && R.chance(deep ? 0.12 + 0.2 * k : 0.03 + 0.08 * k)) return up; const L = lead(s, b, h, f?.o, open); if (L) return L; }
       }
+      if (C.flow && !C.play && !hurry && !running(s, b, h) && d >= slamRange(b) - 0.2) { const L = flowLead(s, b, h, open); if (L) return L; }
       if (C.play?.kind === 'pick' && C.play.hand === b.id && C.play.st === 'go' && !hurry && d > 5) return { ...still, guard: open < 2 }; if (C.play?.kind === 'pick' && C.play.hand === b.id && C.play.st === 'set') { const q = s.birds[C.play.by]; return go(b, q.x + side * 1.4, q.z - C.play.side * 1.7); }
       if (d < slamRange(b) - 0.2) return up; if (d < 3.6 && (open > 1.4 || R.chance(0.35))) return up;
       if (d < ARC + 1.8 && (hurry || (open > 2.2 + clamp(s.shot - 7, 0, 9) * 0.13 && R.chance(d > ARC ? 0.36 + 0.24 * k : d > 6 ? 0.08 : 0.2)))) { if (!hurry && open < 3 && b.fake <= 0 && R.chance(0.12)) return { ...up, shot: 'pump' }; if (!hurry && open < 2.2 && b.deke <= 0 && R.chance(0.3)) return { ...up, shoot: false, move: 'back' }; return up; } if (hurry && d < 32) return up;   // now and then only a fake
@@ -286,12 +300,11 @@ export const hoops = {
     if (holder.team === b.team && b.key > 1.6 && !b.screen) { M.cut = 0; return go(b, h.x - side * 6, (Math.sign(b.z) || 1) * (FLOOR.KEYW + 2.4), 0.5); } return holder.team === b.team ? spot() : guard();
     /** Room to receive a pass: wide on either side and in the corners, with a cut to the hoop now and then. */
     function spot(back = false) {
-      const i = mates.concat(b).sort((p, q) => p.id - q.id).filter((m) => m !== holder).indexOf(b), z = [10.4, -10.4, 14, -14, 0][i], out = [10.6, 10.6, 2, 2, 14.6][i]; if (back) return go(b, home.x - home.dx * 8, z * 0.4, 1.5); if (b.key > 1.3) { M.cut = 0; return go(b, h.x - side * 3, h.z + (Math.sign(z) || 1) * 5, 0.5); } if (holder?.human >= 0 && !C.play && s.front && !s.inb && mates.length > 1 && s.time > C.stir) { C.stir = s.time + 6.5; if (C.off !== 1) callSet(s, holder, R.pick(['stagger', 'back']), { kind: 'motion', fast: true }); }   /* friends of a player keep moving by themselves */ const Q = inPlay(s, b, holder ?? b, h); if (Q && holder) return Q; if (M.cut > s.time || b.cut > 0) return go(b, h.x - side * 1.5, h.z, 0.5); if (R.chance((0.03 + 0.04 * k) * (C.off === 3 ? 2 : C.off === 4 ? 0.4 : 1))) M.cut = s.time + 1.1; const far = C.off === 1 ? 1.6 : 0; if (C.off === 2 && i === 0) return go(b, h.x - side * 3.4, h.z + 4, 1); const f = s.nearest(b, foes), dodge = f && f.d < 2.5 ? Math.sin(s.time * 0.9 + b.id) * 2.5 : 0; return go(b, h.x - side * (out + (out > 2 ? far : 0)) + dodge, clamp(z + dodge * 0.5, -CZ + 1.2, CZ - 1.2), 2);
+      const i = mates.concat(b).sort((p, q) => p.id - q.id).filter((m) => m !== holder).indexOf(b), z = [10.4, -10.4, 14, -14, 0][i], out = [10.6, 10.6, 2, 2, 14.6][i]; if (back) return go(b, home.x - home.dx * 8, z * 0.4, 1.5); if (b.key > 1.3) { M.cut = 0; return go(b, h.x - side * 3, h.z + (Math.sign(z) || 1) * 5, 0.5); } if (holder?.human >= 0 && !C.play && s.front && !s.inb && mates.length > 1 && s.time > C.stir) { C.stir = s.time + 6.5; if (C.off !== 1) callSet(s, holder, R.pick(['stagger', 'back']), { kind: 'motion', fast: true }); }   /* friends of a player keep moving by themselves */ const Q = inPlay(s, b, holder ?? b, h); if (Q && holder) return Q; const W = holder && C.flow ? inFlow(s, b, holder, h) : null; if (W) return W; if (M.cut > s.time || b.cut > 0) return go(b, h.x - side * 1.5, h.z, 0.5); if (R.chance((0.03 + 0.04 * k) * (C.off === 3 ? 2 : C.off === 4 ? 0.4 : 1))) M.cut = s.time + 1.1; const far = C.off === 1 ? 1.6 : 0; if (C.off === 2 && i === 0) return go(b, h.x - side * 3.4, h.z + 4, 1); const f = s.nearest(b, foes), dodge = f && f.d < 2.5 ? Math.sin(s.time * 0.9 + b.id) * 2.5 : 0; return go(b, h.x - side * (out + (out > 2 ? far : 0)) + dodge, clamp(z + dodge * 0.5, -CZ + 1.2, CZ - 1.2), 2);
     }
     function guard() {
       if (!foes.length) return go(b, home.x - home.dx * 5, 0, 1); if (!s.match) matchUp(s, b.team); const P = shell(s, b, holder, home), m = P.m, near = !!P.on && !s.inb, dh = flat(m, home) || 1, ux = (home.x - m.x) / dh, uz = (home.z - m.z) / dh, d = hyp(m.x - b.x, m.z - b.z), back = hyp(P.x - b.x, P.z - b.z), w = go(b, P.x, P.z, back > 7 ? 1.2 : 1.8), set = back < 1.6 && !P.help && s.side !== b.team;
-      if (C.dbl > 0 && !s.inb && !near && (C.dblBy === b.id || (C.dblBy < 0 && [...mates, b].filter((q) => q.human < 0).sort((p, q) => hyp(p.x - holder.x, p.z - holder.z) - hyp(q.x - holder.x, q.z - holder.z)).slice(0, 2).includes(b)))) return { ...go(b, holder.x - ux, holder.z + (b.z > holder.z ? 1.2 : -1.2), 0.6), guard: true, steal: d < 2.3 && !b.press.steal && R.chance(0.05) };
-      if (C.def === 1 && !near && !s.inb && flat(holder, home) < 26) { const Z = [[12.6, 6], [12.6, -6], [4.2, 10], [4.2, -10], [3.6, 0]], i = [b, ...mates].sort((p, q) => p.id - q.id).indexOf(b), [zx, zz] = Z[s.deal.size > 3 ? i : [0, 1, 4][i % 3]], X = home.x - home.dx * zx, at = foes.filter((q) => hyp(q.x - X, q.z - zz) < 6.8).sort((p, q) => hyp(p.x - X, p.z - zz) - hyp(q.x - X, q.z - zz))[0]; return at ? go(b, (at.x + X) / 2, (at.z + zz) / 2, 0.8) : go(b, X, zz + clamp(holder.z - zz, -2.4, 2.4) * 0.6, 1.2); }
+      if (C.dbl > 0 && !s.inb && !near && (C.dblBy === b.id || (C.dblBy < 0 && [...mates, b].filter((q) => q.human < 0).sort((p, q) => hyp(p.x - holder.x, p.z - holder.z) - hyp(q.x - holder.x, q.z - holder.z)).slice(0, 2).includes(b)))) { const hx = home.x - holder.x, hz = home.z - holder.z, hd = hyp(hx, hz) || 1, w2 = (b.x - holder.x) * -hz + (b.z - holder.z) * hx > 0 ? 1 : -1; return { ...go(b, holder.x + (hx * 0.7 - hz * w2 * 1.5) / hd, holder.z + (hz * 0.7 + hx * w2 * 1.5) / hd, 0.6), guard: true, hands: holder.aim ? 1 : 0, jump: !!holder.aim && hyp(holder.x - b.x, holder.z - b.z) < 2.8 && R.chance(0.05 + 0.2 * k), steal: hyp(holder.x - b.x, holder.z - b.z) < 2.3 && !b.press.steal && R.chance(0.05) }; }
       if (m === holder && near) { const behind = s.goals[1 - b.team] - s.goals[b.team]; if (strict(s) && s.period >= s.deal.periods && s.clock < 14 && s.clock > 1 && behind > 0 && behind < 7 && s.shot > s.clock - 2 && d < 2.4 && !m.aim && !m.slam && b.fouls < OUTS - 1 && R.chance(0.3)) { COURT.hack(s, b, m); return w; }
         if (strict(s) && d < 3 && d > 1.6 && m.speed > 7 && (b.x - m.x) * m.vx + (b.z - m.z) * m.vz > 0 && R.chance(0.03 * k)) M.plant = s.time + 0.8; if (d < 4 && d > 1.8 && b.deke <= 0 && !b.blown && Math.abs(m.vx * uz - m.vz * ux) > 5 && R.chance(0.1 + 0.2 * k)) cutoff(s, COURT, b, m.vx, m.vz);
         if ((m.aim || m.slam || (m.fake > 0.2 && R.chance(0.7 - 0.5 * k))) && d < 3.2) return { ...go(b, m.x, m.z), jump: R.chance(0.08 + 0.34 * k), hands: 1 }; return { ...w, guard: (d < 3.6 && dh < ARC + 5 && !P.help) || (P.wait && set), hands: m.aim || m.picked ? 1 : 0, steal: d < 2.3 && !b.press.steal && R.chance((m.deke > 0 || m.trip ? 0.018 : 0.006) + 0.014 * k) }; } return set && s.front ? { ...w, guard: true } : w;

@@ -1,5 +1,6 @@
 // The half-court game: where a side lines up, the plays it runs from there, and how the other side gets set against them. No rendering.
 // Every play is a table. Places are metres out from the hoop and across the court; the whole picture is mirrored to either side.
+import { zonePlace } from './hoopsZone.js';
 import { clamp } from '../core/math.js';
 import { FLOOR, note } from './hoops.js';
 
@@ -24,6 +25,7 @@ export const SETS = {
   post: { name: 'Post up', cast: [5, 3, 2, 4], form: { 1: [12.6, 3.4], 2: [8, -10.8], 3: [8.8, 9], 4: [1.6, -9.6], 5: [3.4, 4] }, long: 6.5, run: { 5: [[0, 3.2, 3.8, 'want']], 1: [[1.6, 11.8, -2.4]] }, ball: [[0, 1.6, 1, 'pass', 3, 0.6], [0, 5, 3, 'pass', 5, 0.4], [1, 5, 1, 'pass', 5, 0.7], [0, 9, 5, 'post']] },
   iso: { name: 'Isolation', cast: [2, 3, 4, 5], form: { 1: [12, 0], 2: [2, 11], 3: [2, -11], 4: [9.4, 10.6], 5: [9.4, -10.6] }, long: 5, run: {}, ball: [[0, 1.7, 1, 'size'], [1.7, 5, 1, 'attack']] },
   swing: { name: 'Swing', cast: [2, 3, 5, 4], form: { 1: [13, 0], 2: [9.6, 8.4], 3: [9.6, -8.4], 4: [1.4, 9.6], 5: [6.4, -3] }, long: 5.4, run: { 1: [[1, 13, -1]], 3: [[1.6, 8.6, -9.8, 'want']], 5: [[0, 6.4, 4.4], [2.4, 1.8, -2, 'want']], 4: [[2, 2, -10.6]] }, ball: [[0.2, 1.8, 1, 'pass', 2, 1], [0.9, 2.8, 2, 'pass', 1, 1], [1.8, 3.8, 1, 'pass', 3], [2.6, 5.4, 3, 'attack']] },
+  motion: { name: 'Motion', cast: [5, 2, 3, 4], form: { 1: [12.6, 0], 2: [8.8, 8], 3: [8.8, -8], 4: [2.4, 10.4], 5: [4, -4.6] }, long: 0.3, run: {}, ball: [[0, 0.4, 1, 'wait']] },
 };
 /** The tables were drawn for a smaller floor. Places near the hoop stay where they are, everything further out is spread over the whole width. */
 const wider = (out, z) => [out < 4 ? out : 4 + (out - 4) * 1.24, Math.abs(z) < 3 ? z : Math.sign(z) * (3 + (Math.abs(z) - 3) * 1.4)], SLOW = 1.18;
@@ -48,7 +50,7 @@ export function callSet(s, hand, id, { kind = 'set', star = null, fast = false }
   const parts = cast(s, hand, id, star), main = SETS[id].cast[0]; let side = Math.abs(hand.z) > 1.5 ? Math.sign(hand.z) : s.rng.chance(0.5) ? 1 : -1; const Q = { kind, set: id, parts, hand: hand.id, by: hand.id, side, st: 'form', t: 0, fast, done: 0 }; Q.by = partBird(s, Q, main)?.id ?? hand.id; s.coach[hand.team].play = Q; return Q;
 }
 /** What a side feels like running now. */
-export const pickSet = (s, team, last) => { const L = LIKES[s.coach[team].off] ?? LIKES[0], n = s.birds.filter((b) => b.team === team).length, ok = L.filter((id) => id !== last && (n > 2 || !['stagger', 'swing', 'horns'].includes(id)) && (n > 1 || id === 'iso')); return s.rng.pick(ok.length ? ok : ['iso']); };
+export const pickSet = (s, team, last) => { const off = s.coach[team].off, L = LIKES[off] ?? LIKES[0], n = s.birds.filter((b) => b.team === team).length; if (n > 2 && s.rng.chance([0.5, 0.5, 0.35, 0.45, 0.55][off] ?? 0.5)) return 'motion'; const ok = L.filter((id) => id !== last && (n > 2 || !['stagger', 'swing', 'horns', 'motion'].includes(id)) && (n > 1 || id === 'iso')); return s.rng.pick(ok.length ? ok : ['iso']); };
 const spotOf = (Q, h, [out, z]) => [h.x - h.dx * out, h.z + Q.side * z];
 const legOf = (Q, part) => { const L = SETS[Q.set].run[part]; let at = null; for (const q of L ?? []) if (q[0] <= Q.t) at = q; return at; };
 
@@ -56,7 +58,7 @@ const legOf = (Q, part) => { const L = SETS[Q.set].run[part]; let at = null; for
 export function setStep(s, C, dt) {
   const Q = C.play, S = SETS[Q.set], hand = s.birds[Q.hand], h = hoopOf(hand.team), o = s.ball, holder = o.by >= 0 ? s.birds[o.by] : null; Q.t += dt; Q.calm = Math.max(0, (Q.calm ?? 0) - dt);
   const end = () => { C.play = null; C.ran = Q.set; C.freeAt = s.time; for (const b of s.birds) if (b.team === hand.team && b.human < 0) b.screen = null; }; if (s.side !== hand.team || ['shot', 'net', 'dead'].includes(o.mode)) return end();
-  if (Q.st === 'form') { const L = Object.keys(Q.parts).map((id) => s.birds[id]), there = L.filter((b) => { const [x, z] = spotOf(Q, h, S.form[Q.parts[b.id]]); return hyp(x - b.x, z - b.z) < 2.6; }).length, up = hand.x * h.dx > 1.5; if (holder && holder !== hand && Q.parts[holder.id] === undefined) return end(); if (up) Q.done += dt; if ((up && Q.done > (Q.fast ? 0.2 : 1.6) && (there >= L.length || (there >= L.length - 1 && Q.done > 2))) || Q.done > (Q.fast ? 1.8 : 5)) { Q.st = 'run'; Q.t = 0; if (hand.human < 0) note(hand, `${S.name}!`, '#ffd21f'); s.called = (s.called ?? 0) + 1; } else if (Q.t > 14) end(); return; }
+  if (Q.st === 'form') { const L = Object.keys(Q.parts).map((id) => s.birds[id]), there = L.filter((b) => { const [x, z] = spotOf(Q, h, S.form[Q.parts[b.id]]); return hyp(x - b.x, z - b.z) < 2.6; }).length, up = hand.x * h.dx > 1.5; if (holder && holder !== hand && Q.parts[holder.id] === undefined) return end(); if (up) Q.done += dt; if ((up && Q.done > (Q.fast ? 0.2 : Q.set === 'motion' ? 0.5 : 1.6) && (there >= L.length || (there >= L.length - (Q.set === 'motion' ? 2 : 1) && Q.done > (Q.set === 'motion' ? 0.5 : 2)))) || Q.done > (Q.fast ? 1.8 : 5)) { Q.st = 'run'; Q.t = 0; if (hand.human < 0) note(hand, `${S.name}!`, '#ffd21f'); s.called = (s.called ?? 0) + 1; } else if (Q.t > 14) end(); return; }
   if (Q.t > S.long || s.shot < 4) end();
 }
 /** Where a bird without the ball goes while a play is on. */
@@ -94,14 +96,16 @@ export function matchUp(s, team) {
   const D = s.birds.filter((b) => b.team === team), A = s.birds.filter((b) => b.team !== team), pairs = []; for (const d of D) for (const a of A) pairs.push([hyp(d.x - a.x, d.z - a.z) + Math.abs(d.S.dash + d.S.steady - a.S.dash - a.S.steady) * 2, d.id, a.id]); pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]); const M = (s.match ??= {}), done = new Set(), got = new Set(); for (const [, d, a] of pairs) if (!done.has(d) && !got.has(a)) { M[d] = a; done.add(d); got.add(a); } for (const d of D) if (!done.has(d.id)) M[d.id] = A.length ? A[d.id % A.length].id : -1;
 }
 /** Two defenders trade when a screen has cost one of them their bird and the other stands right there. */
-export function trade(s, holder) { const M = s.match; if (!M) return; const D = s.birds.filter((q) => q.team !== holder.team), mine = D.find((q) => M[q.id] === holder.id); if (!mine || !(mine.snag > 0.15 || mine.stun > 0) || hyp(mine.x - holder.x, mine.z - holder.z) < 2.6) return; const other = D.filter((q) => q !== mine && q.stun <= 0 && hyp(q.x - holder.x, q.z - holder.z) < 3.4).sort((p, q) => hyp(p.x - holder.x, p.z - holder.z) - hyp(q.x - holder.x, q.z - holder.z))[0]; if (other) { [M[mine.id], M[other.id]] = [M[other.id], M[mine.id]]; if (other.human < 0) note(other, 'Switch!', '#ffe9a8'); } }
+export function trade(s, holder) { const M = s.match; if (!M || s.coach[1 - holder.team].zone) return; const D = s.birds.filter((q) => q.team !== holder.team), mine = D.find((q) => M[q.id] === holder.id); if (!mine || !(mine.snag > 0.15 || mine.stun > 0) || hyp(mine.x - holder.x, mine.z - holder.z) < 2.6) return; const other = D.filter((q) => q !== mine && q.stun <= 0 && hyp(q.x - holder.x, q.z - holder.z) < 3.4).sort((p, q) => hyp(p.x - holder.x, p.z - holder.z) - hyp(q.x - holder.x, q.z - holder.z))[0]; if (other) { [M[mine.id], M[other.id]] = [M[other.id], M[mine.id]]; if (other.human < 0) note(other, 'Switch!', '#ffe9a8'); } }
 /** A defender's place. m: who it guards, holder: who has the ball. Returns { x, z, near, on } where near means it plays the ball. */
 export function shell(s, b, holder, home) {
+  const zone = zonePlace(s, b, holder, home); if (zone) return zone;
   const M = s.match ?? {}, C = s.coach[b.team], D = s.birds.filter((q) => q.team === b.team && q.stun <= 0), mine = s.birds[M[b.id]] ?? holder, own = D.find((q) => M[q.id] === holder.id), dh = flat(holder, home), beaten = !own || own.snag > 0.2 || flat(own, home) > dh + 0.7 || hyp(own.x - holder.x, own.z - holder.z) > (own.human >= 0 ? 5 : 6.5);
   // somebody has to stop the ball once its own defender is beaten: whoever stands closest to its way in
   if (mine !== holder && beaten && dh < ARC + 3) { const px = holder.x + (home.x - holder.x) * Math.min(0.5, 3 / dh), pz = holder.z + (home.z - holder.z) * Math.min(0.5, 3 / dh), first = D.filter((q) => q !== own && q.human < 0).sort((p, q) => hyp(p.x - px, p.z - pz) - hyp(q.x - px, q.z - pz))[0]; if (first === b) return { m: holder, x: px, z: pz, on: true, help: true }; }
   const m = mine, d = flat(m, home) || 1, ux = (home.x - m.x) / d, uz = (home.z - m.z) / d, press = C.def === 2, tight = [1, 0.72, 1.35][C.tight];
   if (m === holder) { const wait = !press && d > ARC + 5.5; if (wait) return { m, x: home.x - home.dx * (ARC + 3.4), z: clamp(m.z, -9, 9) * 0.6, on: true, wait }; const gap = (d > ARC + 1 ? 2.5 : 1.9) * tight * (1.15 - 0.25 * b.skill), lead = 0.16 + 0.12 * b.skill; return { m, x: m.x + m.vx * lead + ux * gap, z: m.z + m.vz * lead + uz * gap, on: true }; }
   const away = hyp(m.x - holder.x, m.z - holder.z), weak = away > 14 || m.z * holder.z < -14, sag = press ? 0.12 : (weak ? 0.42 : 0.24) * tight * (C.def === 3 ? 1.35 : C.def === 4 && d > ARC - 1 ? 0.45 : 1); let x = m.x + (home.x - m.x) * sag, z = m.z + (home.z - m.z) * sag; if (weak && !press) z *= 0.8; else { x += (holder.x - m.x) * 0.1; z += (holder.z - m.z) * 0.1; }
+  if (C.def === 6 && away > 3) { x = m.x + ((holder.x - m.x) / away) * 1.9 + (home.x - m.x) * 0.1; z = m.z + ((holder.z - m.z) / away) * 1.9 + (home.z - m.z) * 0.1; }   // in the way of the pass
   if (!press && Math.abs(x - home.x) > ARC + 3) x = home.x - home.dx * (ARC + 3); for (const f of foes(s, b)) { const ex = x - f.x, ez = z - f.z, e = hyp(ex, ez); if (e < 2.1 && !f.screen) { const k = (2.1 - e) / (e || 1); x += (ex || ux) * k; z += (ez || uz) * k; } }   /* beside them, not in them */ for (const q of D) if (q !== b && q.id < b.id) { const ex = x - q.x, ez = z - q.z, e = hyp(ex, ez); if (e < 2.8) { x += (ex || 0.3) * (2.8 - e) / (e || 1) * 0.7; z += (ez || 0.3) * (2.8 - e) / (e || 1) * 0.7; } } return { m, x: clamp(x, -CX + 1, CX - 1), z: clamp(z, -CZ + 1, CZ - 1) };
 }

@@ -2,10 +2,11 @@
 import { optRow } from '../ui/picker.js';
 import { BUILDS, SKILLS, SPOT_NAMES } from './hoopsBuilds.js';
 import { CLUBS } from './hoopsTeams.js';
+import { BADGE_NAMES, GROUPS, TIER } from './career.js';
 import * as E from './rosterEdit.js';
 import * as L from './season.js';
 
-const NAMES = Object.values(SKILLS), dot = (c) => (c ? `<i class="dot" style="background:${CLUBS[c].color}"></i> ` : ''), million = (v) => `${v} million`, KEEP = ['name', 'pos', 'b', 'age', 'r', 'pot', 'pay', 'years', 'hurt', 'fix'];
+const NAMES = Object.values(SKILLS), dot = (c) => (c ? `<i class="dot" style="background:${CLUBS[c].color}"></i> ` : ''), million = (v) => `${v} million`, KEEP = ['name', 'pos', 'b', 'age', 'r', 'pot', 'pay', 'years', 'hurt', 'fix', 'bt'];
 /** k: { league(), keep(), seat(), card, back, btn, item, esc, toast, pickOne } from seasonMenu.js. */
 export function createEditor(k) {
   const { card, btn, item, esc, toast, pickOne } = k, S = () => k.league(), bird = (id) => S().birds[id]; let at = null, me = null, timer = 0;
@@ -22,7 +23,7 @@ export function createEditor(k) {
 
   const nameNow = () => { const v = document.getElementById('bird-name')?.value; if (v === undefined || !me || v.trim() === bird(me.id).name) return ''; const why = E.change(S(), me.id, 'name', v); if (!why) soon(); return why; };
   const dial = (key, name, v, [lo, hi, step], word = `${v}`) => `<label class="dial"><span>${name} <b data-word="${key}">${word}</b></span><input type="range" data-bird="${key}" min="${lo}" max="${hi}" step="${step}" value="${v}" aria-label="${name}"></label>`;
-  const words = { pay: million, years: (v) => `${v} year${v === 1 ? '' : 's'}`, hurt: (v) => (v ? `${v} games out` : 'Healthy') }, say = (key, v) => (words[key] ?? String)(v);
+  const words = { pay: million, years: (v) => `${v} year${v === 1 ? '' : 's'}`, hurt: (v) => (v ? `${v} games out` : 'Healthy') }, badgeWord = (v) => (v ? TIER[v - 1] : 'None'), say = (key, v) => (`${key}`.startsWith('badge:') ? badgeWord : words[key] ?? String)(v);
   const top = (p, c) => `${SPOT_NAMES[p.pos]}, ${L.overall(p)} overall, ${dot(c)}${esc(c ? place(c) : S().draft?.pool.includes(p.id) ? 'waiting for the draft' : 'free agent')}`;
   /** Everything about one bird. from: where to go back to. */
   function edit(id, from) {
@@ -30,8 +31,9 @@ export function createEditor(k) {
     const go = (f) => (...a) => { const why = nameNow(); if (why) return toast(why); f(...a); }, pick = (key, title, rows) => pickOne({ title, rows, now: () => bird(id)[key], always: true, set: (v) => { E.change(S(), id, key, v); soon(); }, back: again });
     card(() => `<h2>${esc(p.name)}</h2><p data-top>${top(p, c)}</p><div class="stack">${k.back()}${own ? '<p>This is a player\'s own flamingo. Its skills normally come from its upgrades. Whatever you set here counts in this season only.</p>' : `<label>Name<input id="bird-name" maxlength="22" value="${esc(p.name)}" spellcheck="false" autocomplete="off"></label>`}${optRow('Place on the floor', SPOT_NAMES[p.pos], 'set', 'pos')}${own ? '' : `${optRow('Kind of player', BUILDS[p.b]?.[0] ?? L.typeOf(p), 'set', 'b')}${optRow('Club', `${dot(c)}${esc(place(c))}`, 'club')}${btn('Swap with another flamingo', 'swap')}`}</div>
       <h3>Skills</h3>${dial('all', 'Everything at once', L.overall(p), E.SPAN.skill)}${NAMES.map((n, i) => dial(i, n, p.r[i], E.SPAN.skill)).join('')}
+      <h3>Badges</h3><p>They grow with the skills they belong to, until you set one yourself.</p>${Object.values(GROUPS).flatMap((g) => g[2]).map((b) => { const v = L.badgesFor(p)[b] ?? 0; return dial(`badge:${b}`, BADGE_NAMES[b], v, E.SPAN.badge, badgeWord(v)); }).join('')}
       ${own ? '' : `<h3>About them</h3>${dial('pot', 'Could reach', p.pot, E.SPAN.pot)}${dial('age', 'Age', p.age, E.SPAN.age)}${c ? dial('pay', 'Pay a season', p.pay, E.SPAN.pay, million(p.pay)) + dial('years', 'Contract', p.years, E.SPAN.years, say('years', p.years)) : ''}${dial('hurt', 'Injury', p.hurt, E.SPAN.hurt, say('hurt', p.hurt))}`}
-      <div class="stack" style="margin-top:12px">${own && p.fix ? btn('Use their own upgrades again', 'own') : ''}${btn('Undo my changes to this flamingo', 'undo')}</div><p class="hint">Left and right move a slider. The club stays as it is when you undo.</p><p class="note"></p>`,
+      <div class="stack" style="margin-top:12px">${own && (p.fix || p.bt) ? btn('Use their own upgrades again', 'own') : ''}${btn('Undo my changes to this flamingo', 'undo')}</div><p class="hint">Left and right move a slider. The club stays as it is when you undo.</p><p class="note"></p>`,
       { back: go(() => { const f = me.from; me = null; save(); f(); }), set: go((key) => (key === 'pos' ? pick('pos', 'Place on the floor', () => SPOT_NAMES.map((n, i) => [i, n])) : pick('b', 'Kind of player', () => E.buildsAt(p.pos).map((b) => [b, BUILDS[b][0]])))),
         club: go(() => pickOne({ title: `${esc(p.name)} plays for`, rows: () => where().map((x) => rowOf(x, E.moveWhy(S(), id, x))), now: () => L.clubOf(S(), id) ?? '', set: (x) => { const why = E.move(S(), id, x); if (why) toast(why); else save(); }, back: again })), swap: go(() => swapWith(id)),
         own: () => { E.ownAgain(S(), id); k.seat(); me = null; save(); edit(id, from); }, undo: () => { const w = me.was; for (const q of KEEP) if (w[q] === undefined) delete p[q]; else p[q] = structuredClone(w[q]); const here = L.clubOf(S(), id); if (!here) p.pay = p.years = 0; else if (!p.pay || !p.years) { p.pay = L.askOf(p); p.years = 1; } const f = me.from; me = null; save(); edit(id, f); } }, `season-edit-${id}`);
@@ -46,7 +48,7 @@ export function createEditor(k) {
   document.addEventListener('input', (e) => {
     const key = e.target?.dataset?.bird; if (key === undefined || !me || !S()?.birds[me.id]) return; const p = bird(me.id), v = +e.target.value, own = p.me !== undefined;
     if (key === 'all') { p.pot = me.pot; E.skills(S(), me.id, E.lift(me.base, p.pos, v)); } else if (/^\d+$/.test(key)) { p.pot = me.pot; E.change(S(), me.id, +key, v); me.base = [...p.r]; } else { E.change(S(), me.id, key, v); if (key === 'pot') me.pot = v; }
-    const show = (q, x) => { const el = document.querySelector(`[data-word="${q}"]`), bar = document.querySelector(`[data-bird="${q}"]`); if (el) el.textContent = say(q, x); if (bar && bar !== e.target) bar.value = x; }; p.r.forEach((x, i) => show(i, x)); show('all', L.overall(p)); if (!own) for (const q of ['pot', 'age', 'pay', 'years', 'hurt']) show(q, p[q]);
+    const show = (q, x) => { const el = document.querySelector(`[data-word="${q}"]`), bar = document.querySelector(`[data-bird="${q}"]`); if (el) el.textContent = say(q, x); if (bar && bar !== e.target) bar.value = x; }; p.r.forEach((x, i) => show(i, x)); show('all', L.overall(p)); const B = L.badgesFor(p); for (const b in BADGE_NAMES) show(`badge:${b}`, B[b] ?? 0); if (!own) for (const q of ['pot', 'age', 'pay', 'years', 'hurt']) show(q, p[q]);
     const head = document.querySelector('[data-top]'); if (head) head.innerHTML = top(p, L.clubOf(S(), me.id) ?? ''); soon();
   });
   return { rosters, edit };

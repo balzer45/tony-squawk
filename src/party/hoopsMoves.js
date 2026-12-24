@@ -3,7 +3,7 @@
 //   More of K, used here: pilot(s,b,m) (control goes along with the ball), wide(s,b,kind) (how kind this spot is to this shooter), team(s,b,hit,T) (plays, screens, coaching), hack(s,b,v), icons(s,b)
 import { clamp, wrapAngle } from '../core/math.js';
 import { FLOOR, G as GB, RIM, aimAs, carries, leap, note, slamRange, swipe, SHOTS } from './hoops.js';
-import { handOf, launch, wise } from './hoopsPass.js';
+import { handOf, launch, pick, wise } from './hoopsPass.js';
 
 const { HX } = FLOOR, hyp = Math.hypot, HOLD = 0.2, STEP = 1 / 60;
 const flat = (b, h) => hyp(h.x - b.x, h.z - b.z), near = (s, K, b) => { let best = null, d = 99; for (const f of K.foes(s, b)) { const q = hyp(f.x - b.x, f.z - b.z); if (q < d && f.stun <= 0) { d = q; best = f; } } return { f: best, d }; };
@@ -22,6 +22,13 @@ export const hands = (s, b) => (b.human >= 0 ? ((s.held ??= {})[b.human] ??= { t
 function presses(P, inp) {
   const E = {}; for (const k of KEYS) { const on = !!inp[k], was = P.t[k]; if (on && was === undefined) { P.t[k] = 0; P.used[k] = false; E[k] = { on, hit: true, t: 0 }; } else if (on) { P.t[k] = was + STEP; E[k] = { on, t: P.t[k], hold: was < HOLD && P.t[k] >= HOLD && !P.used[k] }; } else if (was !== undefined) { delete P.t[k]; E[k] = { up: true, t: was, tap: was < HOLD && !P.used[k] }; } else E[k] = {}; } return E;
 }
+/** The buttons over friends: one press puts them up, another takes them away. They stay up from pass to pass, and go when the ball changes sides. On a keyboard it is a tap of the guard key while your side has the ball. */
+export function iconMenu(s, b, inp, ours) {
+  if (b.human < 0) return false; const P = hands(s, b), k = !!inp.keys, on = k ? !!inp.guard : !!inp.icon; if (P.menuSide !== s.side) { P.menuSide = s.side; P.menu = false; } const was = P.menuOn ?? 0; P.menuOn = on ? was + STEP : 0;
+  if (!inp.call && (k ? ours && was > 0 && !on && was < HOLD : on && !was)) P.menu = !P.menu; return !!P.menu && !inp.call;
+}
+/** How well a bird reads a pass, 0 to 1: its passing, its passing badges, steady wings. */
+export const passIq = (s, K, b) => clamp(0.5 + ((K.edge?.(s, b, 'pass') ?? 1) * b.S.steady ** 0.4 - 1) * 1.1, 0.08, 1);
 /** Nothing that is down now counts as a new press later. */
 export const settle = (s, b, inp) => { const P = hands(s, b); for (const k of KEYS) if (inp[k]) { P.t[k] ??= 1; P.used[k] = true; } else delete P.t[k]; P.s = P.s && { ...P.s, done: true }; };
 
@@ -114,12 +121,13 @@ const OOP = 9;
 const cutter = (s, K, b, wx, wz) => { const h = K.hoops[s.ball.hoop], L = K.mates(s, b).filter((m) => m.stun <= 0 && !m.out && flat(m, h) < OOP), t = hyp(wx, wz) > 0.3 ? target(s, K, b, wx, wz) : null; return (t && L.includes(t) ? t : L.sort((p, q) => flat(p, h) - flat(q, h))[0]) ?? null; };
 /** Throw it. kind: chest, bounce, wrap, skip, lob, oop, jump, flashy, hand, or auto: whatever gets there. again: change a ball already on its way (the second tap of a double tap). */
 export function send(s, K, b, m, kind = 'chest', { again = false, keep = false, lead = 1 } = {}) {
-  if (!m || (!again && !carries(s, b))) return false; const o = s.ball, h = K.hoops[o.hoop]; let dx = m.x - b.x, dz = m.z - b.z, d = hyp(dx, dz) || 1; const q = near(s, K, b), tight = q.d < 1.8 ? 1 : 0, sure = (K.edge?.(s, b, 'pass') ?? 1) * b.S.steady, plain = kind;
+  if (!m || (!again && !carries(s, b))) return false; const o = s.ball, h = K.hoops[o.hoop]; let dx = m.x - b.x, dz = m.z - b.z, d = hyp(dx, dz) || 1; const q = near(s, K, b), tight = q.d < 1.8 ? 1 : 0; let calm = 1, ox = 0, oz = 0; const sure = (K.edge?.(s, b, 'pass') ?? 1) * b.S.steady, plain = kind;
   if (kind === 'auto') { kind = wise(b, m, K.foes(s, b), lead).kind; if (kind !== 'chest' && b.human >= 0) note(b, kind === 'lob' ? 'Over the top' : 'Off the floor', '#ffc9e3'); }
+  if (kind === 'smart') { const iq = passIq(s, K, b), w = pick(b, m, K.foes(s, b), iq, s.rng, h); kind = w.kind; lead = w.lead; ox = w.ox; oz = w.oz; calm = 1.25 - 0.5 * iq; const word = { bounce: 'Off the floor', skip: 'Skip pass', wrap: 'Around the body' }[kind]; if (word) note(b, word, '#ffc9e3'); }
   if (!again) { if (kind === 'chest' && d < 2.3) kind = 'hand'; Object.assign(o, { by: -1, last: b.id, x: b.x + (dx / d) * 0.6, z: b.z + (dz / d) * 0.6, y: b.y + handOf(kind) }); }
   // a throw against the way the body faces, or at a full run, is a harder one
-  const turned = plain === 'flashy' || kind === 'hand' ? 0 : Math.max(0, -Math.cos(Math.atan2(dx, dz) - b.psi)) * 0.35 + Math.max(0, b.speed - 7) * 0.05, slip = turned + (kind === 'flashy' ? 0.5 : kind === 'skip' ? 0.35 : 0) + tight * (kind === 'chest' || kind === 'skip' ? 0.35 : 0) + Math.max(0, d - 14) * 0.04, a = s.rng.range(0, 6.283), e = (slip * s.rng.range(0, 1.6)) / sure;
-  const low = kind === 'bounce' || kind === 'wrap', T = launch(o, b, m, kind, { sure: lead, ex: Math.sin(a) * e, ez: Math.cos(a) * e, hoop: h, again });
+  const turned = plain === 'flashy' || kind === 'hand' ? 0 : Math.max(0, -Math.cos(Math.atan2(dx, dz) - b.psi)) * 0.35 + Math.max(0, b.speed - 7) * 0.05, slip = turned + (kind === 'flashy' ? 0.5 : kind === 'skip' ? 0.35 : 0) + tight * (kind === 'chest' || kind === 'skip' ? 0.35 : 0) + Math.max(0, d - 14) * 0.04, a = s.rng.range(0, 6.283), e = (slip * calm * s.rng.range(0, 1.6)) / sure;
+  const low = kind === 'bounce' || kind === 'wrap', T = launch(o, b, m, kind, { sure: lead, ex: ox + Math.sin(a) * e, ez: oz + Math.cos(a) * e, hoop: h, again });
   Object.assign(o, { mode: 'pass', to: m.id, t: again ? 0.15 : 0, pts: 0, lob: kind === 'oop', low, kind });
   b.aim = null; b.trip = b.picked = b.post = false; b.grab = 0.45; if (kind !== 'flashy' && kind !== 'hand') b.psi = Math.atan2(dx, dz); for (const w of K.mates(s, b)) w.oop = 0; if (kind === 'oop') m.oop = T; m.wants = 0; if (!again) s.tell(b, 'swing', {});
   if (kind === 'flashy') { note(b, 'No look!', '#ffc9e3'); K.style?.(s, b); } if (!keep) K.pilot?.(s, b, m); return true;
@@ -133,13 +141,13 @@ function fakePass(s, K, b) { if (b.deke > 0) return false; b.deke = 0.35; b.free
 /** The hook hoops.js calls instead of its own simple buttons. inp comes from proButtons, or from a rival's head. */
 export function pro(s, K, b, inp) {
   const P = hands(s, b), E = presses(P, inp), o = s.ball, h = K.hoops[K.hoop(s, b)], mine = carries(s, b), H = o.by >= 0 ? s.birds[o.by] : null, G = stick(P, b, inp, h), ours = mine || (H ? H.team === b.team : s.side === b.team), man = b.human >= 0;
-  b.icons = man && !!(inp.icon || (inp.keys && inp.guard && ours && !mine)) && !inp.call && b.stun <= 0 && (mine || !K.locked?.(b)); b.guarding = !!inp.guard && b.stun <= 0; b.hands = 0; if (b.stun > 0) { b.planted = 0; b.screen = null; return false; } if (man && K.team?.(s, b, E, P)) return true;
+  b.icons = man && iconMenu(s, b, inp, ours) && b.stun <= 0 && (mine || !K.locked?.(b)); b.guarding = !!inp.guard && b.stun <= 0; b.hands = 0; if (b.stun > 0) { b.planted = 0; b.screen = null; return false; } if (man && K.team?.(s, b, E, P)) return true;
   if (!mine) { b.trip = b.picked = b.post = false; return ours ? away(s, K, b, inp, E, H, P) : defend(s, K, b, inp, E, G, H, P); }
   b.planted = 0; b.screen = null; o.hoop = K.hoop(s, b); if (b.slam) { if (man && (P.m ?? 0) > 0.5) inp.shoot = true; return false; } const w = hyp(inp.wx ?? 0, inp.wz ?? 0);
   if (P.touch && P.touch > s.time) { P.touch = 0; const m = target(s, K, b, inp.wx, inp.wz); if (m) { note(b, 'Touch pass', '#ffc9e3'); return send(s, K, b, m, 'auto'); } } P.touch = 0;
   if (!man) return rival(s, K, b, inp, E, h);
-  // icons: hold R1 and press the button over a friend, or flick the stick at one
-  if (b.icons) { const L = K.icons(s, b), i = ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => E[k].hit); for (const k of ['pass', 'bounce', 'shoot', 'lob']) if (inp[k]) P.used[k] = true; if (i >= 0 && L[i]) return send(s, K, b, L[i], b.aim ? 'jump' : 'auto'); if (G) { const d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d; return send(s, K, b, target(s, K, b, fx * G.f - fz * G.r, fz * G.f + fx * G.r), 'flashy'); } if (b.aim) inp.shoot = true; return false; }
+  // icons: press the button over a friend. Everything else works as always, so the stick still dribbles and shoots
+  if (b.icons) { const L = K.icons(s, b), B4 = ['pass', 'bounce', 'shoot', 'lob'], i = B4.findIndex((k) => E[k].hit); for (const k of B4) if (inp[k]) P.used[k] = true; if (i >= 0 && L[i]) return send(s, K, b, L[i], b.aim ? 'jump' : 'smart'); if (b.aim && !b.aim.stick) { inp.shoot = true; return false; } if (G && inp.icon) { const d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d; P.menu = false; return send(s, K, b, target(s, K, b, fx * G.f - fz * G.r, fz * G.f + fx * G.r), 'flashy'); }   /* R1 still down and a flick: no-look */ for (const k of B4) { inp[k] = false; E[k] = {}; } }
   if (b.aim) {
     const A = b.aim; if (E.lob.hit && A.t < 0.1 && (inp.wx * h.dx > 0.2 || flat(b, h) < 5) && toMyself(s, K, b, h)) { P.used.lob = true; return true; } if (A.t > 0 || E.pass.hit) for (const [k, q] of [['pass', 'jump'], ['bounce', 'bounce'], ['lob', 'lob']]) if (E[k].hit) { P.used[k] = true; note(b, 'Jump pass', '#ffc9e3'); return send(s, K, b, target(s, K, b, inp.wx, inp.wz), q); }
     if (A.stick) inp.shoot = stickShot(P, A); return false;
@@ -192,7 +200,7 @@ function stickMove(s, K, b, G, h, inp) {
   if (G.f < -0.85) return dribble(s, K, b, 'back'); if (own) return dribble(s, K, b, G.f < -0.4 ? 'snatch' : 'hesi', G.r, run); return dribble(s, K, b, G.f > 0.4 ? 'cross' : G.f < -0.4 ? 'behind' : 'legs', G.r, run)
 }
 /** R1 and the button over a friend: from now on you are that one, whoever has the ball. */
-function choose(s, K, b, inp, E, P) { const L = K.icons(s, b), i = ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => E[k].hit), m = L[i]; for (const k of KEYS) if (inp[k]) P.used[k] = true; if (!m) return false; if (m.human >= 0) { note(m, 'Taken', '#ffe9a8'); return false; } if (K.pilot(s, b, m)) note(m, 'You', '#ffd21f'); return true; }
+function choose(s, K, b, inp, E, P) { const L = K.icons(s, b), i = ['pass', 'bounce', 'shoot', 'lob'].findIndex((k) => E[k].hit), m = L[i]; for (const k of KEYS) if (inp[k]) P.used[k] = true; if (!m) return false; if (m.human >= 0) { note(m, 'Taken', '#ffe9a8'); return false; } if (K.pilot(s, b, m)) { note(m, 'You', '#ffd21f'); P.menu = false; } return true; }
 /** A friend has the ball: ask for it, ask for a lob, or stand in somebody's way. */
 function away(s, K, b, inp, E, H, P) {
   b.planted = 0; if (b.icons) { choose(s, K, b, inp, E, P); return true; } if (second(s, K, b, E, P)) return true; const o = s.ball; if (o.mode === 'pass' && o.to === b.id && (E.pass.hit || E.bounce.hit)) { P.used.pass = P.used.bounce = true; P.touch = s.time + 0.8; return true; }

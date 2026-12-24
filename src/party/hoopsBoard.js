@@ -2,7 +2,7 @@
 // so it works the same with four players at one screen and with players at other computers. Nothing here pauses anybody: in the middle of play it is a small list
 // worked with the D-pad, and in a timeout everybody gets a board and play goes on when all of them are ready.
 import { hands, settle } from './hoopsMoves.js';
-import { OUTS, timeout } from './hoopsCoach.js';
+import { OUTS, setPlan, timeout } from './hoopsCoach.js';
 
 export const OPEN = 5, WAIT = 25;
 /** The boards that are up. by: the player, by the number the host gave them. row 0 is the timeout, then one row for every bird on the court. */
@@ -17,8 +17,9 @@ export function openBoard(s, b, t = OPEN) {
 }
 /** One press on the board. dy: down or up a row. dx: another choice on this row. */
 export function press(s, b, Q, dx, dy) {
-  const L = rowsOf(s, b.team), n = L.length + 1; if (dy) Q.row = (Q.row + dy + n) % n; if (!dx) return;
+  const L = rowsOf(s, b.team), n = L.length + 3; if (dy) Q.row = (Q.row + dy + n) % n; if (!dx) return;
   if (Q.row === 0) { if (s.pause > 0) return; const ours = s.side === b.team; if (!ours) return tell(s, b, 'You need the ball for a timeout'); if (s.wantRest === b.team) return; if (s.coach[b.team].left <= 0) return tell(s, b, 'No timeouts left'); if (timeout(s, b.team)) { tell(s, b, 'Timeout called'); Q.t = 0; } else tell(s, b, 'Not right now'); return; }
+  if (Q.row > L.length) return setPlan(s, b, Q.row === L.length + 1, dx);
   const out = L[Q.row - 1], C = s.coach[b.team], taken = new Set(Object.entries(C.subs).filter(([k]) => +k !== out.who).map(([, v]) => v)), pool = [-1, ...s.squad[b.team].filter((p) => p.fouls < OUTS && !taken.has(p.who)).map((p) => p.who)]; if (pool.length < 2) return tell(s, b, 'Nobody else on the bench');
   const now = Math.max(0, pool.indexOf(C.subs[out.who] ?? -1)), to = pool[(now + dx + pool.length) % pool.length]; if (to < 0) delete C.subs[out.who]; else C.subs[out.who] = to;
 }

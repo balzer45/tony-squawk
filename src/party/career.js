@@ -3,15 +3,14 @@
 import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { rivalName } from '../game/rivals.js';
-import { BUILDS, LEAN, SKILLS } from './hoopsBuilds.js';
+import { BUILDS, GROUPS, LEAN, SKILLS } from './hoopsBuilds.js';
 import { CLUBS } from './hoopsTeams.js';
 import { TALKS } from './careerTalks.js';
 import * as L from './season.js';
 
 const SK = Object.keys(SKILLS), round = Math.round, pct = (v) => clamp(v, 0, 100), P = { g: 0, min: 1, pts: 2, reb: 3, ast: 4, stl: 5, blk: 6, tov: 7, fgm: 8, fga: 9, tpm: 10, tpa: 11, ftm: 12, fta: 13 };
+export { GROUPS };
 export const ME = 'h0', hero = (S) => S.birds[ME], AGENT = 'Marla Quill';
-/** Skills and badges that belong together. */
-export const GROUPS = { shoot: ['Shooting', ['mid', 'three', 'free'], ['deadeye', 'limitless', 'clutch']], finish: ['Finishing', ['rim'], ['poster', 'touch', 'bully']], make: ['Playmaking', ['handle', 'pass'], ['ankles', 'handles', 'dimer', 'unpluck']], guard: ['Defence', ['guard', 'protect'], ['glove', 'reader', 'anchor', 'menace']], body: ['Athletics', ['board', 'speed', 'power', 'motor'], ['chaser', 'wall']] };
 export const TIER = ['Bronze', 'Silver', 'Gold', 'Hall of Fame'], NEED = [60, 220, 600, 1400];
 /** How a badge is earned, in words, and what a game adds to it. t: the line of a 48-minute game. */
 export const EARN = {
@@ -28,12 +27,18 @@ export function gradeOf(t, o, hard = false) { const v = t[2] + t[3] * 1.1 + t[4]
 
 // ---------- making a player
 const fill = (shape, want, pos, lo, hi) => { let r = shape, off = 40; for (; off < 110; off++) { r = shape.map((v) => round(clamp(v + off, lo, hi))); if (L.overall({ r, pos }) >= want) break; } return r; };
-const shape = (pos, b, second, k) => LEAN[pos].map((d, i) => d * k + (BUILDS[b][2][SK[i]] ?? 0) * k * 1.3 + (GROUPS[second]?.[1].includes(SK[i]) ? 6 : 0));
+const free = (b) => BUILDS[b][3] === 2, shape = (pos, b, second, k) => LEAN[pos].map((d, i) => (free(b) ? 0 : d * k) + (BUILDS[b][2][SK[i]] ?? 0) * k * 1.3 + (GROUPS[second]?.[1].includes(SK[i]) ? 6 : 0));
 /** How far every skill can go, and where it starts. b: a build that fits the place, second: a group from GROUPS. */
-export const capsOf = (pos, b, second) => fill(shape(pos, b, second, 1.25), 91, pos, 40, 99), startOf = (pos, b, second) => fill(shape(pos, b, second, 0.8), 64, pos, 30, 82);
-export const buildsFor = (pos) => Object.keys(BUILDS).filter((k) => BUILDS[k][1].includes(pos));
+export const capsOf = (pos, b, second) => (free(b) ? SK.map(() => 99) : fill(shape(pos, b, second, 1.25), 91, pos, 40, 99)), startOf = (pos, b, second) => fill(shape(pos, b, second, 0.8), 64, pos, 30, 82);
+/** Do-it-all: every skill can go to 99 and every badge to Hall of Fame. It still has to earn all of it. */
+export const buildsFor = (pos) => Object.keys(BUILDS).filter((k) => BUILDS[k][1].includes(pos)).sort((p, q) => free(q) - free(p)), noCaps = free;
 /** The best a badge can become for this player: 1 bronze to 4 hall of fame. */
-export function badgeTop(C, id) { const g = Object.keys(GROUPS).find((k) => GROUPS[k][2].includes(id)), v = GROUPS[g][1].reduce((n, k) => n + C.caps[SK.indexOf(k)], 0) / GROUPS[g][1].length; return clamp((v >= 91 ? 4 : v >= 83 ? 3 : v >= 73 ? 2 : 1) + (g === C.second ? 1 : 0), 1, 4); }
+export function badgeTop(C, id) { const g = Object.keys(GROUPS).find((k) => GROUPS[k][2].includes(id)), v = GROUPS[g][1].reduce((n, k) => n + C.caps[SK.indexOf(k)], 0) / GROUPS[g][1].length; return clamp((v >= 91 ? 4 : v >= 83 ? 3 : v >= 73 ? 2 : 1) + (g === C.second ? 1 : 0) + (C.over?.[id] | 0), 1, 4); }
+/** What the next level of a badge costs in feathers: less the closer playing has brought it, half as much again to go past what this kind of player normally reaches. 0 when it is Hall of Fame already. */
+export const TOLL = [200, 500, 1100, 2200];
+export function badgeCost(C, id) { const at = badgeAt(C, id); if (at > 3) return 0; if (at >= badgeTop(C, id)) return TOLL[at] * 1.5; const from = at ? NEED[at - 1] : 0, done = clamp(((C.xp[id] ?? 0) - from) / (NEED[at] - from), 0, 1); return round(TOLL[at] * (1 - 0.7 * done) / 10) * 10; }
+/** Buy it. Returns false when there are not enough feathers or nothing is left to buy. */
+export function upgradeBadge(S, id) { const C = S.career, at = badgeAt(C, id), cost = badgeCost(C, id); if (!badgeIds().includes(id) || !cost || C.feathers < cost) return false; C.feathers -= cost; C.spent += cost; if (at >= badgeTop(C, id)) { C.over ??= {}; C.over[id] = (C.over[id] | 0) + 1; } C.xp[id] = Math.max(C.xp[id] ?? 0, NEED[at]); miles(S); return true; }
 /** The level of a badge now, 0 for none. */
 export const badgeAt = (C, id) => Math.min(badgeTop(C, id), NEED.filter((n) => (C.xp[id] ?? 0) >= n).length);
 export const badgeIds = () => Object.values(GROUPS).flatMap((g) => g[2]);
@@ -44,7 +49,7 @@ export function raise(S, i) { const C = S.career, p = hero(S), v = p.r[i]; if (!
 
 /** o: { seed, games, mins, injuries, name, pos, b, second, extra? }. A whole league, and a flamingo that nobody has heard of. */
 export function newCareer(o) {
-  const S = L.newLeague({ ...o, club: 'stilts', users: [] }), rng = makeRng(`career/${o.seed}`), pos = clamp(o.pos | 0, 0, 4), b = buildsFor(pos).includes(o.b) ? o.b : buildsFor(pos)[0], second = GROUPS[o.second] ? o.second : 'shoot', r = L.hatch(S, rng, { pos, level: 71, age: 20 }); r.pot = 96;
+  const S = L.newLeague({ ...o, club: 'stilts', users: [] }), rng = makeRng(`career/${o.seed}`), pos = clamp(o.pos | 0, 0, 4), b = buildsFor(pos).includes(o.b) ? o.b : buildsFor(pos)[1], second = GROUPS[o.second] ? o.second : 'shoot', r = L.hatch(S, rng, { pos, level: 71, age: 20 }); r.pot = 96;
   S.birds[ME] = { id: ME, me: 0, name: o.name, pos, b, age: 19, r: startOf(pos, b, second), pot: 99, hurt: 0, years: 9, pay: 0, exp: 0, t: Array(14).fill(0), car: [] }; delete S.called; delete S.firsts; S.news = [];
   S.career = { v: 1, stage: 'intro', b, second, caps: capsOf(pos, b, second), feathers: 250, spent: 0, xp: {}, trust: 30, chem: 40, fans: 300, deal: null, did: '', grades: [], tot: Array(14).fill(0), best: {}, wins: 0, played: 0, todo: [], talk: null, told: {}, wait: 0, flags: {}, rival: r.id, rivalled: [0, 0], honours: [], miles: {}, asked: 0, offers: null, ads: [], goals: [], stock: null, pick: 0 }; return S;
 }
@@ -160,6 +165,10 @@ export const mayStop = (S) => S.career.stage === 'pro' && S.phase === 'market' &
 export function retire(S) { const C = S.career; if (!mayStop(S)) return false; C.stage = 'done'; C.offers = null; C.talk = null; return true; }
 /** The badges and level that go onto the court with the flamingo. */
 export const cardFor = (S) => { const C = S.career, on = badgeIds().filter((id) => badgeAt(C, id) > 0); return { badges: on, tiers: Object.fromEntries(on.map((id) => [id, badgeAt(C, id) - 1])), grade: true }; };
+/** What the flamingo takes along into quick play. */
+export const courtOf = (S) => { const p = hero(S), C = S.career; return { r: [...p.r], ovr: L.overall(p), type: L.typeOf(p), bt: Object.fromEntries(badgeIds().map((id) => [id, badgeAt(C, id)]).filter(([, v]) => v > 0)) }; };
+/** Hands every player the card of the newest career under its name, or null. files: courtFiles. */
+export async function handOut(players, files) { const list = await files.list('career'), found = new Map(); for (const f of list) { if (players.every((p) => found.has(p.name))) break; let S = null; try { S = L.reviveLeague(await files.load(f.id)); } catch { /* not a career that can be read */ } if (!S?.career) continue; const n = hero(S).name; if (!found.has(n)) found.set(n, courtOf(S)); } for (const p of players) p.court = found.get(p.name) ?? null; }
 /** Makes sense of a career read back from a file, or says no. */
 export function soundCareer(S) {
   const C = S.career, n = (v) => Number.isFinite(v); if (C?.v !== 1 || !S.birds[ME] || !['intro', 'show', 'draft', 'pro', 'done'].includes(C.stage) || !Array.isArray(C.caps) || C.caps.length !== SK.length || !C.caps.every(n) || S.birds[ME].r?.length !== SK.length || !S.birds[ME].r.every(n) || ![C.feathers, C.trust, C.chem, C.fans].every(n) || !BUILDS[C.b] || !GROUPS[C.second]) return false; if (['pro', 'done'].includes(C.stage) && !S.clubs[S.club].roster.includes(ME)) return false;

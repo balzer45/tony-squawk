@@ -5,10 +5,13 @@ import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
 import { FLOOR, note } from './hoops.js';
 import { rating } from './hoopsTeams.js';
+import { badgesOf, courtCard, giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
 import { rivalLook, rivalName } from '../game/rivals.js';
 import { settle } from './hoopsMoves.js';
 import { liveBoard } from './hoopsBoard.js';
-import { CARD, callSet, go, inSet, setStep } from './hoopsPlays.js';
+import { flowStep } from './hoopsMotion.js';
+import { DEFENCE, pickDefence, setsFor, swapAll, zoneStep } from './hoopsZone.js';
+import { CARD, callSet, go, inSet, matchUp, setStep } from './hoopsPlays.js';
 
 const { ARC } = FLOOR, hyp = Math.hypot, mates = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), foes = (s, b) => s.birds.filter((q) => q.team !== b.team);
 export const OUTS = 6, REST = 3;
@@ -20,8 +23,7 @@ export const BADGES = {
   ankles: ['Ankle assassin', { break: 1.5 }], handles: ['Handles for days', { tire: 0.65 }], dimer: ['Dimer', { dime: 1.18, pass: 1.4 }], glove: ['Glove', { steal: 1.35 }], unpluck: ['Unpluckable', { hold: 1.5 }], reader: ['Interceptor', { pick: 1.3 }],
   wall: ['Brick wall', { screen: 1.5 }], bully: ['Bully', { push: 1.4 }], menace: ['Challenger', { contest: 1.2, cut: 1.1 }], touch: ['Soft touch', { soft: 1.25 }],
 };
-const FITS = { Sharpshooter: ['deadeye', 'limitless', 'clutch'], 'High flyer': ['poster', 'chaser', 'anchor'], Speedster: ['handles', 'reader', 'touch'], 'Ball wizard': ['ankles', 'dimer', 'unpluck'], Lockdown: ['glove', 'menace', 'anchor'], Powerhouse: ['bully', 'wall', 'chaser'] };
-export const badgesOf = (type, ovr) => FITS[type].slice(0, ovr < 72 ? 2 : 3);
+export { badgesOf };
 /** Takeovers come in five kinds, and each has a meter of its own that good plays fill and bad ones drain. */
 export const TAKES = { shoot: ['Shooting', { cover: 0.65, deep: 1.2 }], finish: ['Finishing', { dunk: 1.4, soft: 1.25 }], play: ['Playmaking', { break: 1.5, hold: 1.6, tire: 0.4, dime: 1.15 }], guard: ['Defence', { steal: 1.4, block: 1.45, contest: 1.2, cut: 1.15 }], board: ['Rebounding', { board: 1.35, push: 1.3 }] };
 export const TIERS = ['Frozen', 'Cold', 'Neutral', 'Warm', 'Hot', 'Takeover'], tierOf = (b) => (b.fire > 0 ? 5 : b.heat < -0.55 ? 0 : b.heat < -0.15 ? 1 : b.heat < 0.3 ? 2 : b.heat < 0.65 ? 3 : 4);
@@ -66,10 +68,12 @@ export const LINE = { blocks: 0, reb: 0, ast: 0, stl: 0, tov: 0, fouls: 0, fgm: 
 const fresh = () => ({ ...LINE, card: null, gift: null, tiers: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
 /** A bird from the season brings its own card: how good it is, what kind, and what it does well. */
 const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: c.badges ? c.badges.filter((id) => BADGES[id]) : badgesOf(c.type, c.ovr), tiers: c.tiers ?? null } : {});
+/** Without a card, as in quick play, a bird's upgrades say what it can do: the same twelve skills, and badges with levels, as in a season. */
+const made = (S, R) => { const r = skillsOf(S, R.n), B = levelsFrom(R.type, r, R.n); return { gift: giftFrom(r), badges: Object.keys(B), tiers: Object.fromEntries(Object.entries(B).map(([id, v]) => [id, v - 1])) }; };
 /** s.people: everybody who can play, by number; what they look like and what they are made of never travels, both ends of a LAN build it from the same recipe. s.squad: the bench of each side. */
 export function signUp(s) {
-  s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...dealt(s.deal.cards?.[b.id]) }); }); s.squad = [[], []]; const D = s.deal.bench;
-  D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; s.squad[t].push({ ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type), ...dealt(p.card) }); }));
+  s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...(s.deal.cards?.[b.id] ? dealt(s.deal.cards[b.id]) : b.human >= 0 ? dealt(courtCard(b.court)) : made(b.S, rating(b))) }); }); s.squad = [[], []]; const D = s.deal.bench;
+  D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; s.squad[t].push({ ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type), ...(p.card ? dealt(p.card) : made(S, R)) }); }));
   // a fan for each side, in case somebody is thrown out and nobody is left on the bench
   for (const t of [0, 1]) { const id = s.people.length, rng = makeRng(`${s.seed}/fan/${t}`), S = partyStats(buildTuning({})), name = rivalName(rng).split(' ')[0], row = { ...fresh(), S, human: -1, skill: 0.4 }, R = rating(row); delete row.S; delete row.human; s.people.push({ S, look: { ...rivalLook(rng, 1), gear: {} }, mods: {}, name }); s.fans[t] = { ...row, who: id, owner: -1, name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type) }; }
 }
@@ -88,10 +92,11 @@ export function changes(s) {
 export function lastBow(s) { for (let i = 0; i < 40; i++) { const b = s.birds.find((q) => q.who !== q.id); if (!b) break; const p = s.squad.flat().find((q) => q.who === b.id); if (p) { for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; } else break; b.S = s.people[b.who].S; } for (const b of s.birds) { b.human = b.pilot = b.owner; } }
 
 // ---------- the coach
-export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], DEFENCE = ['Man to man', 'Two-three zone', 'Full-court press', 'Pack the paint', 'Guard the arc'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'];
-export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, subs: {}, play: null, ran: '', freeAt: -9, stir: 0, dbl: 0, dblBy: -1, menu: 0 });
+export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'];
+export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, subs: {}, play: null, flow: null, ran: '', freeAt: -9, stir: 0, zone: null, one: -1, list: 0, trap: -1, dbl: 0, dblBy: -1, menu: 0 });
 /** The five plays on the call button, in the order of the buttons that pick them. */
 export const PLAYS = { pass: ['iso', 'Isolation'], bounce: ['post', 'Post up'], shoot: ['three', 'Three off a screen'], lob: ['cut', 'Backdoor lob'], call: ['pick', 'Pick and roll'] };
+export { DEFENCE };
 const cycle = (C, k, L) => { C[k] = (C[k] + 1) % L.length; return L[C[k]]; }, tell = (s, b, text) => { s.news = { text, team: b.team, until: s.time + 1.8 }; };
 /** Best bird on a side for a job. */
 const best = (L, f) => [...L].sort((p, q) => f(q) - f(p) || p.id - q.id)[0];
@@ -99,10 +104,13 @@ export function runPlay(s, b, kind, m = null) {
   const L = mates(s, b).filter((q) => q.stun <= 0); if (!L.length) return false; const S = (k) => (q) => q.S[k], who = m ?? (kind === 'post' ? best(L, (q) => q.S.dash + q.S.steady) : kind === 'three' ? best(L, S('steady')) : kind === 'cut' ? best(L, S('jump')) : kind === 'iso' ? null : [...L].sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]);
   if (CARD[kind]) { callSet(s, b, CARD[kind], { kind, star: who, fast: true }); return true; } const side = Math.sign(b.z) || 1; s.coach[b.team].play = { kind, by: who.id, hand: b.id, t: 0, st: 'go', roll: 'roll', side }; return true;
 }
+/** The next or the last way to attack or defend. */
+export function setPlan(s, b, ours, dir) { const C = s.coach[b.team], k = ours ? 'off' : 'def', L = plansFor(s, ours), i = L.indexOf(C[k]); C[k] = L[(i + dir + L.length) % L.length]; }
+export const plansFor = (s, ours) => (ours ? OFFENCE.map((_, i) => i) : setsFor(s.deal.size));
 /** D-pad, call button and touchpad. Works with and without the ball. Returns true when a press was used up here. */
 export function team(s, b, E, P) {
   const C = s.coach[b.team], ours = s.side === b.team, H = s.ball.by >= 0 ? s.birds[s.ball.by] : null, mine = H === b;
-  if (liveBoard(s, b, E, P)) { /* the D-pad belongs to the board */ } else if (E.plan.tap) tell(s, b, ours ? cycle(C, 'off', OFFENCE) : cycle(C, 'def', DEFENCE)); if (E.tight.hit) tell(s, b, ours ? cycle(C, 'boards', BOARDS) : cycle(C, 'tight', TIGHT)); if (E.rest.hit || (E.plan.hold && b.inp?.keys)) { P.used.plan = true; if (mine || (ours && !H)) timeout(s, b.team); }
+  if (liveBoard(s, b, E, P)) { /* the D-pad belongs to the board */ } else if (E.plan.tap) { if (C.list > s.time) setPlan(s, b, ours, 1); C.list = s.time + 3; } else if (E.tight.hit && C.list > s.time) { setPlan(s, b, ours, -1); C.list = s.time + 3; } else if (E.tight.hit) tell(s, b, ours ? cycle(C, 'boards', BOARDS) : cycle(C, 'tight', TIGHT)); if (E.rest.hit || (E.plan.hold && b.inp?.keys)) { P.used.plan = true; if (mine || (ours && !H)) timeout(s, b.team); }
   if (!ours) { if (E.call.hold) { C.dbl = 4; C.dblBy = -1; tell(s, b, 'Double the ball'); } if (E.call.tap) C.menu = s.time + 2; if (C.menu > s.time) { const k = ['pass', 'bounce', 'shoot', 'lob'].findIndex((q) => E[q].hit), m = icons(s, b)[k]; if (m) { C.menu = 0; for (const q of ['pass', 'bounce', 'shoot', 'lob', 'steal', 'swap', 'plant', 'up']) P.used[q] = true; C.dbl = 4; C.dblBy = m.id; tell(s, b, `${m.name} doubles the ball`); return true; } } return false; }
   const Q = C.play; if (E.call.hold && mine) { runPlay(s, b, 'pick'); note(b, 'Screen!', '#ffd21f'); C.menu = 0; return false; }
   if (Q?.kind === 'pick' && Q.hand === b.id && P.t.call !== undefined) { if (E.icon.hit) { Q.roll = Q.roll === 'roll' ? 'fade' : 'roll'; note(b, Q.roll === 'roll' ? 'Rolls to the hoop' : 'Pops out', '#ffd21f'); } if (E.l3.hit) { Q.side = -Q.side; if (Q.st === 'set') Q.st = 'go'; Q.t = 0; note(b, 'Other side', '#ffd21f'); } }
@@ -115,13 +123,22 @@ export function timeout(s, t) { const C = s.coach[t]; if (s.pause > 0 || C.left 
 
 /** Rival benches think too, and mostly play their own system (deal.plans): a rest when the other side runs away with it, a press when time is short, more room for good shooters. */
 export function coachThink(s, t) {
-  const C = s.coach[t]; if (s.birds.some((b) => b.team === t && b.human >= 0)) return; const down = s.goals[1 - t] - s.goals[t], late = s.period >= s.deal.periods && s.clock < s.deal.secs * 0.4, r = s.rng.next(); const own = s.deal.plans?.[t]; C.def = late && down > 3 ? 2 : own?.[1] && r > 0.5 ? own[1] : r < 0.55 ? 0 : r < 0.72 ? 1 : r < 0.86 ? 3 : 4; const q = s.rng.next(); C.off = late && down > 0 ? 3 : late && down < -4 ? 4 : own && q < 0.65 ? own[0] : own ? 0 : q < 0.5 ? 0 : q < 0.7 ? 1 : q < 0.85 ? 2 : 3; C.boards = q < 0.7 ? 0 : 1; C.tight = late && down > 0 ? 1 : 0;
+  const C = s.coach[t]; if (s.birds.some((b) => b.team === t && b.human >= 0)) return; const down = s.goals[1 - t] - s.goals[t], late = s.period >= s.deal.periods && s.clock < s.deal.secs * 0.4, r = s.rng.next(); const own = s.deal.plans?.[t]; const was = C.def; if (late && down > 3) C.def = 2; else if (r < 0.3 || C.def === 2 || C.fresh !== false) { C.def = pickDefence(s, t, own?.[1]); C.fresh = false; } if (C.def !== was && s.birds.some((b) => b.human >= 0)) s.news = { text: `${s.clubs[t].name}: ${DEFENCE[C.def].toLowerCase()}`, team: t, until: s.time + 2.4 }; const q = s.rng.next(); C.off = late && down > 0 ? 3 : late && down < -4 ? 4 : own && q < 0.65 ? own[0] : own ? 0 : q < 0.5 ? 0 : q < 0.7 ? 1 : q < 0.85 ? 2 : 3; C.boards = q < 0.7 ? 0 : 1; C.tight = late && down > 0 ? 1 : 0;
 }
 
 // ---------- plays, step by step
+/** Somebody on fire gets two defenders: the second one comes from whoever is hurt least by leaving their own bird. Whatever a player asked for goes first. */
+function hot(s) {
+  const o = s.ball, H = o.by >= 0 ? s.birds[o.by] : null; for (const t of [0, 1]) {
+    const C = s.coach[t], home = t ? FLOOR.HX : -FLOOR.HX, on = H && H.team !== t && H.fire > 0 && s.front && !s.inb && !s.free && !H.slam && hyp(H.x - home, H.z) < ARC + 5; if (!on) { C.trap = -1; continue; } if (C.dbl > 0.3 && C.trap < 0) continue;
+    const D = s.birds.filter((b) => b.team === t && b.stun <= 0 && !b.out), first = [...D].sort((p, q) => (s.match?.[q.id] === H.id) - (s.match?.[p.id] === H.id) || hyp(p.x - H.x, p.z - H.z) - hyp(q.x - H.x, q.z - H.z))[0], L = D.filter((b) => b !== first && b.human < 0); if (!L.length) continue;
+    const cost = (b) => { const m = s.birds[s.match?.[b.id]], d = m ? hyp(m.x - home, m.z) : 20; return hyp(b.x - H.x, b.z - H.z) + (m && m !== H ? (d < 5 ? 5 : 0) + (m.fire > 0 ? 5 : 0) + (d < ARC + 3 && d > ARC ? 1.5 * m.S.steady : 0) : 0) - (C.trap === b.id ? 3 : 0); }, by = L.sort((p, q) => cost(p) - cost(q) || p.id - q.id)[0]; if (C.trap < 0) note(by, 'Double team!', '#ffd21f'); C.trap = by.id; C.dbl = 0.3; C.dblBy = by.id;
+  }
+}
 /** Keeps the running play honest: it ends with a shot, a turnover, or after a while. */
 export function playStep(s, dt) {
-  for (const C of s.coach) { C.dbl = Math.max(0, C.dbl - dt); const Q = C.play; if (!Q) continue; if (Q.set) { setStep(s, C, dt); continue; } Q.t += dt; const h = s.birds[Q.hand], m = s.birds[Q.by], live = s.side === h.team && s.ball.mode !== 'shot' && s.ball.mode !== 'net' && s.ball.mode !== 'dead'; if (!live || Q.t > 6 || (Q.kind === 'pick' && s.ball.by >= 0 && s.ball.by !== h.id) || m.stun > 0) { C.play = null; if (m.human < 0) m.screen = null; } }
+  hot(s); for (const C of s.coach) { C.dbl = Math.max(0, C.dbl - dt); const Q = C.play; if (!Q) continue; if (Q.set) { setStep(s, C, dt); continue; } Q.t += dt; const h = s.birds[Q.hand], m = s.birds[Q.by], live = s.side === h.team && s.ball.mode !== 'shot' && s.ball.mode !== 'net' && s.ball.mode !== 'dead'; if (!live || Q.t > 6 || (Q.kind === 'pick' && s.ball.by >= 0 && s.ball.by !== h.id) || m.stun > 0) { C.play = null; if (m.human < 0) m.screen = null; } }
+  s.coach.forEach((C, t) => flowStep(s, C, t, dt)); for (const t of [0, 1]) { const was = !!s.coach[t].zone; if (!zoneStep(s, t)) { s.coach[t].zone = null; if (was) matchUp(s, t); swapAll(s, t); } }
 }
 /** Where a friend goes while a play runs. Returns inputs, or null for "carry on". h: the hoop they attack. */
 export function inPlay(s, b, H, h) {

@@ -1,4 +1,5 @@
 // Boot and scene manager: menu, campaign, garage, quick race, race, paused, podium results.
+import { courtOf, handOut } from './party/career.js';
 import * as THREE from 'three';
 import { clamp } from './core/math.js';
 import { randomSeedName } from './core/rng.js';
@@ -483,8 +484,11 @@ addEventListener('pagehide', () => { persist(); disk.flush(); files.flush(); tri
 const pads = () => { try { return navigator.getGamepads(); } catch { return []; } };
 /** Seasons and careers of Flamingsketball, each in a file of its own. */
 const files = courtFiles(storage), moveIn = (revive, tell) => adopt(files, store, revive, tell);
+/** Basketball in quick play uses the skills and badges of a flamingo's own career. They are looked up when a menu opens, and kept up to date while a career is played. */
+const cards = () => { if (save) handOut(save.players, files).catch(() => {}); };
+{ const write = files.write, drop = files.drop; files.write = (id, kind, title, sub, S) => { if (kind === 'career' && S?.career && save) for (const p of save.players) if (p.name === S.birds.h0?.name) p.court = courtOf(S); return write(id, kind, title, sub, S); }; files.drop = async (id) => { await drop(id); cards(); }; }
 const party = createParty({
-  files, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({
@@ -497,7 +501,7 @@ const story = createStory({ link, show, hide, btn, esc, panel, audio, persist, s
 const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
-const lan = createLan({ mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
+const lan = createLan({ cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
   files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, crewRows, lapRows, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },

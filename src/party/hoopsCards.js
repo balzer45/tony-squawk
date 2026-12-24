@@ -1,0 +1,29 @@
+// What a bird is good at on the court, in numbers: twelve skills, what each does for a shot, a pass or a steal, and badges with levels. Seasons, careers and quick play all use this. No rendering.
+import { clamp } from '../core/math.js';
+import { GROUPS, SKILLS } from './hoopsBuilds.js';
+
+const SK = Object.keys(SKILLS), round = Math.round;
+/** Twelve skills out of a flamingo's upgrades. S: its party stats, ovr: its rating. */
+export function skillsOf(S, ovr) {
+  const up = (k, span) => clamp((S[k] - 1) / span, 0, 1) * 24 - 9, by = { rim: up('jump', 0.45), mid: up('steady', 0.6), three: up('steady', 0.6), free: up('steady', 0.6), handle: up('turn', 0.55), pass: up('grip', 0.7), board: up('jump', 0.45), guard: up('stop', 0.7), protect: up('reach', 0.5), speed: up('speed', 0.4), power: up('dash', 0.6), motor: up('tank', 0.7) };
+  return SK.map((k) => round(clamp(ovr + 9 + by[k] * 0.7, 30, 99)));
+}
+/** What the skills do to each thing on the court: 1 is plain. r: the twelve skills. */
+export const giftFrom = (r) => { const g = (n, by) => 1 + clamp((r[SK.indexOf(n)] - 72) / 27, -1.2, 1) * by; return { deep: g('three', 0.2), mid: g('mid', 0.16), rim: g('rim', 0.12), soft: g('rim', 0.12), free: g('free', 0.22), dime: g('pass', 0.07), pass: g('pass', 0.3), break: g('handle', 0.4), hold: g('handle', 0.3), steal: g('guard', 0.35), block: g('protect', 0.25) }; };
+const FITS = { Sharpshooter: ['deadeye', 'limitless', 'clutch'], 'High flyer': ['poster', 'chaser', 'anchor'], Speedster: ['handles', 'reader', 'touch'], 'Ball wizard': ['ankles', 'dimer', 'unpluck'], Lockdown: ['glove', 'menace', 'anchor'], Powerhouse: ['bully', 'wall', 'chaser'] };
+export const badgesOf = (type, ovr) => FITS[type].slice(0, ovr < 72 ? 2 : 3);
+/** Badges that come with a kind of bird, as { id: level }: 1 bronze to 4 Hall of Fame, after the skills they belong to. */
+export function levelsFrom(type, r, ovr) { const by = (id) => { const L = Object.values(GROUPS).find((g) => g[2].includes(id))[1], v = L.reduce((n, k) => n + r[SK.indexOf(k)], 0) / L.length; return v >= 90 ? 4 : v >= 83 ? 3 : v >= 75 ? 2 : 1; }; return Object.fromEntries(badgesOf(type, ovr).map((id) => [id, by(id)])); }
+/** How twelve skills move a bird about, as tuning. */
+export const bodyOf = (r) => { const m = (mul) => ({ mul, add: 0 }), k = (n) => clamp((r[SK.indexOf(n)] - 58) / 40, 0, 1); return { vMax: m(1 + 0.3 * k('speed')), accelMul: m(1 + 0.4 * k('speed')), yawRate: m(1 + 0.5 * k('handle')), brake: m(1 + 0.3 * k('guard')), grip: m(1 + 0.3 * k('pass')), gravity: m(1 - 0.18 * (k('rim') + k('board')) / 2), draftTime: m(1 - 0.35 * k('protect')), draftDrag: m(1 - 0.25 * k('protect')), boostMul: m(1 + 0.4 * k('power')), tankMax: m(1 + 0.7 * k('motor')), slideRetain: m(1 + 0.4 * k('mid')) }; };
+
+// ---------- a player's own flamingo in quick play: { r, ovr, type, bt } from its career, or the plain card
+/** Without a career: pretty good at everything, great at nothing. */
+export const PLAIN = { r: SK.map(() => 78), ovr: 78, type: 'All-rounder', bt: { deadeye: 2, touch: 2, handles: 2, dimer: 2, glove: 2, chaser: 2 } };
+const IDS = Object.values(GROUPS).flatMap((g) => g[2]), whole = (v, lo, hi) => (Number.isFinite(+v) ? round(clamp(+v, lo, hi)) : lo);
+/** Checks a card, which may come from another computer. Anything odd is no card at all. */
+export function cleanCourt(o) { if (!o || !Array.isArray(o.r) || o.r.length !== SK.length) return null; return { r: o.r.map((v) => whole(v, 25, 99)), ovr: whole(o.ovr, 25, 99), type: FITS[o.type] ? o.type : PLAIN.type, bt: Object.fromEntries(IDS.filter((id) => whole(o.bt?.[id], 0, 4)).map((id) => [id, whole(o.bt[id], 0, 4)])) }; }
+/** The same as the court wants it. */
+export const courtCard = (o) => { const q = o ?? PLAIN, ids = Object.keys(q.bt); return { ovr: q.ovr, type: q.type, gift: giftFrom(q.r), badges: ids, tiers: Object.fromEntries(ids.map((id) => [id, q.bt[id] - 1])) }; };
+/** What rivals may spend on themselves so that they match these cards. A better career helps, but they come some of the way along. */
+export const matching = (cards) => { const o = cards.reduce((n, q) => n + (q ?? PLAIN).ovr, 0) / Math.max(1, cards.length); return cards.length ? 24000 * 2 ** (((o - 78) * 0.6) / 7) : 24000; };

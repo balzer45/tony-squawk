@@ -6,9 +6,11 @@ import { rivalLook, rivalName } from '../game/Campaign.js';
 import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
 import { CLUBS, CLUB_IDS, OWN_ID, WINGS, cleanClub, rating, useClubs } from './hoopsTeams.js';
+import { bodyOf } from './hoopsCards.js';
 import { BUILDS, LEAN, SKILLS, SPOTS, SPOT_NAMES, SYSTEMS, fitOf, fitWord, pickBuild } from './hoopsBuilds.js';
 
-import { benchSpot, cardFor, careerNight, soundCareer } from './career.js';
+import { badgeIds, benchSpot, cardFor, careerNight, soundCareer } from './career.js';
+import { giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
 export { SKILLS, SPOTS, SPOT_NAMES, SYSTEMS, BUILDS, fitOf, fitWord };
 const SK = Object.keys(SKILLS);
 export const LENGTHS = { 16: 3, 31: 5, 62: 7, 82: 7, 15: 3, 30: 5, 60: 7 };   // games for every club, and how long a playoff series is. 15, 30 and 60 are from the days of sixteen clubs
@@ -50,8 +52,8 @@ export function seatHumans(S, ps) {
   ps.forEach((h, i) => { if (mineNow[i]) return; let p = h.owner?.[0] ? null : H.find((q) => q.id === `h${i}` && !used.has(q)); if (!p) { let n = 0; while (S.birds[`h${n}`]) n++; if (n > 15) p = H.find((q) => !used.has(q)); if (!p) p = S.birds[`h${n}`] = { id: `h${n}`, me: i, name: h.name, pos: -1, age: 20, r: [], pot: 99, hurt: 0, years: 9, pay: 0, exp: 0, t: ZERO(), car: [] }; } used.add(p); mineNow[i] = p; });
   for (const p of H) { p.away = true; p.me = 99; }
   mineNow.forEach((p, i) => {
-    const h = ps[i], B = partyStats(buildTuning(h.mods)), R = rating({ S: B, human: 0, id: 0 }), up = (k, span) => clamp((B[k] - 1) / span, 0, 1) * 24 - 9, L = R.n + 9, by = { rim: up('jump', 0.45), mid: up('steady', 0.6), three: up('steady', 0.6), free: up('steady', 0.6), handle: up('turn', 0.55), pass: up('grip', 0.7), board: up('jump', 0.45), guard: up('stop', 0.7), protect: up('reach', 0.5), speed: up('speed', 0.4), power: up('dash', 0.6), motor: up('tank', 0.7) };
-    Object.assign(p, { name: h.name, away: false, me: i, r: p.fix ? [...p.fix] : SK.map((k) => round(clamp(L + by[k] * 0.7, 30, 99))) }); const now = clubOf(S, p.id); let home = h.club && runs(S, h.club) ? h.club : now && runs(S, now) ? now : S.club; if (now !== home && people(S, home) >= 5) home = S.users.find((c) => people(S, c) < 5) ?? takeOver(S, table(S).map((t) => t.id).find((c) => !runs(S, c))); join(S, p, home);
+    const h = ps[i], B = partyStats(buildTuning(h.mods)), R = rating({ S: B, human: 0, id: 0 });
+    Object.assign(p, { name: h.name, away: false, me: i, r: p.fix ? [...p.fix] : skillsOf(B, R.n) }); const now = clubOf(S, p.id); let home = h.club && runs(S, h.club) ? h.club : now && runs(S, now) ? now : S.club; if (now !== home && people(S, home) >= 5) home = S.users.find((c) => people(S, c) < 5) ?? takeOver(S, table(S).map((t) => t.id).find((c) => !runs(S, c))); join(S, p, home);
   });
   for (const c of S.users) order(S, c);
 }
@@ -298,16 +300,18 @@ export function expoScouts(S) { if (S.phase !== 'expo' || !runs(S, S.club)) retu
 export function skip(S, to) { const stop = { one: () => true, week: (n) => n >= Math.min(7, Math.max(2, round(S.games / 12))), deadline: () => S.day >= deadline(S), season: () => S.phase !== 'regular', playoffs: () => S.phase !== 'playoffs' || !!nextGame(S) }[to] ?? (() => true), was = S.phase; for (let n = 1; n < 900; n++) { playDay(S); if (stop(n) || S.phase !== was) return; } }
 
 // ---------- onto the court and back
-const u = (v) => clamp((v - 58) / 40, 0, 1);
 /** A league bird's skills as the court understands them: how it moves, and what it is good at. */
-export const modsOf = (p) => { const m = (mul) => ({ mul, add: 0 }), k = (n) => u(at(p, n)); return { vMax: m(1 + 0.3 * k('speed')), accelMul: m(1 + 0.4 * k('speed')), yawRate: m(1 + 0.5 * k('handle')), brake: m(1 + 0.3 * k('guard')), grip: m(1 + 0.3 * k('pass')), gravity: m(1 - 0.18 * (k('rim') + k('board')) / 2), draftTime: m(1 - 0.35 * k('protect')), draftDrag: m(1 - 0.25 * k('protect')), boostMul: m(1 + 0.4 * k('power')), tankMax: m(1 + 0.7 * k('motor')), slideRetain: m(1 + 0.4 * k('mid')) }; };
-export const giftOf = (p) => { const g = (n, by) => 1 + clamp((at(p, n) - 72) / 27, -1.2, 1) * by; return { deep: g('three', 0.2), mid: g('mid', 0.16), rim: g('rim', 0.12), soft: g('rim', 0.12), free: g('free', 0.22), dime: g('pass', 0.07), pass: g('pass', 0.3), break: g('handle', 0.4), hold: g('handle', 0.3), steal: g('guard', 0.35), block: g('protect', 0.25) }; };
+export const modsOf = (p) => bodyOf(p.r);
+export const giftOf = (p) => giftFrom(p.r);
 const TYPE = { rim: 'High flyer', mid: 'Sharpshooter', three: 'Sharpshooter', free: 'Sharpshooter', handle: 'Ball wizard', pass: 'Ball wizard', board: 'Powerhouse', guard: 'Lockdown', protect: 'Lockdown', speed: 'Speedster', power: 'Powerhouse', motor: 'Speedster' };
 /** What kind of player a bird is, by whatever it does better than others in its place. */
 export const typeOf = (p) => TYPE[SK.map((k, i) => [k, p.r[i] - LEAN[p.pos][i]]).sort((a, b) => b[1] - a[1])[0][0]];
 /** In words: what a bird is, for the screens. */
 export const kindOf = (p) => (p.b ? BUILDS[p.b][0] : typeOf(p));
-export const cardOf = (p, S = null) => ({ ovr: overall(p), type: typeOf(p), gift: p.me === undefined || S?.career || p.fix ? giftOf(p) : null, id: p.id, ...(S?.career && p.me !== undefined ? cardFor(S) : {}) });
+/** The badges of a bird in the league, by level: 1 bronze to 4 Hall of Fame. They follow its skills, so they grow with training, until somebody sets them by hand in the roster editor (p.bt). */
+export function badgesFor(p) { if (p.bt) return Object.fromEntries(Object.entries(p.bt).filter(([, v]) => v > 0)); return levelsFrom(typeOf(p), p.r, overall(p)); }
+const worn = (p) => { const B = badgesFor(p); return { badges: Object.keys(B), tiers: Object.fromEntries(Object.entries(B).map(([id, v]) => [id, v - 1])) }; };
+export const cardOf = (p, S = null) => ({ ovr: overall(p), type: typeOf(p), gift: giftOf(p), id: p.id, ...(S?.career && p.me !== undefined ? cardFor(S) : worn(p)) });
 /** Everybody for the next game. humans: entrants for the players here, in order. level: how clever rivals are, 0 to 1. picks: [{ side: 0 home, 1 away, -1 watching, lock }] for each of them.
  *  Whoever plays for a club that is not their own takes over one of its birds; their own flamingo stays with its club and the coach plays it. */
 export function entrantsFor(S, humans, level = 0.6, picks = firstPicks(S, humans)) { const g = nextGame(S), C = [g.home, g.away]; return lineUps(S, C, C.map((c) => S.clubs[c].line.map((id) => S.birds[id])), humans, level, picks); }
@@ -343,6 +347,6 @@ export function reviveLeague(raw) {
     const S = modern(typeof raw === 'string' ? JSON.parse(raw) : raw); if (S?.v !== 2 || !S.clubs[S.club] || !LENGTHS[S.games] || !['regular', 'playoffs', 'over', 'draft', 'resign', 'market', 'expo'].includes(S.phase) || !Array.isArray(S.users) || !S.users.includes(S.club) || S.users.some((c) => !S.clubs[c])) return null;
     const extra = useClubs(S.extra); if (Object.keys(extra).length) S.extra = extra; else delete S.extra; if ((S.phase === 'expo') !== !!S.expo) return null;
     for (const c of ids(S)) { const T = S.clubs[c]; if (!CLUBS[c] || (CLUBS[c].own ? !OWN_ID.test(c) : !CLUB_IDS.includes(c)) || !Array.isArray(T.roster) || (!T.roster.length && S.phase !== 'expo') || T.roster.some((id) => !Array.isArray(S.birds[id]?.r) || S.birds[id].r.length !== SK.length || S.birds[id].r.some((v) => !Number.isFinite(v)))) return null; T.line = T.line.filter((id) => T.roster.includes(id)); if (!SYSTEMS[T.sys]) T.sys = 'balance'; if (!FOCUS[T.focus]) T.focus = 'all'; for (const k of ['log', 'past', 'ending']) if (!Array.isArray(T[k])) T[k] = []; }
-    for (const p of Object.values(S.birds)) if (p.fix && !(Array.isArray(p.fix) && p.fix.length === SK.length && p.fix.every(Number.isFinite))) delete p.fix; if (S.career && !soundCareer(S)) return null; S.today = S.today && typeof S.today === 'object' ? S.today : {}; S.free = S.free.filter((id) => S.birds[id]); S.offers = Array.isArray(S.offers) ? S.offers.filter((o) => S.clubs[o?.a] && S.clubs[o.b] && Array.isArray(o.give) && Array.isArray(o.get)) : []; return S;
+    for (const p of Object.values(S.birds)) if (p.fix && !(Array.isArray(p.fix) && p.fix.length === SK.length && p.fix.every(Number.isFinite))) delete p.fix; for (const p of Object.values(S.birds)) if (p.bt !== undefined) { const all = badgeIds(); if (!p.bt || typeof p.bt !== 'object' || Array.isArray(p.bt)) delete p.bt; else p.bt = Object.fromEntries(Object.entries(p.bt).filter(([id, v]) => all.includes(id) && Number.isFinite(v)).map(([id, v]) => [id, clamp(round(v), 0, 4)])); } if (S.career && !soundCareer(S)) return null; S.today = S.today && typeof S.today === 'object' ? S.today : {}; S.free = S.free.filter((id) => S.birds[id]); S.offers = Array.isArray(S.offers) ? S.offers.filter((o) => S.clubs[o?.a] && S.clubs[o.b] && Array.isArray(o.give) && Array.isArray(o.get)) : []; return S;
   } catch { return null; }
 }

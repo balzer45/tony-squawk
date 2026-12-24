@@ -12,6 +12,8 @@ export const BUILDS = {
   forward: ['Point forward', [2, 3], { pass: 9, handle: 7, three: -4, protect: -4 }], scorer: ['Scoring forward', [2, 3], { mid: 7, rim: 4, guard: -6, pass: -3 }], stretch: ['Stretch four', [3], { three: 12, mid: 6, free: 4, power: -7, board: -5, rim: -4 }],
   bruiser: ['Bruiser', [3, 4], { power: 8, board: 6, rim: 3, three: -8, speed: -5 }], runner: ['Rim runner', [3, 4], { rim: 7, speed: 7, motor: 3, mid: -7, pass: -4 }], anchor: ['Rim protector', [3, 4], { protect: 9, board: 3, mid: -7, free: -5 }],
   poster: ['Post scorer', [4], { rim: 6, mid: 7, pass: 3, speed: -5, protect: -5 }], glass: ['Glass cleaner', [4], { board: 10, power: 5, mid: -6, pass: -3 }],
+  // no limit anywhere: only for a flamingo of your own in career mode
+  allround: ['Do-it-all', [0, 1, 2, 3, 4], {}, 2],
   // the few that break the mould
   xstretch: ['Stretch five', [4], { three: 25, mid: 13, free: 11, power: -9, board: -7, rim: -4 }, 1], xpoint: ['Point center', [4], { pass: 22, handle: 16, mid: 6, protect: -8, power: -4 }, 1], xsniper: ['Three-point specialist', [0, 1, 2, 3], { three: 17, free: 10, guard: -9, rim: -9, pass: -4 }, 1], xglove: ['Shutdown specialist', [0, 1, 2], { guard: 17, motor: 6, three: -9, mid: -7, handle: -5 }, 1], xhops: ['High flyer', [0, 1], { rim: 14, board: 8, three: -9, pass: -5 }, 1],
 };
@@ -28,4 +30,6 @@ export const SYSTEMS = {
 export function fitOf(p, sys) { const W = SYSTEMS[sys]?.[2]; if (!W) return 0; let base = 0, v = 0, n = 0; SK.forEach((k, i) => { base += (p.r[i] - LEAN[p.pos][i]) / SK.length; }); SK.forEach((k, i) => { if (W[k]) { v += W[k] * (p.r[i] - LEAN[p.pos][i] - base); n += W[k]; } }); return clamp(v / n / 7, -1, 1); }
 export const fitWord = (f) => (f > 0.45 ? 'Made for this system' : f > 0.12 ? 'Suits this system' : f > -0.3 ? 'Gets by in this system' : 'Wrong for this system');
 /** A build for a new bird: mostly what the club's coach is after, now and then something nobody expected. */
-export function pickBuild(rng, pos, sys, odd = 0.05) { const special = rng.chance(odd), L = Object.keys(BUILDS).filter((k) => BUILDS[k][1].includes(pos) && !!BUILDS[k][3] === special), like = SYSTEMS[sys]?.[3] ?? [], w = (k) => (like.includes(k) ? 5 : 1); let n = rng.next() * L.reduce((a, k) => a + w(k), 0); for (const k of L) if ((n -= w(k)) <= 0) return k; return L.at(-1); }
+export function pickBuild(rng, pos, sys, odd = 0.05) { const special = rng.chance(odd), L = Object.keys(BUILDS).filter((k) => BUILDS[k][1].includes(pos) && (BUILDS[k][3] ?? 0) === +special), like = SYSTEMS[sys]?.[3] ?? [], w = (k) => (like.includes(k) ? 5 : 1); let n = rng.next() * L.reduce((a, k) => a + w(k), 0); for (const k of L) if ((n -= w(k)) <= 0) return k; return L.at(-1); }
+/** Skills and badges that belong together. */
+export const GROUPS = { shoot: ['Shooting', ['mid', 'three', 'free'], ['deadeye', 'limitless', 'clutch']], finish: ['Finishing', ['rim'], ['poster', 'touch', 'bully']], make: ['Playmaking', ['handle', 'pass'], ['ankles', 'handles', 'dimer', 'unpluck']], guard: ['Defence', ['guard', 'protect'], ['glove', 'reader', 'anchor', 'menace']], body: ['Athletics', ['board', 'speed', 'power', 'motor'], ['chaser', 'wall']] };

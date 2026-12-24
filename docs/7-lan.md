@@ -56,10 +56,10 @@ A covered browser window stops sending; after half a second its birds let go of 
 
 Choose Flamingsketball in the room, then Season mode. Up to eight players, from any mix of computers, play for one club or each run their own: choose Clubs when the season starts, or Players and clubs later. The host's computer keeps the league and moves it on from day to day. Whoever runs a club trades, signs, drafts and picks its system from their own computer: the order is done there at once, goes to the host, and the host has the last word (`RUN` in `party/seasonMenu.js`). Everybody else can look at everything and send ideas for trades. Before each match the sides screen opens on every computer. The code is in `net/club.js` and `askSides` in `net/lan.js`. Career mode is in the room too: the career and its screens stay at the host, and the others join its matches on either side. Clubs that somebody built travel with the match (`deal.built`).
 
-Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player.
+Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player. In quick play every flamingo brings the skills and badges of its own career; **Skills and badges** in the room makes everybody the same instead.
 
 **Editing rosters.** In a season on a LAN only the computer that has the season can edit rosters. Everybody else sees the changes at once.
 
 **Flamingo party.** Choose it under Play in the room: board, rounds, number of flamingos. Up to six people. The host's computer works out the board (`net/party.js`) and sends what happened; every computer shows it at its own pace and sends back only what its players choose. The minigames in between are ordinary LAN matches. If a computer leaves, computer birds play on for it. Whoever joins during a party watches until the next one. A LAN party cannot be put away for later.
 
-LAN rules version: 29. All computers need 0.42.0 or newer.
+LAN rules version: 30. All computers need 0.43.0 or newer.
