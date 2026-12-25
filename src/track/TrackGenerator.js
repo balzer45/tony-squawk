@@ -241,7 +241,7 @@ function generateLap(seed, o) {
   let metres = 42 * o.seconds, tight = 0;
   for (let attempt = 0; attempt < 420; attempt++) {
     const rng = makeRng(`${seed}#${o.seconds}#${o.shape}#${attempt}`), shape = rng.fork('shape'), goal = o.rally ? 1.19 : 1, easy = attempt > 60, q = { ...o, minRadius: Math.max(22, Math.min(o.minRadius, 12 + o.seconds * 0.62) * Math.max(0.7, 1 - attempt * 0.006)) };
-    const calm = o.seconds < 24 ? 215 : o.seconds < 36 ? 250 : 285, pulls = o.shape === 'hairpins' && !easy ? 0 : o.seconds < 56 ? 1 : o.seconds < 95 ? 2 : 3, D = calm * shape.range(1, 1.12), body = metres * goal - pulls * 2 * D * 0.94; let dense, target = Math.max(o.seconds < 24 ? 330 : 420, body);
+    const calm = o.seconds < 24 ? 215 : o.seconds < 36 ? 250 : 285, pulls = o.shape === 'hairpins' && !easy ? 0 : o.seconds < 95 ? 1 : 2, D = calm * shape.range(1, 1.12), body = metres * goal - pulls * 2 * D * 0.94; let dense, target = Math.max(o.seconds < 24 ? 330 : 420, body);
     const big = clamp(target / 1700, 0.5, 2.6);
     if (o.shape === 'grid' && !easy) { dense = gridLoop(shape, q.minRadius, clamp(Math.round(target / 270), 1, 14)); if (!dense) continue; }
     else if (OUTLINES[o.shape] && !easy) { dense = OUTLINES[o.shape](shape, q, target); if (!dense) continue; }
@@ -252,7 +252,7 @@ function generateLap(seed, o) {
     const L = loopLength(p), N = Math.round(L / o.ds), ds = L / N; p = resample(p, N); for (let k = 0; k < 8; k++) p = p.map((e, i) => { const a = p[mod(i - 1, N)], b = p[(i + 1) % N]; return { x: (a.x + 2 * e.x + b.x) / 4, z: (a.z + 2 * e.z + b.z) / 4 }; });
     if (!clearanceOk(p, ds, o.clearance)) continue; const kappa = curvatures(headings(p), ds); if (Math.max(...kappa.map(Math.abs)) > 1.12 / q.minRadius) continue;
     const lap = lapTime(blur(kappa, 2), ds) * (o.rally ? 0.84 : 1), off = lap / o.seconds; if (Math.abs(off - 1) > (tight++ > 12 ? 0.14 : 0.08)) { metres = clamp(metres * lerp(1, 1 / off, 0.7), 18 * o.seconds, 56 * o.seconds); continue; }
-    const plan = planMoments(rng.fork('moments'), p, blur(kappa, 2), ds, o.seconds, o.rally); if (!plan || plan.list.length < Math.max(1, howMany(o.seconds) - (attempt > 60 ? 1 : 0) - (attempt > 160 ? 1 : 0) - (attempt > 260 ? 9 : 0))) continue;
+    const plan = planMoments(rng.fork('moments'), p, blur(kappa, 2), ds, o.seconds, o.rally); if (!plan || plan.list.length < Math.max(1, howMany(o.seconds) - (attempt > 60 ? 1 : 0))) continue;
     return finishTrack(seed, attempt, p, L, N, ds, rng, { ...q, plan, lap });
   }
   throw new Error(`No ${o.seconds} second road for seed "${seed}"`);
@@ -277,7 +277,7 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   let y = (form ? blur(Array.from({ length: N }, (_, i) => form(i / N)), 7) : periodicNoise(hills, N, 1, 5)).map((v) => v * amp);
   const steep = Math.max(...y.map((v, i) => Math.abs(y[(i + 1) % N] - v) / ds));
   if (steep > o.maxSlope) y = y.map((v) => (v * o.maxSlope) / steep);
-  const y0 = Math.min(...y); y = y.map((v) => v - y0 + (o.plan ? 6 : 3)); if (moments.length) y = shapeRoad(y, moments, ds);
+  const y0 = Math.min(...y); y = y.map((v) => v - y0 + (o.plan ? 6 : 3)); if (moments.length) y = shapeRoad(y, moments, ds, o.rally);
 
   // Width: noise, then bottlenecks on straights. The start area stays wide.
   const wr = rng.fork('width');

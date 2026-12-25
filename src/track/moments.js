@@ -21,7 +21,8 @@ const NAMES = {
   corkscrew: ['The Corkscrew', 'The Pasta Machine', 'Upside Downtown', 'The Tumble Dryer'], wall: ['The Wall of Death', 'Sideways Street', 'The Vertical Bend', 'Gravity Is a Suggestion'], parting: ['The Parted Sea', 'Whale Alley', 'After You', 'The Deep End, Both Sides'],
   striders: ['Giants Crossing', 'Do Not Feed the Giants', 'The Morning Walk', 'Watch Your Head'], topple: ['Timber!', 'The Leaning Tower', 'It Was Like That When We Got Here', 'Structural Concerns'], meteors: ['The Sky Is Falling', 'Shooting Gallery', 'Bad Weather', 'Rocks, Mostly'],
 };
-export const howMany = (sec) => (sec < 24 ? 1 : sec < 36 ? 2 : sec < 46 ? 3 : sec < 66 ? 4 : sec < 95 ? 6 : 7);
+/** One giant a lap, so that it stays special and the rest of the lap is racing. Only a lap of a minute and a half or more has room for a second. */
+export const howMany = (sec) => (sec < 80 ? 1 : 2);
 
 /** One flight that ends up metres higher and tops out over metres above the higher end. t: seconds in the air, gap: where the far side begins. */
 export function flight(up, over) { const { g, v } = FLY, top = Math.max(0, up) + over, v0 = Math.sqrt(2 * g * top), t = (v0 + Math.sqrt(2 * g * (top - up))) / g; return { v0, t, gap: 0.9 * v * t, far: FLY.hi * v * t }; }
@@ -70,23 +71,18 @@ export function planMoments(rng, p, kappa, ds, sec, rally) {
   };
   const add = (q) => { out.push(q); taken.push([q.s0 - 30, q.s0 + q.len + 34]); };
   if (rally) { start = line(); if (start === null) return null; }
-  const want = howMany(sec) + (rally ? 1 : 0), ups = ['cannon', 'cannon', 'twister', 'climb'], downs = ['falls', 'falls', 'dive', 'slide'], pairs = sec > 80 ? 2 : 1;
-  const act = () => {      // up onto the heights and, later in the lap, all the way back down
-    const H = rng.range(...high), u = shape(rng.pick(ups), H), d = shape(rng.pick(downs), H); if (!put(u)) return; const n = taken.length; add(u);
-    if (!put(d)) { out.pop(); taken.length = n; return; } if (rally && d.s0 < u.s0) { [u.s0, d.s0] = [d.s0, u.s0]; if (worst(u.s0, 0, u.len) > MOMENTS[u.kind].bend || worst(d.s0, 0, d.len) > MOMENTS[d.kind].bend || start + L * 0.84 - 90 < d.s0 + d.len || (MOMENTS[u.kind].room && !roomy(u.s0, u.len, MOMENTS[u.kind].room))) { out.pop(); taken.length = n; return; } taken.length = n; out.pop(); add(u); } add(d);
-  };
-  if (want > 1) for (let k = 0; k < pairs; k++) if (rng.chance(k ? 0.6 : 0.78)) act();
-  if (pairs > 1 && out.length === 4) { const o = [...out].sort((a, b) => a.s0 - b.s0); if (o.some((q, i) => q.go === o[(i + 1) % 4].go)) { out.length = 2; taken.length = 2; } }   // up, down, up, down: never twice as high
-  if (!rally) { start = line(); if (start === null) return null; taken.push([start - 85, start + 120]); }
-  const deck = Object.keys(MOMENTS).filter((k) => !MOMENTS[k].go).map((k) => [rng.next() - (['loop', 'corkscrew', 'leap'].includes(k) ? 0.4 : 0), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k);   // the ones that need the most room get the first pick
-  for (const kind of deck) { if (out.length >= want) break; const q = put(shape(kind, 0)); if (q) add(q); }
+  const want = howMany(sec);
+  // Any kind may come up. A few are asked a little more often, because they fit less often. A second giant is well away from the first, and only one of them changes the height.
+  const deck = Object.keys(MOMENTS).map((k) => [rng.next() - ({ loop: 0.12, twister: 0.05, topple: 0.04, cannon: 0.08, falls: 0.1, dive: 0.1, climb: 0.1, leap: 0.06, slide: 0.06, meteors: 0.06, wall: 0.06, corkscrew: 0.03 }[k] ?? 0), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k), apart = L / 4;
+  for (const kind of deck) { if (out.length >= want) break; if (MOMENTS[kind].go && out.some((q) => q.go)) continue; const q = put(shape(kind, rng.range(...high))); if (!q) continue; if (out.some((o) => { const d = mod(q.s0 - o.s0, L); return d < o.len + apart || L - d < q.len + apart; })) continue; add(q); }
+  if (!rally) { start = line(); if (start === null) return null; }
   for (const q of out) { q.name = rng.pick(NAMES[q.kind]); q.s0 = Math.round(mod(q.s0 - start, L) / ds) * ds; q.s1 = q.s0 + q.len; for (const h of q.hops ?? []) { h.a = Math.round((q.s0 + h.a) / ds) * ds; h.b = Math.round((q.s0 + h.b) / ds) * ds; } }
   if (out.some((q) => q.s1 > L - 70)) return null; out.sort((a, b) => a.s0 - b.s0);
   return { list: out, turn: at(start) };
 }
 
 /** Level the ground under each moment, spreading the difference over the road between them, then lift everything between a way up and a way down. */
-export function shapeRoad(y, list, ds) {
+export function shapeRoad(y, list, ds, open = false) {
   const N = y.length, i = (s) => mod(Math.round(s / ds), N); if (!list.length) return y;
   const spans = list.filter((q) => q.kind !== 'parting' && q.kind !== 'striders' && q.kind !== 'topple' && q.kind !== 'meteors').map((q) => [Math.floor((q.s0 - 12) / ds), Math.ceil((q.s1 + 24) / ds)]);
   if (spans.length) {
@@ -98,7 +94,9 @@ export function shapeRoad(y, list, ds) {
   // Height gained so far, walking the lap from the first change; the start line may itself be up on the heights.
   let level = 0, low = 0; for (const q of steps) { level += q.H; low = Math.min(low, level); }
   for (let j = 0; j < N; j++) { const s = j * ds; let h = -low; for (const q of steps) h += q.hops ? (q.go > 0 ? (s >= q.hops[0].b ? q.H : 0) : s > q.hops[0].a ? q.H : 0) : q.H * smoothstep(q.s0 + 6, q.s1 - 6, s); up[j] = h; }
-  return y.map((v, j) => v + up[j]);
+  // What a lap gains in one place it gives back little by little over all the road that is not a giant, so that it closes. A stage may end higher or lower than it began.
+  if (Math.abs(level) > 1e-6 && !open) { const w = Array.from({ length: N }, (_, j) => list.reduce((m, q) => Math.min(m, Math.max(smoothstep(q.s0 - 12, q.s0 - 62, j * ds), smoothstep(q.s1 + 24, q.s1 + 74, j * ds))), 1)), sum = w.reduce((a, b) => a + b, 0); let done = 0; for (let j = 0; j < N; j++) { up[j] -= (level * done) / sum; done += w[j]; } }
+  const floor = Math.min(0, ...up); return y.map((v, j) => v + up[j] - floor);
 }
 
 /** The flight a bird at s would be in, as [moment, hop], or null. */

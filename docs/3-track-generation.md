@@ -10,7 +10,7 @@ A word such as `/40S` in the code asks for a lap of about 40 seconds (a stage, w
 
 ## Giant moments
 
-One on a 20-second lap, three on a 40-second lap, seven on 120 seconds. `src/track/moments.js` plans them as plain data on the track (`track.moments`), `src/render/moments.js` draws them in the colours of the map.
+One a lap, so that it stays special; two from 80 seconds up, at least a quarter of a lap apart. A cannon or a waterfall changes the height of the road, and the rest of the lap gives that back little by little. `src/track/moments.js` plans them as plain data on the track (`track.moments`), `src/render/moments.js` draws them in the colours of the map.
 
 | Moment | What happens |
 |---|---|
@@ -23,7 +23,7 @@ One on a 20-second lap, three on a 40-second lap, seven on 120 seconds. `src/tra
 
 - **Flights are fair.** `overGap()` is the hole in the road. At the lip `touchMoments()` finds the hop and `soar()` launches the bird; gravity and forward pull are set so that everybody reaches the far side, however slow. Steering still works in the air. A reset over a gap puts you on the run-up.
 - **Curled roads are flat to the physics.** `curl()` bends the road, the birds and the camera only when they are drawn, so nobody falls off a loop, and rivals and LAN need to know nothing about it.
-- Going up and coming down always cancel out. Ramps, zones, split routes, sights and bombs keep clear of a moment.
+- Ramps, zones, split routes, sights and bombs keep clear of a moment.
 - Look at any of them: `test/gfx-moments.js`.
 
 ## Art styles shape the road
@@ -145,7 +145,7 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 ## Grand Tour
 
-`TOUR/SEED/WILD` is five to seven rally stages in a row, with giant moments in every one. `TOUR/SEED` is the same without them, as tours were before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
+`TOUR/SEED/WILD` is five to seven rally stages in a row, with one giant moment in each. `TOUR/SEED` is the same without them, as tours were before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
 
 - Each leg is an ordinary track with its own coordinates. A bird has a `leg`, and its `s`, `d` and position belong to that leg. Only `dist` runs on through the whole tour, so ranking and the finish work as in any race. Ask `roadOf(track, bird)` for the road a bird is on, and `together(a, b)` before two birds affect each other.
 - `takePortal()` moves a bird at the end of its leg to the start of the next: same share of the road's width, same height above it, same speed, turned to the new road.
