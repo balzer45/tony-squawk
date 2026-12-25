@@ -7,8 +7,11 @@ import pond from './fun/pond.js';
 import marsh from './fun/marsh.js';
 import lagoon from './fun/lagoon.js';
 import world from './fun/world.js';
+import apex from './fun/apex.js';
+import motel from './fun/motel.js';
+import front from './fun/front.js';
 
-export const BY_PLACE = { pond, marsh, lagoon, world }, FUN = Object.assign({}, ...Object.values(BY_PLACE));
+export const BY_PLACE = { pond, marsh, lagoon, world, apex, motel, front }, FUN = Object.assign({}, ...Object.values(BY_PLACE));
 const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
 export const inside = (T, x, z) => { const c = COS[T.q], s = SIN[T.q], dx = x - T.o[0], dz = z - T.o[1]; return [dx * c - dz * s, dx * s + dz * c]; };
 export const outside = (T, x, z) => { const c = COS[T.q], s = SIN[T.q]; return [T.o[0] + x * c + z * s, T.o[1] - x * s + z * c]; };
@@ -21,7 +24,7 @@ export const funOf = (s, b) => (b.job ? FUN[s.place.things[b.job.i]?.k] : null);
 function context(s, T, G, b, J, dt, press, end) {
   const [x, z] = inside(T, b.x, b.z);
   return { s, T, G, b, J, dt, press, hold: !!b.was, x, z, y: b.y, rng: s.rng, win: (w) => end(true, w), lose: (w) => end(false, w), say: (w, good = true) => s.say(b, w, good ? '#7ff5c0' : '#ff9a8a'),
-    mark(type, u, v, y = 1, more) { const [a, c] = outside(T, u, v); s.mark(type, a, y, c, more); }, tell: (e, o) => s.tell(b, e, o), good() { s.tell(b, 'grab'); }, bad(w) { s.tell(b, 'bump', { force: 0.25 }); if (w) s.say(b, w, '#ff9a8a'); },
+    mark(type, u, v, y = 1, more) { const [a, c] = outside(T, u, v); s.mark(type, a, y, c, more); }, tell: (e, o) => s.tell(b, e, o), good() { s.tell(b, 'cup'); }, bad(w) { s.tell(b, 'bump', { force: 0.25 }); if (w) s.say(b, w, '#ff9a8a'); },
     put(u, v, y) { [b.x, b.z] = outside(T, u, v); if (y !== undefined) b.y = y; }, face(a) { b.psi = a + turnOf(T); }, look: wrapAngle(b.psi - turnOf(T)) };
 }
 /** Begins one. */
