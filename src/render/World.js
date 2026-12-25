@@ -2,6 +2,8 @@
 import { shine } from './finish.js';
 import { Wonders } from './wonders/index.js';
 import * as THREE from 'three';
+import { curl, curlAt, overGap } from '../track/moments.js';
+import { Moments } from './moments.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mod, clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
@@ -23,9 +25,11 @@ const ZERO3 = [[0, 0, 1], [0, 0, 1], [0, 0, 1]];
 export function buildTrackMesh(track) {
   const pos = [], col = [], normal = [], trk = [];
   let kind = KIND.plain;                                   // picks the shader pattern for the quads that follow
+  let curled = null;                                       // the loop or wall being built
   const P = (s, d, lift, eps) => {
     const c = track.sample(s);
-    return [c.x - Math.cos(c.psi) * d, track.heightAt(s + eps, d) + lift, c.z + Math.sin(c.psi) * d];
+    if (!curled) return [c.x - Math.cos(c.psi) * d, track.heightAt(s + eps, d) + lift, c.z + Math.sin(c.psi) * d];
+    const o = { x: c.x - Math.cos(c.psi) * d, y: c.y + lift, z: c.z + Math.sin(c.psi) * d }; curl(track, clamp(s, curled.s0 + 1e-3, curled.s1 - 1e-3), o); return [o.x, o.y, o.z];
   };
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   const tri = (p, q, r, c, u = ZERO3) => {
@@ -44,6 +48,7 @@ export function buildTrackMesh(track) {
   const grid = track.tour?.k ? 0 : 2;                      // no start line where a portal lets you out
   for (let i = 0; i < track.N; i++) {
     if (!track.open(i * track.ds)) continue;                   // the removed stretch of a rally stage
+    if (track.moments && overGap(track, (i + 0.5) * track.ds)) continue; curled = track.moments ? curlAt(track, (i + 0.5) * track.ds) : null; if (curled?.hops) curled = null;
     const s0 = i * track.ds, s1 = (i + 1) * track.ds, h0 = track.half[i], h1 = track.half[(i + 1) % track.N], mid = s0 + track.ds / 2;
     const type = track.zoneAt(mid), onRamp = track.ramps.find((r) => mid >= r.s0 && mid < r.s1);
     const base = onRamp ? C(Math.floor(i / 2) % 2 ? 0xffb300 : 0x2b2b38) : C(SURFACES[type].color).multiplyScalar(type === 'boardwalk' ? (i % 2 ? 1.12 : 0.86) : 0.96 + (Math.floor(i / 3) % 2) * 0.07);
@@ -69,9 +74,15 @@ export function buildTrackMesh(track) {
     quad(s0, s1, h0, h1, (h) => -h - W - 0.4, (h) => -h - W, 1.1, 1.1, wall); quad(s0, s1, h0, h1, (h) => h + W, (h) => h + W + 0.4, 1.1, 1.1, wall);
     // Embankment down past ground level.
     kind = KIND.skirt;
-    const drop = -(track.sample(mid).y + 6);
+    if (curled) {   // no ground under it: close it from below; a wall gets a slope to stand on
+      quad(s0, s1, h0, h1, (h) => -h - W - 0.4, (h) => h + W + 0.4, -0.7, -0.7, skirt); for (const e of [-1, 1]) quad(s0, s1, h0, h1, (h) => e * (h + W + 0.4) - (e < 0 ? 0 : 0.02), (h) => e * (h + W + 0.4) + (e < 0 ? 0.02 : 0), e < 0 ? -0.7 : 1.1, e < 0 ? 1.1 : -0.7, skirt);
+      if (curled.kind === 'wall') { const e = curled.side, A = P(s0, e * (h0 + W + 0.4), -0.7, 0), D = P(s1, e * (h1 + W + 0.4), -0.7, 0), c0 = track.sample(s0), c1 = track.sample(s1), f = (c, h, p) => [c.x - Math.cos(c.psi) * e * (h + W + 3), -6, c.z + Math.sin(c.psi) * e * (h + W + 3)], a2 = f(c0, h0), d2 = f(c1, h1), t = (s, l) => [s, l, 1]; tri(a2, A, d2, skirt, [t(s0, 0), t(s0, A[1]), t(s1, 0)]); tri(A, D, d2, skirt, [t(s0, A[1]), t(s1, D[1]), t(s1, 0)]); }
+      continue;
+    }
+    const drop = track.moments && track.sample(mid).y > 17 ? -4 : -(track.sample(mid).y + 6);
     quad(s0, s1, h0, h1, (h) => -h - W - 3.5, (h) => -h - W - 0.4, drop, 1.1, skirt); quad(s0, s1, h0, h1, (h) => h + W + 0.4, (h) => h + W + 3.5, 1.1, drop, skirt);
   }
+  curled = null;
   // Overlays snap to the sample grid so they hug the road exactly.
   const strip = (s0, s1, range, k, lift, origin) => {
     kind = k;
@@ -238,7 +249,7 @@ export class World {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial());
     ground.renderOrder = 800; /* after the road and the scenery, so nothing is spent on ground behind them */ ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
     this.particles = new Particles(); this.weather = new Weather(STYLES[this.style]?.weather ?? biome.weather);
-    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
+    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
   /** Repaint in another style; safe at any time. */
@@ -250,7 +261,7 @@ export class World {
       const st = geyserState(v.g, time), n = st === 'erupt' ? 200 : st === 'warn' ? 40 : 0;
       for (let k = 0; k < n * dt + Math.random() - 0.5; k++) this.particles.emit(v.x + r() * 2.2, v.y + 0.2, v.z + r() * 2.2, r() * 4, st === 'erupt' ? 13 + Math.random() * 10 : 3, r() * 4, k % 3 ? 0xff7a14 : 0xffe14d, 1.1, 15);
     }
-    this.portals?.forEach((p) => p.update(dt)); this.wonders?.update(dt, time); this.war?.update(dt, time, eyes); this.particles.update(dt);
+    this.portals?.forEach((p) => p.update(dt)); this.wonders?.update(dt, time); this.moments?.update(dt, time, eyes); this.war?.update(dt, time, eyes); this.particles.update(dt);
   }
   /** Shadow frustum and sky follow whichever player is about to be drawn. */
   focus(p, cam) {

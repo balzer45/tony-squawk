@@ -62,4 +62,4 @@ Basketball matches on a LAN have a bench on both sides, so substitutions and tim
 
 **Flamingo party.** Choose it under Play in the room: board, rounds, minigames, number of flamingos. Before each minigame every computer shows the rules, and the host picks Play or Practice first (`rules` and `match` in `net/party.js`). A practice round is an ordinary match with its own seed whose result nobody counts. Up to six people. The host's computer works out the board (`net/party.js`) and sends what happened; every computer shows it at its own pace and sends back only what its players choose. The minigames in between are ordinary LAN matches. If a computer leaves, computer birds play on for it. Whoever joins during a party watches until the next one. A LAN party cannot be put away for later.
 
-LAN rules version: 40. All computers need 0.54.0 or newer.
+LAN rules version: 41. All computers need 0.55.0 or newer.

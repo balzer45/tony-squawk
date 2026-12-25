@@ -64,7 +64,7 @@ const STYLE_WONDERS = {
 export function planWonders(track, biome, { play = true, goal = track.goal, layout } = {}) {
   const own = STYLE_WONDERS[layout], W = WONDERS[biome], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
   const worst = (s, back, fwd) => { let m = 0; for (let j = -at(back); j <= at(fwd); j++) m = Math.max(m, Math.abs(track.kappa[mod(at(s) + j, N)])); return m; };
-  const taken = track.ramps.map((r) => [r.s0 - 25, r.s1 + 105]).concat(track.splits.map((q) => [q.s0 - 45, q.s1 + 45])), hits = (a, b, list) => list.some(([p, q]) => a < q && b > p);
+  const taken = track.ramps.map((r) => [r.s0 - 25, r.s1 + 105]).concat(track.splits.map((q) => [q.s0 - 45, q.s1 + 45])).concat((track.moments ?? []).map((q) => [q.s0 - 55, q.s1 + 40])), hits = (a, b, list) => list.some(([p, q]) => a < q && b > p);
   const lr = rng.fork('launch'), launchers = [], rings = [], flat = track.geysers.map((g) => [g.s - 12, g.s + 12]);
   for (let tries = 0; play && tries < 1200 && launchers.length < (L > 1900 ? 2 : 1); tries++) {
     const [v, need, bend] = SIZES[Math.floor(tries / 200)], s = lr.range(130, end - need - 40); if (worst(s, 20, need) > bend || hits(s - 25, s + need + 12, taken) || hits(s - 8, s + 8, flat)) continue;

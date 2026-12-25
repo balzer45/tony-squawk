@@ -1,6 +1,7 @@
 // The car-as-flamingo model. No rendering, no DOM: runs in Node for tests.
 // Heading psi: forward = (sin psi, cos psi) in xz. Positive yaw turns LEFT, so steer (+right) is negated.
 import { clamp, lerp, damp, dampAngle, wrapAngle, smoothstep, DEG } from '../core/math.js';
+import { FLY, overGap, sticky } from '../track/moments.js';
 import { SURFACES, BURSTS, SLINGSHOT, PAD, LAUNCH, buildTuning } from './tuning.js';
 
 export const NO_INPUT = Object.freeze({
@@ -17,7 +18,7 @@ export function createFlamingo(id, opts = {}) {
     drift: { mode: 'none', dir: 0, charge: 0, tier: 0, held: false },
     boost: { t: 0, mul: 1, tier: 0 }, tank: 0.35, nitro: false,
     draft: { t: 0, active: false, target: -1 },
-    settleT: 0, revT: 0, stuckT: 0, wrongT: 0,
+    fly: 0, near: 0, settleT: 0, revT: 0, stuckT: 0, wrongT: 0,
     padT: 0, s: 0, d: 0, dist: 0, surface: 'asphalt',
     stats: { topSpeed: 0, driftDist: 0, driftScore: 0, airTime: 0, wallHits: 0, resets: 0 },
     events: [],
@@ -35,7 +36,7 @@ export function placeOnTrack(f, track, s, d) {
 }
 
 export function resetToTrack(f, track) {
-  placeOnTrack(f, track, f.s, 0);
+  const h = overGap(track, f.s); if (h) { f.dist -= f.s - (h.a - 40); f.s = h.a - 40; } f.fly = 0; placeOnTrack(f, track, f.s, 0);   // never into a gap: back to the run-up
   f.stats.resets++;
   f.events.push({ type: 'reset' });
 }
@@ -175,10 +176,11 @@ export function stepFlamingo(f, inp, dt, track) {
     f.vx = fx * u + rx * w1; f.vz = fz * u + rz * w1;
   } else {
     // Airborne: wings give a little authority over heading and path.
-    const turn = -steer * (D.mode === 'hop' ? 1.1 : 0.55) * dt;
+    let turn = -steer * (D.mode === 'hop' ? 1.1 : 0.55) * dt;
+    if (f.fly) { const c = track.sample(f.s + 12); turn += wrapAngle(Math.atan2(c.x - Math.cos(c.psi) * f.d * 0.9 - f.x, c.z + Math.sin(c.psi) * f.d * 0.9 - f.z) - Math.atan2(f.vx, f.vz)) * Math.min(1, 2.2 * dt); f.psi = dampAngle(f.psi, Math.atan2(f.vx, f.vz), 3, dt); }   // a long flight follows the road below by itself
     f.psi += turn;
     const th = Math.atan2(f.vx, f.vz) + turn;
-    v = Math.max(0, v + (a + (f.airTime > 0.15 ? -4 * f.pitch : 0)) * dt);
+    v = f.fly ? damp(v, clamp(v, FLY.v * FLY.lo, FLY.v * FLY.hi), 5, dt) : Math.max(0, v + (a + (f.airTime > 0.15 ? -4 * f.pitch : 0)) * dt); if (f.fly) v = Math.max(v, FLY.v * FLY.lo);
     f.vx = Math.sin(th) * v; f.vz = Math.cos(th) * v;
   }
 
@@ -229,33 +231,34 @@ export function stepFlamingo(f, inp, dt, track) {
   // ---- suspension, jumps, wing-glide
   const hG = track.heightAt(f.s, f.d);
   const along = Math.cos(f.psi - c.psi);
-  const slope = Math.atan((track.heightAt(f.s + 1.5, f.d) - track.heightAt(f.s - 1.5, f.d)) / 3) * along;
+  const stuck = track.moments ? sticky(track, f.s) : false, slope = Math.atan((track.heightAt(f.s + 1.5, f.d) - track.heightAt(f.s - 1.5, f.d)) / 3) * along;
   if (f.grounded) {
     const yb = f.y + f.vy * dt - 0.5 * T.gravity * dt * dt;
-    if (yb > hG + 0.02) {
+    if (yb > hG + 0.02 && !stuck) {
       f.grounded = false; f.airTime = 0; f.pitch = f.slope; f.y = yb; f.vy -= T.gravity * dt;
       f.events.push({ type: 'launch' });
     } else {
       f.vy = clamp((hG - f.y) / dt, -12, 12); f.y = hG;
-      f.slope = Math.abs(slope) < 0.4 ? damp(f.slope, slope, 14, dt) : f.slope;
+      f.slope = Math.abs(slope) < (stuck ? 1.2 : 0.4) ? damp(f.slope, slope, 14, dt) : f.slope;
       f.pitch = f.slope;
     }
   } else {
     f.airTime += dt;
     const gliding = f.airTime > 0.15 && D.mode !== 'hop';
-    if (gliding) {
+    if (f.fly) { f.pitch = damp(f.pitch, clamp(f.vy * 0.022, -0.75, 0.7), 5, dt); f.stats.airTime += dt; } else if (gliding) {
       // The nose floats up on its own; ease forward to match the ground and stick the landing.
       f.pitch = Math.abs(inp.pitch) > 0.15
         ? clamp(f.pitch - inp.pitch * 2.2 * dt, -0.7, 0.7)
         : f.pitch + clamp(0.35 - f.pitch, -0.6 * dt, 0.6 * dt);
       f.stats.airTime += dt;
     }
-    f.vy -= (gliding ? T.glideGravity * (1 - 0.4 * f.pitch) : T.gravity) * dt;
+    f.vy -= (f.fly ? FLY.g : gliding ? T.glideGravity * (1 - 0.4 * f.pitch) : T.gravity) * dt;
     f.y += f.vy * dt;
     if (f.y <= hG) {
       const impact = Math.max(0, -f.vy);
       f.y = hG; f.vy = 0; f.grounded = true;
-      if (f.airTime > 0.35 && D.mode !== 'hop') {
+      if (f.fly) { f.fly = 0; f.pitch = slope; f.tank = Math.min(T.tankMax, f.tank + 0.1); startBoost(f, LAUNCH, 2); f.events.push({ type: 'land', grade: 'clean', force: 1, big: true }); }
+      else if (f.airTime > 0.35 && D.mode !== 'hop') {
         const err = Math.abs(f.pitch - slope);
         const grade = err < 12 * DEG ? 'clean' : err > 34 * DEG ? 'stumble' : 'ok';
         const heavy = clamp((impact - 9) * 0.012, 0, 0.12) * T.landingLoss;
@@ -284,6 +287,8 @@ export function erupt(f, type = 'geyser') {
 }
 /** Thrown forward and up by a launcher: no speed lost, wings open at once. */
 export function fling(f, v) { f.grounded = false; f.airTime = 0.16; f.vy = v; f.pitch = f.slope + 0.2; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0 }); startBoost(f, LAUNCH, 2); }
+/** Off the lip of a giant moment: always hard enough to reach the far side, whatever speed the bird came at. */
+export function soar(f, v0, track) { const c = track.sample(f.s), v = Math.max(FLY.v * FLY.lo, Math.min(FLY.v * FLY.hi, f.speed)); f.grounded = false; f.airTime = 0.16; f.fly = 1; f.vy = v0; f.y = Math.max(f.y, c.y); f.vx = Math.sin(c.psi) * v; f.vz = Math.cos(c.psi) * v; f.speed = v; f.psi = c.psi; f.boost.t = 0; f.boost.mul = 1; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0 }); f.events.push({ type: 'soar' }); }
 export const geyserState = (g, time) => { const t = (((time + g.phase) % g.period) + g.period) % g.period; return t < 1.1 ? 'erupt' : t > g.period - 0.9 ? 'warn' : 'idle'; };
 
 /** Slipstream: sit in the wake for draftTime, then pull out for a slingshot. */

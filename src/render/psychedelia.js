@@ -447,7 +447,7 @@ export class RainbowTrail {
   }
   update(f, dt) {
     this.t += dt;
-    const p = { x: f.x, y: f.y + 1.45, z: f.z, r: f.psi };
+    const e = f.up, p = e ? { x: f.x + e.x * 1.45, y: f.y + e.y * 1.45, z: f.z + e.z * 1.45, r: f.psi } : { x: f.x, y: f.y + 1.45, z: f.z, r: f.psi };
     const last = this.pts[0];
     if (last && Math.hypot(p.x - last.x, p.z - last.z) > 12) this.pts.length = 0;
     // The head stays on the bird every frame; a new point is only laid down 60 times a second. A head that waits for the next point makes the pattern jitter.

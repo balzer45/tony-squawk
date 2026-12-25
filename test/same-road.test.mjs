@@ -20,7 +20,7 @@ function elsewhere(run) {
 }
 
 test('the same code draws the same road on a computer whose maths differs in the last digit', () => {
-  const codes = Object.keys(BIOMES).flatMap((b) => ['PINK-LAGOON-102', 'PINK-LAGOON-108', 'PINK-LAGOON-111', 'TWIN-1/RALLY'].map((s) => `${b.toUpperCase()}/${s}`)), here = codes.map((c) => roadMark(build(c))), there = elsewhere(() => codes.map((c) => roadMark(build(c))));
+  const codes = Object.keys(BIOMES).flatMap((b) => ['PINK-LAGOON-102', 'PINK-LAGOON-108', 'PINK-LAGOON-111', 'TWIN-1/RALLY', 'TWIN-2/40S'].map((s) => `${b.toUpperCase()}/${s}`)), here = codes.map((c) => roadMark(build(c))), there = elsewhere(() => codes.map((c) => roadMark(build(c))));
   assert.deepEqual(there, here);
 });
 test('the islands and golf courses are the same there too', () => {
@@ -28,7 +28,7 @@ test('the islands and golf courses are the same there too', () => {
   for (const id of ['royale', 'golf', 'longShot', 'decathlon']) assert.equal(elsewhere(() => look(id)), look(id), id);
 });
 test('files that build worlds stay away from the maths that differs', () => {
-  for (const f of ['track/TrackGenerator', 'track/wonders', 'track/war', 'party/isle', 'party/golfCourse', 'party/longshot']) { const s = readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'); assert.match(s, /import \{ Math(, sq)? \} from '\.\.\/core\/steady\.js'/, f); assert.doesNotMatch(s.replace(/\/\*\*/g, ''), /\*\*/, `${f}: ** is not the same everywhere, use sq() or Math.pow`); }
+  for (const f of ['track/TrackGenerator', 'track/wonders', 'track/moments', 'track/war', 'party/isle', 'party/golfCourse', 'party/longshot']) { const s = readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'); assert.match(s, /import \{ Math(, sq)? \} from '\.\.\/core\/steady\.js'/, f); assert.doesNotMatch(s.replace(/\/\*\*/g, ''), /\*\*/, `${f}: ** is not the same everywhere, use sq() or Math.pow`); }
 });
 test('the steady maths is right to the last few digits', () => {
   for (let i = 0; i < 4000; i++) { const x = (i - 2000) * 0.0371, y = Math.cos(i) * 9; for (const [k, ...v] of [['sin', x], ['cos', x], ['tan', y / 9], ['atan', x], ['atan2', x, y], ['exp', y], ['log', i + 0.3], ['hypot', x, y], ['pow', i * 0.01 + 0.1, y / 4], ['tanh', y]]) { const a = Steady[k](...v), b = Math[k](...v); assert.ok(Math.abs(a - b) <= 1e-13 * Math.max(1, Math.abs(b)), `${k}(${v}) ${a} ${b}`); } }

@@ -1,6 +1,7 @@
 // Fixed-step race: countdown, laps, ranking, special modes, finish. Deterministic for a given track, field and inputs.
-import { stepFlamingo, stepDraft, collide, createFlamingo, placeOnTrack, resetToTrack, erupt, fling, geyserState, NO_INPUT } from './FlamingoPhysics.js';
+import { stepFlamingo, stepDraft, collide, createFlamingo, placeOnTrack, resetToTrack, soar, erupt, fling, geyserState, NO_INPUT } from './FlamingoPhysics.js';
 import { touchWonders } from '../track/wonders.js';
+import { touchMoments } from '../track/moments.js';
 import { touchWar } from '../track/war.js';
 import { farOf, inWarp, roadOf, startWarp, together } from '../track/tour.js';
 
@@ -43,6 +44,7 @@ export class RaceSim {
       stepFlamingo(r, inp, dt, road);
       stepDraft(r, track.legs ? racers.filter((o) => together(o, r)) : racers, dt);
       touchWonders(r, road, this.time, dt, fling); touchWar(r, road, this.time, dt, erupt);
+      const lip = touchMoments(r, road); if (lip) soar(r, lip.v0, road);
       if (r.erupted > 0) r.erupted -= dt;
       else if (r.grounded) for (const g of road.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
       if (startWarp(r, track)) r.events.push({ type: 'warp', leg: r.leg + 1 });

@@ -2,6 +2,30 @@
 
 `generateTrack(seed, options)` returns the same track every time, on every computer (it uses `src/core/steady.js` for that; see [LAN](7-lan.md)). Share codes look like `VOLCANO/PINK-LAGOON-1`, with `/RALLY` for a point-to-point stage and an art style, such as `/OPART`, when it is not the map's own. Each feature draws from its own random stream (`rng.fork('ramps')`), so changing one never reshuffles the others.
 
+## Lap length
+
+A word such as `/40S` in the code asks for a lap of about 40 seconds (a stage, with `/RALLY`). `LAPS` in `library.js` lists the lengths, from 20 to 120 seconds. Left to the seed, `lapFor(seed)` picks: 40 seconds for one seed in three, the rest spread from 20 to 90. Every road with a length also has giant moments. A code without one makes exactly the road it always made; quick race calls those the old roads. Drift trials stay on them, because their targets were set there.
+
+`lapTime()` in `src/track/moments.js` estimates a lap from the bends. In about 250 computer races the measured laps came out within a few percent of the length asked for, on average.
+
+## Giant moments
+
+One on a 20-second lap, three on a 40-second lap, seven on 120 seconds. `src/track/moments.js` plans them as plain data on the track (`track.moments`), `src/render/moments.js` draws them in the colours of the map.
+
+| Moment | What happens |
+|---|---|
+| Cannon, twister, climb | Take you up 50 to 80 m: fired, sucked up, or on foot |
+| Falls, dive, slide | Bring you back down: over a waterfall, off a high board into a giant float, or along a flume |
+| Leap, isles | One huge jump over a crater, or a string of islands |
+| Loop, corkscrew, wall | The road goes over your head, all the way round, or up on its side |
+| Parting | Between two walls of water with whales in them |
+| Striders, topple, meteors | Giants walk across, a tower falls over the road, burning rocks land beside it |
+
+- **Flights are fair.** `overGap()` is the hole in the road. At the lip `touchMoments()` finds the hop and `soar()` launches the bird; gravity and forward pull are set so that everybody reaches the far side, however slow. Steering still works in the air. A reset over a gap puts you on the run-up.
+- **Curled roads are flat to the physics.** `curl()` bends the road, the birds and the camera only when they are drawn, so nobody falls off a loop, and rivals and LAN need to know nothing about it.
+- Going up and coming down always cancel out. Ramps, zones, split routes, sights and bombs keep clear of a moment.
+- Look at any of them: `test/gfx-moments.js`.
+
 ## Art styles shape the road
 
 The biome sets the limits (length, slopes, surfaces, hazards). The art style draws the line inside them. Settings live under `layout` in `data/styles.json`; the outlines are in `OUTLINES` in `TrackGenerator.js`.
@@ -121,7 +145,7 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 ## Grand Tour
 
-`TOUR/SEED` is five to seven rally stages in a row. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
+`TOUR/SEED/WILD` is five to seven rally stages in a row, with giant moments in every one. `TOUR/SEED` is the same without them, as tours were before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
 
 - Each leg is an ordinary track with its own coordinates. A bird has a `leg`, and its `s`, `d` and position belong to that leg. Only `dist` runs on through the whole tour, so ranking and the finish work as in any race. Ask `roadOf(track, bird)` for the road a bird is on, and `together(a, b)` before two birds affect each other.
 - `takePortal()` moves a bird at the end of its leg to the start of the next: same share of the road's width, same height above it, same speed, turned to the new road.

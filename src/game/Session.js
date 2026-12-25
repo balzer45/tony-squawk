@@ -8,6 +8,7 @@ import { emblem } from '../render/styles.js';
 import { hangPortals } from '../render/portal.js';
 import { Warp } from '../render/warp.js';
 import { BIOMES, STYLES } from '../core/data.js';
+import { curlCamera, shown } from '../render/moments.js';
 import { World, emitRunner, disposeScene } from '../render/World.js';
 import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
 import { ChaseCamera, CAMERA_MODES } from '../render/ChaseCamera.js';
@@ -73,8 +74,8 @@ export class Session {
       this.snap(); sim.step(live ? players : []); for (const p of players) p.reset = false;
       sim.racers.forEach((r, i) => evs[i].push(...r.events.splice(0)));
     }
-    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
-    this.view.forEach((v, i) => {
+    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => shown(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, v)); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
+    this.show.forEach((v, i) => {
       const r = sim.racers[i], human = here(r.human) && live;
       const jump = v.warp > 0, at = jump ? eyes.indexOf(r) : -1; this.models[i].root.visible = !r.out && (!jump || at >= 0); if (this.track.legs) this.trails[i].mesh.visible = !jump;
       if (r.out) this.trails[i].mesh.visible = false;
@@ -82,12 +83,15 @@ export class Session {
       if (this.track.legs && this.models[i].root.parent !== home) { home.add(this.models[i].root); this.worldOf(v).scene.add(this.trails[i].mesh); this.trails[i].pts.length = 0; if (here(r.human) && !jump && this.landed[i] !== v.leg) this.arrive(r, v.leg, live); this.landed[i] = v.leg; }
       this.react(i, evs[i], live);
       if (r.out && !evs[i].length) return;
+      if (this.models[i].bent) { this.models[i].root.rotation.set(0, 0, 0); this.models[i].bent = false; }
       this.models[i].pose(W ? W.update(v, dt, { steer: human ? players[r.human]?.steer : 0, calm: this.settings.trip !== 'full' }) : v, dt, time, v.finished ? (v.rank <= 3 ? 'cheer' : 'sulk') : undefined);
+      if (v.turn) { this.models[i].root.quaternion.premultiply(v.turn); this.models[i].bent = true; }
       if (!r.out && !jump) this.trails[i].update(v, dt);
       if (!jump && awake.has(v.leg ?? 0)) emitRunner(this.worldOf(v).particles, r.out ? { ...v, speed: 0 } : v, dt, evs[i]);
       if (human) { audio.events(r.human, evs[i], v.speed / 48); feedRumble(this.input.slots[r.human].rumble, v, SURFACES[v.surface].rough, evs[i]); }
     });
     for (const k of awake) this.worlds[k].update(dt, sim.time, this.track.legs ? eyes.filter((e) => e.leg === k) : eyes);
+    for (const e of eyes) { const m = this.worldOf(e).moments; if (m?.shook && here(e.human)) this.camOf(e).kick(m.shook * (this.settings.trip === 'full' ? 1 : 0.4)); } for (const w of this.worlds) if (w.moments) w.moments.shook = 0;
     if (sim.phase === 'done') this.idle += dt;
   }
 
@@ -108,6 +112,9 @@ export class Session {
       if (e.type === 'reset') { if (here(h) || !live) cam.snap(); this.prev[i] = { x: r.x, y: r.y, z: r.z, psi: r.psi, stride: r.stride, leg: r.leg }; this.view[i] = { ...r }; }
       if (e.type === 'wall' && (here(h) || !live)) cam.kick(0.7 * e.force * (this.settings.trip === 'full' ? 1 : 0.4));
       if (!here(h)) continue;
+      if (e.type === 'moment' && e.name) hud.say(h, e.name, '#ffd21f', 2);
+      if (e.type === 'soar') cam.kick(0.9);
+      if (e.type === 'land' && e.big) { cam.kick(1); hud.say(h, 'What a landing!', '#7ff5c0'); continue; }
       if (e.type === 'fling') { cam.kick(0.6); hud.say(h, e.say, '#5ff0df'); }
       if (e.type === 'ring' && e.n > 1) hud.say(h, e.n === 5 ? 'Perfect flight!' : `${e.n} rings!`, '#ffe14d');
       if (e.type === 'bonk') hud.say(h, e.say, '#ff9a4d');
@@ -139,9 +146,9 @@ export class Session {
     return seats.map((r, k) => {
       const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h); let v = this.view[r.id]; const cam = this.camOf(r);
       if (r.out) v = this.view[this.sim.ranked[0].id];                                // knocked out: watch the leader
-      if (dt || cam.yaw === null) cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out });
+      if (dt || cam.yaw === null) { cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out }); if (!(v.warp > 0)) curlCamera(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, cam.cam, v.s, cam.at); }
       else { cam.cam.aspect = aspect; cam.cam.updateProjectionMatrix(); }
-      return { x, y, w: pw, h: ph, camera: cam.cam, seat: r, rush: v.boosting ? 1 : clamp((v.speed - 40) / 30, 0, 0.4), before: () => this.worldOf(v).focus(v, cam.cam), ...(this.track.legs ? this.through(cam, v, k, aspect) : {}) };
+      return { x, y, w: pw, h: ph, camera: cam.cam, seat: r, rush: v.boosting ? 1 : clamp((v.speed - 40) / 30, 0, 0.4), before: () => this.worldOf(v).focus(this.show?.[v.id] ?? v, cam.cam), ...(this.track.legs ? this.through(cam, v, k, aspect) : {}) };
     });
   }
   /** Which world a pane looks at, in whose colours, and whether it has just jumped there. */

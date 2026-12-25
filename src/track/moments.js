@@ -1,0 +1,140 @@
+// The giant moments of a road: cannons onto cliff tops, plunges down waterfalls, loops, corkscrews, walls you ride along, seas that part. Only roads whose code names a lap length have them,
+// so every older code keeps the road it always had. This file decides what goes where and what it does to a bird; src/render/moments draws it. Everything is flat to the physics:
+// a loop or a wall is a straight or a bend that is only shown curled up (see curl), so it can never throw anybody off.
+import { TAU, clamp, lerp, mod, smoothstep, wrapAngle } from '../core/math.js';
+import { Math, sq } from '../core/steady.js';
+
+/** Flights: how fast a bird crosses (metres a second) and how hard it falls. The same for everybody, so nobody can miss the far side. */
+export const FLY = { v: 47, lo: 0.93, hi: 1.1, g: 14 };
+/** What a lap can hold. need: metres of calm road; bend: the tightest it may curve; room: how far away the rest of the road must stay. go: +1 takes the road up, -1 brings it down. */
+export const MOMENTS = {
+  cannon: { go: 1, fly: 1, need: 0, bend: 1 / 170 }, twister: { go: 1, fly: 1, need: 0, bend: 1 / 170, room: 74 }, climb: { go: 1, need: 210, bend: 1 / 90 },
+  falls: { go: -1, fly: 1, need: 0, bend: 1 / 170 }, dive: { go: -1, fly: 1, need: 0, bend: 1 / 170 }, slide: { go: -1, need: 215, bend: 1 / 90 },
+  leap: { go: 0, fly: 1, need: 0, bend: 1 / 170 }, isles: { go: 0, fly: 1, need: 0, bend: 1 / 200 },
+  loop: { go: 0, need: 190, bend: 1 / 400, room: 78 }, corkscrew: { go: 0, need: 230, bend: 1 / 300, room: 66 }, wall: { go: 0, need: 130, bend: 1, turn: 1 / 75 },
+  parting: { go: 0, need: 190, bend: 1 / 45 }, striders: { go: 0, need: 150, bend: 1 / 60, room: 70 }, topple: { go: 0, need: 130, bend: 1 / 90, room: 64 }, meteors: { go: 0, need: 200, bend: 1 / 34 },
+};
+const NAMES = {
+  cannon: ['The Big Shot', 'Human Cannonball, Minus the Human', 'Fire in the Hole', 'The Neighbourhood Cannon', 'One-Way Ticket Up'], twister: ['The Uninvited Tornado', 'Auntie Em’s Elevator', 'The Great Hoover', 'Up the Spout'], climb: ['The Stairway to Seven', 'Cardiac Hill', 'The Long Way Up', 'Vertical Avenue'],
+  falls: ['The Great Plunge', 'Niagara’s Big Sister', 'The Long Drink', 'Barrel Not Included', 'Thunder Lip'], dive: ['The High Board', 'The Stadium Floatie', 'Belly Flop Bluff', 'No Lifeguard on Duty'], slide: ['The Giant’s Bathtub', 'The Flume of Doom', 'Slip and Slide Mountain', 'Down the Hatch'],
+  leap: ['The Leap of Faith', 'Mind the Gap', 'The Moonshot', 'Over the Top', 'Hang Time'], isles: ['The Stepping Stones', 'Hopscotch for Giants', 'The Loose Archipelago', 'Skip, Skip, Splash'], loop: ['The Full Flamingo', 'The Loop-de-Beak', 'All the Way Round', 'Hold On to Your Shrimp'],
+  corkscrew: ['The Corkscrew', 'The Pasta Machine', 'Upside Downtown', 'The Tumble Dryer'], wall: ['The Wall of Death', 'Sideways Street', 'The Vertical Bend', 'Gravity Is a Suggestion'], parting: ['The Parted Sea', 'Whale Alley', 'After You', 'The Deep End, Both Sides'],
+  striders: ['Giants Crossing', 'Do Not Feed the Giants', 'The Morning Walk', 'Watch Your Head'], topple: ['Timber!', 'The Leaning Tower', 'It Was Like That When We Got Here', 'Structural Concerns'], meteors: ['The Sky Is Falling', 'Shooting Gallery', 'Bad Weather', 'Rocks, Mostly'],
+};
+export const howMany = (sec) => (sec < 24 ? 1 : sec < 36 ? 2 : sec < 46 ? 3 : sec < 66 ? 4 : sec < 95 ? 6 : 7);
+
+/** One flight that ends up metres higher and tops out over metres above the higher end. t: seconds in the air, gap: where the far side begins. */
+export function flight(up, over) { const { g, v } = FLY, top = Math.max(0, up) + over, v0 = Math.sqrt(2 * g * top), t = (v0 + Math.sqrt(2 * g * (top - up))) / g; return { v0, t, gap: 0.9 * v * t, far: FLY.hi * v * t }; }
+
+/** Seconds a decent bird needs for a lap: corner speeds, then as much braking and pulling away as fits between them. */
+export function lapTime(kappa, ds) {
+  const n = kappa.length, v = kappa.map((k) => Math.min(45, Math.sqrt(24.5 / Math.max(1e-4, Math.abs(k)))));
+  for (let i = 2 * n - 1; i > 0; i--) v[(i - 1) % n] = Math.min(v[(i - 1) % n], Math.sqrt(sq(v[i % n]) + 2 * 15 * ds));
+  for (let i = 0; i < 2 * n; i++) { const a = v[i % n]; v[(i + 1) % n] = Math.min(v[(i + 1) % n], Math.sqrt(a * a + 2 * Math.max(1.5, 13 - 0.24 * a) * ds)); }
+  return v.reduce((s, x) => s + ds / x, 0) * 0.86;   // drifts, boosts and cut corners, measured in races
+}
+
+/** Cut the loop where it runs one way and where it runs exactly the other way, and pull the halves apart: two straights of the same length, and it still closes. */
+export function stretch(p, D, rng, headings) {
+  const n = p.length, psi = headings(p), bend = (i) => Math.abs(wrapAngle(psi[mod(i + 6, n)] - psi[mod(i - 6, n)])); let best = null, top = Infinity;
+  for (let k = 0; k < 40; k++) {
+    const i = rng.int(0, n - 1); let j = -1, off = 0.12; for (let m = Math.floor(n * 0.22); m < n * 0.78; m++) { const q = (i + m) % n, e = Math.abs(Math.abs(wrapAngle(psi[q] - psi[i])) - Math.PI); if (e < off) { off = e; j = q; } }
+    if (j < 0) continue; const score = bend(i) + bend(j) + off * 2; if (score < top) { top = score; best = [i, j]; }
+  }
+  if (!best) return null; const [i, j] = best, dx = Math.sin(psi[i]) * D, dz = Math.cos(psi[i]) * D, m = Math.round(D / 4), out = [], line = (a, k) => { for (let q = 1; q < m; q++) out.push({ x: a.x + (dx * k * q) / m, z: a.z + (dz * k * q) / m }); };
+  out.push(p[i]); line(p[i], 1); for (let q = i; q !== j; q = (q + 1) % n) out.push({ x: p[q].x + dx, z: p[q].z + dz }); const e = { x: p[j].x + dx, z: p[j].z + dz }; out.push(e); line(e, -1); for (let q = j; q !== i; q = (q + 1) % n) out.push(p[q]); return out;
+}
+
+/** Choose the start line and the moments of a lap. Positions are metres from index 0 of the loop as it comes in; turn is how far to rotate it. */
+export function planMoments(rng, p, kappa, ds, sec, rally) {
+  const N = p.length, L = N * ds, at = (m) => Math.round(m / ds), K = kappa.map(Math.abs), out = [], taken = [];
+  const worst = (s, a, b) => { let m = 0; for (let j = at(a); j <= at(b); j++) m = Math.max(m, K[mod(at(s) + j, N)]); return m; };
+  const roomy = (s, len, gap) => { for (let q = 0; q <= len; q += 12) { const i = mod(at(s + q), N); for (let j = 0; j < N; j += 2) { const sep = Math.min(Math.abs(i - j), N - Math.abs(i - j)) * ds; if (sep > gap * 1.7 && sq(p[i].x - p[j].x) + sq(p[i].z - p[j].z) < gap * gap) return false; } } return true; };
+  const over = (a, b) => taken.some(([c, d]) => [-L, 0, L].some((o) => a + o < d && b + o > c));
+  let start = null; const line = () => { let best = null, top = Infinity; for (let i = 0; i < N; i += 4) { const s = i * ds; if (over(s - 85, s + 75)) continue; const k = worst(s, -75, 55) + rng.next() * 1e-4; if (k < top) { top = k; best = s; } } return top < 1 / 34 ? best : null; };
+  const high = sec < 24 ? [30, 42] : sec < 36 ? [38, 56] : [48, 82], shape = (kind, H) => {
+    const M = MOMENTS[kind], q = { kind, go: M.go, H: M.go * H };
+    if (kind === 'isles') { const f = flight(0, 6), n = rng.int(2, 3), gap = f.gap, isle = f.far - f.gap + 34; q.hops = Array.from({ length: n }, (_, i) => ({ a: 24 + i * (gap + isle), b: 24 + i * (gap + isle) + gap, v0: f.v0 })); q.len = q.hops.at(-1).a + f.far + 6; }
+    else if (M.fly) { const f = flight(q.H, M.go > 0 ? rng.range(9, 14) : M.go < 0 ? rng.range(0.8, 2.2) : rng.range(24, 40)); q.hops = [{ a: 22, b: 22 + f.gap, v0: f.v0 }]; q.len = 22 + f.far + 4; } else q.len = M.need * rng.range(1, 1.25);
+    return q;
+  };
+  const put = (q) => {   // a place for it, or nothing
+    const M = MOMENTS[q.kind], lo = rally ? start + 135 : 0, hi = rally ? start + L * 0.84 - 90 - q.len : L; let best = null, top = -Infinity; if (hi <= lo) return null;
+    for (let k = 0; k < 90; k++) {
+      const s = rng.range(lo, hi); if (over(s - 30, s + q.len + 34)) continue; let score = rng.next() * 0.3;
+      if (M.turn) { let t = 0, a = 0; for (let j = 0; j < at(q.len); j++) { const k0 = kappa[mod(at(s) + j, N)]; t += k0 * ds; a += Math.abs(k0) * ds; } if (Math.abs(t) < 1 || Math.abs(t) < a * 0.93 || worst(s, 0, q.len) < M.turn) continue; score += Math.abs(t); q.side = Math.sign(t); }
+      else { const w = worst(s, 0, q.len); if (w > M.bend) continue; score -= w * 60; if (worst(s, q.len, q.len + 45) > 1 / 40) continue; }
+      if (score > top && (!M.room || roomy(s, q.len, M.room))) { top = score; best = { s, side: q.side }; }
+    }
+    return best && Object.assign(q, { s0: best.s, side: best.side ?? (rng.chance(0.5) ? 1 : -1) });
+  };
+  const add = (q) => { out.push(q); taken.push([q.s0 - 30, q.s0 + q.len + 34]); };
+  if (rally) { start = line(); if (start === null) return null; }
+  const want = howMany(sec) + (rally ? 1 : 0), ups = ['cannon', 'cannon', 'twister', 'climb'], downs = ['falls', 'falls', 'dive', 'slide'], pairs = sec > 80 ? 2 : 1;
+  const act = () => {      // up onto the heights and, later in the lap, all the way back down
+    const H = rng.range(...high), u = shape(rng.pick(ups), H), d = shape(rng.pick(downs), H); if (!put(u)) return; const n = taken.length; add(u);
+    if (!put(d)) { out.pop(); taken.length = n; return; } if (rally && d.s0 < u.s0) { [u.s0, d.s0] = [d.s0, u.s0]; if (worst(u.s0, 0, u.len) > MOMENTS[u.kind].bend || worst(d.s0, 0, d.len) > MOMENTS[d.kind].bend || start + L * 0.84 - 90 < d.s0 + d.len || (MOMENTS[u.kind].room && !roomy(u.s0, u.len, MOMENTS[u.kind].room))) { out.pop(); taken.length = n; return; } taken.length = n; out.pop(); add(u); } add(d);
+  };
+  if (want > 1) for (let k = 0; k < pairs; k++) if (rng.chance(k ? 0.6 : 0.78)) act();
+  if (pairs > 1 && out.length === 4) { const o = [...out].sort((a, b) => a.s0 - b.s0); if (o.some((q, i) => q.go === o[(i + 1) % 4].go)) { out.length = 2; taken.length = 2; } }   // up, down, up, down: never twice as high
+  if (!rally) { start = line(); if (start === null) return null; taken.push([start - 85, start + 120]); }
+  const deck = Object.keys(MOMENTS).filter((k) => !MOMENTS[k].go).map((k) => [rng.next() - (['loop', 'corkscrew', 'leap'].includes(k) ? 0.4 : 0), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k);   // the ones that need the most room get the first pick
+  for (const kind of deck) { if (out.length >= want) break; const q = put(shape(kind, 0)); if (q) add(q); }
+  for (const q of out) { q.name = rng.pick(NAMES[q.kind]); q.s0 = Math.round(mod(q.s0 - start, L) / ds) * ds; q.s1 = q.s0 + q.len; for (const h of q.hops ?? []) { h.a = Math.round((q.s0 + h.a) / ds) * ds; h.b = Math.round((q.s0 + h.b) / ds) * ds; } }
+  if (out.some((q) => q.s1 > L - 70)) return null; out.sort((a, b) => a.s0 - b.s0);
+  return { list: out, turn: at(start) };
+}
+
+/** Level the ground under each moment, spreading the difference over the road between them, then lift everything between a way up and a way down. */
+export function shapeRoad(y, list, ds) {
+  const N = y.length, i = (s) => mod(Math.round(s / ds), N); if (!list.length) return y;
+  const spans = list.filter((q) => q.kind !== 'parting' && q.kind !== 'striders' && q.kind !== 'topple' && q.kind !== 'meteors').map((q) => [Math.floor((q.s0 - 12) / ds), Math.ceil((q.s1 + 24) / ds)]);
+  if (spans.length) {
+    const out = [...y], flat = spans.map(([a, b]) => { let s = 0; for (let j = a; j <= b; j++) s += y[mod(j, N)]; return s / (b - a + 1); });
+    spans.forEach(([a, b], k) => { for (let j = a; j <= b; j++) out[mod(j, N)] = flat[k]; const [c0] = spans[(k + 1) % spans.length], c = c0 <= b ? c0 + N : c0, e0 = y[mod(b, N)] - flat[k], e1 = y[mod(c, N)] - flat[(k + 1) % spans.length]; for (let j = b + 1; j < c; j++) out[mod(j, N)] = y[mod(j, N)] - lerp(e0, e1, smoothstep(0, 1, (j - b) / (c - b))); });
+    y = out; const m = Math.min(...y); y = y.map((v) => v - m + 6);
+  }
+  const steps = list.filter((q) => q.go), up = new Float64Array(N); if (!steps.length) return y;
+  // Height gained so far, walking the lap from the first change; the start line may itself be up on the heights.
+  let level = 0, low = 0; for (const q of steps) { level += q.H; low = Math.min(low, level); }
+  for (let j = 0; j < N; j++) { const s = j * ds; let h = -low; for (const q of steps) h += q.hops ? (q.go > 0 ? (s >= q.hops[0].b ? q.H : 0) : s > q.hops[0].a ? q.H : 0) : q.H * smoothstep(q.s0 + 6, q.s1 - 6, s); up[j] = h; }
+  return y.map((v, j) => v + up[j]);
+}
+
+/** The flight a bird at s would be in, as [moment, hop], or null. */
+export const overGap = (track, s) => { for (const q of track.moments ?? []) if (q.hops && s > q.s0 && s < q.s1) for (const h of q.hops) if (s > h.a && s < h.b) return h; return null; };
+/** Stretches where the road is too steep to stay on by weight alone, and feet stick to it. */
+export const sticky = (track, s) => { for (const q of track.moments ?? []) if ((q.kind === 'slide' || q.kind === 'climb') && s > q.s0 && s < q.s1) return true; return false; };
+
+/** One step of the moments for a bird, right after it has moved: throw it off the lip, and tell it what is coming. */
+export function touchMoments(r, track) {
+  const list = track.moments; if (!list?.length) return;
+  for (let i = 0; i < list.length; i++) {
+    const q = list[i]; if (r.s < q.s0 - 70 || r.s > q.s1 + 5) continue;
+    if (r.near !== i + 1) { r.near = i + 1; r.events.push({ type: 'moment', i, name: q.name, kind: q.kind }); }
+    if (q.hops && !r.fly) for (const h of q.hops) if (r.s >= h.a && r.s < h.a + 8 && r.fwd > -1) return h;
+    return null;
+  }
+  r.near = 0; return null;
+}
+
+// ---------- shown curled: where a point of the flat road really appears
+const swing = (u) => u * u * (3 - 2 * u);
+/** Lay out a loop so that the way in passes beside the way out. */
+const LOOPS = new WeakMap(), loopOf = (q) => { if (LOOPS.has(q)) return LOOPS.get(q); const len = q.s1 - q.s0, R = 27, w = 15.6; let W = 0; for (let u = 0.12; u < 0.5; u += 0.005) { const a = TAU * swing(u), gap = (1 - 2 * u) * len - 2 * R * Math.sin(a); if (gap <= 0) { W = w / Math.sin(a); break; } } const o = { R, W: Math.min(W || 17, 30) }; LOOPS.set(q, o); return o; };
+/** Move a point { x, y, z } of the flat world that is near s to where it is shown. Returns the curl it is in, or null (and leaves the point alone). up gets the direction that is up there. */
+export function curl(track, s, pt, up) {
+  const q = curlAt(track, s); if (!q) return null;
+  const c = track.sample(s), sn = Math.sin(c.psi), cs = Math.cos(c.psi), dx = pt.x - c.x, dz = pt.z - c.z, d = -dx * cs + dz * sn, f = dx * sn + dz * cs, h = pt.y - c.y, m = bend(q, clamp((s + f - q.s0) / (q.s1 - q.s0), 0, 1), d, h);
+  pt.x += m[0] * -cs + m[2] * sn; pt.z += m[0] * sn + m[2] * cs; pt.y = c.y + m[1];
+  if (up) { up.x = m[3] * -cs + m[5] * sn; up.y = m[4]; up.z = m[3] * sn + m[5] * cs; }
+  return q;
+}
+export const curlAt = (track, s) => { for (const q of track.moments ?? []) if ((q.kind === 'loop' || q.kind === 'corkscrew' || q.kind === 'wall' || q.kind === 'twister') && s > q.s0 && s < q.s1) return q; return null; };
+/** At u along a curl, a point d right and h up: how far it moves right, its height, how far it moves forward, and which way is up there (right, up, forward). */
+function bend(q, u, d, h) {
+  if (q.kind === 'corkscrew') { const a = q.side * TAU * swing(u), A = 19, c = Math.cos(a), s = Math.sin(a); return [d * c - (h - A) * s - d, A + d * s + (h - A) * c, 0, -s, c, 0]; }
+  if (q.kind === 'wall') { const a = q.side * 1.12 * smoothstep(0, 0.3, u) * smoothstep(1, 0.7, u), c = Math.cos(a), s = Math.sin(a); return [d * c - h * s - d, d * s + h * c + Math.abs(s) * 16, 0, -s, c, 0]; }
+  if (q.kind === 'twister') { const a = q.side * TAU * swing(clamp((u - 0.1) / 0.8, 0, 1)), R = 20 * smoothstep(0.08, 0.4, u) * smoothstep(0.94, 0.6, u), t = -q.side * 0.45 * smoothstep(0.08, 0.3, u) * smoothstep(0.94, 0.7, u); return [R * Math.sin(a), h, R * (1 - Math.cos(a)) - R, -Math.sin(t), Math.cos(t), 0]; }
+  const { R, W } = loopOf(q), a = TAU * swing(u), c = Math.cos(a), s = Math.sin(a); return [-q.side * W * s, R - (R - h) * c, (R - h) * s, 0, c, -s];
+}

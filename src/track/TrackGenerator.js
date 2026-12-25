@@ -4,6 +4,7 @@ import { TAU, clamp, lerp, mod, wrapAngle, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { Math, sq } from '../core/steady.js';
 import { HILLS, moreOutlines } from './outlines.js';
+import { howMany, lapTime, overGap, planMoments, shapeRoad, stretch } from './moments.js';
 
 export const TRACK_DEFAULTS = Object.freeze({
   lengthMin: 1500, lengthMax: 2300,
@@ -30,10 +31,10 @@ function controlPoints(rng, points, [rLo, rHi]) {
 }
 
 /** City blocks: the outline of a random polyomino is a non-crossing loop of right angles. Corners become arcs. */
-function gridLoop(rng, radius) {
-  const W = 4, H = 3, cells = new Set(), key = (x, z) => `${x},${z}`, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  cells.add(key(rng.int(1, 2), 1));
-  const want = rng.int(4, 7);
+function gridLoop(rng, radius, blocks) {
+  const W = blocks ? Math.max(2, Math.ceil(Math.sqrt(blocks * 1.9))) : 4, H = blocks ? Math.max(1, W - 1) : 3, cells = new Set(), key = (x, z) => `${x},${z}`, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  cells.add(blocks ? key(Math.floor(W / 2), Math.floor(H / 2)) : key(rng.int(1, 2), 1));
+  const want = blocks || rng.int(4, 7);
   for (let guard = 0; cells.size < want && guard < 200; guard++) {
     const [x, z] = rng.pick([...cells]).split(',').map(Number), [dx, dz] = rng.pick(N4);
     if (x + dx >= 0 && x + dx < W && z + dz >= 0 && z + dz < H) cells.add(key(x + dx, z + dz));
@@ -156,9 +157,9 @@ function headings(p) {
 const curvatures = (psi, ds) => psi.map((_, i) => wrapAngle(psi[(i + 1) % psi.length] - psi[mod(i - 1, psi.length)]) / (2 * ds));
 
 // ---------- step 4: diffuse only the bends that are too tight
-function relax(p, ds, kMax) {
+function relax(p, ds, kMax, most = 500) {
   const K = 6;
-  for (let it = 0; it < 500; it++) {
+  for (let it = 0; it < most; it++) {
     const n = p.length, k = curvatures(headings(p), ds), hot = new Uint8Array(n);
     let any = false;
     for (let i = 0; i < n; i++) if (Math.abs(k[i]) > kMax) { any = true; for (let j = -14; j <= 14; j++) hot[mod(i + j, n)] = 1; }
@@ -202,6 +203,7 @@ function blur(arr, r) {
 
 export function generateTrack(seed, opts = {}) {
   const o = { ...TRACK_DEFAULTS, ...opts };
+  if (o.seconds) return generateLap(seed, o);
   for (let attempt = 0; attempt < o.attempts; attempt++) {
     const rng = makeRng(`${seed}#${attempt}`), shape = rng.fork('shape');
     let dense = [], target;
@@ -234,6 +236,28 @@ export function generateTrack(seed, opts = {}) {
   throw new Error(`No valid track for seed "${seed}" after ${o.attempts} attempts`);
 }
 
+/** A road with a lap of about o.seconds, with straights let in for the giant moments. Shapes that cannot be drawn that long or that short give way to a plain wandering loop. */
+function generateLap(seed, o) {
+  let metres = 42 * o.seconds, tight = 0;
+  for (let attempt = 0; attempt < 420; attempt++) {
+    const rng = makeRng(`${seed}#${o.seconds}#${o.shape}#${attempt}`), shape = rng.fork('shape'), goal = o.rally ? 1.19 : 1, easy = attempt > 60, q = { ...o, minRadius: Math.max(22, Math.min(o.minRadius, 12 + o.seconds * 0.62) * Math.max(0.7, 1 - attempt * 0.006)) };
+    const calm = o.seconds < 24 ? 215 : o.seconds < 36 ? 250 : 285, pulls = o.shape === 'hairpins' && !easy ? 0 : o.seconds < 56 ? 1 : o.seconds < 95 ? 2 : 3, D = calm * shape.range(1, 1.12), body = metres * goal - pulls * 2 * D * 0.94; let dense, target = Math.max(o.seconds < 24 ? 330 : 420, body);
+    const big = clamp(target / 1700, 0.5, 2.6);
+    if (o.shape === 'grid' && !easy) { dense = gridLoop(shape, q.minRadius, clamp(Math.round(target / 270), 1, 14)); if (!dense) continue; }
+    else if (OUTLINES[o.shape] && !easy) { dense = OUTLINES[o.shape](shape, q, target); if (!dense) continue; }
+    else { const n0 = Math.max(5, Math.round((o.points?.[0] ?? 9) * Math.sqrt(big))), cp = controlPoints(shape, [n0, n0 + 3], attempt > 130 ? [0.7, 1.1] : o.radii ?? [0.42, 1.2]), n = cp.length; dense = []; for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) dense.push(catmullRom(cp[mod(i - 1, n)], cp[i], cp[(i + 1) % n], cp[(i + 2) % n], k / 40)); }
+    const scale = target / loopLength(dense); let p = resample(dense.map((e) => ({ x: e.x * scale, z: e.z * scale })), Math.round(target / o.ds)); p = relax(p, o.ds, 1 / q.minRadius, 110); if (!p) continue;
+    for (let k = 0; k < pulls && p; k++) { p = stretch(p, D * (k ? shape.range(0.75, 1) : 1), shape, headings); if (p) p = resample(p, Math.round(loopLength(p) / o.ds)); } if (!p) continue;
+    p = relax(p, o.ds, 1 / q.minRadius, 110); if (!p) continue;
+    const L = loopLength(p), N = Math.round(L / o.ds), ds = L / N; p = resample(p, N); for (let k = 0; k < 8; k++) p = p.map((e, i) => { const a = p[mod(i - 1, N)], b = p[(i + 1) % N]; return { x: (a.x + 2 * e.x + b.x) / 4, z: (a.z + 2 * e.z + b.z) / 4 }; });
+    if (!clearanceOk(p, ds, o.clearance)) continue; const kappa = curvatures(headings(p), ds); if (Math.max(...kappa.map(Math.abs)) > 1.12 / q.minRadius) continue;
+    const lap = lapTime(blur(kappa, 2), ds) * (o.rally ? 0.84 : 1), off = lap / o.seconds; if (Math.abs(off - 1) > (tight++ > 12 ? 0.14 : 0.08)) { metres = clamp(metres * lerp(1, 1 / off, 0.7), 18 * o.seconds, 56 * o.seconds); continue; }
+    const plan = planMoments(rng.fork('moments'), p, blur(kappa, 2), ds, o.seconds, o.rally); if (!plan || plan.list.length < Math.max(1, howMany(o.seconds) - (attempt > 60 ? 1 : 0) - (attempt > 160 ? 1 : 0) - (attempt > 260 ? 9 : 0))) continue;
+    return finishTrack(seed, attempt, p, L, N, ds, rng, { ...q, plan, lap });
+  }
+  throw new Error(`No ${o.seconds} second road for seed "${seed}"`);
+}
+
 // ---------- step 6: everything that hangs off the centreline
 function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   const at = (m) => Math.round(m / ds);
@@ -242,7 +266,8 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
 
   // Start line: the straightest stretch, so the grid is lined up. Rotate it to index 0.
   let best = 0, bestK = Infinity;
-  for (let i = 0; i < N; i += 4) { const k = worst(i, 70, 50); if (k < bestK) { bestK = k; best = i; } }
+  if (o.plan) best = mod(o.plan.turn, N); else for (let i = 0; i < N; i += 4) { const k = worst(i, 70, 50); if (k < bestK) { bestK = k; best = i; } }
+  const moments = o.plan?.list ?? [], still = (a, b) => moments.some((q) => a < q.s1 + 30 && b > q.s0 - 30);
   p = p.map((_, i) => p[(i + best) % N]);
   const psi = headings(p); kappa = blur(curvatures(psi, ds), 2);
 
@@ -252,7 +277,7 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   let y = (form ? blur(Array.from({ length: N }, (_, i) => form(i / N)), 7) : periodicNoise(hills, N, 1, 5)).map((v) => v * amp);
   const steep = Math.max(...y.map((v, i) => Math.abs(y[(i + 1) % N] - v) / ds));
   if (steep > o.maxSlope) y = y.map((v) => (v * o.maxSlope) / steep);
-  const y0 = Math.min(...y); y = y.map((v) => v - y0 + 3);
+  const y0 = Math.min(...y); y = y.map((v) => v - y0 + (o.plan ? 6 : 3)); if (moments.length) y = shapeRoad(y, moments, ds);
 
   // Width: noise, then bottlenecks on straights. The start area stays wide.
   const wr = rng.fork('width');
@@ -262,6 +287,7 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
     if (worst(c, 40, 40) > 1 / 90) continue;
     half = half.map((h, i) => h - 3.5 * (1 - smoothstep(15, 45, Math.abs(i - c) * ds)));
   }
+  for (const q of moments) { const w = q.kind === 'loop' ? 8 : q.kind === 'corkscrew' ? 9 : 10.5; half = half.map((h, i) => lerp(h, w, smoothstep(q.s0 - 50, q.s0 - 6, i * ds) * (1 - smoothstep(q.s1 + 6, q.s1 + 50, i * ds)))); }
   half = blur(half.map((h, i) => { const m = Math.min(i, N - i) * ds; return clamp(lerp(Math.max(9.5, o.halfBase), h, smoothstep(50, 100, m)), o.halfMin, o.halfMax); }), 3);
 
   // Rally stages reuse a loop with its last stretch cut away, which leaves an open point-to-point road.
@@ -271,7 +297,7 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   const sr = rng.fork('splits'), splits = [], near = (i, gap) => { for (let j = 0; j < N; j++) { const sep = Math.min(Math.abs(i - j), N - Math.abs(i - j)); if (sep * ds > 90 && Math.hypot(p[i].x - p[j].x, p[i].z - p[j].z) < gap) return true; } return false; };
   for (let tries = 0; tries < 150 && splits.length < o.splits; tries++) {
     const len = at(sr.range(90, 130)), i0 = sr.int(at(130), Math.max(at(131), at(end) - len - at(60)));
-    let turn = 0; for (let j = 0; j < len; j++) turn += kappa[mod(i0 + j, N)] * ds;
+    if (still(i0 * ds - 45, (i0 + len) * ds + 45)) continue; let turn = 0; for (let j = 0; j < len; j++) turn += kappa[mod(i0 + j, N)] * ds;
     if (Math.abs(turn) < (tries < 90 ? 0.7 : 0.3) || splits.some((q) => Math.abs(q.i0 - i0) * ds < 320)) continue;
     if ([0, 0.5, 1].some((q) => near(mod(i0 + Math.round(len * q), N), 62))) continue;
     // On a left bend (positive curvature) the inside is to the left, which is negative d.
@@ -280,14 +306,14 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   for (const q of splits) half = half.map((h, i) => { const k = smoothstep(q.i0 - at(45), q.i0, i) * (1 - smoothstep(q.i1, q.i1 + at(45), i)); return lerp(h, 13.5, k); });
   for (const q of splits) q.d = q.side * (13.5 - q.alley - q.w);
 
-  const bank = blur(kappa.map((k) => clamp(k * (o.lean ?? 7), -o.maxBank, o.maxBank)), 12);
+  const bank = blur(kappa.map((k, i) => (moments.some((q) => i * ds > q.s0 - 30 && i * ds < q.s1 + 30) ? 0 : clamp(k * (o.lean ?? 7), -o.maxBank, o.maxBank))), 12);
 
   // Ramps need a straight approach and a straight landing zone.
   const rr = rng.fork('ramps'), ramps = [];
   for (let tries = 0; tries < 320 && ramps.length < o.ramps; tries++) {
     const i = rr.int(at(160), at(end) - at(180));
     if (worst(i, 18, tries < 120 ? 95 : 70) > (tries < 120 ? 1 / 140 : 1 / 70)) continue;
-    if (ramps.some((r) => Math.abs(r.i0 - i) * ds < 260)) continue;
+    if (still(i * ds - 20, i * ds + 130) || ramps.some((r) => Math.abs(r.i0 - i) * ds < 260)) continue;
     if (splits.some((q) => i > q.i0 - at(110) && i < q.i1 + at(40))) continue;
     ramps.push({ i0: i, i1: i + at(16), s0: i * ds, s1: (i + at(16)) * ds, h: rr.range(1.3, 2) });
   }
@@ -295,19 +321,19 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
   const zr = rng.fork('zones'), zones = [], want = zr.int(...o.zones);
   for (let tries = 0; tries < 80 && zones.length < want; tries++) {
     const i0 = zr.int(at(120), at(end) - at(120)), i1 = i0 + at(zr.range(50, 150));
-    if (i1 > at(end) || zones.some((z) => i0 < z.i1 + at(30) && i1 > z.i0 - at(30))) continue;
+    if (still(i0 * ds, i1 * ds) || i1 > at(end) || zones.some((z) => i0 < z.i1 + at(30) && i1 > z.i0 - at(30))) continue;
     if (ramps.some((r) => i0 < r.i1 + 2 && i1 > r.i0 - 2)) continue;
     zones.push({ i0, i1, s0: i0 * ds, s1: i1 * ds, type: zr.pick(o.zoneTypes) });
   }
   // Spot features live in (s, d) space so collision and drawing share one definition.
-  const fr = rng.fork('spots'), busy = (s, pad) => ramps.some((q) => s > q.s0 - pad && s < q.s1 + pad) || splits.some((q) => s > q.s0 - pad && s < q.s1 + pad);
+  const fr = rng.fork('spots'), busy = (s, pad) => still(s - pad, s + pad) || ramps.some((q) => s > q.s0 - pad && s < q.s1 + pad) || splits.some((q) => s > q.s0 - pad && s < q.s1 + pad);
   const spot = (margin, pad) => { for (let k = 0; k < 40; k++) { const s = fr.range(130, end); if (busy(s, pad)) continue; return { s, d: fr.range(-1, 1) * (half[mod(at(s), N)] - margin) }; } return null; };
   const patches = [], geysers = [], pads = [];
   for (let k = 0; k < o.patches; k++) { const q = spot(2.5, 25); if (q && !patches.some((x) => Math.abs(x.s - q.s) < 40)) patches.push({ ...q, a: fr.range(9, 18), b: fr.range(2.6, 4.6), type: o.patchType }); }
   for (let k = 0; k < o.geysers; k++) { const q = spot(3, 20); if (q && !geysers.some((x) => Math.abs(x.s - q.s) < 45)) geysers.push({ ...q, period: fr.range(4, 6.5), phase: fr.range(0, 6) }); }
   for (const q of splits) for (const f of [0.3, 0.7]) pads.push({ s: lerp(q.s0, q.s1, f), d: q.side * (13.5 - q.alley / 2) });
   for (let k = 0; k < o.pads; k++) { const q = spot(3, 30); if (q && Math.abs(kappa[mod(at(q.s), N)]) < 1 / 80 && !pads.some((x) => Math.abs(x.s - q.s) < 90)) pads.push(q); }
-  return new Track({ goal, splits, patches, geysers, pads, shoulderType: o.shoulderType, rally: o.rally, seed, attempt, L, N, ds, x: p.map((q) => q.x), z: p.map((q) => q.z), y, psi, kappa, half, bank, ramps, zones, shoulder: o.shoulder });
+  return new Track({ ...(o.plan ? { moments, lap: Math.round(o.lap), seconds: o.seconds } : {}), goal, splits, patches, geysers, pads, shoulderType: o.shoulderType, rally: o.rally, seed, attempt, L, N, ds, x: p.map((q) => q.x), z: p.map((q) => q.z), y, psi, kappa, half, bank, ramps, zones, shoulder: o.shoulder });
 }
 
 export class Track {
@@ -353,7 +379,7 @@ export class Track {
     return 0;
   }
 
-  heightAt(s, d) { const c = this.sample(s); return c.y + d * Math.tan(c.bank) + this.rampLift(s); }
+  heightAt(s, d) { const c = this.sample(s); if (this.moments && overGap(this, mod(s, this.L))) return -40; return c.y + d * Math.tan(c.bank) + this.rampLift(s); }
 
   /** Island half-width at s, tapered to a point at both noses. Returns null away from split routes. */
   islandAt(s) {

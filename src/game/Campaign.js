@@ -1,6 +1,6 @@
 // Campaign rules: events, rosters, points, unlocks, pay. Pure functions over a plain save object.
 import { PLACES } from '../hangout/places.js';
-import { formatCode } from '../track/library.js';
+import { formatCode, lapFor } from '../track/library.js';
 import { CAMPAIGN, UPGRADES, AI_DATA, COSMETICS } from '../core/data.js';
 import { makeRng } from '../core/rng.js';
 import { clamp, lerp } from '../core/math.js';
@@ -132,7 +132,7 @@ export function currentRace(save) {
   const ais = a.field.slice(0, room).map((x) => toEntrant(x, li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' ? bossHeat(save, li) : heatOf(save)));
   const us = humans.map((i) => humanEntrant(save, i));
   // Rivals start ahead; you earn the front. The boss lines up alongside.
-  return { code: formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', layout: spec.style }), style: spec.style, entrants: [...ais, ...us],
+  return { code: formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', layout: spec.style, lap: ev.type === 'drift' ? 0 : ev.type === 'rally' ? 60 : Math.max(30, lapFor(seed)) }), style: spec.style, entrants: [...ais, ...us],
     opts: { laps: spec.laps ?? 3, mode: { cup: 'circuit', boss: 'duel' }[ev.type] ?? ev.type, timeLimit: ev.seconds ?? 0, target: ev.target ?? 0 },
     title: ev.name, sub: ev.type === 'cup' ? `Race ${a.race + 1} of ${ev.races.length}` : league.name, li };
 }

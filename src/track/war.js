@@ -18,7 +18,8 @@ const gapTo = (track, a, b) => mod(a - b + track.L / 2, track.L) - track.L / 2; 
 /** Decide which stretches get bombed, how many fighters work the road, and where there is room to dig. Original roads get the scenery only. */
 export function planWar(track, { play = true } = {}) {
   const key = hashString(`${track.seed}/war`), end = track.goal ? track.goal - 40 : track.L - 50, n = Math.round((end - 120) / 74), step = (end - 120) / n;
-  const zones = play ? Array.from({ length: n }, (_, i) => ({ i, s0: 120 + i * step, s1: 120 + (i + 0.82) * step, period: 9 + 4 * roll(key, i, 0, 1), phase: 13 * roll(key, i, 0, 2) })) : [];
+  const calm = (a, b) => !(track.moments ?? []).some((q) => q.s0 - 12 < b && q.s1 + 12 > a);   // the giants have the road to themselves
+  const zones = play ? Array.from({ length: n }, (_, i) => ({ i, s0: 120 + i * step, s1: 120 + (i + 0.82) * step, period: 9 + 4 * roll(key, i, 0, 1), phase: 13 * roll(key, i, 0, 2) })).filter((z) => calm(z.s0 - 6, z.s1 + 30)) : [];
   const fighters = play ? Array.from({ length: Math.max(3, Math.round(track.L / 520)) }, (_, i) => ({ i, period: 13 + 6 * roll(key, i, 1, 1), phase: 19 * roll(key, i, 1, 2) })) : [];
   track.war = { key, zones, fighters, end, trenches: dig(track) }; return track;
 }
@@ -39,7 +40,7 @@ export function strafes(track, time) {
   const W = track.war; if (!W) return []; if (W.strafeT === time) return W.strafes; const out = [], last = STRAFE.len / STRAFE.v;
   for (const f of W.fighters) {
     const t = time + f.phase, k = Math.floor(t / f.period), u = t - k * f.period - STRAFE.warn; if (u > last + 3 || time - u < QUIET) continue;
-    const dir = roll(W.key, f.i, k, 6) < 0.6 ? 1 : -1, a = 110 + (W.end - 110 - STRAFE.len) * roll(W.key, f.i, k, 7), s = (dir > 0 ? a : a + STRAFE.len) + dir * STRAFE.v * u, half = track.sample(s).half - 2, sway = roll(W.key, f.i, k, 8) * 2 - 1;
+    const dir = roll(W.key, f.i, k, 6) < 0.6 ? 1 : -1, a = 110 + (W.end - 110 - STRAFE.len) * roll(W.key, f.i, k, 7); if ((track.moments ?? []).some((q) => q.s0 - 12 < a + STRAFE.len && q.s1 + 12 > a)) continue; const s = (dir > 0 ? a : a + STRAFE.len) + dir * STRAFE.v * u, half = track.sample(s).half - 2, sway = roll(W.key, f.i, k, 8) * 2 - 1;
     out.push({ i: f.i, k, dir, s, u, d: lane(sway, u / last, half), firing: u >= 0 && u <= last, sway, half });
   }
   W.strafeT = time; return (W.strafes = out);
@@ -74,7 +75,7 @@ export function takeCover(track, s, d, v, time, room) {
 /** Trenches need open ground beside the road: clear of every other stretch, of the giants, of tight bends and of the sections you race through. */
 export const TRENCH = { out: 15, zig: 2.1, wave: 19 };
 function dig(track) {
-  const out = [], step = 6, shut = (track.passages ?? []).map((p) => [p.s0 - 12, p.s1 + 12]);
+  const out = [], step = 6, shut = [...(track.passages ?? []), ...(track.moments ?? [])].map((p) => [p.s0 - 12, p.s1 + 12]);
   const free = (s, side) => {
     const c = track.sample(s), d = side * (c.half + track.shoulder + TRENCH.out); if (1 + c.kappa * d < 0.45 || !track.open(s) || shut.some(([a, b]) => s > a && s < b)) return false; const x = c.x - Math.cos(c.psi) * d, z = c.z + Math.sin(c.psi) * d;
     for (let i = 0; i < track.N; i += 4) if (sq(x - track.x[i]) + sq(z - track.z[i]) < sq(Math.abs(d) - 4)) return false;
