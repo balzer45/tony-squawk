@@ -1,0 +1,30 @@
+// The lands of the resort under their flamingo names, with the colors their houses wear.
+export const RESORT_NAME = 'Flockland Resort';
+/** name, a line below it, walls, roofs, trim. Walls and roofs are picked from the lists, house by house. */
+export const LANDS = {
+  esplanade: ['The Esplanade', 'Two parks, one very long beak', ['#f2d9b8', '#e8c9d8'], ['#c4564a', '#8a6aa8'], '#fff3d1', 'street'],
+  street: ['Main Strut', 'A little town where everybody struts', ['#f7c9a8', '#a8d4c4', '#f4e2a0', '#e8a0a8', '#b8c4e8', '#f0b8d0', '#d8e0a8'], ['#7a5a6a', '#5a6a7a', '#8a4a4a', '#4a6a5a'], '#fffaf0', 'street'],
+  jungle: ['Adventurewing', 'Bamboo, drums and something in the bushes', ['#c89a5a', '#a87a48', '#b8a070'], ['#8a6a3a', '#a8884a', '#6a5a3a'], '#5a3a22', 'jungle'],
+  orleans: ['New Orlegs Square', 'Iron balconies and hot fritters', ['#f0c8b0', '#d8b8c8', '#f2e4c0', '#b8ccd0', '#e8a890'], ['#5a6a78', '#4a5a66', '#6a5a5a'], '#2f4a4a', 'orleans'],
+  bayou: ['Bayou Beak', 'Fireflies, frogs and a long way down', ['#9a7a5a', '#b89a78', '#8a8a6a'], ['#5a5a4a', '#6a4a3a'], '#e8dcc0', 'bayou'],
+  frontier: ['Featherfront', 'Red rocks, a river and nobody in a hurry', ['#c8865a', '#d8a878', '#a86a4a', '#e0c090'], ['#6a4a3a', '#7a5a4a'], '#5a3626', 'frontier'],
+  island: ['Pirate Perch Island', 'Reach it by wading. Nobody will tell', ['#a87a50'], ['#6a4a3a'], '#5a3a26', 'frontier'],
+  galaxy: ["Galaxy's Leg", 'An outpost at the far end of everything', ['#c8b8a0', '#b0a490', '#d8c8a8'], ['#8a8478', '#6a7a7a', '#a89880'], '#5a6a70', 'galaxy'],
+  fantasy: ['Fantasywing', 'Behind the castle, where the carousel is', ['#f4d8b8', '#e8c0d0', '#c8d4f0', '#f0e4b0'], ['#4a6ab0', '#a8505a', '#5a8a7a', '#8a5aa0'], '#8a5a3a', 'fantasy'],
+  toon: ['Squawktown', 'No straight line anywhere', ['#ffd24a', '#ff8a5a', '#6ad0c0', '#ff9ac8', '#a0e060'], ['#e0484a', '#4a7ae0', '#9a50c8'], '#ffffff', 'toon'],
+  tomorrow: ['Tomorrowing', 'The future, as they saw it in 1967', ['#e8ecf4', '#c8d8e8', '#d8d0ec'], ['#6a8ac0', '#a0b0c8', '#b89058'], '#d8a850', 'tomorrow'],
+  vista: ['Buena Vista Strut', 'The town as it was when the first bird got off the train', ['#f0dcc0', '#e8c4a8', '#c8dcd0', '#f0d0b8'], ['#b85a40', '#9a4a3a', '#5a7a70'], '#fff8e8', 'street'],
+  holly: ['Hollywing', 'Everybody here is about to be famous', ['#f0c8a8', '#b8d8d8', '#f4e0b8', '#e8b0b0'], ['#8a5a6a', '#6a7a8a'], '#fff3d1', 'street'],
+  hero: ['Hero Roost', 'Capes at the door, please', ['#b8c0cc', '#9aa8b8', '#d0d4dc'], ['#5a6a80', '#4a5464'], '#ff6a4a', 'tomorrow'],
+  cars: ['Carfeather Springs', 'The last petrol before the desert', ['#f0b070', '#7ac8c0', '#f4e0b0', '#e08a6a'], ['#b8503a', '#7a5a4a'], '#ffffff', 'cars'],
+  pier: ['Pink Pier', 'Salt, sugar and one very large wheel', ['#ffe4b8', '#ffb8c8', '#b8e0f0', '#fff0c8'], ['#e85a5a', '#3a8ac0', '#f0a030'], '#ffffff', 'pier'],
+  gardens: ['Paradise Plumage', 'Lawns on the water, for looking at a wheel', ['#f4e4c4', '#c8e0d8', '#f0ccb0'], ['#c85a4a', '#4a8a80'], '#ffffff', 'pier'],
+  square: ['San Franflocko', 'Fog, bridges and noodles', ['#d8c0a8', '#c89080', '#b0c0c8'], ['#a83a3a', '#3a5a6a'], '#f0d890', 'pier'],
+  corridor: ['The Parade Way', 'Mind your toes at four o’clock', ['#f0dcc0', '#e8c4a8'], ['#b85a40', '#5a7a70'], '#fff8e8', 'street'],
+  grizzly: ['Grizzly Beak', 'Pines, rapids and a rock that looks like somebody', ['#9a7250', '#b08a60', '#8a6a50'], ['#4a5a48', '#5a4a3a'], '#d8c8a0', 'grizzly'],
+  downtown: ['Downtown Flock', 'Shops, snacks and a place to sit', ['#f0e0d0', '#d8c8e0', '#c0dcd8', '#f4c8b0'], ['#6a7a8a', '#a86a5a', '#5a6a7a'], '#ffffff', 'street'],
+  park1: ['Flockland Park', 'The first one', ['#e4d4c0', '#d8dcd0'], ['#8a8a88', '#9a8a80'], '#fff3d1', 'street'],
+  park2: ['Pinkifornia Adventure', 'The second one', ['#ecd8bc', '#d4dcd8'], ['#908a88', '#a08878'], '#fff3d1', 'street'],
+  hotels: ['The Hotels', 'Three of them, and every bed has room for legs', ['#e8dccc', '#d4dce4', '#e4d0c8'], ['#7a6a6a', '#5a7280'], '#ffffff', 'street'],
+  town: ['Out in Anaflime', 'The town round the resort', ['#e8dcc8', '#d8d0c8', '#e4d0c0', '#ccd4d4', '#e8d8b0'], ['#9a7a6a', '#8a8a88', '#a86a5a', '#7a8a7a'], '#ffffff', null],
+};
