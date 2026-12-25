@@ -82,7 +82,7 @@ for (const P of PLACES) {
   const all = [...P.games, SPECIALS]; P.cabinets = all.map((id, i) => { const [x, z, turn] = L.cabs(i, all.length); return { id, x: round(x), z: round(z), turn }; });
   P.hoop = { x: P.court[0], z: P.court[1] - COURT_D / 2 + 3.4, dx: 0, dz: -1 }; P.solids.push(['hoop', P.hoop.x, P.hoop.z - 2.6, 0.35, 0, 6], ['fishstand', ...P.fisher[1], 1.3, 0.6, 1.1], ...P.cabinets.map((c) => ['cabinet', c.x, c.z, ...(Math.abs(Math.sin(c.turn * 2)) > 0.1 ? [0.8, 0] : quarter(c.turn) ? [0.6, 0.85] : [0.85, 0.6]), 2.7]));
 }
-PLACES.forEach(grow);
+PLACES.forEach((P, li) => grow(P, li));
 export const placeOf = (li) => PLACES[li];
 /** Which fish live where. The gold one turns up anywhere, seldom. */
 export const NAMES = { act: 'Attraction', tune: 'Upgrades', wear: 'Cosmetics', board: 'Race board', fish: 'Fishing', court: 'Flamingsketball', games: 'Party games', sell: 'Sell fish' };

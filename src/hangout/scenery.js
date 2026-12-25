@@ -61,6 +61,7 @@ const EXTRA = {
 function reedsAt(S, n, [x, z, r], spread) { const stem = many(S.scene, tube(0.035, 0.06, 1, 6), paint('#4fae52'), n); for (let i = 0; i < n; i++) { const a = (rnd(i) - 0.5) * spread * 1.6, d = r - 0.3 - rnd(i + 0.3) * 0.9, h = 1.2 + rnd(i + 0.6) * 1.2; put(stem, i, x + Math.sin(a) * d, h / 2 - 0.3, z + Math.cos(a) * d, 1, h, 1); } }
 
 const KIT = { box, tube, ball, rnd, glow, sign, patch, group, scatter };
+SKIN.wire = (S, o, C) => { const long = Math.max(o.hx, o.hz), m = mesh(S.scene, tube(0.13, 0.13, long * 2, 8), paint(C[0], { emissive: C[0], emissiveIntensity: 0.35 }), o.x, o.h - 0.13, o.z); if (o.hx > o.hz) m.rotation.z = Math.PI / 2; else m.rotation.x = Math.PI / 2; };
 Object.assign(SKIN, roadSkins(KIT), actSkins); Object.assign(EXTRA, roadExtras(KIT));
 
 /** What lies about on the ground of each place, as blobs: [parts, how many, sizes]. */

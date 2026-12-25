@@ -10,7 +10,8 @@ import { folkInit, folkStep, greet, nearFolk } from './townsfolk.js';
 import { FAR } from './actKit.js';
 import { ACTS, actOf, actOwn, actStep, join } from './acts.js';
 import { begin, nearThings, quit, riding, toysOf, toysStep, working } from './things.js';
-import { COURT_D, COURT_W, NAMES } from './places.js';
+import { COURT_D, COURT_W, NAMES, PLACES } from './places.js';
+import { moved } from './grow.js';
 
 const hyp = Math.hypot, WADE = -0.5, STEP = 0.7;
 const over = (o, x, z, m = 0) => (o.hz ? Math.abs(x - o.x) < o.hx + m && Math.abs(z - o.z) < o.hz + m : hyp(x - o.x, z - o.z) < o.hx + m);
@@ -131,10 +132,10 @@ export const HANG = {
 };
 
 // ---------- what a save remembers about the hangouts
-export const newHang = () => ({ been: {}, feathers: {}, fish: {}, favor: {}, heard: {}, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {} });
+export const newHang = () => ({ been: {}, feathers: {}, fish: {}, favor: {}, heard: {}, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, plan: 2 });
 export function cleanHang(raw, ids) {
   const h = newHang(); if (!raw || typeof raw !== 'object') return h; const n = (x) => Number.isFinite(x) && x >= 0;
-  for (const id of ids) { if (raw.been?.[id]) h.been[id] = 1; if (n(raw.fun?.[id])) h.fun[id] = Math.floor(raw.fun[id]); const f = raw.feathers?.[id]; if (Array.isArray(f)) h.feathers[id] = [...new Set(f.filter((i) => Number.isInteger(i) && i >= 0 && i < 5))]; if ([1, 2].includes(raw.favor?.[id])) h.favor[id] = raw.favor[id]; for (const k of ['done', 'shrimp']) { const L = raw[k]?.[id]; if (Array.isArray(L)) { const ok = [...new Set(L.filter((i) => Number.isInteger(i) && i >= 0 && i < 400))]; if (ok.length) h[k][id] = ok; } } }
+  for (const id of ids) { if (raw.been?.[id]) h.been[id] = 1; if (n(raw.fun?.[id])) h.fun[id] = Math.floor(raw.fun[id]); const f = raw.feathers?.[id]; if (Array.isArray(f)) h.feathers[id] = [...new Set(f.filter((i) => Number.isInteger(i) && i >= 0 && i < 5))]; if ([1, 2].includes(raw.favor?.[id])) h.favor[id] = raw.favor[id]; for (const k of ['done', 'shrimp']) { const L = raw[k]?.[id]; if (Array.isArray(L)) { const ok = [...new Set(L.filter((i) => Number.isInteger(i) && i >= 0 && i < 400))]; const P = PLACES.find((q) => q.id === id), list = k === 'done' ? 'things' : 'shrimps', now = (raw.plan === 2 ? ok : moved(P, ids.indexOf(id), list, ok)).filter((i) => i < (P?.[list]?.length ?? 400)); if (now.length) h[k][id] = now; } } }
   for (const k of Object.keys(FISH)) { const f = raw.fish?.[k]; if (Array.isArray(f) && n(f[0]) && n(f[1])) h.fish[k] = [Math.floor(f[0]), +f[1].toFixed(1)]; }
   for (const [k, v] of Object.entries(raw.heard ?? {}).slice(0, 200)) if (n(v)) h.heard[String(k).slice(0, 40)] = Math.floor(v); 
   for (const i of [0, 1, 2, 3, ...Object.keys(raw.basket ?? {}).filter((k) => k.startsWith('G:') && k.length < 24).slice(0, 12)]) { const B = raw.basket?.[i]; if (Array.isArray(B)) { const ok = B.filter((q) => Array.isArray(q) && Object.hasOwn(FISH, q[0]) && n(q[1]) && q[1] <= FISH[q[0]].kg[1]).slice(0, BASKET).map(([k, kg]) => [k, +kg.toFixed(1)]); if (ok.length) h.basket[i] = ok; } }

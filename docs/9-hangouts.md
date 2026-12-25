@@ -91,6 +91,8 @@ Around the old middle of each hangout lie districts, and each hangout is larger 
 
 `src/hangout/grow.js` lays it all out from templates, `things.js` has the rules, `outskirts.js` draws them from the kit of the place, and `bricks.js` draws many simple shapes at once. The save keeps what is done in `hang.done` and `hang.shrimp`.
 
+**No district twice.** A hangout never has the same kind of district twice, and no two districts anywhere share a name; `test/fresh.test.mjs` checks it. `hangout/fresh.js` holds the fourteen kinds that took the place of the repeats: creep up on a guard, step on every tile once, catch what falls, seek the hiders, dodge rolling barrels, deliver parcels, chase the lights, back a racer, land on a target, find the pairs, ride warm air, walk a wire, cover a floor, skittles. `LAYOUT` places them, `PLAY` has their rules, `drawFresh` shows them. The test sends a bird through every one of them in every hangout, and checks that standing still wins none. `WAS` lists what stood there before, so that old saves keep the shrimps and jobs that still exist.
+
 ## The city at the Edge of the Map
 
 The last hangout is a whole city, about one kilometre each way, around the old plaza: downtown, midtown, old town, the hills, a beach, the docks, a cannery, an airport, a stadium, a farm and a big park, with two raised highways.
