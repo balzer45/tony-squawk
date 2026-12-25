@@ -14,6 +14,7 @@ import { golfSet } from './golfSet.js';
 import { decaSet } from './decaSet.js';
 import { motorSet } from '../motor/motorSet.js';
 import { quizSet } from './quizSet.js';
+import { kingdomSet } from './kingdomSet.js';
 import { hoopsSet } from './hoopsSet.js';
 import { fishingSet } from './fishingSet.js';
 import { longShotSet } from './longshotSet.js';
@@ -22,7 +23,7 @@ const FAR = [[-34, -6, 34, 1.4], [30, -6, 42, 1.7], [-52, -6, 14, 1.2], [54, -6,
 
 export const SETS = {
   ...MINI_SETS,
-  ops: opsSet, royale: opsSet, golf: golfSet, decathlon: decaSet, flockcar: motorSet, formula: motorSet, quiz: quizSet,
+  ops: opsSet, royale: opsSet, golf: golfSet, decathlon: decaSet, flockcar: motorSet, formula: motorSet, quiz: quizSet, kingdom: kingdomSet,
   hotTiles(s, scene) {
     const m = many(scene, new THREE.CylinderGeometry(1.42, 1.25, 0.7, 6).rotateY(Math.PI / 6), paint('#ffffff'), s.tiles.length); floaters(scene, FAR);
     return { update(dt) { s.tiles.forEach((t, i) => { const g = t.gone, warm = t.heat ? Math.min(1, t.heat / 0.8) : 0; if (g) put(m, i, t.x, -0.35 - g * g * 14, t.z, Math.max(0, 1 - g * 0.9), Math.max(0, 1 - g * 0.9), Math.max(0, 1 - g * 0.9), g, 0, g * 0.7); else { const near = t.show = Math.min(1, (t.show ?? 1) + dt * 3); put(m, i, t.x, -0.35 - warm * 0.18, t.z, near); } if (g) t.show = 0; C.set((t.i + t.j) & 1 ? '#5fd6c4' : '#8f6be0').lerp(C2.set('#ff5a14'), Math.min(1, warm * 1.4)); m.setColorAt(i, C); }); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } };

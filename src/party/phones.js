@@ -1,9 +1,8 @@
-// Phones as buzzers for Flamingenius. The host's page opens a small door of its own (server.mjs), phones load one light page from it (phone.html),
+// Phones as buzzers for Flamingenius, and as die and answer sheet for Mingo Kingdom. The host's page opens a small door of its own (server.mjs), phones load one light page from it (phone.html),
 // send what was pressed and are shown what they need. The show itself runs here only. Everything a phone sends is checked before use.
 import { REST } from '../net/wire.js';
 import { distinct, text } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
-import { quiz } from './quiz.js';
 
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
 const DO = ['buzz', 'tap', 'cell'], whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
@@ -39,8 +38,8 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, now = ()
       if (sim !== show) show = sim && people.some((p) => p.show === sim) ? sim : null;
       for (const p of people) {
         const b = birdOf(p); if (b && p.id === null) { if (now() - p.left > AWAY && b.human >= 0) b.human = -1; continue; } if (p.id === null) continue;
-        if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, quiz.view(sim, b), { left: sim.left, span: sim.span });
-        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! The show starts soon' : on === 'play' ? 'This show has started. You are in the next one' : 'Connected. Look at the big screen' });
+        if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, sim.game.view(sim, b), { left: sim.left, span: sim.span });
+        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! It starts soon' : on === 'play' ? 'This game has started. You are in the next one' : 'Connected. Look at the big screen' });
       }
     },
   };

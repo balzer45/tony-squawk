@@ -1,6 +1,7 @@
 // What is said out loud in Flamingenius: Rex the host reads the clues and keeps the show going, Pip beside him has opinions. Recorded like the story voices (tools/voices.mjs); without recordings the show is silent and nothing else changes.
 // Players name their own birds, so nobody is ever called by name.
 import { BANK } from './quizBank.js';
+import { DEEP } from './quizDeep.js';
 import { clip } from '../story/spoken.js';
 
 const HOST = 'x-rex', PIP = 'x-pip2';
@@ -21,7 +22,16 @@ export const SAID = {
   end: [[HOST, 'Time to see what everybody wagered!'], [HOST, 'Beaks shut, please. Let us see who had it right.']],
   bye: [[HOST, 'And that is our show! Congratulations to our Flamingenius!'], [HOST, 'We have a winner! Good night, and mind the step on your way out.'], [PIP, 'And I would like to thank me, for sitting here all evening. Good night!']],
 };
-const asked = new Map(BANK.flatMap(([, , list]) => list.map((x) => [x[0], x])));
+// Mingo Kingdom: the same two voices, walking round the park.
+SAID.kHello = [[HOST, 'Welcome to Mingo Kingdom! Collect your pins, mind the ducks, and meet me at the castle.'], [HOST, 'The gates are open! Once round the park, please, and no running.']];
+SAID.kTurn = [[HOST, 'Next in line, please.'], [HOST, 'Roll the die!'], [HOST, 'Off you go.'], [PIP, 'Go on, roll it!'], [PIP, 'Big number, big number!'], [HOST, 'Your turn. Take your time.']];
+SAID.kPin = [[HOST, 'Right! And that is a pin for you.'], [HOST, 'Correct, and here is your pin.'], [PIP, 'Shiny! I want one.'], [HOST, 'That is a pin well earned.']];
+SAID.kReady = [[HOST, 'You have all the pins you need. To the castle!'], [PIP, 'To the castle! To the castle!']];
+SAID.kCastle = [[HOST, 'The drawbridge is down. One question, for the whole kingdom.'], [HOST, 'This is it. Answer this, and the kingdom is yours.']];
+SAID.kWin = [[HOST, 'Yes! The kingdom has a new ruler! Somebody light the fireworks!'], [HOST, 'Correct! Long live the flamingo!']];
+SAID.kShut = [[HOST, 'Ladies and gentlebirds, the park is now closing. Most pins wins.']];
+SAID.kRight = SAID.right.filter(([, t]) => !t.includes('board')); SAID.kWrong = SAID.wrong.filter(([, t]) => !t.includes('cost'));
+const asked = new Map([...BANK, ...DEEP].flatMap(([, , list]) => list.map((x) => [x[0], x])));
 /** A question mark or a full stop tells the reader to let its voice fall. */
 const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`);
 export const clueLine = (q) => [HOST, tail(q)], answerLine = (a) => [HOST, tail(a)];
@@ -29,11 +39,15 @@ export const clueLine = (q) => [HOST, tail(q)], answerLine = (a) => [HOST, tail(
 export const quizLines = () => [...Object.values(SAID).flat(), ...[...asked.values()].flatMap(([q, a]) => [clueLine(q), answerLine(a)])];
 /** What belongs to this moment, as a list of lines, or null for nothing new. once(kind) picks one of a kind. */
 export function cue(s, once) {
-  if (s.phase === 'done') return [once('bye')]; if (s.phase === 'countdown') return [once('hello')]; const q = s.q, st = s.stage;
-  if (st === 'board') return [once(s.round > 1 ? 'board2' : 'board')]; if (st === 'wager') return [once('twice')]; if (st === 'read') return [clueLine(q.q)]; if (st === 'last') return [clueLine(q.q)]; if (st === 'stakes') return [once('stakes')]; if (st === 'end') return [once('end')];
+  if (s.phase === 'done') return [once('bye')]; if (s.phase === 'countdown') return [once(s.trip ? 'kHello' : 'hello')]; const q = s.q, st = s.stage;
+  if (s.trip) {
+    const b = s.birds[s.turn], ok = b.pick === q?.ok; if (st === 'hello') return []; if (st === 'roll') return s.tries || b.at === undefined ? [] : [once('kTurn')]; if (st === 'ask') return q.last ? [once('kCastle'), clueLine(q.q)] : [clueLine(q.q)];
+    if (st === 'tell') return ok ? [once(b.last ? (b.score >= s.need ? 'kReady' : 'kPin') : 'kRight')] : [once(b.pick < 0 ? 'late' : 'kWrong'), once('was'), answerLine(q.four[q.ok])]; if (st === 'won') return [once(s.winner >= 0 ? 'kWin' : 'kShut')]; return null;
+  }
+  if (st === 'board') return [once(s.round > 1 ? 'board2' : 'board')]; if (st === 'wager') return [once('twice')]; if (st === 'read') return [clueLine(q.q)]; if (st === 'last' || st === 'each' || st === 'ask') return [clueLine(q.q)]; if (st === 'stakes') return [once('stakes')]; if (st === 'end') return [once('end')];
   if (st === 'open') return s.birds.some((b) => b.tried) ? [once('again')] : null; if (st === 'answer') return s.pass || q.twice ? [clueLine(q.q)] : [];
   const last = s.birds.filter((b) => b.tried).sort((a, b) => b.when - a.when)[0]; if (st === 'no') return [once(last?.pick < 0 ? 'late' : 'wrong')];
-  if (st === 'tell') { const hit = s.birds.some((b) => b.tried && b.pick === q.ok), was = answerLine(q.four[q.ok]); return hit ? [once(q.twice ? 'bigWin' : 'right')] : !last ? [once('nobody'), was] : [once(q.twice ? 'bigLoss' : 'was'), was]; }
+  if (st === 'tell') { const hit = s.birds.some((b) => b.tried && b.pick === q.ok), was = answerLine(q.four[q.ok]); return hit ? [once(q.twice ? 'bigWin' : s.show?.how === 'each' ? 'kRight' : 'right')] : !last ? [once('nobody'), was] : [once(q.twice ? 'bigLoss' : 'was'), was]; }
   return null;
 }
 /** Speaks for one show. Lines follow each other; a new moment cuts off whatever is left of the old one. */

@@ -4,7 +4,7 @@ import { GRAND, STOCK, venueOf } from './venues.js';
 import { along, headingAt, locate, near0, place, surface, trackOf } from './track.js';
 import { TIRES, drive, fit, newCar, wakeAt } from './physics.js';
 import { callIn, firstPlan, linesOf, putOff, startPlan, stopDone, turnPlan } from './strategy.js';
-import { carFor } from './cars.js';
+import { DRIVING, carFor, eased } from './cars.js';
 import { envFor, wallsAt } from './road.js';
 import { planOf, steerTo } from './driver.js';
 import { guideOf } from './line.js';
@@ -14,6 +14,8 @@ const STEP = 1 / 60, hyp = Math.hypot, round = (v, k = 100) => Math.round(v * k)
 export const STOCK_POINTS = (place) => (place === 1 ? 55 : place <= 36 ? Math.max(1, 37 - place) : 1), GRAND_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], STAGE_POINTS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 export const ASSISTS = { steer: ['Steering help', 'Catches slides and keeps you pointed the right way'], brakes: ['Anti-lock brakes', 'The wheels never stop turning under braking'], tc: ['Traction control', 'The rear tires never spin up'], gears: ['Automatic gears', 'Off: change gear yourself'], pits: ['Automatic pit road', 'Off: hold the limit and stop in your stall yourself'] };
 export const cleanAssists = (a) => ({ ...Object.fromEntries(Object.keys(ASSISTS).map((k) => [k, a?.[k] ?? true])), line: guideOf(a?.line) });
+/** The car of this race: as it is, or made easy. */
+const specOf = (s, tune, S) => { const c = carFor(s.track.kind, s.track, tune, S); return s.feel === 'arcade' ? eased(c, S) : c; };
 const REST = { throttle: 0, brake: 0, steer: 0 };
 /** Laps for a share of the real distance. */
 export const lapsFor = (kind, id, share) => (share >= 1 || typeof share !== 'number' ? venueOf(kind, id).laps : share > 0.0 ? Math.max(kind === 'grand' ? 5 : 8, Math.round(venueOf(kind, id).laps * share)) : 3);
@@ -26,18 +28,18 @@ export function motorGame(kind, info) {
   const grand = kind === 'grand', V0 = grand ? GRAND : STOCK, first = grand ? 'spielberg' : 'bristol';
   const G = {
     ...info, kind, motor: true, ghosts: true, free: true, crisp: true, camera: 'road', time: 1e6, least: 1, squad: 12,
-    variant(x) { const o = { venue: first, laps: 3, field: 12, grid: 'middle', sky: 'dry', damage: 1, rules: true, ...x?.car }; if (!V0[o.venue]) o.venue = first; o.field = clamp(o.field, 1, Math.min(grand ? 22 : 38, V0[o.venue].most ?? 99)); return { ...G, o, squad: o.same ? undefined : o.field, limit: 1e6 }; },
+    variant(x) { const o = { venue: first, laps: 3, field: 12, grid: 'middle', sky: 'dry', damage: 1, rules: true, feel: 'arcade', ...x?.car }; if (!DRIVING[o.feel]) o.feel = 'arcade'; if (!V0[o.venue]) o.venue = first; o.field = clamp(o.field, 1, Math.min(grand ? 22 : 38, V0[o.venue].most ?? 99)); return { ...G, o, squad: o.same ? undefined : o.field, limit: 1e6 }; },
     floor: (s, x, z, b) => b?.y ?? 0, bot: () => REST, input: (p) => p,
 
     init(s) {
       const o = s.game.o ?? G.variant(s).o, T = (s.track = trackOf(kind, o.venue)), V = T.V; if (!s.game.o) s.game = { ...s.game, o };
-      s.laps = o.laps; s.planned = o.laps; s.frac = Math.min(1, o.laps / V.laps); s.scale = Math.min(9, s.frac ** -0.7); s.wet = { dry: 0, damp: 0.3, rain: 0.75 }[o.sky] ?? 0; if (s.wet && T.oval) s.wet = 0; s.damage = o.damage; s.rules = o.rules !== false; s.clock = 0; s.flag = 'grid'; s.lights = 0; s.lead = 0; s.pace = null; s.stage = 0; s.stages = []; s.note = null; s.fast = null; s.finishers = 0;
+      s.laps = o.laps; s.planned = o.laps; s.frac = Math.min(1, o.laps / V.laps); s.scale = Math.min(9, s.frac ** -0.7); s.wet = { dry: 0, damp: 0.3, rain: 0.75 }[o.sky] ?? 0; if (s.wet && T.oval) s.wet = 0; s.damage = o.damage; s.rules = o.rules !== false; s.feel = o.feel; s.clock = 0; s.flag = 'grid'; s.lights = 0; s.lead = 0; s.pace = null; s.stage = 0; s.stages = []; s.note = null; s.fast = null; s.finishers = 0;
       if (!grand && s.rules && o.laps >= 12) { let at = 0; for (const n of V.stages) { at += Math.max(3, Math.round(n * s.frac)); if (at < o.laps - 3) s.stages.push(at); } }
       if (grand && s.rules && o.laps >= 5 && !s.wet) s.twoKinds = true;
       let rival = 0; s.birds.forEach((b, i) => {
         const own = b.human >= 0 || !!o.same, K = b.cars?.[kind] ?? {}, crew = crewOf(kind, own && !grand ? 37 - (i % 4) : i); if (!own) { while (!grand && rival > 33) rival--; const c = crewOf(kind, grand ? i : rival++); Object.assign(crew, c); b.name = crew.name; }
         b.car = { no: own ? K.no ?? (grand ? [7, 8, 9, 13][i % 4] : [8, 88, 99, 13][i % 4]) : crew.no, a: own ? b.color : crew.a, b: own ? K.trim ?? '#ffffff' : crew.b, art: own ? K.art ?? 0 : crew.art ?? 0, by: own ? 'Team Squawk' : crew.by, team: grand ? i % 11 : i }; if (own) b.color = b.car.a; else b.color = crew.a;
-        const assists = cleanAssists(K.assists), spec = carFor(kind, T, K.tune, b.S), compound = grand ? (s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : own ? K.tire ?? 'medium' : s.rng.pick(['soft', 'medium', 'medium', 'hard'])) : s.wet > 0.15 ? 'wets' : 'slick';
+        const assists = cleanAssists(K.assists), spec = specOf(s, K.tune, b.S), compound = grand ? (s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : own ? K.tire ?? 'medium' : s.rng.pick(['soft', 'medium', 'medium', 'hard'])) : s.wet > 0.15 ? 'wets' : 'slick';
         const c = newCar(spec, { tire: compound, fuel: grand ? clamp((o.laps * T.len) / 305000 + 0.06, 0.1, 1) : 1 }); fit(c, compound, undefined, grand ? 85 : 78);
         const sk = clamp(b.skill, 0.02, 1); b.mind = { t: 0, inp: {}, spec, c, p: {}, env: { air: 1, down: 1, front: 0, side: 0, twist: 0 }, ctl: {}, assists, was: {}, pace: (grand ? 0.65 + 0.315 * sk ** 1.1 : 0.835 + 0.15 * sk ** 0.85) + s.rng.range(-0.006, 0.006), gas: own ? 1 : grand ? 0.58 + 0.42 * sk ** 1.3 : 0.86 + 0.14 * sk, lane: null, laneT: 0, think: s.rng.range(0, 0.2), fault: 0, stuck: 0, prev: 0, warn: 0 };
         Object.assign(b, { run: 0, lap: -1, d: 0, at: 0, steerW: 0, rpm: spec.idle, gear: 1, thr: 0, brk: 0, lat: 0, lon: 0, skid: 0, wing: 0, store: 1, boosting: 0, over: false, pit: 0, pitReq: false, stops: 0, tire: compound, tires: [0, 0, 0, 0], heats: [80, 80, 80, 80], flat: [0, 0, 0, 0], fuel: 1, water: 88, dent: [0, 0, 0, 0, 0], off: false, dead: false, dnf: false, fin: 0, pen: 0, owed: 0, warns: 0, best: 0, last: 0, from: 0, gap: 0, points: 0, blue: false, kinds: [compound], row: 0, plan: grand ? { tire: s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : compound === 'hard' ? 'medium' : 'hard', fix: true } : { tires: 4, fuel: 1, wedge: 0, fix: true }, job: null, auto: true, hold: 0, place: i + 1, camera: 0, held: {} });
@@ -130,7 +132,7 @@ function air(s) {
 }
 
 // ---------- one car
-const planFor = (s, b, M) => { if (!M.plan || M.planTire !== b.tire) { M.planTire = b.tire; M.plan = planOf(carFor(M.spec.kind, s.track), s.track, { tire: b.tire, wet: Math.round(s.wet * 4) / 4, fuel: 0.35, grip: 1 }); } return M.plan; };
+const planFor = (s, b, M) => { if (!M.plan || M.planTire !== b.tire) { M.planTire = b.tire; M.plan = planOf(specOf(s), s.track, { tire: b.tire, wet: Math.round(s.wet * 4) / 4, fuel: 0.35, grip: 1 }); } return M.plan; };
 function driveOne(s, b, dt) {
   const T = s.track, M = b.mind, c = M.c, spec = M.spec, p = M.p, I = M.ctl, grand = spec.kind === 'grand', me = b.human >= 0, inp = me ? M.inp : REST; locate(T, b.x, b.z, p); b.d = p.d; const v = hyp(c.vx, c.vy), at = near0(T, p.s), P = T.pit;
   Object.assign(I, { up: false, down: false, wing: false, boost: 0, limit: 0, tc: 1, abs: 1, esp: 0, wheel: false, auto: true }); if (me) panel(s, b, inp);
@@ -145,7 +147,7 @@ function driveOne(s, b, dt) {
   // Wings that lie flat on the straights, the electric boost and the overtake allowance.
   if (grand) { const straight = T.flat ?? (T.flat = zonesOf(T)); const zone = straight[p.i] && !s.wet && s.flag === 'green' && v > 40; b.zone = !!zone; I.wing = zone && I.brk < 0.02 && (mine ? (M.assists.gears || inp.tri || M.wingOn) && I.thr > 0.2 : true); if (!mine) { I.boost = s.flag === 'green' ? (b.over ? 1.5 : M.push ? 1 : 0.72) : 0; if (b.over) M.overT = (M.overT ?? 0) + dt; } b.boosting = I.boost > 0.9 && c.store > 1000 && I.thr > 0.6 ? 1 : 0; }
   envFor(T, spec, b, p, M.env, s.wet, b.pit > 0); M.env.wear = s.scale * (T.V.abrasive ?? 1) * (T.V.concrete ? 0.9 : 1); M.env.thirst = grand ? 1 : s.scale; const drag = c.f0 + c.f1; void drag;
-  if (me && mine && !inp.wheel && M.assists.steer) I.esp = 1; c.bankNow = M.env.bank;
+  if (me && mine && !inp.wheel && M.assists.steer) I.esp = 1; if (spec.arcade) { I.esp = 2; if (I.tc) I.tc = 1; for (let i = 0; i < 4; i++) if (M.env.grip) M.env.grip[i] = Math.max(M.env.grip[i], 0.8); } c.bankNow = M.env.bank;
   if (b.job) { c.vx = c.vy = c.r = 0; c.w0 = c.w1 = c.w2 = c.w3 = 0; c.rpm = spec.idle * 1.4; for (let i = 0; i < 4; i++) c[`t${i}`] = Math.max(60, c[`t${i}`] - dt * 2); } else drive(spec, c, b, I, M.env, dt); if (!Number.isFinite(b.x + c.vx)) { put(s, b, b.run, 0, 10); }
   locate(T, b.x, b.z, p); walls(s, b, M); b.y = surface(T, p.s, p.d); b.d = p.d;
   // Rubber gives up: worn through, or cut on somebody's fender.
@@ -247,7 +249,7 @@ function wound(s, b, M, dv, px, pz) {
 function walls(s, b, M) {
   const T = s.track, p = M.p, spec = M.spec; let [lo, hi] = wallsAt(T, p.s); const P = T.pit, at = near0(T, p.s), rel = b.psi - T.H[p.i], sr = Math.sin(rel), cr = Math.cos(rel), hl = spec.long / 2, hwd = spec.wide / 2, H = headingAt(T, p.s), rx = -Math.cos(H), rz = Math.sin(H);
   if (at > P.a && at < P.b) { if (M.pitside === undefined || M.pitside === null) M.pitside = b.d * P.side > P.split * P.side; if (P.side > 0) { if (M.pitside) lo = Math.max(lo, P.split); else hi = Math.min(hi, P.split); } else if (M.pitside) hi = Math.min(hi, P.split); else lo = Math.max(lo, P.split); } else M.pitside = null;
-  let deep = 0, dir = 0; for (let q = 0; q < 4; q++) { const f = q < 2 ? hl : -hl, l = q % 2 ? -hwd : hwd, d = p.d - f * sr - l * cr, over = d > hi ? d - hi : d < lo ? d - lo : 0; if (!over) continue; const sg = Math.sign(over), px = b.x + Math.sin(b.psi) * f + Math.cos(b.psi) * l, pz = b.z + Math.cos(b.psi) * f - Math.sin(b.psi) * l, dv = strike(M, b, -rx * sg, -rz * sg, px, pz, 0.12, 0.28); if (dv > 0.3) { wound(s, b, M, dv, px, pz); if (dv > 1) s.mark('spark', px, b.y + 0.5, pz); if (dv > (T.kind === 'grand' ? 9 : 10)) hazard(s, b, 1); } if (Math.abs(over) > Math.abs(deep)) { deep = over; dir = sg; } } if (deep) { b.x -= rx * deep; b.z -= rz * deep; p.d -= deep; b.scrape = 0.15; } void dir; b.scrape = Math.max(0, (b.scrape ?? 0) - STEP);
+  const turn = M.c.r; let deep = 0, dir = 0; for (let q = 0; q < 4; q++) { const f = q < 2 ? hl : -hl, l = q % 2 ? -hwd : hwd, d = p.d - f * sr - l * cr, over = d > hi ? d - hi : d < lo ? d - lo : 0; if (!over) continue; const sg = Math.sign(over), px = b.x + Math.sin(b.psi) * f + Math.cos(b.psi) * l, pz = b.z + Math.cos(b.psi) * f - Math.sin(b.psi) * l, dv = strike(M, b, -rx * sg, -rz * sg, px, pz, 0.12, 0.28); if (dv > 0.3) { wound(s, b, M, dv, px, pz); if (dv > 1) s.mark('spark', px, b.y + 0.5, pz); if (dv > (T.kind === 'grand' ? 9 : 10)) hazard(s, b, 1); } if (Math.abs(over) > Math.abs(deep)) { deep = over; dir = sg; } } if (deep) { b.x -= rx * deep; b.z -= rz * deep; p.d -= deep; b.scrape = 0.15; if (spec.arcade) M.c.r = turn + (M.c.r - turn) * 0.3; } void dir; b.scrape = Math.max(0, (b.scrape ?? 0) - STEP);
 }
 const AX = [[1, 0], [0, 1]];
 function touch(s) {

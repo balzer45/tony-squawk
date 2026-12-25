@@ -19,7 +19,7 @@ export const PLANS = {
   // a field camp in rank and file
   front: { start: [-1, -39], tune: [23, -8, 3.8, 3.4, 4, -H], wear: [-22.6, -8, 3, 2.8, 3.2, H], board: [0, -12.8, 0], court: null, cabs: (i, n) => [8 + (i % 5) * 2.8, -36 + Math.floor(i / 5) * 5, PI], lamps: [[-5.6, -21], [4, -21], [-28, 10], [29.6, -1.6]], seats: [[-7, -9]], boxes: [[-23, -13.6, 1.1, 1.4], [-13.4, -2, 0.9, 1.4]], pal: [2.4, -26] },
   // the cage in the middle, and four towers of screens about it
-  city: { start: [0, -42.6], tune: [-23.6, -8, 3.6, 3.6, 4.6, H], wear: [23, -8, 3, 0, 5.2, -H], board: [0, -11.4, 0], court: [0, -26.6], cabs: (i, n) => { const [x, z] = [[-14, -35], [14, -35], [-14, -20.6], [14, -20.6]][Math.floor(i / 6)], a = ((i % 6) / 6) * TAU + 0.3; return [x + Math.sin(a) * 2.8, z + Math.cos(a) * 2.8, a]; }, lamps: [[-24, -24], [24, -24], [29, -1], [-30, 1]], seats: [], boxes: [], pal: [-9, -27.6] },
+  city: { start: [0, -42.6], tune: [-23.6, -8, 3.6, 3.6, 4.6, H], wear: [23, -8, 3, 0, 5.2, -H], board: [0, -11.4, 0], court: [0, -26.6], cabs: (i, n) => { const [x, z] = [[-14, -35], [14, -35], [-14, -20.6], [14, -20.6]][Math.floor(i / 7)], a = ((i % 7) / 7) * TAU + 0.3; return [x + Math.sin(a) * 3.2, z + Math.cos(a) * 3.2, a]; }, lamps: [[-24, -24], [24, -24], [29, -1], [-30, 1]], seats: [], boxes: [], pal: [-9, -27.6] },
   // the quay: one long curve above the water
   light: { start: [-2, -38], tune: [23, -8, 3.6, 3.8, 5, -H], wear: [-22.6, -7, 3, 3, 6, H], board: [0, -12.4, 0], court: null, cabs: (i, n) => ring(0, 0, 33.5, 3.42, 4.86)(i, n), lamps: [[5.4, -22], [28.6, 3], [-8, -20], [-31.5, 9]], seats: [[-5.6, -8.6], [5.6, -8.6]], boxes: [[-7, 5, 1.1, 1.2], [23, -14.4, 1.1, 1.2]], pal: [-9, -26] },
   // you arrive in the middle of a great compass

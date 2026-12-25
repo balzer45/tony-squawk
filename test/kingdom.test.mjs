@@ -1,0 +1,39 @@
+// Mingo Kingdom: the park, whole games at every setting, one controller for all, phones, and questions that get harder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CLOCKS, HUB, PLACES, RING, TRIPS, pinsOf, reach } from '../src/party/kingdom.js';
+import { LANDS, decks } from '../src/party/quizPool.js';
+import { PartySim } from '../src/party/PartySim.js';
+import { SETUPS, setupOf } from '../src/party/setups.js';
+import { createFolk } from '../src/party/phones.js';
+
+const REST = { mx: 0, my: 0, ax: 0, ay: 0, jump: false, dash: false, fire: false, taps: [] };
+const game = (trip, humans = 0, n = 4, seed = 'K') => new PartySim('kingdom', Array.from({ length: n }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: i < humans ? i : -1, mods: {}, look: {}, skill: 0.5 })), { seed, extra: { trip } });
+const run = (g, press = () => [], see = () => {}) => { let n = 0; while (g.phase !== 'done' && n++ < 1.5e6) { g.step(press(g)); see(g); g.birds.forEach((b) => { b.events.length = 0; }); g.marks.length = 0; } assert.equal(g.phase, 'done'); return g; };
+
+test('the park: every path leads both ways, all six subjects are near every corner, and any roll goes somewhere', () => {
+  for (const p of PLACES) { for (const n of p.next) assert.ok(PLACES[n].next.includes(p.id), `${p.id} ${n}`); for (let d = 1; d <= 6; d++) { const W = reach(p.id, d); assert.ok(W.size >= 2); for (const [end, way] of W) { assert.equal(way.length, d); assert.equal(way.at(-1), end); } } }
+  assert.equal(PLACES.filter((p) => p.kind === 'pin').length, 6); for (let l = 0; l < 6; l++) assert.ok(PLACES.filter((p) => p.land === l).length >= 5, `${l}`); assert.ok(reach(0, 6, true).has(HUB), 'the castle needs no exact roll'); assert.equal(PLACES.length, RING + 19);
+});
+test('every length and level comes to an end, nobody is asked the same thing twice, and the winner has the pins', () => {
+  for (const len of Object.keys(TRIPS)) for (const level of ['easy', 'hard', 'expert']) for (const set of ['park', 'all']) {
+    const asked = new Set(); let last = null; const g = run(game({ len, level, set }, 0, 4, `${len}${level}${set}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; assert.ok((len === 'long' && level === 'easy') || !asked.has(s.q.q), s.q.q);   // only the longest game on the friendly level can run out of a subject
+       asked.add(s.q.q); } }); if (g.winner >= 0) { assert.ok(pinsOf(g.birds[g.winner]) >= TRIPS[len][2]); assert.equal(g.birds[g.winner].rank, 1); } else assert.ok(g.round >= TRIPS[len][4] || (len === 'dash' && g.time >= g.limit));
+  }
+});
+test('more pins, harder questions', () => {
+  const hard = [[], []]; for (let k = 0; k < 6; k++) { let last = null; run(game({ len: 'normal', level: 'hard' }, 0, 4, `H${k}`), undefined, (s) => { if (s.stage === 'ask' && s.q !== last) { last = s.q; hard[pinsOf(s.birds[s.turn]) > 3 ? 1 : 0].push(s.q.hard); } }); } const mean = (L) => L.reduce((a, b) => a + b, 0) / L.length; assert.ok(mean(hard[1]) > mean(hard[0]) + 1.5, `${mean(hard[0])} ${mean(hard[1])}`);
+  for (const l of ['easy', 'hard', 'expert']) for (const d of decks('park', l)) assert.ok(d.length >= 10); assert.equal(LANDS.park.length, 6); assert.equal(LANDS.all.length, 6);
+});
+test('one controller for everybody: only the bird whose turn it is moves, and the right answers win', () => {
+  const g = run(game({ len: 'short', how: 'pass' }, 3, 3), (s) => { const on = s.span - s.left > 0.5 && Math.floor(s.time * 6) % 2 === 0; return [s.stage === 'ask' ? { ...REST, taps: on ? [s.turn === 1 ? s.q.ok : (s.q.ok + 1) % 4] : [] } : { ...REST, jump: on }, REST, REST]; }); assert.equal(g.winner, 1); assert.equal(g.birds[0].right, 0);
+});
+test('nobody is hurried: without a clock a question waits, and a player who is not on turn cannot answer', () => {
+  const g = game({ len: 'short', clock: 'none' }, 2, 2); let n = 0; while (g.stage !== 'ask' && n++ < 20000) g.step([]); assert.equal(g.stage, 'ask'); const t = g.turn; for (let i = 0; i < 60 * 300; i++) g.step([]); assert.equal(g.stage, 'ask'); const other = 1 - t; const inp = [REST, REST]; inp[other] = { ...REST, taps: [g.q.ok] }; g.step(inp); assert.equal(g.stage, 'ask'); inp[other] = REST; inp[t] = { ...REST, taps: [g.q.ok] }; g.step(inp); assert.equal(g.stage, 'tell'); assert.equal(g.birds[t].right, 1); assert.equal(CLOCKS.none[2], 0);
+});
+test('a whole game from two phones', () => {
+  const box = {}, folk = createFolk({ send: (id, t) => { box[id] = JSON.parse(t); }, now: () => 0 }); [1, 2].forEach((id) => folk.hear(id, JSON.stringify({ t: 'hi', key: `phone000${id}`, name: `P${id}` }))); const field = folk.entrants(6), g = new PartySim('kingdom', field.map((e) => ({ ...e, skill: 0.5 })), { seed: 'PH', extra: { trip: { len: 'short' } } }); folk.begin(g); let n = 0, k = {}; const seen = new Set();
+  for (let i = 0; i < 400000 && g.phase !== 'done'; i++) { g.step(folk.inputs([], g)); g.birds.forEach((b) => { b.events.length = 0; }); g.marks.length = 0; folk.frame(g, 'play'); for (const id of [1, 2]) { const v = box[id]; if (!v?.can || k[id] === v.k) continue; k[id] = v.k; seen.add(v.can); assert.ok(!(v.can === 'tap' && v.ok >= 0), 'the answer never travels early'); folk.hear(id, JSON.stringify({ t: 'do', do: v.can === 'roll' ? 'buzz' : v.can === 'list' ? 'cell' : 'tap', v: v.can === 'tap' && id === 1 ? g.q.ok : 0, n: ++n, k: v.k, ms: 0 })); } }
+  assert.equal(g.phase, 'done'); for (const c of ['roll', 'list', 'tap']) assert.ok(seen.has(c), c); assert.equal(box[1].st, 'over'); assert.ok(g.birds[0].right >= 3); assert.equal(box[1].pins.length, 6);
+});
+test('its card offers only choices that make sense', () => { const S = SETUPS.kingdom, o = setupOf({}, 'kingdom'); assert.equal(S.rows(o, 1).length, 4); assert.equal(S.rows(o, 2).length, 5); assert.equal(S.rows({ ...o, level: 'expert' }, 1).length, 3); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });

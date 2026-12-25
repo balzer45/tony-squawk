@@ -3,8 +3,10 @@ import { optRow } from '../ui/picker.js';
 import { PROGRAMMES, listFor } from './decathlon.js';
 import { LEVELS50, WORLDS, jobWord, levelOf, rollNow } from './rollLevels.js';
 import { GRAND, GRAND_ORDER, STOCK, STOCK_ORDER } from '../motor/venues.js';
+import { DRIVING } from '../motor/cars.js';
 import { lapsFor } from '../motor/race.js';
-import { HOW, SHOWS, TOPICS } from './quiz.js';
+import { HOW, LEVELS, SHOWS, TOPICS } from './quiz.js';
+import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
 import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
 
 const MILE = 1609.344, GROUPS = { super: 'Superspeedways', mid: 'Intermediate and mile ovals', short: 'Short tracks', road: 'Road and street courses' }, SHARES = [['laps5', 'A few laps', 'A sprint'], ['s10', '10 percent', 'With pit stops'], ['s25', '25 percent', 'Stages, strategy and tire wear'], ['s50', '50 percent', 'A long afternoon'], ['s100', 'The full distance', 'Exactly as far as the real race']], shareOf = { laps5: 0, s10: 0.1, s25: 0.25, s50: 0.5, s100: 1 };
@@ -12,11 +14,11 @@ const GRID = { front: 'At the front', middle: 'In the middle', back: 'At the bac
 function motorSetup(kind) {
   const grand = kind === 'grand', V = grand ? GRAND : STOCK, order = grand ? GRAND_ORDER : STOCK_ORDER, fields = grand ? [6, 10, 16, 22] : [8, 12, 20, 30, 38], laps = (o, k = o.far) => (k === 'laps5' ? lapsFor(kind, o.venue, 0) : lapsFor(kind, o.venue, shareOf[k])), far = (id) => (grand ? `${(V[id].len / 1000).toFixed(3)} km` : `${(V[id].len / MILE).toFixed(V[id].len < MILE ? 3 : 2)} miles`), dry = (o) => !grand && V[o.venue].type !== 'road';
   return {
-    start: { venue: grand ? 'spielberg' : 'bristol', far: 'laps5', field: grand ? 16 : 20, grid: 'middle', sky: 'dry', damage: 1, rules: true },
-    rows: (o) => [['venue', 'Track', V[o.venue].name], ['far', 'Distance', `${laps(o)} laps`], ['field', 'Cars', o.field], ['grid', 'You start', GRID[o.grid]], ...(dry(o) ? [] : [['sky', 'Weather', SKY[o.sky]]]), ['damage', 'Damage', HURT[o.damage]], ['rules', 'Flags and penalties', o.rules ? 'As in real life' : 'None']],
-    list: (o, k) => ({ venue: order.map((id) => [id, V[id].name, `${V[id].real}. ${far(id)}${V[id].night ? ', at night' : ''}`, { see: `${kind}:${id}`, group: grand ? '' : GROUPS[V[id].type] }]), far: SHARES.map(([id, n, w]) => [id, `${n}: ${laps(o, id)} laps`, w]), field: fields.map((n) => [n, `${n} cars`, n === fields.at(-1) ? 'The full field. Needs a fast computer' : '']), grid: Object.entries(GRID).map(([id, n]) => [id, n, id === 'quali' ? 'One flying lap, alone on the road' : '']), sky: Object.entries(SKY).map(([id, n]) => [id, n, { dry: '', damp: grand ? 'Intermediate tires' : 'Wet weather tires', rain: 'Spray, puddles and very little grip' }[id]]), damage: [[0, 'Off', 'Hits cost time, not bodywork'], [0.5, 'Light', 'Bent, but it takes a lot to stop you'], [1, 'Realistic', 'Bent bodywork is slow, and a big one ends your day']], rules: [[true, 'As in real life'], [false, 'None']] })[k],
-    put(o, k, v) { o[k] = v; if (dry(o)) o.sky = 'dry'; }, extra: (o) => ({ car: { venue: o.venue, laps: laps(o), field: o.field, grid: o.grid, sky: o.sky, damage: o.damage, rules: o.rules } }),
-    ok: (o) => !!V[o.venue] && o.far in shareOf && fields.includes(o.field) && !!GRID[o.grid] && !!SKY[o.sky] && o.damage in HURT && typeof o.rules === 'boolean',
+    start: { venue: grand ? 'spielberg' : 'bristol', far: 'laps5', field: grand ? 16 : 20, grid: 'middle', sky: 'dry', damage: 1, rules: true, feel: 'arcade' },
+    rows: (o) => [['venue', 'Track', V[o.venue].name], ['far', 'Distance', `${laps(o)} laps`], ['feel', 'Driving', DRIVING[o.feel][0]], ['field', 'Cars', o.field], ['grid', 'You start', GRID[o.grid]], ...(dry(o) ? [] : [['sky', 'Weather', SKY[o.sky]]]), ['damage', 'Damage', HURT[o.damage]], ['rules', 'Flags and penalties', o.rules ? 'As in real life' : 'None']],
+    list: (o, k) => ({ venue: order.map((id) => [id, V[id].name, `${V[id].real}. ${far(id)}${V[id].night ? ', at night' : ''}`, { see: `${kind}:${id}`, group: grand ? '' : GROUPS[V[id].type] }]), far: SHARES.map(([id, n, w]) => [id, `${n}: ${laps(o, id)} laps`, w]), field: fields.map((n) => [n, `${n} cars`, n === fields.at(-1) ? 'The full field. Needs a fast computer' : '']), grid: Object.entries(GRID).map(([id, n]) => [id, n, id === 'quali' ? 'One flying lap, alone on the road' : '']), sky: Object.entries(SKY).map(([id, n]) => [id, n, { dry: '', damp: grand ? 'Intermediate tires' : 'Wet weather tires', rain: 'Spray, puddles and very little grip' }[id]]), feel: Object.entries(DRIVING).map(([id, [n, w]]) => [id, n, w]), damage: [[0, 'Off', 'Hits cost time, not bodywork'], [0.5, 'Light', 'Bent, but it takes a lot to stop you'], [1, 'Realistic', 'Bent bodywork is slow, and a big one ends your day']], rules: [[true, 'As in real life'], [false, 'None']] })[k],
+    put(o, k, v) { o[k] = v; if (dry(o)) o.sky = 'dry'; }, extra: (o) => ({ car: { venue: o.venue, laps: laps(o), field: o.field, grid: o.grid, sky: o.sky, damage: o.damage, rules: o.rules, feel: o.feel } }),
+    ok: (o) => !!V[o.venue] && o.far in shareOf && fields.includes(o.field) && !!GRID[o.grid] && !!SKY[o.sky] && !!DRIVING[o.feel] && o.damage in HURT && typeof o.rules === 'boolean',
   };
 }
 
@@ -25,9 +27,14 @@ const starsOf = (n) => { const k = rollNow().stars[n] ?? 0; return k ? ` ${'★'
 export const SETUPS = {
   flockcar: motorSetup('stock'), formula: motorSetup('grand'),
   quiz: {
-    start: { len: 'normal', how: 'buzz', topic: 'all' }, rows: (o, crew = 1) => [['len', 'How long', SHOWS[o.len][0]], ...(crew > 1 ? [['how', 'Controllers', HOW[o.how][0]]] : []), ['topic', 'Subjects', TOPICS[o.topic][0]]],
-    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries(k === 'how' ? HOW : TOPICS).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.topic } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic],
+    start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]])],
+    list: (o, k, crew = 1) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries({ how: HOW, topic: TOPICS, level: LEVELS }[k]).filter(([i]) => i !== 'pass' || crew > 1).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
+    extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.topic, level: o.level } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level],
+  },
+  kingdom: {
+    start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own' }, rows: (o, crew = 1) => [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' ? [] : [['set', 'Subjects', SETS[o.set][0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : [])],
+    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['expert', LEVELS.expert[0], LEVELS.expert[1]]] : Object.entries({ set: SETS, clock: CLOCKS, how: HANDS }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
+    extra: (o) => ({ trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how],
   },
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },

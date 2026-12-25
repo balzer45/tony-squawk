@@ -52,7 +52,7 @@ test('the phones\' door has one page and nothing else, and shuts behind the host
   const PORT = await free(), DOOR = await free(), p = spawn(process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, PORT: String(PORT), PHONE_PORT: String(DOOR), LAN_BIND: '127.0.0.1' }, stdio: 'ignore' }), door = `127.0.0.1:${DOOR}`, open = (headers) => fetch(`http://127.0.0.1:${PORT}/phones/open`, { method: 'POST', headers });
   try {
     await until(() => fetch(`http://127.0.0.1:${PORT}/`).then((r) => r.ok)); await assert.rejects(fetch(`http://${door}/`)); assert.equal((await open()).status, 403); const d = await (await open({ 'x-tony-squawk': 'lan' })).json(); assert.equal(d.port, DOOR);
-    const host = await talk(`ws://127.0.0.1:${PORT}/phones/host?${d.token}`, `http://127.0.0.1:${PORT}`); assert.ok(host); assert.match(await (await fetch(`http://${door}/`)).text(), /Flamingenius buzzer/);
+    const host = await talk(`ws://127.0.0.1:${PORT}/phones/host?${d.token}`, `http://127.0.0.1:${PORT}`); assert.ok(host); assert.match(await (await fetch(`http://${door}/`)).text(), /Tony Squawk on your phone/);
     for (const path of ['/index.html', '/src/main.js', '/server.mjs', '/saves', '/about', '/%2e%2e/server.mjs', '/lan/open', '/phones/open']) assert.notEqual((await fetch(`http://${door}${path}`)).status, 200, path);
     assert.equal(await talk(`ws://${door}/join`, 'https://somewhere-else.example'), null); const phone = await talk(`ws://${door}/join`, `http://${door}`); assert.ok(phone); phone.send('hello'); await until(() => host.got.some((t) => /^\d+\|hello$/.test(t)));
     host.close(); await until(() => fetch(`http://${door}/`).then(() => false, () => true)); await until(() => phone.readyState >= 2);

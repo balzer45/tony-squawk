@@ -12,14 +12,14 @@ const play = (id, field, seed, idle) => { const cars = id === 'flockcar' || id =
 
 test('party with rivals off: only the players take part, and every game on offer works', () => {
   for (const players of [1, 2, 3, 4]) {
-    const save = newSave(); Cup.seatPlayers(save, players); const pool = Cup.gamesFor(rules(players)); assert.equal(pool.length, players === 1 ? 13 : Cup.ALL_IDS.length - 1 - (players < 4 ? 1 : 0));
+    const save = newSave(); Cup.seatPlayers(save, players); const pool = Cup.gamesFor(rules(players)); assert.equal(pool.length, players === 1 ? 14 : Cup.ALL_IDS.length - 1 - (players < 4 ? 1 : 0));
     const cup = Cup.newCup(save, rules(players), pool, `H${players}`), field = Cup.lineup(save, cup); assert.equal(field.length, players); assert.ok(field.every((e) => e.human >= 0));
     for (const id of pool) for (const idle of [false, true]) { const g = play(id, field, `H${players}`, idle); assert.ok(g.time > (idle ? 1.5 : 5), `${id} with ${players} ended at once`); assert.equal(g.ranked[0].rank, 1); }
   }
 });
 test('party with rivals off: team games split the players, lengths fit the games on offer', () => {
   const save = newSave(); Cup.seatPlayers(save, 4); for (const [n, want] of [[2, [1, 1]], [3, [2, 1]], [4, [2, 2]]]) { const cup = Cup.newCup(save, rules(n), ['flamingoal'], 'T'), g = new PartySim('flamingoal', Cup.lineup(save, cup)); assert.deepEqual([0, 1].map((t) => g.birds.filter((b) => b.team === t).length), want); }
-  assert.deepEqual(Cup.lengthsFor(Cup.gamesFor(rules(1))), [3, 5, 8, 13]); assert.deepEqual(Cup.lengthsFor(GAME_IDS), [...Cup.LENGTHS, GAME_IDS.length]); for (const id of Cup.pickGames(7, 'x', Cup.gamesFor(rules(1)))) assert.ok(!GAMES[id].versus);
+  assert.deepEqual(Cup.lengthsFor(Cup.gamesFor(rules(1))), [3, 5, 8, 14]); assert.deepEqual(Cup.lengthsFor(GAME_IDS), [...Cup.LENGTHS, GAME_IDS.length]); for (const id of Cup.pickGames(7, 'x', Cup.gamesFor(rules(1)))) assert.ok(!GAMES[id].versus);
 });
 test('playing alone does not pay first-place money', () => {
   const pay = (players) => { const save = newSave(); Cup.seatPlayers(save, players); const cup = Cup.newCup(save, rules(players), ['shrimpStorm', 'danceOff', 'hotTiles'], 'P'); let sum = 0; for (let i = 0; i < 3; i++) { const field = Cup.lineup(save, cup), g = play(cup.games[cup.at], field, 'P', true), out = Cup.finishGame(save, cup, g, field); sum += out.rows.find((r) => r.human === 0).paid; assert.equal(out.done, i === 2); } return sum; };

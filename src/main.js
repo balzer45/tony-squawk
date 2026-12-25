@@ -505,7 +505,7 @@ function tick(dt, time) {
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
   if (live && ses?.id === 'hoops' && players.some((p, i) => p.view && i < SEATS)) { settings.court = nextView(settings.court); savePrefs(); ses.humans.forEach((b) => hud.say(b.human, VIEWS[settings.court], '#ffd21f', 1.2)); }
   if (parked) parked.tick(dt, time, lan.inputs(idle()), true);
-  if (ses?.id === 'quiz' && ses.ctx === 'party' && !stage) party.phones.frame(ses.sim, state === 'race' ? 'play' : state); else party.phones.frame(null, 'menu');
+  if (ses?.sim?.game?.view && ses.ctx === 'party' && !stage) party.phones.frame(ses.sim, state === 'race' ? 'play' : state); else party.phones.frame(null, 'menu');
   if (stage) {
     stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0, menu: inMenu() });
   } else {

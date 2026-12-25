@@ -350,13 +350,21 @@ Two games in `src/motor/`, with their own physics. They share nothing with how a
 | `garage.js`, `garageMenu.js` | Tuning, paint, driving help |
 | `motorSet.js`, `land.js`, `carModel.js`, `motorHUD.js`, `motorSound.js` | What you see and hear |
 
+**Driving: Arcade or Realistic.** Arcade is the start setting. `eased()` in `cars.js` gives every car on the track more grip and stronger brakes, tires lose less when overloaded, a slide is caught by itself, and a brush with the wall does not spin the car. Realistic keeps the full model. In both, a tire lets go more gradually than before 0.70.0, a tire picks up dirt off the road and loses up to a tenth of its grip until it is driven clean, the best slip angle is rounder in the rain, and the gas pedal of a formula car is gentler at low speed. Those follow what EA has written about F1 25 and Reiza about Automobilista 2; their code is not public.
+
 **Race strategy.** After the film, and after qualifying, the race waits in `flag: 'plan'` until every player is ready (at most 90 seconds when there are several). `b.book` holds the plan: starting tires, stops with their lap and work, fuel, and what to do under a caution. `firstPlan()` always offers one that works, and `flaw()` says what is wrong with a changed one. On the planned lap `callIn()` asks for the stop; a player who presses the pit button to say no is asked again a lap later. With the crew list closed, left and right choose the next tires. Under Engine the list has a fuel saving mode: 7 percent less gas, a fifth less fuel for it.
 
 ## Flamingenius
 
-A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the clues, `quizSet.js` the studio and `quizHUD.js` the board, the clues and the scores.
+A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the easier clues, `quizDeep.js` the hard ones about the parks, `quizPool.js` decides which are used, `quizSet.js` the studio and `quizHUD.js` the board, the clues and the scores.
 
 **The show.** Whoever is in control picks a subject and an amount from 200 to 1,000. The clue is read, then the light comes on and any button buzzes; a press before the light locks that bird out for 0.6 seconds. Whoever buzzed first chooses one of four answers with the arrows or face buttons. Right adds the amount and gives control, wrong takes it away and lets the others try. One clue on the first board and two on the second are Double Flamingos: only the bird that found it plays, for its own wager. For the last clue everybody wagers and answers in secret.
+
+**How hard.** *For everybody* uses the easier bank. *Harder and harder*, the start setting, joins the two: 23 of its columns begin with two easier clues and end with three hard ones, and the other park subjects are hard from top to bottom. *Park experts* uses only the hard bank. A column always runs from easy to hard, so more points always mean a harder clue. The films, songs and people have no hard bank.
+
+**Without a buzzer.** With *Everybody answers* each bird picks an answer to every clue in secret, with 25 seconds after it has been read. Everybody who is right gets the amount, a wrong answer costs nothing, and the birds take turns choosing. Only the last clue is still a wager.
+
+**When to buzz.** Three ticks half a second apart, then the light: on screen as lamps, in every controller as three short jolts and a long one, on Android phones as vibration. iPhones do not let a web page vibrate, so there the phone beeps instead; the button at the bottom of the page turns the beeps on or off. A phone counts the ticks itself, so slow Wi-Fi does not make them stumble. Right, wrong, too early and your turn each feel different.
 
 **Phones.** **Join with phones as buzzers** on the show's card opens a door of its own (port 5198) and shows a QR code and the address. Phones on the same Wi-Fi need only a browser: they load one small page, `phone.html`, over plain http, so there is no warning to click away. They type a name, then buzz, answer, wager and choose clues there. Up to six people in all, controllers included; computers fill the rest. **Players at this computer** can be set to nobody when everyone has a phone. `phones.js` checks what arrives and gives each phone its view of the show; the right answer is never sent before it is revealed. A buzz counts by how quickly it came after that phone's own light, so slow Wi-Fi costs up to 0.4 seconds less than it would. A phone that falls asleep returns to its bird; after 20 seconds away the computer plays it. The door shuts when the show's card is left. It is there for the show on its own, not inside a party of several games or a LAN room. Tested in `test/phones.test.mjs`.
 
@@ -364,4 +372,14 @@ A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the clues, `q
 
 **One controller.** With "Pass the controller" the birds take turns, each with its own clues and the same number of them. Whatever is pressed at this computer counts for the bird whose turn it is. A wrong answer costs nothing except on the last clue.
 
-**Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
+**Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`, or with `deep` behind it into the hard one. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
+
+## Mingo Kingdom
+
+A board game with the questions of Flamingenius: `kingdom.js` has the park and the rules, `kingdomSet.js` what it looks like, `kingdomHUD.js` the die, the questions and the pins.
+
+**A turn.** Roll the die, choose one of the spaces that many steps away (never turning round on the way), and answer the question of its subject. Right wins the pin of that subject, if you do not have it yet, and another roll, up to three questions in one turn. A round arrow means roll again at once. Who has enough pins walks to the castle, without needing an exact roll, and answers one last question to win. A wrong answer there means trying again next turn.
+
+**Choices.** *A quick visit* needs three pins, *A day at the park* six, and *The grand tour* six from the big corner spaces only. The level works as in the show, and every pin makes the next question harder. The subjects are the lands of the parks, or films, songs, people and parks. An answer may take half a minute, a minute or as long as you like. If nobody has won after 14, 30 or 70 rounds, the most pins win. Inside a party it is one pin and under three minutes.
+
+**Who plays.** One bird at a time, so nobody needs to be quick: phones, controllers, halves of the keyboard, one controller passed round, and players on a LAN. A phone shows the roll button, the places to go, the answers and your pins.

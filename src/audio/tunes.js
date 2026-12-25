@@ -17,7 +17,7 @@ export const TUNES = {
   oval: { name: 'Four Wide at Sundown', feel: 'Southern rock' }, draft: { name: 'Rubbing Is Racing', feel: 'Boogie rock' },
 };
 /** Minigames with songs of their own. They take turns. */
-export const OWN = { flockcar: ['oval', 'draft'] };
+export const OWN = { flockcar: ['oval', 'draft'], kingdom: ['cruise', 'lounge', 'waltz', 'boulevard'] };
 let turn = Math.floor(Math.random() * 2);
 export const ownTune = (id) => (OWN[id] ? OWN[id][turn++ % OWN[id].length] : null);
 /** The soundtrack album: every piece once, in the order it is meant to be heard. A day in four sides: up with the sun, into the race, through the night, and out to the stars. */

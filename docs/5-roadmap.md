@@ -68,6 +68,7 @@
 | 62. The trivia show | Flamingenius: 380 clues about Disney in 76 subjects, each checked against a page and named beside it, phones in a browser as buzzers beside the controllers, or one controller that goes round, wagers and a last clue; the host and his sidekick speak with recorded voices | `test/quiz.test.mjs`, `test/phones.test.mjs`; every stage viewed on screen, phones simulated. Not tried with real phones. Done, 0.67.0 |
 | 63. Two giants for every world | Eleven new race moments, so that each of the seventeen worlds has two of its own | `test/moments.test.mjs`; all eleven viewed on screen. Done, 0.68.0 |
 | 64. Race strategy | A strategy screen before the start of both car games: starting tires, stops, fuel, cautions; the crew follows the plan, and tires and stops can be changed on the way | `test/strategy.test.mjs`; the screen viewed with one, two and four players. Done, 0.69.0 |
+| 65. Harder trivia, a board game and arcade driving | 465 hard clues about the Disney parks in 93 subjects, each checked against yesterland.com or Wikipedia, and three levels; Flamingenius without a buzzer; ticks and a long buzz in phones and controllers when the light comes; Mingo Kingdom, a turn-based board game with the same questions; arcade driving as the start setting in both car games, and tires that let go more gently | `test/quiz.test.mjs`, `test/kingdom.test.mjs`, `test/phones.test.mjs`, `test/motor.test.mjs`. Done, 0.70.0 |
 
 ## Next
 

@@ -15,6 +15,7 @@ import { golf } from './golf.js';
 import { decathlon } from './decathlon.js';
 import { flockcar, formula } from '../motor/games.js';
 import { quiz } from './quiz.js';
+import { kingdom } from './kingdom.js';
 import { TEAMS as TEAM_COLORS } from './teams.js';
 import { VOID, bell, go, inBox, inDisc, lined } from './feet.js';
 import { FEET } from './minis.js';
@@ -245,7 +246,7 @@ const danceOff = {
   step(s, dt) { const n = Math.floor((s.time / BEAT) * 2); if (n !== s.lastBeat) { s.lastBeat = n; s.mark('beat', 0, 0, 0, { n }); } }, bot: () => ({}),
 };
 
-export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, flockcar, formula, quiz, baseball, flootball, kingNest, danceOff, ...FEET, ...NERVE, who };
+export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, flockcar, formula, quiz, kingdom, baseball, flootball, kingNest, danceOff, ...FEET, ...NERVE, who };
 /** The minigames of the party lobby, the hangouts and the LAN room. */
 export const GAME_IDS = Object.keys(GAMES).filter((id) => !GAMES[id].mini);
 /** The ones only Flamingo Party has. They are open from the start. */

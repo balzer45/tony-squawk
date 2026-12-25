@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Flamingenius buzzer</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tony Squawk on your phone</title>
 <style>
 :root{--me:#ff8ad0;--ink:#2a0d3f;--cream:#fff3d1;--plum:#5b2a7d;--gold:#ffd21f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -17,13 +17,18 @@ button:active{transform:scale(.97)}button:focus-visible{outline-color:var(--gold
 button[disabled]{opacity:.35}.right{background:#4fe07f;opacity:1!important}
 #buzz{flex:1;min-height:180px;border-radius:34px;background:var(--me);font-size:clamp(44px,15vw,84px);letter-spacing:.04em}
 #buzz.dim{background:var(--plum);color:var(--cream)}
+#buzz.go{background:#4fe07f;color:var(--ink);box-shadow:inset 0 0 0 8px var(--cream)}#buzz.die{background:var(--gold)}
+#lamps{display:flex;gap:18px;justify-content:center}#lamps i{width:26px;height:26px;border-radius:50%;background:var(--plum)}#lamps i.on{background:var(--gold)}
+#pins{display:flex;gap:10px;justify-content:center}#pins[hidden]{display:none}#pins i{width:24px;height:24px;border-radius:50%;border:4px solid}
+.list{display:grid;gap:8px}.list button{display:flex;align-items:center;gap:12px;text-align:left}.list i{flex:0 0 24px;height:24px;border-radius:50%;border:3px solid var(--ink)}
+.wrong{background:#ff7a6a;opacity:1!important}#hear{align-self:center;width:auto;min-height:0;padding:4px 16px;font-size:14px;background:var(--plum);color:var(--cream);border:0}
 .row{display:flex;gap:6px;align-items:center}.row span{flex:0 0 34%;font-size:14px;line-height:1.15}.row button{flex:1 1 0;width:0;min-width:0;border:0;min-height:50px;padding:0;font-size:15px;border-radius:12px;color:var(--gold);background:var(--plum)}
 input{padding:10px 16px;background:var(--cream);color:var(--ink);font-size:22px;-webkit-user-select:text;user-select:text}
 label{display:grid;gap:8px}.big{background:var(--gold);font-size:24px}
 @media (orientation:landscape) and (max-height:500px){.four{display:grid;grid-template-columns:1fr 1fr;gap:8px}#buzz{min-height:110px}}
 .four{display:grid;gap:8px}
 </style></head><body>
-<header><span id="name">Flamingenius</span><b id="score"></b></header><div id="say" role="status"></div><div id="bar" hidden><i></i></div><main></main>
+<header><span id="name">Tony Squawk</span><b id="score"></b></header><div id="pins" hidden></div><div id="say" role="status"></div><div id="bar" hidden><i></i></div><main></main><button id="hear" type="button" hidden></button>
 <script>
 const $ = (q) => document.querySelector(q), main = $('main'), el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
@@ -31,9 +36,18 @@ let key = keep('tony-key'), name = keep('tony-name') || '', ws = null, V = null,
 if (!key) { key = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); keep('tony-key', key); }
 /** Buttons answer when touched, not when let go: a buzzer has to be quick. */
 const press = (b, f) => { b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); }); b.addEventListener('click', (e) => { if (!e.detail) f(); }); return b; };
-function send(what, v = 0) { if (ws?.readyState !== 1 || !V) return; ws.send(JSON.stringify({ t: 'do', do: what, v, n: ++n, k: V.k, ms: Math.round(performance.now() - lit) })); navigator.vibrate?.(what === 'buzz' ? 40 : 15); }
+/** What the hand and the ear are told. Android phones buzz; iPhones do not let a web page do that, so there the sounds do the work and start switched on. */
+const FEEL = { tick: [[35], [[520, 0.06]]], light: [[420], [[1040, 0.3]]], turn: [[70, 70, 70], [[660, 0.09], [880, 0.12]]], early: [[25, 45, 25], [[180, 0.12]]], right: [[50, 60, 160], [[784, 0.1], [1047, 0.2]]], wrong: [[260], [[196, 0.25]]] };
+let hear = keep('tony-hear') ?? (navigator.vibrate ? 'off' : 'on'), ac = null, soon = [], felt = '', mine = -1;
+const wake = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { /* no sound here */ } };
+function feel(what) { const [v, tones] = FEEL[what]; navigator.vibrate?.(v); if (hear !== 'on' || !ac) return; let t = ac.currentTime; for (const [f, d] of tones) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.8; } }
+const sound = () => { $('#hear').textContent = hear === 'on' ? 'Beeps: on' : 'Beeps: off'; $('#hear').hidden = false; };
+$('#hear').addEventListener('click', () => { hear = hear === 'on' ? 'off' : 'on'; keep('tony-hear', hear); wake(); sound(); if (hear === 'on') feel('turn'); });
+/** Three ticks before the light, half a second apart, counted here so that Wi-Fi cannot make them stumble. */
+function countIn() { soon.forEach(clearTimeout); soon = V.st === 'read' ? [1.5, 1, 0.5].filter((s) => s < V.left).map((s) => setTimeout(() => { if (V?.st !== 'read') return; feel('tick'); const L = document.querySelectorAll('#lamps i'); L[[1.5, 1, 0.5].indexOf(s)]?.classList.add('on'); }, (V.left - s) * 1000)) : []; }
+function send(what, v = 0) { if (ws?.readyState !== 1 || !V) return; ws.send(JSON.stringify({ t: 'do', do: what, v, n: ++n, k: V.k, ms: Math.round(performance.now() - lit) })); if (V.can !== 'early') navigator.vibrate?.(what === 'buzz' ? 40 : 15); }
 function door() {
-  $('#say').textContent = 'Join the show'; $('#bar').hidden = true; const box = el('input', { value: name, maxLength: 12, autocomplete: 'off', placeholder: 'Your name', enterKeyHint: 'go' }), go = () => { name = box.value.trim() || 'Guest'; keep('tony-name', name); joined = true; box.blur(); connect(); };
+  $('#say').textContent = 'Join the game'; $('#bar').hidden = true; const box = el('input', { value: name, maxLength: 12, autocomplete: 'off', placeholder: 'Your name', enterKeyHint: 'go' }), go = () => { wake(); sound(); name = box.value.trim() || 'Guest'; keep('tony-name', name); joined = true; box.blur(); connect(); };
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); const b = el('button', { className: 'big', textContent: 'Join', type: 'button' }); b.addEventListener('click', go); main.replaceChildren(el('label', {}, 'Your name', box), b);
 }
 function connect() {
@@ -44,11 +58,15 @@ function connect() {
 addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
 function draw() {
   document.documentElement.style.setProperty('--me', V.color || '#ff8ad0'); $('#name').textContent = V.name; $('#score').textContent = V.score === undefined ? '' : V.score.toLocaleString('en-US'); $('#say').textContent = V.say;
-  if (V.k !== k) { k = V.k; lit = performance.now(); if (V.can === 'buzz') navigator.vibrate?.(60); } end = performance.now() + (V.left || 0) * 1000; $('#bar').hidden = !V.span || ['wait', 'soon', 'over', 'tell', 'no', 'board', 'end'].includes(V.st);
-  const L = []; if (V.q) L.push(el('div', { id: 'clue', textContent: V.q }));
-  if (V.can === 'buzz' || V.can === 'early' || V.can === 'locked') L.push(press(el('button', { id: 'buzz', className: V.can === 'buzz' ? '' : 'dim', textContent: V.can === 'buzz' ? 'BUZZ' : V.can === 'early' ? 'Wait…' : 'Too early' }), () => send('buzz')));
+  const at = `${V.k}/${V.can}/${V.hit ?? ''}`; if (V.k !== k) { k = V.k; lit = performance.now(); countIn(); } if (at !== felt) { felt = at; if (V.can === 'buzz') feel('light'); else if (['tap', 'pick', 'roll', 'list'].includes(V.can)) feel('turn'); else if (V.hit === true) feel('right'); else if (V.hit === false) feel('wrong'); }
+  $('#pins').hidden = !V.pins; if (V.pins) $('#pins').replaceChildren(...V.pins.map(([c, has]) => { const e = el('i'); e.style.borderColor = c; e.style.background = has ? c : 'transparent'; return e; })); end = performance.now() + (V.left || 0) * 1000; $('#bar').hidden = !V.span || V.free || ['wait', 'soon', 'over', 'tell', 'no', 'board', 'end'].includes(V.st);
+  if (V.can === 'tap') mine = -1; const L = []; if (V.q) L.push(el('div', { id: 'clue', textContent: V.q }));
+  if (V.can === 'buzz' || V.can === 'early' || V.can === 'locked') L.push(press(el('button', { id: 'buzz', className: V.can === 'buzz' ? 'go' : 'dim', textContent: V.can === 'buzz' ? 'BUZZ' : V.can === 'early' ? 'Wait…' : 'Too early' }), () => { if (V.can === 'early') feel('early'); send('buzz'); }));
+  if (V.can === 'early') L.push(el('div', { id: 'lamps' }, el('i'), el('i'), el('i')));
+  if (V.can === 'roll') L.push(press(el('button', { id: 'buzz', className: 'die', textContent: 'ROLL' }), () => send('buzz')));
+  if (V.can === 'list') L.push(el('div', { className: 'list' }, ...V.list.map(([t, c], i) => { const d = el('i'); d.style.background = c; return press(el('button', {}, d, t), () => send('cell', i)); })));
   if (V.can === 'pick') L.push(...V.board.map(([t, list], c) => el('div', { className: 'row' }, el('span', { textContent: t }), ...list.map((v, r) => press(el('button', { textContent: v || '', disabled: !v }), () => v && send('cell', c * 10 + r))))));
-  if (V.four) L.push(el('div', { className: 'four' }, ...V.four.map((t, i) => { const off = V.can !== 'tap' || V.shut.includes(i); return press(el('button', { textContent: t, disabled: off, className: V.ok === i ? 'right' : '' }), () => !off && send('tap', i)); })));
+  if (V.four) L.push(el('div', { className: 'four' }, ...V.four.map((t, i) => { const off = V.can !== 'tap' || V.shut.includes(i); return press(el('button', { textContent: t, disabled: off, className: V.ok === i ? 'right' : V.ok >= 0 && mine === i ? 'wrong' : '' }), () => { if (!off) { mine = i; send('tap', i); } }); })));
   if (V.st === 'wait' || V.st === 'over') L.push(press(el('button', { textContent: 'Change my name' }), () => { joined = false; const S = ws; ws = null; S?.close(); V = null; door(); }));
   if (!L.length) L.push(el('div', { id: 'clue', textContent: 'Look at the big screen' })); main.replaceChildren(...L);
 }
