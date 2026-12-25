@@ -39,6 +39,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | Flamin-Go-Round | Jump two spinning bars | Shared | Jump, gliding, balance, air control |
 | Flamingoal | Two teams, three a side with rivals, first to five | Shared | Dash, speed, balance, steering |
 | Flamingsketball | Full-court basketball with clubs, quarters, fouls and a box score | Shared | Speed, jump, reach, balance, dash |
+| Flootball | College football, eleven a side, four quarters | Shared | Speed, balance (tackles and blocks), dash, reach, jump |
 | Flamingolf | Eighteen holes, fewest strokes | Split | Dash (distance), balance (a wider clean zone), off-road, grip, speed, reach, boost tank (power shots) |
 | Beakathlon | All ten events, most points | Split | Every upgrade helps somewhere: speed and accel in the sprints, tank and recharge in the 400 and 1500 metres, jump and glide in the jumps, dash and reach in the throws |
 | Beaksball | Two teams, two innings, three outs a side | Shared | Speed, dash, steering, reach |
@@ -306,3 +307,24 @@ Fifty levels, or a road by chance. Parties and the board game always use a road 
 **Points.** 500 for getting home (or up to 300 for the distance), 10 for every second left, 40 for a shrimp. A golden one counts as three. A shrimp comes back for the others, but nobody can take the same one twice.
 
 **Staying in the ball.** `fitBall` tries a flamingo in every pose once and makes it just small enough to stay inside the glass. A test has computers finish all fifty levels.
+
+## Flootball
+
+American football by the 2026 college rulebook. Eleven or seven a side, quarters of 1, 2, 3, 5 or 15 minutes, or overtime only. In a mix of games it is overtime only. It is not in the board game, because it always needs two full teams.
+
+| File | Job |
+|---|---|
+| `flootRules.js` | The rulebook: downs, clock, scores, kicks, penalties, overtime. No birds in it |
+| `flootPlays.js` | Formations, routes, plays, coverages, and what a computer coach calls |
+| `flootball.js` | The game on the grass: blocking, throwing, catching, tackling, kicking, and who steers which bird |
+| `flootSet.js`, `flootHUD.js` | The stadium; the score, the play cards and the buttons |
+
+**Rules in it.** Four downs, goal to go, turnover on downs. The clock stops for incompletions and changes of possession, and in the last two minutes of a half for first downs and the sideline. A two-minute time-out, three time-outs a half, a 40-second play clock. One foot in bounds is a catch. A runner is down as soon as anything but a foot touches the ground. One or two after a touchdown, and the defense can run a try back for two. Safeties, one-point safeties, touchbacks, muffed and blocked kicks, onside kicks, fair catches and the fair-catch kick. Only the bird that fumbled may take the ball forward on fourth down. A half does not end on a foul by the defense.
+
+**Fouls.** False start, offside, delay, motion, holding by either side, pass interference by either side, illegal forward pass, ineligible receiver downfield, grounding, roughing the passer or the kicker, face mask, horse collar, late hit, targeting, kick-catch interference, block in the back. The other side takes whatever is worth more to it, or declines. Fouls by both teams cancel out. No penalty takes more than half the way to the goal line. Targeting sends the bird off, and a substitute comes on.
+
+**Overtime.** Each side gets a series from the 25. From the second round a touchdown has to be followed by a two-point try. From the third round it is only two-point tries.
+
+**Left out.** Coach's challenges and video review: the referee here sees everything. No substitutions by hand and no injuries.
+
+**Clock in short quarters.** The last two minutes become the last 30% of a quarter, and the two-minute time-out needs quarters of three minutes or more.

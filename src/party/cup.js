@@ -15,7 +15,7 @@ import { crewFor } from './opsCrew.js';
 export const LEVELS = [{ name: 'Chill', skill: 0.1, pay: 0.8 }, { name: 'Groovy', skill: 0.5, pay: 1 }, { name: 'Wild', skill: 0.85, pay: 1.3 }, { name: 'Off, humans only', skill: 0.6, pay: 0.8, off: true }];
 /** How a round is set up. Beak Ops: want is { mode, map, twist }, each a name or 'any', and the seed settles whatever is left open. The sports bring their own choices, or play a short match inside a party. */
 export function armsFor(id, seed, want = null) {
-  if (id === 'golf' && !want) return { round: { from: 3 * makeRng(`arms/${seed}`).int(0, 5), holes: 3 } }; if (id === 'decathlon' && !want) return { list: sampler(makeRng(`arms/${seed}`)) }; if (SETUPS[id]) return want ? SETUPS[id].extra(setupOf({ [id]: want }, id)) : undefined;
+  if (id === 'flootball' && !want) return { floot: { only: 'ot' } }; if (id === 'golf' && !want) return { round: { from: 3 * makeRng(`arms/${seed}`).int(0, 5), holes: 3 } }; if (id === 'decathlon' && !want) return { list: sampler(makeRng(`arms/${seed}`)) }; if (SETUPS[id]) return want ? SETUPS[id].extra(setupOf({ [id]: want }, id)) : undefined;
   if (id === 'royale') return { flock: [2, 4].includes(+want?.flock) ? +want.flock : 1 }; if (id !== 'ops') return undefined; const r = makeRng(`arms/${seed}`), modes = r.pick(MODE_IDS), maps = r.pick(MAP_IDS), luck = r.next(), mode = MODES[want?.mode] ? want.mode : modes, map = MAPS[want?.map] ? want.map : maps, list = twistsFor(mode), twist = want && want.twist !== 'any' ? (TWISTS[want.twist] && list.includes(want.twist) ? want.twist : 'none') : luck < (want ? 1 : 0.35) ? r.pick(list.slice(1)) : 'none'; return { mode, map, twist };
 }
 /** The game being played, as it will be called and scored this time. */
@@ -38,7 +38,7 @@ export const shutWord = (id) => `Opens in chapter ${chapterOf(id) + 1} of the ca
 /** The next chapter that brings new games, or null when all of them are open: { chapter, games, boss }. */
 export function nextGames(save) { const shut = GAME_IDS.filter((id) => !gameOpen(save, id)); if (!shut.length) return null; const li = Math.min(...shut.map(chapterOf)); return { chapter: li + 1, games: shut.filter((id) => chapterOf(id) === li).length, boss: LEAGUES[li - 1].events.at(-1).name }; }
 /** Games on offer: the ones the campaign has opened. A lone player with no rivals skips the ones that need somebody to beat. */
-export const gamesFor = ({ players, level }, save) => ALL_IDS.filter((id) => gameOpen(save, id) && !tooFew(id, players, level));
+export const gamesFor = ({ players, level }, save) => ALL_IDS.filter((id) => gameOpen(save, id) && !tooFew(id, players, level) && !(LEVELS[level].off && GAMES[id].full));   // a full game needs computers, so with those off it is only there when somebody picks it
 /** Humans only, and not enough of them for this one? */
 export const needs = (id) => GAMES[id].least ?? (GAMES[id].versus || GAMES[id].mini ? 2 : 1);
 export const tooFew = (id, players, level) => !!LEVELS[level].off && players < needs(id);
@@ -67,7 +67,7 @@ export function lineup(save, cup, seated = null) {
   // Beak Ops on its own lets you say how many computers there are, and which team everybody is on.
   const G = gameOf(cup), want = them.length && cup.games.length === 1 && cup.games[cup.at] === 'ops' ? cup.rules.arms?.crew : null, crew = want ? crewFor(want, us.length, G.squad, G.teams) : null; if (crew) them.length = Math.min(them.length, crew.n);
   // Big team games fill out both sides. These extras fight, but they are not in the party: no points, no podium.
-  const extra = Math.max(0, crew ? crew.n - them.length : them.length ? (G?.squad ?? 0) - us.length - them.length : 0), names = new Set([...us, ...them].map((e) => e.name));
+  const extra = Math.max(0, crew ? crew.n - them.length : them.length || G?.full ? (G?.squad ?? 0) - us.length - them.length : 0), names = new Set([...us, ...them].map((e) => e.name));
   const more = extra ? crowd(`party/${cup.seed}/${cup.at}/squad`, extra + 8, [...names]).flatMap((f, i) => { const name = f.name.split(' ').find((n) => !names.has(n)); if (!name) return []; names.add(name); const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.purse); return [{ ...e, name, key: `X${i}`, extra: true, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.04, -0.04, 0][i % 3] }]; }).slice(0, extra) : [];
   const list = [...us, ...them, ...more]; return crew && G.teams ? list.map((e, i) => ({ ...e, corner: i < us.length ? crew.us[i] : crew.ai[i - us.length] })) : list;
 }

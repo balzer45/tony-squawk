@@ -28,6 +28,11 @@ export const SETUPS = {
     start: { holes: 'full' }, rows: (o) => [['holes', 'Course', COURSES[o.holes][0]]], list: () => Object.entries(COURSES).map(([k, [n, , holes]]) => [k, n, `${holes} holes`, { see: `golf:${k === 'back' ? 'back' : 'front'}` }]), put(o, k, v) { o[k] = v; },
     extra: (o) => ({ round: { from: COURSES[o.holes][1], holes: COURSES[o.holes][2] } }), ok: (o) => !!COURSES[o.holes],
   },
+  flootball: {
+    start: { what: 'game', size: 11, mins: 2, sides: 'mixed' }, rows: (o, crew = 1) => [['what', 'What to play', o.what === 'game' ? 'A whole game' : 'Overtime only'], ...(o.what === 'game' ? [['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`]] : []), ['size', 'Players', `${o.size} on ${o.size}`], ...(crew > 1 ? [['sides', 'You play', o.sides === 'mixed' ? 'Against each other' : 'On the same team']] : [])],
+    list: (o, k) => ({ what: [['game', 'A whole game', 'Four quarters, and overtime if it is level'], ['ot', 'Overtime only', 'From the 25, turn and turn about. Five minutes']], mins: [[1, '1 minute each', 'A handful of drives'], [2, '2 minutes each', 'About a quarter of an hour'], [3, '3 minutes each'], [5, '5 minutes each', 'A long afternoon'], [15, '15 minutes each', 'Exactly as long as the real thing']], size: [[7, '7 on 7', 'More room, easier on the computer'], [11, '11 on 11', 'The real thing']], sides: [['mixed', 'Against each other'], ['together', 'On the same team', 'All of you against the computers']] })[k], put(o, k, v) { o[k] = v; },
+    extra: (o) => ({ floot: { size: o.size, mins: o.mins, sides: o.sides, only: o.what === 'ot' ? 'ot' : '' } }), ok: (o) => ['game', 'ot'].includes(o.what) && [7, 11].includes(o.size) && [1, 2, 3, 5, 15].includes(o.mins) && ['mixed', 'together'].includes(o.sides),
+  },
   decathlon: {
     start: { plan: 'all' }, rows: (o) => [['plan', 'Events', PROGRAMMES[o.plan][0]]], list: () => Object.entries(PROGRAMMES).map(([k, [n, w]]) => [k, n, w, { see: `deca:${k}` }]), put(o, k, v) { o[k] = v; },
     extra: (o) => ({ list: listFor(o.plan) }), ok: (o) => !!PROGRAMMES[o.plan],

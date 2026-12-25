@@ -13,6 +13,8 @@ import { golfCard, golfPane } from './golfHUD.js';
 import { decaCard, decaPane } from './decaHUD.js';
 import { flightHUD } from './longshotHUD.js';
 
+import { flootHUD } from './flootHUD.js';
+
 const CREAM = '#fff3d1', INK = '#2a0d3f', PLUM = '#5b2a7d', v3 = new Vector3(), LANES = ['#ff3f97', '#35c4ff', '#4fe07f', '#ffd21f'];
 const clock = (t) => { const n = Math.max(0, Math.ceil(t)); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : `${n}`; };
 /** What to print beside a name. */
@@ -22,6 +24,7 @@ export function drawParty(H, ses, ps, dt, quiet = false) {
   const s = ses.sim, g = H.g, { w, h } = H, u = clamp(Math.min(w / 1200, h / 760), 0.55, 1.4) * (H.size ?? 1); const T = (t, x, y, z, o) => H.text(t, x, y, z, o);
   if (quiet) return ses.shared ? undefined : borders();
   if (s.id === 'hoops') { if (!(s.pause > 0) && s.phase !== 'countdown') { tags(H, ses, ps[0], 0, 0, w, h, u); if (s.phase === 'play') for (const b of ses.humans) { breath(H, b, ses.view[b.id], ps[0].camera, w, h, u); shotMeter(H, b, ses.view[b.id], ps[0].camera, 0, 0, w, h, u); } } hoopsHUD(H, ses, w, h, u, ps[0].camera); if (!(s.pause > 0)) called(H, s, w, h, u); message(H, ses, 0, 0, w, h, u, null, dt); return; }
+  if (s.id === 'flootball') { flootHUD(H, ses, w, h, u, ps[0].camera); message(H, ses, 0, 0, w, h, u, null, dt); return; }
   if (ses.shared) { tags(H, ses, ps[0], 0, 0, w, h, u); if (s.game.sprint && s.phase === 'play') for (const b of ses.humans) breath(H, b, ses.view[b.id], ps[0].camera, w, h, u); chips(H, s, w, h, u); if (s.id === 'danceOff') dance(H, ses, w, h, u); if (s.id === 'fishing') s.birds.forEach((b) => reel(H, s, b, ps[0].camera, 0, 0, w, h, b.human >= 0 ? u : u * 0.7)); if (s.id === 'baseball') { ballpark(H, s, w, h, u); message(H, ses, 0, 0, w, h, u, null, dt); return; } const left = s.limit - Math.max(0, s.time); const plate = s.phase === 'play' && s.game.sign?.(s); if (s.game.mini) extras(H, ses, ps[0], w, h, u); if (plate) sign(H, plate, w, h, u, s.game.plate ?? 0.5); else if (!s.game.hidden && (s.id !== 'danceOff' || s.phase === 'countdown')) T(clock(left), w / 2, 50 * u, 42 * u, { align: 'center', color: left < 10 ? '#ff7a7a' : CREAM }); if (s.game.teams) { T(s.goals[1], w / 2 - 92 * u, 54 * u, 52 * u, { align: 'center', color: '#7fdcff' }); T(s.goals[0], w / 2 + 92 * u, 54 * u, 52 * u, { align: 'center', color: '#ff7ab8' }); } message(H, ses, 0, 0, w, h, u, null, dt); return; }
   ps.forEach((p) => {
     const X = p.x * w, Y = (1 - p.y - p.h) * h, W = p.w * w, HH = p.h * h, k = clamp(Math.min(W / 760, HH / 400), 0.55, 1.4) * (H.size ?? 1), m = 18 * k, b = p.seat; g.save(); g.beginPath(); g.rect(X, Y, W, HH); g.clip(); if (s.id === 'ops' || s.isle) { opsHUD(H, ses, b, p, X, Y, W, HH, k, m); message(H, ses, X, Y, W, HH, k, b, dt); g.restore(); return; } if (s.stage !== 'card') tags(H, ses, p, X, Y, W, HH, k, b);

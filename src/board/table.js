@@ -13,7 +13,7 @@ export function cleanChoice(o) { const c = { ...START, ...o }; if (!BOARD_IDS.in
 /** How many flamingos sit down: at least four, unless it is people only. One person alone always gets company. */
 export const seatsAt = (choice, players, level) => (LEVELS[level].off && players > 1 ? players : Math.min(MOST, Math.max(4, choice.birds, players)));
 /** Every minigame a board can draw, as far as this save has opened them. */
-export const openGames = (save) => [...GAME_IDS.filter((id) => gameOpen(save, id)), ...MINI_IDS];
+export const openGames = (save) => [...GAME_IDS.filter((id) => !GAMES[id].full && gameOpen(save, id)), ...MINI_IDS];
 /** Those that work with n birds at the table. */
 const fits = (L, n) => { const F = L.filter((id) => (GAMES[id].least ?? 2) <= n); return F.length ? F : ['shrimpStorm']; };
 /** The next table: { G, cup }. us: the entrants of the people, for a LAN; otherwise the garage birds of this computer. lan: a cup made for them. */

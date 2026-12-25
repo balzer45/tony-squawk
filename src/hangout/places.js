@@ -7,7 +7,7 @@ import { grow } from './grow.js';
 import { PLANS } from './plans.js';
 export const R = 46, COURT_W = 13, COURT_D = 12.4;
 /** Everything the arcades ever got, which is what every town on the road has. */
-const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale', 'decathlon'];
+const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale', 'decathlon', 'flootball'];
 export const PLACES = [
   { id: 'pond', name: 'The Lily Pad', sub: 'Nana\'s end of the water', biome: 'boardwalk', style: 'liquid', land: ['#57b86a', '#4da860'], water: ['#1a8fb0', '#38bcc4', '#a8f0e4'], tint: { ink: ['#ff8fb8', '#ff5a9e', '#8a5cff', '#1fc7b6', '#ffd34d'], horizon: '#ffb08a' },
     fisher: [[2.8, -6.2], [5.4, -6.2]],
@@ -31,7 +31,7 @@ export const PLACES = [
     bounce: [[-27, -18, 2, 0.6, 14], [8, -4.5, 2, 0.6, 14], [27, 20, 2, 0.6, 15]], ice: [], vents: [], feathers: [[8, 6.3, -4.5], [-27, 4.6, 13], [-23.4, 4.6, -9], [-13, 1.4, 23.4], [27, 7.2, 20]] },
   { id: 'world', name: 'Federation Square', sub: 'Skates may be required', biome: 'frozen', style: 'glass', land: ['#cfe2f6', '#c4daf2'], water: ['#2f6fb0', '#5aa4dc', '#e8f8ff'],
     fisher: [[21, 3.5], [18.4, 3.5]],
-    games: ['hoops', 'fishing', 'hotEgg', 'decathlon', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles'],
+    games: ['hoops', 'fishing', 'hotEgg', 'decathlon', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'flootball', 'longShot', 'kingNest', 'hotTiles'],
     pool: [21, 14, 7.5], shop: 'Ilse, tailor', tuner: 'Sprocket and Blade',
     solids: [['snowgate', -16, 34, 4, 1.4, 5], ['statue', 0, 7, 1.7, 0, 6], ['bandstand', -22, 15, 4.6, 0, 0.7], ['iceblock', -9, 23.5, 1.7, 1.7, 1.4], ['iceblock', -5.4, 25.4, 1.7, 1.7, 2.9], ['iceblock', -1.4, 26.6, 1.9, 1.9, 4.4], ['iceblock', 3.2, 27.2, 2.2, 1.9, 5.9]],
     bounce: [], ice: [[0, 7, 12.5]], vents: [[13.6, 26.5, 1.8, 8]], feathers: [[0, 1.2, 10.2], [3.2, 7.2, 27.2], [13.6, 8.4, 26.5], [-25.5, 1.2, 20], [-28, 1.2, -6]] },

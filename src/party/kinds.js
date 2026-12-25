@@ -4,7 +4,7 @@ import { SPECIALS } from '../hangout/places.js';
 
 /** [name, what they have in common, ids]. Every minigame is in exactly one. */
 export const KINDS = {
-  sports: ['Sports', 'Balls, clubs, hurdles and rods', ['hoops', 'flamingoal', 'baseball', 'golf', 'decathlon', 'fishing', 'longShot']],
+  sports: ['Sports', 'Balls, clubs, hurdles and rods', ['hoops', 'flootball', 'flamingoal', 'baseball', 'golf', 'decathlon', 'fishing', 'longShot']],
   fights: ['Fights and shoving', 'Knock the others about, or out', ['ops', 'royale', 'brawl', 'bumperNest', 'kingNest', 'snow']],
   dodge: ['Dodge and survive', 'Keep your feet while everything comes at you', ['hotTiles', 'skipBeak', 'hotEgg', 'rollOut', 'redLight', 'bowl', 'walls', 'trail']],
   grab: ['Grab and gather', 'Fetch more than the others', ['shrimpStorm', 'paintPond', 'nests', 'herd', 'cargo', 'jail', 'bounce']],
