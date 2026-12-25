@@ -45,7 +45,7 @@ test('the store: downloads are checked, clips are kept, and only this computer m
     const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(40)]); assert.equal((await ask(port, '/speech/clip/aaaaaaaaaa', { method: 'PUT', body: wav })).status, 403); assert.equal((await ask(port, '/speech/clip/aaaaaaaaaa', { method: 'PUT', headers: mine, body: 'no sound' })).status, 400);
     for (const k of ['aaaaaaaaaa', 'bbbbbbbbbb', 'cccccccccc']) { assert.equal((await ask(port, `/speech/clip/${k}`, { method: 'PUT', headers: mine, body: wav })).status, 200); await new Promise((ok) => setTimeout(ok, 15)); }
     assert.deepEqual(JSON.parse((await ask(port, '/speech', { method: 'POST', headers: mine, body: JSON.stringify({ clips: ['aaaaaaaaaa', 'cccccccccc', '../../x'] }) })).body).clips, ['cccccccccc'], 'the oldest made room');
-  } finally { srv.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('every file of the model has a size, a fingerprint and a fixed version', () => { for (const L of Object.values(FILES)) for (const [n, size, sum, from] of L) { assert.ok(size > 0, n); assert.match(sum, /^[0-9a-f]{64}$/); assert.match(from, /^https:\/\/(huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\/|cdn\.jsdelivr\.net\/npm\/onnxruntime-web@\d+\.\d+\.\d+\/)/); } });
 

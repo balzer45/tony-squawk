@@ -5,12 +5,15 @@ import { distinct, text } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
 
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
-const DO = ['buzz', 'tap', 'cell'], whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+const DO = ['buzz', 'tap', 'cell', 'num', 'text', 'draw'], INKS = 6, DOTS = 900, whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+/** A drawing: strokes of [ink, x, y, x, y…], 0 to 255 across and down. Anything else is refused. */
+export function readDrawing(d) { if (!Array.isArray(d) || !d.length || d.length > 90) return null; let n = 0; for (const L of d) { if (!Array.isArray(L) || L.length < 3 || !(L.length % 2) || !whole(L[0], INKS - 1) || !L.every((v) => whole(v, 255)) || (n += (L.length - 1) / 2) > DOTS) return null; } return d; }
 /** What a phone sent, or null when it makes no sense. */
 export function readPhone(raw) {
   let m; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
   if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: text(m.name, 12).trim() || 'Guest' } : null;
-  return m.t === 'do' && DO.includes(m.do) && whole(m.n, 1e15) && whole(m.k, 1e6) && whole(m.v ?? 0, 59) ? { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) } : null;
+  if (m.t !== 'do' || !DO.includes(m.do) || !whole(m.n, 1e15) || !whole(m.k, 1e6) || !whole(m.v ?? 0, m.do === 'num' ? 120 : 59)) return null; const out = { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) };
+  if (m.do === 'text') { out.x = text(m.x, 40).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
 }
 /** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). */
 export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000 }) {

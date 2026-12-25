@@ -17,7 +17,7 @@ export const LEVELS = [{ name: 'Chill', skill: 0.1, pay: 0.8 }, { name: 'Groovy'
 /** How a round is set up. Beak Ops: want is { mode, map, twist }, each a name or 'any', and the seed settles whatever is left open. The sports bring their own choices, or play a short match inside a party. */
 export function armsFor(id, seed, want = null) {
   if ((id === 'flockcar' || id === 'formula') && !want) return { car: shortRace(id, makeRng(`arms/${seed}`)) };
-  if (id === 'quiz' && !want) return { show: { len: 'short' } }; if (id === 'kingdom' && !want) return { trip: { len: 'dash' } };
+  if (id === 'quiz' && !want) return { show: { len: 'short' } }; if (id === 'kingdom' && !want) return { trip: { len: 'dash' } }; if (id === 'who' && !want) return undefined;
   if (id === 'flootball' && !want) return { floot: { only: 'ot' } }; if (id === 'golf' && !want) return { round: { from: 3 * makeRng(`arms/${seed}`).int(0, 5), holes: 3 } }; if (id === 'decathlon' && !want) return { list: sampler(makeRng(`arms/${seed}`)) }; if (SETUPS[id]) return want ? SETUPS[id].extra(setupOf({ [id]: want }, id)) : undefined;
   if (id === 'royale') return { flock: [2, 4].includes(+want?.flock) ? +want.flock : 1 }; if (id !== 'ops') return undefined; const r = makeRng(`arms/${seed}`), modes = r.pick(MODE_IDS), maps = r.pick(MAP_IDS), luck = r.next(), mode = MODES[want?.mode] ? want.mode : modes, map = MAPS[want?.map] ? want.map : maps, list = twistsFor(mode), twist = want && want.twist !== 'any' ? (TWISTS[want.twist] && list.includes(want.twist) ? want.twist : 'none') : luck < (want ? 1 : 0.35) ? r.pick(list.slice(1)) : 'none'; return { mode, map, twist };
 }

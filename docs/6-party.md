@@ -284,7 +284,15 @@ A player who has never joined the campaign gets the same head start as dropping 
 | Flimflamingo | `cups` | One nest hides the golden egg. Keep your eye on it while they shuffle, then stand in front of the right one. Being first there helps. |
 | Flamin-Echo | `echo` | Watch the arrows, then press them in the same order. The row gets longer every round. One wrong step ends your round. |
 | Flamin-O'Clock | `clock` | The clock starts, then hides. Press at exactly the right second. Closest wins the round. |
-| Flamin-Who? | `who` | One of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name. |
+| Flamin-Who? | `who` | The Fibbing Parlor, see below. In the board game and in party mixes, the short version: one of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name. |
+
+**The Fibbing Parlor.** Everybody gets the same secret task, except the faker, who only learns that they are the faker. On the signal everybody acts at once, then the task is read out and everybody talks it over and votes. All but one have to agree. A case has up to three tasks with the same faker; getting past more of them earns the faker more, catching them early earns the table more.
+
+- **Twelve kinds of task:** raise a wing, hold up toes, point, make a face, strike a pose, give a number, hold a button for a guessed time, walk to a corner, write, draw, make a noise, and one secret word among twelve. Rules: `src/party/fake.js`, tasks: `src/party/fakeBank.js`. Writing, drawing and the secret word need a phone for every player; the noise needs people in one room.
+- **How you play:** by flamingo (your bird does it, computers can fill in), or for real in the room (you do it yourself, three or more people with phones).
+- **Secrets.** On a phone the card is on the phone, and it looks the same for the faker as for everybody else. With one controller among computers the card is on the screen. With several controllers on one screen, everybody first picks a secret arrow; then the screen shows several tasks and, for each player, which arrow stands for which. Only you know which of yours counts.
+- **Surprises** can be turned on: two fakers, a blind bird, no talking and others.
+- `test/fake.test.mjs` checks that no phone and no screen gives the faker away.
 
 **How Flamin-Who? keeps a secret on one screen.** Everybody presses one of four arrows. Then the screen shows four arrows for every bird, two marked fox and two marked flock. Only you know which of yours you pressed. A player who pressed nothing is never the fox. In the dark all birds look the same and have no names. Computer birds only go by where everybody stood when the lights went out and by who was near.
 

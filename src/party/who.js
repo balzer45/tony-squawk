@@ -3,12 +3,14 @@
 // arrows for every bird, two of them marked fox, two marked flock. Only you know which of yours counts.
 // Rounds: work at the lamps, the lights go out and all birds look the same, the fox may put one bird in the sack, then everybody votes by walking to a name.
 import { clamp } from '../core/math.js';
+import { fake } from './fake.js';
 import { bell, go, hit, inBox, line, mix } from './feet.js';
 
 const hyp = Math.hypot, LAMPS = [[-10.5, 6.5], [0, 7.6], [10.5, 6.5], [-10.5, -5.5], [0, -6.8], [10.5, -5.5]], DARK = 5.5, GRAB = 2.3;
 export const FOXY = '#ff8a2e', FLOCK = '#7ff5c0';
 export const who = {
-  mini: true, least: 4, name: 'Flamin-Who?', blurb: 'One of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name.', keys: ['secret', 'move', 'grab'], helps: ['speed', 'accel'], unit: '', hidden: true, mindful: true,
+  /** Two games under one name: the Fibbing Parlor when somebody picks it, lamps and a fox in a party mix and on the board. */
+  variant: (x) => (x?.parlor ? { ...fake, o: x.parlor } : who), mini: true, least: 4, joins: 3, name: 'Flamin-Who?', blurb: 'One of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name.', keys: ['secret', 'move', 'grab'], helps: ['speed', 'accel'], unit: '', hidden: true, mindful: true,
   camera: { y: 27, z: 23, fov: 43 }, biome: 'salt', style: 'space', time: 230,
   init(s) {
     line(s, 3.2, 0); s.stage = 'pick'; s.left = 11; s.fox = -1; s.lamps = LAMPS.map(([x, z]) => ({ x, z, full: 0 })); s.need = ((s.birds.length * 9 - 15) * (s.birds.length - 1)) / LAMPS.length;   // the fewer birds, the less there is to do

@@ -7,7 +7,8 @@ import { raceLines } from '../src/motor/raceTalk.js';
 import { boothLines } from '../src/party/boothTalk.js';
 import { CLUBS } from '../src/party/hoopsTeams.js';
 import { AI_DATA } from '../src/core/data.js';
-import { ROLES } from '../src/voice/cast.js';
+import { fakeLines } from '../src/party/fakeTalk.js';
+import { ROLES, STUDIO } from '../src/voice/cast.js';
 import { answer, clip, speaker, spoken } from '../src/story/spoken.js';
 /** Every first name a computer bird can have. */
 export const firstNames = () => [...new Set([...AI_DATA.first, ...AI_DATA.names.start.flatMap((a) => AI_DATA.names.end.map((b) => a + b))])];
@@ -15,7 +16,9 @@ export function voiceLines() {
   const all = new Map(), add = (voice, text) => { const id = clip(voice, text); const was = all.get(id); if (was && (was.voice !== voice || was.text !== text)) throw new Error(`two lines, one name: ${text}`); all.set(id, { id, voice, text }); };
   const line = (who, raw, crews) => { for (const crew of crews) add(speaker(who, crew), spoken(raw, { crew })); };
   for (const S of Object.values(SCENES)) for (const l of S.lines) { const o = Array.isArray(l) ? l[2] ?? {} : l, crews = o.solo ? [1] : o.crew ? [2] : [1, 2]; if (Array.isArray(l)) line(l[0], l[1], crews); else for (const k of ['a', 'b']) { const t = answer(l[k][0]); if (t) line('p1', t, crews); line(l[k][1], l[k][2], crews); } }
-  for (const t of Object.values(RADIO).flat()) line('radio', t, [1, 2]); for (const [v, t] of [...hangLines(), ...quizLines(), ...guestLines(), ...radioLines(), ...raceLines(), ...boothLines(firstNames(), ['Pink', 'Blue', ...Object.values(CLUBS).map((c) => `The ${c.nick}`)])]) add(v, t); return [...all.values()];
+  for (const t of Object.values(RADIO).flat()) line('radio', t, [1, 2]); for (const [v, t] of [...hangLines(), ...quizLines(), ...guestLines(), ...radioLines(), ...raceLines(), ...fakeLines(), ...boothLines(firstNames(), ['Pink', 'Blue', ...Object.values(CLUBS).map((c) => `The ${c.nick}`)])]) add(v, t); return [...all.values()];
 }
 /** The lines of the characters with a computer voice. Nobody records these: tools/made-voices.html makes them. */
 export const madeLines = () => voiceLines().filter((l) => l.voice in ROLES);
+/** The lines of the voices from the studio: tools/studio-voices.mjs puts them in. */
+export const studioLines = () => voiceLines().filter((l) => l.voice in STUDIO);

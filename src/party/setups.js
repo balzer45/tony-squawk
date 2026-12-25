@@ -6,10 +6,12 @@ import { GRAND, GRAND_ORDER, STOCK, STOCK_ORDER } from '../motor/venues.js';
 import { DRIVING } from '../motor/cars.js';
 import { lapsFor } from '../motor/race.js';
 import { HOW, LEVELS, SHOWS, TOPICS } from './quiz.js';
+import { CASES, CHAT, HOW as FHOW } from './fake.js';
 import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
 import { HITTING, PITCHING, THROWING } from './park.js';
 import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
 
+const FIBS = { parlor: ['The Fibbing Parlor', 'Secret tasks, and one faker who has to bluff. Best with phones'], lamps: ['The fox and the lamps', 'Light every lamp before the fox has everybody in the sack'] };
 const MILE = 1609.344, GROUPS = { super: 'Superspeedways', mid: 'Intermediate and mile ovals', short: 'Short tracks', road: 'Road and street courses' }, SHARES = [['laps5', 'A few laps', 'A sprint'], ['s10', '10 percent', 'With pit stops'], ['s25', '25 percent', 'Stages, strategy and tire wear'], ['s50', '50 percent', 'A long afternoon'], ['s100', 'The full distance', 'Exactly as far as the real race']], shareOf = { laps5: 0, s10: 0.1, s25: 0.25, s50: 0.5, s100: 1 };
 const GRID = { front: 'At the front', middle: 'In the middle', back: 'At the back', quali: 'Qualify for it' }, SKY = { dry: 'Dry', damp: 'Damp road', rain: 'Rain' }, HURT = { 0: 'Off', 0.5: 'Light', 1: 'Realistic' };
 function motorSetup(kind) {
@@ -33,6 +35,11 @@ export const SETUPS = {
     start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]])],
     list: (o, k, crew = 1) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries({ how: HOW, topic: TOPICS, level: LEVELS }[k]).filter(([i]) => i !== 'pass' || crew > 1).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
     extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.own ? 'own' : o.topic, level: o.own ? 'easy' : o.level } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level],
+  },
+  who: {
+    start: { play: 'parlor', how: 'bird', cases: 3, chat: 45, odd: true }, rows: (o) => [['play', 'What to play', FIBS[o.play][0]], ...(o.play === 'parlor' ? [['how', 'Who acts', FHOW[o.how][0]], ['cases', 'How long', CASES[o.cases][0]], ['chat', 'Time to talk', CHAT[o.chat][0]], ['odd', 'Surprises', o.odd ? 'On' : 'Off']] : [])],
+    list: (o, k) => (k === 'odd' ? [[true, 'On', 'Two fakers, wrong cards, no talking…'], [false, 'Off', 'One faker, every time']] : k === 'cases' || k === 'chat' ? Object.entries(k === 'cases' ? CASES : CHAT).map(([i, [n, w]]) => [+i, n, w]).sort((a, b) => (a[0] || 999) - (b[0] || 999)) : Object.entries({ play: FIBS, how: FHOW }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
+    extra: (o) => (o.play === 'parlor' ? { parlor: { how: o.how, cases: o.cases, chat: o.chat, odd: o.odd } } : {}), ok: (o) => !!FIBS[o.play] && !!FHOW[o.how] && !!CASES[o.cases] && !!CHAT[o.chat] && typeof o.odd === 'boolean',
   },
   kingdom: {
     start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own' }, rows: (o, crew = 1) => [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' ? [] : [['set', 'Subjects', SETS[o.set][0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : [])],

@@ -12,6 +12,8 @@ export const ROLES = {
   'x-roz': ['v/p310', 0, 1.07, 'Roz Ripple', 'Quick, bright, never misses a play'], 'x-duke': ['v/p326', -1, 1.01, 'Duke Dabble', 'Played everything once, and will tell you about it'], 'x-horn': ['v/p363', -2, 0.98, 'The Horn', 'The voice in the rafters'],
   'x-static': ['z/bill_boerst', -1, 1.02, 'Static', 'Pirate radio, broadcasts from a boat nobody can find'], 'x-moth': ['z/caro_davy', 1, 1.04, 'Moth', 'Pirate radio, repeats everything anybody tells her'],
 };
+/** Voices invented from a description with a bigger model in the studio, never on the player's computer: all their lines come recorded. Nobody real sounds like this. */
+export const STUDIO = { 'x-baroness': ['The Baroness', 'Owns the Fibbing Parlor, adores a good liar'], 'x-tuck': ['Tuck', 'Her stagehand, close to fainting'] };
 const MORE = 'p227 p228 p230 p231 p232 p233 p234 p236 p240 p241 p244 p246 p247 p248 p251 p253 p257 p258 p260 p261 p262 p263 p264 p265 p266 p267 p269 p270 p271 p272 p273 p275 p277 p278 p279 p280 p282 p283 p284 p285 p286 p287 p288 p292 p294 p297 p301 p303 p314 p318 p323 p329 p336 p339 p341 p343 p351 p364 p374 p376'.split(' ');
 /** Voices for whoever else opens a beak: enough for every racing driver to have their own. */
 export const EXTRAS = Object.fromEntries(MORE.map((p, i) => [`e${i}`, [`v/${p}`, [0, -1, 1][i % 3], 1, 'Driver', '']]));

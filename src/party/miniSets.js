@@ -1,4 +1,5 @@
 // What the minigames of Flamingo Party look like. See sets.js: a set builds its meshes once and copies the simulation into them every frame.
+import { fakeSet } from './fakeSet.js';
 import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
 import { gearMaterial, merged } from '../render/gear.js';
@@ -114,6 +115,7 @@ export const MINI_SETS = {
     return { update() { const t = s.time - (s.from ?? 0); L.write(s.stage === 'run' ? (t < 2.2 ? t.toFixed(1) : '?') : s.stage === 'ready' ? `${s.goal}` : `${s.goal}`, s.stage === 'tell' ? '#7ff5c0' : '#ffd21f'); } };
   },
   who(s, scene, ses) {
+    if (s.o) return fakeSet(s, scene, ses);
     stage(scene, '#3c4a72', '#46557f', '#8fa4d8', 'rings', 32, 24, '#ffd21f'); const lit = s.lamps.map((L) => { mesh(scene, new THREE.CylinderGeometry(0.5, 0.8, 2.6, 16), paint('#5b2a7d'), L.x, 1.3, L.z); const f = mesh(scene, new THREE.RingGeometry(1.9, 2.3, 40).rotateX(-PI / 2), paint('#8fa4d8'), L.x, 0.03, L.z); f.castShadow = false; const bulb = mesh(scene, new THREE.SphereGeometry(0.95, 22, 16), paint('#4a4a5a', { emissive: '#ffd21f', emissiveIntensity: 0 }), L.x, 3.3, L.z), ring = mesh(scene, new THREE.RingGeometry(1.9, 2.3, 40, 1, 0, 0.001).rotateX(-PI / 2), paint('#ffd21f', { emissive: '#ffae00', emissiveIntensity: 0.8 }), L.x, 0.06, L.z, false); return { bulb, ring, f: -1 }; });
     const shade = many(scene, things.shade(), new THREE.MeshBasicMaterial({ color: '#160c26' }), s.birds.length), sacks = many(scene, things.sack(), gearMaterial(), 6), pads = many(scene, new THREE.CylinderGeometry(1.9, 2, 0.16, 36), paint('#ffffff'), 7), lights = []; scene.traverse((o) => { if (o.isLight) lights.push([o, o.intensity]); }); let dim = 0;
     return { update(dt, t, view) {

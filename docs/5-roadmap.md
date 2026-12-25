@@ -75,6 +75,7 @@
 | 69. Flootball: throwing styles and heavier contact | Four ways to throw (classic, placement, placement and accuracy, power meter), touch passes, runners who drag a tackler along, piles on short yardage, steered blocks, leverage on cuts, option routes, match coverages and Cover 6, safeties up or back, zones that take the nearest bird on a scramble, feet pinned to the grass | Done (0.74.0) |
 | 70. Baseball at the ballpark | Nine a side at true size: drag and backspin, eight pitches, five ways to hit and to pitch, three to throw, force outs, tag-ups, steals, pickoffs, bunts, infield flies, extra innings, two challenges of the strike zone. The backyard game stays for quick rounds | Done (0.75.0) |
 | 71. Commentary | Two crews of invented announcers, a voice in the hall and a reporter call basketball, football and baseball: names, scores, downs and counts put together from small clips, big moments cut in, stories go on afterward, two word lists for calm and for close games, and it remembers what was said last time | Done (0.76.0) |
+| 72. The Fibbing Parlor | Flamin-Who? becomes a bluffing game: everybody gets the same secret task but the faker. Twelve kinds, 594 tasks and 312 secret words, seven surprises, played by flamingo or for real in the room, with phones, controllers or computers, and a host with a voice from the new studio. Lamps and a fox stay as the short version | Done (0.77.0) |
 
 ## Next
 
