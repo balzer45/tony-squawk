@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';
 import { chooseTry, deadFoul, drive, downWord, kickOff, newGame, settle, tick, timeOut, FOULS } from '../src/party/flootRules.js';
-import { COVERS, FORMS, PLAYS, ROLES, ROUTES, callsFor } from '../src/party/flootPlays.js';
-import { captain, flootball, who } from '../src/party/flootball.js';
+import { COVERS, FORMS, GUARDS, PLAYS, ROLES, ROUTES, callsFor } from '../src/party/flootPlays.js';
+import { atOf, captain, flootball, who } from '../src/party/flootball.js';
 import { SETUPS, setupOf } from '../src/party/setups.js';
 import { LEVELS, lineup, newCup, nextGame } from '../src/party/cup.js';
 import { newSave } from '../src/game/Save.js';
@@ -63,4 +63,23 @@ test('in a mix of games it is overtime only, and never part of the board game', 
 test('another computer that only listens has the same game', () => {
   const a = start({}, [0], 0.5, 'L'), b = start({}, [0], 0.5, 'L'), T = new Teller(a), L = new Listener(b); for (let n = 0; n < 3 * 3600 && a.phase !== 'done'; n++) { a.step([{ mx: 0, my: 0, wx: 0, wz: 0, jump: n % 30 < 3 }]); if (n % 3 === 0) { const d = T.diff(); if (d) L.apply(JSON.parse(JSON.stringify(d))); } clean(a); } const last = T.diff(); if (last) L.apply(JSON.parse(JSON.stringify(last)));
   const soft = (R) => ({ ...R, clock: +R.clock.toFixed(2), at: +R.at.toFixed(2), line: +R.line.toFixed(2), gain: +R.gain.toFixed(2) }); assert.deepEqual(soft(b.g), soft(a.g)); assert.equal(b.play, a.play); a.birds.forEach((q, i) => { assert.equal(b.birds[i].name, q.name); assert.equal(b.birds[i].pilot, q.pilot); assert.ok(Math.hypot(b.birds[i].x - q.x, b.birds[i].z - q.z) < 0.1); });
+});
+/** Plays on until a kick has been caught; me: what the person does from then on. */
+const caughtKick = (seed, people, me, deep = 0) => { const s = start({}, people, 0.5, seed); for (let n = 0; n < 60 * 400; n++) { s.step(people.map(() => ({ mx: 0, my: 0, wx: 0, wz: 0, jump: s.play !== 'live' && n % 24 < 3 }))); clean(s); const P = s.P, c = s.birds[s.ball.by]; if (s.play === 'live' && P.kind === 'kick' && P.caughtAt && c && c.team !== s.g.off && (!people.length || c.human >= 0) && atOf(s, c.z) >= 100 + deep) return me ? me(s, c) : [s, c]; if (s.phase === 'done') return null; } return null; };
+test('somebody goes back for every kick-off and punt, and a person is the one who stands deep', () => {
+  for (const size of [5, 7, 9, 11]) { let kicks = 0, got = 0, last = null; for (let g = 0; g < 2; g++) { const s = start({ size }, [], 0.5, `BACK${size}${g}`); for (let n = 0; n < 60 * 700 && s.phase !== 'done'; n++) { s.step([]); clean(s); const P = s.P; if (!P || !['kick', 'punt'].includes(P.kind) || !P.gone) continue; if (P !== last) { last = P; kicks++; P.seen = false; assert.ok(s.side[1 - s.g.off].some((b) => b.job?.k === 'return')); } if (P.caughtAt && !P.seen) { P.seen = true; got++; } } } assert.ok(kicks > 5 && got > kicks * 0.75, `${size} a side: ${got} of ${kicks} caught`); }
+  const s = start({}, [0], 0.5, 'MINE'); let mine = 0; for (let n = 0; n < 60 * 600 && s.phase !== 'done'; n++) { s.step([{ mx: 0, my: 0, wx: 0, wz: 0, jump: s.play !== 'live' && n % 24 < 3 }]); clean(s); const b = s.birds.find((q) => q.human === 0); if (s.play === 'set' && s.g.mode === 'kick' && b.team !== s.g.off) { mine++; assert.equal(GUARDS[b.seat], 'FS'); } } assert.ok(mine > 0);
+});
+test('two seconds still in the end zone is a knee and a touchback, but not for somebody who has been out of it', () => {
+  let knees = 0, outs = 0; const idle = { mx: 0, my: 0, wx: 0, wz: 0 };
+  for (let k = 0; k < 14; k++) caughtKick(`KNEE${k}`, [0], (s, c) => { const D = c.team; for (const d of s.side[1 - D]) d.stun = 9; let t = 0; while (s.play === 'live' && t < 200) { s.step([idle]); clean(s); t++; } assert.ok(s.P.kneelIn, 'down on a knee'); assert.ok(t > 100 && t < 140, `${t} steps`); assert.equal(c.move, 'knee'); while (s.play === 'dead') { s.step([idle]); clean(s); } assert.deepEqual([s.g.off, s.g.at], [D, 25]); knees++; return true; }, 0.5);
+  for (let k = 0; k < 14 && outs < 3; k++) caughtKick(`OUT${k}`, [0], (s, c) => { for (const d of s.side[1 - c.team]) { d.stun = 99; d.x = 35; } const go = (z, n) => { for (let i = 0; i < n && s.play === 'live'; i++) { s.step([{ ...idle, my: 1, wz: z * s.dir }]); clean(s); for (const d of s.side[1 - c.team]) d.stun = 99; } }; while (s.play === 'live' && atOf(s, c.z) > 99) go(-1, 1); assert.equal(s.P.out0, true); while (s.play === 'live' && atOf(s, c.z) < 101) go(1, 1); for (let i = 0; i < 200 && s.play === 'live'; i++) { for (const d of s.side[1 - c.team]) d.stun = 99; s.step([idle]); clean(s); } assert.ok(!s.P.kneelIn, 'no knee after leaving'); outs++; return true; }, 0.5);
+  assert.ok(knees > 2 && outs > 0, `${knees} knees, ${outs} outs`);
+});
+test('a sideways pass on a kick return can be stolen, and counts as a lost ball, not an interception', () => {
+  let stolen = 0; for (let n = 0; n < 12 && stolen < 3; n++) { const s = start({}, [], 0.5, `steal/${n}`); let had = false;
+    for (let i = 0; i < 60 * 60 && !had; i++) { s.step([]); clean(s); const P = s.P, o = s.ball; if (s.play !== 'live' || !['kick', 'punt'].includes(P?.kind ?? P?.type) || !P.turned || o.mode !== 'held' || o.by < 0) continue; had = true;
+      const a = s.birds[o.by], foe = s.birds.find((b) => b.team !== a.team), ints = s.birds.reduce((k, b) => k + b.stat.ints, 0); Object.assign(foe, { x: a.x, z: a.z, y: 0, down: false, stun: 0 }); Object.assign(o, { mode: 'air', by: -1, from: a.id, to: foe.id, lateral: true, T: 1, t: 0.5, x: a.x, y: 1.5, z: a.z, vx: 0, vy: 0, vz: 0 }); foe.skill = 1; s.rng.chance = () => true;
+      for (const b of s.birds) b.tried = b !== foe; s.step([]); if (P.fumbled?.got === foe.id) { stolen++; assert.equal(P.turned, foe.team !== s.g.off); assert.equal(s.birds.reduce((k, b) => k + b.stat.ints, 0), ints); } } }
+  assert.ok(stolen > 0, 'somebody steals one');
 });
