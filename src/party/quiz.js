@@ -1,7 +1,7 @@
 // Flamingenius, the trivia show: a board of clues, a buzzer for everybody, two secret wagers and a last clue. Or one controller that goes round.
 // No drawing here: quizSet.js has the studio, quizHUD.js the board and the clues.
 import { FILM } from './film.js';
-import { LEVELS, TOPICS, columns } from './quizPool.js';
+import { LEVELS, TOPICS, columns, akin } from './quizPool.js';
 import { hit, line, mix } from './feet.js';
 
 export { LEVELS, TOPICS };
@@ -22,7 +22,8 @@ const clue = (r, [q, a, wrong], cat, v) => { const four = mix(r, [a, ...wrong]);
 const bankOf = (s) => columns(s.show.level, s.show.topic);   // looked up, never kept in s: a LAN game sends everything that is in there
 function chooseCats(s, n) {
   const all = mix(s.rng, bankOf(s).map((c, i) => i).filter((i) => !s.used.includes(i))), took = [], per = {};
-  for (const most of [1, 2, 9]) for (const i of all) { const g = bankOf(s)[i][1]; if (took.length < n && !took.includes(i) && (per[g] ?? 0) < most) { took.push(i); per[g] = (per[g] ?? 0) + 1; } }
+  const B = bankOf(s), like = (i) => [...s.used, ...took].some((k) => B[k][2].some((x) => B[i][2].some((y) => akin(x, y, true))));   // two columns with much the same clue in them never meet in one show, if there are others
+  for (const [most, shy] of [[1, 1], [2, 1], [9, 1], [9, 0]]) for (const i of all) { const g = B[i][1]; if (took.length < n && !took.includes(i) && (per[g] ?? 0) < most && !(shy && like(i))) { took.push(i); per[g] = (per[g] ?? 0) + 1; } }
   // A small set of questions may run out of categories. Then the oldest ones come round again.
   if (took.length < n) for (const i of mix(s.rng, bankOf(s).map((c, k) => k).filter((k) => !took.includes(k)))) if (took.length < n) took.push(i);
   s.used.push(...took); return mix(s.rng, took);
@@ -35,7 +36,7 @@ const first = (s) => { go(s, 'board', 3.6); host(s, s.pass ? 'One controller, ev
 const open = (s) => s.board.flatMap((c) => c.list).filter((q) => !q.done), go = (s, stage, t) => { s.stage = stage; s.left = s.span = t; s.no = (s.no ?? 0) + 1; };
 const host = (s, text, color = '#ffd21f') => { s.line = { text, color }; }, turnOf = (s) => s.birds[s.turn];
 /** How likely a computer knows it: easy clues first, better players more often. The harder bank is harder for them too. */
-const knows = (s, b, q) => { const hard = (q.v / 200 / s.round - 1) / 4 + { easy: 0, hard: 0.15, expert: 0.35 }[s.show.level]; return Math.min(0.96, 0.22 + b.skill * 0.78 - hard * (0.42 - b.skill * 0.22)); };
+const knows = (s, b, q) => { const hard = (q.v / 200 / s.round - 1) / 4 + { easy: 0, hard: 0.15, tough: 0.35, expert: 0.35 }[s.show.level]; return Math.min(0.96, 0.22 + b.skill * 0.78 - hard * (0.42 - b.skill * 0.22)); };
 
 function toPick(s) {
   const n = open(s).length; if (!n || (s.pass && s.step1 % s.birds.length === 0 && n < s.birds.length)) { if (s.round < SHOWS[s.show.len][2]) { newBoard(s); host(s, 'A new board, and everything is worth double'); go(s, 'board', 2.6); return; } toLast(s); return; }
@@ -100,7 +101,7 @@ export const quiz = {
     if (st === 'wager' && s.who === b.id) return { ...me, can: 'tap', title: q?.cat, q: 'Double Flamingo! How much do you dare?', four: s.menu.map(([n, v]) => `${n}: ${v}`), shut: [] }; if (st === 'stakes' && inLast(s).includes(b)) return { ...me, can: b.stake ? '' : 'tap', say: b.stake ? `You wagered ${b.stake}` : 'The last clue', title: q.cat, q: 'How much do you dare?', four: b.stake ? null : stakes(b, 500).map(([n, v]) => `${n}: ${v}`), shut: [] };
     if (!q || ['board', 'pick', 'hand', 'wager', 'end'].includes(st)) return st === 'end' ? { ...me, hit: b.last > 0, say: b.last > 0 ? `Right! +${b.last}` : `Wrong. ${b.last}` } : me; const M = { ...me, q: q.q, cat: q.cat, v: q.v };
     if (st === 'read') return { ...M, can: 'early', say: 'Wait for the light' }; if (st === 'open') return { ...M, can: b.tried || b.buzz >= 0 ? '' : b.lock > 0 ? 'locked' : 'buzz' }; if (st === 'answer') return s.who === b.id ? { ...M, can: 'tap', say: 'Your answer?', four: q.four, shut: s.shut } : M;
-    if (st === 'last' || st === 'each') return b.pick < 0 ? { ...M, can: 'tap', four: q.four, shut: [] } : { ...M, say: 'Locked in' }; return { ...M, four: st === 'tell' ? q.four : null, shut: [], ok: st === 'tell' ? q.ok : -1, ...(b.tried && s.time - b.when < 0.5 ? { hit: b.pick === q.ok } : {}) };
+    if (st === 'last' || st === 'each') return b.pick < 0 ? { ...M, can: 'tap', four: q.four, shut: [] } : { ...M, say: 'Locked in' }; return { ...M, four: st === 'tell' ? q.four : null, shut: [], ok: st === 'tell' ? q.ok : -1, pick: b.tried ? b.pick : -1, ...(b.tried && s.time - b.when < 0.5 ? { hit: b.pick === q.ok } : {}) };
   },
   act(s, b, a) {
     const since = s.span - s.left, tap = since > 0.35 || a.sure ? a.tap : -1;

@@ -33,7 +33,12 @@ const KIN = { film: 0, pixar: 1, live: 2, music: 2, people: 3, park: 4, anaheim:
 export const landOf = (set, [name, group]) => (set === 'all' ? KIN[group] ?? -1 : AT.get(name) ?? (['anaheim', 'world'].includes(group) ? 5 : group === 'park' ? [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 5 : -1));
 /** Every clue for the board game by subject: six lists of { row, cat, hard }. hard runs from 0 to 7. */
 export const decks = (set, level) => (kept[`deck/${set}/${level}`] ??= pickDecks(set, level));
+/** What a subject falls back on once a game has used up its own: everything else there is about it, whatever the level. */
+export const spare = (set, level) => (kept[`spare/${set}/${level}`] ??= decks(set, 'every').map((L, i) => { const own = new Set(decks(set, level)[i].map((x) => x.row[0])); return L.filter((x) => !own.has(x.row[0])); }));
+const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/^(the|a|an) /, '').trim(), flat = new Map(), of = (row) => { let v = flat.get(row); if (!v) flat.set(row, (v = [plain(row[0]), plain(row[1])])); return v; };
+/** Are two clues much the same: one answer for both, or each gives the other away? years: may a year or a number be the answer twice? */
+export const akin = (x, y, years = false) => { const [p, a] = of(x), [q, b] = of(y); return (a === b && !(years && /^\d+( |$)/.test(a))) || (a.length > 3 && b.length > 3 && p.includes(b) && q.includes(a)); };
 function pickDecks(set, level) {
   const out = Array.from({ length: 6 }, () => []), add = (bank, plus) => { for (const c of bank) { const i = landOf(set, c); if (i >= 0) c[2].forEach((row, k) => out[i].push({ row, cat: c[0], hard: k + plus })); } };
-  if (level === 'easy' || level === 'hard') add(EASY, 0); add(level === 'easy' ? HARD.map((c) => [c[0], c[1], c[2].slice(0, 1)]) : level === 'expert' ? DEEP : HARD, 3); return out;
+  if (level === 'easy' || level === 'hard' || level === 'every') add(EASY, 0); add(level === 'easy' ? HARD.map((c) => [c[0], c[1], c[2].slice(0, 1)]) : level === 'expert' ? DEEP : HARD, 3); return out;
 }

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOCKS, HUB, PLACES, RING, TRIPS, pinsOf, reach } from '../src/party/kingdom.js';
-import { LANDS, decks } from '../src/party/quizPool.js';
+import { LANDS, akin, decks } from '../src/party/quizPool.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { SETUPS, setupOf } from '../src/party/setups.js';
 import { createFolk } from '../src/party/phones.js';
@@ -17,7 +17,7 @@ test('the park: every path leads both ways, all six subjects are near every corn
 });
 test('every length and level comes to an end, nobody is asked the same thing twice, and the winner has the pins', () => {
   for (const len of Object.keys(TRIPS)) for (const level of ['easy', 'hard', 'tough', 'expert']) for (const set of ['park', 'all']) {
-    const asked = new Set(); let last = null; const g = run(game({ len, level, set }, 0, 4, `${len}${level}${set}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; assert.ok((len === 'long' && (level === 'easy' || level === 'tough')) || !asked.has(s.q.q), s.q.q);   // only the longest game on the friendly level can run out of a subject
+    const asked = new Set(); let last = null; const g = run(game({ len, level, set }, 0, 4, `${len}${level}${set}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; assert.ok(!asked.has(s.q.q), s.q.q);
        asked.add(s.q.q); } }); if (g.winner >= 0) { assert.ok(pinsOf(g.birds[g.winner]) >= TRIPS[len][2]); assert.equal(g.birds[g.winner].rank, 1); } else assert.ok(g.round >= TRIPS[len][4] || (len === 'dash' && g.time >= g.limit));
   }
 });
@@ -33,7 +33,7 @@ test('nobody is hurried: without a clock a question waits, and a player who is n
 });
 test('a whole game from two phones', () => {
   const box = {}, folk = createFolk({ send: (id, t) => { box[id] = JSON.parse(t); }, now: () => 0 }); [1, 2].forEach((id) => folk.hear(id, JSON.stringify({ t: 'hi', key: `phone000${id}`, name: `P${id}` }))); const field = folk.entrants(6), g = new PartySim('kingdom', field.map((e) => ({ ...e, skill: 0.5 })), { seed: 'PH', extra: { trip: { len: 'short' } } }); folk.begin(g); let n = 0, k = {}; const seen = new Set();
-  for (let i = 0; i < 400000 && g.phase !== 'done'; i++) { g.step(folk.inputs([], g)); g.birds.forEach((b) => { b.events.length = 0; }); g.marks.length = 0; folk.frame(g, 'play'); for (const id of [1, 2]) { const v = box[id]; if (!v?.can || k[id] === v.k) continue; if (v.can === 'map' && g.pick !== v.list.length - 1) { const was = g.birds[g.turn].at; assert.equal(v.list.length, g.opts.length); assert.equal(v.plan.length, PLACES.length); v.list.forEach((o, i) => assert.equal(o[2].at(-1), g.opts[i])); folk.hear(id, JSON.stringify({ t: 'do', do: 'cell', v: v.list.length - 1, n: ++n, k: v.k, ms: 0 })); g.step(folk.inputs([], g)); assert.equal(g.stage, 'go', 'choosing is not walking'); assert.equal(g.pick, v.list.length - 1); assert.equal(g.birds[g.turn].at, was); continue; } k[id] = v.k; seen.add(v.can); assert.ok(!(v.can === 'tap' && v.ok >= 0), 'the answer never travels early'); folk.hear(id, JSON.stringify({ t: 'do', do: v.can === 'roll' || v.can === 'map' ? 'buzz' : v.can === 'list' ? 'cell' : 'tap', v: v.can === 'tap' && id === 1 ? g.q.ok : 0, n: ++n, k: v.k, ms: 0 })); } }
+  for (let i = 0; i < 400000 && g.phase !== 'done'; i++) { g.step(folk.inputs([], g)); g.birds.forEach((b) => { b.events.length = 0; }); g.marks.length = 0; folk.frame(g, 'play'); for (const id of [1, 2]) { const v = box[id]; if (v?.st === 'tell') { assert.equal(v.ok, g.q?.ok ?? v.ok); if (g.stage === 'tell') assert.equal(v.pick, g.birds[g.turn].pick, 'the red mark is the pick of whoever answered'); } if (!v?.can || k[id] === v.k) continue; if (v.can === 'map' && g.pick !== v.list.length - 1) { const was = g.birds[g.turn].at; assert.equal(v.list.length, g.opts.length); assert.equal(v.plan.length, PLACES.length); v.list.forEach((o, i) => assert.equal(o[2].at(-1), g.opts[i])); folk.hear(id, JSON.stringify({ t: 'do', do: 'cell', v: v.list.length - 1, n: ++n, k: v.k, ms: 0 })); g.step(folk.inputs([], g)); assert.equal(g.stage, 'go', 'choosing is not walking'); assert.equal(g.pick, v.list.length - 1); assert.equal(g.birds[g.turn].at, was); continue; } k[id] = v.k; seen.add(v.can); assert.ok(!(v.can === 'tap' && v.ok >= 0), 'the answer never travels early'); folk.hear(id, JSON.stringify({ t: 'do', do: v.can === 'roll' || v.can === 'map' ? 'buzz' : v.can === 'list' ? 'cell' : 'tap', v: v.can === 'tap' && id === 1 ? g.q.ok : 0, n: ++n, k: v.k, ms: 0 })); } }
   assert.equal(g.phase, 'done'); for (const c of ['roll', 'map', 'tap']) assert.ok(seen.has(c), c); assert.equal(box[1].st, 'over'); assert.ok(g.birds[0].right >= 3); assert.equal(box[1].pins.length, 6);
 });
 test('its card offers only choices that make sense', () => { const S = SETUPS.kingdom, o = setupOf({}, 'kingdom'); assert.equal(S.rows(o, 1).length, 5); assert.equal(S.rows(o, 2).length, 6); assert.equal(S.rows({ ...o, level: 'expert' }, 1).length, 4); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });
@@ -41,4 +41,8 @@ test('its card offers only choices that make sense', () => { const S = SETUPS.ki
 test('on the grand tour only the six big dots give pins, not even the castle does', () => {
   const won = new Set(); let ends = 0; for (let n = 0; n < 4; n++) { let had = null; const g = run(game({ len: 'long' }, 0, 4, `BIG${n}`), undefined, (s) => { const now = s.birds.map(pinsOf); if (had) s.birds.forEach((b, i) => { if (now[i] > had[i]) won.add(PLACES[b.at].kind); }); had = now; }); if (g.birds.some((b) => pinsOf(b) === 6)) ends++; }
   assert.deepEqual([...won], ['pin']); assert.ok(ends >= 3, `${ends} of 4 games got somebody all six`);
+});
+
+test('six birds on the longest walk never hear a question twice, and hardly ever the same answer', () => {
+  for (const [level, set] of [['expert', 'park'], ['easy', 'park'], ['tough', 'all']]) { const asked = []; let last = null, twins = 0; run(game({ len: 'long', level, set }, 0, 6, `SIX${level}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; const row = [s.q.q, s.q.four[s.q.ok]]; assert.ok(!asked.some((r) => r[0] === row[0]), row[0]); if (asked.length < 120 && asked.some((r) => akin(r, row))) twins++; asked.push(row); } }); assert.ok(asked.length > 60); assert.ok(twins <= 2, `${level}: ${twins}`); }
 });

@@ -7,7 +7,7 @@ import { four as fourBoxes } from '../src/party/quizHUD.js';
 import { TOUGH } from '../src/party/quizTough.js';
 import { JOKES, REST as PAUSE, fresh, picker } from '../src/party/jokes.js';
 import { NEW } from '../src/party/quizNew.js';
-import { columns, landOf, decks } from '../src/party/quizPool.js';
+import { akin, columns, landOf, decks } from '../src/party/quizPool.js';
 import { HOW, SHOWS, TOPICS } from '../src/party/quiz.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { SETUPS, setupOf } from '../src/party/setups.js';
@@ -81,4 +81,10 @@ test('no joke comes back before all the others have been told, and there is a re
 test('phones list the answers in the order they are read on the big screen', () => {
   const at = [], g = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'fillText' ? (t, x, y) => at.push([t, x, y]) : () => {}), set: () => true }); fourBoxes(g, 0, 0, 1000, 240, 1, ['0', '1', '2', '3'].map((t) => [t, '']));
   const read = at.sort((a, b) => (Math.abs(a[2] - b[2]) > 20 ? a[2] - b[2] : a[1] - b[1])).map((a) => +a[0]); assert.equal(read.length, 4); assert.deepEqual(JSON.parse(readFileSync(new URL('../phone.html', import.meta.url), 'utf8').match(/const READ = (\[[^\]]*\])/)[1]), read);
+});
+
+test('a whole show never asks the same thing twice, not even in other words, and computers know hard answers too', () => {
+  for (const [level, topic] of [['easy', 'park'], ['hard', 'all'], ['tough', 'film'], ['expert', 'all']]) for (let n = 0; n < 3; n++) { const g = new PartySim('quiz', Array.from({ length: 3 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, look: {}, skill: 0.7 })), { seed: `TW${n}`, extra: { show: { len: 'long', level, topic } } }), rows = []; let last = null, right = 0;
+    for (let i = 0; i < 1e6 && g.phase !== 'done'; i++) { g.step([]); g.birds.forEach((b) => { b.events.length = 0; }); g.marks.length = 0; if (g.q && g.q !== last) { last = g.q; rows.push([g.q.q, g.q.four[g.q.ok], g.q.cat]); } } right = g.birds.reduce((k, b) => k + (b.count ?? 0), 0); assert.ok(right > 8, `${level}: ${right}`);
+    rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => { assert.notEqual(a[0], b[0]); if (a[2] !== b[2]) assert.ok(!akin(a, b, true), `${a} / ${b}`); })); }
 });
