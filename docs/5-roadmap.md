@@ -76,6 +76,8 @@
 | 70. Baseball at the ballpark | Nine a side at true size: drag and backspin, eight pitches, five ways to hit and to pitch, three to throw, force outs, tag-ups, steals, pickoffs, bunts, infield flies, extra innings, two challenges of the strike zone. The backyard game stays for quick rounds | Done (0.75.0) |
 | 71. Commentary | Two crews of invented announcers, a voice in the hall and a reporter call basketball, football and baseball: names, scores, downs and counts put together from small clips, big moments cut in, stories go on afterward, two word lists for calm and for close games, and it remembers what was said last time | Done (0.76.0) |
 | 72. The Fibbing Parlor | Flamin-Who? becomes a bluffing game: everybody gets the same secret task but the faker. Twelve kinds, 594 tasks and 312 secret words, seven surprises, played by flamingo or for real in the room, with phones, controllers or computers, and a host with a voice from the new studio. Lamps and a fox stay as the short version | Done (0.77.0) |
+| 73. Race difficulty and more music | Rivals from 0 to 110, rivals that adapt, five sets of driving help, balanced driving as the start setting, quicker rivals on Chill; every minigame has six to eight recorded songs that take turns | Done (0.78.0) |
+| 74. More trivia, whenever there is some | A tool that adds a file of questions to both trivia games and publishes them as the next small update; the hosts babble what has no recording, or everything for those who like it. The page for typing in your own questions is gone | Done (0.78.0) |
 
 ## Next
 

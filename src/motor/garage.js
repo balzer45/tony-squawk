@@ -1,5 +1,5 @@
 // What a player keeps for the car games: the setup of each car, the driving help, the paint, and how they steer. Plain data, checked whenever it is loaded or arrives over a LAN.
-import { ASSISTS, cleanAssists } from './race.js';
+import { cleanAssists } from './level.js';
 import { cleanTune } from './cars.js';
 import { FEELS, SHAKES, SHIFTS } from './hands.js';
 
@@ -9,4 +9,3 @@ export const HANDS = { keys: ['Keys', 'Or whatever controller or wheel is in you
 export const TURNS = [270, 360, 540, 900, 1080];
 const one = (kind, q) => ({ tune: cleanTune(kind, q?.tune), assists: cleanAssists(q?.assists), no: Number.isInteger(q?.no) && q.no >= 0 && q.no < 100 ? q.no : null, art: Number.isInteger(q?.art) && SCHEMES[q.art] ? q.art : 0, trim: TRIMS.includes(q?.trim) ? q.trim : TRIMS[0], tire: ['soft', 'medium', 'hard'].includes(q?.tire) ? q.tire : 'medium' });
 export const cleanCars = (raw) => ({ stock: one('stock', raw?.stock), grand: one('grand', raw?.grand), hands: HANDS[raw?.hands] ? raw.hands : 'keys', feel: FEELS[raw?.feel] ? raw.feel : 'normal', shift: SHIFTS[raw?.shift] ? raw.shift : 'face', shake: SHAKES[raw?.shake] ? raw.shake : 'full', turn: TURNS.includes(raw?.turn) ? raw.turn : 900 });
-void ASSISTS;

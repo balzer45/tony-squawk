@@ -13,9 +13,14 @@ import { unpack } from '../src/voice/profile.js';
 import { pieces } from '../src/voice/tone.js';
 import { sane, tidy } from '../src/voice/worker.js';
 import { createSpeaker } from '../src/audio/speaker.js';
-import { asText, bare, columnsOf, keepSets, landsOf, lengths, loadSets, read, saidOf } from '../src/party/ownQuiz.js';
-import { setOwn } from '../src/party/quizPool.js';
-import { boardLines, createTalk } from '../src/party/quizTalk.js';
+import { bare, columnsOf, read } from '../tools/questions.mjs';
+import { add, next } from '../tools/trivia.mjs';
+import { landOf } from '../src/party/quizPool.js';
+import { BANK } from '../src/party/quizBank.js';
+import { DEEP } from '../src/party/quizDeep.js';
+import { NEW } from '../src/party/quizNew.js';
+import { BEAKS, babble, squawks } from '../src/audio/babble.js';
+import { createTalk } from '../src/party/quizTalk.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { ASIDE, NEWS, broadcast, cleanRadio, gapWords, newRadio, noteRace, radioLines } from '../src/story/pirate.js';
 import { newSave, normalise } from '../src/game/Save.js';
@@ -65,26 +70,21 @@ test('lines are made once, in order, with the urgent ones first, and never in a 
 test('a slow computer is told so, and voices that will not start leave nobody waiting', async () => { const p = pretend({ pace: 0.4 }); try { await p.S.look(); assert.ok(p.S.slow); assert.ok(p.S.secs(L('a'.repeat(145))) > 20); const { paceWords } = await import('../src/ui/voicesPage.js'); assert.match(paceWords(0.4), /too slow/); assert.match(paceWords(2), /fast enough/); } finally { p.done(); } const q = pretend({ fails: true }); try { await q.S.look(); assert.equal(await q.S.make(L('x')), 0); assert.equal(q.S.broken, 'no luck'); assert.ok(!q.S.on); } finally { q.done(); } });
 
 const SET = Array.from({ length: 40 }, (_, i) => `Cat ${i % 6} | Question number ${i}? | Answer ${i}${i % 4 ? '' : ' | w1 | w2 | w3'}`).join('\n');
-test('own questions: lines, spreadsheets, mistakes and directions for the voice', () => {
+test('new questions: lines, spreadsheets and mistakes', () => {
   const r = read(`# mine\nCategory,Question,Answer\nDogs,"Big, brown and ""loud""?",Rex\nno answer here\nDogs,Age?,7`); assert.deepEqual(r.rows.map((x) => [x.cat, x.q, x.a]), [['Dogs', 'Big, brown and "loud"?', 'Rex'], ['Dogs', 'Age?', '7']]); assert.deepEqual(r.bad.map((b) => b[0]), [4]);
-  const t = read('What is it?\tA duck\nWho?\tMe'); assert.equal(t.rows.length, 2); assert.equal(t.rows[0].a, 'A duck'); const v = read('A | [whisper] Who <b>ate</b> it? [gasp] [boo] | Me | me | You').rows[0]; assert.equal(v.q, '[whisper] Who b ate /b it? [gasp]'); assert.equal(bare(v.q), 'Who b ate /b it?'); assert.deepEqual(v.wrong, ['You']); assert.equal(saidOf([v]).get(bare(v.q)), v.q);
-  const { rows } = read(SET), C = columnsOf(rows); assert.equal(C.length, 8); assert.deepEqual(lengths(C.length), ['short', 'normal']); for (const [, , five] of C) { assert.equal(five.length, 5); for (const [q, a, w] of five) { assert.ok(q); assert.equal(new Set([a, ...w]).size, 4); } } assert.deepEqual(read(asText(rows)).rows, rows);
-  const st = { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, x) { this.m[k] = x; } }; assert.ok(keepSets(st, [{ name: 'Mine', rows }])); assert.deepEqual(loadSets(st), [{ name: 'Mine', rows }]); assert.deepEqual(loadSets({ getItem: () => '{broken' }), []);
+  const t = read('What is it?\tA duck\nWho?\tMe'); assert.equal(t.rows.length, 2); assert.equal(t.rows[0].a, 'A duck'); const v = read('A | [whisper] Who <b>ate</b> it? [gasp] [boo] | Me | me | You').rows[0]; assert.equal(bare(v.q), 'Who b ate /b it?'); assert.deepEqual(v.wrong, ['You']);
+  const C = columnsOf(read(SET).rows); assert.equal(C.length, 8); for (const [, , five] of C) { assert.equal(five.length, 5); for (const [q, a, w] of five) { assert.ok(q); assert.equal(new Set([a, ...w]).size, 4); } }
 });
-test('a whole show with own questions, read out by Goldie and never by Rex', () => {
-  const C = columnsOf(read(SET).rows); setOwn(C); const birds = Array.from({ length: 4 }, (_, i) => ({ key: `c${i}`, name: `Bird ${i}`, human: -1, look: { palette: 'pink' }, mods: {}, skill: 0.6 })); const s = new PartySim('quiz', birds, { seed: 'OWN', skill: 0.6, extra: { show: { len: 'short', how: 'buzz', topic: 'own', level: 'easy' } } });
-  const want = [], said = [], made = new Set(), a = { has: (k) => made.has(k), fetchLine() {}, hush() {}, quiet() {}, talking: () => false, say(k) { said.push(k); return true; }, wanted(l, now) { want.push([l, now]); } }, T = createTalk(a, s); assert.equal(boardLines(s.board).length, 24); assert.ok(boardLines(s.board).every((l) => l.who === 'x-goldie')); for (const l of voiceLines()) if (['x-goldie', 'x-biscuit'].includes(l.voice)) made.add(l.id);
-  for (let i = 0; i < 60 * 1500 && s.phase !== 'done'; i++) { s.step([]); T.tick(true); } T.tick(true); assert.equal(s.phase, 'done'); assert.ok(want.length >= 2 && want.some((w) => w[1])); assert.ok(said.length > 10); const rex = new Set(voiceLines().filter((l) => l.voice === 'x-rex').map((l) => l.id)); assert.ok(!said.some((k) => rex.has(k))); setOwn([]);
+test('a file of questions becomes subjects of five, never twice, and only with a place in both games', () => {
+  const have = [...BANK, ...DEEP], file = `${SET}\nPixar Shorts | ${BANK[0][2][0][0]} | x\n${[1, 2, 3, 4, 5].map((i) => `Pixar Shorts | Short number ${i}? | S${i}`).join('\n')}`, r = add(file, have); assert.equal(r.twice, 1); assert.equal(r.list.length, 9); assert.equal(r.list.find((c) => c[0] === 'Pixar Shorts')[1], 'pixar'); assert.equal(add(file, [...have, ...r.list]).list.length, 0, 'the same file again adds nothing');
+  for (const c of r.list) { assert.ok(landOf('all', c) >= 0, c[0]); assert.equal(c[2].length, 5); } assert.equal(new Set([...have, ...r.list].map((c) => c[0])).size, have.length + 9); assert.deepEqual(next('0.78.0'), '0.78.1');
 });
-test('Mingo Kingdom with own questions: six lands from any number of categories, and the voices know what is coming', () => {
-  for (const n of [1, 2, 5, 6, 9, 30]) { const rows = read(Array.from({ length: 60 }, (_, i) => `Cat ${i % n} | Question number ${i}? | Answer ${i}`).join('\n')).rows, { lands, decks } = landsOf(rows); assert.equal(lands.length, 6); assert.ok(lands.every(([a, c, s]) => a && c && s)); assert.equal(new Set(lands.map((l) => l[0])).size, 6); assert.equal(new Set(decks.flat().map((q) => q.row[0])).size, 60); assert.ok(decks.every((d) => d.length >= 6 && d.every((q) => q.hard >= 0 && q.hard <= 7)), `${n}`); }
-  const { rows } = read(SET); setOwn(columnsOf(rows), saidOf(rows), landsOf(rows)); const bird = (i) => ({ key: `c${i}`, name: `Bird ${i}`, human: -1, look: { palette: 'pink' }, mods: {}, skill: 0.7 }), first = new Set();
-  for (const seed of ['A', 'B', 'C', 'D']) {
-    const s = new PartySim('kingdom', [0, 1, 2].map(bird), { seed, skill: 0.7, extra: { trip: { len: 'normal', set: 'own', level: 'easy', clock: 'full', how: 'own' } } }); let asked = 0, known = 0, was = null; const heard = new Set(), said = [], made = new Set(voiceLines().filter((l) => ['x-goldie', 'x-biscuit'].includes(l.voice)).map((l) => l.id)), T = createTalk({ has: (k) => made.has(k), fetchLine() {}, hush() {}, quiet() {}, talking: () => false, say(k) { said.push(k); return true; }, wanted(l) { l.forEach((x) => heard.add(x.text)); } }, s);
-    for (let i = 0; i < 60 * 4000 && s.phase !== 'done'; i++) { const ahead = heard.size && s.q === null ? new Set(heard) : null; s.step([]); if (s.q && s.q !== was) { was = s.q; asked++; if (asked === 1) first.add(s.q.q); if ((ahead ?? heard).has(s.q.q)) known++; } T.tick(true); }
-    assert.equal(s.phase, 'done'); assert.ok(asked > 5); assert.ok(known / asked > 0.9, `${known} of ${asked}`); assert.ok(said.length > 5 && said.every((k) => made.has(k)));
-  }
-  assert.ok(first.size > 1); setOwn([]);
+test('the newest clues are in order too', () => { const old = new Set([...BANK, ...DEEP].flatMap((c) => c[2].map((x) => x[0]))); for (const c of NEW) { assert.ok(landOf('all', c) >= 0); assert.equal(c[2].length, 5); for (const [q, a, w] of c[2]) { assert.ok(!old.has(q), q); old.add(q); assert.equal(new Set([a, ...w]).size, 4); } } });
+test('babble: whoever has no recording squawks, the same way every time, and a question goes up at the end', () => {
+  const x = babble('How many ducks are there?', BEAKS.host, 8000), y = babble('How many ducks are there?', BEAKS.host, 8000); assert.deepEqual(x, y); assert.ok(x.length > 8000 && x.length < 32000); assert.ok(x.every(Number.isFinite) && Math.max(...x) > 0.3 && Math.max(...x) <= 0.71);
+  const hz = (t) => squawks(t, [200, 17, 0]).filter((s) => s.hz).map((s) => s.hz); assert.ok(hz('you like ducks?').at(-1) > hz('you like ducks.').at(-1) * 1.2); assert.ok(squawks('1955', BEAKS.host).filter((s) => s.c).length > 12); assert.equal(babble('', BEAKS.side).some((v) => v), false);
+  const talkIn = (voice, known) => { const s = new PartySim('quiz', [0, 1].map((i) => ({ key: `c${i}`, name: `B${i}`, human: -1, look: {}, mods: {}, skill: 0.6 })), { seed: 'B', extra: { show: { len: 'short', how: 'buzz', topic: 'all', level: 'easy', voice } } }), said = [], here = new Set(), T = createTalk({ has: (k) => known.has(k) || here.has(k), mumble(k) { here.add(`~${k}`); return `~${k}`; }, fetchLine() {}, hush() {}, quiet() {}, talking: () => false, say(k) { said.push(k); return true; } }, s); for (let i = 0; i < 60 * 1500 && s.phase !== 'done'; i++) { s.step([]); T.tick(true); } return said; }, all = new Set(voiceLines().map((l) => l.id));
+  assert.ok(talkIn('people', { has: (k) => k[0] !== '~' }).every((k) => k[0] !== '~')); const b = talkIn('babble', all); assert.ok(b.length > 20 && b.every((k) => k[0] === '~')); const few = new Set([...all].filter((_, i) => i % 2)), mix = talkIn('people', few); assert.ok(mix.some((k) => k[0] === '~') && mix.some((k) => k[0] !== '~'));
 });
 
 const order = (L) => L.map(([name, human, time], i) => ({ name, human, rank: i + 1, time, best: time / 3 }));

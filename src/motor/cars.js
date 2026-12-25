@@ -75,9 +75,11 @@ export function carFor(kind, T, tune = {}, S = null) {
   c.a = c.base * c.rear; c.b = c.base * (1 - c.rear); c.peak = c.power / ((c.red * 0.86 * Math.PI) / 30) / c.torque(0.86); c.B = Math.tan(Math.PI / (2 * c.C));
   c.final = finalFor(c, T); return c;
 }
-export const DRIVING = { arcade: ['Arcade', 'Much more grip, and the car catches itself. For the computers too'], real: ['Realistic', 'As in the real car: brake early, and mind the gas out of corners'] };
+export const DRIVING = { sport: ['Balanced', 'The real car, with anti-lock brakes and a hand that catches it before it spins'], arcade: ['Arcade', 'Much more grip, and the car catches itself. For the computers too'], real: ['Realistic', 'As in the real car: brake early, and mind the gas out of corners'] };
 /** The same car for arcade driving: far more grip, most of all at the back, brakes to match, and it is held straight when it starts to slide. A bird's own upgrades count for more here. */
 export function eased(c, S = null) { const g = c.kind === 'grand', up = (v) => clamp((v ?? 1) - 1, 0, 0.6); if (S) { c.power *= 1 + 0.05 * up(S.accel); c.cda *= 1 - 0.05 * up(S.speed); } return Object.assign(c, { arcade: true, mu: c.mu * (g ? 1.3 : 1.42), traction: c.traction * 1.12, wearLife: c.wearLife * 0.55, loadLoss: c.loadLoss * 0.7, brake: c.brake * 1.3 }); }
+/** The real car, never left alone: it slides, but it does not come round. */
+export const caught = (c) => Object.assign(c, { caught: true });
 /** The longest run without a real corner, in metres. */
 function straightOf(T) { if (T.longest) return T.longest; let run = 0, best = 0; for (let i = 0; i < T.n * 2; i++) { if (Math.abs(T.K[i % T.n]) < 1 / 420) { run += T.ds; best = Math.max(best, run); } else run = 0; } return (T.longest = Math.min(best, T.len)); }
 /** Top gear just reaches the red line at the end of the longest straight. */

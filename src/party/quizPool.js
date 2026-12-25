@@ -1,18 +1,19 @@
 // Which clues a trivia game draws from: the easy bank, the hard one about the parks, or both. Columns always run from easy to hard, so more points always mean a harder clue.
 import { BANK } from './quizBank.js';
 import { DEEP } from './quizDeep.js';
+import { NEW } from './quizNew.js';
 
 export const TOPICS = { all: ['Everything', 'Films, songs, people and all the parks', null], park: ['The parks', 'Disneyland in Anaheim above all, and its sisters round the world', ['park', 'anaheim', 'world']], film: ['The screen', 'Cartoons, Pixar, live action and songs', ['film', 'pixar', 'live', 'music']] };
 export const LEVELS = { easy: ['For everybody', 'The easier clues, about the films as much as the parks'], hard: ['Harder and harder', 'The first clue in a column is friendly, the last one is for people who live at the park'], expert: ['Park experts', '465 hard ones about the parks alone. Yesterland, secrets and all'] };
 
+/** The easier clues, the ones that were checked and recorded and the ones that came later (tools/trivia.mjs). */
+const EASY = [...BANK, ...NEW];
 /** The columns of the middle level: a hard category with an easy one of its own starts with two clues from there. */
-const mixed = (() => { const free = new Map(BANK.map((c) => [c[0], c])), out = []; for (const [name, group, list, of] of DEEP) { const e = of && free.get(of); if (e) free.delete(of); out.push([e ? e[0] : name, group, e ? [e[2][1], e[2][3], list[1], list[3], list[4]] : list, e ? 1 : 2]); } return [...[...free.values()].map((c) => [c[0], c[1], c[2], 0]), ...out]; })();
+const mixed = (() => { const free = new Map(EASY.map((c) => [c[0], c])), out = []; for (const [name, group, list, of] of DEEP) { const e = of && free.get(of); if (e) free.delete(of); out.push([e ? e[0] : name, group, e ? [e[2][1], e[2][3], list[1], list[3], list[4]] : list, e ? 1 : 2]); } return [...[...free.values()].map((c) => [c[0], c[1], c[2], 0]), ...out]; })();
 /** [[name, group, five clues, how hard it is as a whole]] */
 const kept = {};
-/** Somebody's own questions, while a show plays with them. The game state only says that they are used, never what they are. */
-let own = [], said = new Map(), ownDecks = []; export const setOwn = (cols, how = new Map(), board = null) => { own = cols; said = how; if (board) { LANDS.own = board.lands; ownDecks = board.decks; } }, saidOwn = (q) => said.get(q) ?? q;
-export const columns = (level = 'hard', topic = 'all') => (topic === 'own' ? own : (kept[`${level}/${topic}`] ??= pickColumns(level, topic)));
-const pickColumns = (level, topic) => { const want = level === 'expert' ? null : TOPICS[topic]?.[2]; return (level === 'expert' ? DEEP.map((c) => [c[0], c[1], c[2], 2]) : level === 'easy' ? BANK.map((c) => [c[0], c[1], c[2], 0]) : mixed).filter((c) => !want || want.includes(c[1])); };
+export const columns = (level = 'hard', topic = 'all') => (kept[`${level}/${topic}`] ??= pickColumns(level, topic));
+const pickColumns = (level, topic) => { const want = level === 'expert' ? null : TOPICS[topic]?.[2]; return (level === 'expert' ? DEEP.map((c) => [c[0], c[1], c[2], 2]) : level === 'easy' ? EASY.map((c) => [c[0], c[1], c[2], 0]) : mixed).filter((c) => !want || want.includes(c[1])); };
 
 /** The six subjects of the board game, two sets of them: [name, color, short name]. */
 export const LANDS = {
@@ -28,10 +29,10 @@ const WHERE = [
 ], AT = new Map(WHERE.flatMap((L, i) => L.map((n) => [n, i])));
 const KIN = { film: 0, pixar: 1, live: 2, music: 2, people: 3, park: 4, anaheim: 5, world: 5 };
 /** Where a category belongs on the board, or -1 when that set has no place for it. */
-export const landOf = (set, [name, group]) => (set === 'all' ? KIN[group] ?? -1 : AT.get(name) ?? (['anaheim', 'world'].includes(group) ? 5 : -1));
+export const landOf = (set, [name, group]) => (set === 'all' ? KIN[group] ?? -1 : AT.get(name) ?? (['anaheim', 'world'].includes(group) ? 5 : group === 'park' ? [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 5 : -1));
 /** Every clue for the board game by subject: six lists of { row, cat, hard }. hard runs from 0 to 7. */
-export const decks = (set, level) => (set === 'own' ? ownDecks : kept[`deck/${set}/${level}`] ??= pickDecks(set, level));
+export const decks = (set, level) => (kept[`deck/${set}/${level}`] ??= pickDecks(set, level));
 function pickDecks(set, level) {
   const out = Array.from({ length: 6 }, () => []), add = (bank, plus) => { for (const c of bank) { const i = landOf(set, c); if (i >= 0) c[2].forEach((row, k) => out[i].push({ row, cat: c[0], hard: k + plus })); } };
-  if (level !== 'expert') add(BANK, 0); add(level === 'easy' ? DEEP.map((c) => [c[0], c[1], c[2].slice(0, 1)]) : DEEP, 3); return out;
+  if (level !== 'expert') add(EASY, 0); add(level === 'easy' ? DEEP.map((c) => [c[0], c[1], c[2].slice(0, 1)]) : DEEP, 3); return out;
 }

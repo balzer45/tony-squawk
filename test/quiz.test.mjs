@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK } from '../src/party/quizBank.js';
 import { DEEP } from '../src/party/quizDeep.js';
+import { NEW } from '../src/party/quizNew.js';
 import { columns, landOf } from '../src/party/quizPool.js';
 import { HOW, SHOWS, TOPICS } from '../src/party/quiz.js';
 import { PartySim } from '../src/party/PartySim.js';
@@ -16,7 +17,7 @@ test('the hard clues about the parks are as sound as the easy ones, and no clue 
   for (const [name, group, list, of] of DEEP) { assert.equal(list.length, 5, name); assert.ok(['park', 'anaheim'].includes(group), name); assert.ok(!of || BANK.some((c) => c[0] === of), `${name}: no such category as ${of}`); assert.ok(landOf('park', [name, group]) >= 0, name); for (const [q, a, wrong, page] of list) { assert.equal(wrong.length, 3, q); assert.equal(new Set([a, ...wrong].map((t) => t.toLowerCase())).size, 4, q); assert.ok(page.length > 1 && !page.includes('_'), page); assert.ok(q.length < 110, q); } }
 });
 test('more points, harder clue: a column of the middle level starts easy and ends with the hard ones', () => {
-  const easy = new Set(BANK.flatMap((c) => c[2].map((r) => r[0]))), M = columns('hard', 'park'); let both = 0; for (const c of M) { const from = c[2].map((r) => +!easy.has(r[0])); assert.deepEqual(from, [...from].sort(), c[0]); if (from[0] !== from[4]) both++; } assert.ok(both >= 20, `${both}`);
+  const easy = new Set([...BANK, ...NEW].flatMap((c) => c[2].map((r) => r[0]))), M = columns('hard', 'park'); let both = 0; for (const c of M) { const from = c[2].map((r) => +!easy.has(r[0])); assert.deepEqual(from, [...from].sort(), c[0]); if (from[0] !== from[4]) both++; } assert.ok(both >= 20, `${both}`);
   assert.ok(columns('expert', 'film').every((c) => !easy.has(c[2][0][0]))); assert.ok(columns('easy').every((c) => easy.has(c[2][0][0]))); for (const l of ['easy', 'hard', 'expert']) for (const t of ['all', 'park', 'film']) { const L = columns(l, t); assert.ok(L.length >= 18); assert.equal(new Set(L.flatMap((c) => c[2].map((r) => r[0]))).size, L.length * 5, `${l} ${t}: a clue twice`); }
 });
 test('everybody answers: no buzzer, nobody loses points, and each bird chooses in turn', () => {
@@ -44,11 +45,11 @@ test('with one controller the first seat plays for everybody, and all get the sa
   const g = game({ len: 'normal', how: 'pass' }, 3, 3), had = [0, 0, 0]; let stage = ''; until(g, () => false, (s) => { const now = s.stage, new_ = now !== stage; stage = now; if (new_ && now === 'answer') had[s.who]++; const t = s.span - s.left, on = t > 0.6 && Math.floor(t * 10) % 2 === 0; if (now === 'answer' && on) return [{ ...REST, taps: [s.q.ok] }, REST, REST]; if (now === 'stakes' && on) return [{ ...REST, taps: [3] }, REST, REST]; if (now === 'last' && on) return [{ ...REST, taps: [s.q.ok] }, REST, REST]; return [{ ...REST, jump: on }, REST, REST]; });
   assert.equal(g.phase, 'done'); assert.deepEqual(had, [10, 10, 10]); for (const b of g.birds) assert.ok(b.score > 3000 && b.count === 10, `${b.name} ${b.score}`);
 });
-test('its card offers only choices that make sense', () => { const S = SETUPS.quiz, o = setupOf({}, 'quiz'); assert.equal(S.rows(o, 1).length, 4); assert.equal(S.rows({ ...o, level: 'expert' }, 3).length, 3); assert.ok(!S.list(o, 'how', 1).some(([v]) => v === 'pass')); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });
+test('its card offers only choices that make sense', () => { const S = SETUPS.quiz, o = setupOf({}, 'quiz'); assert.equal(S.rows(o, 1).length, 5); assert.equal(S.rows({ ...o, level: 'expert' }, 3).length, 4); assert.ok(!S.list(o, 'how', 1).some(([v]) => v === 'pass')); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });
 test('the host has something to say at every turn, reads each clue, and never gives the answer away', async () => {
   const { createTalk, quizLines, answerLine, SAID } = await import('../src/party/quizTalk.js'), { clip } = await import('../src/story/spoken.js'), all = new Map(quizLines().map(([v, t]) => [clip(v, t), t])), kinds = new Set();
   for (const len of ['short', 'long']) {
-    const g = new PartySim('quiz', Array.from({ length: 6 }, (_, i) => ({ key: `T${i}`, name: `T${i}`, human: -1, mods: {}, look: {}, skill: i / 5 })), { seed: `talk/${len}`, extra: { show: { len, how: 'buzz', topic: 'all' } } }); let said = [], busy = 0, clues = 0, heard = 0; const talk = createTalk({ has: (id) => all.has(id), fetchLine() {}, hush() { busy = 0; }, talking: () => busy > 0, say(id) { said.push(all.get(id)); busy = 60; }, quiet() {} }, g);
+    const g = new PartySim('quiz', Array.from({ length: 6 }, (_, i) => ({ key: `T${i}`, name: `T${i}`, human: -1, mods: {}, look: {}, skill: i / 5 })), { seed: `talk/${len}`, extra: { show: { len, how: 'buzz', topic: 'all' } } }); let said = [], busy = 0, clues = 0, heard = 0; const talk = createTalk({ has: (id) => all.has(id), mumble(id, v, t) { all.set(`~${id}`, t); return `~${id}`; }, fetchLine() {}, hush() { busy = 0; }, talking: () => busy > 0, say(id) { said.push(all.get(id)); busy = 60; }, quiet() {} }, g);
     for (let i = 0; i < 60 * 1500 && g.phase !== 'done'; i++) { g.step([]); for (const b of g.birds) b.events.length = 0; g.marks.length = 0; said = []; busy--; talk.tick(true); for (const t of said) { heard++; for (const [k, L] of Object.entries(SAID)) if (L.some((x) => x[1] === t)) kinds.add(k); if (t.startsWith(g.q?.q ?? '\0')) clues++; if (g.q && !['tell', 'end', 'board', 'pick'].includes(g.stage)) assert.notEqual(t, answerLine(g.q.four[g.q.ok])[1]); } }
     talk.tick(false); assert.equal(g.phase, 'done'); assert.ok(clues >= (len === 'short' ? 12 : 60), `${clues} clues read`); assert.ok(heard > clues * 1.5);
   }

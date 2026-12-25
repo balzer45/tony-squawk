@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BIOMES, STYLES } from '../src/core/data.js';
 import { GameAudio, LEVELS, LOUDEST, cleanLevels } from '../src/audio/Audio.js';
-import { ALBUM, HOMES, Jukebox, MENU_TUNES, OWN, TUNES } from '../src/audio/tunes.js';
+import { GAMES } from '../src/party/games.js';
+import { ALBUM, HOMES, Jukebox, MENU_TUNES, OWN, TUNES, ownTune } from '../src/audio/tunes.js';
 import { SHUFFLE, SONGS, SONG_KEYS, KINDS, parseLine, notesAt, songLength } from '../src/audio/songs.js';
 
 test('every song is written to full length and names real chords and layers', () => {
@@ -77,4 +78,11 @@ test('the soundtrack has every piece once, opens with the theme, and plays on in
   assert.deepEqual([...ALBUM].sort(), Object.keys(TUNES).sort()); assert.equal(ALBUM[0], 'theme'); const { J, log, run } = box(ALBUM); await run('menu'); const seen = []; J.onAlbum = () => seen.push(J.album); J.playAlbum(ALBUM.at(-2)); await run('menu', 0.3); for (let i = 0; i < 3; i++) { J.menu.el.end(); await run('menu', 0.3); }
   assert.deepEqual(log.slice(1), [ALBUM.at(-2), ALBUM.at(-1), ALBUM[0], ALBUM[1]]); assert.deepEqual(seen, [ALBUM.at(-1), ALBUM[0], ALBUM[1]]); await run('race'); await run('menu'); assert.equal(log.length, 5, 'a race in between does not lose the place'); J.playAlbum(null); assert.equal(J.album, null); J.menu.el.end(); await run('menu', 0.3); assert.ok(MENU_TUNES.includes(log.at(-1))); assert.notEqual(log.at(-1), log.at(-2));
   J.have = ['theme', 'boa']; J.playAlbum('reef'); assert.equal(J.album, null, 'nothing to play'); J.playAlbum('theme'); await run('menu', 0.3); J.menu.el.end(); await run('menu', 0.3); assert.equal(J.album, 'boa', 'skips what is missing');
+});
+test('every minigame has a handful of recorded songs, and they take turns', () => {
+  const have = new Set(files); for (const id of Object.keys(GAMES)) { if (['ops', 'royale', 'danceOff', 'nests'].includes(id)) { assert.ok(!OWN[id], id); continue; } assert.ok(OWN[id]?.length >= 6, id); for (const k of OWN[id]) assert.ok(have.has(k), k); assert.ok(!OWN[id].includes('inferno')); const n = OWN[id].length, a = Array.from({ length: n * 3 }, () => ownTune(id)); assert.deepEqual(new Set(a.slice(0, n)), new Set(OWN[id])); for (let i = 1; i < a.length; i++) assert.notEqual(a[i], a[i - 1], id); }
+  const mixed = Object.keys(OWN).map((id) => ownTune(id)); for (let i = 1; i < mixed.length; i++) assert.notEqual(mixed[i], mixed[i - 1]); assert.equal(ownTune('ops'), null); assert.equal(ownTune('hotTiles', () => false), null);
+});
+test('a long match goes on with another song when one has ended', async () => {
+  const { J, log, run } = box(files); let n = 0; J.cue('boa', () => ['mirror', 'casino'][n++ % 2]); await run('race', 0.3); J.race.el.end(); await run('race', 0.3); J.race.el.end(); await run('race', 0.3); assert.deepEqual(log, ['boa', 'mirror', 'casino']); J.cue('reef'); await run('race', 0.3); J.race.el.end(); await run('race', 0.3); assert.deepEqual(log.slice(3), ['reef', 'reef'], 'on a race track the same song goes round');
 });

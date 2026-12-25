@@ -1,7 +1,7 @@
-// Your own trivia: reads questions out of plain text or a spreadsheet, and keeps the sets on this computer. No drawing here; the page is in ownPage.js.
+// Reads trivia questions out of plain text or a spreadsheet, for tools/trivia.mjs.
 //   One question on a line: Category | Question | Answer | wrong | wrong | wrong. The wrong ones may be left out, and so may the category. Tabs, semicolons and commas work as well.
-import { TAGS } from '../voice/tone.js';
-export const NEED = 25, MOST = 600, SETS = 12;
+import { TAGS } from '../src/voice/tone.js';
+const MOST = 3000;
 const TAG = /\[([a-z ]{3,16})\]/gi, knows = (k) => TAGS.includes(k.toLowerCase());
 /** The words without the directions for the voice. */
 export const bare = (t) => t.replace(TAG, ' ').replace(/\s+/g, ' ').trim();
@@ -36,23 +36,3 @@ export function columnsOf(rows) {
   for (const [name, L] of by) { const n = Math.floor(L.length / 5); for (let i = 0; i < n; i++) col(n > 1 ? `${name} ${i + 1}` : name, Array.from({ length: 5 }, (_, k) => L[i + k * n])); rest.push(...L.slice(n * 5)); }
   for (let i = 0; i + 5 <= rest.length; i += 5) col(rest.length < 10 ? 'Odds and ends' : `Odds and ends ${i / 5 + 1}`, rest.slice(i, i + 5)); return out;
 }
-const COLORS = ['#ff5f6d', '#ff9a3d', '#ff7fd0', '#4fb8ff', '#a884ff', '#58d68d'];
-/** The same questions for Mingo Kingdom: { lands: six of [name, color, short name], decks: six lists of { row, cat, hard } }. More than six categories share lands, fewer are cut into parts. The order inside a category says how hard. */
-export function landsOf(rows) {
-  const by = new Map(); for (const r of rows) (by.get(r.cat) ?? by.set(r.cat, []).get(r.cat)).push(r); let parts = [...by].map(([name, L]) => ({ name, L: L.map((r, i) => ({ row: [bare(r.q), r.a, fakes(r, rows)], cat: name, hard: L.length > 1 ? (i / (L.length - 1)) * 7 : 3.5 })) }));
-  const cuts = new Map(parts.map((p) => [p, 1])); if (parts.length) while ([...cuts.values()].reduce((a, n) => a + n, 0) < 6) { const p = parts.reduce((a, b) => (b.L.length / cuts.get(b) > a.L.length / cuts.get(a) ? b : a)); cuts.set(p, cuts.get(p) + 1); }
-  parts = parts.flatMap((p) => { const n = cuts.get(p); return n < 2 ? [p] : Array.from({ length: n }, (_, k) => ({ name: `${p.name} ${k + 1}`, L: p.L.filter((q, i) => i % n === k) })); });
-  const S = Array.from({ length: 6 }, () => ({ names: [], L: [] })); for (const p of parts.sort((a, b) => b.L.length - a.L.length)) { const to = S.reduce((a, b) => (b.L.length < a.L.length ? b : a)); to.names.push(p.name); to.L.push(...p.L); }
-  return { lands: S.map(({ names: N }, i) => [N.length > 2 ? `${N[0]} and more` : N.join(' and '), COLORS[i], N.length > 1 ? `${N[0]} +` : N[0] ?? '']), decks: S.map((s) => s.L) };
-}
-/** How the questions with directions in them are to be read: words on the board, words for the voice. */
-export const saidOf = (rows) => new Map(rows.filter((r) => r.q !== bare(r.q)).map((r) => [bare(r.q), r.q]));
-/** Which lengths a set is good for: columns for every board, and one more for the last clue. */
-export const lengths = (cols) => [['short', 5], ['normal', 7], ['long', 13]].filter(([, n]) => cols >= n).map(([k]) => k);
-
-const KEY = 'flamingo-gp/trivia';
-/** The sets on this computer: [{ name, rows }]. st: where they are kept. */
-export function loadSets(st) { try { const L = JSON.parse(st.getItem(KEY) ?? '[]'); return (Array.isArray(L) ? L : []).slice(0, SETS).map((s) => ({ name: clean(s?.name, 40) || 'My questions', rows: (Array.isArray(s?.rows) ? s.rows : []).slice(0, MOST).filter((r) => r && typeof r.q === 'string' && typeof r.a === 'string').map((r) => ({ cat: clean(r.cat, 34) || 'Your questions', q: spoken(r.q, 260), a: clean(r.a, 70), wrong: (Array.isArray(r.wrong) ? r.wrong : []).slice(0, 3).map((w) => clean(w, 70)) })) })).filter((s) => s.rows.length); } catch { return []; } }
-export function keepSets(st, sets) { try { st.setItem(KEY, JSON.stringify(sets.slice(0, SETS))); return true; } catch { return false; } }
-/** A set as text again, to change it or give it to a friend. */
-export const asText = (rows) => rows.map((r) => [r.cat, r.q, r.a, ...r.wrong].join(' | ')).join('\n');

@@ -26,3 +26,4 @@ milestone-1/node_modules/
 !/node_modules/three/examples/jsm/utils/
 /node_modules/three/examples/jsm/utils/*
 !/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
+/my-tools/

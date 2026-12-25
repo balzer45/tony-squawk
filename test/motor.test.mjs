@@ -24,7 +24,7 @@ test('every track closes, is as long as the real one, and never doubles back on 
     const gap = Math.hypot(T.X[0] - T.X[n - 1], T.Z[0] - T.Z[n - 1]); assert.ok(gap < T.ds * 1.6, `${id} closes`); for (const L of [T.X, T.Z, T.H, T.K, T.B, T.wl, T.wr]) for (let i = 0; i < n; i += 7) assert.ok(Number.isFinite(L[i]), id);
     assert.ok(fs.existsSync(new URL(`../data/previews/${kind}-${id}.webp`, import.meta.url)), `a picture of ${id}`);
   }
-  for (const id of Object.keys(OWN)) for (const k of OWN[id]) assert.ok(TUNES[k] && GAMES[id]);
+  for (const id of Object.keys(OWN)) for (const k of OWN[id]) assert.ok(TUNES[k] && GAMES[id], `${id} ${k}`);
 });
 
 test('no organisation or driver is called by its real name', () => {
@@ -73,10 +73,10 @@ test('humans only: nobody but the players is on the track, under their own names
 
 test('the formula computers are slow on Chill, beatable on Groovy and quick on Wild', () => {
   const lap = (skill) => { const s = new PartySim('formula', Array.from({ length: 3 }, (_, i) => ({ key: `P${i}`, name: `P${i}`, human: -1, mods: {}, look: {}, skill })), { seed: 'pace', extra: { car: { venue: 'monaco', laps: 3, field: 3, damage: 0, rules: false } } }); for (let n = 0; n < 60 * 600 && !s.birds.every((b) => b.lap >= 2); n++) { s.step([]); for (const b of s.birds) b.events.length = 0; s.marks.length = 0; } return Math.min(...s.birds.map((b) => b.best)); };
-  const [easy, mid, hard] = [0.1, 0.5, 0.85].map(lap); assert.ok(easy > hard * 1.2 && easy < hard * 1.5, `${easy} against ${hard}`); assert.ok(mid > hard * 1.06 && mid < easy * 0.94, `${mid}`);
+  const [easy, mid, hard] = [0.1, 0.5, 0.85].map(lap); assert.ok(easy > hard * 1.12 && easy < hard * 1.3, `${easy} against ${hard}`); assert.ok(mid > hard * 1.06 && mid < easy * 0.96, `${mid}`);
 });
 
 test('arcade driving: far quicker through corners, and full lock with the foot flat never spins the car', () => {
   const worst = (id, venue, feel) => { const s = new PartySim(id, [{ key: 'a', name: 'A', human: 0, mods: {}, look: {} }], { seed: 'c', extra: { car: { venue, laps: 3, field: 1, damage: 0, rules: false, feel } } }); s.film = 0.1; let most = 0; for (let n = 0; n < 60 * 45; n++) { s.step([s.flag === 'plan' ? { jump: n % 20 < 2 } : { analog: true, throttle: 1, steer: n % 240 < 120 ? 1 : -1 }]); const c = s.birds[0].mind.c; if (c.vx > 12 && !s.birds[0].scrape) most = Math.max(most, Math.abs(Math.atan2(c.vy, c.vx))); s.birds[0].events.length = 0; s.marks.length = 0; } return most; };
-  for (const [id, venue] of [['formula', 'monza'], ['flockcar', 'daytona']]) assert.ok(worst(id, venue, 'arcade') < 0.3, id); const g = GAMES.formula.variant({ car: { feel: 'nonsense' } }); assert.equal(g.o.feel, 'arcade');
+  for (const [id, venue] of [['formula', 'monza'], ['flockcar', 'daytona']]) assert.ok(worst(id, venue, 'arcade') < 0.3, id); const g = GAMES.formula.variant({ car: { feel: 'nonsense' } }); assert.equal(g.o.feel, 'sport');
 });

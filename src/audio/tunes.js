@@ -16,10 +16,22 @@ export const TUNES = {
   // Songs of single minigames: the two kinds of motor racing.
   oval: { name: 'Four Wide at Sundown', feel: 'Southern rock' }, draft: { name: 'Rubbing Is Racing', feel: 'Boogie rock' },
 };
-/** Minigames with songs of their own. They take turns. */
-export const OWN = { flockcar: ['oval', 'draft'], kingdom: ['cruise', 'lounge', 'waltz', 'boulevard'] };
-let turn = Math.floor(Math.random() * 2);
-export const ownTune = (id) => (OWN[id] ? OWN[id][turn++ % OWN[id].length] : null);
+const MOOD = {
+  rush: ['arcade', 'candy', 'temple', 'poster', 'blacklight', 'woodblock', 'comic'], silly: ['toys', 'popup', 'shuffle', 'woolly', 'oils', 'waltz', 'candy'], groove: ['boa', 'mirror', 'boulevard', 'longway', 'shuffle', 'casino', 'blossom'],
+  drift: ['migration', 'moon', 'space', 'reef', 'liquid', 'glass', 'clouds'], sneak: ['opart', 'casino', 'swamp', 'sunken', 'works', 'oils', 'marmalade'], beach: ['cruise', 'lounge', 'boulevard', 'clouds', 'waltz', 'reef', 'marmalade'],
+  stadium: ['longway', 'temple', 'poster', 'blossom', 'shuffle', 'boa', 'comic', 'swamp'], smash: ['poster', 'swamp', 'woodblock', 'blacklight', 'temple', 'blueprint'], rock: ['oval', 'draft', 'swamp', 'woolly', 'poster', 'temple'], grand: ['blueprint', 'glass', 'blacklight', 'space', 'mirror', 'arcade'],
+};
+/** The songs of every minigame, by what it feels like to play. Beak Ops and Flockdown have their own thrash, and Flamingo-Go and Sit-Flamin-Go need the band, which can stop on the beat. World on Fire keeps its opera to itself. */
+export const OWN = Object.fromEntries(Object.entries({
+  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail', silly: 'bumperNest herd bowl bounce stack draw', groove: 'paintPond kingNest', drift: 'rollOut longShot clock echo', sneak: 'cups path count who', beach: 'shrimpStorm fishing golf cargo snow kingdom quiz',
+  stadium: 'flamingoal hoops decathlon baseball flootball', smash: 'brawl', rock: 'flockcar', grand: 'formula',
+}).flatMap(([m, ids]) => ids.split(' ').map((id) => [id, MOOD[m]])));
+const bags = {}; let lately = [];
+/** The next song of a minigame: all of its songs once, in any order, before one comes back, and none that was on just now in another game. there: whether it is recorded. */
+export function ownTune(id, there = () => true, rand = Math.random) {
+  const L = (OWN[id] ?? []).filter(there); if (!L.length) return null; const B = (bags[id] ??= []); if (!B.some((k) => L.includes(k))) { B.length = 0; B.push(...L); for (let i = B.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [B[i], B[j]] = [B[j], B[i]]; } }
+  const fresh = B.findIndex((k) => L.includes(k) && !lately.includes(k)), at = fresh < 0 ? B.findIndex((k) => L.includes(k)) : fresh, [key] = B.splice(at, 1); lately = [key, ...lately].slice(0, 3); return key;
+}
 /** The soundtrack album: every piece once, in the order it is meant to be heard. A day in four sides: up with the sun, into the race, through the night, and out to the stars. */
 export const SIDES = [
   ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'lounge', 'oval']],
@@ -58,17 +70,17 @@ export class Jukebox {
   /** Play the album in the menus from this piece on. null: back to the usual mix, once the piece that is on has ended. */
   playAlbum(key) { if (!key) { this.album = null; return; } if (!this.has(key)) return; this.drop('menu'); this.first = false; this.album = this.last = key; if (this.ctx) this.put('menu', this.take(key)); }
   /** What to race to. null: nothing recorded, so the band plays. */
-  cue(key) { this.drop('race'); this.key = key && this.has(key) ? key : null; return this.key; }
+  cue(key, more = null) { this.drop('race'); this.more = more; this.over = false; this.key = key && this.has(key) ? key : null; return this.key; }
   put(slot, file) {
     const P = (this[slot] = { file, on: false, el: null }); P.vol = this.ctx.createGain(); P.vol.gain.value = 0; P.vol.connect(this.out[slot]);
-    this.open(file).then((url) => { if (this[slot] !== P) return URL.revokeObjectURL?.(url); P.url = url; P.el = this.make(url); this.ctx.createMediaElementSource(P.el).connect(P.vol); P.el.addEventListener('ended', () => { if (this[slot] === P) this.drop(slot); }); if (P.on) this.start(P); }).catch(() => { P.lost = true; });
+    this.open(file).then((url) => { if (this[slot] !== P) return URL.revokeObjectURL?.(url); P.url = url; P.el = this.make(url); this.ctx.createMediaElementSource(P.el).connect(P.vol); P.el.addEventListener('ended', () => { if (this[slot] === P) { this.drop(slot); if (slot === 'race') this.over = true; } }); if (P.on) this.start(P); }).catch(() => { P.lost = true; });
   }
   start(P) { if (P.el) { P.el.play()?.catch?.(() => { P.on = false; }); } }   // refused until somebody has pressed something: the next frame asks again
   drop(slot) { const P = this[slot]; this[slot] = null; if (!P) return; P.vol.gain.setTargetAtTime(0, this.ctx.currentTime, FADE / 3); setTimeout(() => { P.el?.pause(); P.vol.disconnect(); if (P.url) URL.revokeObjectURL?.(P.url); }, FADE * 2000); }
   /** Called every frame. on: null, 'menu' or 'race'. hurry: the last lap. */
   frame(on, hurry) {
     if (!this.ctx || !this.have.length) return; const now = this.ctx.currentTime;
-    if (on === 'menu' && !this.menu) { const f = this.nextMenu(); if (f) this.put('menu', f); } if (on === 'race' && this.key && !this.race) this.put('race', this.take(this.key));
+    if (on === 'menu' && !this.menu) { const f = this.nextMenu(); if (f) this.put('menu', f); } if (on === 'race' && this.key && !this.race) { if (this.over && this.more) { const k = this.more(); if (k && this.has(k)) this.key = k; } this.over = false; this.put('race', this.take(this.key)); }
     for (const slot of ['menu', 'race']) {
       const P = this[slot]; if (!P) continue; const want = on === slot && this.ctx.state !== 'suspended';
       if (want && !P.on) { P.on = true; P.vol.gain.setTargetAtTime(LOUD[slot], now, FADE); this.start(P); }
