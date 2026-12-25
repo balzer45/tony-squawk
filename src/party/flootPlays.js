@@ -20,7 +20,7 @@ export const FORMS = {
 };
 /** Routes, for a bird that starts on side k (1 right, -1 left): corners in yards from where it stood. The last leg goes on, unless the route sits. */
 export const ROUTES = {
-  go: () => [[0, 45]], slant: (k) => [[0, 2.5], [-k * 14, 12]], curl: (k) => [[0, 11.5], [-k * 1.2, 9.5]], hitch: () => [[0, 6.5], [0, 5.4]], out: (k) => [[0, 9.5], [k * 14, 10.5]], dig: (k) => [[0, 12], [-k * 26, 12.5]],
+  go: () => [[0, 45]], option: () => [[0, 8.5]], slant: (k) => [[0, 2.5], [-k * 14, 12]], curl: (k) => [[0, 11.5], [-k * 1.2, 9.5]], hitch: () => [[0, 6.5], [0, 5.4]], out: (k) => [[0, 9.5], [k * 14, 10.5]], dig: (k) => [[0, 12], [-k * 26, 12.5]],
   post: (k) => [[0, 12], [-k * 11, 38]], corner: (k) => [[0, 10.5], [k * 13, 27]], flat: (k) => [[k * 6, 0.8], [k * 18, 3]], drag: (k) => [[-k * 2, 2.5], [-k * 34, 5]], wheel: (k) => [[k * 9, 0.5], [k * 11, 34]], seam: (k) => [[0, 8], [-k * 2, 40]], check: (k) => [[k * 1.5, 1.5], [k * 3, 4.5]], screen: (k) => [[k * 3, -1.5], [k * 9, -1.2]], fade: (k) => [[k * 3, 14], [k * 4, 34]], angle: (k) => [[k * 5, 2.5], [-k * 10, 11]],
 };
 export const SITS = new Set(['curl', 'hitch', 'check', 'screen']);
@@ -42,9 +42,10 @@ export const FLIPPED = Object.fromEntries(Object.entries(PLAYS).map(([id, p]) =>
 export const COVERS = {
   man: { name: 'Man to man', note: 'Everybody has a bird of their own, one stays deep', kind: 'man', rush: 0 }, press: { name: 'Press man', note: 'Tight at the line. Beats quick passes, loses to deep ones', kind: 'man', rush: 0, press: true }, two: { name: 'Cover 2', note: 'Two deep, five short. Good against the short pass', kind: 'zone', deep: 2, rush: 0 }, three: { name: 'Cover 3', note: 'Three deep, four short. A bit of everything', kind: 'zone', deep: 3, rush: 0 }, four: { name: 'Cover 4', note: 'Four deep. Nothing over the top', kind: 'zone', deep: 4, rush: 0 },
   blitz: { name: 'Blitz', note: 'Two more after the passer. Leaves gaps behind', kind: 'man', rush: 2 }, stack: { name: 'Stop the run', note: 'Everybody close, everybody forward', kind: 'man', rush: 1, stack: true }, prevent: { name: 'Prevent', note: 'Give up yards, never the long one', kind: 'zone', deep: 5, rush: -1 },
+  match3: { name: 'Cover 3 match', note: 'Zones that turn into man to man once somebody runs deep', kind: 'zone', deep: 3, rush: 0, match: true }, match4: { name: 'Quarters match', note: 'Four deep who each pick up whoever comes at them', kind: 'zone', deep: 4, rush: 0, match: true }, six: { name: 'Cover 6', note: 'Two share one half of the field, one has the other', kind: 'zone', deep: 3, rush: 0, split: true },
   back: { name: 'Return it', note: 'Block for the returner', kind: 'back' }, block: { name: 'Go for the block', note: 'Everybody at the kicker', kind: 'block' }, timeout: { name: 'Time-out', note: 'Stops the clock', kind: 'timeout' },
 };
-const RUNS = ['dive', 'power', 'toss', 'draw', 'counter', 'option', 'sneak'], PASSES = ['slants', 'curls', 'mesh', 'flood', 'smash', 'verts', 'action', 'screen', 'texas', 'outs', 'fades', 'hail'], DEFS = ['man', 'press', 'two', 'three', 'four', 'blitz', 'stack', 'prevent'];
+const RUNS = ['dive', 'power', 'toss', 'draw', 'counter', 'option', 'sneak'], PASSES = ['slants', 'curls', 'mesh', 'flood', 'smash', 'verts', 'action', 'screen', 'texas', 'outs', 'fades', 'hail'], DEFS = ['man', 'press', 'two', 'three', 'four', 'match3', 'match4', 'six', 'blitz', 'stack', 'prevent'];
 /** What a coach may choose from, its own idea first. */
 export function callsFor(R, t, first) {
   const out = R.outs[t] > 0 && !(R.mode === 'kick' || R.mode === 'free') ? ['timeout'] : []; let L;
@@ -69,5 +70,5 @@ export function callAttack(R, r) {
 export function callDefence(R, r) {
   if (R.mode === 'kick' || R.mode === 'free' || R.mode === 'fair') return 'back'; const go = toGo(R), left = 100 - R.at, lead = R.goals[1 - R.off] - R.goals[R.off];
   if (R.mode === 'try') return 'block'; if (R.down === 4 && (go > 4 || left < 36)) return left < 38 ? (r.chance(0.4) ? 'block' : 'back') : 'back'; if (late(R) && lead > 0 && left > 40) return pick(r, { prevent: 2, four: 2, three: 1 }); if (left < 8 || go < 2) return pick(r, { stack: 3, press: 2, man: 1, blitz: 1 });
-  return pick(r, go > 8 ? { two: 1.6, three: 2, four: 1.6, man: 1.4, blitz: 1.1, prevent: 0.2 } : { man: 2, press: 1, two: 1.4, three: 1.8, blitz: 1.1, stack: R.down === 1 ? 1 : 0.7, four: 0.6 });
+  return pick(r, go > 8 ? { two: 1.5, three: 1.3, four: 1, match3: 0.9, match4: 0.9, six: 0.7, man: 1.4, blitz: 1.1, prevent: 0.2 } : { man: 2, press: 1, two: 1.3, three: 1.2, match3: 0.8, six: 0.4, blitz: 1.1, stack: R.down === 1 ? 1 : 0.7, four: 0.6 });
 }

@@ -1,5 +1,6 @@
 // Flamingsketball, the party game: two clubs, three or five a side, played in quarters. Tip-off, throw-ins, shot clock, fouls and free throws, lobs, takeovers and a box score.
 // The ball itself is in hoops.js. s.deal is how the match was set up: { size, secs, periods, sides, clubs }.
+import { stepOf } from './pace.js';
 import { idle, leave, places, roomy, seatOf, stepOut, throwPlaces } from './hoopsSpace.js';
 import { partyStats } from './stats.js';
 import { buildTuning } from '../sim/tuning.js';
@@ -194,7 +195,7 @@ function crash(s, a, b, meet) {
 }
 export const hoops = {
   /** How far a foot carries the bird: as far as the leg really swings at that speed, so nobody slides. */
-  pace: (v) => clamp(2.76 * Math.sin(0.95 * Math.min(1, v / 8.2)), 0.55, 2.2),
+  pace: stepOf,
   name: 'Flamingsketball', versus: true, teams: true, blurb: 'Full-court basketball with a ball that tends to catch fire. Win the tip, let go of a shot at the top of your jump, run at the hoop to dunk, and lob one up for a friend.', keys: ['#The basics', 'move', 'sprint', 'nbaShoot', 'nbaPass', 'nbaIn', 'nbaSteal', 'nbaBlock', 'nbaSwap', '#More with the ball', 'nbaDribble', 'nbaStick', 'nbaGather', 'nbaSlow', 'nbaQuick', 'nbaPull', 'nbaHip', 'nbaPost', 'nbaFoot', 'nbaBounce', 'nbaLob', 'nbaTricks', 'nbaIcon', '#More in defence', 'nbaGuard', 'nbaHands', 'nbaCut', 'nbaCharge', 'nbaDouble', '#Plays and coaching', 'nbaPlay', 'nbaScreen', 'nbaRoll', 'nbaCoach', 'nbaTight', 'nbaBench', 'nbaRest', 'courtView'], sprint: { secs: 5, more: 0.42 }, helps: ['speed', 'jump', 'reach', 'steady', 'turn', 'dash', 'tank', 'recharge'], unit: 'pts',
   camera: { y: 20, z: 20, fov: 42 }, free: true, radius: 0.92, biome: 'concrete', style: 'liquid', time: 600, deal: DEAL,
   /** A match as it was set up. */
