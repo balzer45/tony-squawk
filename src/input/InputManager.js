@@ -43,9 +43,12 @@ class Rumble {
   }
 }
 
+/** What works a menu. Such a key or button, down while a menu is up, means nothing to the game until it has been let go. Gas, triggers and shoulders may be held ready. */
+const MENU_KEYS = new Set(KEYS.flatMap((K) => Object.entries(K).flatMap(([k, c]) => (['throttle', 'brake', 'left', 'right'].includes(k) ? [] : [c])))), GAME_PADS = new Set([BTN.L1, BTN.R1, BTN.L2, BTN.R2, BTN.L3, BTN.R3]);
+
 export class InputManager {
   constructor() {
-    this.keys = new Set(); this.pressed = new Set();
+    this.keys = new Set(); this.pressed = new Set(); this.dead = new Set(); this.menuUp = () => false;   // dead: keys that were pressed for a menu
     this.crew = 1;          // how many players are racing; decides who gets the keyboard
     this.slots = Array.from({ length: SEATS }, () => ({ index: -1, model: '', id: '', prev: [], stickX: 0, stickY: 0, kb: -1, rumble: new Rumble() })); this.order = null;   // kb: keyboard half a player signed up with. order: set while everyone is taking a seat
     this.settings = { deadzone: 0.12, curve: 1.5, rumble: 1 }; this.maps = {}; this.setup = null;   // maps: buttons a player has set up, by pad id
@@ -55,10 +58,10 @@ export class InputManager {
     addEventListener('keydown', (e) => {
       if (e.target.matches?.('input,textarea') || e.metaKey || e.ctrlKey) return;
       if (used.has(e.code)) { if (!(e.target.closest?.('button,summary') && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault(); }
-      if (!e.repeat) { this.keys.add(e.code); this.pressed.add(e.code); }
+      if (!e.repeat) { this.keys.add(e.code); this.pressed.add(e.code); if (this.menuUp() && MENU_KEYS.has(e.code)) this.dead.add(e.code); }
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('keyup', (e) => { this.keys.delete(e.code); });
+    addEventListener('blur', () => { this.keys.clear(); this.dead.clear(); });
     addEventListener('gamepaddisconnected', (e) => {
       const i = this.slots.findIndex((s) => s.index === e.gamepad.index);
       if (i < 0) return;
@@ -113,6 +116,7 @@ export class InputManager {
 
   /** Call once per rendered frame. Returns { players: [input per seat], menu, seats: [who pressed what, for the controller screen] }. */
   poll() {
+    const up = this.menuUp(); for (const c of this.dead) if (!this.keys.has(c) && !this.pressed.has(c)) this.dead.delete(c); if (up) for (const c of this.keys) if (MENU_KEYS.has(c)) this.dead.add(c);
     const busy = this.setup?.index, raws = [...(padList() ?? [])].map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
     this.touched = pads.some((p) => p?.connected && p.buttons.some((q) => q.pressed));
     if (this.order) this.takeSeats(pads); else for (const pad of pads) {
@@ -128,7 +132,7 @@ export class InputManager {
     const menu = { up: false, down: false, left: false, right: false, ok: false, back: false, pause: false, scroll: 0, push: 0, turn: 0 }, spare = {};
     const seats = this.slots.map(() => ({ any: false, left: false, right: false, ok: false, redo: false }));
     const own = this.layouts(), players = this.slots.map((slot, i) => {
-      const K = KEYS[own[i]] ?? {}, down = (k) => this.keys.has(K[k]), hit = (k) => this.pressed.has(K[k]);
+      const K = KEYS[own[i]] ?? {}, down = (k) => this.keys.has(K[k]) && !this.dead.has(K[k]), hit = (k) => this.pressed.has(K[k]) && !this.dead.has(K[k]), tap = (k) => this.pressed.has(K[k]);
       const inp = {
         throttle: down('throttle') ? 1 : 0, brake: down('brake') ? 1 : 0, steer: (down('right') ? 1 : 0) - (down('left') ? 1 : 0),
         pitch: (down('noseDown') ? 1 : 0) - (down('noseUp') ? 1 : 0),
@@ -139,9 +143,10 @@ export class InputManager {
         circle: down('boost'), sq: down('reset'), tri: down('camera'), l2: down('lookBack'), r1: down('noseDown'), l1: down('extra'), r3: false, r2: false, l3: false, next: down('noseUp'), prev: false, du: false, dd: false, dl: false, dr: false, pad: false,
         taps: ['left', 'brake', 'throttle', 'right'].flatMap((k, n) => (hit(k) ? [n] : [])),
       };
-      seats[i].any = Object.keys(K).some((k) => down(k)); const pick = (seats[i].pick = { left: hit('left'), right: hit('right'), ok: hit('drift'), alt: hit('extra'), back: false }); const pad = slot.index >= 0 ? pads[slot.index] : null;
+      seats[i].any = Object.values(K).some((c) => this.keys.has(c)); const pick = (seats[i].pick = { left: tap('left'), right: tap('right'), ok: tap('drift'), alt: tap('extra'), back: false }); const pad = slot.index >= 0 ? pads[slot.index] : null;
       if (pad) {
-        const val = (b) => pad.buttons[b]?.value ?? 0, on = (b) => !!pad.buttons[b]?.pressed, edge = (b) => on(b) && !slot.prev[b];
+        const real = pad.buttons, dead = (slot.dead ??= new Set()); real.forEach((q, b) => { if (!q?.pressed) dead.delete(b); else if (up && !GAME_PADS.has(b)) dead.add(b); });
+        const val = (b) => (dead.has(b) ? 0 : real[b]?.value ?? 0), on = (b) => !!real[b]?.pressed && !dead.has(b), edge = (b) => !!real[b]?.pressed && !slot.prev[b];
         const rim = readWheel(raws[slot.index], pad, this.maps[slot.id]); if (rim) inp.rim = rim;   // a racing wheel: the car games read it exactly, everything else sees a pad
         const cross = !!this.maps[slot.id] && !this.maps[slot.id]['Left stick right']; if (cross) { pad.axes[0] = val(BTN.RIGHT) - val(BTN.LEFT); pad.axes[1] = val(BTN.DOWN) - val(BTN.UP); }   // no stick at all: the D-pad steers
         const sx = shapeAxis(pad.axes[0] ?? 0, this.settings); if (!rim) inp.raw = pad.axes[0] ?? 0;
@@ -160,7 +165,7 @@ export class InputManager {
         const east = familyOf(slot.id) === 'nintendo'; M.ok ||= edge(east ? BTN.CIRCLE : BTN.CROSS); M.back ||= edge(east ? BTN.CROSS : BTN.CIRCLE);   // A says yes on a Nintendo pad, and A is on the right
         if (edge(BTN.OPTIONS)) { M.pause = true; M.by ??= i; }
         seats[i] = { any: seats[i].any || pad.buttons.some((b) => b.pressed) || Math.hypot(mx, my) > 0.5, left: edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6), right: edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6), ok: edge(east ? BTN.CIRCLE : BTN.CROSS) || edge(BTN.OPTIONS), redo: edge(BTN.TRIANGLE), pick }; pick.left ||= seats[i].left; pick.right ||= seats[i].right; pick.ok ||= seats[i].ok; pick.alt ||= seats[i].redo; pick.back = edge(east ? BTN.CROSS : BTN.CIRCLE);
-        const ry = pad.axes[3] ?? 0; if (Math.abs(ry) > 0.15) M.scroll = ry; const rx = pad.axes[2] ?? 0; if (Math.abs(rx) > 0.15) M.turn = rx; M.push ||= (on(BTN.RIGHT) || mx > 0.6 ? 1 : 0) - (on(BTN.LEFT) || mx < -0.6 ? 1 : 0);
+        const ry = pad.axes[3] ?? 0; if (Math.abs(ry) > 0.15) M.scroll = ry; const rx = pad.axes[2] ?? 0; if (Math.abs(rx) > 0.15) M.turn = rx; M.push ||= (real[BTN.RIGHT]?.pressed || mx > 0.6 ? 1 : 0) - (real[BTN.LEFT]?.pressed || mx < -0.6 ? 1 : 0);
         slot.stickX = mx; slot.stickY = my; slot.prev = pad.buttons.map((b) => b.pressed);
       }
       return inp;

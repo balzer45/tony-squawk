@@ -21,7 +21,7 @@ export class RaceRadio {
   }
   /** The click and breath of an open channel. */
   squelch() { const A = this.audio; if (A.ctx && A.lanes) A.hiss(A.lanes.speech, { t: 0.05, f: 2300, g: 0.06 }); }
-  show(q, text) { const B = this.box; if (!B) return; const many = this.seats.length > 1, to = many && this.seats.some((h) => h.id === q.b.id) && q.p > 0 ? `, to ${esc(q.b.name)}` : ''; B.innerHTML = `<b>${esc(q.name ?? WHO[q.who] ?? 'Radio')}${to}</b><br>${esc(bare(text))}`; B.classList.remove('pirate'); B.style.cssText = many ? 'top:calc(50% - 32px);bottom:auto' : `top:calc(${this.low ? 40 : 19}*var(--vh));bottom:auto`; B.hidden = false; }
+  show(q, text) { const B = this.box; if (!B) return; const many = this.seats.length > 1, to = many && this.seats.some((h) => h.id === q.b.id) && q.p > 0 ? `, to ${esc(q.b.name)}` : ''; B.innerHTML = `<b>${esc(q.name ?? WHO[q.who] ?? 'Radio')}${to}</b><br>${esc(bare(text))}`; B.classList.remove('pirate'); B.style.cssText = many ? 'zoom:min(1,var(--ui));top:calc(50% - 31px);bottom:auto' : `top:calc(${this.low ? 40 : 19}*var(--vh));bottom:auto`; B.hidden = false; }
   end() { this.now = null; if (this.box) this.box.hidden = true; for (const h of this.seats) this.sound?.duck(h.id, false); }
   stop() { clearTimeout(this.watch); this.audio?.hush?.('team'); this.list = []; if (this.now) this.end(); }
 }

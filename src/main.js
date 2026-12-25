@@ -365,7 +365,7 @@ function codec(back = raceBoard) {
 let radioT = 0; const radioBox = $('#radio');
 function radio(raw) { const text = raw && S.fill(T(), raw); radioT = text ? (ses.sim.locals().length > 1 ? 4.6 : 7) : 0; radioBox.hidden = !text; if (!text) return; radioBox.innerHTML = `<b>${esc(S.nameOf(T(), 'radio'))}</b><br>${esc(text)}`; if (audio.say(clipOf('radio', raw, T().crew), { wire: true })) return; for (let i = 0; i < 7; i++) setTimeout(() => { if (state === 'race') audio.chatter(CAST.al.look.form, true); }, 250 + i * 130); }
 const pirates = createPirates({ audio, box: radioBox, esc, save: () => save, settings, persist: () => persist() }), runPirates = (dt) => { if (!pirates.on) return; if (ses?.ctx !== 'hang' || radioT) return pirates.stop(); if (state !== 'race' || link()) return pirates.hide(); pirates.tick(dt, ses.sim.locals().some((b) => b.talk)); };
-const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'top:calc(50% - 32px)' : 'bottom:calc(11*var(--vh))'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
+const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'zoom:min(1,var(--ui));top:calc(50% - 31px)' : 'bottom:calc(11*var(--vh))'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
 
 // ---------- garage
 let garageTry = null, lastFocus = null, lastIn = null;   // lastIn: the last thing highlighted in a menu
@@ -514,8 +514,12 @@ const santaFlight = new SantaFlight(audio);
 hangTinsel(panel);
 const inMenu = () => ['menu', 'garage', 'results', 'loading'].includes(state);   // where the soundtrack plays
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!gone) audio.start(); });        // a browser stays silent until somebody presses something
+/** A menu is up: whatever is pressed belongs to it, and the game behind it feels nothing. */
+const covered = () => state !== 'race' || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
+let wasLive = false, calm = 0;   // calm: until then a menu that came up by itself takes no yes or no, so nobody hammering a button picks something unseen
 function tick(dt, time) {
-  const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
+  const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = innerWidth, h = innerHeight; full.pads(input.touched);
+  if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
   if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
   watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); runPirates(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
@@ -560,7 +564,7 @@ const files = courtFiles(storage), moveIn = (revive, tell) => adopt(files, store
 const cards = () => { if (save) handOut(save.players, files).catch(() => {}); };
 { const write = files.write, drop = files.drop; files.write = (id, kind, title, sub, S) => { if (kind === 'career' && S?.career && save) for (const p of save.players) if (p.name === S.birds.h0?.name) p.court = courtOf(S); return write(id, kind, title, sub, S); }; files.drop = async (id) => { await drop(id); cards(); }; }
 const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toast: (t) => toast(t), redraw: () => redraw?.(), session: () => ses, tell: () => lan.guest });
-for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if (input.shut && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
+for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if ((input.shut || ev.repeat || performance.now() < calm) && (ev.code === 'Enter' || ev.code === 'Space') && !ev.target.matches?.('input[type=text],input:not([type]),textarea')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 progress.save = () => save;
 const party = createParty({
   coach, storage, panel,

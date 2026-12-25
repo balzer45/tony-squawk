@@ -42,7 +42,7 @@ function courtOf(P) {
     score(s, b, pts, how) { const n = b.streak; b.grade = { text: n > 1 ? `${n} in a row!` : how === 'oop' ? 'Alley-oop!' : how === 'slam' ? 'Slam dunk!' : pts === 3 ? 'Three!' : 'Good!', color: n > 2 ? '#ff9a3d' : '#7ff5c0', t: 1.4 }; s.mark('basket', b.x, 0, b.z, { id: b.id, who: b.human, n }); } };
 }
 /** How the view turns: the right stick, or gently after you without one. */
-function lookRound(b, inp, dt) { const look = Math.abs(inp.ax ?? 0) > 0.1 || Math.abs(inp.ay ?? 0) > 0.1; b.view -= (look ? (inp.ax ?? 0) * 2.7 : b.talk ? 0 : (inp.mx ?? 0) * 1.25) * dt; b.tilt = clamp(b.tilt - (inp.ay ?? 0) * 1.4 * dt, armed(b) ? -0.9 : -0.08, 0.8); }
+function lookRound(b, inp, dt) { const look = !b.talk && (Math.abs(inp.ax ?? 0) > 0.1 || Math.abs(inp.ay ?? 0) > 0.1); b.view -= (look ? (inp.ax ?? 0) * 2.7 : b.talk ? 0 : (inp.mx ?? 0) * 1.25) * dt; b.tilt = clamp(b.tilt - (b.talk ? 0 : inp.ay ?? 0) * 1.4 * dt, armed(b) ? -0.9 : -0.08, 0.8); }
 /** With a gun out you look over it: slower while aiming, and the bird faces where you look. */
 const steady = (b, inp) => (armed(b) ? { ...inp, fire: false, l1: false, run: inp.run && !(b.arm.aim > 0), dash: !!inp.circle && !inp.r1, ax: (inp.ax ?? 0) * (1 - 0.55 * b.arm.aim), ay: (inp.ay ?? 0) * (1 - 0.45 * b.arm.aim), mx: Math.abs(inp.ax ?? 0) > 0.1 ? inp.mx : b.arm.aim > 0 ? 0 : inp.mx } : inp);
 const face = (b, dt) => { if (armed(b) && (b.arm.aim > 0 || b.arm.cool > 0)) b.psi += wrapAngle(b.view - b.psi) * Math.min(1, 18 * dt); };
