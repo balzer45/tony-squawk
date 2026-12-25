@@ -3,6 +3,8 @@ import { shine } from '../render/finish.js';
 import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
 import { merged } from '../render/gear.js';
+import { yule } from '../core/season.js';
+import { manyHats } from '../render/santa.js';
 
 export const INK = '#2a0d3f', M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), C2 = new THREE.Color(), E = new THREE.Euler(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 export const paint = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o }); return o.envMap ? m : shine(m, 0.5); };
@@ -30,6 +32,6 @@ export const calmLand = (ses, a, b) => { const t = deckArt(a, b, a, 'waves'); t.
 /** Bleachers full of birds. seats: [x, y, z, facing, number]. Returns (t, joy) => void, to be called each frame. */
 export function crowd(scene, seats) {
   const n = seats.length, PI = Math.PI, body = many(scene, new THREE.SphereGeometry(0.72, 12, 9), paint('#ffffff'), n, false), neck = many(scene, merged([['#ffffff', new THREE.CapsuleGeometry(0.17, 1, 3, 8)], ['#ffffff', new THREE.SphereGeometry(0.31, 10, 8).translate(0, 0.66, -0.12)]]), paint('#ffffff'), n, false), beak = many(scene, new THREE.ConeGeometry(0.17, 0.6, 8).rotateX(-PI / 2 - 0.5), paint(INK), n, false), dyes = ['#ff7ab8', '#ff9a6a', '#ffb0d0', '#f05a9a', '#ffd0a0'].map((c) => new THREE.Color(c));
-  seats.forEach((q, i) => { const c = dyes[(q[4] * 3 + i) % 5]; body.setColorAt(i, c); neck.setColorAt(i, c); });
-  return (t, joy) => { seats.forEach(([x, y, z, a, k], i) => { const up = Math.max(0, Math.sin(t * (2 + (k % 3) * 0.35) + k)) * joy * 0.8; put(body, i, x, y + 0.6 + up, z, 1, 0.9, 1.15, 0, a + PI, 0); put(neck, i, x - Math.sin(a) * 0.5, y + 1.6 + up, z - Math.cos(a) * 0.5, 1); put(beak, i, x - Math.sin(a), y + 2.18 + up, z - Math.cos(a), 1, 1, 1, 0, a + PI, 0); }); for (const m of [body, neck, beak]) m.instanceMatrix.needsUpdate = true; };
+  seats.forEach((q, i) => { const c = dyes[(q[4] * 3 + i) % 5]; body.setColorAt(i, c); neck.setColorAt(i, c); }); const hats = yule() ? manyHats(n, 0.3, 0, 0.84, 0.1) : null; if (hats) scene.add(hats);
+  return (t, joy) => { seats.forEach(([x, y, z, a, k], i) => { const up = Math.max(0, Math.sin(t * (2 + (k % 3) * 0.35) + k)) * joy * 0.8; put(body, i, x, y + 0.6 + up, z, 1, 0.9, 1.15, 0, a + PI, 0); put(neck, i, x - Math.sin(a) * 0.5, y + 1.6 + up, z - Math.cos(a) * 0.5, 1); if (hats) put(hats, i, x - Math.sin(a) * 0.5, y + 1.6 + up, z - Math.cos(a) * 0.5, 1, 1, 1, 0, a + PI, 0); put(beak, i, x - Math.sin(a), y + 2.18 + up, z - Math.cos(a), 1, 1, 1, 0, a + PI, 0); }); for (const m of hats ? [body, neck, beak, hats] : [body, neck, beak]) m.instanceMatrix.needsUpdate = true; };
 }

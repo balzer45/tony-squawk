@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { studioLines } from './voice-lines.js';
+import { voiceLines } from './voice-lines.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { createFolk, readDrawing, readPhone } from '../src/party/phones.js';
 import { KINDS, KIND_IDS, TWISTS, enough, kindsFor, toldTo, strange } from '../src/party/fake.js';
@@ -70,4 +70,4 @@ test('the menu: the parlor when somebody picks it, lamps and a fox in a party mi
 test('the Baroness has a line for every moment and reads every task she can', () => {
   const L = fakeLines(); assert.equal(new Set(L.map((l) => l.join('|'))).size, L.length); assert.ok(L.length > 620); for (const [v, t] of L) { assert.ok(['x-baroness', 'x-tuck'].includes(v)); assert.ok(!/\d/.test(t) || t.includes('1977'), t); } const all = new Set(L.map((l) => l.join('|'))), s = start(birds(5), 'talk', { odd: true, cases: 8 }); let was = -1; assert.ok(on(s, () => { if (s.no !== was) { was = s.no; for (const l of cue(s, (k) => { assert.ok(SAID[k], k); return SAID[k][0]; }) ?? []) assert.ok(all.has(l.join('|')), l.join('|')); } return s.phase === 'done'; }));
 });
-test('the Baroness and Tuck come recorded, every word of theirs', () => { const have = new Set(JSON.parse(fs.readFileSync(new URL('../data/voice/list.json', import.meta.url), 'utf8'))), L = studioLines(); assert.equal(L.length, fakeLines().length); assert.deepEqual(L.filter((l) => !have.has(l.id)).map((l) => l.text), []); });
+test('the Baroness and Tuck come recorded, every word of theirs', () => { const have = new Set(JSON.parse(fs.readFileSync(new URL('../data/voice/list.json', import.meta.url), 'utf8'))), L = voiceLines().filter((l) => ['x-baroness', 'x-tuck'].includes(l.voice)); assert.equal(L.length, fakeLines().length); assert.deepEqual(L.filter((l) => !have.has(l.id)).map((l) => l.text), []); });

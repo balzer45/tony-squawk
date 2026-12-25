@@ -30,7 +30,7 @@ export function untar(buf) {
 export function swapIn(root, files, work) {
   const fresh = path.join(work, 'new'), old = path.join(work, 'old'), done = [], put = (f, at) => { mkdirSync(path.dirname(at), { recursive: true }); writeFileSync(at, f.body); if (f.run && process.platform !== 'win32') chmodSync(at, 0o755); };
   const todo = files.filter((f) => { const at = path.join(root, f.name); return !(existsSync(at) && statSync(at).size === f.body.length && readFileSync(at).equals(f.body)); }); todo.forEach((f) => put(f, path.join(fresh, f.name)));
-  for (const f of ['launch.mjs', 'server.mjs', 'saves.mjs', 'speech.mjs', 'lan-server.mjs', 'update.mjs']) if (existsSync(path.join(fresh, f))) execFileSync(process.execPath, ['--check', path.join(fresh, f)], { stdio: 'ignore' });
+  for (const f of ['launch.mjs', 'server.mjs', 'saves.mjs', 'lan-server.mjs', 'update.mjs']) if (existsSync(path.join(fresh, f))) execFileSync(process.execPath, ['--check', path.join(fresh, f)], { stdio: 'ignore' });
   try { for (const f of todo) { const at = path.join(root, f.name), keep = path.join(old, f.name), had = existsSync(at); mkdirSync(path.dirname(at), { recursive: true }); if (had) { mkdirSync(path.dirname(keep), { recursive: true }); renameSync(at, keep); } done.push([at, had && keep]); renameSync(path.join(fresh, f.name), at); } }
   catch (e) { for (const [at, keep] of done.reverse()) { rmSync(at, { force: true }); if (keep) renameSync(keep, at); } throw e; }
   return todo.length;

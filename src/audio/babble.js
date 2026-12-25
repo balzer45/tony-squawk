@@ -27,3 +27,29 @@ export function babble(text, beak, rate = 24000) {
   }
   let top = 0; for (const v of out) top = Math.max(top, Math.abs(v)); if (top) for (let i = 0; i < out.length; i++) out[i] *= 0.7 / top; return out;
 }
+/** The recorded babble: real voices saying single silly syllables (made with ElevenLabs), strung together quickly, one for every beat of the line. Voice, and how it is played: beats a second, how much higher, how much the pitch jumps. */
+export const CHATTER = { host: ['b-host', 8.4, 1.22, 0.1], side: ['b-side', 9.6, 1.34, 0.15] };
+const STARTS = ['b', 'd', 'f', 'g', 'h', 'k', 'l', 'm', 'n', 'p', 's', 't', 'w', 'y'], SAY = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo' }, LIKE = { c: 'k', q: 'k', x: 'k', j: 'y', r: 'w', v: 'f', z: 's' };
+export const SYLLABLES = STARTS.flatMap((c) => Object.keys(SAY).map((v) => c + v)), sayIt = (q) => `${q[0].toUpperCase()}${SAY[q[1]]}!`;
+export const babbleLines = () => Object.values(CHATTER).flatMap(([who]) => SYLLABLES.map((q) => [who, sayIt(q)]));
+export const chatterOf = (who) => (/pip|tuck|side/.test(who) ? CHATTER.side : CHATTER.host);
+/** A line as beats: { q: syllable, or '' for a pause, t: seconds, up: pitch }. */
+export function beats(text, [, pace, high, jump]) {
+  let h = 11; for (const c of text) h = (h * 33 + c.charCodeAt(0)) & 0x7fffffff; const rnd = () => ((h = (h * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), out = [];
+  for (const part of text.replace(/\[[^\]]*\]/g, '').toLowerCase().replace(/\d/g, (d) => `${NUMBERS[d]} `).normalize('NFD').replace(/[^a-z .!?,;:]/g, '').match(/[^.!?,;:]+[.!?,;:]*/g) ?? []) {
+    const W = part.replace(/[^a-z ]/g, '').split(' ').filter(Boolean), all = W.flatMap((w) => { const m = w.match(/[^aeiouy]*[aeiouy]+/g) ?? [w]; return m.map((x, i) => { const c = x.match(/^[^aeiouy]/)?.[0] ?? (x[0] === 'y' ? 'y' : 'h'), v = x.match(/[aeiou]/)?.[0] ?? 'i', b = LIKE[c] ?? c; return { q: (STARTS.includes(b) ? b : 'h') + v, last: i === m.length - 1 }; }); }), ask = part.includes('?'), loud = part.includes('!');
+    all.forEach((s, i) => { const u = i / Math.max(1, all.length - 1), tune = 1.06 - 0.13 * u + (ask && u > 0.7 ? (u - 0.7) * 1.1 : 0) + (loud ? 0.08 : 0); out.push({ q: s.q, t: (s.last ? 1.25 : 1) * (i === all.length - 1 ? 1.5 : 1) / pace, up: high * tune * (1 + (rnd() - 0.5) * 2 * jump) }); }); out.push({ q: '', t: /[.!?]/.test(part) ? 0.2 : 0.1, up: 1 });
+  }
+  return out;
+}
+/** One syllable from where the voice sets in, at 24 kHz and all equally loud. */
+export function fromVoice(x, rate) {
+  let top = 0; for (const v of x) top = Math.max(top, Math.abs(v)); let from = 0; while (from < x.length && Math.abs(x[from]) < top * 0.12) from++; from = Math.max(0, from - Math.round(rate * 0.008));
+  const k = rate / 24000, out = new Float32Array(Math.min(12000, Math.floor((x.length - from - 1) / k))); for (let i = 0; i < out.length; i++) out[i] = x[from + Math.floor(i * k)] / (top || 1); return out;
+}
+/** The beats as one sound. bank: syllable -> samples without silence at the start. */
+export function stitch(text, how, bank, rate = 24000) {
+  const B = beats(text, how), out = new Float32Array(Math.ceil((B.reduce((n, b) => n + b.t, 0) + 0.3) * rate)); let at = 0;
+  for (const b of B) { const x = b.q && bank[b.q]; if (x) { const len = Math.min(Math.floor(x.length / b.up) - 1, Math.round(b.t * 1.3 * rate)), fade = Math.min(len, Math.round(0.035 * rate)), o = Math.round(at * rate); for (let i = 0; i < len && o + i < out.length; i++) { const p = i * b.up, k = p | 0, f = p - k; out[o + i] += (x[k] * (1 - f) + (x[k + 1] ?? 0) * f) * Math.min(1, i / 60, (len - i) / fade); } } at += b.t; }
+  let top = 0; for (const v of out) top = Math.max(top, Math.abs(v)); if (top) for (let i = 0; i < out.length; i++) out[i] *= 0.7 / top; return out;
+}

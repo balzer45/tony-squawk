@@ -326,7 +326,7 @@ Basketball, football and baseball at the ballpark are called by two announcers. 
 | `boothTalk.js` | All the words, by sport and by moment. `P` says what happened, `C` says why, `hot` is for close endings, `H` is the voice in the hall, `S` the reporter |
 | `booth.js` | Reads the tape, picks what matters, keeps the thread, and speaks. Every computer has its own |
 
-A call is put together from clips: a name, then what happened, then a score or a number. Every line comes with the game, and so does every first name a computer bird can have. Names of players are made before the match if computer voices are on; without them the line is said without the name. After changing words, run `tools/made-voices.html` and `tools/made-voices.mjs`.
+A call is put together from clips: a name, then what happened, then a score or a number. Every line comes with the game, and so does every first name a computer bird can have. Names of players are left out. After changing words, run `node tools/voices.mjs`.
 
 ## Beaksball at the ballpark
 

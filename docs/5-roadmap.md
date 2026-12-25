@@ -78,6 +78,8 @@
 | 72. The Fibbing Parlor | Flamin-Who? becomes a bluffing game: everybody gets the same secret task but the faker. Twelve kinds, 594 tasks and 312 secret words, seven surprises, played by flamingo or for real in the room, with phones, controllers or computers, and a host with a voice from the new studio. Lamps and a fox stay as the short version | Done (0.77.0) |
 | 73. Race difficulty and more music | Rivals from 0 to 110, rivals that adapt, five sets of driving help, balanced driving as the start setting, quicker rivals on Chill; every minigame has six to eight recorded songs that take turns | Done (0.78.0) |
 | 74. More trivia, whenever there is some | A tool that adds a file of questions to both trivia games and publishes them as the next small update; the hosts babble what has no recording, or everything for those who like it. The page for typing in your own questions is gone | Done (0.78.0) |
+| 75. Recorded voices only | The voices made on the player's own computer are gone; the Fibbing Parlor, commentary, race radio and the babble are recorded with ElevenLabs instead; more songs, and race worlds that take turns with two relatives of their own song | Done (0.79.0) |
+| 76. Christmas and real voices | Hats, snow and decorations everywhere from Christmas Eve to New Year's Day, carols in the menus, a Santa Flamingo hidden in every mode; every voice recorded with ElevenLabs, the voice engine on the computer is gone; twelve new songs | Everybody in a hat but you, and no word chirped that should be spoken |
 
 ## Next
 

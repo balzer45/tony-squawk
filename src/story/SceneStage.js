@@ -25,7 +25,7 @@ export class SceneStage extends Stage {
     for (const a of Object.values(this.actors)) { this.scene.remove(a.b.m.root); disposeScene(a.b.m.root); } this.actors = {}; this.birds.length = 0; const list = { ...cast }, taken = Object.values(cast);
     if (cast.buddy || cast.p1) for (const p of ['p3', 'p4']) if (this.crew[p]) { const s = SPOTS.find(([x, z]) => taken.every(([a, b]) => Math.hypot(a - x, b - z) > 1.75)) ?? [0, -4]; list[p] = [s[0], s[1], -Math.sign(s[0]) * 0.6]; taken.push(s); }
     if (cast.buddy || cast.p1) for (const p of ['p5', 'p6', 'p7', 'p8']) { const s = this.crew[p] && BACK.find(([x, z]) => taken.every(([a, b]) => Math.hypot(a - x, b - z) > 1.4)); if (s) { list[p] = [s[0], s[1], -Math.sign(s[0]) * 0.4]; taken.push(s); } }
-    Object.entries(list).forEach(([who, [x, z, turn = 0]], i) => { const b = this.bird(this.lookOf(who), { x, z, psi: turn }); b.offset = i * 1.7; this.actors[who] = { b, x, z, turn, mood: null, moodT: 0 }; });
+    Object.entries(list).forEach(([who, [x, z, turn = 0]], i) => { const b = this.bird(this.lookOf(who), { x, z, psi: turn }, undefined, !this.crew[who] || this.crew[who].look === CAST.pickles.look); b.offset = i * 1.7; this.actors[who] = { b, x, z, turn, mood: null, moodT: 0 }; });
     this.update(0);
   }
   /** Show one line: who speaks, how, and from where we watch. */

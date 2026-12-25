@@ -9,6 +9,8 @@ import { eyewearMesh, shoeParts } from './wardrobe.js';
 import { buildCoat, buildTail, buildFace, buildHair, buildWing, dial } from './features.js';
 import { Steps } from './steps.js';
 import { cleanForm, tamed } from '../core/form.js';
+import { yule } from '../core/season.js';
+import { santaHat } from './santa.js';
 
 const Y = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
 const SPHERE = new THREE.SphereGeometry(1, 16, 12), LIMB = new THREE.CylinderGeometry(1, 1, 1, 8);
@@ -35,8 +37,8 @@ export function resolveLook(look = {}) {
 }
 
 export class FlamingoModel {
-  /** simple: fewer parts for AI rivals. light: plainer gear meshes, for rivals and for three or four panes. tame: see tamed() in form.js. */
-  constructor(look = {}, { simple = false, light = simple, tame = null } = {}) {
+  /** npc: nobody plays this one, so it wears a santa hat at Christmas. simple: fewer parts for AI rivals. light: plainer gear meshes, for rivals and for three or four panes. tame: see tamed() in form.js. */
+  constructor(look = {}, { simple = false, light = simple, tame = null, npc = false } = {}) {
     const L = (this.look = resolveLook(look)); L.form = tamed(L.form, tame); const color = L.body, accent = L.accent, G = L.gear, kit = gearKit(G, !light, light), tip = L.tip ?? color;   // G: garage tier of each part
     const D = (this.D = dial(L.form)), hue = L.form;
     const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, flatShading: false });
@@ -73,6 +75,7 @@ export class FlamingoModel {
     const W = D('skullW', 0.78, 1.32), H = D('skullH', 0.8, 1.4), Z = D('skullL', 0.8, 1.35), more = (v, end) => Math.max(1, v / end), big = more(D('eye', 0.6, 1.75), 1.75) ** 1.4;   // hats and glasses grow along with a head that outgrows them
     const specs = eyewearMesh(L.eyewear); if (specs) { specs.scale.multiply(tmp.set(more(W, 1.32) * big, big, more(Z, 1.35) * lerp(1, big, 0.4))); if (Math.abs(hue.eyeUp ?? 0) > 1) specs.position.y += D('eyeUp', -0.06, 0.07, 0); this.head.add(specs); }
     const crest = kit('head'); if (crest) { crest.scale.set(more(W, 1.32), more(H, 1.4), more(Z, 1.35)); this.head.add(crest); }
+    if (npc && yule()) this.head.add((this.santa = santaHat(hue.tuft, W, H, Z)));
     const shoe = L.shoes.color ? { upper: mat(L.shoes.color), sole: mat(L.shoes.sole) } : null; this.heel = L.shoes.lift ?? (L.shoes.tall ? 0.16 : shoe ? 0.05 : 0); this.lift = this.heel + [0, 0.02, 0.06, 0.06, 0.05, 0.1, 0.06, 0.09, 0.11, 0.05, 0.08][G.feet];
     this.muscle = 1 + 0.13 * grown(G.legs, 0.06); this.long = D('leg', 0.72, 1.24); this.thick = D('legW', 0.7, 1.45); this.ham = this.thick * D('thigh', 0.8, 1.5); this.knob = D('knee', 0.75, 1.65); this.wide = D('stance', 0.55, 1.5); this.paw = D('foot', 0.72, 1.5); const metal = G.legs >= 3 ? mat([0x3a3648, 0x3a3648, 0xffc61a, 0x2b2630, 0x2b2630, 0x1c1a22, 0xf4f6ff, 0x5a2a1c][G.legs - 3]) : legM, webbing = 1 + 0.05 * grown(G.feet), kneeM = hue.cKnee ? mat(hue.cKnee) : legM, footM = hue.cFoot ? mat(hue.cFoot) : legM; this.calfW = D('shinW', 0.65, 1.6); this.webW = D('web', 0.65, 1.5); this.toeL = D('toes', 0.7, 1.45); this.toeOut = D('toeOut', -0.45, 0.6, 0);
     const legP = hue.legKind ? mat(hue.cLegP ?? accent) : null, paintLeg = (part, side) => ({ stockings: part === 'shin', shorts: part === 'thigh', odd: side > 0, harlequin: (part === 'thigh') === side > 0 })[hue.legKind] ? legP : null;

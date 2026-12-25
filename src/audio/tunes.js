@@ -1,6 +1,7 @@
 // The recorded soundtrack: long pieces for the menus, and one for each art style to race to. Files are in data/music, made with Suno and Google Gemini.
 // data/music/list.json names the files there are. A piece may have several versions: reef, reef-2. They take turns.
 // Whatever has no recording is played by the synthesised band instead: see songs.js.
+import { yule } from '../core/season.js';
 export const TUNES = {
   theme: { name: 'Tony Squawk Theme', feel: 'Funk rock', menu: true }, lounge: { name: 'Pink Lagoon Lounge', feel: 'Exotica', menu: true }, boa: { name: 'Feather Boa Nights', feel: 'Disco', menu: true }, shuffle: { name: 'Shrimp Buck Shuffle', feel: 'Boogaloo', menu: true },
   migration: { name: 'Moonlit Migration', feel: 'Cosmic synths', menu: true }, boulevard: { name: 'Barefoot Boulevard', feel: 'Soul', menu: true }, waltz: { name: 'One-Legged Waltz', feel: 'Fairground waltz', menu: true }, cruise: { name: 'Sunday Beak Cruise', feel: 'Beach pop', menu: true },
@@ -13,19 +14,34 @@ export const TUNES = {
   // A map of 0.59.0 can have a tune of its own, by the key of the map: heard there in its home style. Made with Google Gemini. The others play the tune of their style.
   temple: { name: "Jaguar's Throttle", feel: 'Latin funk' }, casino: { name: 'Double Down at Midnight', feel: 'Big band swing' }, clouds: { name: 'Where The Wind Climbs', feel: 'Airy orchestra' }, swamp: { name: "Gator's Midnight Stomp", feel: 'Swamp blues' }, toys: { name: 'Clockwork Carnival Parade', feel: 'Toy parade' },
   blossom: { name: 'Sun Drenched Matsuri', feel: 'Festival funk' }, sunken: { name: 'Trench Tide', feel: 'Deep dub' }, moon: { name: 'Sea of Tranquility', feel: 'Moog space rock' }, works: { name: 'The Noon Hour Invention', feel: 'Victorian machine room' }, candy: { name: 'Saturday Morning Candy', feel: 'Bubblegum funk' },
-  // Songs of single minigames: the two kinds of motor racing.
-  oval: { name: 'Four Wide at Sundown', feel: 'Southern rock' }, draft: { name: 'Rubbing Is Racing', feel: 'Boogie rock' },
+  // Songs of the two kinds of motor racing.
+  oval: { name: 'Four Wide at Sundown', feel: 'Southern rock' }, draft: { name: 'Rubbing Is Racing', feel: 'Boogie rock' }, apex: { name: 'Two Tenths Up', feel: 'Orchestral electronica' }, lights: { name: 'Five Red Lights', feel: 'Synth rock' },
+  // More for the minigames, so that a night of them never sounds the same.
+  buzzers: { name: 'Wings on Your Buzzers', feel: 'Game show funk' }, ticktock: { name: 'Tick, Tock, Flamingo', feel: 'Pizzicato' }, breakneck: { name: 'Breakneck Boardwalk', feel: 'Surf rock' }, polka: { name: 'Banana Peel Polka', feel: 'Polka ska' }, elevator: { name: 'Velvet Elevator', feel: 'Seventies soul' }, orbit: { name: 'Slow Orbit', feel: 'Ambient' },
+  fourth: { name: 'Fourth and Feathers', feel: 'Marching funk' }, knuckle: { name: 'Knuckle Feathers', feel: 'Stoner rock' }, hammock: { name: 'Hammock Weather', feel: 'Rocksteady' }, claws: { name: 'Dirt Under the Claws', feel: 'Country rock' },
+};
+/** Old carols in new clothes, for the menus at Christmas only: see core/season.js. */
+export const CAROLS = {
+  sleigh: { name: 'Winter Street Party', feel: 'Jingle Bells as funk' }, mistletoe: { name: 'Operation Mistletoe', feel: 'God Rest Ye Merry Gentlemen as spy surf' }, tinsel: { name: 'Tinsel on the Dance Floor', feel: 'Deck the Halls as disco' }, hush: { name: 'Embers by the Hearth', feel: 'Silent Night as late soul' },
+  // real recordings of old carols by the bands of the United States Air Force, which belong to everybody (public domain; arranged by members of the bands), from Wikimedia Commons. Some are sung.
+  wenceslas: { name: 'Good King Wenceslas and His Merry Band', feel: 'Airmen of Note, big band' }, tannenbaum: { name: 'O Christmas Tree', feel: 'Airmen of Note, big band' }, joyful: { name: 'Joy to the World', feel: 'The Diplomats, jazz' },
+  merry: { name: 'We Wish You a Merry Christmas', feel: 'Starlifter and Roots in Blue' }, gentlemen: { name: 'God Rest Ye Merry Gentlemen', feel: 'Starlifter and Roots in Blue' }, noel: { name: 'The First Noel', feel: 'Starlifter and Roots in Blue' },
 };
 const MOOD = {
-  rush: ['arcade', 'candy', 'temple', 'poster', 'blacklight', 'woodblock', 'comic'], silly: ['toys', 'popup', 'shuffle', 'woolly', 'oils', 'waltz', 'candy'], groove: ['boa', 'mirror', 'boulevard', 'longway', 'shuffle', 'casino', 'blossom'],
-  drift: ['migration', 'moon', 'space', 'reef', 'liquid', 'glass', 'clouds'], sneak: ['opart', 'casino', 'swamp', 'sunken', 'works', 'oils', 'marmalade'], beach: ['cruise', 'lounge', 'boulevard', 'clouds', 'waltz', 'reef', 'marmalade'],
-  stadium: ['longway', 'temple', 'poster', 'blossom', 'shuffle', 'boa', 'comic', 'swamp'], smash: ['poster', 'swamp', 'woodblock', 'blacklight', 'temple', 'blueprint'], rock: ['oval', 'draft', 'swamp', 'woolly', 'poster', 'temple'], grand: ['blueprint', 'glass', 'blacklight', 'space', 'mirror', 'arcade'],
+  rush: ['breakneck', 'arcade', 'candy', 'temple', 'poster', 'blacklight', 'woodblock', 'comic'], silly: ['polka', 'toys', 'popup', 'shuffle', 'woolly', 'oils', 'waltz', 'candy'], groove: ['elevator', 'boa', 'mirror', 'boulevard', 'longway', 'shuffle', 'casino', 'blossom'],
+  drift: ['orbit', 'migration', 'moon', 'space', 'reef', 'liquid', 'glass', 'clouds'], sneak: ['ticktock', 'opart', 'casino', 'swamp', 'sunken', 'works', 'oils', 'marmalade'], beach: ['hammock', 'cruise', 'lounge', 'boulevard', 'clouds', 'waltz', 'reef', 'marmalade'],
+  show: ['buzzers', 'ticktock', 'boulevard', 'cruise', 'casino', 'marmalade', 'opart'], stadium: ['fourth', 'longway', 'temple', 'poster', 'blossom', 'shuffle', 'boa', 'comic', 'swamp'], smash: ['knuckle', 'poster', 'swamp', 'woodblock', 'blacklight', 'temple', 'blueprint'], rock: ['claws', 'oval', 'draft', 'swamp', 'woolly', 'poster', 'temple'], grand: ['apex', 'lights', 'blueprint', 'glass', 'blacklight', 'space', 'mirror', 'arcade'],
 };
 /** The songs of every minigame, by what it feels like to play. Beak Ops and Flockdown have their own thrash, and Flamingo-Go and Sit-Flamin-Go need the band, which can stop on the beat. World on Fire keeps its opera to itself. */
 export const OWN = Object.fromEntries(Object.entries({
-  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail', silly: 'bumperNest herd bowl bounce stack draw', groove: 'paintPond kingNest', drift: 'rollOut longShot clock echo', sneak: 'cups path count who', beach: 'shrimpStorm fishing golf cargo snow kingdom quiz',
+  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail', silly: 'bumperNest herd bowl bounce stack draw', groove: 'paintPond kingNest', drift: 'rollOut longShot clock echo', sneak: 'cups path count who', beach: 'shrimpStorm fishing golf cargo snow', show: 'quiz kingdom',
   stadium: 'flamingoal hoops decathlon baseball flootball', smash: 'brawl', rock: 'flockcar', grand: 'formula',
 }).flatMap(([m, ids]) => ids.split(' ').map((id) => [id, MOOD[m]])));
+/** What else fits a race track: its own song comes first, these the next times. Opera has no relatives. */
+export const KIN = {
+  liquid: ['marmalade', 'orbit'], blacklight: ['boa', 'lights'], poster: ['knuckle', 'breakneck'], opart: ['ticktock', 'casino'], glass: ['apex', 'space'], space: ['orbit', 'moon'], comic: ['casino', 'buzzers'], popup: ['polka', 'toys'], arcade: ['lights', 'candy'], woodblock: ['blossom', 'temple'], oils: ['waltz', 'ticktock'], mirror: ['boa', 'elevator'],
+  reef: ['orbit', 'sunken'], blueprint: ['works', 'lights'], woolly: ['claws', 'polka'], temple: ['longway', 'woodblock'], casino: ['buzzers', 'opart'], clouds: ['glass', 'orbit'], swamp: ['claws', 'knuckle'], toys: ['popup', 'polka'], blossom: ['woodblock', 'longway'], sunken: ['reef', 'orbit'], moon: ['space', 'migration'], works: ['blueprint', 'ticktock'], candy: ['arcade', 'breakneck'],
+};
 const bags = {}; let lately = [];
 /** The next song of a minigame: all of its songs once, in any order, before one comes back, and none that was on just now in another game. there: whether it is recorded. */
 export function ownTune(id, there = () => true, rand = Math.random) {
@@ -34,10 +50,10 @@ export function ownTune(id, there = () => true, rand = Math.random) {
 }
 /** The soundtrack album: every piece once, in the order it is meant to be heard. A day in four sides: up with the sun, into the race, through the night, and out to the stars. */
 export const SIDES = [
-  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'lounge', 'oval']],
-  ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade', 'draft']],
-  ['One leg in the disco', ['boa', 'blacklight', 'casino', 'mirror', 'longway', 'woodblock', 'blossom', 'blueprint', 'migration']],
-  ['To the stars and home', ['reef', 'sunken', 'clouds', 'glass', 'liquid', 'inferno', 'space', 'moon', 'waltz']],
+  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'hammock', 'lounge', 'oval', 'polka']],
+  ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade', 'ticktock', 'draft', 'breakneck', 'claws', 'knuckle', 'fourth']],
+  ['One leg in the disco', ['boa', 'blacklight', 'casino', 'mirror', 'elevator', 'longway', 'woodblock', 'blossom', 'buzzers', 'blueprint', 'migration', 'lights']],
+  ['To the stars and home', ['reef', 'sunken', 'clouds', 'glass', 'liquid', 'inferno', 'space', 'orbit', 'moon', 'apex', 'waltz']],
 ];
 export const ALBUM = SIDES.flatMap(([, L]) => L);
 export const MENU_TUNES = Object.keys(TUNES).filter((k) => TUNES[k].menu);
@@ -49,7 +65,8 @@ const LOUD = { menu: 0.52, race: 0.62 }, FADE = 0.35;
 /** Two players: one for the menus, which picks up where it left off, and one for the race. */
 export class Jukebox {
   /** out: { menu, race }, where each is heard. open(file) gives a url and make(url) a player: tests pass their own. */
-  constructor({ dir = 'data/music/', open, make = (url) => new Audio(url), rand = Math.random } = {}) {
+  constructor({ dir = 'data/music/', open, make = (url) => new Audio(url), rand = Math.random, season = yule } = {}) {
+    this.season = season; this.noel = [];
     this.dir = dir; this.make = make; this.rand = rand; this.have = []; this.bag = []; this.turn = {}; this.menu = null; this.race = null; this.key = null; this.first = true; this.album = null;
     this.open = open ?? (async (f) => URL.createObjectURL(await (await fetch(`${dir}${f}.mp3`)).blob()));   // the whole file at once, so that it can start over without asking the server again
   }
@@ -63,12 +80,16 @@ export class Jukebox {
   /** The next piece for the menus. The theme opens the show, then every piece plays once before any comes back. */
   nextMenu() {
     if (this.album) { const n = ALBUM.length, i = ALBUM.indexOf(this.album); for (let k = 1; k <= n; k++) { const key = ALBUM[(i + k) % n]; if (this.has(key)) { this.album = this.last = key; this.onAlbum?.(); return this.take(key); } } }
+    /* at Christmas the carols take the place of all of it, the theme too; only the album, picked by hand, still plays the rest */
+    if (this.season()) { if (!this.noel.length) { this.noel = Object.keys(CAROLS).filter((k) => this.has(k)); for (let i = this.noel.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.noel[i], this.noel[j]] = [this.noel[j], this.noel[i]]; } if (this.noel.length > 1 && this.noel.at(-1) === this.sung) this.noel.reverse(); } if (this.noel.length) { this.sung = this.noel.pop(); return this.take(this.sung); } }
     if (this.first && this.has('theme')) { this.first = false; this.last = 'theme'; return this.take('theme'); } this.first = false;
     if (!this.bag.length) { this.bag = MENU_TUNES.filter((k) => this.has(k)); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } if (this.bag.length > 1 && this.bag.at(-1) === this.last) this.bag.reverse(); }
     if (!this.bag.length) return null; this.last = this.bag.pop(); return this.take(this.last);
   }
   /** Play the album in the menus from this piece on. null: back to the usual mix, once the piece that is on has ended. */
   playAlbum(key) { if (!key) { this.album = null; return; } if (!this.has(key)) return; this.drop('menu'); this.first = false; this.album = this.last = key; if (this.ctx) this.put('menu', this.take(key)); }
+  /** The song of a race track, or one of its relatives when it was on the last time. */
+  road(key) { const L = [key, ...(KIN[key] ?? [])].filter((k) => this.has(k)); if (L.length < 2) return key; const n = ((this.roads ??= {})[key] = (this.roads[key] ?? -1) + 1); return L[n % L.length]; }
   /** What to race to. null: nothing recorded, so the band plays. */
   cue(key, more = null) { this.drop('race'); this.more = more; this.over = false; this.key = key && this.has(key) ? key : null; return this.key; }
   put(slot, file) {

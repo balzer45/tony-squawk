@@ -1,6 +1,7 @@
 // The venue around a track: road, curbs, barriers, pit road, stands, the shape of the land, and what the place is known for.
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
+import { yule } from '../core/season.js';
 import { merged, gearMaterial } from '../render/gear.js';
 import { makeRng } from '../core/rng.js';
 import { canvas, many, paint, put } from '../party/setkit.js';
@@ -29,13 +30,14 @@ function strip(T, a, b, f, { every = 1, scale = 8, color } = {}) {
 const speck = (base, spots, n = 2600, size = 256) => { const t = canvas(size, size, (g, w) => { g.fillStyle = base; g.fillRect(0, 0, w, w); const r = makeRng(base); for (let i = 0; i < n; i++) { g.fillStyle = spots[i % spots.length]; g.globalAlpha = 0.16; g.fillRect(r.range(0, w), r.range(0, w), r.range(1, 4), r.range(1, 4)); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
 /** Ground as it is from a car: soft patches far off, blades or stones close by, and nothing that shimmers in the distance. how: 'grass' or 'road'. */
 export function ground(m, how) {
+  const white = yule();   /* snow lying in patches */
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGo=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vGo; float gh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.); } float gn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+vec2(1.,1.)),f.x),f.y); }
 float layer(vec2 p,float k,float w){ return (gn(p*k)-.5)*(1.-smoothstep(.25,.7,w*k)); }`).replace('#include <color_fragment>', `#include <color_fragment>
-{ vec2 P=vGo.xz; float w=max(length(dFdx(P)),length(dFdy(P))); ` + (how === 'grass' ? `float a=layer(P,.021,w)*.5+layer(P,.09,w)*.34+layer(P+3.,.6,w)*.26+layer(P,3.7,w)*.34+layer(P.yx,14.,w)*.42; diffuseColor.rgb*=1.+a; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.06,.62),clamp(.35+layer(P+9.,.035,w)*1.6,0.,.75)*step(diffuseColor.r,diffuseColor.g)); }` : `float a=layer(P,.05,w)*.16+layer(P,.7,w)*.1+layer(P,9.,w)*.22+layer(P,34.,w)*.4; diffuseColor.rgb*=1.+a; }`));
-  }; m.customProgramCacheKey = () => `ground-${how}`; return m;
+{ vec2 P=vGo.xz; float w=max(length(dFdx(P)),length(dFdy(P))); ` + (how === 'grass' ? `float a=layer(P,.021,w)*.5+layer(P,.09,w)*.34+layer(P+3.,.6,w)*.26+layer(P,3.7,w)*.34+layer(P.yx,14.,w)*.42; diffuseColor.rgb*=1.+a; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.06,.62),clamp(.35+layer(P+9.,.035,w)*1.6,0.,.75)*step(diffuseColor.r,diffuseColor.g)); ${white ? 'float q=gn(P*.022)*.6+gn(P*.07+4.)*.3+gn(P*.21)*.1; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.94)*(1.+a*.25),smoothstep(.50,.56,q)*.9);' : ''} }` : `float a=layer(P,.05,w)*.16+layer(P,.7,w)*.1+layer(P,9.,w)*.22+layer(P,34.,w)*.4; diffuseColor.rgb*=1.+a; }`));
+  }; m.customProgramCacheKey = () => `ground-${how}${white ? '-snow' : ''}`; return m;
 }
 /** Rows and rows of birds in the stands, from far enough away that a picture will do. */
 const crowdArt = (seed, colors) => { const t = canvas(1024, 256, (g, w, h) => { g.fillStyle = '#4a4e5c'; g.fillRect(0, 0, w, h); const r = makeRng(seed); for (let y = 0; y < 8; y++) { g.fillStyle = y % 2 ? '#5a5f70' : '#525666'; g.fillRect(0, y * 32, w, 32); for (let x = 0; x < 64; x++) { if (r.chance(0.12)) continue; const X = x * 16 + r.range(1, 6), Y = y * 32 + r.range(9, 14); g.fillStyle = r.pick(colors); g.beginPath(); g.ellipse(X + 5, Y + 10, 5.5, 7, 0, 0, 7); g.fill(); g.fillRect(X + 6, Y - 6, 3, 12); g.beginPath(); g.arc(X + 8, Y - 7, 3.6, 0, 7); g.fill(); g.fillStyle = '#241326'; g.fillRect(X + 10, Y - 7, 4, 2.4); } } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };

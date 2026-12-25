@@ -2,6 +2,7 @@
 // Everything reads shared uniforms, so one switch calms the whole game and one number repaints it.
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
+import { yule } from '../core/season.js';
 import * as THREE from 'three';
 import { Q, samples, tune } from './quality.js';
 import { Finish, Surroundings, settle, shine, tasteOf } from './finish.js';
@@ -11,13 +12,15 @@ const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn. */
 export const PANE = { value: 1 };
 export const TRIP = {
-  uTime: { value: 0 }, uTrip: { value: 1 }, uSkyDim: { value: 0.86 }, uStyle: { value: 0 }, uGray: { value: 0 }, uFine: { value: 1 },   // uFine: grain and gloss in roads and ground, from the graphics settings and the style.
+  uTime: { value: 0 }, uTrip: { value: 1 }, uSkyDim: { value: 0.86 }, uStyle: { value: 0 }, uGray: { value: 0 }, uSnow: { value: 0 }, uFine: { value: 1 },   // uFine: grain and gloss in roads and ground, from the graphics settings and the style.
+  // uSnow: 1 at Christmas, for patches of snow on the ground and on top of the scenery
   // uGray: the colour drained out of a story scene, 0 to 1
   uInk: { value: ['#ff6b00', '#ff1a85', '#6b17d1', '#00b8ad', '#ffc70d'].map(linear) },
   uHorizon: { value: linear('#ff805c') }, uRoadA: { value: linear('#2b124f') }, uRoadB: { value: linear('#1a1a57') },
 };
 /** Repaint the world from styles.js lookOf(). Takes effect on the next frame; nothing is recompiled. */
 export function setLook(l) {
+  TRIP.uSnow.value = yule() ? 1 : 0;
   TRIP.uStyle.value = l.index; TRIP.uInk.value = l.ink.map(linear); TRIP.uHorizon.value = linear(l.horizon); TRIP.uSkyDim.value = l.skyDim;
   TRIP.uRoadA.value = linear(l.road[0]); TRIP.uRoadB.value = linear(l.road[1]);
 }
@@ -27,7 +30,7 @@ export function advanceTrip(dt, level) {
 }
 
 export const GLSL = /* glsl */`
-uniform float uTime, uTrip, uSkyDim, uGray, uFine; uniform int uStyle; uniform vec3 uInk[5]; uniform vec3 uHorizon, uRoadA, uRoadB;
+uniform float uTime, uTrip, uSkyDim, uGray, uSnow, uFine; uniform int uStyle; uniform vec3 uInk[5]; uniform vec3 uHorizon, uRoadA, uRoadB;
 float gFine=0., gGloss=0.;
 vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
 // Five-colour ink wheel; the active biome supplies the inks.
@@ -208,6 +211,7 @@ export function groundMaterial() {
       float f=flower(vW.xz*.045,6.,uTime*.15);
       c=mix(c, ink(hash(floor(vW.xz*.045))+uTime*.02), smoothstep(.02,-.02,f)*near*.85);
       vec2 q=fract(vW.xz*.045)-.5; c=mix(c, lin(vec3(1.,.93,.6)), smoothstep(.11,.09,length(q))*near); }
+      if(uSnow>0.){ float q=fbm(vW.xz*.028+7.), a=fwidth(q)*1.5+.004, e=smoothstep(.53-a,.53+a,q)*(uStyle==6?.55:.86); c=mix(c,vec3(.74,.82,.95)*(uStyle==1||uStyle==5?.5:.82)*(.9+.2*smoothstep(.53,.68,q)),e); glow=mix(glow,.1,e); }   // drifts that lie still, so nothing blinks
       grain(c, vW.xz*2.2, dist, 0.); diffuseColor.rgb=c;`,
   });
 }
@@ -215,8 +219,8 @@ export function groundMaterial() {
 /** Scenery: concentric bands that crawl up the object. */
 export function propMaterial(shift, scale = 0.35, glowAmt = 0.25) {
   return patch(shine(new THREE.MeshStandardMaterial({ roughness: 0.7 }), 0.5), `prop${shift}/${scale}/${glowAmt}`, {
-    vertHead: 'varying vec3 vL; varying float vId;', vert: 'vL=position; vId=0.; \n#ifdef USE_INSTANCING\n vId=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);\n#endif',
-    fragHead: `varying vec3 vL; varying float vId; ${SKIN_PROP}`,
+    vertHead: 'varying vec3 vL; varying float vId, vUp;', vert: 'vL=position; vId=0.; vec3 up3=normal; \n#ifdef USE_INSTANCING\n vId=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071); up3=mat3(instanceMatrix)*up3;\n#endif\n vUp=normalize(mat3(modelMatrix)*up3).y;',
+    fragHead: `varying vec3 vL; varying float vId, vUp; ${SKIN_PROP}`,
     frag: `float glow=${glowAmt.toFixed(2)}; float an=atan(vL.z,vL.x), r=length(vL.xz)*${scale.toFixed(2)}+vL.y*${(scale * 0.8).toFixed(2)}+.3*sin(an*3.+uTime*.6)*${scale.toFixed(2)}*(uStyle==4?0.:1.);
       float b=(r-uTime*(uStyle==4?0.:.12))*3., id=floor(b); vec3 dye=ink(id*.2+vId+${shift.toFixed(2)});
       if(uStyle>7) skinProp(vL,an,b,vId,${shift.toFixed(2)},${scale.toFixed(2)},dye,glow);
@@ -227,7 +231,7 @@ export function propMaterial(shift, scale = 0.35, glowAmt = 0.25) {
       else if(uStyle==5){ float w=vL.y*${(scale * 1.6).toFixed(2)}+.5*sin(an*2.+vL.y*${scale.toFixed(2)}*2.+uTime*.2)+.25*sin(an*5.-vL.y*${scale.toFixed(2)}*3.); dye=ink(w*.35+vId+${shift.toFixed(2)}); dye*=.55+.45*sin(w*6.); dye+=ink(vId+.4)*.12; glow=max(glow,.3); }
       else if(uStyle==6){ float f=noise(vec2(vL.x*${scale.toFixed(2)}*2.+vId*9.,vL.y*${(scale * 1.6).toFixed(2)}-uTime*.35))*.6+.4*noise(vec2(vL.z*${scale.toFixed(2)}*2.4,vL.y*${(scale * 1.6).toFixed(2)}-uTime*.25)); float lit=smoothstep(.46,.60,f); dye=mix(VELVET*2.+dye*.16, blaze(.50+.9*(f-.46)), lit); glow=.15+lit*.8; }
       else if(uStyle==4){ float seg=an*1.2732+.5*mod(id,2.); dye=ink(hash(vec2(id,floor(seg)))+vId+${shift.toFixed(2)}); dye=mix(dye,vec3(.004,.003,.01),max(wire(b,.12),wire(seg,.10))); glow=max(glow,.35); }
-      diffuseColor.rgb=dye;`,
+      float cap=uSnow*smoothstep(.42,.56,vUp+.12*sin(an*5.+vId*9.)); dye=mix(dye,vec3(.78,.86,.97)*(uStyle==1||uStyle==5?.55:.85),cap*(uStyle==6?.5:.92)); glow=mix(glow,.1,cap); diffuseColor.rgb=dye;`,
   });
 }
 

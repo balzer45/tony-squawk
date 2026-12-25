@@ -17,7 +17,7 @@ const card = (G, w, h, mat, x = 0, y = 0, z = 0) => mesh(G, box(w, h, 0.06), mat
 /** A wall and a floor of two close shades, so nothing behind the thing competes with it. */
 function booth(G, a, b, kind = 'rings') { mesh(G, new THREE.PlaneGeometry(22, 22), paint('#ffffff', { map: deckArt(a, b, a, kind), roughness: 1 }), 0, 1.6, -5); mesh(G, new THREE.PlaneGeometry(26, 14).rotateX(-Math.PI / 2), paint(a), 0, 0, 1); }
 /** A bird from the cast, or anyone with a look. speed: it runs on the spot. */
-function bird(G, look, o = {}) { const m = new FlamingoModel(look), s = { ...still, drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 }, ...o, psi: o.psi ?? 0 }; G.add(m.root); return (t, dt, mood) => { s.stride += (o.speed ?? 0) * 0.16 * dt; m.pose(s, dt, t, mood); }; }
+function bird(G, look, o = {}) { const m = new FlamingoModel(look, { npc: Object.values(CAST).some((c) => c.look === look) }), s = { ...still, drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 }, ...o, psi: o.psi ?? 0 }; G.add(m.root); return (t, dt, mood) => { s.stride += (o.speed ?? 0) * 0.16 * dt; m.pose(s, dt, t, mood); }; }
 /** Everglow's mark: a sun with a star in it. */
 function sunStar(g, x, y, r, sun = '#ffb347', star = '#e8341c') {
   g.fillStyle = sun; for (let i = 0; i < 16; i++) { g.save(); g.translate(x, y); g.rotate((i / 16) * TAU); g.beginPath(); g.moveTo(-r * 0.13, -r * 0.95); g.lineTo(0, -r * 1.4); g.lineTo(r * 0.13, -r * 0.95); g.fill(); g.restore(); }

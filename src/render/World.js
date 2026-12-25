@@ -12,6 +12,8 @@ import { geyserState } from '../sim/FlamingoPhysics.js';
 import { BIOMES, STYLES } from '../core/data.js';
 import { PROPS_FOR, STYLE_PROPS } from './styleProps.js';
 import { LAND_PROPS } from './landProps.js';
+import { dressTrack } from './yule.js';
+import { flurry } from './flurry.js';
 import { KIND, trackMaterial, groundMaterial, propMaterial, flameMaterial, makeSky, setLook, Weather, PANE } from './psychedelia.js';
 import { lookOf } from './styles.js';
 import { WarScene } from './war.js';
@@ -250,7 +252,7 @@ export class World {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial());
     ground.renderOrder = 800; /* after the road and the scenery, so nothing is spent on ground behind them */ ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
     this.particles = new Particles(); this.weather = new Weather(STYLES[this.style]?.weather ?? biome.weather);
-    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
+    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh, (this.dress = dressTrack(track, track.biome)), flurry()); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
   /** Repaint in another style; safe at any time. */
@@ -266,6 +268,7 @@ export class World {
   }
   /** Shadow frustum and sky follow whichever player is about to be drawn. */
   focus(p, cam) {
+    this.dress.userData.near?.(cam.position);
     this.sky.position.copy(cam.position); this.sky.updateMatrixWorld(); this.weather.cam?.value.copy(cam.position); this.sun.target.position.set(p.x, p.y, p.z); this.sun.position.set(p.x + 40, p.y + 90, p.z + 30); }
   dispose() { disposeScene(this.scene); }
 }

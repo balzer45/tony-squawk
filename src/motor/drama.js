@@ -26,8 +26,6 @@ export function plotOf(s) {
   for (let q = 0; q < most; q++) { const L = world.filter((k) => !used.has(k) && !(STORIES[k].trouble && P.some((A) => STORIES[A.id].trouble))); if (!L.length) break; const id = L[nth(r, L.length)], n = order.length, part = { front: order.slice(0, Math.ceil(n / 3)), mid: order.slice(Math.floor(n / 4), Math.ceil((n * 3) / 4)), back: order.slice(-Math.ceil(n / 4)), pair: order.slice(0, Math.ceil(n / 2)) }[STORIES[id].cast], foe = take(part); if (foe === null) continue; const two = STORIES[id].cast === 'pair' ? take(order.filter((o) => Math.abs(at(o) - at(foe)) <= 4)) : -1; if (two === null) continue; const A = add(id, -1, foe, two); if (id === 'sick') A.fate = r.next() < 0.55; if (id === 'gamble') A.fate = r.next() < 0.7; if (id === 'checked') A.fate = r.next() < 0.5; }
   return P;
 }
-/** Everything the stories of this race may say: [{ who, text }], what comes first in front. For getting the voices ready. */
-export function namedLines(s) { const first = [], rest = []; for (const A of talesOf(s)) for (const [k, L] of Object.entries(STORIES[A.id])) if (Array.isArray(L) && k !== 'kinds') for (const l of L[A.n[k]]) { const q = line(l, A); if (q.say) (k === 'pre' ? first : rest).push({ who: q.who, text: q.say }); } return [...first, ...rest]; }
 
 /** One word to one player, or to everybody. p: 0 where the cars around one player are, 1 cannot wait, 2 matters, 3 good to know, 4 when nothing else is going on. */
 const send = (s, b, l, p) => { for (const o of b ? [b] : people(s)) s.tell(o, 'radio', { ...l, p }); };

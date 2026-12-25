@@ -1,4 +1,5 @@
 // How the city looks. The ground is one big sheet that works out its own streets, so the lines stay sharp at any distance; the buildings share one box that draws its own windows.
+import { yule } from '../core/season.js';
 import * as THREE from 'three';
 import { mesh, paint, put } from '../party/setkit.js';
 import { Bricks } from './bricks.js';
@@ -68,6 +69,10 @@ export function buildCity(S) {
   for (const o of C.solids) { if (o.hide || BRICK.has(o.kind)) continue; const h = o.h - o.from; if (o.hz) B.put('box', o.c ?? '#c98a4a', o.x, o.from + h / 2, o.z, o.hx * 2, h, o.hz * 2); else B.put('tube', o.c ?? '#c8c0d0', o.x, o.from + h / 2, o.z, o.hx, h, o.hx); if (o.kind === 'box' && h > 2.5) for (const k of [-1, 0, 1]) B.put('box', '#2a0d3f', o.x, o.from + h / 2, o.z + k * o.hz * 0.66, o.hx * 2 + 0.06, h * 0.86, 0.12); if (o.kind === 'crateb') for (const y of [0.13, h - 0.13]) B.put('box', '#7a4a2e', o.x, o.from + y, o.z, o.hx * 2 + 0.1, 0.24, o.hz * 2 + 0.1); if (o.kind === 'step') B.put('box', '#ffc61a', o.x, o.h - 0.05, o.z, o.hx * 2 + 0.1, 0.12, o.hz * 2 + 0.1); }
   for (const [shape, c, ...a] of C.deco) B.put(shape, c, ...a);
   for (const [x, z, s, k] of C.trees) { if (k === 3) { B.put('tube', '#a87a4a', x, 3.2 * s, z, 0.28, 6.4 * s, 0.28, { rz: 0.07 }); for (let j = 0; j < 6; j++) B.put('ball', j % 2 ? '#2fae5a' : '#1f8a4a', x + Math.sin(j * 1.05) * 1.6, 6.5 * s, z + Math.cos(j * 1.05) * 1.6, 0.5, 0.16, 1.8, { ry: j * 1.05, rx: 0.35 }); } else { const L = [['#3f9a4a', '#5cb85a'], ['#ff8fb8', '#ffb0cc'], ['#2f8a7a', '#4fb0a0']][k]; B.put('tube', '#7a4a2e', x, 1.5 * s, z, 0.3, 3 * s, 0.3); B.put('ball', L[0], x, 4 * s, z, 2 * s, 1.8 * s, 2 * s).put('ball', L[1], x + 0.9 * s, 4.9 * s, z + 0.4, 1.3 * s, 1.2 * s, 1.3 * s); } }
+  if (yule()) {   /* snow on the roofs, colored lights in every tree and along the fronts of the houses */
+    const HUE = ['#ff3a4a', '#ffd34d', '#3fd07a', '#3fb8ff']; for (const [x, z, s, k] of C.trees) { const y = (k === 3 ? 6.6 : 5) * s, r = (k === 3 ? 1.5 : 1.8) * s; if (k !== 3) B.put('dome', '#f6faff', x, y - 0.1, z, r * 0.95, r * 0.62, r * 0.95); for (let j = 0; j < 9; j++) B.put('gem', HUE[j % 4], x + Math.sin(j * 2.4) * r * 1.12, y - 0.5 - (j / 9) * 2.2 * s, z + Math.cos(j * 2.4) * r * 1.12, 0.17, 0.24, 0.17, { glow: 1.25 }); }
+    C.solids.forEach((o, n) => { if (!BRICK.has(o.kind) || o.hide || !o.hz || o.hx < 2) return; const m = 0.35; B.put('box', '#eef5ff', o.x, o.h + 0.06, o.z, (o.hx - m) * 2, 0.12, (o.hz - m) * 2); if (o.from > 1 || o.h < 5) return; const y = 4.4; for (const s of [-1, 1]) { const k = Math.min(14, Math.floor(o.hx)); for (let j = 0; j < k; j++) B.put('gem', HUE[(j + n) % 4], o.x + ((j + 0.5) / k - 0.5) * o.hx * 2, y - 0.25 * (j % 2), o.z + s * (o.hz + 0.12), 0.15, 0.22, 0.15, { glow: 1.25 }); } });
+  }
   // the raised highways
   for (const D of DECKS) {
     const box = (c, u, y, v, lu, h, lv, o = {}) => (D.x ? B.put('box', c, u, y, D.at + v, lu, h, lv, o.r ? { rz: o.r, glow: o.glow } : o) : B.put('box', c, D.at + v, y, u, lv, h, lu, o.r ? { rx: -o.r, glow: o.glow } : o)), a = D.a + RAMP, b = D.b - RAMP, W = WIDE * 2 + 0.6, tilt = Math.atan(DECK / RAMP), L = hyp(RAMP, DECK);

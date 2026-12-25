@@ -19,6 +19,7 @@ import { troubleHUD } from './troubleSet.js';
 import { FAR } from './actKit.js';
 import { ACTS, actOf } from './acts.js';
 import { NAMES } from './places.js';
+import { visit } from '../render/sleigh.js';
 import { funEye, funOf } from './fun.js';
 
 /** A puff of color for the small things that happen in the districts: how many, which colors, how fast. */
@@ -31,7 +32,7 @@ export class HangSession extends PartySession {
   constructor(entrants, world, kit) {
     const P = world.place; super('hang', entrants, { game: HANG, seed: `HANG/${P.id}/${world.seed ?? Math.floor(Math.random() * 1e6)}`, extra: { place: P, folk: world.folk, found: world.found, done: world.done ?? [], got: world.got ?? [], chat: world.chat }, look: { ...lookOf(P.biome, P.style), ...P.tint }, set: (s, scene, ses) => { ses.place = P; return buildPlace(ses, world.p); } }, kit);
     this.sim.solids ??= []; this.gray = world.gray; this.next = world.next; this.said = this.sim.birds.map(() => ({ key: null, n: 0, t: 0 })); this.hello = 4.5; this.open = [];
-    this.folk = this.sim.folk.map((n) => { const m = new FlamingoModel(n.look, { simple: true, light: true }); if (n.small) m.root.scale.setScalar(0.62); this.scene.add(m.root); return { m, x: n.x, y: n.y, z: n.z, psi: n.psi, talk: 0 }; });
+    this.folk = this.sim.folk.map((n) => { const m = new FlamingoModel(n.look, { simple: true, npc: true, light: true }); if (n.small) m.root.scale.setScalar(0.62); this.scene.add(m.root); return { m, x: n.x, y: n.y, z: n.z, psi: n.psi, talk: 0 }; });
     this.eyes.forEach((E, k) => { const b = this.humans[k]; E.yaw = b?.view ?? 0; E.back = 8; }); TRIP.uGray.value = this.gray;
   }
   /** The birds at this screen that are running on a street, for the wind and the footfall. */
@@ -54,7 +55,7 @@ export class HangSession extends PartySession {
     if (best && !say.some((o) => o[0] < 9)) { const q = at(best[2].x, best[2].y + 4.4, best[2].z); if (q) { H.text(theFolk()[best[1]].name, q[0], q[1] - 15 * k, 15 * k, { align: 'center' }); H.text(doingOf(S, best[1]), q[0], q[1] + 2 * k, 13 * k, { align: 'center', color: '#ffd98a' }); } }
   }
   tick(dt, time, players, live) {
-    super.tick(dt, time, players, live); if (!this.parked) TRIP.uGray.value = this.gray; if (live) this.hello = Math.max(0, this.hello - dt); const out = this.humans.find((b) => b.act && b.z > FAR), away = out ? (out.act.id === 'lagoon' ? 396 : out.z) : 0; this.sky.position.z = out && out.z > 600 ? out.z : 0; this.sky.position.x = this.sky.position.z ? out.x : 0; this.sun.target.position.set(0, 0, away + 4); this.sun.position.set(-16, 44, away - 16);
+    super.tick(dt, time, players, live); if (this.den && !this.parked) visit(this.den, this.humans.map((b) => this.view[b.id]), live ? this.audio : null, dt, time); if (!this.parked) TRIP.uGray.value = this.gray; if (live) this.hello = Math.max(0, this.hello - dt); const out = this.humans.find((b) => b.act && b.z > FAR), away = out ? (out.act.id === 'lagoon' ? 396 : out.z) : 0; this.sky.position.z = out && out.z > 600 ? out.z : 0; this.sky.position.x = this.sky.position.z ? out.x : 0; this.sun.target.position.set(0, 0, away + 4); this.sun.position.set(-16, 44, away - 16);
     this.sim.folk.forEach((n, i) => {
       const F = this.folk[i], k = Math.min(1, dt * 14), x = lerp(F.x, n.x, k), z = lerp(F.z, n.z, k); F.y = lerp(F.y, n.y, k); const turn = wrapAngle(n.psi - F.psi) * k; F.psi += turn; F.x = x; F.z = z;
       F.m.pose({ ...calm, x, y: F.y, z, psi: F.psi, speed: n.speed * 1.7, fwd: n.speed, stride: n.stride, yawRate: clamp(turn / Math.max(dt, 1e-3), -3, 3) * 0.4, airTime: 0, boosting: false }, dt, this.time + i * 1.7, n.mood ?? undefined);

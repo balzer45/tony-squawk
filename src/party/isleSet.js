@@ -1,5 +1,6 @@
 // The battle royale island on screen: hills, roads, sea, trees, towns, what lies about, the golden goose and the haze.
 // A town is only painted in full when somebody is near it; from far off it is a set of plain blocks. isle.js knows where everything is.
+import { yule } from '../core/season.js';
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { HIDE, INK, C, calmLand, canvas, many, mesh, paint, put } from './setkit.js';
@@ -45,6 +46,8 @@ const PLANTS = {
   mesa: () => ['#d1662f', '#f0a050', '#c9563a', '#f7c983'].map((c, i) => [c, cyl(2.6 - i * 0.16, 0.95, 8, 2.52 - i * 0.16).translate(0, 0.1 + i * 0.93, 0)]),
 };
 
+/** At Christmas every plant wears a star, a cap of snow and a few lights. As big and as easy to see through as before. */
+const dressed = (list) => { if (!yule()) return list; const b = new THREE.Box3(), one = new THREE.Box3(); for (const [, g] of list) { g.computeBoundingBox(); b.union(one.copy(g.boundingBox)); } const h = b.max.y, HUE = ['#ff3a4a', '#ffd34d', '#4fe08a', '#4fc0ff'], r = Math.min(b.max.x, -b.min.x) * 0.62; return h < 3 ? list : [...list, ['#f4f9ff', ball(0.5, 1).scale(1.5, 0.42, 1.5).translate(0, h - 0.12, 0)], ['#ffd84a', ball(0.42, 0).translate(0, h + 0.36, 0), true], ...Array.from({ length: 8 }, (_, i) => [HUE[i % 4], ball(0.2, 0).translate(Math.cos(i * 2.4) * r, h * (0.42 + 0.055 * i), Math.sin(i * 2.4) * r), true])]; };
 function hills(s, scene) {
   const I = s.isle, n = SIDE + 1, chunk = 20, col = new THREE.Color(), tmp = new THREE.Color(), H = (i, j) => I.H[clamp(i, 0, SIDE) * n + clamp(j, 0, SIDE)];
   const road = new THREE.DataTexture(Uint8Array.from(I.near, (v) => (v / 30) * 255), Math.sqrt(I.near.length), Math.sqrt(I.near.length), THREE.RedFormat); road.minFilter = road.magFilter = THREE.LinearFilter; road.needsUpdate = true;
@@ -56,6 +59,7 @@ function hills(s, scene) {
       float x=curls(vW.xz*.016)*1.4+vW.y*.16; c*=mix(.86,1.1,bar(x*.5)); c=mix(c,c*.55,wire(x,.05)*.55*(1.-smoothstep(150.,420.,dist)));
       c*=mix(1.,.90+.20*noise(vW.xz*.8),near); vec2 q=vW.xz*.42; float id=hash(floor(q)), f=flower(q+.28*vec2(id-.5,.5-id),6.,id*6.); float on=step(.70,id)*max(vB,0.)*near; c=mix(c, id>.9?vec3(1.,.42,.62):id>.8?vec3(1.,.96,.86):vec3(1.,.66,.16), smoothstep(-.12,-.15,f)*on); c=mix(c, vec3(1.,.74,.05), smoothstep(-.24,-.27,f)*on);
       if(vB<0.){ float n=noise(vW.xz*.09)+.5*noise(vW.xz*.21), e=abs(fract(n*2.2)-.5); float crack=(1.-smoothstep(.02,.05+.05*(1.+sin(uTime*.9+n*9.))*.5,e))*smoothstep(.25,.8,-vB); c=mix(c,mix(vec3(1.,.25,.04),vec3(1.,.82,.22),1.-smoothstep(0.,.03,e)),crack); glow=mix(glow,.95,crack); }
+      if(uSnow>0.){ float q=fbm(vW.xz*.028+7.), e=smoothstep(.55,.565,q)*step(0.,vB+.5); c=mix(c,vec3(.80,.87,.96),e*.9); }
       float r=texture2D(uRoad,((vW.zx+${HALF.toFixed(1)})/4.+.5)/${(Math.sqrt(I.near.length)).toFixed(1)}).r*30., a=fwidth(r)+.03; vec3 lane=vec3(.085,.055,.15)*(1.+.25*noise(vW.xz*1.7));
       lane=mix(lane,vec3(1.,.80,.36),(1.-smoothstep(.16,.16+a,r))*step(.4,fract((vW.x+vW.z)*.11))); lane=mix(lane,vec3(.95,.20,.42),smoothstep(3.05-a,3.05,r)); lane=mix(lane,vec3(1.,.44,.10),smoothstep(3.6-a,3.6,r)); lane=mix(lane,vec3(1.,.80,.30),smoothstep(4.15-a,4.15,r)); c=mix(lane,c,smoothstep(${ROAD.toFixed(2)}-a,${ROAD.toFixed(2)},r));
       diffuseColor.rgb=c;`,
@@ -70,7 +74,7 @@ function hills(s, scene) {
 const lively = (g) => { const a = g.attributes.aGlow.array; for (let i = 0; i < a.length; i++) a[i] = Math.max(a[i], 0.42); return g; };
 function woods(s, scene) {
   const size = 200, cells = new Map(), geo = {}, mat = gearMaterial(), out = []; mat.roughness = 0.85; mat.metalness = 0; mat.side = THREE.FrontSide; for (const w of s.isle.wild) { const k = `${Math.floor(w.x / size)},${Math.floor(w.z / size)},${w.kind}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(w); }
-  for (const list of cells.values()) { const kind = list[0].kind, m = new THREE.InstancedMesh((geo[kind] ??= lively(merged(PLANTS[kind]()))), mat, list.length); let x = 0, z = 0; list.forEach((w, i) => { put(m, i, w.x, w.y - 0.15, w.z, w.s, w.s, w.s, 0, w.a, 0); m.setColorAt(i, C.setHSL(0, 0, 0.82 + 0.18 * ((i * 37) % 11) / 11)); x += w.x / list.length; z += w.z / list.length; }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); out.push({ m, x, z }); }
+  for (const list of cells.values()) { const kind = list[0].kind, m = new THREE.InstancedMesh((geo[kind] ??= lively(merged(dressed(PLANTS[kind]())))), mat, list.length); let x = 0, z = 0; list.forEach((w, i) => { put(m, i, w.x, w.y - 0.15, w.z, w.s, w.s, w.s, 0, w.a, 0); m.setColorAt(i, C.setHSL(0, 0, 0.82 + 0.18 * ((i * 37) % 11) / 11)); x += w.x / list.length; z += w.z / list.length; }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); out.push({ m, x, z }); }
   return out;
 }
 

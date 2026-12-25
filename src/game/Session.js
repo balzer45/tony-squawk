@@ -33,7 +33,7 @@ export class Session {
   dress(i) {
     if (this.models[i]) { this.models[i].root.removeFromParent(); this.trails[i].mesh.removeFromParent(); disposeScene(this.models[i].root); disposeScene(this.trails[i].mesh); }
     const human = this.sim.racers[i].human >= 0, crowded = this.sim.locals().length > 2, mine = here(this.sim.racers[i].human);
-    this.models[i] = new FlamingoModel(this.looks[i], { simple: !human, light: !mine || crowded }); this.trails[i] = new RainbowTrail(resolveLook(this.looks[i]).trail.mode ?? 0);
+    this.models[i] = new FlamingoModel(this.looks[i], { simple: !human, npc: !human, light: !mine || crowded }); this.trails[i] = new RainbowTrail(resolveLook(this.looks[i]).trail.mode ?? 0);
     this.worldOf(this.sim.racers[i]).scene.add(this.models[i].root, this.trails[i].mesh);
     if (mine) this.audio.tune(this.sim.racers[i].human, this.looks[i]?.form);
     this.colors = this.looks.map((l) => resolveLook(l).body);

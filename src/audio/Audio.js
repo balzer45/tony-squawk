@@ -1,5 +1,6 @@
 // All sound but the voices and the recorded soundtrack (tunes.js) is synthesised: footsteps, squawks, wind, nitro, and the band.
-import { babble, beakOf } from './babble.js';
+import { babble, beakOf, beats, chatterOf, fromVoice, sayIt, stitch } from './babble.js';
+import { clip } from '../story/spoken.js';
 import { clamp } from '../core/math.js';
 import { Band } from './Band.js';
 import { TRIM, SONGS, SHUFFLE } from './songs.js';
@@ -29,7 +30,7 @@ export class GameAudio {
   newBand() { if (!this.ctx) return; const old = this.band, now = this.ctx.currentTime; if (old) { old.out.gain.cancelScheduledValues(now); old.out.gain.setTargetAtTime(0, now, 0.05); setTimeout(() => old.out.disconnect(), 1200); } this.band = new Band(this.ctx, this.music, this.noise); this.band.out.gain.value = TRIM[this.song] ?? 1; this.nextBeat = now + 0.12; }
   /** Pick the music for a new race. Shuffle plays every song once before any repeats. home: a map's own song, which always wins. style: the art style of the track, whose recording is played if there is one. map: the map, for those with a recording of their own, heard when the map is in its home style. Returns its name, or null when music is off. */
   nextSong(home = null, style = null, map = null, more = null) {   // more: what comes on when a song has ended
-    if (map && this.box.has(map) && BIOMES[map]?.style === style) style = map;
+    if (map && this.box.has(map) && BIOMES[map]?.style === style) style = map; if (!more && !home && this.choice === 'shuffle') style = this.box.road(style);
     this.home = home; const tune = this.box.cue(this.choice === 'off' ? null : home ? HOMES[home] : this.choice === 'shuffle' ? style : null, more); if (tune) return TUNES[tune].name; if (home) this.cue(home); if (this.choice === 'off') return null; if (home) return SONGS[home].name; if (SONGS[this.choice]) { this.cue(this.choice); return SONGS[this.choice].name; }
     if (!this.bag.length) { this.bag = [...SHUFFLE]; for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } if (this.bag.at(-1) === this.song) this.bag.reverse(); }
     this.cue(this.bag.pop()); return SONGS[this.song].name;
@@ -105,15 +106,18 @@ export class GameAudio {
   chatter(form = {}, radio = false) { if (!this.ctx) return; const up = 2 ** ((form.voice ?? 0) * 0.9) * (0.88 + Math.random() * 0.26), long = 1.4 ** (form.rasp ?? 0), husk = form.husk ?? 0; if (husk > 0.1 && !radio) this.hiss(this.lanes.speech, { t: 0.07 * long, f: 1300, g: 0.05 * husk }); this.tone(this.lanes.speech, { f0: 330 * up * (1 + (Math.random() - 0.5) * 0.7 * (form.wobble ?? 0)), f1: 250 * up * (0.8 + Math.random() * 0.5), t: 0.075 * long, type: radio ? 'square' : 'sawtooth', g: radio ? 0.035 : 0.055, lp: radio ? [1500, 1100] : [1900, 650] }); }
   /** Bring the band down while somebody talks. */
   /** The recorded voices: the list of what there is, asked for once. */
-  async voicesFrom(dir = 'data/voice/') { this.dir = dir; this.clips = new Map(); this.has = (id) => this.spoken !== false && !!id && (this.known.has(id) || this.made.has(id) || this.babbles.has(id)); this.known = new Set(); try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ } }
+  async voicesFrom(dir = 'data/voice/') { this.dir = dir; this.clips = new Map(); this.has = (id) => this.spoken !== false && !!id && (this.known.has(id) || this.babbles.has(id)); this.known = new Set(); try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ } }
   has() { return false; }
-  /** Lines made by the computer voices: name of the line, and where it is. */
-  made = new Map();
   /** Lines without a recording, squawked instead: name of the line, who, and the words. Returns the name to ask for. */
   babbles = new Map();
   mumble(id, who, text) { const k = `~${id}`; if (this.babbles.size > 60) this.babbles.delete(this.babbles.keys().next().value); this.babbles.set(k, [who, text]); return k; }
+  /** The recorded syllables a line of babble needs, or null if they are not there: then it is squawked. */
+  async syllables([who, text]) {
+    const how = chatterOf(who), need = [...new Set(beats(text, how).map((b) => b.q).filter(Boolean))], ids = need.map((q) => clip(how[0], sayIt(q))); if (!need.length || !ids.every((id) => this.known?.has(id))) return null; const kept = (this.beakfuls ??= new Map());
+    try { return Object.fromEntries(await Promise.all(need.map(async (q, i) => { const id = ids[i]; if (!kept.has(id)) kept.set(id, fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => fromVoice(b.getChannelData(0), b.sampleRate))); return [q, await kept.get(id)]; }))); } catch { kept.clear(); return null; }
+  }
   /** Fetches a recording, so that it starts at once when it is wanted. */
-  fetchLine(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { const B = this.babbles.get(id); c = B ? Promise.resolve().then(() => { const x = babble(B[1], beakOf(B[0])), buf = this.ctx.createBuffer(1, x.length, 24000); buf.getChannelData(0).set(x); buf.level = loudness(x); return buf; }) : fetch(this.made.get(id) ?? `${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { buf.level = loudness(buf.getChannelData(0)); return buf; }).catch(() => null); this.clips.set(id, c); if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value); } return c; }
+  fetchLine(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { const B = this.babbles.get(id); c = B ? this.syllables(B).then((bank) => { const x = bank ? stitch(B[1], chatterOf(B[0]), bank) : babble(B[1], beakOf(B[0])), buf = this.ctx.createBuffer(1, x.length, 24000); buf.getChannelData(0).set(x); buf.level = loudness(x); return buf; }) : fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { buf.level = loudness(buf.getChannelData(0)); return buf; }).catch(() => null); this.clips.set(id, c); if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value); } return c; }
   /** Says a line. who: one voice at a time for each of these. wire: over the radio. then(seconds) once it starts. Returns false if there is no recording. */
   say(id, { who = 'story', wire = false, then } = {}) {
     this.hush(who); const c = this.fetchLine(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);

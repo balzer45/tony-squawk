@@ -5,7 +5,8 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { TUNES } from '../src/audio/tunes.js';
+import { CAROLS, TUNES as SONGS } from '../src/audio/tunes.js';
+const TUNES = { ...SONGS, ...CAROLS };
 const from = process.argv[2], to = path.join(import.meta.dirname, '..', 'data', 'music'), run = promisify(execFile), plain = (s) => s.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase(); mkdirSync(to, { recursive: true });
 const jobs = []; for (const f of readdirSync(from).filter((x) => /\.(m4a|mp3|wav)$/i.test(x)).sort()) {
   const base = f.replace(/\.\w+$/, ''), n = +(/ \((\d)\)$/.exec(base)?.[1] ?? 0), name = plain(base.replace(/ \(.*\)$/, '').split(' - ').at(-1)), key = Object.keys(TUNES).find((k) => plain(TUNES[k].name) === name); if (key) jobs.push([f, n ? `${key}-${n + 1}` : key]);

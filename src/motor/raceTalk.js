@@ -1,4 +1,4 @@
-// What is said on the radio in the two car games. Pure words. A line is [who, words] or [who, words with names in them, the same without]: names can only be said by a computer voice made for this race, everything else comes recorded.
+// What is said on the radio in the two car games. Pure words. A line is [who, words] or [who, words with names in them, the same without]: only the version without names is recorded, the other one is for the text on the screen.
 //   who: W the race manager, T the spotter up on the roof, S the reporter in the pit lane, G the steward, F the rival of the story, V the other driver in it.
 export const VOICE = { W: 'x-wrench', T: 'x-tower', S: 'x-scoop', G: 'x-gavel' }, WHO = { 'x-wrench': 'Wrench, race manager', 'x-tower': 'Tower, spotter', 'x-scoop': 'Scoop, pit lane', 'x-gavel': 'Gavel, race control' };
 /** Six voices for the whole field. A driver always has the same one. */

@@ -28,15 +28,12 @@ import { createClub } from './club.js';
 import { createNight } from './party.js';
 import { MOST } from '../board/rules.js';
 import { createSides, firstSides, seatBirds, sidesReady, turnSide } from '../party/sides.js';
-import { createShare } from './voiceShare.js';
-import { namedLines } from '../motor/drama.js';
-import { boothNames } from '../party/booth.js';
 import { clip } from '../story/spoken.js';
 import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
 import { CLUBS } from '../party/hoopsTeams.js';
 
-export const LAN_VERSION = 63, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 64, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -52,8 +49,6 @@ export function createLan(ctx) {
   const seats = () => distinct([...crewOf(0), ...[...peers].flatMap(([id]) => crewOf(id))]), crewOf = (id) => (id ? peers.get(id).crew : cleanCrew(crew(), SLOTS)).map((p, seat) => ({ ...p, peer: id, seat }));
   const say = (to, m) => ws?.readyState === 1 && ws.send(`${to}|${JSON.stringify(m)}`), tell = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
 
-  /** The computer voices for a car race: made by the quickest computer in the room, for everybody. */
-  const share = createShare({ speaker: ctx.speaker, audio, say, tell, peers, show: ctx.listen, btn, howLong: ctx.howLong, slow: ctx.paceWords });
 
   // ---------- in and out
   function open() { ctx.ensureSave(); ctx.cards(); if (role) return lobby(); front(); }
@@ -73,10 +68,10 @@ export function createLan(ctx) {
   function join(address) {
     const a = address.replace(/^\w+:\/\//, '').replace(/\/.*$/, ''); if (!a) return ctx.toast('Type the address from the host\'s screen first.'); const at = /:\d+$/.test(a) ? a : `${a}:5188`; let S;
     try { S = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${at}/join`); } catch { return ctx.toast('That address does not look right.'); }
-    ctx.toast('Looking for the game…'); let met = false; ws = S; S.onopen = () => { met = true; role = 'guest'; room = null; tell({ t: 'hi', v: LAN_VERSION, crew: crew(), talk: share.pace() }); lobby(); };
+    ctx.toast('Looking for the game…'); let met = false; ws = S; S.onopen = () => { met = true; role = 'guest'; room = null; tell({ t: 'hi', v: LAN_VERSION, crew: crew() }); lobby(); };
     S.onmessage = (e) => { const L = window.__game?.lag; if (L) setTimeout(fromHost, L(), e.data); else fromHost(e.data); }; S.onclose = () => { if (ws !== S) return; if (met) over(note || 'The host has closed the game.'); else { ws = null; ctx.toast('No game found there. Check the address, and that both computers are on the same network.'); } };
   }
-  function leave() { const S = ws, was = role, home = camp.on; share.stop(); camp.off(); if (night.on) { night.off(); ctx.clear(); ctx.lineup(crew().map((p) => ({ ...p.look, gear: { ...p.up } }))); } if (home) ctx.clear(); ws = null; role = null; wire = null; room = null; asking = null; sides.close(); club.off(); peers.clear(); if (was === 'host') fetch('/lan/close', { method: 'POST', headers: { 'x-tony-squawk': 'lan' } }).catch(() => {}); S?.close(); }
+  function leave() { const S = ws, was = role, home = camp.on; camp.off(); if (night.on) { night.off(); ctx.clear(); ctx.lineup(crew().map((p) => ({ ...p.look, gear: { ...p.up } }))); } if (home) ctx.clear(); ws = null; role = null; wire = null; room = null; asking = null; sides.close(); club.off(); peers.clear(); if (was === 'host') fetch('/lan/close', { method: 'POST', headers: { 'x-tony-squawk': 'lan' } }).catch(() => {}); S?.close(); }
   function over(msg) { const home = camp.on; leave(); note = ''; hide(); if (home) ctx.lineup(crew().map((p) => ({ ...p.look, gear: { ...p.up } }))); front(msg); }
   const quit = () => over('');
 
@@ -84,7 +79,6 @@ export function createLan(ctx) {
   function fromGuest(raw) {
     if (raw[0] === '{') { const m = JSON.parse(raw); if (m.came) peers.set(m.came, { crew: [], hello: false }); if (m.left && peers.delete(m.left)) { gone(m.left); night.gone(m.left); update(); camp.crowd(); club.crowd(); reseat(); } return; }
     const i = raw.indexOf('|'), id = +raw.slice(0, i), q = peers.get(id); let m; try { m = JSON.parse(raw.slice(i + 1)); } catch { return; } if (!q || !m) return;
-    if (share.heard(id, m)) return; if (Number.isFinite(m.talk)) q.talk = Math.max(0, Math.min(20, m.talk));
     if (m.t === 'side') { const p = asking?.V.folk[m.i | 0]; if (p?.owner[0] === id && m.p && typeof m.p === 'object') asking.turn(m.i | 0, m.p.side !== undefined ? { side: +m.p.side } : m.p.lock !== undefined ? { lock: !!m.p.lock } : { ready: !!m.p.ready }); return; }
     if (m.t === 'in') return wire?.heard?.(id, Math.floor(+m.n) || 0, m.p, m.s); if (m.t === 'ready') { if (strayed(id, q, m)) return; q.ready = m.g; return go(); } if (m.t === 'act' || m.t === 'want') return camp.fromGuest(id, m); if (m.t === 'pick' || m.t === 'seen') return night.fromGuest(id, m); if (m.t === 'coach') { const s = wire?.push && ctx.session()?.sim; if (s?.coach && s.phase === 'play' && wire.seats[m.seat - 4]?.peer === id) order(s, m.seat, m.m); return; } if (m.t === 'order') return club.order(id, m); if (m.t === 'idea') return club.idea(seats().find((p) => p.peer === id)?.name, m);
     if (m.t === 'hi' && m.v !== LAN_VERSION) { say(id, { t: 'no', why: 'That computer has a different version of the game. Open the host\'s address in a browser instead.' }); return ws.send(`x${id}|`); }
@@ -177,7 +171,7 @@ export function createLan(ctx) {
   /** Everyone waits until the slowest computer has loaded, and long enough to read the controls. A computer that never answers is left behind after 12 seconds. */
   function go() {
     if (!ready || role !== 'host' || !wire) return; clearTimeout(ready.t); const t = performance.now() - ready.from, waiting = wire.seats.some((q) => peers.has(q.peer) && peers.get(q.peer).ready !== spec.g);
-    if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; const g = spec.g, off = () => { if (!wire || spec.g !== g) return; say('*', { t: 'go' }); play(); update(); }, motor = gameNow()?.motor, L = motor ? namedLines(ctx.session().sim) : settings.booth === 'off' ? [] : boothNames(ctx.session().sim).filter((l) => !audio.known?.has(clip(l.who, l.text))); if (!L.length) return off(); say('*', { t: 'voices' }); share.ready(L, off, motor ? undefined : 'The announcers are learning the names');
+    if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; say('*', { t: 'go' }); play(); update();
   }
   function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null, spec.kind === 'race' ? ctx.session().world.style : ownTune(spec.id), spec.kind === 'race' ? ctx.session().track.biome : null, spec.kind === 'race' ? null : () => ownTune(spec.id)); audio.still = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
 
@@ -189,14 +183,13 @@ export function createLan(ctx) {
     if (m.t === 'sides') { if (m.V && !wire && ctx.stateIs('menu')) { if (sides.state) sides.draw(m.V); else sides.open(m.V, { boss: false, mine: mineAt, back: null, change: (i, p) => { tell({ t: 'side', i, p }); return true; } }); } else if (sides.state) { sides.close(); club.on ? club.look() : lobby(); } return; }
     if (m.t === 'club') return club.heard(m); if (night.fromHost(m)) return; if (camp.fromHost(m)) return;
     if (m.t === 'start') { sides.close(); spec = m.spec; if (spec.camp) camp.place = spec.camp === 'race' ? 'race' : 'game'; looks(spec); build(spec); hold(); const g = spec.g, road = spec.kind === 'race' ? roadMark(ctx.session().track) : 0, there = () => tell({ t: 'ready', g, road }); requestAnimationFrame(() => requestAnimationFrame(there)); /* covers a window that is behind another one */ setTimeout(there, 3000); return; }
-    if (share.told(m)) return; if (m.t === 'voices' && wire) return show(() => ['<section class="card"><h2>Almost there</h2><p>The drivers are finding their voices. The race starts by itself.</p></section>', {}]);
-    if (m.t === 'go' && wire) { share.quiet(); return play(); }
+    if (m.t === 'go' && wire) return play();
     if (m.t === 'pause' && (wire || night.on)) { if (camp.place === 'hang') { if (m.on ? !ctx.stateIs('race') : !halted) return; halted = m.on; } if (m.on) { ctx.state('paused'); show(() => ['<section class="card"><h2>Paused</h2><p>The host has paused the game.</p></section>', {}]); } else { hide(); ctx.state('race'); } return; }
-    if (m.t === 'stop') { share.stop(); wire = null; night.off(); camp.off(); ctx.clear(); lobby(); }
+    if (m.t === 'stop') { wire = null; night.off(); camp.off(); ctx.clear(); lobby(); }
   }
   const looks = (s) => s.entrants.forEach((e) => { e.look.form = cleanForm(e.look.form); });
   /** The host ends a campaign for now and brings everybody back to the room. */
-  function toRoom() { share.stop(); club.off(); say('*', { t: 'stop' }); wire = null; ctx.persist(); night.off(); camp.off(); ctx.clear(); lobby(); update(); }
+  function toRoom() { club.off(); say('*', { t: 'stop' }); wire = null; ctx.persist(); night.off(); camp.off(); ctx.clear(); lobby(); update(); }
 
   // ---------- during and after
   /** The Resume button, and the pause button pressed again. */

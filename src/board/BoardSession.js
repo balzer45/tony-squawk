@@ -1,4 +1,5 @@
 // The board on screen: it plays the beats of the rules one after another, walks the birds, and asks whoever has to choose. Same shape as party/PartySession.js, so main.js can run either.
+import { dressBoard } from '../party/yuleSet.js';
 import * as THREE from 'three';
 import { damp, lerpAngle } from '../core/math.js';
 import { FlamingoModel } from '../render/FlamingoModel.js';
@@ -9,6 +10,7 @@ import { calm } from '../party/PartySession.js';
 import { COLORS } from '../party/PartySim.js';
 import { canvas } from '../party/setkit.js';
 import { BIG, BOARDS } from './boards.js';
+import { flurry } from '../render/flurry.js';
 import { ITEMS, UPSETS, kindNow, wild } from './rules.js';
 import { BoardSet, eggModel, gooseModel } from './boardSet.js';
 import { boardHUD } from './boardHUD.js';
@@ -22,9 +24,9 @@ export class BoardSession {
     Object.assign(this, { party: true, board: true, id: 'board', first: false, shared: true, humans: [], idle: 0, time: 0, G, V: structuredClone(was), queue: [...beats], hooks, hud, audio, input, settings, looks, focus: null, seen: null, pick: 0, map: false, told: null, big: null, floats: [], reel: null, tab: null, pace: 1, acting: -1, aside: null });
     const B = (this.B = BOARDS[G.board]), look = lookOf(B.biome, B.style), lit = look.light > 0.8 ? 1 : 0.85; this.inks = look; setLook(look); this.sim = { id: 'board', phase: 'play', time: 0, limit: 1e9, birds: [], game: { name: 'Flamingo party', keys: ['boardMove', 'boardOk', 'boardMap', 'boardFast'] }, locals: () => [], humans: () => [] };
     const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.75 * lit)); const sun = (this.sun = new THREE.DirectionalLight(0xfff0d8, 2.5 * lit)); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 130 }); sun.shadow.bias = -0.0012; scene.add(sun, sun.target);
-    this.land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); this.land.rotation.x = -PI / 2; this.land.position.y = -14 * BIG; scene.add(this.land); this.fx = new Particles(1600); scene.add(this.fx.mesh);
-    this.set = new BoardSet(this, scene, B); this.set.kind = (i) => kindNow(this.V, i); this.set.show(this.V);
-    this.models = looks.map((l, i) => new FlamingoModel(l, { simple: !G.people[i].human, light: looks.length > 4 })); this.models.forEach((m) => scene.add(m.root)); this.birds = this.V.people.map((p, i) => ({ ...this.nest(p.pos, i), psi: PI, speed: 0, stride: i, up: 0, mood: undefined, hidden: false }));
+    this.land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); this.land.rotation.x = -PI / 2; this.land.position.y = -14 * BIG; scene.add(this.land); this.fx = new Particles(1600); scene.add(this.fx.mesh, flurry());
+    this.set = new BoardSet(this, scene, B); dressBoard(B, scene, [this.set.grown]); this.set.kind = (i) => kindNow(this.V, i); this.set.show(this.V);
+    this.models = looks.map((l, i) => new FlamingoModel(l, { simple: !G.people[i].human, npc: !G.people[i].human, light: looks.length > 4 })); this.models.forEach((m) => scene.add(m.root)); this.birds = this.V.people.map((p, i) => ({ ...this.nest(p.pos, i), psi: PI, speed: 0, stride: i, up: 0, mood: undefined, hidden: false }));
     this.discs = looks.map((_, i) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.15, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: COLORS[i], transparent: true, opacity: 0.95, depthWrite: false })); m.renderOrder = 2; scene.add(m); return m; });
     this.goose = gooseModel(this.set.mat); this.goose.castShadow = true; scene.add(this.goose); this.egg = eggModel(this.set.mat); this.egg.visible = false; scene.add(this.egg); this.sitGoose(); this.traps = {}; for (const [n, T] of Object.entries(this.V.traps)) this.trap(+n, T.k, true);
     const plain = new THREE.MeshStandardMaterial({ roughness: 0.4, map: numberFace(1), emissive: '#ffffff', emissiveIntensity: 0.18 }); this.cubes = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), plain.clone()); m.castShadow = true; m.visible = false; scene.add(m); return m; });

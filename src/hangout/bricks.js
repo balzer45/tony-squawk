@@ -11,10 +11,15 @@ export const GEO = {
   coil: () => new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(u, v = new THREE.Vector3()) { return v.set(Math.cos(u * 25), u - 0.5, Math.sin(u * 25)); } })(), 60, 0.12, 5), vase: () => new THREE.LatheGeometry([[0, -0.5], [0.55, -0.5], [0.95, -0.15], [0.7, 0.2], [0.42, 0.34], [0.6, 0.5], [0, 0.5]].map(([a, b]) => new THREE.Vector2(a, b)), 16), bell: () => new THREE.LatheGeometry([[0, 0.5], [0.3, 0.48], [0.45, 0.25], [0.55, -0.15], [0.95, -0.45], [1, -0.5], [0, -0.42]].map(([a, b]) => new THREE.Vector2(a, b)).reverse(), 18), cap: () => new THREE.LatheGeometry([[0, 0], [0.7, 0.04], [1, 0.12], [0.94, 0.4], [0.7, 0.72], [0.35, 0.94], [0, 1]].map(([a, b]) => new THREE.Vector2(a, b)), 18),
   box: () => new THREE.BoxGeometry(1, 1, 1), tube: () => new THREE.CylinderGeometry(1, 1, 1, 16), cone: () => new THREE.ConeGeometry(1, 1, 14), pyr: () => new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4), ball: () => new THREE.SphereGeometry(1, 14, 10), dome: () => new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), rock: () => new THREE.IcosahedronGeometry(1, 0), gem: () => new THREE.OctahedronGeometry(1, 0), ring: () => new THREE.TorusGeometry(1, 0.08, 6, 28), taper: () => new THREE.CylinderGeometry(0.62, 1, 1, 14), wedge: () => new THREE.CylinderGeometry(0.001, Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4),
 };
+/** The round ones with fewer sides, for a great many small things that you race past. */
+const PLAIN = {
+  ball: () => new THREE.SphereGeometry(1, 9, 6), tube: () => new THREE.CylinderGeometry(1, 1, 1, 8), cone: () => new THREE.ConeGeometry(1, 1, 9), dome: () => new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), pill: () => new THREE.CapsuleGeometry(0.5, 1, 3, 8), taper: () => new THREE.CylinderGeometry(0.62, 1, 1, 9),
+  donut: () => new THREE.TorusGeometry(1, 0.34, 6, 13), hoop: () => new THREE.TorusGeometry(1, 0.03, 4, 20), ring: () => new THREE.TorusGeometry(1, 0.08, 4, 16), arch: () => new THREE.TorusGeometry(1, 0.12, 5, 11, Math.PI),
+};
 const SHARP = ['rock', 'gem', 'pyr', 'hex', 'oct', 'tri', 'spike'];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
 export class Bricks {
-  constructor(scene, { size = 90, shade = true, finish = {} } = {}) { Object.assign(this, { scene, size, shade, finish, frame: null, bins: new Map(), meshes: [] }); }
+  constructor(scene, { size = 90, shade = true, finish = {}, plain = false } = {}) { Object.assign(this, { scene, size, shade, finish, plain, frame: null, bins: new Map(), meshes: [] }); }
   /** One shape, centered at x, y, z. glow: bright whatever the light does. */
   put(shape, color, x, y, z, sx = 1, sy = sx, sz = sx, { rx = 0, ry = 0, rz = 0, glow = 0 } = {}) {
     M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz)); if (this.frame) { M.premultiply(this.frame); x = M.elements[12]; z = M.elements[14]; }
@@ -23,7 +28,7 @@ export class Bricks {
   }
   done() {
     const geo = {}, mat = [paint('#ffffff', this.finish), new THREE.MeshBasicMaterial({ color: '#ffffff' })], flat = paint('#ffffff', { ...this.finish, flatShading: true });
-    for (const B of this.bins.values()) { const n = B.c.length / 3, g = (geo[B.shape] ??= GEO[B.shape]()), m = new THREE.InstancedMesh(g, B.glow ? mat[1] : SHARP.includes(B.shape) ? flat : mat[0], n); m.instanceMatrix.array.set(B.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(B.c), 3); m.castShadow = this.shade && !B.glow; m.receiveShadow = !B.glow; m.computeBoundingSphere(); this.scene.add(m); this.meshes.push(m); }
+    for (const B of this.bins.values()) { const n = B.c.length / 3, g = (geo[B.shape] ??= ((this.plain && PLAIN[B.shape]) || GEO[B.shape])()), m = new THREE.InstancedMesh(g, B.glow ? mat[1] : SHARP.includes(B.shape) ? flat : mat[0], n); m.instanceMatrix.array.set(B.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(B.c), 3); m.castShadow = this.shade && !B.glow; m.receiveShadow = !B.glow; m.computeBoundingSphere(); this.scene.add(m); this.meshes.push(m); }
     this.bins.clear(); return this;
   }
 }

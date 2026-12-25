@@ -49,8 +49,8 @@ import { createPreviews } from './ui/previews.js';
 import { aboutHTML } from './party/about.js';
 import { SIZES, fitMenus, hudPixels, hudScale, hudSize } from './ui/scale.js';
 import { PLACES } from './hangout/places.js';
-import { createSpeaker } from './audio/speaker.js';
-import { createVoicesPage, howLong, paceWords } from './ui/voicesPage.js';
+import { hangTinsel } from './ui/tinsel.js';
+import { SantaFlight } from './render/sleigh.js';
 import { createPirates } from './story/pirateShow.js';
 import { noteRace } from './story/pirate.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
@@ -61,7 +61,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, speech: 'off', speechPace: {}, pirates: true };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
@@ -114,9 +114,6 @@ function show(draw, id = draw) {
 const listen = (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; };
 const previews = createPreviews({ panel, audio, about: (see) => (see.startsWith('game:') ? aboutHTML(see.slice(5)) : ''), songName: (k) => ({ shuffle: 'Every world has its own song, such as this one', band: 'The classic songs, one after another', off: 'Silence' })[k] ?? `${SONGS[k].name}. ${SONGS[k].feel}` });
 const pickOne = createPicker({ looks: previews.rows, redraw: () => redraw(), families: () => input.families(), show: listen });
-/** The computer voices: what they make is played by audio like any recording. They keep still while a race needs the graphics chip. */
-const speaker = createSpeaker({ audio, settings, savePrefs: () => savePrefs(), hold: () => state === 'race' && ses?.ctx !== 'hang' && ses?.id !== 'quiz' }), voicesPage = createVoicesPage({ show: listen, btn: (...a) => btn(...a), esc, pickOne, speaker, settings });
-audio.wanted = (lines, now) => { if (speaker.on && !(now && speaker.hurry(lines))) speaker.make(lines, { first: !!now }); }; speaker.look();
 const grab = (f) => { choosing = f; };   // the sides screen of Flamingsketball reads every controller by itself
 const hide = () => { choosing = null; panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
 function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
@@ -149,7 +146,7 @@ const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not usi
 const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
 /** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
 const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
-const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${speaker.state ? optRow('Computer voices', voicesPage.label(), 'opt', 'speech') : ''}${triggerOption()}</div>
+const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}</div>
   <details><summary>Volume</summary>${soundList()}</details>
   <div class="stack" style="margin-top:10px">${btn('Advanced graphics', 'opt', 'gfxall')}</div>`;
 /** Every part of the picture on one page. It opens from any list of options and goes back to the same place. */
@@ -177,7 +174,7 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
-const opt = (k) => { if (k === 'speech') { const from = screen; return voicesPage.open(() => show(from.draw, from.id)); } if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
+const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
   else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v), '', { see: k === 'music' ? `song:${v}` : k === 'split' || k === 'court' ? `${k}:${v}` : '' }]), always: k === 'split' || k === 'court', now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
 const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
@@ -359,7 +356,7 @@ function codec(back = raceBoard) {
 /** A word from the radio while everybody lines up. */
 let radioT = 0; const radioBox = $('#radio');
 function radio(raw) { const text = raw && S.fill(T(), raw); radioT = text ? (ses.sim.locals().length > 1 ? 4.6 : 7) : 0; radioBox.hidden = !text; if (!text) return; radioBox.innerHTML = `<b>${esc(S.nameOf(T(), 'radio'))}</b><br>${esc(text)}`; if (audio.say(clipOf('radio', raw, T().crew), { wire: true })) return; for (let i = 0; i < 7; i++) setTimeout(() => { if (state === 'race') audio.chatter(CAST.al.look.form, true); }, 250 + i * 130); }
-const pirates = createPirates({ audio, speaker, box: radioBox, esc, save: () => save, settings, persist: () => persist() }), runPirates = (dt) => { if (!pirates.on) return; if (ses?.ctx !== 'hang' || radioT) return pirates.stop(); if (state !== 'race' || link()) return pirates.hide(); pirates.tick(dt, ses.sim.locals().some((b) => b.talk)); };
+const pirates = createPirates({ audio, box: radioBox, esc, save: () => save, settings, persist: () => persist() }), runPirates = (dt) => { if (!pirates.on) return; if (ses?.ctx !== 'hang' || radioT) return pirates.stop(); if (state !== 'race' || link()) return pirates.hide(); pirates.tick(dt, ses.sim.locals().some((b) => b.talk)); };
 const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'top:calc(50% - 32px)' : 'bottom:calc(11*var(--vh))'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
 
 // ---------- garage
@@ -432,7 +429,7 @@ function resume() { hide(); state = 'race'; last = performance.now(); }
 
 // ---------- podium and results
 /** Write a campaign race into the save, then let the story take note. */
-const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim), top = sim.ranked.find((r) => r.human >= 0), clocked = !['drift', 'elimination'].includes(sim.mode); noteRace(save, { type: out.type, event: out.title, boss: out.type === 'boss', won: out.type === 'drift' ? out.won : top.rank === 1, raceNo: out.raceNo ?? 1, raceOf: out.raceCount ?? 1, stats: { walls: top.stats.wallHits, resets: top.stats.resets, passes: top.overtakes }, order: sim.ranked.map((r) => ({ name: r.name, human: r.human, rank: r.rank, time: clocked ? r.finishTime : 0, best: C.bestLapOf(r) })) }); pirates.prepare(); S.afterRace(save, id, out); return out; };
+const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim), top = sim.ranked.find((r) => r.human >= 0), clocked = !['drift', 'elimination'].includes(sim.mode); noteRace(save, { type: out.type, event: out.title, boss: out.type === 'boss', won: out.type === 'drift' ? out.won : top.rank === 1, raceNo: out.raceNo ?? 1, raceOf: out.raceCount ?? 1, stats: { walls: top.stats.wallHits, resets: top.stats.resets, passes: top.overtakes }, order: sim.ranked.map((r) => ({ name: r.name, human: r.human, rank: r.rank, time: clocked ? r.finishTime : 0, best: C.bestLapOf(r) })) }); S.afterRace(save, id, out); return out; };
 /** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
 function results(back = false, told = null) {
   const L = lan.camp.link, race = L && lan.camp.place !== 'game' && lan.spec?.camp === 'race'; if (race && !L.host && !back && !told) return;
@@ -503,6 +500,8 @@ panel.addEventListener('input', (e) => { const k = e.target.dataset?.level; if (
 panel.addEventListener('keydown', (e) => { if (e.target.type === 'range' && ['ArrowUp', 'ArrowDown'].includes(e.code)) { e.preventDefault(); menuNav({ [e.code === 'ArrowUp' ? 'up' : 'down']: true }); } });
 
 // ---------- frame
+const santaFlight = new SantaFlight(audio);
+hangTinsel(panel);
 const inMenu = () => ['menu', 'garage', 'results', 'loading'].includes(state);   // where the soundtrack plays
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!gone) audio.start(); });        // a browser stays silent until somebody presses something
 function tick(dt, time) {
@@ -519,7 +518,7 @@ function tick(dt, time) {
     stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0, menu: inMenu() });
   } else {
     if (moving) ses.tick(dt, time, party.phones.inputs(lan.inputs(live || !shared ? players : idle()), ses.sim), live || shared);
-    const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, ps);
+    const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, santaFlight.fly(ses, ps, moving ? dt : 0, live));
     if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && (ses.hurry || (ses.first && ses.sim.limit - ses.sim.time < 45)) }); }
     else {
     if (ses.ctx !== 'attract') { ps.forEach((p) => hud.draw(p.seat.human, ses.view[p.seat.id], ses.sim, p, moving ? dt : 0, settings.metric, ses.colors, ses.show ?? ses.view, p.camera)); hud.frame(ps.length, settings.split, ses.sim, ses.view, ses.colors); }
@@ -553,7 +552,7 @@ const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toas
 for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if (input.shut && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 progress.save = () => save;
 const party = createParty({
-  coach, storage, panel, ready: (lines, then, o) => voicesPage.ready(lines, () => then(), o),
+  coach, storage, panel,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
@@ -567,7 +566,7 @@ const story = createStory({ link, show, hide, btn, esc, panel, audio, persist, s
 const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
 const hang = createHang({ link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), specials: (one) => { settle(); state = 'paused'; party.choose({ title: 'Party specials', ids: MINI_IDS, one, back: resume, state: 'specials' }); }, optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'engine'); } });
-const lan = createLan({ speaker, howLong, paceWords, coach, cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
+const lan = createLan({ coach, cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
   files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, listen, crewRows, lapRows, lapLengths, lapWord, leagueRows, biomeRows, styleRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,
   crew: setCrew, seat: (n) => { seatPlayers(save, n); persist(); }, seats: (back) => seatsMenu(back, input.crew), save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses,
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },

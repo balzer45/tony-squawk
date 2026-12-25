@@ -7,6 +7,9 @@ import { damp } from '../core/math.js';
 import { RainbowTrail, groundMaterial, propMaterial, makeSky, setLook } from './psychedelia.js';
 import { lookOf } from './styles.js';
 import { beside } from '../ui/scale.js';
+import { flurry } from './flurry.js';
+import { yule } from '../core/season.js';
+import { manyHats } from './santa.js';
 
 export const still = { x: 0, y: 0, z: 0, psi: 0, speed: 0, fwd: 0, stride: 0, slope: 0, pitch: 0, steer: 0, throttle: 0, brake: 0, yawRate: 0, airTime: 0, grounded: true, boosting: false, drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 } };
 
@@ -17,9 +20,9 @@ export class Stage {
     this.scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0xb07de0, 1.8 * lit));
     const key = new THREE.DirectionalLight(0xfff0d8, 2.6 * lit); key.position.set(-6, 14, 12); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 50 }); key.shadow.bias = -0.001; this.scene.add(key);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(300, 64), groundMaterial()); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; this.scene.add(floor); this.land = floor;
-    this.fx = new Particles(900); this.scene.add(this.fx.mesh);
+    this.fx = new Particles(900); this.scene.add(this.fx.mesh, flurry(500));
   }
-  bird(look, state, mood) { const m = new FlamingoModel(look); this.scene.add(m.root); const b = { m, s: { ...still, ...state }, mood }; this.birds.push(b); return b; }
+  bird(look, state, mood, npc = false) { const m = new FlamingoModel(look, { npc }); this.scene.add(m.root); const b = { m, s: { ...still, ...state }, mood }; this.birds.push(b); return b; }
   update(dt) { this.t += dt; for (const b of this.birds) b.m.pose(b.s, dt, this.t + (b.offset ?? 0), b.mood); this.fx.update(dt); }
   /** shift: fraction of the width the subject moves right, to clear a panel on the left. */
   frame(aspect, shift, eye, look) { this.cam.aspect = aspect; this.cam.position.set(...eye); this.cam.lookAt(...look); this.cam.setViewOffset(1000 * aspect, 1000, -shift * 1000 * aspect, 0, 1000 * aspect, 1000); this.sky.position.copy(this.cam.position); }
@@ -77,17 +80,17 @@ export class PodiumStage extends Stage {
       const box = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, h, 36), propMaterial(0.2 * i, 0.35, 0.35)); box.position.set(x, h / 2, 0); box.receiveShadow = box.castShadow = true; this.scene.add(box);
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = ['#ffd21f', '#e6ecff', '#ff9a4d'][i]; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.fillStyle = '#2a0d3f'; g.font = '92px "Arial Rounded MT Bold",system-ui'; g.textAlign = 'center'; g.fillText(i + 1, 64, 97);
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const num = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), new THREE.MeshBasicMaterial({ map: tex })); num.position.set(x, h * 0.55, 1.68); this.scene.add(num);
-      const b = this.bird(racers[i].look, { x, y: h, z: 0, psi: x * -0.05 }, 'cheer'); b.offset = i * 0.7;
+      const b = this.bird(racers[i].look, { x, y: h, z: 0, psi: x * -0.05 }, 'cheer', !(racers[i].human >= 0)); b.offset = i * 0.7;
     });
-    racers.slice(3, 9).forEach((r, i) => { const b = this.bird(r.look, { x: (i % 2 ? 1 : -1) * (6.2 + Math.floor(i / 2) * 2), y: 0, z: -2.4 - Math.floor(i / 2) * 0.8, psi: (i % 2 ? -1 : 1) * 0.35 }, 'sulk'); b.offset = i; });
+    racers.slice(3, 9).forEach((r, i) => { const b = this.bird(r.look, { x: (i % 2 ? 1 : -1) * (6.2 + Math.floor(i / 2) * 2), y: 0, z: -2.4 - Math.floor(i / 2) * 0.8, psi: (i % 2 ? -1 : 1) * 0.35 }, 'sulk', !(r.human >= 0)); b.offset = i; });
     // Crowd: one instanced silhouette per spectator, bouncing.
     const body = new THREE.LatheGeometry([[0, 0], [0.5, 0.25], [0.58, 0.7], [0.3, 1.05], [0.13, 1.3], [0.11, 2], [0.24, 2.15], [0.24, 2.4], [0, 2.55]].map(([x, y]) => new THREE.Vector2(x, y)), 10); this.crowd = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: 0.8 }), 150);
     this.seats = Array.from({ length: 150 }, (_, i) => { const row = Math.floor(i / 30), a = ((i % 30) / 29 - 0.5) * 2.1; return { x: Math.sin(a) * (17 + row * 2.2), z: -Math.cos(a) * (17 + row * 2.2) + 5, y: row * 1.1, p: Math.random() * 6 }; });
-    const cols = ['#ff3f97', '#ff9d2e', '#b06bff', '#2fe0c0', '#ffe14d'].map((c) => new THREE.Color(c)); this.seats.forEach((_, i) => this.crowd.setColorAt(i, cols[(i * 7) % 5])); this.scene.add(this.crowd); this.m4 = new THREE.Matrix4(); this.pop = 0;
+    const cols = ['#ff3f97', '#ff9d2e', '#b06bff', '#2fe0c0', '#ffe14d'].map((c) => new THREE.Color(c)); this.seats.forEach((_, i) => this.crowd.setColorAt(i, cols[(i * 7) % 5])); this.scene.add(this.crowd); this.hats = yule() ? manyHats(150, 0.25, 0, 2.4, 0) : null; if (this.hats) this.scene.add(this.hats); this.m4 = new THREE.Matrix4(); this.pop = 0;
   }
   update(dt) {
     super.update(dt);
-    this.seats.forEach((s, i) => this.crowd.setMatrixAt(i, this.m4.makeTranslation(s.x, s.y + Math.abs(Math.sin(this.t * 5 + s.p)) * 0.6, s.z))); this.crowd.instanceMatrix.needsUpdate = true;
+    this.seats.forEach((s, i) => { this.crowd.setMatrixAt(i, this.m4.makeTranslation(s.x, s.y + Math.abs(Math.sin(this.t * 5 + s.p)) * 0.6, s.z)); this.hats?.setMatrixAt(i, this.m4); }); this.crowd.instanceMatrix.needsUpdate = true; if (this.hats) this.hats.instanceMatrix.needsUpdate = true;
     if ((this.pop -= dt) <= 0) { this.pop = 0.45; const x = (Math.random() - 0.5) * 12; this.fx.burst(x, 6, -1, 40, [0xff4f8b, 0xffd54f, 0x4fc3ff, 0xffffff, 0x7ee081], 9, 3, 4); }
   }
   view(aspect) { const s = Math.sin(this.t * 0.25) * 2.2, wide = aspect > 1.1, z = wide ? 15 * Math.max(1, 1.95 / aspect) : 22; this.frame(aspect, wide ? 0.235 : 0, [s, 3.8, z], [0, 2.6, 0]); }

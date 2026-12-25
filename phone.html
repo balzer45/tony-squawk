@@ -32,9 +32,12 @@ label{display:grid;gap:8px}.big{background:var(--gold);font-size:24px}
 .list small{display:block;font-size:14px;opacity:.8}.list button span{flex:1}
 .words{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;font-size:14px;text-align:center}.words span{background:var(--plum);border-radius:9px;padding:7px 3px;overflow-wrap:anywhere}.words .on{background:var(--gold);color:var(--ink)}
 canvas{background:#fff;border-radius:16px;width:100%;max-width:min(100%,52vh);aspect-ratio:1;align-self:center;touch-action:none}.inks{display:flex;gap:6px}.inks button{min-height:42px;padding:0;font-size:14px;flex:1}
+/* Christmas: a string of lights along the edge, from December 24 to January 1 */
+body.merry::before{content:"";position:fixed;top:0;left:0;right:0;height:11px;pointer-events:none;background:linear-gradient(#1f7a45,#1f7a45) 0 0/100% 3px no-repeat,radial-gradient(circle at 12px 6px,#ff4f6d 0 4px,#0000 5px),radial-gradient(circle at 36px 6px,#ffd54f 0 4px,#0000 5px),radial-gradient(circle at 60px 6px,#4fc3ff 0 4px,#0000 5px),radial-gradient(circle at 84px 6px,#7ee081 0 4px,#0000 5px);background-size:100% 3px,96px 11px,96px 11px,96px 11px,96px 11px;background-repeat:no-repeat,repeat-x,repeat-x,repeat-x,repeat-x}
 </style></head><body>
 <header><span id="name">Tony Squawk</span><b id="score"></b></header><div id="pins" hidden></div><div id="say" role="status"></div><div id="bar" hidden><i></i></div><main></main><button id="hear" type="button" hidden></button>
 <script>
+{ const d = new Date(), day = d.getDate(); if ((d.getMonth() === 11 && day >= 24) || (d.getMonth() === 0 && day === 1)) document.body.classList.add('merry'); }
 const $ = (q) => document.querySelector(q), main = $('main'), el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
 let key = keep('tony-key'), name = keep('tony-name') || '', ws = null, V = null, joined = false, n = Date.now(), lit = 0, k = -1, end = 0, again = 0;

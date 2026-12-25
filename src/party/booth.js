@@ -9,8 +9,6 @@ export const booths = (s) => (s.game.park ? 'baseball' : s.id !== 'baseball' && 
 export const nameOf = (b) => (b ? (b.owner >= 0 || b.pilot >= 0 || b.human >= 0 ? b.name : b.name.split(' ')[0].replace(/\d+/g, '')).replace(/\d+/g, (n) => (+n > 0 && +n < 100 ? word(+n) : '')).replace(/\s+/g, ' ').trim() : '');
 export const crewOf = (s) => makeRng(`${s.seed ?? 'game'}/booth`).int(0, 1);
 export const BOOTH = { on: 'On', words: 'On, with the words on screen', off: 'Off' };
-/** The names of this game that have to be made before it: whatever is not among the ready ones is asked for, players first. */
-export function boothNames(s) { if (!booths(s)) return []; const v = CREWS[crewOf(s)].P, L = [...s.birds].sort((a, b) => b.human - a.human).map(nameOf).filter(Boolean); return [...new Set(L)].map((n) => ({ who: v, text: bit.name(n) })); }
 
 let heard = null;
 const memory = () => { if (heard) return heard; heard = new Map(); try { for (const [k, v] of JSON.parse(globalThis.localStorage?.getItem(KEEP) ?? '[]')) heard.set(k, v); } catch { /* starts fresh */ } return heard; };

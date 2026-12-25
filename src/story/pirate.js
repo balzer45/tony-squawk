@@ -1,5 +1,5 @@
 // Radio Barnacle, ninety-nine point wet: a pirate station on a boat nobody can find. Static and Moth talk about what you really did in your last race.
-// Pure words, no sound. Every remark comes twice: with the names and numbers in it, which only a computer voice can say, and plain, which is recorded like everything else.
+// Pure words, no sound. Every remark comes twice: with the names and numbers in it, and plain. The plain one is what was recorded, so that is what goes on the air.
 const ST = 'x-static', MO = 'x-moth';
 export const STATION = 'Radio Barnacle';
 /** Said word for word every time: [[who, words], ...] each. */
@@ -87,11 +87,7 @@ export const ASIDE = [
   ['cup', (F) => F.cup, [[[ST, 'That was race {raceNo} of {raceOf} in the {event}. Do not go far.', 'And there is more of that cup still to come. Do not go far.']]]],
   ['nothing', () => true, [[[MO, 'I waved from the boat. Did anybody see me wave?', 'I waved from the boat. Did anybody see me wave?'], [ST, 'I hope not. It is a secret boat.']]]],
 ];
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], PLACE = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
-const count = (n) => WORDS[n] ?? `${n}`, name = (t) => String(t ?? '').replace(/[[\]{}<>|]/g, '').trim() || 'somebody';
-/** A gap as a person would say it. */
-export const gapWords = (s) => (s < 0.95 ? `${count(Math.max(1, Math.round(s * 10)))} ${Math.round(s * 10) > 1 ? 'tenths' : 'tenth'} of a second` : s < 1.5 ? 'one second' : s < 12.5 ? `${count(Math.round(s))} seconds` : s < 90 ? `${Math.round(s)} seconds` : 'more than a minute');
-const upper = (t) => t.replace(/^((?:\[[a-z ]+\] )?)([a-z])/, (_, a, b) => a + b.toUpperCase());
+const name = (t) => String(t ?? '').replace(/[[\]{}<>|]/g, '').trim() || 'somebody';
 
 /** What a race leaves behind for the station. order: everybody in finishing order { name, human, rank, time, best }. who: the best of the players, us: how they did. */
 export function noteRace(save, { type, event, boss, won, order, stats = {}, raceNo, raceOf }) {
@@ -107,15 +103,12 @@ export function noteRace(save, { type, event, boss, won, order, stats = {}, race
 export const newRadio = () => ({ n: 0, run: 0, vs: {}, last: null, fish: null, fresh: false });
 export function cleanRadio(r) { if (!r || typeof r !== 'object') return newRadio(); const o = newRadio(), n = (x, d = 0) => (Number.isFinite(x) ? Math.floor(x) : d); o.n = Math.max(0, n(r.n)); o.run = n(r.run); if (r.vs && typeof r.vs === 'object') for (const [k, v] of Object.entries(r.vs).slice(0, 60)) if (Array.isArray(v)) o.vs[k.slice(0, 24)] = [Math.max(0, n(v[0])), Math.max(0, n(v[1]))]; if (Array.isArray(r.fish) && Number.isFinite(r.fish[1])) o.fish = [String(r.fish[0]), r.fish[1]]; const L = r.last; if (L && typeof L === 'object' && typeof L.me === 'string' && Number.isFinite(L.rank) && Number.isFinite(L.margin)) { o.last = L; o.fresh = !!r.fresh; } return o; }
 
-/** A whole broadcast: [{ who, text, own }]. names: a computer voice is there, so the words may be anything; own marks the lines that only it can say. fishName: what a kind of fish is called. */
-export function broadcast(R, { names = false, fishName = (k) => k } = {}) {
+/** A whole broadcast: [{ who, text }]. Everything was recorded beforehand, so names and numbers are left out: a line with a gap in it has a second wording without. */
+export function broadcast(R) {
   const F = R.last; if (!F) return []; let h = (R.n * 2654435761) >>> 0; const pick = (L) => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return L[h % L.length]; };
-  const feud = F.feud && R.vs[F.feud], M = { ...R, feud: !!feud }, say = names && F.timed ? 'gap' : null, swap = { me: F.me, ahead: F.ahead, behind: F.behind, event: F.event, gap: say ? gapWords(F.margin) : null, place: PLACE[F.rank] ?? `number ${F.rank}`, of: count(F.of), run: count(Math.max(0, R.run)), dry: count(Math.max(0, -R.run)), feud: F.feud, over: feud && count(feud[0]), under: feud && count(feud[1]), met: feud && count(feud[0] + feud[1]), walls: count(F.walls), resets: count(F.resets), passes: count(F.passes), lap: count(F.lap), raceNo: count(F.raceNo ?? 1), raceOf: count(F.raceOf ?? 1), fish: F.fish && fishName(F.fish[0]), kilos: F.fish && count(Math.max(1, Math.round(F.fish[1]))) };
-  const flat = (L) => L.map(([who, full, plain = full]) => { const slots = [...full.matchAll(/\{(\w+)\}/g)].map((m) => m[1]); if (!names || !slots.length || slots.some((k) => swap[k] === null || swap[k] === undefined)) return { who, text: slots.length || !names ? plain : full, own: false }; return { who, text: upper(full.replace(/\{mate\}/g, F.winner ?? '').replace(/\{(\w+)\}/g, (_, k) => swap[k]).replace(/\b(a) (Greg)/g, '$2').replace(/\ba ([AEIOU])/g, 'an $1')), own: true }; });
-  if (F.mate) { swap.mate = F.winner; }
+  const feud = F.feud && R.vs[F.feud], M = { ...R, feud: !!feud }, flat = (L) => L.map(([who, full, plain = full]) => ({ who, text: /\{\w+\}/.test(full) ? plain : full }));
   const news = NEWS.find(([, on]) => on(F, M)), extra = ASIDE.filter(([id, on]) => id !== 'nothing' && on(F, M)).slice(0, 4), aside = extra.length ? [pick(extra)] : [ASIDE.at(-1)]; if (extra.length > 1) { const rest = extra.filter((x) => x !== aside[0]); aside.push(pick(rest)); }
-  const mateFix = (L, id) => (id === 'mate' ? L.map((l) => l.map((t, i) => (i === 1 ? t.replace('{me}', F.other) : t))) : L);
-  return [...flat(pick(TALK.hello)), ...flat(pick(news[2])), ...aside.flatMap(([id, , L]) => flat(mateFix(pick(L), id))), ...flat(pick(TALK.shop)), ...flat(pick(TALK.bye))];
+  return [...flat(pick(TALK.hello)), ...flat(pick(news[2])), ...aside.flatMap(([, , L]) => flat(pick(L))), ...flat(pick(TALK.shop)), ...flat(pick(TALK.bye))];
 }
 /** Every line that never changes, for the recordings: [[who, words]]. */
 export const radioLines = () => [...Object.values(TALK).flat(2), ...[...NEWS, ...ASIDE].flatMap(([, , L]) => L.flat().map(([who, full, plain]) => [who, plain ?? full]))];

@@ -1,30 +1,12 @@
 # Voices
 
-There are three kinds of voice in the game.
+Everything that is said out loud was recorded beforehand with ElevenLabs and comes with the game. Nothing is made while you play, and nothing has to be downloaded.
 
-**Recorded.** The story, the hangouts and the trivia show were recorded beforehand (`tools/voices.mjs`). Every main character is recorded, and none of them ever gets a computer voice. `test/speech.test.mjs` checks that.
+- `test/voice-lines.js` collects every line of the game. `tools/cast.mjs` says who gets which voice.
+- `node tools/voices.mjs` records what is missing. Run it in a terminal; it asks for your key, keeps it only in memory, shows the cast and the cost, and starts after you type yes. `--plan` only counts.
+- It records in the order of `FIRST` in `tools/cast.mjs`, one character after the other, so that it can stop when the credits run out and go on another day. Lines that are there already are skipped.
+- A line without a recording is only written. Names of players are never said.
 
-**Studio voices.** The Baroness and Tuck of the Fibbing Parlor were invented from a written description by a bigger model (Ming-3.0-tts-0.5B, by inclusionAI, MIT), so they are nobody's voice. Every line was made beforehand on one computer, listened to by a second model, and made again if a word was wrong. They come with the game as recordings. `src/voice/cast.js` lists them under `STUDIO`; `tools/studio-voices.mjs` puts new lines in.
+**Babble.** The hosts of the trivia shows babble questions that have no recording yet, or everything, if you choose **Hosts, Flamingo babble**. `src/audio/babble.js` strings together 70 recorded syllables for each of two voices, one for every beat of the sentence, a little higher and with the tune of a question or an exclamation. If the syllables are missing, it squawks them by itself.
 
-**Computer voices.** Newer characters speak with a voice that is made by a model on somebody's own computer: the birds of the districts, Static and Moth of the pirate station Radio Barnacle, and everybody on the radio in the two car games: the race manager, the spotter, the pit lane reporter, the steward and six voices for rival drivers.
-
-- What they always say the same way was made beforehand and comes with the game. It needs no download.
-- What has a name or a number in it is made on your computer, if you switch that on in Options, Computer voices. It is off until you do. The download is about 390 MB (small) or 520 MB (big), and it is checked file by file.
-- Lines are made while the results are on screen, or on a loading card before a car race, and kept (up to 300 MB, the oldest go first). Nothing is made during a race.
-- After the download the game measures how fast the computer can speak. If that is too slow to do on the spot, it says so.
-
-The voices are kept in `tony-squawk-voices`, next to the saves: `~/Library/Application Support` on a Mac, `~/.local/share` on Linux, `%LOCALAPPDATA%` on Windows. The button "Delete the downloaded voices" empties it.
-
-How to use the voices in another project, how to write a line, and how to add a voice: `src/voice/README.md`.
-
-## Credits
-
-These voices are made by a computer. They started from recordings of people who gave them away for uses like this one. The recordings were trimmed and levelled, some were made higher, lower, faster or slower, and moods were added by the model. None of these people said the lines in the game, and none of them endorses it.
-
-- **CSTR VCTK Corpus**, by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Biscuit, most of the birds in the districts, everybody on the radio in the car games, and the announcers of the ball games.
-- **Alba MacKenna**, voice recordings. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Goldie Feathers.
-- **Voice Zero**. CC0. Static and Moth.
-- **Unmute Voice Donation Project**, by Kyutai and its volunteers. CC0. Two of the birds in the districts.
-- **Chatterbox**, by Resemble AI. MIT. The model, in its ONNX versions (Turbo, and the Nano conversion by Masterx).
-- **Ming-3.0-tts-0.5B**, by inclusionAI. MIT. Made the studio voices.
-- **ONNX Runtime**, by Microsoft. MIT. What runs it in a browser.
+`src/story/extras.js` lists who joined after the story was recorded: the Baroness and Tuck, the announcers, the voices on the race radio, Static and Moth of the pirate station, and the birds of the districts.

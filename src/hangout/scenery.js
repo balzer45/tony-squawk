@@ -1,4 +1,5 @@
 // How the hangouts look. The layout in places.js says what stands where; this file knows how to draw each kind of thing, and adds each place's own flourishes.
+import { dressPlace } from './yule.js';
 import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
 import { INK, canvas, deckArt, many, mesh, paint, put } from '../party/setkit.js';
@@ -107,7 +108,7 @@ export function buildPlace(S, p) {
   for (const [x, z, r, h] of P.bounce) K.skins.bounce(stand(x, 0, z), { r, h }); for (const [x, z, r] of P.vents) K.skins.vent(stand(x, 0, z), { r });
   if (LITTER[P.id]) { const [parts, k, s] = LITTER[P.id]; scatter(S, blob(parts), stuff(K), k, 8, P.r, { s }); }
   const steam = P.vents.length ? many(S.scene, ball(0.5, 10), new THREE.MeshBasicMaterial({ color: K.steam ?? '#ffffff', transparent: true, opacity: 0.4, depthWrite: false }), P.vents.length * 12, false) : null;
-  const play = kitCourt(S, stand, K), act = buildAct(S), fun = playful(S.sim, S), outer = buildOutskirts(S, K, stand, floor); kitArcade(S, stand, K); horizon(S, K, moves); B.done();
+  const play = kitCourt(S, stand, K), act = buildAct(S), fun = playful(S.sim, S), outer = buildOutskirts(S, K, stand, floor); kitArcade(S, stand, K); horizon(S, K, moves); dressPlace(S, stand, B); B.done();
   const quill = many(S.scene, blob(K.toys.quill), stuff(K), 5, false), halo = many(S.scene, new THREE.TorusGeometry(0.95, 0.035, 8, 32), glow(K.trim, 1.05), 5, false);
   return {
     flair: (i, v, dt, t) => (v.act ? actPose(v, t) : fun?.(i, v, dt, t) ?? null), mark(m) { kit.mark(m); outer?.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {

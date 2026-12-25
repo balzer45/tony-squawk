@@ -7,11 +7,13 @@ import * as THREE from 'three';
 import { clamp, lerp, lerpAngle, damp } from '../core/math.js';
 import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
 import { Particles, disposeScene } from '../render/World.js';
+import { flurry } from '../render/flurry.js';
 import { groundMaterial, makeSky, setLook, PANE } from '../render/psychedelia.js';
 import { lookOf } from '../render/styles.js';
 import { feedRumble } from '../input/InputManager.js';
 import { PartySim, STEP } from './PartySim.js';
 import { SETS } from './sets.js';
+import { dressGame } from './yuleSet.js';
 import { FOOT, fitBall } from './rollSet.js';
 import { clear } from './arena.js';
 import { eyeOf, gunOf } from './ops.js';
@@ -29,15 +31,15 @@ const stance = (b, v, ball = false) => (v.race ? { ...calm, ...v, ...v.race, spe
 
 export class PartySession {
   constructor(id, entrants, opts, { hud, audio, input, settings }) {
-    Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look), born: entrants.map((e) => e.look) });
+    Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look), born: entrants.map((e) => e.look), played: entrants.map((e) => e.human >= 0) });
     this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; this.seats = new Map(); entrants.forEach((e, i) => { const b = s.birds[i]; if (b.human >= 0) this.seats.set(b.human, e.human); b.human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.motor = !!G.motor; this.gore = settings.gore !== false; this.taps = [[], [], [], []]; if (G.view) this.talk = (id === 'who' ? fakeTalk : createTalk)(audio, this.sim);
     this.inks = look; setLook(look); const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.7 * lit));
     this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4 * lit); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); const w = s.isle ? 52 : this.first ? Math.max(62, Math.hypot(s.hx, s.hz) * 0.98) : id === 'baseball' ? (s.game.park ? 62 : 42) : id === 'flootball' ? 58 : id === 'hang' ? 40 : id === 'golf' ? 44 : id === 'decathlon' ? 34 : this.shared ? 24 : 32; Object.assign(this.sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: s.isle ? 260 : this.first ? 190 : 120 }); this.sun.shadow.bias = -0.0012; scene.add(this.sun, this.sun.target);
     const drop = { longShot: -1.2, rollOut: (s.course?.low ?? 0) - 38, baseball: -0.6, flootball: -0.6, hoops: -1.9, hang: 0 }[id] ?? -16; const land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); land.renderOrder = 800; land.rotation.x = -Math.PI / 2; land.position.y = drop; scene.add(land); this.land = land;
-    this.fx = new Particles(1400); scene.add(this.fx.mesh);
-    this.tame = id === 'hang' ? null : this.first || s.isle ? 'all' : 'trunk'; const light = !this.shared && this.humans.length > 2; this.models = entrants.map((e) => new FlamingoModel(e.look, { tame: this.tame, simple: e.human < 0, light: light || !here(e.human) })); this.models.forEach((m) => scene.add(m.root));
+    this.fx = new Particles(1400); scene.add(this.fx.mesh, flurry());
+    this.tame = id === 'hang' ? null : this.first || s.isle ? 'all' : 'trunk'; const light = !this.shared && this.humans.length > 2; this.models = entrants.map((e) => new FlamingoModel(e.look, { tame: this.tame, simple: e.human < 0, npc: e.human < 0, light: light || !here(e.human) })); this.models.forEach((m) => scene.add(m.root));
     this.discs = s.birds.map((b) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.78, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: b.human >= 0 ? 0.95 : 0.55, depthWrite: false })); m.renderOrder = 2; scene.add(m); return m; });
-    this.scene = scene; this.watching = {}; this.set = (opts?.set ?? SETS[id])(s, scene, this); if (s.bend?.night) scene.traverse((o) => { if (o.isLight) o.intensity *= o === this.sun ? 0.06 : 0.2; });
+    this.scene = scene; this.watching = {}; const had = new Set(scene.children); this.set = (opts?.set ?? SETS[id])(s, scene, this); if (!opts?.set) dressGame(id, s, scene, scene.children.filter((o) => !had.has(o))); if (s.bend?.night) scene.traverse((o) => { if (o.isLight) o.intensity *= o === this.sun ? 0.06 : 0.2; });
     // Whoever rolls about in a ball stays inside it, however tall: measured once, over running, standing, cheering and sulking.
     if (id === 'rollOut') this.fits = this.models.map((m, i) => fitBall(m, [0, 0.13, 0.31, 0.47].flatMap((t) => [[0, undefined], [15, undefined], [0, 'cheer'], [0, 'sulk']].map(([speed, mood]) => () => m.pose(stance(s.birds[i], { ...s.birds[i], x: 0, y: 0, z: 0, psi: 0, stride: t * 4, speed }, true), 1 / 15, t * 3.7, mood, null)))));
     this.colors = s.birds.map((b) => b.color); this.cams = Array.from({ length: Math.max(1, this.shared ? 1 : this.humans.length) }, () => new THREE.PerspectiveCamera(60, 1, 0.1, 2000)); this.eyes = this.cams.map(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3(), on: false }));
@@ -60,7 +62,7 @@ export class PartySession {
     this.worn ??= s.birds.map((b) => b.id); s.birds.forEach((b, i) => { if (b.who === this.worn[i]) return; this.worn[i] = b.who; const p = s.people[b.who]; b.S = p.S; this.wear(i, p.look ?? this.born[b.who]); });
   }
   /** Another bird takes this place on the court. */
-  wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { tame: this.tame, simple: true, light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
+  wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { tame: this.tame, simple: true, npc: !this.played[this.sim.birds[i].who ?? i], light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
   tick(dt, time, players, live) {
     this.talk?.tick(live);
     const { sim, audio, wire } = this, evs = sim.birds.map(() => []), told = []; this.time += dt; players.forEach((p, i) => { (this.taps[i] ??= []).push(...(p.taps ?? [])); p.taps = this.taps[i]; }); players = this.set.sticks?.(players, dt) ?? players;   // a fast screen has frames with no step in them
