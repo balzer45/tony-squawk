@@ -62,6 +62,7 @@
 | 56. One of a kind | 25 new attractions for the first four hangouts, each found nowhere else; nine more map songs; the soundtrack as an album in the menu | A bird that knows how wins every attraction, one that stands still wins none; all viewed on screen. Done, 0.61.0 |
 | 57. One of a kind, part two | 30 new attractions for The Last Camp, The Halfway Motel and Pigeon Post | As before: won by a bird that knows how, not by one that stands still; all viewed on screen. Done, 0.62.0 |
 | 58. One of a kind, part three | 30 new attractions for The Rooftops and Lighthouse Point | As before: won by a bird that knows how, not by one that stands still; all viewed on screen. Done, 0.63.0 |
+| 59. One of a kind, the open world | 24 new attractions for The Edge of the Map; no attraction stands in two hangouts any more | A test compares all hangouts; every new one won by a bird that knows how, and viewed on screen. Done, 0.64.0 |
 
 ## Next
 
