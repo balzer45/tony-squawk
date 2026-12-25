@@ -1,10 +1,11 @@
 // Phones as buzzers: what they may send, whose bird is whose, a whole show played from phones, and the door they come through.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { AWAY, createFolk, readPhone } from '../src/party/phones.js';
+import { AWAY, NAME, createFolk, readPhone } from '../src/party/phones.js';
 import { lineup, newCup, finishGame } from '../src/party/cup.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { humanEntrant } from '../src/game/Campaign.js';
@@ -21,7 +22,7 @@ const show = (names, { screen = true, len = 'short' } = {}) => {
 };
 test('nonsense from a phone is thrown away', () => {
   for (const m of ['', '{', 'null', '[]', '{"t":"hi"}', '{"t":"hi","key":"../../etc"}', '{"t":"do","do":"quit","n":1,"k":1}', '{"t":"do","do":"tap","n":1,"k":1,"v":-1}', '{"t":"do","do":"tap","n":1.5,"k":1,"v":0}', '{"t":"do","do":"cell","n":1,"k":1,"v":99}']) assert.equal(readPhone(m), null, m);
-  assert.equal(readPhone('{"t":"hi","key":"abcdefgh","name":"A\\u0000 very very long name"}').name, "A very very"); assert.equal(readPhone('{"t":"do","do":"buzz","n":1,"k":1,"ms":"x"}').ms, 0);
+  assert.equal(readPhone('{"t":"hi","key":"abcdefgh","name":"A\\u0000 very very very very long name"}').name, "A very very very very lo"); assert.ok(fs.readFileSync('phone.html', 'utf8').includes(`maxLength: ${NAME},`), 'the phone allows as many letters as the game keeps'); assert.equal(readPhone('{"t":"do","do":"buzz","n":1,"k":1,"ms":"x"}').ms, 0);
 });
 test('phones take the seats after the controllers, six birds at most, names never double', () => {
   const S = show(['Jeans', 'Ann', 'Ann'], { screen: false }); assert.equal(S.field.length, 6); assert.deepEqual(S.field.slice(1, 4).map((e) => e.human), [4, 5, 6]); assert.equal(new Set(S.field.map((e) => e.name)).size, 6);

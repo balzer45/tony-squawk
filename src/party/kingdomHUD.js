@@ -1,5 +1,5 @@
 // Mingo Kingdom on screen: whose turn it is, the die, where one can go, the question, and everybody's pins.
-import { box, clock, four, words } from './quizHUD.js';
+import { box, clock, four, snug, words } from './quizHUD.js';
 import { LANDS } from './quizPool.js';
 import { givesPin, nameOf } from './kingdom.js';
 
@@ -11,7 +11,7 @@ const pin = (g, x, y, r, color, has) => { g.beginPath(); g.arc(x, y, r, 0, 7); g
 export function kingdomHUD(H, ses, w, h, u) {
   const g = H.g, s = ses.sim, st = s.stage, n = s.birds.length, L = LANDS[s.trip.set], T = (t, x, y, z, o) => H.text(t, x, y, z, o), b = s.birds[s.turn]; if (s.phase === 'countdown') return; g.textBaseline = 'alphabetic';
   const cw = Math.min(200 * u, (w - 24 * u) / n - 8 * u), x0 = w / 2 - ((cw + 8 * u) * n - 8 * u) / 2, cy = h - 72 * u;
-  s.birds.forEach((o, i) => { const X = x0 + i * (cw + 8 * u), on = o === b && s.phase !== 'done'; box(g, X, cy, cw, 64 * u, 16 * u, INK, on ? GOLD : o.color, (on ? 5 : 2.5) * u); g.font = `${20 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'center'; g.fillStyle = o.color; g.fillText(o.name, X + cw / 2, cy + 25 * u, cw - 16 * u); const r = Math.min(9.5 * u, cw / 16), gap = r * 2.6; o.pins.forEach((has, k) => pin(g, X + cw / 2 + (k - 2.5) * gap, cy + 45 * u, r * (has && o.got === k && s.time - o.when < 1.6 ? 1.35 : 1), L[k][1], has)); });
+  s.birds.forEach((o, i) => { const X = x0 + i * (cw + 8 * u), on = o === b && s.phase !== 'done'; box(g, X, cy, cw, 64 * u, 16 * u, INK, on ? GOLD : o.color, (on ? 5 : 2.5) * u); g.font = `${20 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'center'; g.fillStyle = o.color; snug(g, o.name, X + cw / 2, cy + 25 * u, cw - 16 * u, 20 * u); const r = Math.min(9.5 * u, cw / 16), gap = r * 2.6; o.pins.forEach((has, k) => pin(g, X + cw / 2 + (k - 2.5) * gap, cy + 45 * u, r * (has && o.got === k && s.time - o.when < 1.6 ? 1.35 : 1), L[k][1], has)); });
   if (s.phase === 'done') return;
   if (s.line?.text) { g.font = `${32 * u}px "Arial Rounded MT Bold",system-ui`; const W = Math.min(w - 20 * u, g.measureText(s.line.text).width + 56 * u); box(g, w / 2 - W / 2, 10 * u, W, 50 * u, 25 * u, INK, s.line.color, 3 * u); T(s.line.text, w / 2, 46 * u, 32 * u, { align: 'center', color: s.line.color, max: W - 30 * u }); }
   const W = Math.min(w * 0.9, 1120 * u), X = (w - W) / 2, Y = 70 * u, B = Math.min(h * 0.56, 440 * u), note = (t, color = CREAM) => { g.font = `${26 * u}px "Arial Rounded MT Bold",system-ui`; const q = g.measureText(t).width + 44 * u; box(g, w / 2 - q / 2, cy - 62 * u, q, 46 * u, 23 * u, INK, color, 3 * u); T(t, w / 2, cy - 30 * u, 26 * u, { align: 'center', color }); };

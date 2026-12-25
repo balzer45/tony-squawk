@@ -9,6 +9,8 @@ const font = (g, z) => { g.font = `${z}px ${FONT}`; };
 export function fit(g, text, w, h, z, least = 0.4) {
   for (let s = z; ; s *= 0.93) { font(g, s); const L = ['']; for (const word of text.split(' ')) { const t = L.at(-1) ? `${L.at(-1)} ${word}` : word; if (g.measureText(t).width > w && L.at(-1)) L.push(word); else L[L.length - 1] = t; } if ((L.length * s * 1.2 <= h && L.every((l) => g.measureText(l).width <= w)) || s < z * least) return [L, s]; }
 }
+/** A name on one line: smaller when it is long, down to six tenths, and only then narrower. */
+export function snug(g, text, x, y, w, z, face = '"Arial Rounded MT Bold",system-ui') { g.font = `${z}px ${face}`; const wide = g.measureText(text).width; if (wide > w) g.font = `${z * Math.max(0.6, w / wide)}px ${face}`; g.fillText(text, x, y, w); }
 export function words(g, text, x, y, w, h, z, color) { const [L, s] = fit(g, text, w, h, z); g.fillStyle = color; g.textAlign = 'center'; L.forEach((l, i) => g.fillText(l, x, y - ((L.length - 1) * s * 1.2) / 2 + i * s * 1.2 + s * 0.35, w)); }
 function arrow(g, x, y, r, k) { g.save(); g.translate(x, y); g.rotate(TURN[k]); g.fillStyle = INK; g.beginPath(); g.moveTo(r, 0); g.lineTo(0, -r); g.lineTo(0, -r * 0.42); g.lineTo(-r, -r * 0.42); g.lineTo(-r, r * 0.42); g.lineTo(0, r * 0.42); g.lineTo(0, r); g.fill(); g.restore(); }
 /** Four choices laid out like the buttons that pick them. list: [[text, state]]; state: '', 'shut', 'right', 'wrong'. */
@@ -23,7 +25,7 @@ export function quizHUD(H, ses, w, h, u) {
   // everybody's money, under their bird
   const cw = Math.min(200 * u, (w - 24 * u) / n - 8 * u), x0 = w / 2 - ((cw + 8 * u) * n - 8 * u) / 2, cy = h - 70 * u, best = Math.max(...s.birds.map((b) => b.score));
   s.birds.forEach((b, i) => {
-    const X = x0 + i * (cw + 8 * u), on = b.id === s.who || ((st === 'pick' || st === 'hand') && b.id === s.turn), hot = s.time - b.when < 2.6; box(g, X, cy, cw, 62 * u, 16 * u, INK, on ? GOLD : b.color, (on ? 5 : 2.5) * u); font(g, 17 * u); g.textAlign = 'center'; g.fillStyle = b.color; g.fillText(b.name, X + cw / 2, cy + 23 * u, cw - 16 * u); font(g, 27 * u); g.fillStyle = b.score < 0 ? ROSE : b.score === best && best > 0 ? GOLD : CREAM; g.fillText(b.score.toLocaleString('en-US'), X + cw / 2, cy + 52 * u, cw - 16 * u);
+    const X = x0 + i * (cw + 8 * u), on = b.id === s.who || ((st === 'pick' || st === 'hand') && b.id === s.turn), hot = s.time - b.when < 2.6; box(g, X, cy, cw, 62 * u, 16 * u, INK, on ? GOLD : b.color, (on ? 5 : 2.5) * u); font(g, 17 * u); g.textAlign = 'center'; g.fillStyle = b.color; snug(g, b.name, X + cw / 2, cy + 23 * u, cw - 16 * u, 17 * u); font(g, 27 * u); g.fillStyle = b.score < 0 ? ROSE : b.score === best && best > 0 ? GOLD : CREAM; g.fillText(b.score.toLocaleString('en-US'), X + cw / 2, cy + 52 * u, cw - 16 * u);
     if (hot && b.last) T(`${b.last > 0 ? '+' : '−'}${Math.abs(b.last).toLocaleString('en-US')}`, X + cw / 2, cy - 12 * u - (s.time - b.when) * 8 * u, 26 * u, { align: 'center', color: b.last > 0 ? MINT : ROSE });
     const tag = st === 'stakes' && (!s.pass || b.id === s.turn) ? (b.stake ? 'Ready' : 'Thinking') : st === 'each' || (st === 'last' && (!s.pass || b.id === s.turn)) ? (b.pick >= 0 ? 'Locked in' : 'Thinking') : st === 'read' && b.lock > 0 ? 'Too early' : ''; if (tag) T(tag, X + cw / 2, cy - 12 * u, 18 * u, { align: 'center', color: tag === 'Thinking' ? CREAM : tag === 'Too early' ? ROSE : MINT });
   });

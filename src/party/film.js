@@ -40,6 +40,6 @@ export class FilmSound {
 /** Two dark bars, a title, and how to skip. */
 export function filmHUD(H, { title, sub = '', color = '#ffd21f', t = 1, card = false }, w, h, u, skip = 'Press any button to skip') {
   const g = H.g, bar = h * 0.09; g.save(); g.fillStyle = '#12061c'; g.fillRect(0, 0, w, bar); g.fillRect(0, h - bar, w, bar); g.restore(); g.globalAlpha = clamp(t * 5, 0, 1);
-  if (title) H.text(title, w / 2, card ? h * 0.8 : h * 0.3, (card ? 46 : 78) * u, { align: 'center', color }); if (sub) H.text(sub, w / 2, (card ? h * 0.8 : h * 0.3) + 34 * u, 23 * u, { align: 'center' }); g.globalAlpha = 0.75; H.text(skip, w - 22 * u, h - bar * 0.38, 17 * u, { align: 'right' }); g.globalAlpha = 1;
+  if (title) H.text(title, w / 2, card ? h * 0.8 : h * 0.3, (card ? 46 : 78) * u, { align: 'center', color, max: w * 0.9 }); if (sub) H.text(sub, w / 2, (card ? h * 0.8 : h * 0.3) + 34 * u, 23 * u, { align: 'center' }); g.globalAlpha = 0.75; H.text(skip, w - 22 * u, h - bar * 0.38, 17 * u, { align: 'right' }); g.globalAlpha = 1;
 }
 export function showHUD(H, s, w, h, u) { const m = meeting(s), t = s.span - s.left, b = m && s.birds[m.i]; if (b) return filmHUD(H, { title: b.name, sub: s.id === 'who' ? 'Truthful. Probably.' : s.id === 'kingdom' ? 'has a ticket for the park' : `is standing at lectern ${m.i + 1}`, color: b.color, t: m.t * 3, card: true }, w, h, u); filmHUD(H, t < MEET ? { title: NAMES[s.id], t: t - 0.4, sub: yule() ? 'The Christmas show' : '' } : { title: '' }, w, h, u); }

@@ -14,9 +14,10 @@ export class HUD {
   say(i, text, color = CREAM, time = 1.4) { this.msg[i] = { text, color, time, max: time }; }
   /** Name the song on the grid, before the start. */
   tune(name) { this.song = name; }
-  text(s, x, y, size, { align = 'left', color = CREAM, w = size * 0.22 } = {}) {
-    size = Math.max(size, 10); const g = this.g; g.font = `${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-    g.lineWidth = w; g.strokeStyle = INK; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
+  /** max: how wide it may be. Longer text gets smaller, down to six tenths, and only then narrower. */
+  text(s, x, y, size, { align = 'left', color = CREAM, w = size * 0.22, max } = {}) {
+    size = Math.max(size, 10); const g = this.g; g.font = `${size}px ${FONT}`; if (max) { const wide = g.measureText(s).width; if (wide > max) { size *= Math.max(0.6, max / wide); w = Math.min(w, size * 0.22); g.font = `${size}px ${FONT}`; } } g.textAlign = align; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    g.lineWidth = w; g.strokeStyle = INK; g.strokeText(s, x, y, max); g.fillStyle = color; g.fillText(s, x, y, max);
   }
   clear() { this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.g.clearRect(0, 0, this.w, this.h); }
   buildMap(track) { this.maps = (track.legs ?? [track]).map((t) => this.mapOf(t)); this.route = track.legs ? { ends: track.starts.map((d) => d / track.goal), colors: track.legs.map((t) => emblem(lookOf(t.biome, t.layout))) } : null; }
