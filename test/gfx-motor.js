@@ -12,7 +12,9 @@ function sheet(shots, cols) { const src = g().renderer.domElement, over = [...do
 /** The opening film at these seconds. */
 export function film(at = [1, 3, 5, 7, 10, 13], cols = 2) { const s = sim(); sheet(at.map((t) => () => { while (15 - s.film < t && s.flag === 'film') run(1 / 60); }), cols); return s.flag; }
 /** The player's car drives itself: at these seconds after the start, from these cameras. */
-export function drive(at = [4, 12], cams = [0, 2], cols = 2) { const s = sim(), b = s.locals()[0]; if (s.flag === 'film') { s.film = 0.01; run(0.05); } s.self = true; const shots = []; let t = 0; for (const q of at) cams.forEach((c, i) => shots.push(() => { b.camera = c; if (!i) while (t < q && s.flag !== 'over') { run(1 / 30, 1 / 30); t += 1 / 30; } run(0.05); })); sheet(shots, cols); return { flag: s.flag, lap: b.lap, place: b.place, speed: Math.round(b.speed), pit: b.pit }; }
+export function drive(at = [4, 12], cams = [0, 2], cols = 2) { const s = sim(), b = s.locals()[0]; plan(); for (const q of s.birds) if (q.book) q.book.ready = true; run(0.05); s.self = true; const shots = []; let t = 0; for (const q of at) cams.forEach((c, i) => shots.push(() => { b.camera = c; if (!i) while (t < q && s.flag !== 'over') { run(1 / 30, 1 / 30); t += 1 / 30; } run(0.05); })); sheet(shots, cols); return { flag: s.flag, lap: b.lap, place: b.place, speed: Math.round(b.speed), pit: b.pit }; }
+/** On to the strategy screen. */
+export function plan() { const s = sim(); if (s.flag === 'film') { s.film = 0.01; run(0.1); } return s.flag; }
 export { run };
 /** One car on the turntable from several sides: [turn, height, distance]. */
 export async function car(kind, angles = [[0.6, 2.2, 7], [2.5, 2.2, 7], [1.57, 1.4, 7], [0, 5, 5]], art = 0) {
@@ -26,4 +28,4 @@ export async function tour(id, venues, at = 2.4, cols = 6, race = 0, cam = 0) {
   document.querySelector('#sheet')?.remove(); cv.style.cssText = `position:fixed;left:0;top:0;width:${w * cols}px;z-index:9999`; document.body.append(cv); return bad;
 }
 /** Milliseconds for one frame, drawn and finished, in the middle of the pack. */
-export function cost(n = 90) { const s = sim(), b = s.locals()[0]; if (s.flag === 'film') { s.film = 0.01; run(0.05); } s.self = true; run(12, 1 / 30); const gl = g().renderer.getContext(), px = new Uint8Array(4), ts = []; for (let i = 0; i < n; i++) { const t = performance.now(); g().tick(1 / 60, t / 1000); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t); } ts.sort((a, b2) => a - b2); const I = g().renderer.info; return { mid: +ts[n >> 1].toFixed(1), slow: +ts[Math.floor(n * 0.95)].toFixed(1), calls: I.render.calls, tris: I.render.triangles, place: b.place }; }
+export function cost(n = 90) { const s = sim(), b = s.locals()[0]; plan(); for (const q of s.birds) if (q.book) q.book.ready = true; run(0.05); s.self = true; run(12, 1 / 30); const gl = g().renderer.getContext(), px = new Uint8Array(4), ts = []; for (let i = 0; i < n; i++) { const t = performance.now(); g().tick(1 / 60, t / 1000); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t); } ts.sort((a, b2) => a - b2); const I = g().renderer.info; return { mid: +ts[n >> 1].toFixed(1), slow: +ts[Math.floor(n * 0.95)].toFixed(1), calls: I.render.calls, tris: I.render.triangles, place: b.place }; }

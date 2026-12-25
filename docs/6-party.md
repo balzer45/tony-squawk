@@ -345,9 +345,12 @@ Two games in `src/motor/`, with their own physics. They share nothing with how a
 | `venues.js`, `outlines.js`, `track.js` | The tracks, their shape, width, banking and hills, and the quickest line round them |
 | `cars.js`, `physics.js` | What a car is made of and what a tuning knob changes; tires, wings, springs, engine, gears, heat, wear |
 | `race.js`, `crews.js`, `driver.js` | Rules, flags, pit stops, points; who races; the computer drivers |
+| `strategy.js` | The plan before the start: how long tires and fuel last, the first plan, what is wrong with a plan, calling the car in |
 | `line.js`, `guide.js`, `brakeSign.js` | The racing line. A speed plan is made for this very car (tuning, tires, wear, fuel, dents, rain), then its present speed is run forward with the foot down: where it would exceed the plan, the brakes have to go on |
 | `garage.js`, `garageMenu.js` | Tuning, paint, driving help |
 | `motorSet.js`, `land.js`, `carModel.js`, `motorHUD.js`, `motorSound.js` | What you see and hear |
+
+**Race strategy.** After the film, and after qualifying, the race waits in `flag: 'plan'` until every player is ready (at most 90 seconds when there are several). `b.book` holds the plan: starting tires, stops with their lap and work, fuel, and what to do under a caution. `firstPlan()` always offers one that works, and `flaw()` says what is wrong with a changed one. On the planned lap `callIn()` asks for the stop; a player who presses the pit button to say no is asked again a lap later. With the crew list closed, left and right choose the next tires. Under Engine the list has a fuel saving mode: 7 percent less gas, a fifth less fuel for it.
 
 ## Flamingenius
 

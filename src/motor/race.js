@@ -3,6 +3,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { GRAND, STOCK, venueOf } from './venues.js';
 import { along, headingAt, locate, near0, place, surface, trackOf } from './track.js';
 import { TIRES, drive, fit, newCar, wakeAt } from './physics.js';
+import { callIn, firstPlan, linesOf, putOff, startPlan, stopDone, turnPlan } from './strategy.js';
 import { carFor } from './cars.js';
 import { envFor, wallsAt } from './road.js';
 import { planOf, steerTo } from './driver.js';
@@ -74,10 +75,20 @@ const everyone = (s, text, color) => people(s).forEach((b) => s.say(b, text, col
 // ---------- one step of the race
 function advance(s, dt) {
   const T = s.track, grand = T.kind === 'grand', A = s.birds; s.since = (s.since ?? 0) + dt;
-  if (s.flag === 'film') { for (const b of A) b.events = b.events.filter((e) => e.type !== 'go'); s.film -= dt; const skip = people(s).filter((b) => b.mind.inp.jump || b.mind.inp.fire); if (s.film < 13.5 && skip.length) s.film = Math.min(s.film, 0); if (s.film <= 0) { s.film = 0; if (s.quali) startQuali(s); else ready(s); } publish(s, dt); return; }
+  if (s.flag === 'film') { for (const b of A) b.events = b.events.filter((e) => e.type !== 'go'); s.film -= dt; const skip = people(s).filter((b) => b.mind.inp.jump || b.mind.inp.fire); if (s.film < 13.5 && skip.length) s.film = Math.min(s.film, 0); if (s.film <= 0) { s.film = 0; if (s.quali) startQuali(s); else planning(s); } publish(s, dt); return; }
+  if (s.flag === 'plan') { planStep(s, dt); publish(s, dt); return; }
   if (s.flag === 'quali') qualiStep(s, dt); else if (s.flag !== 'grid') s.clock += dt;
   if (s.flag === 'grid') gridStep(s, dt); if (s.pace) paceCar(s, dt); if (s.caution) cautionStep(s, dt);
   air(s); for (const b of A) if (!b.gone) driveOne(s, b, dt); touch(s); for (const b of A) if (!b.gone) lapsOf(s, b, dt); ranking(s); if (s.flag !== 'quali') referee(s, dt); publish(s, dt);
+}
+/** Before the start: every player goes over the race with the crew. Several players do it at the same time, and nobody waits for ever. */
+function planning(s) { const P = people(s).filter((b) => !b.dnf); if (!P.length) return ready(s); s.flag = 'plan'; s.t = 0; for (const b of P) { b.book = firstPlan(s, b, b.cars?.grand?.tire ?? 'medium'); b.mind.was.jump = b.mind.was.fire = true; } }
+function planStep(s, dt) {
+  s.t += dt; const P = people(s).filter((b) => b.book), kind = s.track.kind; for (const b of P) {
+    const q = b.mind.inp, W = b.mind.was, B = b.book, key = !!q.keys, hit = (k, on) => { const h = !!on && !W[k]; W[k] = !!on; return h; }, st = Math.abs(q.steer ?? 0) > 0.6 && !q.wheel ? Math.sign(q.steer) : 0, down = hit('dd', q.dd || (key && (q.next || q.brake > 0.5))), up = hit('du', q.du || (key && q.throttle > 0.5)), left = hit('dl', q.dl || st < 0), right = hit('dr', q.dr || st > 0 || (key && q.sq)), yes = hit('jump', q.jump) | hit('fire', key && q.fire);
+    if (yes) { B.ready = !B.ready; s.tell(b, 'click'); continue; } if (B.ready) continue; const n = linesOf(kind, B).length; if (up || down) { B.row = (B.row + (down ? 1 : n - 1)) % n; s.tell(b, 'click'); } if (left || right) { turnPlan(s, B, right ? 1 : -1); s.tell(b, 'click'); }
+  }
+  s.left3 = P.length > 1 ? Math.max(0, Math.ceil(90 - s.t)) : 0; if (P.every((b) => b.book.ready) || (P.length > 1 && s.t > 90)) { for (const b of P) { startPlan(s, b); b.mind.was.up = true; } ready(s); }
 }
 function ready(s) { const grand = s.track.kind === 'grand'; s.flag = 'grid'; s.t = 0; s.hold = 5 + s.rng.range(0.4, 2.8); s.lights = 0; s.since = 0; if (!grand) { rolling(s, true); } else people(s).forEach((b) => { b.auto = false; }); }
 
@@ -90,7 +101,7 @@ function gridStep(s, dt) {
 
 // ---------- qualifying: everybody alone on the road, one flying lap
 function startQuali(s) { const T = s.track; s.flag = 'quali'; s.t = 0; for (const b of s.birds) { if (b.human < 0) { b.gone = true; const plan = planOf(b.mind.spec, T, { tire: b.tire, wet: s.wet, fuel: 0.2 }); b.lapQ = (plan.time * 1.055) / b.mind.pace ** 0.8 * s.rng.range(0.997, 1.006); } else { b.lapQ = 0; put(s, b, -Math.min(420, T.len * 0.4) - b.id * 18, along(T, T.line, -300) * 0.6, T.oval ? 42 : 30); fit(b.mind.c, null, undefined, 88); b.auto = false; s.say(b, 'One flying lap. The clock starts at the line', '#ffd21f'); } } s.clock = 0; }
-function qualiStep(s, dt) { s.clock += dt; const P = people(s); if (P.every((b) => b.lapQ > 0 || b.dead) || s.clock > 420) { s.t += dt; if (s.t > 3.2) { s.order = [...s.birds].sort((a, b) => (a.lapQ || 1e6) - (b.lapQ || 1e6)).map((b) => b.id); s.order.forEach((id, i) => { const b = s.birds[id]; b.from = b.place = i + 1; b.gone = false; b.last = b.best = 0; const M = b.mind; M.c = Object.assign(newCar(M.spec, { tire: b.tire }), { fuel: M.c.fuel || M.spec.tank }); if (T0(s) !== 'grand') M.c.fuel = M.spec.tank; fit(M.c, null, undefined, 84); b.dead = false; b.off = false; s.say(b, `You start ${nth(i + 1)}`, '#7ff5c0'); }); s.quali = false; s.clock = 0; formGrid(s); ready(s); } } }
+function qualiStep(s, dt) { s.clock += dt; const P = people(s); if (P.every((b) => b.lapQ > 0 || b.dead) || s.clock > 420) { s.t += dt; if (s.t > 3.2) { s.order = [...s.birds].sort((a, b) => (a.lapQ || 1e6) - (b.lapQ || 1e6)).map((b) => b.id); s.order.forEach((id, i) => { const b = s.birds[id]; b.from = b.place = i + 1; b.gone = false; b.last = b.best = 0; const M = b.mind; M.c = Object.assign(newCar(M.spec, { tire: b.tire }), { fuel: M.c.fuel || M.spec.tank }); if (T0(s) !== 'grand') M.c.fuel = M.spec.tank; fit(M.c, null, undefined, 84); b.dead = false; b.off = false; s.say(b, `You start ${nth(i + 1)}`, '#7ff5c0'); }); s.quali = false; s.clock = 0; formGrid(s); planning(s); } } }
 const T0 = (s) => s.track.kind; export const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 // ---------- the pace car and rolling starts
@@ -153,18 +164,18 @@ export function zonesOf(T) { const n = T.n, on = new Uint8Array(n); let run = 0;
 function hands(s, b, M, q, v) {
   const I = M.ctl, A = M.assists, c = M.c, grand = M.spec.kind === 'grand', W = M.was; I.wheel = !!q.wheel; const keys = !!q.keys && !q.analog && !q.wheel && !q.mouse;
   let st = -(q.steer ?? 0); if (!I.wheel) { const near = 1 / (1 + (v / (grand ? 34 : 30)) ** 1.55), room = Math.max(near, (M.spec.slipA * 1.55 + Math.atan((M.spec.base * M.spec.mu * 9.81 * (1 + v * v * (grand ? 0.00055 : 0.0002))) / Math.max(60, v * v))) / M.spec.lock); if (keys) { M.keyed = (M.keyed ?? 0) + clamp(st - (M.keyed ?? 0), -(st ? 3.2 : 5.5) * STEP, (st ? 3.2 : 5.5) * STEP); st = M.keyed; } st *= Math.min(1, room); if (A.steer && v > 8) st += clamp(Math.atan2(c.vy, Math.max(4, c.vx)) * 0.75, -0.25, 0.25) / M.spec.lock; } st *= M.spec.rack ** 0.5;
-  I.steer = clamp(st, -1, 1); I.thr = clamp(q.throttle ?? 0, 0, 1); I.brk = clamp(q.brake ?? 0, 0, 1); I.tc = A.tc ? 1 : 0; I.abs = A.brakes ? 1 : 0; I.auto = A.gears; if (keys && A.tc && v > 6) I.thr *= 1 - 0.35 * Math.min(1, Math.abs(st) * 1.2);
+  I.steer = clamp(st, -1, 1); I.thr = clamp(q.throttle ?? 0, 0, 1); I.brk = clamp(q.brake ?? 0, 0, 1); I.tc = A.tc ? 1 : 0; I.abs = A.brakes ? 1 : 0; I.auto = A.gears; I.save = b.lean ? 0.8 : 1; if (b.lean) I.thr *= 0.93; if (keys && A.tc && v > 6) I.thr *= 1 - 0.35 * Math.min(1, Math.abs(st) * 1.2);
   const direct = q.wheel || q.mouse, up = direct ? q.gup : q.keys ? q.fire : q.jump, down = direct ? q.gdown : q.keys ? q.lookBack : q.sq; I.up = !!up && !W.up; I.down = !!down && !W.down; W.up = !!up; W.down = !!down;
   if (grand) { const push = !!q.circle; I.boost = push ? (b.over ? 1.5 : 1) : A.gears || true ? 0.72 : 0; if (q.tri && !W.tri) M.wingOn = !M.wingOn; W.tri = !!q.tri; if (I.brk > 0.05) M.wingOn = false; }
   // Reverse, for whoever is nose first in a barrier.
   if (v < 1.5 && I.brk > 0.6 && I.thr < 0.05 && s.flag !== 'grid') M.back = (M.back ?? 0) + STEP; else if (I.thr > 0.1 || v > 7) M.back = 0; if (M.back > 0.35) { I.brk = 0; I.thr = 0; c.vx = Math.max(-5, c.vx - 5 * STEP); for (const k of ['w0', 'w1', 'w2', 'w3']) c[k] = c.vx / M.spec.radius; I.auto = false; c.gear = 1; }
 }
 /** The crew panel: up and down choose a line, left and right change it. On the keyboard T is next line and R changes it. */
-export const rowsOf = (kind) => (kind === 'grand' ? ['pit', 'tire', 'bias', 'fix'] : ['pit', 'tires', 'fuel', 'wedge', 'bias', 'fix']);
+export const rowsOf = (kind) => (kind === 'grand' ? ['pit', 'tire', 'fix', 'mix', 'bias'] : ['pit', 'tires', 'fuel', 'wedge', 'fix', 'mix', 'bias']);
 function panel(s, b, q) {
-  const M = b.mind, W = M.was, R = rowsOf(M.spec.kind), hit = (k, on) => { const h = on && !W[k]; W[k] = on; return h; }, key = !!q.keys, down = hit('dd', !!q.dd || (key && !!q.next)), up = hit('du', !!q.du), left = hit('dl', !!q.dl), right = hit('dr', !!q.dr || (key && !!q.sq)); if (hit('pitb', !!q.r1)) { b.pitReq = !b.pitReq; s.tell(b, 'click'); s.say(b, b.pitReq ? 'Box, box. Come in this lap' : 'Stay out', '#ffd21f'); }
+  const M = b.mind, W = M.was, R = rowsOf(M.spec.kind), hit = (k, on) => { const h = on && !W[k]; W[k] = on; return h; }, key = !!q.keys, down = hit('dd', !!q.dd || (key && !!q.next)), up = hit('du', !!q.du), left = hit('dl', !!q.dl), right = hit('dr', !!q.dr || (key && !!q.sq)); if (hit('pitb', !!q.r1)) { b.pitReq = !b.pitReq; if (!b.pitReq) putOff(s, b); s.tell(b, 'click'); s.say(b, b.pitReq ? 'Box, box. Come in this lap' : 'Stay out', '#ffd21f'); }
   if (hit('cam', !!q.r3 || (key && !!q.view))) b.camera = (b.camera + 1) % 5; b.back = !!q.l1; if (down || up) { b.row = (b.row + (down ? 1 : R.length - 1)) % R.length; b.shown = 5; s.tell(b, 'click'); }
-  if (left || right) { const d = right ? 1 : -1, k = R[b.row], P = b.plan, cyc = (list, now) => list[(list.indexOf(now) + d + list.length) % list.length]; b.shown = 5; s.tell(b, 'click'); if (k === 'pit') b.pitReq = !b.pitReq; else if (k === 'tire') P.tire = cyc(['soft', 'medium', 'hard', 'inter', 'wet'], P.tire); else if (k === 'tires') P.tires = cyc([0, 2, 4], P.tires); else if (k === 'fuel') P.fuel = cyc([0, 0.5, 1], P.fuel); else if (k === 'wedge') P.wedge = clamp(P.wedge + d, -3, 3); else if (k === 'fix') P.fix = !P.fix; else if (k === 'bias') { b.bias = clamp((b.bias ?? 0) + d, -5, 5); M.spec.bias = clamp(M.spec.bias + d * 0.005, 0.45, 0.8); } } b.shown = Math.max(0, (b.shown ?? 0) - STEP);
+  if (left || right) { if (!(b.shown > 0)) b.row = 1; /* with the list closed, left and right choose the next tires */ const d = right ? 1 : -1, k = R[b.row], P = b.plan, cyc = (list, now) => list[(list.indexOf(now) + d + list.length) % list.length]; b.shown = 5; s.tell(b, 'click'); if (k === 'pit') { b.pitReq = !b.pitReq; if (!b.pitReq) putOff(s, b); } else if (k === 'mix') b.lean = !b.lean; else if (k === 'tire') P.tire = cyc(['soft', 'medium', 'hard', 'inter', 'wet'], P.tire); else if (k === 'tires') P.tires = cyc([0, 2, 4], P.tires); else if (k === 'fuel') P.fuel = cyc([0, 0.5, 1], P.fuel); else if (k === 'wedge') P.wedge = clamp(P.wedge + d, -3, 3); else if (k === 'fix') P.fix = !P.fix; else if (k === 'bias') { b.bias = clamp((b.bias ?? 0) + d, -5, 5); M.spec.bias = clamp(M.spec.bias + d * 0.005, 0.45, 0.8); } } b.shown = Math.max(0, (b.shown ?? 0) - STEP);
 }
 
 // ---------- computer drivers in traffic
@@ -211,7 +222,7 @@ function startJob(s, b, M) {
 function serve(s, b, M, dt) {
   const J = b.job, c = M.c, P = b.plan, grand = M.spec.kind === 'grand', was = J.t; J.t -= dt; const beat = grand ? 0.5 : 1.1; if (Math.floor(was / beat) !== Math.floor(J.t / beat)) s.tell(b, 'gun'); if (J.t > 0) return; const L = [0, 1, 2, 3];
   if (grand) { fit(c, P.tire, L, 82); b.tire = P.tire; if (!b.kinds.includes(P.tire)) b.kinds.push(P.tire); if (P.fix) { c.dent.front = Math.min(c.dent.front, 0.02); } } else { if (P.tires) fit(c, null, P.tires === 4 ? L : [1, 3], 74); if (P.fuel) c.fuel = Math.max(c.fuel, P.fuel * M.spec.tank); if (P.fix) for (const k of ['front', 'rear', 'left', 'right', 'engine']) c.dent[k] *= 0.4; if (P.fix) c.dent.bent *= 0.2; if (P.wedge) { M.spec.bal += P.wedge * 0.004; P.wedge = 0; } }
-  c.heat = Math.min(c.heat, 100); b.job = null; b.pit = 2; b.pitReq = false; delete s.stalls[b.stall]; s.tell(b, 'drop'); s.say(b, `Go, go, go! ${J.all.toFixed(1)} seconds`, '#4fe07f'); if (!b.human || b.human < 0) strategy(s, b, M);
+  c.heat = Math.min(c.heat, 100); b.job = null; b.pit = 2; b.pitReq = false; delete s.stalls[b.stall]; s.tell(b, 'drop'); s.say(b, `Go, go, go! ${J.all.toFixed(1)} seconds`, '#4fe07f'); if (!b.human || b.human < 0) strategy(s, b, M); if (b.human >= 0) stopDone(b);
 }
 /** When will this computer driver stop? */
 function strategy(s, b, M) { const grand = M.spec.kind === 'grand', left = s.laps - Math.max(0, b.lap); if (!grand) { b.stopAt = null; return; } if (b.kinds.length === 1 || !s.twoKinds) b.stopAt = b.stopAt ?? null; const list = left > 12 / Math.max(1, s.scale / 3) ? ['hard', 'medium'] : ['medium', 'soft']; b.plan.tire = s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : list.find((t) => t !== b.tire) ?? 'hard'; }
@@ -258,7 +269,7 @@ function lapsOf(s, b, dt) {
   if (grandOf(s)) { M.c.used = 0; b.over = false; if (s.flag === 'green' && b.lap >= 1 && s.ahead?.[b.id] !== undefined && s.ahead[b.id] < 1 && !s.wet) { b.over = true; M.c.used = -0.5e6; if (b.human >= 0) s.say(b, 'Overtake mode ready', '#4fe07f'); } }
   if (b.fin) return; if (s.checkered || b.lap >= s.laps) { if (!s.checkered) { if (b.place > 1 && !s.birds.every((o) => o === b || o.lap < b.lap || o.dnf)) void 0; s.checkered = true; s.flagAt = s.clock; everyone(s, 'Checkered flag', '#ffffff'); } b.fin = ++s.finishers; b.time2 = t; b.laps = b.lap; s.tell(b, 'boost'); if (b.human >= 0) b.auto = true; return; }
   if (b.place === 1 && !s.checkered) { s.lead = Math.max(s.lead, b.lap); if (s.lead === s.laps - 1) { s.white = true; everyone(s, grandOf(s) ? 'Last lap' : 'White flag, last lap', '#ffffff'); } if (s.stages[s.stage] === b.lap && s.flag === 'green') endStage(s); }
-  if (b.human < 0 && s.flag === 'green' && !b.pitReq && wantsPit(s, b, M)) b.pitReq = true; if (b.human >= 0) { const c = M.c, burn = b.burn; if (!grandOf(s) && burn && c.fuel < burn * 2.2 && s.laps - b.lap > c.fuel / burn) s.say(b, `Fuel for ${Math.max(0, Math.floor(c.fuel / burn))} more laps`, '#ffb51c'); else if (grandOf(s) && s.twoKinds && b.kinds.length < 2 && s.laps - b.lap === 3) s.say(b, 'You still need a second kind of tire', '#ffb51c'); }
+  if (b.human < 0 && s.flag === 'green' && !b.pitReq && wantsPit(s, b, M)) b.pitReq = true; if (b.human >= 0) { const c = M.c, burn = b.burn; if (s.flag === 'green' && callIn(s, b)) { s.tell(b, 'click'); s.say(b, 'Box, box. This is the lap we planned', '#ffd21f'); } else if (burn && c.fuel < burn * 2.2 && s.laps - b.lap > c.fuel / burn) s.say(b, `Fuel for ${Math.max(0, Math.floor(c.fuel / burn))} more laps`, '#ffb51c'); else if (grandOf(s) && s.twoKinds && b.kinds.length < 2 && s.laps - b.lap === 3) s.say(b, 'You still need a second kind of tire', '#ffb51c'); }
 }
 const grandOf = (s) => s.track.kind === 'grand';
 export const timeOf = (t) => { if (!(t > 0)) return '--'; const m = Math.floor(t / 60); return `${m ? `${m}:` : ''}${(t - m * 60).toFixed(3).padStart(m ? 6 : 1, '0')}`; };
@@ -295,7 +306,7 @@ function caution(s, why, planned = false) {
 }
 function cautionStep(s, dt) {
   const C = s.caution, T = s.track, P = T.pit, live = s.birds.filter((b) => !b.gone && !b.dnf); C.t += dt;
-  if (C.step === 'slow' && C.t > 4.5) { C.step = 'choose'; C.t = 0; for (const b of live) if (b.human < 0) b.choice = cautionPit(s, b); else { b.choice = null; b.shown = 9; } if (!people(s).some((b) => !b.dnf)) C.t = 99; }
+  if (C.step === 'slow' && C.t > 4.5) { C.step = 'choose'; C.t = 0; for (const b of live) if (b.human < 0) b.choice = cautionPit(s, b); else { const how = b.book?.yellow; b.choice = how === 'pit' ? true : how === 'stay' ? false : null; b.shown = 9; } if (!people(s).some((b) => !b.dnf)) C.t = 99; }
   else if (C.step === 'choose') { for (const b of people(s)) { const q = b.mind.inp; if (b.choice === null && !b.dnf && C.t > 0.6) { if (q.jump || (q.keys && q.fire)) { b.choice = true; s.say(b, 'Pitting', '#ffd21f'); } else if (q.circle) { b.choice = false; s.say(b, 'Staying out', '#7ff5c0'); } } } const wait = people(s).some((b) => b.choice === null && !b.dnf); C.left = Math.max(0, 12 - C.t); if (wait && C.t < 12) return; for (const b of people(s)) b.choice ??= false; const go = live.filter((b) => b.choice); C.out = []; if (!go.length) { form(s); return; } if (!go.some((b) => b.human >= 0)) { go.sort((a, b) => rankOf(s, a) + s.rng.range(0, 7) - rankOf(s, b) - s.rng.range(0, 7)); for (const b of go) { startJob(s, b, b.mind); b.job.t = 0; serve(s, b, b.mind, 0.01); b.pit = 0; b.pitReq = false; C.out.push(b.id); } form(s); return; }
     C.step = 'stops'; C.t = 0; let i = 0; for (const id of s.order) { const b = s.birds[id]; if (!live.includes(b)) { b.gone = b.dnf || b.gone; continue; } if (!b.choice) { b.aside = true; b.gone = true; continue; } const at = Math.max(P.from - 30, -T.len * 0.48 + 30) - i * 11, run = b.run, lap = b.lap; put(s, b, at, along(T, T.line, at) * 0.4, Math.min(P.mps * 1.1, 28)); b.run = run; b.lap = lap; b.pitReq = true; b.pit = i * 11 < 60 ? 1 : 0; b.job = null; i++; } s.stalls = {}; s.pace = null; }
   else if (C.step === 'stops') { for (const b of live) if (b.choice && !b.gone && !C.out.includes(b.id) && b.pit === 2 && !b.job && near0(T, b.mind.p.s) > P.b - 2) { C.out.push(b.id); } const go = live.filter((b) => b.choice); if (C.out.length >= go.length || C.t > 110) { C.wait = (C.wait ?? 0) + dt; if (C.wait > 1.2 || C.t > 110) form(s); } }

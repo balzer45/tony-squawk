@@ -67,6 +67,7 @@
 | 61. The car games | Stock cars and formula cars: full rosters, tracks after real ones, pit stops, cautions, damage, tire wear, tuning, steering wheels, opening films, and a racing line with the braking point worked out for your own car | `test/motor.test.mjs` and `test/line.test.mjs`; races run to the end by computer; tracks viewed on screen. Not tried with a real steering wheel. Done, 0.66.0 |
 | 62. The trivia show | Flamingenius: 380 clues about Disney in 76 subjects, each checked against a page and named beside it, phones in a browser as buzzers beside the controllers, or one controller that goes round, wagers and a last clue; the host and his sidekick speak with recorded voices | `test/quiz.test.mjs`, `test/phones.test.mjs`; every stage viewed on screen, phones simulated. Not tried with real phones. Done, 0.67.0 |
 | 63. Two giants for every world | Eleven new race moments, so that each of the seventeen worlds has two of its own | `test/moments.test.mjs`; all eleven viewed on screen. Done, 0.68.0 |
+| 64. Race strategy | A strategy screen before the start of both car games: starting tires, stops, fuel, cautions; the crew follows the plan, and tires and stops can be changed on the way | `test/strategy.test.mjs`; the screen viewed with one, two and four players. Done, 0.69.0 |
 
 ## Next
 
