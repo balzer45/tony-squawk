@@ -1,6 +1,6 @@
 {
   "name": "tony-squawk",
-  "version": "0.80.8",
+  "version": "0.80.10",
   "private": true,
   "type": "module",
   "scripts": {

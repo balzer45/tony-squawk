@@ -31,8 +31,8 @@ export const pinsOf = (b) => b.pins.filter(Boolean).length, ready = (s, b) => pi
 export const nameOf = (s, id) => { const p = PLACES[id]; return p.kind === 'castle' ? 'The castle' : p.kind === 'again' ? 'Roll again' : LANDS[s.trip.set][p.land][0]; };
 export const colorOf = (s, id) => { const p = PLACES[id]; return p.kind === 'castle' ? '#ffd21f' : p.kind === 'again' ? '#fff3d1' : LANDS[s.trip.set][p.land][1]; };
 export const givesPin = (s, b, id) => { const p = PLACES[id]; return p.land >= 0 && !b.pins[p.land] && !ready(s, b) && (s.any || p.kind === 'pin'); };
-/** Where a bird stands on its space, so that six fit on one. */
-export const spotOf = (s, b, id = b.at) => { const p = PLACES[id], a = (b.id / s.birds.length) * Math.PI * 2, r = id === HUB ? 4.1 : s.birds.length > 1 ? 0.62 : 0; return { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; };
+/** Where a bird stands on its space, so that six fit on one. At the castle they stand in an arc before the gate, never behind it. */
+export const spotOf = (s, b, id = b.at) => { const p = PLACES[id], n = s.birds.length, a = id === HUB ? Math.PI + (b.id - (n - 1) / 2) * Math.min(0.75, 2.9 / Math.max(1, n - 1)) : (b.id / n) * Math.PI * 2, r = id === HUB ? 4.6 : s.birds.length > 1 ? 0.62 : 0; return { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; };
 /** The board for a phone, drawn the way the big screen shows it: [x, y, color, size] for every space. */
 const plans = {}, planOf = (s) => (plans[s.trip.set] ??= PLACES.map((p) => [-Math.round(p.x * 10), -Math.round(p.z * 10), colorOf(s, p.id), p.kind === 'castle' ? 26 : p.kind === 'pin' ? 14 : 10]));
 const steps = (() => { const D = PLACES.map(() => Infinity); D[HUB] = 0; const Q = [HUB]; while (Q.length) { const i = Q.shift(); for (const n of PLACES[i].next) if (D[n] === Infinity) { D[n] = D[i] + 1; Q.push(n); } } return D; })();
@@ -84,12 +84,15 @@ function given(s, b, i) {
 }
 function told(s) { const b = turnOf(s); if (b.pick !== s.q.ok || s.tries >= TRIES) { begin(s); return; } s.q = null; host(s, `Right, so ${b.name} rolls again`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
 
+/** What a camera must not go through or look through: [x, z, radius, height] of the castle and the scenes at the corners. */
+const SOLIDS = [[0, 0, 3.4, 9.2], ...PLACES.filter((p) => p.kind === 'pin').map((p) => [p.x * 1.235, p.z * 1.235, 3, 6])];
 export const kingdom = {
+  solids: SOLIDS, bars: [66, 78],
   name: 'Mingo Kingdom', blurb: 'The Disney parks as a board game. Walk round the park, answer for a pin in every land, then win it all at the castle. One bird at a time, with all the time you need.', keys: ['kingRoll', 'kingWay', 'quizAnswer'], helps: [], unit: 'pins', mindful: true, ghosts: true,
   camera: { y: 41, z: 28, fov: 42, at: -3.6 }, biome: 'boardwalk', style: 'popup', time: 21600, floor: () => 0, card: (s, b) => (s.winner === b.id ? 'The kingdom' : `${pinsOf(b)} pin${pinsOf(b) === 1 ? '' : 's'}`), worth: (s, b) => (s.winner === b.id ? 1000 : pinsOf(b) * 10 + b.right / (b.asked + 1)),
   init(s) {
     s.trip = { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', ...s.trip }; if (s.trip.level === 'expert') s.trip.set = 'park';   // all the hard ones are about the parks
-    const [, , need, any, rounds] = TRIPS[s.trip.len]; Object.assign(s, { need, any, rounds, pass: s.trip.how === 'pass' && !s.birds.some((b) => b.human > 3), used: [], no: 0, round: 1, q: null, opts: [], pick: 0, die: 1, way: [], ways: [], winner: -1, tries: 0, line: null, wait: s.trip.len === 'dash' ? 15 : 45 }); if (s.trip.len === 'dash') { s.limit = 170; s.trip.clock = 'half'; }   // inside a party nobody waits long
+    const [, , need, any, rounds] = TRIPS[s.trip.len]; Object.assign(s, { need, any, rounds, pass: s.trip.how === 'pass' && !s.birds.some((b) => b.human > 3), used: [], no: 0, round: 1, q: null, opts: [], pick: 0, die: 1, way: [], ways: [], winner: -1, tries: 0, line: null, wait: s.trip.len === 'dash' ? 15 : 45 }); if (s.trip.len === 'dash') { s.limit = 140; s.trip.clock = 'half'; }   // inside a party nobody waits long
     s.birds.forEach((b) => { Object.assign(b, { at: HUB, pins: [false, false, false, false, false, false], pick: -1, tried: false, asked: 0, right: 0, last: 0, when: -9, got: -1, rep: 0, wait: 0 }); const p = spotOf(s, b); s.spawnAt(b, p.x, p.z); });
     s.first = s.rng.int(0, s.birds.length - 1); s.turn = (s.first + s.birds.length - 1) % s.birds.length; s.round = 0; host(s, 'Welcome to the park!'); go(s, 'hello', s.film ? FILM : 1.6);
   },
@@ -128,7 +131,7 @@ export const kingdom = {
     }
     else if (st === 'ask') { if (b.human < 0 && s.span - s.left > b.wait) given(s, b, s.rng.chance(knows(b, s.q)) ? s.q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== s.q.ok))); else if (out) given(s, b, -1); }
     else if (st === 'tell') { if (out) told(s); } else if (st === 'won' && out) s.stop = true;
-    for (const o of s.birds) if (o !== b || s.stage !== 'walk') { o.psi += wrapAngle(Math.PI - o.psi) * Math.min(1, 6 * dt); o.speed = 0; o.vx = o.vz = 0; }
+    for (const o of s.birds) if (o !== b || s.stage !== 'walk') { o.psi += wrapAngle((o.at === HUB && (st === 'hello' || st === 'won') ? Math.atan2(o.x, o.z) : Math.PI) - o.psi) * Math.min(1, 6 * dt); o.speed = 0; o.vx = o.vz = 0; }
   },
   over: (s) => !!s.stop, bot: () => ({}),
 };

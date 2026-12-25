@@ -9,6 +9,7 @@ import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
 import { Particles, disposeScene } from '../render/World.js';
 import { KITS } from '../audio/sounds.js';
 import { FilmSound, shotOf } from './film.js';
+import { barsOf, fitBetween, slide } from '../ui/scale.js';
 import { Cues } from './cues.js';
 import { flurry } from '../render/flurry.js';
 import { groundMaterial, makeSky, setLook, PANE } from '../render/psychedelia.js';
@@ -136,6 +137,11 @@ export class PartySession {
     const go = clamp(v.speed / 9, 0, 1) * (v.grounded ? 1 : 0) * (1 - 0.8 * z), c = Math.cos(v.tilt), y = v.y + eyeOf(v) + Math.abs(Math.sin(v.stride * Math.PI)) * 0.07 * go; cam.position.set(v.x, y, v.z); E.l.set(v.x + Math.sin(v.view) * c * 10, y + Math.sin(v.tilt) * 10, v.z + Math.cos(v.view) * c * 10); cam.lookAt(E.l);
     cam.rotateZ(Math.sin(v.stride * Math.PI) * 0.006 * go + Math.sin(this.time * 43) * wob + (v.slide > 0 ? 0.05 : 0)); cam.rotateX(Math.sin(this.time * 51) * wob);
   }
+  /** While a card covers the upper half, the picture moves down until every head is below it. */
+  under(cam, G, dt) {
+    const { w, h, size = 1 } = this.hud, u = clamp(Math.min(w / 1200, h / 760), 0.55, 1.4) * size, card = G.covers(this.sim, w, h, u) / h; let need = 0; if (card) { cam.clearViewOffset(); cam.updateMatrixWorld(); for (const v of this.view) { v3.set(v.x, v.y + 3.5, v.z).project(cam); need = Math.max(need, card + 0.015 - (1 - v3.y) / 2); } }
+    this.low = damp(this.low ?? 0, Math.min(0.24, need), 7, dt); if (this.low > 0.002) slide(cam, this.low); else cam.clearViewOffset();
+  }
   aim(cam, k, seat, aspect, dt) {
     const G = this.sim.game, E = this.eyes[k]; cam.aspect = aspect;
     const film = G.mindful ? shotOf(this.sim, this.view) : null; if (film) { cam.fov = film.fov * Math.max(1, Math.min(1.5, 1.35 / aspect)); cam.position.set(...film.p); cam.lookAt(...film.l); }
@@ -153,6 +159,7 @@ export class PartySession {
         const jump = !E.on || E.p.distanceTo(v3) > 30; if (jump) { E.p.copy(v3); E.l.set(tx, ty, tz); E.on = true; } else { const r = 1 - Math.exp(-9 * dt); E.p.lerp(v3, r); E.l.lerp(v3.set(tx, ty, tz), 1 - Math.exp(-10 * dt)); } cam.position.copy(E.p); cam.lookAt(E.l);
       }
     }
+    if (film) this.low = 0; if (G.covers && !film) this.under(cam, G, dt); else if (this.shared && !film) fitBetween(cam, barsOf(this.hud.w, this.hud.h, this.hud.size, G.bars)); else if (cam.view) cam.clearViewOffset();
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1;
   }
   /** quiet: only the pane borders, for when a menu card is up. */

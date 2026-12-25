@@ -1,11 +1,14 @@
 // Mingo Kingdom: the park, whole games at every setting, one controller for all, phones, and questions that get harder.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLOCKS, HUB, PLACES, RING, TRIPS, pinsOf, reach } from '../src/party/kingdom.js';
+import { CLOCKS, HUB, PLACES, RING, TRIPS, kingdom as PARK, pinsOf, reach, spotOf } from '../src/party/kingdom.js';
 import { LANDS, akin, decks } from '../src/party/quizPool.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { SETUPS, setupOf } from '../src/party/setups.js';
 import { createFolk } from '../src/party/phones.js';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { barsOf, fitBetween } from '../src/ui/scale.js';
+import { meeting, shotOf } from '../src/party/film.js';
 
 const REST = { mx: 0, my: 0, ax: 0, ay: 0, jump: false, dash: false, fire: false, taps: [] };
 const game = (trip, humans = 0, n = 4, seed = 'K') => new PartySim('kingdom', Array.from({ length: n }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: i < humans ? i : -1, mods: {}, look: {}, skill: 0.5 })), { seed, extra: { trip } });
@@ -45,4 +48,20 @@ test('on the grand tour only the six big dots give pins, not even the castle doe
 
 test('six birds on the longest walk never hear a question twice, and hardly ever the same answer', () => {
   for (const [level, set] of [['expert', 'park'], ['easy', 'park'], ['tough', 'all']]) { const asked = []; let last = null, twins = 0; run(game({ len: 'long', level, set }, 0, 6, `SIX${level}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; const row = [s.q.q, s.q.four[s.q.ok]]; assert.ok(!asked.some((r) => r[0] === row[0]), row[0]); if (asked.length < 120 && asked.some((r) => akin(r, row))) twins++; asked.push(row); } }); assert.ok(asked.length > 60); assert.ok(twins <= 2, `${level}: ${twins}`); }
+});
+
+test('no camera goes through the castle or the corners, and the bird it is about is in plain view', () => {
+  const S = PARK.solids, free = (p, l, what) => { for (let i = 0; i <= 40; i++) { const k = i / 40, at = p.map((v, j) => v + (l[j] - v) * k); for (const [x, z, r, h] of S) assert.ok(at[1] > h || Math.hypot(at[0] - x, at[2] - z) > r - 0.01, `${what}: ${at.map((v) => v.toFixed(1))}`); } }, near = (p, what) => { for (const [x, z, r, h] of S) assert.ok(p[1] > h || Math.hypot(p[0] - x, p[2] - z) > r + 0.4, what); };
+  for (let n = 1; n <= 6; n++) {
+    const s = new PartySim('kingdom', Array.from({ length: n }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, look: {}, skill: 0.5 })), { seed: `CAM${n}`, extra: { trip: { len: 'short' }, film: true } }); s.film = true; s.phase = 'play'; s.stage = 'hello'; s.span = 11.5;
+    for (let t = 0; t <= 11.5; t += 0.05) { s.left = s.span - t; const c = shotOf(s, s.birds), m = meeting(s); near(c.p, `${n} birds, ${t.toFixed(2)}`); if (m) free(c.p, c.l, `meeting ${m.i} of ${n}`); }
+    for (const b of s.birds) assert.ok(b.z < 0, 'nobody starts behind the castle');
+    for (const p of PLACES) { s.phase = 'done'; s.birds.forEach((b, i) => { b.at = i ? HUB : p.id; Object.assign(b, spotOf(s, b)); b.rank = i + 1; b.psi = p.id === HUB && !i ? Math.atan2(b.x, b.z) : Math.PI; }); delete s.bow; delete s.bowed; const t0 = s.time; for (let k = 0; k < 24; k++) { s.time = t0 + k * 0.5; const c = shotOf(s, s.birds); near(c.p, `winner on ${p.id}`); free(c.p, c.l, `winner on ${p.id}`); } assert.ok(s.bowed, `a free view of space ${p.id}`); }
+  }
+});
+test('the whole park lies between the bars, at every size of the text', () => {
+  for (const [w, h] of [[1200, 760], [1680, 945], [1024, 768], [2100, 900]]) for (const size of [0.85, 1, 1.2]) {
+    const cam = new PerspectiveCamera(PARK.camera.fov, w / h, 0.1, 500), far = Math.max(1, 1.5 / (w / h)), bars = barsOf(w, h, size, PARK.bars); cam.position.set(0, PARK.camera.y * far, -PARK.camera.z * far); cam.lookAt(0, 0, PARK.camera.at); fitBetween(cam, bars); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); assert.ok(Math.abs(cam.projectionMatrix.elements[5] / cam.projectionMatrix.elements[0] - w / h) < 1e-6, 'nothing is stretched');
+    for (const p of PLACES) for (const [dx, dz] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) { const v = new Vector3(p.x + dx, 0, p.z + dz).project(cam), y = (1 - v.y) / 2; assert.ok(Math.abs(v.x) < 1 && y > bars[0] && y < 1 - bars[1], `${w}x${h} at ${size}: space ${p.id} at ${y.toFixed(3)}`); }
+  }
 });

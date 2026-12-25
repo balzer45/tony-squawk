@@ -11,6 +11,12 @@ export const hudScale = (w, h) => clamp(Math.min(w / 1200, h / 760) / 1.4, 1, 4)
 /** Pixels per point for the overlay: sharp, but never more than a 5K picture, because browsers silently show nothing for a much larger one. */
 export const hudPixels = (w, h, device = 1) => Math.min(device, 2, Math.sqrt((5120 * 2880) / (w * h)));
 /** The player's own wish, held back over the game, where big words would cover each other and the road. */
+/** How much of the height the bars at the top and the bottom take from a game on one shared screen: [top, bottom]. all: every bit of them; otherwise only what a larger size adds. */
+export function barsOf(w, h, size = 1, all = null) { const u = clamp(Math.min(w / 1200, h / 760), 0.55, 1.4), k = all ? size : Math.max(0, size - 1), [t, b] = all ?? [60, 66]; return [(t * u * k) / h, (b * u * k) / h]; }
+/** Fits the picture of a camera between those bars: a little further away and moved up or down, so that nothing ends up underneath. */
+export function fitBetween(cam, [top, bottom]) { const free = 1 - top - bottom; if (free > 0.999) { cam.clearViewOffset(); return; } cam.fov = (2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) / free) * 180) / Math.PI; slide(cam, top + free / 2 - 0.5); }
+/** Moves the picture down by a part of the height, with everything in its right proportions. */
+export function slide(cam, down) { const W = 1000 * cam.aspect; cam.setViewOffset(W, 1000, 0, -down * 1000, W, 1000); }
 export const hudSize = (size = 1) => clamp(known(size), 0.85, 1.2);
 /** The menu scale in use now. */
 export const UI = { menu: 1 };

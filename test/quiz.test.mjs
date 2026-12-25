@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BANK } from '../src/party/quizBank.js';
 import { DEEP } from '../src/party/quizDeep.js';
 import { four as fourBoxes } from '../src/party/quizHUD.js';
+import { MORE } from '../src/party/quizMore.js';
 import { TOUGH } from '../src/party/quizTough.js';
 import { JOKES, REST as PAUSE, fresh, picker } from '../src/party/jokes.js';
 import { NEW } from '../src/party/quizNew.js';
@@ -21,7 +22,7 @@ test('the hard clues about the parks are as sound as the easy ones, and no clue 
   for (const [name, group, list, of] of DEEP) { assert.equal(list.length, 5, name); assert.ok(['park', 'anaheim'].includes(group), name); assert.ok(!of || BANK.some((c) => c[0] === of), `${name}: no such category as ${of}`); assert.ok(landOf('park', [name, group]) >= 0, name); for (const [q, a, wrong, page] of list) { assert.equal(wrong.length, 3, q); assert.equal(new Set([a, ...wrong].map((t) => t.toLowerCase())).size, 4, q); assert.ok(page.length > 1 && !page.includes('_'), page); assert.ok(q.length < 110, q); } }
 });
 test('more points, harder clue: a column of the middle level starts easy and ends with the hard ones', () => {
-  const easy = new Set([...BANK, ...NEW].flatMap((c) => c[2].map((r) => r[0]))), M = columns('hard', 'park'); let both = 0; for (const c of M) { const from = c[2].map((r) => +!easy.has(r[0])); assert.deepEqual(from, [...from].sort(), c[0]); if (from[0] !== from[4]) both++; } assert.ok(both >= 20, `${both}`);
+  const easy = new Set([...BANK, ...MORE, ...NEW].flatMap((c) => c[2].map((r) => r[0]))), M = columns('hard', 'park'); let both = 0; for (const c of M) { const from = c[2].map((r) => +!easy.has(r[0])); assert.deepEqual(from, [...from].sort(), c[0]); if (from[0] !== from[4]) both++; } assert.ok(both >= 20, `${both}`);
   assert.ok(columns('expert', 'film').every((c) => !easy.has(c[2][0][0]))); assert.ok(columns('easy').every((c) => easy.has(c[2][0][0]))); for (const l of ['easy', 'hard', 'tough', 'expert']) for (const t of ['all', 'park', 'film']) { const L = columns(l, t); assert.ok(L.length >= 18); assert.equal(new Set(L.flatMap((c) => c[2].map((r) => r[0]))).size, L.length * 5, `${l} ${t}: a clue twice`); }
 });
 test('everybody answers: no buzzer, nobody loses points, and each bird chooses in turn', () => {
@@ -34,7 +35,7 @@ test('the buzzer ticks three times before the light, then once, long', () => {
 });
 test('hundreds of clues, each with one right and three wrong answers and a page behind it', () => {
   const rows = BANK.flatMap((c) => c[2]); assert.ok(rows.length >= 350, `${rows.length}`); assert.equal(new Set(BANK.map((c) => c[0])).size, BANK.length); assert.equal(new Set(rows.map((r) => r[0])).size, rows.length);
-  for (const [name, group, list] of BANK) { assert.equal(list.length, 5, name); assert.ok(['film', 'pixar', 'live', 'music', 'people', 'park', 'anaheim', 'world'].includes(group)); for (const [q, a, wrong, page] of list) { assert.equal(new Set([a, ...wrong].map((t) => t.toLowerCase())).size, 4, q); assert.ok(page.length > 1, q); assert.ok(q.length < 110, q); const said = ` ${q.toLowerCase().replace(/[^\w ]/g, ' ')} `; assert.ok(!said.includes(` ${a.toLowerCase().replace(/^(an?|the) /, '').replace(/[^\w ]/g, ' ')} `), `the clue gives it away: ${q}`); } }
+  for (const [name, group, list] of [...BANK, ...MORE]) { assert.equal(list.length, 5, name); assert.ok(['film', 'pixar', 'live', 'music', 'people', 'park', 'anaheim', 'world'].includes(group)); for (const [q, a, wrong, page] of list) { assert.equal(new Set([a, ...wrong].map((t) => t.toLowerCase())).size, 4, q); assert.ok(page.length > 1, q); assert.ok(q.length < 110, q); const said = ` ${q.toLowerCase().replace(/[^\w ]/g, ' ')} `; assert.ok(!said.includes(` ${a.toLowerCase().replace(/^(an?|the) /, '').replace(/[^\w ]/g, ' ')} `), `the clue gives it away: ${q}`); } }
   for (const [, , groups] of Object.values(TOPICS)) assert.ok(BANK.filter((c) => !groups || groups.includes(c[1])).length >= 18);
 });
 test('every kind of show comes to an end, with a winner and no clue twice', () => {
@@ -68,7 +69,7 @@ test('the host is not cut off by his own next line, only by what matters', async
 });
 
 test('the hard clues about films, songs and people are in order, and every subject of the board game has plenty of hard ones', () => {
-  const all = [...BANK, ...DEEP, ...TOUGH]; assert.equal(new Set(all.map((c) => c[0])).size, all.length); assert.equal(new Set(all.flatMap((c) => c[2].map((r) => r[0]))).size, all.flatMap((c) => c[2]).length); assert.ok(TOUGH.length >= 50);
+  const all = [...BANK, ...MORE, ...DEEP, ...TOUGH]; assert.equal(new Set(all.map((c) => c[0])).size, all.length); assert.equal(new Set(all.flatMap((c) => c[2].map((r) => r[0]))).size, all.flatMap((c) => c[2]).length); assert.ok(TOUGH.length >= 50);
   for (const [name, group, list, of] of TOUGH) { assert.equal(list.length, 5, name); assert.ok(['film', 'pixar', 'live', 'music', 'people', 'world'].includes(group), name); assert.ok([...BANK, ...NEW].some((c) => c[0] === of), `${name}: ${of}`); for (const [q, a, w, page] of list) { assert.ok(q.length < 110 && a.length < 40 && page, q); assert.equal(new Set([a, ...w].map((t) => t.toLowerCase())).size, 4, q); } }
   for (const l of ['hard', 'tough']) for (const d of decks('all', l)) assert.ok(d.filter((q) => q.hard >= 3).length >= 40, l); assert.ok(columns('tough', 'film').length >= 35 && columns('tough').every((c) => c[3] === 2));
 });

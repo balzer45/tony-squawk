@@ -2,6 +2,7 @@
 // Players name their own birds, so nobody is ever called by name.
 import { BANK } from './quizBank.js';
 import { DEEP } from './quizDeep.js';
+import { MORE } from './quizMore.js';
 import { TOUGH } from './quizTough.js';
 import { clip } from '../story/spoken.js';
 import { yule } from '../core/season.js';
@@ -37,7 +38,7 @@ SAID.kCastle = [[HOST, 'The drawbridge is down. One question, for the whole king
 SAID.kWin = [[HOST, 'Yes! The kingdom has a new ruler! Somebody light the fireworks!'], [HOST, 'Correct! Long live the flamingo!']];
 SAID.kShut = [[HOST, 'Ladies and gentlebirds, the park is now closing. Most pins wins.']];
 SAID.kRight = SAID.right.filter(([, t]) => !t.includes('board')); SAID.kWrong = SAID.wrong.filter(([, t]) => !t.includes('cost'));
-const asked = new Map([...BANK, ...DEEP, ...TOUGH].flatMap(([, , list]) => list.map((x) => [x[0], x])));
+const asked = new Map([...BANK, ...MORE, ...DEEP, ...TOUGH].flatMap(([, , list]) => list.map((x) => [x[0], x])));
 /** A question mark or a full stop tells the reader to let its voice fall. */
 const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`);
 export const clueLine = (q) => [HOST, tail(q)], answerLine = (a) => [HOST, tail(a)];

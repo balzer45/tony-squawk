@@ -426,6 +426,10 @@ The subject stands big in the middle of the card (`heading` in `quizHUD.js`) and
 
 In Mingo Kingdom a phone shows the board (`board()` in `phone.html`): the spaces in reach carry the same numbers as on the big screen, tapping one shows the way there, and Go sets off.
 
+**Room for the bars.** `src/ui/scale.js` fits a shared screen between the bars drawn over it (`barsOf`, `fitBetween`), and `covers` in a game tells the camera how far a card reaches down. `film.js` looks for an angle with a free view of the bird (`freeAngle`).
+
+**More clues.** `quizMore.js` holds more clues for everybody, made from checked lists with `node tools/quiz.mjs <folder> more`.
+
 **No repeats.** No clue comes twice in a game, and clues that are much the same (`akin` in `quizPool.js`: one answer for both, or each gives the other away) are kept apart. A subject of the board game that has run dry takes what the other levels have about it (`spare`), then what is left of the other subjects.
 
 **Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`, or with `deep` or `tough` behind it into the hard one. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
