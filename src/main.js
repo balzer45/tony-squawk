@@ -13,6 +13,7 @@ import { Triggers } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
 import { gunOf } from './party/ops.js';
 import { VIEWS, nextView } from './party/hoopsCam.js';
+import { BOOTH } from './party/booth.js';
 import { HEADS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
 import { CHOICES, FLOOR, LOOKS, PRESETS, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
@@ -60,7 +61,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, speech: 'off', speechPace: {}, pirates: true };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, speech: 'off', speechPace: {}, pirates: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
@@ -127,7 +128,7 @@ const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   size: ['Text and menu size', SIZES, (v) => ({ 0.85: 'Small', 1: 'Fits the screen', 1.2: 'Large', 1.4: 'Very large' })[v]],
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
-  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], pirates: ['Pirate radio (campaign)', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], booth: ['Commentary in the ball games', ['on', 'words', 'off'], (v) => BOOTH[v] ?? BOOTH.on], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], pirates: ['Pirate radio (campaign)', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */

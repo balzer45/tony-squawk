@@ -1,5 +1,6 @@
 // Flootball: eleven a side, college rules (flootRules.js), a playbook (flootPlays.js) and football physics: blocks that are held and lost, tackles that depend on speed, weight and angle, balls that tip and bounce.
 // The field runs along z, 1.5 metres to a yard. Goal lines at 75, end lines at 90, sidelines at 40. s.dir is the way the attack goes. Everyone shares one camera behind the ball.
+import { tape } from './tape.js';
 import { clamp } from '../core/math.js';
 import { TEAMS } from './teams.js';
 import { HASH, chooseTry, deadFoul, downWord, late, newGame, other, quarterWord, settle, tick, timeOut, timeUp, toGo, winner } from './flootRules.js';
@@ -61,7 +62,7 @@ const home = (s) => { for (const b of s.birds) { b.human = b.pilot = b.owner; b.
 
 // ---------- between plays
 function begin(s, first = false) {
-  const R = s.g; if (R.over) { home(s); s.finished = true; return; } home(s); s.dir = dirOf(R, R.off); s.play = 'call'; s.t = 0; s.P = null; s.meter = null; const kick = R.mode === 'kick' || R.mode === 'free'; s.face = kick && (captain(s, 1 - R.off) || !captain(s, R.off)) ? -s.dir : s.dir; s.los = zOf(s, R.at); s.x0 = ['play', 'fair'].includes(R.mode) && !(R.ot && R.down === 1 && R.at === 75) ? clamp(s.spotx, -HASH * YD, HASH * YD) : 0; if (!first) s.pc = s.admin ? 25 : 40; s.admin = false; s.pre = null; s.ask = 0;
+  const R = s.g; if (R.over) { home(s); s.finished = true; return; } home(s); s.dir = dirOf(R, R.off); tape(s, 'down', { d: R.down, to: Math.ceil(R.line - R.at - 0.4), at: Math.round(R.at), goal: R.line >= 100, mode: R.mode, first }); s.play = 'call'; s.t = 0; s.P = null; s.meter = null; const kick = R.mode === 'kick' || R.mode === 'free'; s.face = kick && (captain(s, 1 - R.off) || !captain(s, R.off)) ? -s.dir : s.dir; s.los = zOf(s, R.at); s.x0 = ['play', 'fair'].includes(R.mode) && !(R.ot && R.down === 1 && R.at === 75) ? clamp(s.spotx, -HASH * YD, HASH * YD) : 0; if (!first) s.pc = s.admin ? 25 : 40; s.admin = false; s.pre = null; s.ask = 0;
   s.adj = newAdj(); s.walks = -1; for (const D of Object.values(s.desk)) Object.assign(D, newDesk());
   for (const b of s.birds) { b.at = null; b.grab = ''; b.spec = b.tuck = false; b.hitT = b.swatT = 0; b.view = s.face > 0 ? 0 : Math.PI; b.down = false; b.eng = -1; b.free = 0; b.stun = 0; b.move = ''; b.moveT = 0; b.wind = 1; b.blown = false; b.fallT = 0; b.slide = false; b.fair = false; b.aim = -1; b.aimed = -1; b.mind = { t: 0, ft: 0, x: b.x, z: b.z, run: false }; }
   const a = callAttack(R, s.rng), d = callDefence(R, s.rng); s.pick = [0, 1].map((t) => { const mine = t === R.off, c = captain(s, t); const list = callsFor(R, t, mine ? a : d); return { i: 0, ok: !c, list, by: c?.owner ?? -1, tab: 0, page: 0, flip: false, tabs: tabsOf(list, mine, c ? [0, 1, 2].map(() => (mine ? callAttack : callDefence)(R, s.rng)) : []) }; }); arrange(s); Object.assign(s.ball, { mode: 'held', by: -1, x: s.x0, y: 0.35, z: s.los, vx: 0, vy: 0, vz: 0, to: -1, spin: 0 });
@@ -128,6 +129,7 @@ export function duties(s) {
 // ---------- the snap
 function go(s) {
   const R = s.g, P = play(s), r = s.rng, A = team(s, R.off), q = who(s, R.off, 'QB'), o = s.ball, C = cover(s); s.play = 'live'; s.t = 0; s.call = null; for (const D of Object.values(s.desk)) { D.menu = ''; D.see = ''; } { const h = inHand(s, R.off); if (h && h !== q && q.human < 0 && !s.desk[h.human].lock) pilot(s, h, q); }
+  tape(s, 'snap', { kind: P.type, d: R.down, at: Math.round(R.at), mode: R.mode });
   s.P = { id: P.id, flip: s.adj.flip, icons: [], kind: P.type, t: 0, by: R.off, last: R.off, at: R.at, x0: s.x0, fouls: [], gave: false, thrown: false, crossed: false, free: ['kick', 'punt'].includes(P.type), push: null, hold: 0, hit: -9, key: P.fake ? 0.35 : P.draw ? 0.9 : P.type === 'run' ? 0.12 : 9, targets: [], gone: false, aired: 0 };
   for (const b of s.birds) { b.job = null; b.leg = 0; b.go = { x: b.x, z: b.z }; b.tried = false; b.mind.ft = r.range(0, 0.12); b.mind.out = null; b.mind.err = [bell(r), bell(r)]; b.at = null; b.grab = ''; b.side0 = ((s.x0 - b.x) * s.dir) / YD; b.mind.read = (0.3 + 0.24 * (1 - b.skill) + r.next() * 0.14) * (b.team === R.off ? 1 : keyed(s.adj, P.type, P.hole === undefined ? undefined : P.hole * (s.adj.flip ? -1 : 1))); }
   if (P.type === 'kick') { duties(s); o.mode = 'tee'; o.by = -1; s.tell(q, 'swing', { heavy: true }); return; }
@@ -448,14 +450,19 @@ function dead(s, dt) {
   if (!P.settled && s.t < 0.55) for (const d of s.birds) if (d.human >= 0 && s.t > 0.2 && d.id !== o.by && hits(d)) { const e = foes(s, d).find((q) => far(q, d) < 1.8); if (e) { P.fouls.push({ type: 'late', by: d.team, at: P.at, bird: d.id, late: !!P.turned }); s.mark('pow', e.x, 1.5, e.z, { color: d.color }); drop(s, e, 0); e.stun = 0.8; break; } }
   if (o.mode === 'goal' || o.mode === 'air' || o.mode === 'boot') { fall(o, dt); if (o.y < 0.3) { o.y = 0.3; o.vy = Math.abs(o.vy) * 0.4; o.vx *= 0.7; o.vz *= 0.7; } }
   if (!P.settled && s.t >= 0.55) {
-    P.settled = true; credit(s); const say = settle(R, { ...P, fouls: P.fouls.map((f) => ({ ...f })) }), big = say.find((e) => e.score !== undefined), flag = say.find((e) => e.flag), main = big ?? say.find((e) => e.turn) ?? say.find((e) => e.first) ?? say.find((e) => !e.flag) ?? say[0], yes = (e) => e?.score !== undefined;
-    say.forEach((e) => flagged(s, e)); if (main && main !== flag) { const text = P.tip && main.text === 'Incomplete' ? P.tip : P.sack && !main.turn && !yes(main) ? `Sacked! ${main.text}` : main.gain !== undefined && main.first ? `First down! ${Math.round(main.gain)} yards` : main.text; if (!end3(P)) shout(s, text, yes(main) ? TEAMS[main.score] : main.turn ? TEAMS[R.off] : '#fff3d1', yes(main) ? 3 : 2); } else if (flag) shout(s, flag.text, '#ffd21f', 2.4);
+    P.settled = true; credit(s); const was0 = { off: R.off, d: R.down, at: R.at, mode: R.mode }, say = settle(R, { ...P, fouls: P.fouls.map((f) => ({ ...f })) }), big = say.find((e) => e.score !== undefined), flag = say.find((e) => e.flag), main = big ?? say.find((e) => e.turn) ?? say.find((e) => e.first) ?? say.find((e) => !e.flag) ?? say[0], yes = (e) => e?.score !== undefined;
+    say.forEach((e) => flagged(s, e)); report(s, say, was0, big, flag); if (main && main !== flag) { const text = P.tip && main.text === 'Incomplete' ? P.tip : P.sack && !main.turn && !yes(main) ? `Sacked! ${main.text}` : main.gain !== undefined && main.first ? `First down! ${Math.round(main.gain)} yards` : main.text; if (!end3(P)) shout(s, text, yes(main) ? TEAMS[main.score] : main.turn ? TEAMS[R.off] : '#fff3d1', yes(main) ? 3 : 2); } else if (flag) shout(s, flag.text, '#ffd21f', 2.4);
     if (flag) s.note = { text: flag.by === undefined ? flag.text : `Flag on ${['Pink', 'Blue'][flag.by]}: ${flag.text}`, until: s.time + 4 }; const f = flag && flag.taken && P.fouls.find((q) => q.type === flag.foul); if (f?.type === 'targeting') eject(s, s.birds[f.bird]);
     if (big && big.n === 6) { const b = holder(s); if (b) { b.stat.tds++; s.tell(b, 'boost', { tier: 2 }); s.mark('boom', b.x, 2.5, b.z, { color: b.color }); s.mark('ring', b.x, 2, b.z, { color: b.color }); } } if (say.some((e) => e.stop || e.score !== undefined || e.turn || e.flag)) s.admin = true; s.half = say.find((e) => e.stop) ? { text: say.find((e) => e.stop).text, until: s.time + 3.5 } : null; s.stay = big ? 3.4 : flag || say.some((e) => e.stop) ? 2.9 : main?.turn ? 2.5 : 1.75;
   }
   if (P.settled && s.t > s.stay) begin(s);
 }
 const end3 = (P) => P.quiet;
+/** The play in a few facts, for the commentators. */
+function report(s, say, was, big, flag) {
+  const P = s.P, R = s.g, t = (q) => say.some((e) => q.test(e.text ?? '')), run = P.kind !== 'pass' || !P.thrown, by = P.complete ? P.catcher : run ? P.runner ?? who(s, was.off, 'QB')?.id : -1, turned = P.by === 1 - was.off;
+  tape(s, 'play', { kind: P.kind, d: was.d, mode: was.mode, off: was.off, gain: R.gain, b: big && turned ? holder(s)?.id ?? -1 : by ?? -1, complete: !!P.complete, sack: !!P.sack, inc: !!P.inc, pick: !!P.pick, turn: turned, fumble: t(/^Turnover! /), downs: t(/on downs/), nogood: t(/^No good/) && was.mode === 'play', back: t(/Touchback|Fair catch/), first: say.some((e) => e.first), score: big?.n, two: t(/^Two points/), flag: !!flag, taken: !!flag?.taken, stop: say.some((e) => e.stop && /quarter|Half/.test(e.text)), half: say.some((e) => e.half) });
+}
 function credit(s) {
   const P = s.P, R = s.g; if (R.mode !== 'play') return; const got = clamp(P.at, 0, 100) - R.at; if (P.fouls.some((f) => f.type !== 'late')) return; if (P.complete && P.catcher !== undefined && !P.turned) { const b = s.birds[P.catcher], q = s.birds[P.passer]; b.stat.rec++; b.stat.yds += got; q.stat.cmp++; q.stat.pass += got; } else if (P.complete) { s.birds[P.passer].stat.cmp++; s.birds[P.catcher].stat.rec++; } else if (['run', 'pass', 'kneel'].includes(P.kind) && !P.thrown && !P.blocked && !P.turned) { const b = s.birds[P.runner ?? who(s, R.off, 'QB').id]; b.stat.car++; b.stat.rush += got; }
 }

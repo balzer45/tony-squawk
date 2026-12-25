@@ -30,11 +30,13 @@ import { MOST } from '../board/rules.js';
 import { createSides, firstSides, seatBirds, sidesReady, turnSide } from '../party/sides.js';
 import { createShare } from './voiceShare.js';
 import { namedLines } from '../motor/drama.js';
+import { boothNames } from '../party/booth.js';
+import { clip } from '../story/spoken.js';
 import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
 import { CLUBS } from '../party/hoopsTeams.js';
 
-export const LAN_VERSION = 60, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 61, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -175,7 +177,7 @@ export function createLan(ctx) {
   /** Everyone waits until the slowest computer has loaded, and long enough to read the controls. A computer that never answers is left behind after 12 seconds. */
   function go() {
     if (!ready || role !== 'host' || !wire) return; clearTimeout(ready.t); const t = performance.now() - ready.from, waiting = wire.seats.some((q) => peers.has(q.peer) && peers.get(q.peer).ready !== spec.g);
-    if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; const g = spec.g, off = () => { if (!wire || spec.g !== g) return; say('*', { t: 'go' }); play(); update(); }, L = gameNow()?.motor ? namedLines(ctx.session().sim) : []; if (!L.length) return off(); say('*', { t: 'voices' }); share.ready(L, off);
+    if ((waiting && t < 12000) || t < (spec.kind === 'party' ? 5000 : 800)) { ready.t = setTimeout(go, 200); return; } ready = null; const g = spec.g, off = () => { if (!wire || spec.g !== g) return; say('*', { t: 'go' }); play(); update(); }, motor = gameNow()?.motor, L = motor ? namedLines(ctx.session().sim) : settings.booth === 'off' ? [] : boothNames(ctx.session().sim).filter((l) => !audio.known?.has(clip(l.who, l.text))); if (!L.length) return off(); say('*', { t: 'voices' }); share.ready(L, off, motor ? undefined : 'The announcers are learning the names');
   }
   function play() { hide(); document.activeElement?.blur(); hud.msg = []; const tune = audio.nextSong(spec.kind === 'race' ? BIOMES[ctx.session().track.biome].song : spec.id === 'ops' || spec.id === 'royale' ? 'thrash' : null, spec.kind === 'race' ? ctx.session().world.style : ownTune(spec.id), spec.kind === 'race' ? ctx.session().track.biome : null); audio.still = spec.id === 'danceOff'; hud.tune(settings.sound && spec.kind === 'race' ? tune : null); ctx.state('race'); if (spec.camp === 'race') ctx.radio(); }
 

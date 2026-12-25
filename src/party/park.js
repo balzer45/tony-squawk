@@ -1,5 +1,6 @@
 // Beaksball at the ballpark: nine a side, true distances, the whole rulebook that matters: force outs, tag-ups, steals, pickoffs, fouls, walks, ground-rule doubles, extra innings with a runner on second, and two challenges of the strike zone for each side.
 // Pitcher against batter is a duel of hands and eyes (parkBall.js has the numbers); once the ball is hit, everybody runs. Players steer whoever matters: the pitcher, then the bird that can reach the ball, then the one who gets the throw.
+import { tape } from './tape.js';
 import { clamp, lerp } from '../core/math.js';
 import { TEAMS, TEAM_NAMES } from './teams.js';
 import { stepOf } from './pace.js';
@@ -11,7 +12,7 @@ export const DUGOUT = (t, i) => ({ x: (t ? 1 : -1) * (24 + i * 2.3), z: HOME - 5
 const on = (p) => { const i = clamp(Math.floor(p), 0, 3), f = p - i, a = BASES[i], b = BASES[i + 1]; return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, psi: Math.atan2(b.x - a.x, b.z - a.z) }; };
 export const armOf = (s, t) => s.birds[s.arm[t]], fielders = (s) => s.side[1 - s.bat], paceOf = (s) => lerp(0.6, 0.97, clamp(s.skill ?? 0.6, 0, 1)), call = (s, text, color = '#ffd21f', t = 1.6) => { s.call = { text, color, until: s.time + t }; };
 /** What just happened, for whoever tells the story. */
-const note = (s, k, more = {}) => { s.told = (s.told ?? 0) + 1; s.news = [...(s.news ?? []).slice(-7), { n: s.told, k, at: s.time, ...more }]; };
+const note = tape;
 const seats = (s, t) => s.crew[t], userOf = (s, t) => { const L = seats(s, t); return L.length ? L[(s.inning + s.up[1 - t]) % L.length] : -1; };
 /** Puts a player in charge of another bird of the same side. */
 function give(s, seat, to) { if (seat < 0 || !to || to.human === seat) return; const from = s.birds.find((b) => b.human === seat); if (!from || from.team !== to.team) return; const old = to.human; to.human = to.pilot = seat; from.human = from.pilot = old; const w = from.was, i = from.inp; from.was = to.was; from.inp = to.inp; to.was = w; to.inp = i; from.tap = {}; from.flick = ''; }

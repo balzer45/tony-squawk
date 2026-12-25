@@ -308,6 +308,18 @@ Fifty levels, or a road by chance. Parties and the board game always use a road 
 
 **Staying in the ball.** `fitBall` tries a flamingo in every pose once and makes it just small enough to stay inside the glass. A test has computers finish all fifty levels.
 
+## The commentary booth
+
+Basketball, football and baseball at the ballpark are called by two announcers. Which of the two crews has the game depends on its seed. Options, Commentary: on, on with the words on screen, or off.
+
+| File | Job |
+|---|---|
+| `tape.js` | The rules put facts on a short tape (`s.tape`): who scored, how, the down, the pitch. It travels over a LAN |
+| `boothTalk.js` | All the words, by sport and by moment. `P` says what happened, `C` says why, `hot` is for close endings, `H` is the voice in the hall, `S` the reporter |
+| `booth.js` | Reads the tape, picks what matters, keeps the thread, and speaks. Every computer has its own |
+
+A call is put together from clips: a name, then what happened, then a score or a number. Every line comes with the game, and so does every first name a computer bird can have. Names of players are made before the match if computer voices are on; without them the line is said without the name. After changing words, run `tools/made-voices.html` and `tools/made-voices.mjs`.
+
 ## Beaksball at the ballpark
 
 Nine a side for 1, 3, 6 or 9 innings, chosen on the rules card. A mix of games and the board game use the small backyard version in `baseball.js`.

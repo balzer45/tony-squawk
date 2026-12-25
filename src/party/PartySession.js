@@ -1,4 +1,5 @@
 // One minigame on screen: the party simulation, its set, the birds and the cameras. Same shape as game/Session.js, so main.js can run either.
+import { Booth, booths } from './booth.js';
 import { countdown } from './hoopsClock.js';
 import { createTalk } from './quizTalk.js';
 import * as THREE from 'three';
@@ -39,7 +40,7 @@ export class PartySession {
     // Whoever rolls about in a ball stays inside it, however tall: measured once, over running, standing, cheering and sulking.
     if (id === 'rollOut') this.fits = this.models.map((m, i) => fitBall(m, [0, 0.13, 0.31, 0.47].flatMap((t) => [[0, undefined], [15, undefined], [0, 'cheer'], [0, 'sulk']].map(([speed, mood]) => () => m.pose(stance(s.birds[i], { ...s.birds[i], x: 0, y: 0, z: 0, psi: 0, stride: t * 4, speed }, true), 1 / 15, t * 3.7, mood, null)))));
     this.colors = s.birds.map((b) => b.color); this.cams = Array.from({ length: Math.max(1, this.shared ? 1 : this.humans.length) }, () => new THREE.PerspectiveCamera(60, 1, 0.1, 2000)); this.eyes = this.cams.map(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3(), on: false }));
-    for (const e of entrants) if (here(e.human)) audio.tune(e.human, e.look?.form); this.shown = this.models.map(() => true); this.snap(); this.build(1); hud.msg = []; this.kcam = this.first ? new KillCam(this) : null;
+    for (const e of entrants) if (here(e.human)) audio.tune(e.human, e.look?.form); this.shown = this.models.map(() => true); this.snap(); this.build(1); hud.msg = []; this.kcam = this.first ? new KillCam(this) : null; if (booths(s)) this.booth = new Booth({ audio, sim: s });
   }
   /** New clothes, parts or a name for one bird, while everything goes on. */
   redress(i, name, look, mods) {
@@ -66,7 +67,7 @@ export class PartySession {
       this.snap(); sim.step(live ? players : []); this.reseat(); players.forEach((p, i) => { this.taps[i].length = 0; });
       sim.birds.forEach((b, i) => evs[i].push(...b.events.splice(0))); const m = sim.marks.splice(0); if (wire) told.push(...m); this.marks(m);
     }
-    this.reseat(); if (this.id === 'hoops') { const c = countdown(sim, this.beeps); this.beeps = c.now; for (const k of c.say) audio.party(this.humans[0]?.human ?? 0, [{ type: k === 'shot' ? 'shotclock' : k }]); } wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done'; this.kcam?.step(dt, players);
+    this.reseat(); if (this.id === 'hoops') { const c = countdown(sim, this.beeps); this.beeps = c.now; for (const k of c.say) audio.party(this.humans[0]?.human ?? 0, [{ type: k === 'shot' ? 'shotclock' : k }]); } wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done'; this.kcam?.step(dt, players); if (this.booth && (live || over)) { if (this.settings.booth === 'off') this.booth.stop(); else { this.booth.words = this.settings.booth === 'words'; this.booth.update(dt); } }
     this.view.forEach((v, i) => {
       const b = sim.birds[i], m = this.models[i]; if (sim.isle && !b.out && this.humans.length && !this.near(v)) { m.root.visible = this.discs[i].visible = this.shown[i] = false; this.react(b, evs[i]); return; } const ball = this.id === 'rollOut', gone = b.out && !(over && sim.game.survival && b.rank === 1) && !(this.first && this.gore && !b.gibbed); m.root.visible = !gone && (ball || v.y > -14) && !(b.mode === 'rest' && b.got === 0);
       const dancing = this.id === 'danceOff' ? (over ? b.rank <= 3 : b.combo > 0) : over ? b.rank === 1 : b.finished, mood = dancing ? 'cheer' : (over && !dancing) || b.stun > 0.05 || (this.id === 'danceOff' && b.grade?.text === 'Missed') ? 'sulk' : undefined, t = this.id === 'danceOff' && !over ? (sim.time / (BEAT * 2)) * ((Math.PI * 2) / 7) : this.time + i;
@@ -149,5 +150,5 @@ export class PartySession {
     drawParty(this.hud, this, ps, dt, quiet); if (!this.trial || quiet) return; const H = this.hud, { g, w, h } = H, u = Math.max(0.6, Math.min(1.5, w / 1200, h / 760)), t = 'Practice. Pause when you are ready to play for real'; g.font = `${18 * u}px "Arial Rounded MT Bold",system-ui`; const W = g.measureText(t).width + 40 * u, y = h * 0.13;
     g.fillStyle = 'rgba(42,13,63,.9)'; g.strokeStyle = '#7ff5c0'; g.lineWidth = 3; g.beginPath(); g.roundRect((w - W) / 2, y, W, 36 * u, 18 * u); g.fill(); g.stroke(); g.fillStyle = '#7ff5c0'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(t, w / 2, y + 24 * u);
   }
-  dispose() { this.talk?.end(); this.set.dispose?.(); disposeScene(this.world.scene); }
+  dispose() { this.talk?.end(); this.booth?.stop(); this.set.dispose?.(); disposeScene(this.world.scene); }
 }

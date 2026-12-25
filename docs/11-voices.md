@@ -19,7 +19,7 @@ How to use the voices in another project, how to write a line, and how to add a 
 
 These voices are made by a computer. They started from recordings of people who gave them away for uses like this one. The recordings were trimmed and levelled, some were made higher, lower, faster or slower, and moods were added by the model. None of these people said the lines in the game, and none of them endorses it.
 
-- **CSTR VCTK Corpus**, by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Biscuit, most of the birds in the districts, and everybody on the radio in the car games.
+- **CSTR VCTK Corpus**, by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Biscuit, most of the birds in the districts, everybody on the radio in the car games, and the announcers of the ball games.
 - **Alba MacKenna**, voice recordings. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Goldie Feathers.
 - **Voice Zero**. CC0. Static and Moth.
 - **Unmute Voice Donation Project**, by Kyutai and its volunteers. CC0. Two of the birds in the districts.
