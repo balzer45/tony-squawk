@@ -11,16 +11,20 @@ import { MAPS, MAP_IDS } from './opsMaps.js';
 import { sampler } from './decathlon.js';
 import { SETUPS, setupOf } from './setups.js';
 import { crewFor } from './opsCrew.js';
+import { shortRace } from '../motor/race.js';
 
 export const LEVELS = [{ name: 'Chill', skill: 0.1, pay: 0.8 }, { name: 'Groovy', skill: 0.5, pay: 1 }, { name: 'Wild', skill: 0.85, pay: 1.3 }, { name: 'Off, humans only', skill: 0.6, pay: 0.8, off: true }];
 /** How a round is set up. Beak Ops: want is { mode, map, twist }, each a name or 'any', and the seed settles whatever is left open. The sports bring their own choices, or play a short match inside a party. */
 export function armsFor(id, seed, want = null) {
+  if ((id === 'flockcar' || id === 'formula') && !want) return { car: shortRace(id, makeRng(`arms/${seed}`)) };
   if (id === 'flootball' && !want) return { floot: { only: 'ot' } }; if (id === 'golf' && !want) return { round: { from: 3 * makeRng(`arms/${seed}`).int(0, 5), holes: 3 } }; if (id === 'decathlon' && !want) return { list: sampler(makeRng(`arms/${seed}`)) }; if (SETUPS[id]) return want ? SETUPS[id].extra(setupOf({ [id]: want }, id)) : undefined;
   if (id === 'royale') return { flock: [2, 4].includes(+want?.flock) ? +want.flock : 1 }; if (id !== 'ops') return undefined; const r = makeRng(`arms/${seed}`), modes = r.pick(MODE_IDS), maps = r.pick(MAP_IDS), luck = r.next(), mode = MODES[want?.mode] ? want.mode : modes, map = MAPS[want?.map] ? want.map : maps, list = twistsFor(mode), twist = want && want.twist !== 'any' ? (TWISTS[want.twist] && list.includes(want.twist) ? want.twist : 'none') : luck < (want ? 1 : 0.35) ? r.pick(list.slice(1)) : 'none'; return { mode, map, twist };
 }
 /** The game being played, as it will be called and scored this time. */
 export const gameOf = (cup) => { const id = cup.games[cup.at]; return GAMES[id]?.variant ? GAMES[id].variant(armsNow(cup)) : GAMES[id]; };
-export const armsNow = (cup) => ((cup.arms ??= {})[cup.at] ??= armsFor(cup.games[cup.at], `${cup.seed}/${cup.at}`, cup.rules.arms));
+export const armsNow = (cup) => ((cup.arms ??= {})[cup.at] ??= peopleOnly(cup, armsFor(cup.games[cup.at], `${cup.seed}/${cup.at}`, cup.rules.arms)));
+/** Humans only means no other drivers on the track either. */
+const peopleOnly = (cup, arms) => (arms?.car && LEVELS[cup.rules.level]?.off ? { ...arms, car: { ...arms.car, same: true } } : arms);
 /** Every minigame: the ones that open with the campaign, then the short ones, which are always open. */
 export const ALL_IDS = [...GAME_IDS, ...MINI_IDS];
 export const LENGTHS = [3, 5, 8];
@@ -90,7 +94,7 @@ export function finishGame(save, cup, sim, entrants) {
     const p = save.players[r.human], was = playerLevel(p); p.bucks += r.paid; p.earned += r.paid; p.xp += Math.round(r.paid * 0.8) + 10; r.levelUp = playerLevel(p) > was ? playerLevel(p) : 0;
   }
   // Everyone for themselves, with extras in the field: the screen shows where people really came, though party points are only shared out inside the party.
-  if (sim.rule && !sim.rule.teams && party.length < sim.birds.length) return { rows: sim.ranked.map((b) => ({ ...(rows.find((r) => r.bird === b) ?? { key: b.key, name: b.name, human: -1, bird: b, points: 0, paid: 0, extra: true }), rank: b.rank })), table, done };
+  if (((sim.rule && !sim.rule.teams) || sim.game.motor) && party.length < sim.birds.length) return { rows: sim.ranked.map((b) => ({ ...(rows.find((r) => r.bird === b) ?? { key: b.key, name: b.name, human: -1, bird: b, points: 0, paid: 0, extra: true }), rank: b.rank })), table, done };
   return { rows, table, done };
 }
 export const partsFitted = (p) => statKeys.reduce((n, k) => n + p.upgrades[k], 0);

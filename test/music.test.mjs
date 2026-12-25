@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BIOMES, STYLES } from '../src/core/data.js';
 import { GameAudio, LEVELS, LOUDEST, cleanLevels } from '../src/audio/Audio.js';
-import { ALBUM, HOMES, Jukebox, MENU_TUNES, TUNES } from '../src/audio/tunes.js';
+import { ALBUM, HOMES, Jukebox, MENU_TUNES, OWN, TUNES } from '../src/audio/tunes.js';
 import { SHUFFLE, SONGS, SONG_KEYS, KINDS, parseLine, notesAt, songLength } from '../src/audio/songs.js';
 
 test('every song is written to full length and names real chords and layers', () => {
@@ -53,7 +53,7 @@ test('the volume sliders reach their own sounds, are remembered safely, and Soun
 const box = (have) => { const log = [], c = { currentTime: 0, state: 'running', createGain: () => ({ gain: { value: 0, setTargetAtTime() {} }, connect() {}, disconnect() {} }), createMediaElementSource: () => ({ connect() {} }) }, J = new Jukebox({ open: async (f) => f, make: (f) => { const on = {}; log.push(f); return { f, paused: true, playbackRate: 1, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, addEventListener: (k, fn) => { on[k] = fn; }, end: () => on.ended() }; } }); J.have = have; J.plug(c, { menu: {}, race: {} }); return { J, c, log, run: async (on, secs = 1, hurry) => { for (let t = 0; t < secs; t += 0.1) { c.currentTime += 0.1; J.frame(on, hurry); await null; await null; await null; } } }; };
 const files = JSON.parse(fs.readFileSync(new URL('../data/music/list.json', import.meta.url), 'utf8'));
 test('there is a recording for every piece, one race tune for every art style, and the files are sound', () => {
-  for (const k in STYLES) assert.ok(TUNES[k] && !TUNES[k].menu, `a tune for ${k}`); const maps = Object.keys(TUNES).filter((k) => !TUNES[k].menu && !STYLES[k]); assert.ok(maps.length && maps.every((k) => BIOMES[k]), 'the rest belong to maps'); for (const k in TUNES) assert.ok(files.includes(k), k); assert.ok(!files.some((f) => /^theme-/.test(f)), 'the theme has one version');
+  for (const k in STYLES) assert.ok(TUNES[k] && !TUNES[k].menu, `a tune for ${k}`); const maps = Object.keys(TUNES).filter((k) => !TUNES[k].menu && !STYLES[k]); const own = Object.values(OWN).flat(); assert.ok(maps.length && maps.every((k) => BIOMES[k] || own.includes(k)), 'the rest belong to maps or to the car games'); for (const k in TUNES) assert.ok(files.includes(k), k); assert.ok(!files.some((f) => /^theme-/.test(f)), 'the theme has one version');
   let secs = 0; for (const f of files) { const b = fs.readFileSync(new URL(`../data/music/${f}.mp3`, import.meta.url)); assert.ok(b.toString('latin1', 0, 3) === 'ID3' || b[0] === 0xff, f); assert.ok(b.length > 1e6 && b.length < 5e6, `${f} ${b.length}`); if (MENU_TUNES.includes(f)) secs += b.length / 12000; } assert.ok(secs > 30 * 60, `the menus play for ${Math.round(secs / 60)} minutes`);
 });
 test('the menus open with the theme and then play every piece once before any comes back', async () => {
@@ -74,7 +74,7 @@ test('every world finds its music: by style, except that fire is opera and the w
 });
 
 test('the soundtrack has every piece once, opens with the theme, and plays on in its order from any song until it is stopped', async () => {
-  assert.deepEqual([...ALBUM].sort(), Object.keys(TUNES).sort()); assert.equal(ALBUM[0], 'theme'); const { J, log, run } = box(ALBUM); await run('menu'); const seen = []; J.onAlbum = () => seen.push(J.album); J.playAlbum(ALBUM[34]); await run('menu', 0.3); for (let i = 0; i < 3; i++) { J.menu.el.end(); await run('menu', 0.3); }
-  assert.deepEqual(log.slice(1), [ALBUM[34], ALBUM[35], ALBUM[0], ALBUM[1]]); assert.deepEqual(seen, [ALBUM[35], ALBUM[0], ALBUM[1]]); await run('race'); await run('menu'); assert.equal(log.length, 5, 'a race in between does not lose the place'); J.playAlbum(null); assert.equal(J.album, null); J.menu.el.end(); await run('menu', 0.3); assert.ok(MENU_TUNES.includes(log.at(-1))); assert.notEqual(log.at(-1), log.at(-2));
+  assert.deepEqual([...ALBUM].sort(), Object.keys(TUNES).sort()); assert.equal(ALBUM[0], 'theme'); const { J, log, run } = box(ALBUM); await run('menu'); const seen = []; J.onAlbum = () => seen.push(J.album); J.playAlbum(ALBUM.at(-2)); await run('menu', 0.3); for (let i = 0; i < 3; i++) { J.menu.el.end(); await run('menu', 0.3); }
+  assert.deepEqual(log.slice(1), [ALBUM.at(-2), ALBUM.at(-1), ALBUM[0], ALBUM[1]]); assert.deepEqual(seen, [ALBUM.at(-1), ALBUM[0], ALBUM[1]]); await run('race'); await run('menu'); assert.equal(log.length, 5, 'a race in between does not lose the place'); J.playAlbum(null); assert.equal(J.album, null); J.menu.el.end(); await run('menu', 0.3); assert.ok(MENU_TUNES.includes(log.at(-1))); assert.notEqual(log.at(-1), log.at(-2));
   J.have = ['theme', 'boa']; J.playAlbum('reef'); assert.equal(J.album, null, 'nothing to play'); J.playAlbum('theme'); await run('menu', 0.3); J.menu.el.end(); await run('menu', 0.3); assert.equal(J.album, 'boa', 'skips what is missing');
 });

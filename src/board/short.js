@@ -1,7 +1,8 @@
-// The minigames of a party on a board. Most are short already and go in as they are; the seven long ones get a version that is over in a minute or two.
+// The minigames of a party on a board. Most are short already and go in as they are; the long ones get a version that is over in a minute or two.
 import { GAMES, MINI_IDS } from '../party/games.js';
 import { MAP_IDS } from '../party/opsMaps.js';
 import { makeRng } from '../core/rng.js';
+import { boardRace } from '../motor/race.js';
 
 /** Every full-size Beak Ops map. The Shoebox is left out: far too cramped for a party. */
 export const NORMAL = MAP_IDS.filter((id) => id !== 'shoebox');
@@ -9,6 +10,7 @@ export const NORMAL = MAP_IDS.filter((id) => id !== 'shoebox');
 export const SHORT = {
   ops: (r, teams) => ({ mode: r.pick(teams ? ['tdm', 'conf'] : ['ffa', 'heavy', 'sick']), map: r.pick(NORMAL), twist: 'none', limit: 90 }),
   royale: () => ({ short: true, flock: 1 }), longShot: () => ({ flights: 1 }), golf: (r) => ({ round: { from: r.int(0, 17), holes: 1 } }), decathlon: (r) => ({ list: [r.pick(['dash', 'quarter', 'hurdles', 'long', 'spear', 'shot'])] }), baseball: () => ({ innings: 1 }),
+  flockcar: (r) => boardRace('flockcar', r), formula: (r) => boardRace('formula', r),
   hoops: () => ({ deal: { size: 3, secs: 60, periods: 1, calls: 'street', calm: true } }),
 };
 export const shortFor = (id, seed, teams = false) => SHORT[id]?.(makeRng(`short/${seed}`), teams);

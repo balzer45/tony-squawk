@@ -1,0 +1,72 @@
+// The two car games: the tracks, the rules, the garage, the steering wheels and the sound.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GRAND, GRAND_ORDER, STOCK, STOCK_ORDER } from '../src/motor/venues.js';
+import { trackOf } from '../src/motor/track.js';
+import { CARS, KNOBS, carFor, topSpeed } from '../src/motor/cars.js';
+import { STOCK_POINTS, GRAND_POINTS, lapsFor, shortRace } from '../src/motor/race.js';
+import { cleanCars } from '../src/motor/garage.js';
+import { engineLoop } from '../src/motor/motorSound.js';
+import { readWheel, wheelOf } from '../src/input/wheels.js';
+import { PartySim } from '../src/party/PartySim.js';
+import { GAMES } from '../src/party/games.js';
+import { SETUPS, setupOf } from '../src/party/setups.js';
+import { armsNow, finishGame, newCup } from '../src/party/cup.js';
+import { newSave } from '../src/game/Save.js';
+import { makeRng } from '../src/core/rng.js';
+import { OWN, TUNES } from '../src/audio/tunes.js';
+
+test('every track closes, is as long as the real one, and never doubles back on itself', () => {
+  assert.equal(GRAND_ORDER.length, 24); assert.ok(STOCK_ORDER.length >= 28);
+  for (const [kind, order, V] of [['stock', STOCK_ORDER, STOCK], ['grand', GRAND_ORDER, GRAND]]) for (const id of order) {
+    const T = trackOf(kind, id), n = T.n; assert.ok(Math.abs(T.len - V[id].len) / V[id].len < 0.01, `${id} length`); assert.ok(V[id].laps > 0 && V[id].name && V[id].real && V[id].word, id);
+    const gap = Math.hypot(T.X[0] - T.X[n - 1], T.Z[0] - T.Z[n - 1]); assert.ok(gap < T.ds * 1.6, `${id} closes`); for (const L of [T.X, T.Z, T.H, T.K, T.B, T.wl, T.wr]) for (let i = 0; i < n; i += 7) assert.ok(Number.isFinite(L[i]), id);
+    assert.ok(fs.existsSync(new URL(`../data/previews/${kind}-${id}.webp`, import.meta.url)), `a picture of ${id}`);
+  }
+  for (const id of Object.keys(OWN)) for (const k of OWN[id]) assert.ok(TUNES[k] && GAMES[id]);
+});
+
+test('no organisation or driver is called by its real name', () => {
+  const all = JSON.stringify([STOCK, GRAND, GAMES.flockcar.name, GAMES.flockcar.blurb, GAMES.formula.name, GAMES.formula.blurb]).toLowerCase(); assert.ok(!/nascar|formula 1|formula one/.test(all));
+});
+
+test('both cars are as heavy and as fast as the real ones', () => {
+  const s = carFor('stock', trackOf('stock', 'michigan')), g = carFor('grand', trackOf('grand', 'monza')); assert.ok(topSpeed(s) * 3.6 > 270 && topSpeed(s) * 3.6 < 340, `${topSpeed(s) * 3.6}`); assert.ok(topSpeed(g) * 3.6 > 300 && topSpeed(g) * 3.6 < 390, `${topSpeed(g) * 3.6}`); assert.equal(CARS.grand.mass, 768); assert.equal(CARS.grand.base, 3.4);
+});
+
+test('points as in the real series', () => { assert.deepEqual([1, 2, 3, 36, 40].map(STOCK_POINTS), [55, 35, 34, 1, 1]); assert.deepEqual(GRAND_POINTS, [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]); });
+
+const run = (id, car, n, seed, secs = 900) => { const s = new PartySim(id, Array.from({ length: n }, (_, i) => ({ key: `k${i}`, name: `Bird ${i}`, human: -1, skill: 0.5 + (i % 5) * 0.03 })), { seed, game: GAMES[id].variant({ car }), extra: { car } }); s.film = 0.1; let k = 0; for (; k < 60 * secs && s.phase !== 'done'; k++) { s.step([]); for (const b of s.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.speed), `${id} ${b.id}`); } s.marks.length = 0; } return s; };
+
+test('a stock car race starts under the pace car, runs to the flag and hands out points', () => {
+  const s = run('flockcar', { venue: 'bristol', laps: 8, field: 12 }, 12, 'one'); assert.equal(s.phase, 'done'); assert.equal(s.birds.length, 12); assert.ok(s.birds.filter((b) => b.fin).length >= 5); const W = s.birds[s.order[0]]; assert.equal(W.place, 1); assert.ok(W.points >= 55); assert.equal(new Set(s.birds.map((b) => b.place)).size, 12);
+});
+
+test('a formula race runs to the flag, and the results name whoever really won', () => {
+  const car = { venue: 'spielberg', laps: 3, field: 10 }, s = run('formula', car, 10, 'two'); assert.equal(s.phase, 'done'); assert.equal(s.birds[s.order[0]].points, 25); const save = newSave(), cup = newCup(save, { players: 1, level: 1, own: false }, ['formula'], 'x');
+  const res = finishGame(save, cup, s, s.birds.map((b) => ({ key: b.key, name: b.name, human: -1, extra: b.id > 5 }))); assert.equal(res.rows.length, 10); assert.equal(res.rows[0].name, s.birds[s.order[0]].name); const T = s.game.sheet(s)[0]; assert.equal(T.rows.length, 10); assert.equal(T.rows[0].cells.length, T.heads.length);
+});
+
+test('the same race twice is the same race', () => { const car = { venue: 'martinsville', laps: 5, field: 8 }, f = () => run('flockcar', car, 8, 'same', 45).birds.map((b) => [b.at.toFixed(6), b.speed.toFixed(6)]).join(); assert.equal(f(), f()); });
+
+test('every choice on the card is a valid one', () => {
+  for (const id of ['flockcar', 'formula']) { const S = SETUPS[id], o = setupOf({}, id); assert.ok(S.ok(o)); for (const [k] of S.rows(o)) for (const [v] of S.list(o, k)[k] ?? S.list(o, k)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q), `${id} ${k} ${v}`); const c = S.extra(q).car; assert.ok(c.laps >= 3 && c.field >= 6); } assert.ok(lapsFor(id === 'formula' ? 'grand' : 'stock', o.venue, 1) >= 40); for (let i = 0; i < 20; i++) { const r = shortRace(id, makeRng(`s${i}`)); assert.ok((id === 'formula' ? GRAND : STOCK)[r.venue] && r.laps <= 5); } }
+});
+
+test('a garage from any save is put in order', () => {
+  const c = cleanCars({ stock: { tune: { nonsense: 5, [Object.keys(KNOBS.stock)[0]]: 99 }, no: -4, art: 77 }, turn: 12, hands: 'feet' }); assert.equal(c.stock.tune[Object.keys(KNOBS.stock)[0]], 1); assert.ok(!('nonsense' in c.stock.tune)); assert.equal(c.hands, 'keys'); assert.ok([270, 360, 540, 900, 1080].includes(c.turn)); assert.deepEqual(cleanCars(c), c); assert.deepEqual(cleanCars(cleanCars(null)), cleanCars(null)); assert.ok(newSave().players[0].cars);
+});
+
+test('racing wheels are recognised, and an ordinary pad is not one', () => {
+  for (const id of ['Logitech G29 Driving Force Racing Wheel (Vendor: 046d Product: c24f)', 'Thrustmaster T300RS Racing Wheel (Vendor: 044f Product: b66e)', 'Fanatec CSL DD (Vendor: 0eb7 Product: 0020)', 'MOZA R9 Base (Vendor: 346e Product: 0002)']) assert.ok(wheelOf(id), id);
+  assert.equal(wheelOf('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'), null); const raw = { id: 'Logitech G29 Driving Force Racing Wheel (Vendor: 046d Product: c24f)', axes: [0.5, 0, 1, 0, 0, 1, 0, 0, 0, 0], buttons: Array.from({ length: 25 }, () => ({ pressed: false, value: 0 })) }; const r = readWheel(raw, { buttons: raw.buttons }, null); assert.ok(r && Math.abs(Math.abs(r.turn) - 0.5) < 0.02);
+});
+
+test('engine loops have no click at the seam and no silence', () => {
+  for (const [k, list] of [['stock', [1100, 5300, 8900]], ['grand', [3600, 9400, 12400]]]) for (const rpm of list) for (const load of [0, 1]) { const d = engineLoop(k, rpm, load); let step = 0, e = 0, peak = 0; for (let i = 1; i < d.length; i++) { step = Math.max(step, Math.abs(d[i] - d[i - 1])); e += d[i] * d[i]; peak = Math.max(peak, Math.abs(d[i])); } assert.ok(Math.abs(d[0] - d.at(-1)) <= step * 1.2, `${k} ${rpm}`); assert.ok(Math.sqrt(e / d.length) > 0.15 && peak < 1.3, `${k} ${rpm} ${peak}`); }
+});
+
+test('humans only: nobody but the players is on the track, under their own names', () => {
+  const save = newSave(); for (const id of ['flockcar', 'formula']) { const cup = newCup(save, { players: 2, level: 3, own: true }, [id], 'H'), g = new PartySim(id, [0, 1].map((i) => ({ key: i, name: `P${i}`, human: i, mods: {}, look: {} })), { seed: 'h', extra: armsNow(cup) }); assert.deepEqual(g.birds.map((b) => b.name), ['P0', 'P1'], id); }
+});

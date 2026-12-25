@@ -15,7 +15,7 @@ test('every racing part helps on foot, and none hurts', () => {
   for (const part of statKeys) { let was = stock; for (let n = 1; n <= UPGRADES.costs.length; n++) { const now = partyStats(buildTuning(modsFor({ [part]: n }))); let up = false; for (const k of Object.keys(now)) { assert.ok(now[k] >= was[k] - 1e-9, `${part} ${n} worsens ${k}`); if (now[k] > was[k] + 1e-4) { up = true; used.add(k); } } assert.ok(up, `${part} ${n} does nothing`); was = now; } }
   assert.deepEqual([...used].sort(), Object.keys(STAT_NAMES).sort()); const listed = new Set(GAME_IDS.flatMap((id) => GAMES[id].helps)); for (const k of Object.keys(STAT_NAMES)) assert.ok(listed.has(k), `${k} helps somewhere`);
 });
-for (const id of GAME_IDS) if (!SHOOTERS.includes(id)) fair(id);
+for (const id of GAME_IDS) if (!SHOOTERS.includes(id) && !['flockcar', 'formula'].includes(id)) fair(id);   // the shooters and the cars have files of their own, side by side
 test('survival games still finish when everyone is fully upgraded', () => { for (const id of ['skipBeak', 'hotTiles', 'hotEgg']) for (let s = 0; s < 4; s++) { const g = play(id, birds(() => 0.9, () => full), `F${s}`); assert.ok(g.time < g.limit - 5, id); assert.ok(g.birds.filter((b) => b.rank === 1).length <= 2, 'two can fall in the same instant, no more'); } });
 test('sticks and buttons move a human bird: right on the stick is right on screen', () => {
   const field = birds(() => 0.5); field[0].human = 0; const g = new PartySim('kingNest', field, { seed: 'H' }), b = g.birds[0]; while (g.phase === 'countdown') g.step([]); const x = b.x; for (let i = 0; i < 30; i++) g.step([{ mx: 1, my: 0 }]); assert.ok(b.x < x - 1, 'the shared camera looks along +z, so its right is -x');
@@ -29,7 +29,7 @@ test('a party: points, pay, ties and newcomers', () => {
   const even = Cup.lineup(save, { ...cup, rules: { ...cup.rules, own: false } }); for (const e of even) assert.deepEqual(e.mods, even[0].mods);
 });
 
-test('every minigame is in exactly one group, and every group has something from the start', async () => {
+test('every minigame is in exactly one group, and every group but the cars has something from the start', async () => {
   const { KINDS, KIND_IDS, grouped, kindOf } = await import('../src/party/kinds.js'), all = Object.values(KINDS).flatMap((k) => k[2]); assert.deepEqual([...all].sort(), Object.keys(GAMES).sort()); assert.equal(new Set(all).size, all.length);
-  assert.equal(grouped(all).length, KIND_IDS.length); assert.equal(grouped(all).flatMap((g) => g[2]).length, all.length); assert.equal(kindOf('hoops'), 'sports'); const open = Cup.gamesFor({ players: 2, level: 1 }, null); for (const [k, , ids] of grouped(all)) assert.ok(ids.some((id) => open.includes(id)), k);
+  assert.equal(grouped(all).length, KIND_IDS.length); assert.equal(grouped(all).flatMap((g) => g[2]).length, all.length); assert.equal(kindOf('hoops'), 'sports'); const open = Cup.gamesFor({ players: 2, level: 1 }, null); for (const [k, , ids] of grouped(all)) if (k !== 'wheels') assert.ok(ids.some((id) => open.includes(id)), k);
 });

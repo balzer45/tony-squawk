@@ -13,11 +13,17 @@ export const TUNES = {
   // A map of 0.59.0 can have a tune of its own, by the key of the map: heard there in its home style. Made with Google Gemini. The others play the tune of their style.
   temple: { name: "Jaguar's Throttle", feel: 'Latin funk' }, casino: { name: 'Double Down at Midnight', feel: 'Big band swing' }, clouds: { name: 'Where The Wind Climbs', feel: 'Airy orchestra' }, swamp: { name: "Gator's Midnight Stomp", feel: 'Swamp blues' }, toys: { name: 'Clockwork Carnival Parade', feel: 'Toy parade' },
   blossom: { name: 'Sun Drenched Matsuri', feel: 'Festival funk' }, sunken: { name: 'Trench Tide', feel: 'Deep dub' }, moon: { name: 'Sea of Tranquility', feel: 'Moog space rock' }, works: { name: 'The Noon Hour Invention', feel: 'Victorian machine room' }, candy: { name: 'Saturday Morning Candy', feel: 'Bubblegum funk' },
+  // Songs of single minigames: the two kinds of motor racing.
+  oval: { name: 'Four Wide at Sundown', feel: 'Southern rock' }, draft: { name: 'Rubbing Is Racing', feel: 'Boogie rock' },
 };
+/** Minigames with songs of their own. They take turns. */
+export const OWN = { flockcar: ['oval', 'draft'] };
+let turn = Math.floor(Math.random() * 2);
+export const ownTune = (id) => (OWN[id] ? OWN[id][turn++ % OWN[id].length] : null);
 /** The soundtrack album: every piece once, in the order it is meant to be heard. A day in four sides: up with the sun, into the race, through the night, and out to the stars. */
 export const SIDES = [
-  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'lounge']],
-  ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade']],
+  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'lounge', 'oval']],
+  ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade', 'draft']],
   ['One leg in the disco', ['boa', 'blacklight', 'casino', 'mirror', 'longway', 'woodblock', 'blossom', 'blueprint', 'migration']],
   ['To the stars and home', ['reef', 'sunken', 'clouds', 'glass', 'liquid', 'inferno', 'space', 'moon', 'waltz']],
 ];

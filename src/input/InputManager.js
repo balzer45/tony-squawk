@@ -2,6 +2,7 @@
 import { clamp } from '../core/math.js';
 
 import { BTN, PadSetup, familyOf, identifyPad, normal } from './pads.js';
+import { awake, readWheel, wheelOf } from './wheels.js';
 export { BTN, identifyPad };
 
 const KEYS = [
@@ -112,7 +113,7 @@ export class InputManager {
 
   /** Call once per rendered frame. Returns { players: [input per seat], menu, seats: [who pressed what, for the controller screen] }. */
   poll() {
-    const busy = this.setup?.index, pads = [...(padList() ?? [])].map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
+    const busy = this.setup?.index, raws = [...(padList() ?? [])].map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
     this.touched = pads.some((p) => p?.connected && p.buttons.some((q) => q.pressed));
     if (this.order) this.takeSeats(pads); else for (const pad of pads) {
       if (!pad?.connected || this.slots.some((s) => s.index === pad.index)) continue;
@@ -141,6 +142,7 @@ export class InputManager {
       seats[i].any = Object.keys(K).some((k) => down(k)); const pick = (seats[i].pick = { left: hit('left'), right: hit('right'), ok: hit('drift'), alt: hit('extra'), back: false }); const pad = slot.index >= 0 ? pads[slot.index] : null;
       if (pad) {
         const val = (b) => pad.buttons[b]?.value ?? 0, on = (b) => !!pad.buttons[b]?.pressed, edge = (b) => on(b) && !slot.prev[b];
+        const rim = readWheel(raws[slot.index], pad, this.maps[slot.id]); if (rim) inp.rim = rim;   // a racing wheel: the car games read it exactly, everything else sees a pad
         const cross = !!this.maps[slot.id] && !this.maps[slot.id]['Left stick right']; if (cross) { pad.axes[0] = val(BTN.RIGHT) - val(BTN.LEFT); pad.axes[1] = val(BTN.DOWN) - val(BTN.UP); }   // no stick at all: the D-pad steers
         const sx = shapeAxis(pad.axes[0] ?? 0, this.settings);
         inp.throttle = Math.max(inp.throttle, shapeTrigger(val(BTN.R2))); inp.brake = Math.max(inp.brake, shapeTrigger(val(BTN.L2)));

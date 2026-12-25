@@ -6,6 +6,7 @@ import { cleanStory, newStory } from '../story/state.js';
 import { cleanHang, newHang } from '../hangout/hang.js';
 import { PLACES } from '../hangout/places.js';
 import { cleanKits } from '../party/opsGuns.js';
+import { cleanCars } from '../motor/garage.js';
 
 export const VERSION = 1, SLOTS = 3, MAX_PLAYERS = 4;
 export const statKeys = Object.keys(UPGRADES.stats);
@@ -15,7 +16,7 @@ const KEY = (n) => `flamingo-gp/save/${n}`, LEAGUE = (n) => `flamingo-gp/league/
 const STARTERS = ['pink', 'sky', 'tangerine', 'grape'];          // everyone starts in, and owns, a different colour
 const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0, joined: i === 0,
   upgrades: Object.fromEntries(statKeys.map((k) => [k, 0])), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
-  look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null) });
+  look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null), cars: cleanCars(null) });
 
 /** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
 const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
@@ -34,7 +35,7 @@ export function normalise(raw) {
     for (const k of statKeys) p.upgrades[k] = Math.min(UPGRADES.costs.length, Math.floor(num(q.upgrades?.[k])));
     p.owned = Array.isArray(q.owned) ? q.owned.filter((x) => typeof x === 'string') : [];
     for (const k of Object.keys(p.look)) if (COSMETICS.items[k].some((c) => c.id === q.look?.[k])) p.look[k] = q.look[k];
-    p.kits = cleanKits(q.kits); const form = cleanForm(q.look?.form); if (Object.keys(form).length) p.look.form = form;
+    p.kits = cleanKits(q.kits); p.cars = cleanCars(q.cars); const form = cleanForm(q.look?.form); if (Object.keys(form).length) p.look.form = form;
   });
   for (const k of ['events', 'records']) if (raw[k] && typeof raw[k] === 'object') s[k] = raw[k];
   // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.

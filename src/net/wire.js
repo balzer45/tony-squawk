@@ -8,7 +8,7 @@ import { STEP as PSTEP } from '../party/PartySim.js';
 import { Listener, Teller } from './graph.js';
 
 // ---------- what a player pressed, packed small and never trusted on arrival
-const AXES = ['throttle', 'brake', 'steer', 'pitch', 'mx', 'my', 'ax', 'ay'], HELD = ['drift', 'boost', 'lookBack', 'analog', 'jump', 'dash', 'fire', 'keys', 'circle', 'sq', 'tri', 'l2', 'r1', 'r3', 'next', 'prev', 'l1', 'r2', 'l3', 'du', 'dd', 'dl', 'dr', 'pad'], ONCE = ['honk', 'reset'];
+const AXES = ['throttle', 'brake', 'steer', 'pitch', 'mx', 'my', 'ax', 'ay'], HELD = ['drift', 'boost', 'lookBack', 'analog', 'jump', 'dash', 'fire', 'keys', 'circle', 'sq', 'tri', 'l2', 'r1', 'r3', 'next', 'prev', 'l1', 'r2', 'l3', 'du', 'dd', 'dl', 'dr', 'pad', 'wheel', 'mouse', 'gup', 'gdown'], ONCE = ['honk', 'reset'];
 export const packInput = (p) => [AXES.map((k) => Math.round((+p[k] || 0) * 1e3) / 1e3), HELD.reduce((n, k, i) => n | (p[k] ? 1 << i : 0), 0), ONCE.reduce((n, k, i) => n | (p[k] ? 1 << i : 0), 0), (p.taps ?? []).slice(0, 8)];
 export function readInput(raw) {
   const [a, h, o, t] = Array.isArray(raw) ? raw : [], p = {}; AXES.forEach((k, i) => { const v = +a?.[i]; p[k] = Number.isFinite(v) ? clamp(v, -1, 1) : 0; }); p.throttle = Math.max(0, p.throttle); p.brake = Math.max(0, p.brake);

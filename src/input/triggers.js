@@ -29,6 +29,7 @@ export function partyFeel(ses, b, gunOf, inp) {
   const s = ses.sim, G = s.game; if (s.phase !== 'play') return null;
   if (s.id === 'ops' || s.isle) return b.fly ? null : gunFeel(b, gunOf(b), !!inp?.fire); if (s.id === 'golf') return swingFeel(b); if (s.id === 'decathlon') return [FX.off(), FX.snap(2, 4, 4)];
   if (s.id === 'brawl') return b.out ? null : [b.broke > 0 ? FX.off() : FX.push(2, 2 + step((1 - b.guard / 100) * 5)), FX.snap(2, 4, 4)];
+  if (G.motor) return b.gone ? null : [b.lock ? FX.buzz(3, 5, 28) : FX.push(1, 2 + step(3 * clamp(b.speed / 80, 0, 1)), 5), b.slip > 0.35 ? FX.buzz(4, 3, 34) : FX.push(2, 1, 2)];
   if (s.id === 'hoops') return [b.guarding ? FX.push(1, 5) : FX.push(3, 2), breathFeel(b)];
   if (G.sprint && Number.isFinite(G.sprint.secs)) return [FX.off(), breathFeel(b)]; return null;
 }

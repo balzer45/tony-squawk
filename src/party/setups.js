@@ -2,11 +2,27 @@
 import { optRow } from '../ui/picker.js';
 import { PROGRAMMES, listFor } from './decathlon.js';
 import { LEVELS50, WORLDS, jobWord, levelOf, rollNow } from './rollLevels.js';
+import { GRAND, GRAND_ORDER, STOCK, STOCK_ORDER } from '../motor/venues.js';
+import { lapsFor } from '../motor/race.js';
 import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
+
+const MILE = 1609.344, GROUPS = { super: 'Superspeedways', mid: 'Intermediate and mile ovals', short: 'Short tracks', road: 'Road and street courses' }, SHARES = [['laps5', 'A few laps', 'A sprint'], ['s10', '10 percent', 'With pit stops'], ['s25', '25 percent', 'Stages, strategy and tire wear'], ['s50', '50 percent', 'A long afternoon'], ['s100', 'The full distance', 'Exactly as far as the real race']], shareOf = { laps5: 0, s10: 0.1, s25: 0.25, s50: 0.5, s100: 1 };
+const GRID = { front: 'At the front', middle: 'In the middle', back: 'At the back', quali: 'Qualify for it' }, SKY = { dry: 'Dry', damp: 'Damp road', rain: 'Rain' }, HURT = { 0: 'Off', 0.5: 'Light', 1: 'Realistic' };
+function motorSetup(kind) {
+  const grand = kind === 'grand', V = grand ? GRAND : STOCK, order = grand ? GRAND_ORDER : STOCK_ORDER, fields = grand ? [6, 10, 16, 22] : [8, 12, 20, 30, 38], laps = (o, k = o.far) => (k === 'laps5' ? lapsFor(kind, o.venue, 0) : lapsFor(kind, o.venue, shareOf[k])), far = (id) => (grand ? `${(V[id].len / 1000).toFixed(3)} km` : `${(V[id].len / MILE).toFixed(V[id].len < MILE ? 3 : 2)} miles`), dry = (o) => !grand && V[o.venue].type !== 'road';
+  return {
+    start: { venue: grand ? 'spielberg' : 'bristol', far: 'laps5', field: grand ? 16 : 20, grid: 'middle', sky: 'dry', damage: 1, rules: true },
+    rows: (o) => [['venue', 'Track', V[o.venue].name], ['far', 'Distance', `${laps(o)} laps`], ['field', 'Cars', o.field], ['grid', 'You start', GRID[o.grid]], ...(dry(o) ? [] : [['sky', 'Weather', SKY[o.sky]]]), ['damage', 'Damage', HURT[o.damage]], ['rules', 'Flags and penalties', o.rules ? 'As in real life' : 'None']],
+    list: (o, k) => ({ venue: order.map((id) => [id, V[id].name, `${V[id].real}. ${far(id)}${V[id].night ? ', at night' : ''}`, { see: `${kind}:${id}`, group: grand ? '' : GROUPS[V[id].type] }]), far: SHARES.map(([id, n, w]) => [id, `${n}: ${laps(o, id)} laps`, w]), field: fields.map((n) => [n, `${n} cars`, n === fields.at(-1) ? 'The full field. Needs a fast computer' : '']), grid: Object.entries(GRID).map(([id, n]) => [id, n, id === 'quali' ? 'One flying lap, alone on the road' : '']), sky: Object.entries(SKY).map(([id, n]) => [id, n, { dry: '', damp: grand ? 'Intermediate tires' : 'Wet weather tires', rain: 'Spray, puddles and very little grip' }[id]]), damage: [[0, 'Off', 'Hits cost time, not bodywork'], [0.5, 'Light', 'Bent, but it takes a lot to stop you'], [1, 'Realistic', 'Bent bodywork is slow, and a big one ends your day']], rules: [[true, 'As in real life'], [false, 'None']] })[k],
+    put(o, k, v) { o[k] = v; if (dry(o)) o.sky = 'dry'; }, extra: (o) => ({ car: { venue: o.venue, laps: laps(o), field: o.field, grid: o.grid, sky: o.sky, damage: o.damage, rules: o.rules } }),
+    ok: (o) => !!V[o.venue] && o.far in shareOf && fields.includes(o.field) && !!GRID[o.grid] && !!SKY[o.sky] && o.damage in HURT && typeof o.rules === 'boolean',
+  };
+}
 
 export const COURSES = { full: ['All 18 holes', 0, 18], front: ['Front nine', 0, 9], back: ['Back nine', 9, 9], short: ['Three holes', 0, 3] };
 const starsOf = (n) => { const k = rollNow().stars[n] ?? 0; return k ? ` ${'★'.repeat(k)}${'☆'.repeat(3 - k)}` : ''; };
 export const SETUPS = {
+  flockcar: motorSetup('stock'), formula: motorSetup('grand'),
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },
     rows: (o) => [['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ['home', 'Home club', CLUBS[o.home].name], ['away', 'Away club', CLUBS[o.away].name], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],

@@ -16,7 +16,7 @@ export class PartySim {
     if (!game) throw new Error(`Unknown minigame: ${id}`); if (game.variant) game = game.variant(extra);
     Object.assign(this, { id, game, skill, seed, rng: makeRng(`${seed}/${id}`), time: -3.4, phase: 'countdown', marks: [], limit: game.time, ...extra });
     this.birds = entrants.map((e, i) => ({
-      id: i, key: e.key, name: e.name, at: e.at, kits: e.kits, ...(e.court ? { court: e.court } : {}), human: e.human, ...(e.corner === undefined ? {} : { corner: e.corner }), color: e.color ?? COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
+      id: i, key: e.key, name: e.name, at: e.at, kits: e.kits, cars: e.cars, ...(e.court ? { court: e.court } : {}), human: e.human, ...(e.corner === undefined ? {} : { corner: e.corner }), color: e.color ?? COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, psi: Math.PI, view: 0, tilt: 0, speed: 0, stride: 0, yawRate: 0, grounded: true, airTime: 0, stun: 0, safe: 0,
       dashT: 0, dashX: 0, dashZ: 0, charge: 0, wind: 1, zip: 0, latch: false, blown: false, held: {}, out: false, outAt: 0, finished: false, score: 0, rank: 1, hitBy: null, hitAt: -9, events: [], mind: { t: 0, inp: {} },
     }));

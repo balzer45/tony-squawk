@@ -64,6 +64,7 @@
 | 58. One of a kind, part three | 30 new attractions for The Rooftops and Lighthouse Point | As before: won by a bird that knows how, not by one that stands still; all viewed on screen. Done, 0.63.0 |
 | 59. One of a kind, the open world | 24 new attractions for The Edge of the Map; no attraction stands in two hangouts any more | A test compares all hangouts; every new one won by a bird that knows how, and viewed on screen. Done, 0.64.0 |
 | 60. Giants with a home | Every giant race moment belongs to one world; eight new ones for the Salt Flats, the Lucky Strip, the Haunted Swamp and the Moon Base | Every world and lap length laid out; tests that no world shows another's; all eight viewed on screen. Done, 0.65.0 |
+| 61. The car games | Stock cars and formula cars: full rosters, tracks after real ones, pit stops, cautions, damage, tire wear, tuning, steering wheels, opening films, and a racing line with the braking point worked out for your own car | `test/motor.test.mjs` and `test/line.test.mjs`; races run to the end by computer; tracks viewed on screen. Not tried with a real steering wheel. Done, 0.66.0 |
 
 ## Next
 

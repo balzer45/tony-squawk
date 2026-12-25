@@ -1,10 +1,11 @@
-// The minigames in six groups, so that forty of them stay easy to look through. Every list of minigames uses these. No rules here.
+// The minigames in seven groups, so that forty of them stay easy to look through. Every list of minigames uses these. No rules here.
 import { GAMES } from './games.js';
 import { SPECIALS } from '../hangout/places.js';
 
 /** [name, what they have in common, ids]. Every minigame is in exactly one. */
 export const KINDS = {
   sports: ['Sports', 'Balls, clubs, hurdles and rods', ['hoops', 'flootball', 'flamingoal', 'baseball', 'golf', 'decathlon', 'fishing', 'longShot']],
+  wheels: ['Motor racing', 'Real cars, real tracks, real rules', ['flockcar', 'formula']],
   fights: ['Fights and shoving', 'Knock the others about, or out', ['ops', 'royale', 'brawl', 'bumperNest', 'kingNest', 'snow']],
   dodge: ['Dodge and survive', 'Keep your feet while everything comes at you', ['hotTiles', 'skipBeak', 'hotEgg', 'rollOut', 'redLight', 'bowl', 'walls', 'trail']],
   grab: ['Grab and gather', 'Fetch more than the others', ['shrimpStorm', 'paintPond', 'nests', 'herd', 'cargo', 'jail', 'bounce']],

@@ -1,6 +1,7 @@
 // Every kind of controller: what it is, what its buttons are called, and how to read one the browser does not know.
 // Whatever comes in, the rest of the game sees the browser's "standard" layout: 18 buttons and 4 stick axes, numbered by position.
 import { clamp } from '../core/math.js';
+import { wheelOf } from './wheels.js';
 
 export const BTN = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPTIONS: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, PS: 16, TOUCH: 17 };
 
@@ -16,6 +17,7 @@ export const padWords = (text, family = 'sony') => { const N = NAMES[family] ?? 
 
 const vendor = (s, v) => new RegExp(`(vendor: ?|^|[^0-9a-f])0*${v.replace(/^0+/, '')}([^0-9a-f]|$)`).test(s);
 export function identifyPad(id) {
+  const wheel = wheelOf(id); if (wheel) return wheel.name;
   const s = id.toLowerCase();
   if (/0ce6/.test(s)) return 'DualSense'; if (/0df2/.test(s)) return 'DualSense Edge'; if (/05c4|09cc|0ba0/.test(s)) return 'DualShock 4';
   if (/xbox adaptive/.test(s)) return 'Xbox Adaptive Controller'; if (/8bitdo/.test(s) || vendor(s, '2dc8')) return '8BitDo controller';
@@ -27,6 +29,7 @@ export function identifyPad(id) {
   return 'Gamepad';
 }
 export function familyOf(id) {
+  const wheel = wheelOf(id); if (wheel) return wheel.family;
   const m = identifyPad(id); if (/^Dual/.test(m)) return 'sony'; if (/Switch|Joy-Con/.test(m)) return 'nintendo'; if (/Steam/.test(m)) return 'steam';
   return m === 'Gamepad' ? 'plain' : 'xbox';
 }
@@ -43,7 +46,7 @@ export function read(raw, src) {
   return clamp(((v - src.r) * src.s) / Math.max(0.2, 1 - src.r * src.s), 0, 1);
 }
 /** Best guess for a pad the browser cannot name: buttons in the usual order, a hat switch on axis 9 if there is one. */
-export function guess(raw) { const m = {}; CONTROLS.forEach((k, i) => { m[k] = { b: i }; }); if (familyOf(raw.id) === 'sony') Object.assign(m, { Square: { b: 0 }, Cross: { b: 1 }, Circle: { b: 2 }, touchpad: { b: 13 } });   // Sony pads count from Square
+export function guess(raw) { const wheel = wheelOf(raw.id); if (wheel) return wheel.map; const m = {}; CONTROLS.forEach((k, i) => { m[k] = { b: i }; }); if (familyOf(raw.id) === 'sony') Object.assign(m, { Square: { b: 0 }, Cross: { b: 1 }, Circle: { b: 2 }, touchpad: { b: 13 } });   // Sony pads count from Square
   if (raw.axes.length > 9) for (const k in HAT) m[k] = { a: 9, hat: HAT[k] }; for (const [k, [a, s]] of Object.entries(STICKS)) { const at = a > 1 && raw.axes.length > 5 && a === 3 ? 5 : a; m[k] = { a: at, s, r: 0 }; } return m; }
 /** A pad in the standard layout. Standard pads pass straight through unless the player has set their own buttons. */
 export function normal(raw, map) {

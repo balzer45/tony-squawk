@@ -335,3 +335,16 @@ What EA does not publish is our own: the menus behind D-pad left, D-pad right, T
 **Left out.** Coach's challenges and video review: the referee here sees everything. No injuries.
 
 **Clock in short quarters.** The last two minutes become the last 30% of a quarter, and the two-minute time-out needs quarters of three minutes or more.
+
+## The car games
+
+Two games in `src/motor/`, with their own physics. They share nothing with how a flamingo runs.
+
+| File | Job |
+|---|---|
+| `venues.js`, `outlines.js`, `track.js` | The tracks, their shape, width, banking and hills, and the quickest line round them |
+| `cars.js`, `physics.js` | What a car is made of and what a tuning knob changes; tires, wings, springs, engine, gears, heat, wear |
+| `race.js`, `crews.js`, `driver.js` | Rules, flags, pit stops, points; who races; the computer drivers |
+| `line.js`, `guide.js`, `brakeSign.js` | The racing line. A speed plan is made for this very car (tuning, tires, wear, fuel, dents, rain), then its present speed is run forward with the foot down: where it would exceed the plan, the brakes have to go on |
+| `garage.js`, `garageMenu.js` | Tuning, paint, driving help |
+| `motorSet.js`, `land.js`, `carModel.js`, `motorHUD.js`, `motorSound.js` | What you see and hear |

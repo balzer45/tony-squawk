@@ -1,4 +1,5 @@
 // Flamingo party: choosing a board, the way from the board to a minigame and back, and the last podium. party/menu.js opens it from the party screen; the rules are in rules.js and table.js.
+import { ownTune } from '../audio/tunes.js';
 import { BIOMES } from '../core/data.js';
 import { randomSeedName } from '../core/rng.js';
 import { PodiumStage } from '../render/Stage.js';
@@ -76,7 +77,7 @@ export function createBoard(ctx) {
   /** Practice counts for nothing, ends whenever the players like, and can be had again. */
   function play(practice = false) {
     if (practice || trial) { trial = practice; arena(); }
-    hide(); document.activeElement?.blur(); hud.msg = []; audio.nextSong(job.id === 'ops' || job.id === 'royale' ? 'thrash' : null); audio.still = job.id === 'danceOff'; hud.tune(null); ctx.state('race'); }
+    hide(); document.activeElement?.blur(); hud.msg = []; audio.nextSong(job.id === 'ops' || job.id === 'royale' ? 'thrash' : null, ownTune(job.id)); audio.still = job.id === 'danceOff'; hud.tune(null); ctx.state('race'); }
   /** A minigame is over: shrimp for the winners, then on with the evening. */
   function finished() {
     if (trial) { ctx.state('results'); audio.still = false; return show(() => ['<section class="card mid"><h2>That was practice</h2><p>Nothing counted. Ready for the real one?</p><div class="stack">' + btn('Play for real', 'play', undefined, 'main') + btn('Practice again', 'try', undefined, 'alt') + btn('Read the rules again', 'rules') + '</div></section>', { play: () => play(), try: () => play(true), rules: intro }], 'board-try'); }
