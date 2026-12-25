@@ -2,6 +2,7 @@
 //   A conversation is a list of lines; one that starts with > is yours. {p1} {buddy} {me} are filled in: me is whoever pressed the button.
 //   residents: { who: cast key, or name + seed, at, face (radians, 0 faces +z), roam, dances, talk: [[when(p), [conversation, ...]], ...] } The first `when` that holds is used; its conversations take turns.
 //   p: { li, now: bosses beaten (0-10), cups: podiums in this chapter, here: is this the chapter you are racing in, open: boss ready, known: do you know who Al is }
+import { FUN } from './fun.js';
 import { makeRng } from '../core/rng.js';
 import { COSMETICS } from '../core/data.js';
 import { CAST } from '../story/cast.js';
@@ -216,7 +217,7 @@ const LOCAL = {
   pins: [['Run at the ball, and the ball runs at the pins. It\'s basically management.'], ['Seven\'s a win. Ten\'s a story.']],
   bouncy: [['Hold jump at the top and you glide. Then do it again. That\'s my whole weekend.'], ['There\'s a bell up there. I\'ve hit it with my head. It counts.']],
 };
-const localTalk = (q, i) => { const L = LOCAL[q.t]; return [L[i % L.length], L[(i + 1) % L.length]].map((w) => w.map((t) => t.replaceAll('{it}', q.name))); };
+const localTalk = (q, i) => { const L = FUN[q.t]?.talk ?? LOCAL[q.t]; return [L[i % L.length], L[(i + 1) % L.length]].map((w) => w.map((t) => t.replaceAll('{it}', q.name))); };
 /** Everybody here today. rivals from the race you are in the middle of drop by too. */
 export function folkOf(save, li) {
   const P = PLACES[li], p = progress(save, li), races = Object.values(save.events).reduce((n, e) => n + (e?.runs ?? e?.tries ?? 0), 0) + (save.story?.runs ?? 0) + (save.active?.race ?? 0), out = [];

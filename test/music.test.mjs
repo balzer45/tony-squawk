@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BIOMES, STYLES } from '../src/core/data.js';
 import { GameAudio, LEVELS, LOUDEST, cleanLevels } from '../src/audio/Audio.js';
-import { HOMES, Jukebox, MENU_TUNES, TUNES } from '../src/audio/tunes.js';
+import { ALBUM, HOMES, Jukebox, MENU_TUNES, TUNES } from '../src/audio/tunes.js';
 import { SHUFFLE, SONGS, SONG_KEYS, KINDS, parseLine, notesAt, songLength } from '../src/audio/songs.js';
 
 test('every song is written to full length and names real chords and layers', () => {
@@ -69,6 +69,12 @@ test('a race plays the tune of its art style, waits while paused, goes round aga
 });
 test('every world finds its music: by style, except that fire is opera and the war swings; without a recording the band plays', () => {
   const a = new GameAudio(); a.box.have = files; for (const k in STYLES) assert.equal(a.nextSong(null, k), TUNES[k].name); assert.equal(a.nextSong('opera', 'reef'), TUNES.inferno.name); assert.equal(a.nextSong('swing', 'reef'), TUNES.comic.name); assert.deepEqual(Object.keys(HOMES).sort(), [...new Set(Object.values(BIOMES).map((b) => b.song).filter(Boolean))].sort());
-  assert.equal(a.nextSong(null, 'oils', 'temple'), TUNES.temple.name); assert.equal(a.nextSong(null, 'reef', 'temple'), TUNES.reef.name, 'only in its home style'); assert.equal(a.nextSong(null, 'reef', 'sunken'), TUNES.reef.name); assert.equal(a.nextSong('opera', 'inferno', 'fire'), TUNES.inferno.name);
+  assert.equal(a.nextSong(null, 'oils', 'temple'), TUNES.temple.name); assert.equal(a.nextSong(null, 'reef', 'temple'), TUNES.reef.name, 'only in its home style'); for (const k in TUNES) if (BIOMES[k] && !STYLES[k]) { assert.equal(a.nextSong(BIOMES[k].song ?? null, BIOMES[k].style, k), BIOMES[k].song ? TUNES[HOMES[BIOMES[k].song]].name : TUNES[k].name, k); } assert.equal(a.nextSong('opera', 'inferno', 'fire'), TUNES.inferno.name);
   a.setMusic('band'); const got = a.nextSong(null, 'reef'); assert.ok(SHUFFLE.some((k) => SONGS[k].name === got), got); assert.equal(a.box.key, null); a.setMusic('off'); assert.equal(a.nextSong('opera', 'reef'), null); assert.equal(a.box.key, null); a.setMusic('shuffle'); a.box.have = []; assert.equal(a.nextSong('opera', 'reef'), SONGS.opera.name);
+});
+
+test('the soundtrack has every piece once, opens with the theme, and plays on in its order from any song until it is stopped', async () => {
+  assert.deepEqual([...ALBUM].sort(), Object.keys(TUNES).sort()); assert.equal(ALBUM[0], 'theme'); const { J, log, run } = box(ALBUM); await run('menu'); const seen = []; J.onAlbum = () => seen.push(J.album); J.playAlbum(ALBUM[34]); await run('menu', 0.3); for (let i = 0; i < 3; i++) { J.menu.el.end(); await run('menu', 0.3); }
+  assert.deepEqual(log.slice(1), [ALBUM[34], ALBUM[35], ALBUM[0], ALBUM[1]]); assert.deepEqual(seen, [ALBUM[35], ALBUM[0], ALBUM[1]]); await run('race'); await run('menu'); assert.equal(log.length, 5, 'a race in between does not lose the place'); J.playAlbum(null); assert.equal(J.album, null); J.menu.el.end(); await run('menu', 0.3); assert.ok(MENU_TUNES.includes(log.at(-1))); assert.notEqual(log.at(-1), log.at(-2));
+  J.have = ['theme', 'boa']; J.playAlbum('reef'); assert.equal(J.album, null, 'nothing to play'); J.playAlbum('theme'); await run('menu', 0.3); J.menu.el.end(); await run('menu', 0.3); assert.equal(J.album, 'boa', 'skips what is missing');
 });

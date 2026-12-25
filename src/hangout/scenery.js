@@ -111,7 +111,7 @@ export function buildPlace(S, p) {
   const quill = many(S.scene, blob(K.toys.quill), stuff(K), 5, false), halo = many(S.scene, new THREE.TorusGeometry(0.95, 0.035, 8, 32), glow(K.trim, 1.05), 5, false);
   return {
     flair: (i, v, dt, t) => (v.act ? actPose(v, t) : fun?.(i, v, dt, t) ?? null), mark(m) { kit.mark(m); outer?.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {
-      kit.update(dt, t, view); play.update(dt, t, view); act?.(t, dt, view); outer?.update(t, dt); moves.forEach((f) => f(t, dt)); P.feathers.forEach(([x, y, z], i) => { const off = S.sim.found.includes(i) ? 0 : 1; put(quill, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off, off, off, 0, t * 1.5, 0.2); put(halo, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off, off, off, 0, t * 0.8, 0); }); quill.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
+      kit.update(dt, t, view); play.update(dt, t, view); act?.(t, dt, view); outer?.update(t, dt, view); moves.forEach((f) => f(t, dt)); P.feathers.forEach(([x, y, z], i) => { const off = S.sim.found.includes(i) ? 0 : 1; put(quill, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off, off, off, 0, t * 1.5, 0.2); put(halo, i, x, y + Math.sin(t * 1.6 + i) * 0.15, z, off, off, off, 0, t * 0.8, 0); }); quill.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
       if (steam) { P.vents.forEach(([x, z, r, h], k) => { for (let i = 0; i < 12; i++) { const u = (t * 0.45 + i / 12) % 1, a = i * 2.4; put(steam, k * 12 + i, x + Math.sin(a) * r * 0.45, u * h, z + Math.cos(a) * r * 0.45, (0.5 + u) * (1 - u) * 1.6 + 0.05); } }); steam.instanceMatrix.needsUpdate = true; }
     },
   };

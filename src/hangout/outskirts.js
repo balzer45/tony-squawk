@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { many, mesh, paint, put } from '../party/setkit.js';
 import { blob, lit, stuff } from './kit.js';
 import { drawFresh } from './fresh.js';
+import { drawFun } from './funSet.js';
 import { seatAt, zipY } from './things.js';
 
 /** The great wheel of each place: [rim, spokes, how many]. */
@@ -29,9 +30,9 @@ export function buildOutskirts(S, K, stand, floor) {
   const prawn = set(Y.shrimp, P.shrimps.length, false, false), pops = kinds('pop'), balloon = set(Y.pop, pops.length * 8), balls = kinds('ball'), beach = set(Y.ball, balls.length), songs = kinds('song'), pads = set(Y.pad, songs.length * 6, true), herds = kinds('herd'), body = set(Y.beast, herds.length * 6), digs = kinds('dig'), mound = set(Y.mound, digs.length * 9), hams = kinds('hammer'), puck = set(Y.puck, hams.length), fires = P.solids.filter((o) => o[0] === 'fire'), flame = set(Y.flame, fires.length * 5, true), gate = set(Y.gate, 24, true);
   const [rim, spoke, spokes] = WHEEL[P.id], wheels = X.filter((T) => T.wheel).map((T) => { const g = new THREE.Group(), r = T.hub[3], parts = []; g.position.set(T.hub[0], T.hub[2], T.hub[1]); S.scene.add(g); for (const z of [-0.55, 0.55]) parts.push(rim === 'gear' || rim === 'burst' || rim === 'star' ? ['ring', K.net.rim, 0, 0, z, r, r, 1.6] : [rim, K.net.rim, 0, 0, z, r, r, rim === 'donut' ? 0.8 : 2]); if (['gear', 'burst', 'star'].includes(rim)) parts.push([rim, bar, 0, 0, 0, r * 0.55, r * 0.55, 0.5]); for (let i = 0; i < spokes; i++) { const a = (i / spokes) * Math.PI * 2, thin = spoke === 'box' || spoke === 'pill'; parts.push([spoke, i % 2 ? bar : K.net.rim, Math.sin(a) * r * 0.5, Math.cos(a) * r * 0.5, 0, thin ? 0.2 : 0.5, thin && spoke === 'pill' ? r * 0.5 : spoke === 'leaf' || spoke === 'gem' ? r * 0.5 : r, 0.2, { rz: -a }]); } mesh(g, blob(parts), solid); return [T, g, set(Y.cab, 10)]; });
   const bells = kinds('bell').filter(([T]) => !T.chest).map(([T, i]) => [mesh(S.scene, blob(Y.bell), solid, T.x, T.y + 2.3, T.z), i]); for (let i = 0; i < pops.length * 8; i++) balloon.setColorAt(i, c.set(NOTES[i % 6])); const ringing = {};
-  const fresh = drawFresh({ X, sim, Y, K, set, put, c, NOTES }); const mark = (m) => { if (m.type === 'ding') ringing[m.i] = 2.5; };
-  const update = (t, dt) => {
-    fresh(t);
+  const fun = drawFun(S, solid, light), fresh = drawFresh({ X, sim, Y, K, set, put, c, NOTES }); const mark = (m) => { if (m.type === 'ding') ringing[m.i] = 2.5; };
+  const update = (t, dt, view) => {
+    fresh(t); fun(t, view);
     P.shrimps.forEach(([x, y, z], i) => put(prawn, i, x, y + Math.sin(t * 2 + i) * 0.12, z, sim.got.includes(i) ? 0 : 1, undefined, undefined, 0, t * 1.6 + i, 0.4)); prawn.instanceMatrix.needsUpdate = true;
     pops.forEach(([T, i], a) => { const G = sim.toys[i]; T.spots.forEach(([x, y, z], k) => put(balloon, a * 8 + k, x, y + Math.sin(t * 1.4 + k) * 0.18, z, G.on && !G.left.includes(k) ? 0 : 1)); }); balloon.instanceMatrix.needsUpdate = true;
     balls.forEach(([, i], a) => { const G = sim.toys[i]; put(beach, a, G.x, G.y, G.z, 1, 1, 1, G.z / 0.95, 0, -G.x / 0.95); }); beach.instanceMatrix.needsUpdate = true;

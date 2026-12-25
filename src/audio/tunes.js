@@ -1,4 +1,4 @@
-// The recorded soundtrack: long pieces for the menus, and one for each art style to race to. Files are in data/music, made with Suno.
+// The recorded soundtrack: long pieces for the menus, and one for each art style to race to. Files are in data/music, made with Suno and Google Gemini.
 // data/music/list.json names the files there are. A piece may have several versions: reef, reef-2. They take turns.
 // Whatever has no recording is played by the synthesised band instead: see songs.js.
 export const TUNES = {
@@ -11,8 +11,17 @@ export const TUNES = {
   popup: { name: 'Paper Parade', feel: 'Toy orchestra' }, arcade: { name: 'Insert Beak', feel: 'Chiptune' }, woodblock: { name: 'Ink and Thunder', feel: 'Taiko funk' }, oils: { name: 'Wet Paint Waltzing', feel: 'Gypsy jazz' },
   mirror: { name: 'A Ball the Size of a Moon', feel: 'Disco' }, reef: { name: 'Down Where It Glows', feel: 'Underwater dub' }, blueprint: { name: 'Drawn While You Run', feel: 'Krautrock' }, woolly: { name: 'Knit One, Sprint Two', feel: 'Bluegrass' },
   // A map of 0.59.0 can have a tune of its own, by the key of the map: heard there in its home style. Made with Google Gemini. The others play the tune of their style.
-  temple: { name: "Jaguar's Throttle", feel: 'Latin funk' },
+  temple: { name: "Jaguar's Throttle", feel: 'Latin funk' }, casino: { name: 'Double Down at Midnight', feel: 'Big band swing' }, clouds: { name: 'Where The Wind Climbs', feel: 'Airy orchestra' }, swamp: { name: "Gator's Midnight Stomp", feel: 'Swamp blues' }, toys: { name: 'Clockwork Carnival Parade', feel: 'Toy parade' },
+  blossom: { name: 'Sun Drenched Matsuri', feel: 'Festival funk' }, sunken: { name: 'Trench Tide', feel: 'Deep dub' }, moon: { name: 'Sea of Tranquility', feel: 'Moog space rock' }, works: { name: 'The Noon Hour Invention', feel: 'Victorian machine room' }, candy: { name: 'Saturday Morning Candy', feel: 'Bubblegum funk' },
 };
+/** The soundtrack album: every piece once, in the order it is meant to be heard. A day in four sides: up with the sun, into the race, through the night, and out to the stars. */
+export const SIDES = [
+  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'lounge']],
+  ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade']],
+  ['One leg in the disco', ['boa', 'blacklight', 'casino', 'mirror', 'longway', 'woodblock', 'blossom', 'blueprint', 'migration']],
+  ['To the stars and home', ['reef', 'sunken', 'clouds', 'glass', 'liquid', 'inferno', 'space', 'moon', 'waltz']],
+];
+export const ALBUM = SIDES.flatMap(([, L]) => L);
 export const MENU_TUNES = Object.keys(TUNES).filter((k) => TUNES[k].menu);
 /** Two maps are tied to a kind of music, whatever style they are drawn in: World on Fire is always opera, the war always swings. */
 export const HOMES = { opera: 'inferno', swing: 'comic' };
@@ -23,7 +32,7 @@ const LOUD = { menu: 0.52, race: 0.62 }, FADE = 0.35;
 export class Jukebox {
   /** out: { menu, race }, where each is heard. open(file) gives a url and make(url) a player: tests pass their own. */
   constructor({ dir = 'data/music/', open, make = (url) => new Audio(url), rand = Math.random } = {}) {
-    this.dir = dir; this.make = make; this.rand = rand; this.have = []; this.bag = []; this.turn = {}; this.menu = null; this.race = null; this.key = null; this.first = true;
+    this.dir = dir; this.make = make; this.rand = rand; this.have = []; this.bag = []; this.turn = {}; this.menu = null; this.race = null; this.key = null; this.first = true; this.album = null;
     this.open = open ?? (async (f) => URL.createObjectURL(await (await fetch(`${dir}${f}.mp3`)).blob()));   // the whole file at once, so that it can start over without asking the server again
   }
   async load() { try { const r = await fetch(`${this.dir}list.json`); if (r.ok) this.have = await r.json(); } catch { /* no recordings: the band plays */ } }
@@ -35,10 +44,13 @@ export class Jukebox {
   take(key) { const all = this.takes(key); if (!all.length) return null; const n = (this.turn[key] = (this.turn[key] ?? Math.floor(this.rand() * all.length)) + 1); return all[n % all.length]; }
   /** The next piece for the menus. The theme opens the show, then every piece plays once before any comes back. */
   nextMenu() {
+    if (this.album) { const n = ALBUM.length, i = ALBUM.indexOf(this.album); for (let k = 1; k <= n; k++) { const key = ALBUM[(i + k) % n]; if (this.has(key)) { this.album = this.last = key; this.onAlbum?.(); return this.take(key); } } }
     if (this.first && this.has('theme')) { this.first = false; this.last = 'theme'; return this.take('theme'); } this.first = false;
     if (!this.bag.length) { this.bag = MENU_TUNES.filter((k) => this.has(k)); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } if (this.bag.length > 1 && this.bag.at(-1) === this.last) this.bag.reverse(); }
     if (!this.bag.length) return null; this.last = this.bag.pop(); return this.take(this.last);
   }
+  /** Play the album in the menus from this piece on. null: back to the usual mix, once the piece that is on has ended. */
+  playAlbum(key) { if (!key) { this.album = null; return; } if (!this.has(key)) return; this.drop('menu'); this.first = false; this.album = this.last = key; if (this.ctx) this.put('menu', this.take(key)); }
   /** What to race to. null: nothing recorded, so the band plays. */
   cue(key) { this.drop('race'); this.key = key && this.has(key) ? key : null; return this.key; }
   put(slot, file) {

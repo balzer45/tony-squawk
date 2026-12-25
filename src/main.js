@@ -21,6 +21,7 @@ import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
 import { createCreator } from './ui/creator.js';
 import { resolveLook } from './render/FlamingoModel.js';
+import { SIDES, TUNES } from './audio/tunes.js';
 import { GameAudio, LEVELS as VOLUMES, LOUDEST, cleanLevels } from './audio/Audio.js';
 import { SONGS, SONG_KEYS } from './audio/songs.js';
 import { Session } from './game/Session.js';
@@ -186,8 +187,8 @@ function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object
 function menu() {
   lookForNewer(); state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
-    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
-  { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, quit: quitMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
+    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Soundtrack', 'album')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+  { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, album: albumMenu, quit: quitMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
 }
 // ---------- quitting: save, stop the little server behind the game, and close the window. Most browsers only let a page close itself if nothing else was open in it, so otherwise a last page says it is done
 // gone: nothing runs or saves any more. A window left open like that must not write its old save over a newer one
@@ -198,6 +199,13 @@ async function quitGame() {
   persist(); await Promise.race([Promise.allSettled([disk.flush(), files.flush()]), new Promise((ok) => setTimeout(ok, 3000))]);
   const own = !lan.visiting && await fetch('/quit', { method: 'POST', headers: { 'x-tony-squawk': 'bye' }, signal: AbortSignal.timeout(2000) }).then((r) => r.json()).then((o) => o.bye).catch(() => false);
   gone = true; triggers.rest(); audio.ctx?.suspend(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); document.body.innerHTML = BYE(own); window.close();
+}
+/** The soundtrack: every piece in the running order. Pick one and the album plays on from there, in all the menus, until it is stopped. */
+function albumMenu() {
+  const J = audio.box, where = (k) => (TUNES[k].menu ? 'Menus' : BIOMES[k] ? BIOMES[k].name : `${STYLES[k]?.name ?? k} worlds`), mute = () => (!settings.sound ? 'Sound is switched off in the options.' : settings.music === 'off' ? 'Music is switched off in the options.' : ''); J.onAlbum = () => { if (screen?.id === 'album') redraw(); };
+  show(() => { let n = 0; return [`<section class="card mid tall"><h2>Soundtrack</h2><p aria-live="polite">${mute() || (J.album ? `Now playing: <b>${esc(TUNES[J.album].name)}</b>` : 'Pick a song and the album plays on from there.')}</p>
+    ${J.album ? `<div class="stack">${btn('Stop the album', 'stop')}</div>` : ''}${SIDES.map(([title, L], i) => `<h3>Side ${'ABCD'[i]}: ${title}</h3><div class="stack">${L.map((k) => item(`${++n}. ${esc(TUNES[k].name)}`, `${TUNES[k].feel}. ${where(k)}`, J.album === k ? 'Playing' : '', 'play', k, { off: !J.has(k), cls: J.album === k ? 'on' : '' })).join('')}</div>`).join('')}<div class="stack done">${btn('Back', 'back', undefined, 'main')}</div></section>`,
+  { play: (k) => { if (!J.has(k)) return; J.playAlbum(k); redraw(); }, stop: () => { J.playAlbum(null); redraw(); }, back: menu }]; }, 'album');
 }
 function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }], title); }
 // ---------- controllers: everyone stands up, then takes a seat in player order

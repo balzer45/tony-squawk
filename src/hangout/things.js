@@ -3,16 +3,17 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { RUN } from '../party/PartySim.js';
 import { PLAY, RESET, skittle } from './fresh.js';
 import { TOLD } from './grow.js';
+import { FUN, funDrive, funStart, funToy, funWork } from './fun.js';
 
 const hyp = Math.hypot, r2 = (n) => Math.round(n * 100) / 100, BALL = 0.95;
 export const SNACK = 25, SHRIMP_PAY = 3, JOB_PAY = 40, AGAIN_PAY = 4;
-const STARTS = new Set(['pop', 'dash', 'herd', 'song', 'hammer', ...Object.keys(PLAY)]);
+const STARTS = new Set(['pop', 'dash', 'herd', 'song', 'hammer', ...Object.keys(PLAY), ...Object.keys(FUN)]);
 /** Where a thing on the big wheel is at time t. */
 export function seatAt(T, t) { if (!T.wheel) return [T.pose[0], T.pose[2], T.pose[1]]; const [x, z, y, r] = T.hub, a = t * 0.35; return [x + Math.sin(a) * r, y - Math.cos(a) * r - 0.9, z + 0.9]; }
 
 export function toysOf(s) {
   const P = s.place; s.got = (s.got ?? []).filter((i) => i < (P.shrimps?.length ?? 0)); s.done ??= [];
-  s.toys = (P.things ?? []).map((T) => (PLAY[T.k] ? PLAY[T.k].toy() : T.k === 'ball' || T.k === 'pins' ? { ...(T.k === 'pins' ? { p: RESET(T), t: 0 } : {}), x: T.x, y: BALL, z: T.z, vx: 0, vy: 0, vz: 0, by: -1 } : T.k === 'dig' ? { g: s.rng.int(0, T.spots.length - 1), dug: [] } : T.k === 'pop' ? { on: 0, left: [] } : T.k === 'herd' ? { on: 0, c: [] } : T.k === 'song' ? { seq: [], lit: -1 } : T.k === 'hammer' ? { u: 0, top: 0 } : {}));
+  s.toys = (P.things ?? []).map((T) => (FUN[T.k] ? funToy(T) : PLAY[T.k] ? PLAY[T.k].toy() : T.k === 'ball' || T.k === 'pins' ? { ...(T.k === 'pins' ? { p: RESET(T), t: 0 } : {}), x: T.x, y: BALL, z: T.z, vx: 0, vy: 0, vz: 0, by: -1 } : T.k === 'dig' ? { g: s.rng.int(0, T.spots.length - 1), dug: [] } : T.k === 'pop' ? { on: 0, left: [] } : T.k === 'herd' ? { on: 0, c: [] } : T.k === 'song' ? { seq: [], lit: -1 } : T.k === 'hammer' ? { u: 0, top: 0 } : {}));
 }
 /** The thing under your button, for nearest(). */
 export function nearThings(s, b, try1) {
@@ -21,7 +22,7 @@ export function nearThings(s, b, try1) {
     if (T.k === 'dig') return T.spots.forEach(([x, z], n) => { if (!s.toys[i].dug.includes(n)) try1('thing', i, T.label, x, z, 1.7); }); try1('thing', i, T.label, T.x, T.z, T.r);
   });
 }
-export const quit = (s, b, words) => { const J = b.job; if (!J) return; const G = s.toys[J.i]; if (PLAY[s.place.things[J.i].k]) Object.assign(G, PLAY[s.place.things[J.i].k].toy()); if (G.on) G.on = 0; if (G.seq) { G.seq = []; G.lit = -1; } if (G.c) G.c = []; b.job = null; if (words) { s.say(b, words, '#ff9a8a'); s.tell(b, 'bump', { force: 0.2 }); } };
+export const quit = (s, b, words) => { const J = b.job; if (!J) return; const G = s.toys[J.i], T = s.place.things[J.i]; if (FUN[T.k]) { Object.assign(G, funToy(T)); if (b.ride?.k === 'own') { b.ride = null; [b.x, b.z] = [T.x, T.z]; b.y = Math.max(0, T.y ?? 0); b.vx = b.vy = b.vz = 0; b.grounded = true; } } else if (PLAY[s.place.things[J.i].k]) Object.assign(G, PLAY[s.place.things[J.i].k].toy()); if (G.on) G.on = 0; if (G.seq) { G.seq = []; G.lit = -1; } if (G.c) G.c = []; b.job = null; if (words) { s.say(b, words, '#ff9a8a'); s.tell(b, 'bump', { force: 0.2 }); } };
 function win(s, b, i, note) { const first = !s.done.includes(i); if (first) s.done.push(i); const T = s.place.things[i]; s.mark('job', b.x, b.y + 2, b.z, { id: b.id, who: b.human, i, first, name: T.name, note }); s.tell(b, 'driftTier', { tier: 3 }); quit(s, b); }
 
 /** You pressed the button at thing i. */
@@ -36,7 +37,7 @@ export function begin(s, b, i) {
   }
   if (T.k === 'pop') { G.left = T.spots.map((_, k) => k); G.on = 1; return J({ secs: T.secs, of: T.spots.length }); }
   if (T.k === 'herd') { const n = T.n; G.on = 1; G.c = Array.from({ length: n }, (_, k) => { const a = (k / n) * 6.283 + 0.4; return [r2(T.home[0] + Math.sin(a) * 11), r2(T.home[1] + Math.cos(a) * 11), 1, 0]; }); return J({ secs: T.secs, of: n }); }
-  const F = PLAY[T.k]; if (F) { quit(s, b); const o = F.start(s, T, G, b); b.job = { i, t: 0, n: 0, secs: T.secs, ...o }; return s.say(b, F.told, '#7ff5c0'); }
+  if (FUN[T.k]) { quit(s, b); return funStart(s, T, i, b); } const F = PLAY[T.k]; if (F) { quit(s, b); const o = F.start(s, T, G, b); b.job = { i, t: 0, n: 0, secs: T.secs, ...o }; return s.say(b, F.told, '#7ff5c0'); }
   if (T.k === 'dash') return J({ secs: T.secs, of: T.path.length }); if (T.k === 'hammer') return J({ secs: 9, of: 0 });
   if (T.k === 'song') { const len = 4 + Math.min(2, Math.floor(s.done.length / 3)), q = []; while (q.length < len) { const k = s.rng.int(0, 5); if (k !== q.at(-1)) q.push(k); } G.seq = q; G.lit = -1; J({ secs: 40, of: len, show: 0, on: -1 }); }
 }
@@ -49,13 +50,15 @@ export function working(s, b, press, dt) {
     if (J.show >= 0) { J.show += dt; const k = Math.floor((J.show - 0.7) / 0.62), on = k >= 0 && k < J.of && (J.show - 0.7) % 0.62 < 0.45 ? G.seq[k] : -1; if (on !== G.lit) { G.lit = on; if (on >= 0) s.mark('note', T.spots[on][0], 1, T.spots[on][1], { n: on }); } if (J.show > 0.9 + J.of * 0.62) { J.show = -1; J.t = 0; G.lit = -1; s.say(b, 'Your turn', '#ffd21f'); } return false; }
     let on = -1; T.spots.forEach(([x, z], k) => { if (hyp(b.x - x, b.z - z) < 1.35 && b.y < 0.6) on = k; }); if (on !== J.on) { J.on = on; G.lit = on; if (on >= 0) { s.mark('note', T.spots[on][0], 1, T.spots[on][1], { n: on }); if (on === G.seq[J.n]) { if (++J.n >= J.of) return win(s, b, J.i, 'Perfect!'), false; } else return quit(s, b, 'Wrong note! Try again'), false; } }
   }
+  if (FUN[T.k]) { const used = funWork(s, T, G, b, J, dt, press, (ok, words) => (ok ? win(s, b, J.i, words) : quit(s, b, words))); if (used || b.job !== J) return !!used; }
   if (PLAY[T.k]) { const used = PLAY[T.k].work(s, T, G, b, J, dt, press, (ok, words) => (ok ? win(s, b, J.i, words) : quit(s, b, words))); if (used || b.job !== J) return !!used; }
   if (T.k === 'pop') { J.n = J.of - G.left.length; if (!G.left.length) return win(s, b, J.i), false; } if (T.k === 'herd') { J.n = G.c.filter((c) => !c[2]).length; if (J.n >= J.of) return win(s, b, J.i), false; }
   if (J.t > J.secs) quit(s, b, 'Out of time!'); else if (far > 46 && T.k !== 'dash') quit(s, b); return false;
 }
 /** Sitting down, or on a line. Returns true while it lasts. */
-export function riding(s, b, inp, dt) {
+export function riding(s, b, inp, dt, hit = false) {
   const R = b.ride; if (!R) return false; const T = s.place.things[R.i], go = inp.jump && !b.held.jump, off = (inp.dash || inp.circle) && !b.held.dash; b.held.jump = !!inp.jump; b.held.dash = !!inp.dash; b.vx = b.vy = b.vz = b.speed = 0; b.grounded = true; b.near = null; R.u += dt;
+  if (R.k === 'own') { const J = b.job; if (!J || J.i !== R.i) { b.ride = null; return false; } J.t += dt; const end = (ok, words) => (ok ? win(s, b, J.i, words) : quit(s, b, words)); if (off) { quit(s, b); return true; } funDrive(s, T, s.toys[R.i], b, J, inp, dt, hit, go, end); if (b.job === J && J.t > J.secs) quit(s, b, 'Out of time!'); return true; }
   if (R.k === 'zip') { const L = hyp(T.to[0] - T.x, T.to[1] - T.z), u = clamp((R.u * (6 + Math.min(12, R.u * 7))) / L, 0, 1), dx = (T.to[0] - T.x) / L, dz = (T.to[1] - T.z) / L; b.x = T.x + dx * L * u; b.z = T.z + dz * L * u; b.y = zipY(T, u); b.psi = Math.atan2(dx, dz); b.view += wrapAngle(b.psi - b.view) * Math.min(1, 3 * dt); if (u >= 1 || go) { b.ride = null; b.grounded = false; b.vx = dx * 9; b.vz = dz * 9; b.vy = go ? 5 : 0; if (u >= 1) win(s, b, R.i); } return true; }
   const [x, y, z] = seatAt(T, s.time); b.x = x; b.y = y; b.z = z; if (T.face) b.psi = Math.atan2(T.face[0] - x, T.face[1] - z); else b.psi = b.view; if (R.u > 5 && !R.paid) { R.paid = 1; if (!s.done.includes(R.i)) win(s, b, R.i); } if (R.u > 0.4 && (go || off)) { b.ride = null; b.x = T.x; b.z = T.z; b.y = 0; b.vy = 4; b.grounded = false; } return true;
 }

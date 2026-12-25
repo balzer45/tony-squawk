@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAY, WAS, rollerAt, targetAt } from '../src/hangout/fresh.js';
 import { cleanHang } from '../src/hangout/hang.js';
+import { FUN } from '../src/hangout/fun.js';
+import { PLAN } from '../src/hangout/grow.js';
 import { PLACES } from '../src/hangout/places.js';
 import { begin, at, REST } from './hangouts-kit.mjs';
 
@@ -31,7 +33,7 @@ test('a bird that walks can win every one of them, in every hangout that has it'
 });
 test('standing still wins none of them', () => { const seen = new Set(); PLACES.forEach((P, li) => { for (const T of P.things) { if (!PLAY[T.k] || seen.has(T.k)) continue; seen.add(T.k); const s = begin(at(li), li), b = s.birds[0]; s.spawnAt(b, T.x, T.z, 0); s.step([REST]); s.step([REST]); s.step([{ ...REST, sq: true }]); assert.ok(b.job, T.k); for (let i = 0; i < 80 * 60 && b.job; i++) { s.step([REST]); b.events.length = 0; } assert.ok(!b.job && !s.done.includes(T.i), T.k); assert.ok(!s.toys[T.i].on); } }); });
 test('a save from before the repeats went keeps what was done, and forgets only what is gone', () => {
-  const ids = PLACES.map((p) => p.id), raw = { done: {}, shrimp: {} }; for (const id of ids) { raw.done[id] = [0, 1, 2, 3, 25, 26, 27, 28]; raw.shrimp[id] = [0, 1, 2, 60, 61, 62]; } const h = cleanHang(raw, ids); assert.equal(h.plan, 2);
-  for (const P of PLACES) { const d = h.done[P.id] ?? [], q = h.shrimp[P.id] ?? []; assert.ok(d.every((i) => i < P.things.length) && q.every((i) => i < P.shrimps.length)); assert.deepEqual(d.slice(0, 4), [0, 1, 2, 3], P.id); assert.deepEqual(q.slice(0, 3), [0, 1, 2]); if (!WAS[P.id]) assert.deepEqual(d, raw.done[P.id].filter((i) => i < P.things.length)); }
+  const ids = PLACES.map((p) => p.id), raw = { done: {}, shrimp: {} }; for (const id of ids) { raw.done[id] = [0, 1, 2, 3, 25, 26, 27, 28]; raw.shrimp[id] = [0, 1, 2, 60, 61, 62]; } const h = cleanHang(raw, ids); assert.equal(h.plan, PLAN);
+  for (const P of PLACES) { const d = h.done[P.id] ?? [], q = h.shrimp[P.id] ?? []; assert.ok(d.every((i) => i < P.things.length) && q.every((i) => i < P.shrimps.length)); if (P.things.some((T) => FUN[T.k])) { assert.ok(d.every((i) => !FUN[P.things[i].k]), P.id); continue; } assert.deepEqual(d.slice(0, 4), [0, 1, 2, 3], P.id); assert.deepEqual(q.slice(0, 3), [0, 1, 2]); if (!WAS[P.id]) assert.deepEqual(d, raw.done[P.id].filter((i) => i < P.things.length)); }
   assert.deepEqual(cleanHang(JSON.parse(JSON.stringify(h)), ids).done, h.done, 'and only once');
 });

@@ -11,7 +11,8 @@ import { FAR } from './actKit.js';
 import { ACTS, actOf, actOwn, actStep, join } from './acts.js';
 import { begin, nearThings, quit, riding, toysOf, toysStep, working } from './things.js';
 import { COURT_D, COURT_W, NAMES, PLACES } from './places.js';
-import { moved } from './grow.js';
+import { PLAN, moved } from './grow.js';
+import { funFloor } from './fun.js';
 
 const hyp = Math.hypot, WADE = -0.5, STEP = 0.7;
 const over = (o, x, z, m = 0) => (o.hz ? Math.abs(x - o.x) < o.hx + m && Math.abs(z - o.z) < o.hz + m : hyp(x - o.x, z - o.z) < o.hx + m);
@@ -78,7 +79,7 @@ export const HANG = {
   },
   floor(s, x, z, b) {
     if (z > FAR) return actOf(s)?.floor?.(s, x, z, b?.y ?? 0) ?? 0; const y = b?.y ?? 0; let f = 0; for (const [wx, wz, r] of s.waters) if (hyp(x - wx, z - wz) < r) f = WADE;
-    for (const o of s.solids) if (o.h > f && o.h <= y + STEP && over(o, x, z, 0.15)) f = o.h; for (const [bx, bz, r, h] of s.place.bounce) if (h > f && h <= y + STEP && hyp(x - bx, z - bz) < r) f = h; return s.place.city ? Math.max(f, cityFloor(x, z, y)) : f;
+    for (const o of s.solids) if (o.h > f && o.h <= y + STEP && over(o, x, z, 0.15)) f = o.h; for (const [bx, bz, r, h] of s.place.bounce) if (h > f && h <= y + STEP && hyp(x - bx, z - bz) < r) f = h; f = funFloor(s, x, z, y, f); return s.place.city ? Math.max(f, cityFloor(x, z, y)) : f;
   },
   walls(s, b) {
     if (b.z > FAR) return actOf(s)?.walls?.(s, b); if (s.place.city) { const x = b.x, z = b.z; if (cityWalls(b)) stop(b, 2 * x - b.x, 2 * z - b.z); } else { const d = hyp(b.x, b.z), R = s.place.r; if (d > R) { b.x *= R / d; b.z *= R / d; stop(b, b.x * 2, b.z * 2); } }
@@ -89,7 +90,7 @@ export const HANG = {
   own(s, b, inp, dt) {
     if (b.act) return actOwn(s, b, inp, dt, HANG, lookRound);
     if (s.place.city) { if (outCold(s, b, dt)) return; if (!b.rod && !b.talk && !b.slam && !b.ride && !carries(s, b)) { arms(s, b, inp, dt); if (b.ko) return; inp = steady(b, inp); } }
-    const use = !!(inp.sq || inp.fire), hit = use && !b.was, go = inp.jump && !b.held.jump, off = (inp.dash || inp.circle) && !b.held.dash; b.was = use; if (riding(s, b, inp, dt)) return lookRound(b, inp, dt);
+    const use = !!(inp.sq || inp.fire), hit = use && !b.was, go = inp.jump && !b.held.jump, off = (inp.dash || inp.circle) && !b.held.dash; b.was = use; if (riding(s, b, inp, dt, hit)) return lookRound(b, inp, dt);
     if (s.place.city && !b.rod && !b.talk && !b.slam && !carries(s, b) && !onFoot(b) && drive(s, b, inp, dt)) { const N = b.grounded && b.speed < 7 ? nearest(s, b) : null, busy = working(s, b, false, dt); b.near = N && ['thing', 'citizen'].includes(N.kind) ? N : null; if (hit && b.near && !busy) meet(s, b, inp); return; }
     // the camera: right stick turns it; without one it swings gently after you
     if (!b.rod) lookRound(b, inp, dt);
@@ -132,10 +133,10 @@ export const HANG = {
 };
 
 // ---------- what a save remembers about the hangouts
-export const newHang = () => ({ been: {}, feathers: {}, fish: {}, favor: {}, heard: {}, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, plan: 2 });
+export const newHang = () => ({ been: {}, feathers: {}, fish: {}, favor: {}, heard: {}, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, plan: PLAN });
 export function cleanHang(raw, ids) {
   const h = newHang(); if (!raw || typeof raw !== 'object') return h; const n = (x) => Number.isFinite(x) && x >= 0;
-  for (const id of ids) { if (raw.been?.[id]) h.been[id] = 1; if (n(raw.fun?.[id])) h.fun[id] = Math.floor(raw.fun[id]); const f = raw.feathers?.[id]; if (Array.isArray(f)) h.feathers[id] = [...new Set(f.filter((i) => Number.isInteger(i) && i >= 0 && i < 5))]; if ([1, 2].includes(raw.favor?.[id])) h.favor[id] = raw.favor[id]; for (const k of ['done', 'shrimp']) { const L = raw[k]?.[id]; if (Array.isArray(L)) { const ok = [...new Set(L.filter((i) => Number.isInteger(i) && i >= 0 && i < 400))]; const P = PLACES.find((q) => q.id === id), list = k === 'done' ? 'things' : 'shrimps', now = (raw.plan === 2 ? ok : moved(P, ids.indexOf(id), list, ok)).filter((i) => i < (P?.[list]?.length ?? 400)); if (now.length) h[k][id] = now; } } }
+  for (const id of ids) { if (raw.been?.[id]) h.been[id] = 1; if (n(raw.fun?.[id])) h.fun[id] = Math.floor(raw.fun[id]); const f = raw.feathers?.[id]; if (Array.isArray(f)) h.feathers[id] = [...new Set(f.filter((i) => Number.isInteger(i) && i >= 0 && i < 5))]; if ([1, 2].includes(raw.favor?.[id])) h.favor[id] = raw.favor[id]; for (const k of ['done', 'shrimp']) { const L = raw[k]?.[id]; if (Array.isArray(L)) { const ok = [...new Set(L.filter((i) => Number.isInteger(i) && i >= 0 && i < 400))]; const P = PLACES.find((q) => q.id === id), list = k === 'done' ? 'things' : 'shrimps', now = (raw.plan >= PLAN ? ok : moved(P, ids.indexOf(id), list, ok, raw.plan ?? 0)).filter((i) => i < (P?.[list]?.length ?? 400)); if (now.length) h[k][id] = now; } } }
   for (const k of Object.keys(FISH)) { const f = raw.fish?.[k]; if (Array.isArray(f) && n(f[0]) && n(f[1])) h.fish[k] = [Math.floor(f[0]), +f[1].toFixed(1)]; }
   for (const [k, v] of Object.entries(raw.heard ?? {}).slice(0, 200)) if (n(v)) h.heard[String(k).slice(0, 40)] = Math.floor(v); 
   for (const i of [0, 1, 2, 3, ...Object.keys(raw.basket ?? {}).filter((k) => k.startsWith('G:') && k.length < 24).slice(0, 12)]) { const B = raw.basket?.[i]; if (Array.isArray(B)) { const ok = B.filter((q) => Array.isArray(q) && Object.hasOwn(FISH, q[0]) && n(q[1]) && q[1] <= FISH[q[0]].kg[1]).slice(0, BASKET).map(([k, kg]) => [k, +kg.toFixed(1)]); if (ok.length) h.basket[i] = ok; } }

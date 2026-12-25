@@ -64,6 +64,7 @@ export function kitHoop(S, stand, kit) {
 }
 /** The half court: painted by the kit, with the same lines everywhere, as those are the rules. */
 export function kitCourt(S, stand, kit) {
+  if (S.place.court[1] < -4000) return { hoop: { swish() {} }, update() {} };
   const [x, z] = S.place.court, k = 50, map = canvas(COURT_W * k, COURT_D * k, (g, W, H) => { const cx = W / 2, cz = H - 3.4 * k; g.save(); kit.court.paint(g, W, H, cx, cz, k); g.restore(); g.strokeStyle = kit.court.line; g.lineWidth = kit.court.wide ?? 9; g.setLineDash(kit.court.dash ?? []); g.save(); g.beginPath(); g.rect(0.4 * k, 0.4 * k, W - 0.8 * k, H - 0.8 * k); g.clip(); g.beginPath(); g.arc(cx, cz, ARC * k, 0, 7); g.stroke(); g.strokeRect(cx - 2.4 * k, cz - 5.6 * k, 4.8 * k, 9 * k); g.restore(); g.strokeRect(0.4 * k, 0.4 * k, W - 0.8 * k, H - 0.8 * k); });
   const m = mesh(S.scene, new THREE.PlaneGeometry(COURT_W, COURT_D).rotateX(-Math.PI / 2).rotateY(Math.PI), paint('#ffffff', { map, roughness: 0.6, ...(kit.court.finish ?? {}) }), x, 0.045, z); m.castShadow = false;
   const hoop = kitHoop(S, stand, kit), ball = ballKit(S.sim, S.scene, S, canvas(256, 128, kit.court.ball)); return { hoop, update(dt, t, view) { hoop.update(dt, t); ball.update(dt, t, view); } };

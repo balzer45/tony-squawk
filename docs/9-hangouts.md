@@ -33,7 +33,7 @@ It runs on the party engine (`PartySim`), so up to four players roam in split sc
 
 **Sprint** with a click of the left stick, or hold Q or comma. It lasts until you stop, and nobody gets tired. The right trigger works too.
 
-**The court** is a half court with one ball. The hoop stands over the painted key and faces the camp. The rules are the ones in `src/party/hoops.js`: Square shoots, Cross passes; everybody on the court can pass to you or steal from you. The ball goes back if you walk off with it. Your longest run of baskets is remembered.
+**The court**, in the hangouts that still have one, is a half court with one ball. The hoop stands over the painted key and faces the camp. The rules are the ones in `src/party/hoops.js`: Square shoots, Cross passes; everybody on the court can pass to you or steal from you. The ball goes back if you walk off with it. Your longest run of baskets is remembered.
 
 **The arcade** has a cabinet per party game: 3 at The Lily Pad, then 6, 10, 14, and all 18 at The Last Camp (`games` in `places.js`). A cabinet opens the normal party screens for one game (`visit` in `src/party/menu.js`), with the usual pay, and then puts you back in front of it.
 
@@ -92,6 +92,8 @@ Around the old middle of each hangout lie districts, and each hangout is larger 
 `src/hangout/grow.js` lays it all out from templates, `things.js` has the rules, `outskirts.js` draws them from the kit of the place, and `bricks.js` draws many simple shapes at once. The save keeps what is done in `hang.done` and `hang.shrimp`.
 
 **No district twice.** A hangout never has the same kind of district twice, and no two districts anywhere share a name; `test/fresh.test.mjs` checks it. `hangout/fresh.js` holds the fourteen kinds that took the place of the repeats: creep up on a guard, step on every tile once, catch what falls, seek the hiders, dodge rolling barrels, deliver parcels, chase the lights, back a racer, land on a target, find the pairs, ride warm air, walk a wire, cover a floor, skittles. `LAYOUT` places them, `PLAY` has their rules, `drawFresh` shows them. The test sends a bird through every one of them in every hangout, and checks that standing still wins none. `WAS` lists what stood there before, so that old saves keep the shrimps and jobs that still exist.
+
+**One of a kind.** Attractions are being moved to one hangout each, so that nothing but fishing, the shops and the upgrade spots is ever met twice. The first four hangouts are done: `hangout/fun.js` lists what stands where, and each hangout has a file in `hangout/fun/` with its attractions. An attraction is one object: what it lays out, its rules, its camera, its words and its drawing, all in its own coordinates. `test/fun.test.mjs` plays every one of them with a bird that knows how, and checks that standing still wins none. `PLAN` in `grow.js` counts the times the districts were moved, so that old saves keep what still exists.
 
 ## The city at the Edge of the Map
 
