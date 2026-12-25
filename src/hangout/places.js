@@ -7,7 +7,7 @@ import { grow } from './grow.js';
 import { PLANS } from './plans.js';
 export const R = 46, COURT_W = 13, COURT_D = 12.4;
 /** Everything the arcades ever got, which is what every town on the road has. */
-const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale', 'decathlon', 'flootball', 'flockcar', 'formula'];
+const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale', 'decathlon', 'flootball', 'flockcar', 'formula', 'quiz'];
 export const PLACES = [
   { id: 'pond', name: 'The Lily Pad', sub: 'Nana\'s end of the water', biome: 'boardwalk', style: 'liquid', land: ['#57b86a', '#4da860'], water: ['#1a8fb0', '#38bcc4', '#a8f0e4'], tint: { ink: ['#ff8fb8', '#ff5a9e', '#8a5cff', '#1fc7b6', '#ffd34d'], horizon: '#ffb08a' },
     fisher: [[2.8, -6.2], [5.4, -6.2]],

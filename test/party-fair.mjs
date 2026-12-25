@@ -20,5 +20,5 @@ export const fair = (id, { n: N = 12, gear = 3.4 } = {}) => test(`${GAMES[id].na
     if (s === 0) { const h = play(id, birds((i) => [0.2, 0.4, 0.6, 0.8, 1, 0.5][i]), 'S0'); assert.deepEqual(h.birds.map((b) => [b.x, b.z, b.score, b.rank]), g.birds.map((b) => [b.x, b.z, b.score, b.rank])); }
     const w = s % 6; geared += play(id, birds(() => 0.6, (i) => (i === w ? full : {})), `U${s}`).birds[w].rank / N; skilled += play(id, birds((i) => (i === w ? 0.95 : 0.35)), `K${s}`).birds[w].rank / N;
   }
-  assert.ok(geared < gear, `full garage finishes ${geared.toFixed(1)} on average`); assert.ok(skilled < 3.4, `skill finishes ${skilled.toFixed(1)} on average`);
+  if (!GAMES[id].mindful) assert.ok(geared < gear, `full garage finishes ${geared.toFixed(1)} on average`); assert.ok(skilled < 3.4, `skill finishes ${skilled.toFixed(1)} on average`);
 });

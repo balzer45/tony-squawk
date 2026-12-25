@@ -1,5 +1,6 @@
 // One minigame on screen: the party simulation, its set, the birds and the cameras. Same shape as game/Session.js, so main.js can run either.
 import { countdown } from './hoopsClock.js';
+import { createTalk } from './quizTalk.js';
 import * as THREE from 'three';
 import { clamp, lerp, lerpAngle, damp } from '../core/math.js';
 import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
@@ -27,7 +28,7 @@ const stance = (b, v, ball = false) => (v.race ? { ...calm, ...v, ...v.race, spe
 export class PartySession {
   constructor(id, entrants, opts, { hud, audio, input, settings }) {
     Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look), born: entrants.map((e) => e.look) });
-    this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; this.seats = new Map(); entrants.forEach((e, i) => { const b = s.birds[i]; if (b.human >= 0) this.seats.set(b.human, e.human); b.human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.motor = !!G.motor; this.gore = settings.gore !== false; this.taps = [[], [], [], []];
+    this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; this.seats = new Map(); entrants.forEach((e, i) => { const b = s.birds[i]; if (b.human >= 0) this.seats.set(b.human, e.human); b.human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.motor = !!G.motor; this.gore = settings.gore !== false; this.taps = [[], [], [], []]; if (id === 'quiz') this.talk = createTalk(audio, this.sim);
     this.inks = look; setLook(look); const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.7 * lit));
     this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4 * lit); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); const w = s.isle ? 52 : this.first ? Math.max(62, Math.hypot(s.hx, s.hz) * 0.98) : id === 'baseball' ? 42 : id === 'flootball' ? 58 : id === 'hang' ? 40 : id === 'golf' ? 44 : id === 'decathlon' ? 34 : this.shared ? 24 : 32; Object.assign(this.sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: s.isle ? 260 : this.first ? 190 : 120 }); this.sun.shadow.bias = -0.0012; scene.add(this.sun, this.sun.target);
     const drop = { longShot: -1.2, rollOut: (s.course?.low ?? 0) - 38, baseball: -0.6, flootball: -0.6, hoops: -1.9, hang: 0 }[id] ?? -16; const land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); land.renderOrder = 800; land.rotation.x = -Math.PI / 2; land.position.y = drop; scene.add(land); this.land = land;
@@ -59,6 +60,7 @@ export class PartySession {
   /** Another bird takes this place on the court. */
   wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { tame: this.tame, simple: true, light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
   tick(dt, time, players, live) {
+    this.talk?.tick(live);
     const { sim, audio, wire } = this, evs = sim.birds.map(() => []), told = []; this.time += dt; players.forEach((p, i) => { (this.taps[i] ??= []).push(...(p.taps ?? [])); p.taps = this.taps[i]; }); players = this.set.sticks?.(players, dt) ?? players;   // a fast screen has frames with no step in them
     if (wire?.guest) { wire.pull(this, dt, players, live, evs); players.forEach((p, i) => { this.taps[i].length = 0; }); } else if (live || sim.phase === 'done') for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) {
       this.snap(); sim.step(live ? players : []); this.reseat(); players.forEach((p, i) => { this.taps[i].length = 0; });
@@ -147,5 +149,5 @@ export class PartySession {
     drawParty(this.hud, this, ps, dt, quiet); if (!this.trial || quiet) return; const H = this.hud, { g, w, h } = H, u = Math.max(0.6, Math.min(1.5, w / 1200, h / 760)), t = 'Practice. Pause when you are ready to play for real'; g.font = `${18 * u}px "Arial Rounded MT Bold",system-ui`; const W = g.measureText(t).width + 40 * u, y = h * 0.13;
     g.fillStyle = 'rgba(42,13,63,.9)'; g.strokeStyle = '#7ff5c0'; g.lineWidth = 3; g.beginPath(); g.roundRect((w - W) / 2, y, W, 36 * u, 18 * u); g.fill(); g.stroke(); g.fillStyle = '#7ff5c0'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(t, w / 2, y + 24 * u);
   }
-  dispose() { this.set.dispose?.(); disposeScene(this.world.scene); }
+  dispose() { this.talk?.end(); this.set.dispose?.(); disposeScene(this.world.scene); }
 }

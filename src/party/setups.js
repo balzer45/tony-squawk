@@ -4,6 +4,7 @@ import { PROGRAMMES, listFor } from './decathlon.js';
 import { LEVELS50, WORLDS, jobWord, levelOf, rollNow } from './rollLevels.js';
 import { GRAND, GRAND_ORDER, STOCK, STOCK_ORDER } from '../motor/venues.js';
 import { lapsFor } from '../motor/race.js';
+import { HOW, SHOWS, TOPICS } from './quiz.js';
 import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
 
 const MILE = 1609.344, GROUPS = { super: 'Superspeedways', mid: 'Intermediate and mile ovals', short: 'Short tracks', road: 'Road and street courses' }, SHARES = [['laps5', 'A few laps', 'A sprint'], ['s10', '10 percent', 'With pit stops'], ['s25', '25 percent', 'Stages, strategy and tire wear'], ['s50', '50 percent', 'A long afternoon'], ['s100', 'The full distance', 'Exactly as far as the real race']], shareOf = { laps5: 0, s10: 0.1, s25: 0.25, s50: 0.5, s100: 1 };
@@ -23,6 +24,11 @@ export const COURSES = { full: ['All 18 holes', 0, 18], front: ['Front nine', 0,
 const starsOf = (n) => { const k = rollNow().stars[n] ?? 0; return k ? ` ${'★'.repeat(k)}${'☆'.repeat(3 - k)}` : ''; };
 export const SETUPS = {
   flockcar: motorSetup('stock'), formula: motorSetup('grand'),
+  quiz: {
+    start: { len: 'normal', how: 'buzz', topic: 'all' }, rows: (o, crew = 1) => [['len', 'How long', SHOWS[o.len][0]], ...(crew > 1 ? [['how', 'Controllers', HOW[o.how][0]]] : []), ['topic', 'Subjects', TOPICS[o.topic][0]]],
+    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries(k === 'how' ? HOW : TOPICS).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
+    extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.topic } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic],
+  },
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },
     rows: (o) => [['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ['home', 'Home club', CLUBS[o.home].name], ['away', 'Away club', CLUBS[o.away].name], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],

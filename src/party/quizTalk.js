@@ -1,0 +1,51 @@
+// What is said out loud in Flamingenius: Rex the host reads the clues and keeps the show going, Pip beside him has opinions. Recorded like the story voices (tools/voices.mjs); without recordings the show is silent and nothing else changes.
+// Players name their own birds, so nobody is ever called by name.
+import { BANK } from './quizBank.js';
+import { clip } from '../story/spoken.js';
+
+const HOST = 'x-rex', PIP = 'x-pip2';
+/** By occasion: [who, what]. */
+export const SAID = {
+  hello: [[HOST, 'Welcome to Flamingenius, the show where birds of a feather know their fairy tales! I am Rex Plumage.'], [HOST, 'Good evening, and welcome to Flamingenius! Wings on your buzzers, please.'], [HOST, 'It is time for Flamingenius! I am Rex Plumage, and I have all the answers. They are written down.'], [HOST, 'Hello, hello, and welcome to Flamingenius! Stand up straight. Both legs, if you like.']],
+  board: [[HOST, 'Here is your board.'], [HOST, 'Let us see tonight\'s subjects.']],
+  board2: [[HOST, 'A brand new board, and everything on it is worth double!'], [HOST, 'Round two. Twice the money, twice the nerves.']],
+  again: [[HOST, 'Anybody else?'], [HOST, 'Who else wants to try?'], [HOST, 'It is still open!'], [HOST, 'Any other takers?']],
+  right: [[HOST, 'That is right!'], [HOST, 'Correct!'], [HOST, 'Yes, indeed!'], [HOST, 'Exactly right.'], [HOST, 'You got it!'], [HOST, 'Beautifully done.'], [HOST, 'Right you are!'], [HOST, 'Yes! The board is yours.'], [PIP, 'Ooh, somebody did their homework!'], [PIP, 'Show off.'], [PIP, 'I knew that one too. I did!'], [PIP, 'Fancy feathers and a brain!']],
+  wrong: [[HOST, 'No, I am sorry.'], [HOST, 'That is not it.'], [HOST, 'Oh, so close. But no.'], [HOST, 'I am afraid not.'], [HOST, 'Not quite.'], [HOST, 'No. That will cost you.'], [PIP, 'Oof!'], [PIP, 'Bold. Wrong, but bold.'], [PIP, 'Even I knew it was not that!'], [PIP, 'That one hurt my feathers.']],
+  late: [[HOST, 'Time is up!'], [HOST, 'Too slow, I am sorry.'], [PIP, 'Hello? Anybody home?']],
+  nobody: [[HOST, 'Nobody? The answer is:'], [HOST, 'No takers. We were looking for:'], [HOST, 'A tough one. It was:'], [PIP, 'Crickets! It was:']],
+  was: [[HOST, 'The answer was:'], [HOST, 'We wanted:'], [HOST, 'It was, of course:']],
+  twice: [[HOST, 'You have found a Double Flamingo! How much do you dare?'], [HOST, 'Double Flamingo! This one is yours alone. Name your wager.'], [HOST, 'Stop everything! It is a Double Flamingo!']],
+  bigWin: [[HOST, 'Right, and what a wager!'], [PIP, 'Drinks are on you!']], bigLoss: [[HOST, 'Oh no. There goes your wager.'], [PIP, 'And it is gone. All gone.']],
+  stakes: [[HOST, 'And now, the last clue. You have seen the subject. Choose your wager, and do not let anyone peek.'], [HOST, 'One clue left, and anything can happen. What will you risk?']],
+  end: [[HOST, 'Time to see what everybody wagered!'], [HOST, 'Beaks shut, please. Let us see who had it right.']],
+  bye: [[HOST, 'And that is our show! Congratulations to our Flamingenius!'], [HOST, 'We have a winner! Good night, and mind the step on your way out.'], [PIP, 'And I would like to thank me, for sitting here all evening. Good night!']],
+};
+const asked = new Map(BANK.flatMap(([, , list]) => list.map((x) => [x[0], x])));
+/** A question mark or a full stop tells the reader to let its voice fall. */
+const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`);
+export const clueLine = (q) => [HOST, tail(q)], answerLine = (a) => [HOST, tail(a)];
+/** Everything that can be said, for recording: [[voice, text]]. */
+export const quizLines = () => [...Object.values(SAID).flat(), ...[...asked.values()].flatMap(([q, a]) => [clueLine(q), answerLine(a)])];
+/** What belongs to this moment, as a list of lines, or null for nothing new. once(kind) picks one of a kind. */
+export function cue(s, once) {
+  if (s.phase === 'done') return [once('bye')]; if (s.phase === 'countdown') return [once('hello')]; const q = s.q, st = s.stage;
+  if (st === 'board') return [once(s.round > 1 ? 'board2' : 'board')]; if (st === 'wager') return [once('twice')]; if (st === 'read') return [clueLine(q.q)]; if (st === 'last') return [clueLine(q.q)]; if (st === 'stakes') return [once('stakes')]; if (st === 'end') return [once('end')];
+  if (st === 'open') return s.birds.some((b) => b.tried) ? [once('again')] : null; if (st === 'answer') return s.pass || q.twice ? [clueLine(q.q)] : [];
+  const last = s.birds.filter((b) => b.tried).sort((a, b) => b.when - a.when)[0]; if (st === 'no') return [once(last?.pick < 0 ? 'late' : 'wrong')];
+  if (st === 'tell') { const hit = s.birds.some((b) => b.tried && b.pick === q.ok), was = answerLine(q.four[q.ok]); return hit ? [once(q.twice ? 'bigWin' : 'right')] : !last ? [once('nobody'), was] : [once(q.twice ? 'bigLoss' : 'was'), was]; }
+  return null;
+}
+/** Speaks for one show. Lines follow each other; a new moment cuts off whatever is left of the old one. */
+export function createTalk(audio, s) {
+  let at = '', queue = [], quiet = false; const before = {}, once = (k) => { const n = SAID[k].length; let i = Math.floor(Math.random() * n); if (i === before[k]) i = (i + 1) % n; before[k] = i; return SAID[k][i]; }, id = ([v, t]) => clip(v, t);
+  const hush = (on) => { if (on !== quiet) { quiet = on; audio.quiet?.(on); } };
+  return {
+    tick(live) {
+      // The welcome runs on over the first board, and "anybody else?" waits for "no, I am sorry".
+      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once); const busy = queue.length > 0 || audio.talking('quiz'); if (L && !(busy && s.stage === 'board' && s.round < 2 && s.phase === 'play')) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') queue.push(...more); else { audio.hush?.('quiz'); queue = more; } more.forEach((k) => audio.fetchLine(k)); if (queue.length) hush(s.phase !== 'done'); } }
+      if (queue.length && !audio.talking('quiz')) audio.say(queue.shift(), { who: 'quiz' }); if (s.phase === 'done') hush(false);
+    },
+    end() { queue = []; audio.hush?.('quiz'); hush(false); },
+  };
+}

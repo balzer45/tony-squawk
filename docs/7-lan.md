@@ -26,6 +26,8 @@ The warning appears because the hosting computer signs its own certificate. Cont
 
 `server.mjs` listens to this computer only. **Host a game** makes `lan-server.mjs` open a second port (5188) that serves the game's own files and nothing else in the folder. It shuts when the host leaves. Joining needs a page from that address or from the visitor's own computer; other web pages are turned away. Everything from another computer is checked on arrival (`cleanCrew`, `cleanTable`, `readOut`, `readInput`).
 
+Phones as buzzers for Flamingenius use a second door of the same kind (port 5198, `/phones/` in `server.mjs`), with one page and nothing else. It is separate from LAN games and needs no room.
+
 ## Staying in step
 
 | Part | File | Job |
@@ -62,4 +64,4 @@ Basketball matches on a LAN have a bench on both sides, so substitutions and tim
 
 **Flamingo party.** Choose it under Play in the room: board, rounds, minigames, number of flamingos. Before each minigame every computer shows the rules, and the host picks Play or Practice first (`rules` and `match` in `net/party.js`). A practice round is an ordinary match with its own seed whose result nobody counts. Up to six people. The host's computer works out the board (`net/party.js`) and sends what happened; every computer shows it at its own pace and sends back only what its players choose. The minigames in between are ordinary LAN matches. If a computer leaves, computer birds play on for it. Whoever joins during a party watches until the next one. A LAN party cannot be put away for later.
 
-LAN rules version: 52. All computers need 0.66.0 or newer.
+LAN rules version: 53. All computers need 0.67.0 or newer.

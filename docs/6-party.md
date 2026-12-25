@@ -348,3 +348,17 @@ Two games in `src/motor/`, with their own physics. They share nothing with how a
 | `line.js`, `guide.js`, `brakeSign.js` | The racing line. A speed plan is made for this very car (tuning, tires, wear, fuel, dents, rain), then its present speed is run forward with the foot down: where it would exceed the plan, the brakes have to go on |
 | `garage.js`, `garageMenu.js` | Tuning, paint, driving help |
 | `motorSet.js`, `land.js`, `carModel.js`, `motorHUD.js`, `motorSound.js` | What you see and hear |
+
+## Flamingenius
+
+A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the clues, `quizSet.js` the studio and `quizHUD.js` the board, the clues and the scores.
+
+**The show.** Whoever is in control picks a subject and an amount from 200 to 1,000. The clue is read, then the light comes on and any button buzzes; a press before the light locks that bird out for 0.6 seconds. Whoever buzzed first chooses one of four answers with the arrows or face buttons. Right adds the amount and gives control, wrong takes it away and lets the others try. One clue on the first board and two on the second are Double Flamingos: only the bird that found it plays, for its own wager. For the last clue everybody wagers and answers in secret.
+
+**Phones.** **Join with phones as buzzers** on the show's card opens a door of its own (port 5198) and shows a QR code and the address. Phones on the same Wi-Fi need only a browser: they load one small page, `phone.html`, over plain http, so there is no warning to click away. They type a name, then buzz, answer, wager and choose clues there. Up to six people in all, controllers included; computers fill the rest. **Players at this computer** can be set to nobody when everyone has a phone. `phones.js` checks what arrives and gives each phone its view of the show; the right answer is never sent before it is revealed. A buzz counts by how quickly it came after that phone's own light, so slow Wi-Fi costs up to 0.4 seconds less than it would. A phone that falls asleep returns to its bird; after 20 seconds away the computer plays it. The door shuts when the show's card is left. It is there for the show on its own, not inside a party of several games or a LAN room. Tested in `test/phones.test.mjs`.
+
+**The voices.** `quizTalk.js` has everything that is said: Rex the host reads every clue and keeps the show going, Pip beside him comments. The lines are recorded with the story voices (docs/8-story.md); `node tools/voices.mjs --only=x-rex,x-pip2` records just these. Until then the show is silent. The light comes on when a clue has had time to be read out. Nobody is called by name, because players name their own birds.
+
+**One controller.** With "Pass the controller" the birds take turns, each with its own clues and the same number of them. Whatever is pressed at this computer counts for the bird whose turn it is. A wrong answer costs nothing except on the last clue.
+
+**Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`. A fact goes in only after it has been found in a source, and facts that change with the years stay out.

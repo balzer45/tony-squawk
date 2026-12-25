@@ -1,0 +1,60 @@
+// Phones as buzzers: what they may send, whose bird is whose, a whole show played from phones, and the door they come through.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { AWAY, createFolk, readPhone } from '../src/party/phones.js';
+import { lineup, newCup, finishGame } from '../src/party/cup.js';
+import { PartySim } from '../src/party/PartySim.js';
+import { humanEntrant } from '../src/game/Campaign.js';
+import { newSave } from '../src/game/Save.js';
+import { qr } from '../src/ui/qr.js';
+
+const show = (names, { screen = true, len = 'short' } = {}) => {
+  const box = {}, clock = { t: 0 }, dropped = [], folk = createFolk({ send: (id, t) => { box[id] = JSON.parse(t); }, drop: (id) => dropped.push(id), now: () => clock.t });
+  names.forEach((name, i) => folk.hear(i + 1, JSON.stringify({ t: 'hi', key: `phone000${i}`, name })));
+  const save = newSave(), cup = newCup(save, { players: 1, level: 1, own: true, arms: { show: { len, how: 'buzz', topic: 'all' } } }, ['quiz'], 'PHONES'), us = screen ? [] : [humanEntrant(save, 0)], field = lineup(save, cup, [...us, ...folk.entrants(6 - us.length, us.map((e) => e.name))]);
+  const sim = new PartySim('quiz', field, { seed: 'PHONES', extra: cup.rules.arms }); folk.begin(sim); let n = 0;
+  const press = (id, what, v = 0, more = {}) => folk.hear(id, JSON.stringify({ t: 'do', do: what, v, n: ++n, k: box[id].k, ms: 0, ...more })), step = () => { sim.step(folk.inputs([], sim)); for (const b of sim.birds) b.events.length = 0; sim.marks.length = 0; clock.t += 1 / 60; folk.frame(sim, 'play'); };
+  return { box, clock, dropped, folk, save, cup, field, sim, press, step, until: (f, max = 9000) => { for (let i = 0; i < max; i++) { if (f()) return true; step(); } return false; } };
+};
+test('nonsense from a phone is thrown away', () => {
+  for (const m of ['', '{', 'null', '[]', '{"t":"hi"}', '{"t":"hi","key":"../../etc"}', '{"t":"do","do":"quit","n":1,"k":1}', '{"t":"do","do":"tap","n":1,"k":1,"v":-1}', '{"t":"do","do":"tap","n":1.5,"k":1,"v":0}', '{"t":"do","do":"cell","n":1,"k":1,"v":99}']) assert.equal(readPhone(m), null, m);
+  assert.equal(readPhone('{"t":"hi","key":"abcdefgh","name":"A\\u0000 very very long name"}').name, "A very very"); assert.equal(readPhone('{"t":"do","do":"buzz","n":1,"k":1,"ms":"x"}').ms, 0);
+});
+test('phones take the seats after the controllers, six birds at most, names never double', () => {
+  const S = show(['Jeans', 'Ann', 'Ann'], { screen: false }); assert.equal(S.field.length, 6); assert.deepEqual(S.field.slice(1, 4).map((e) => e.human), [4, 5, 6]); assert.equal(new Set(S.field.map((e) => e.name)).size, 6);
+  assert.equal(show(['A', 'B', 'C', 'D', 'E', 'F', 'G']).field.filter((e) => e.human >= 4).length, 6); assert.equal(show(['A'], { screen: false }).sim.locals().length, 1);
+});
+test('a whole show from two phones: buzz, answer, choose, wager, and nobody else is needed', () => {
+  const S = show(['Ann', 'Bob']), seen = new Set(); let k = -1;
+  assert.ok(S.until(() => { for (const id of [1, 2]) { const v = S.box[id]; if (!v || v.k === undefined || !v.can) continue; seen.add(`${v.st}:${v.can}`); assert.ok(v.can !== 'buzz' || v.ok === undefined || v.ok < 0, 'the answer never travels early'); if (v.can === 'buzz' && id === 1) S.press(1, 'buzz'); if (v.can === 'tap') S.press(id, 'tap', v.st === 'answer' ? S.sim.q.ok : 1); if (v.can === 'pick' && k !== v.k) { k = v.k; const c = v.board.findIndex(([, L]) => L.some(Boolean)); S.press(id, 'cell', c * 10 + v.board[c][1].findIndex(Boolean)); } } return S.sim.phase === 'done'; }, 60000));
+  for (const s of ['open:buzz', 'answer:tap', 'pick:pick', 'stakes:tap', 'last:tap']) assert.ok(seen.has(s), s); const [a, b] = S.sim.birds; assert.ok(a.score > b.score, `${a.score} ${b.score}`); assert.equal(S.box[1].st, 'over');
+  const bucks = S.save.players.map((p) => p.bucks), R = finishGame(S.save, S.cup, S.sim, S.field); assert.ok(R.rows.some((r) => r.name === 'Ann' && r.points > 0)); assert.deepEqual(S.save.players.map((p) => p.bucks), bucks, 'phones have no purse here');
+});
+test('the faster thumb wins even on slower Wi-Fi, an early buzz locks, and old presses count for nothing', () => {
+  const S = show(['Ann', 'Bob']); S.sim.birds.slice(2).forEach((b) => { b.human = 9; }); assert.ok(S.until(() => S.box[1]?.st === 'read')); const k = S.box[1].k; S.press(1, 'buzz'); S.step(); assert.equal(S.box[1].say, 'Wait for the light'); assert.ok(S.sim.birds[0].lock > 0);
+  assert.ok(S.until(() => S.box[1].st === 'open' && S.box[1].can === 'buzz')); for (let i = 0; i < 24; i++) S.step(); S.press(2, 'buzz', 0, { ms: 380 }); for (let i = 0; i < 6; i++) S.step(); S.press(1, 'buzz', 0, { ms: 250 }); assert.ok(S.until(() => S.sim.stage === 'answer')); assert.equal(S.sim.who, 0, 'Ann was quicker, her press came later');
+  S.press(1, 'tap', S.sim.q.ok, { k }); S.step(); assert.equal(S.sim.stage, 'answer', 'meant for something else'); S.press(2, 'tap', S.sim.q.ok); S.step(); assert.equal(S.sim.stage, 'answer', 'not Bob\'s to answer');
+});
+test('a phone that goes to sleep comes back to its own bird; one that stays away leaves it to the computer', () => {
+  const S = show(['Ann', 'Bob']); assert.ok(S.until(() => S.sim.phase === 'play')); S.folk.gone(1); for (let i = 0; i < 60; i++) S.step(); assert.equal(S.sim.birds[0].human, 4);
+  for (let i = 0; i < 60 * (AWAY + 1) && S.sim.phase === 'play'; i++) S.step(); assert.equal(S.sim.birds[0].human, -1); S.folk.hear(7, JSON.stringify({ t: 'hi', key: 'phone0000', name: 'Ann' })); S.step(); assert.equal(S.sim.birds[0].human, 4); assert.equal(S.box[7].name, 'Ann');
+  S.folk.hear(8, JSON.stringify({ t: 'hi', key: 'phone0000', name: 'Ann' })); assert.deepEqual(S.dropped, [7], 'the same phone twice: the newest counts'); S.folk.hear(9, JSON.stringify({ t: 'hi', key: 'latecomer', name: 'Zoe' })); S.step(); assert.match(S.box[9].say, /next one/);
+});
+test('the QR code is the right size and refuses what does not fit', () => { const M = qr('http://192.0.2.200:5198'); assert.equal(M.length, 29); assert.ok(M.flat().every((v) => v === 0 || v === 1)); assert.equal(qr('x'.repeat(43)), null); });
+
+const free = () => new Promise((ok) => { const d = net.createServer().listen(0, '127.0.0.1', () => { const { port } = d.address(); d.close(() => ok(port)); }); }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } } throw new Error('waited too long'); };
+const talk = (url, origin) => new Promise((ok) => { const w = new WebSocket(url, { headers: { origin } }), got = []; w.got = got; w.onmessage = (e) => got.push(e.data); w.onopen = () => ok(w); w.onerror = () => ok(null); });
+test('the phones\' door has one page and nothing else, and shuts behind the host', async () => {
+  const PORT = await free(), DOOR = await free(), p = spawn(process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, PORT: String(PORT), PHONE_PORT: String(DOOR), LAN_BIND: '127.0.0.1' }, stdio: 'ignore' }), door = `127.0.0.1:${DOOR}`, open = (headers) => fetch(`http://127.0.0.1:${PORT}/phones/open`, { method: 'POST', headers });
+  try {
+    await until(() => fetch(`http://127.0.0.1:${PORT}/`).then((r) => r.ok)); await assert.rejects(fetch(`http://${door}/`)); assert.equal((await open()).status, 403); const d = await (await open({ 'x-tony-squawk': 'lan' })).json(); assert.equal(d.port, DOOR);
+    const host = await talk(`ws://127.0.0.1:${PORT}/phones/host?${d.token}`, `http://127.0.0.1:${PORT}`); assert.ok(host); assert.match(await (await fetch(`http://${door}/`)).text(), /Flamingenius buzzer/);
+    for (const path of ['/index.html', '/src/main.js', '/server.mjs', '/saves', '/about', '/%2e%2e/server.mjs', '/lan/open', '/phones/open']) assert.notEqual((await fetch(`http://${door}${path}`)).status, 200, path);
+    assert.equal(await talk(`ws://${door}/join`, 'https://somewhere-else.example'), null); const phone = await talk(`ws://${door}/join`, `http://${door}`); assert.ok(phone); phone.send('hello'); await until(() => host.got.some((t) => /^\d+\|hello$/.test(t)));
+    host.close(); await until(() => fetch(`http://${door}/`).then(() => false, () => true)); await until(() => phone.readyState >= 2);
+  } finally { p.kill(); }
+});

@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 
 export const REPO = 'balzer45/tony-squawk', OFF = 'updates-off.txt';   // OFF: while this file is in the game folder, nothing is updated
 const HOME = { version: `https://raw.githubusercontent.com/${REPO}/main/data/version.json`, pack: `https://codeload.github.com/${REPO}/tar.gz/refs/heads/main` };
-const NEEDED = ['index.html', 'launch.mjs', 'server.mjs', 'saves.mjs', 'lan-server.mjs', 'update.mjs', 'src/main.js', 'data/version.json', 'node_modules/three/build/three.module.js'], MOST = 260e6;
+const NEEDED = ['index.html', 'launch.mjs', 'server.mjs', 'saves.mjs', 'lan-server.mjs', 'update.mjs', 'phone.html', 'src/main.js', 'data/version.json', 'node_modules/three/build/three.module.js'], MOST = 260e6;
 const parts = (v) => (/^\d+(\.\d+){1,3}$/.test(v) ? v.split('.').map(Number) : null);
 /** Is version a later than b? Anything that is not a version number is not. */
 export function newer(a, b) { const x = parts(a), y = parts(b); if (!x || !y) return false; for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; }

@@ -1,0 +1,66 @@
+// Phones as buzzers for Flamingenius. The host's page opens a small door of its own (server.mjs), phones load one light page from it (phone.html),
+// send what was pressed and are shown what they need. The show itself runs here only. Everything a phone sends is checked before use.
+import { REST } from '../net/wire.js';
+import { distinct, text } from '../net/crew.js';
+import { makeField, toEntrant } from '../game/Campaign.js';
+import { quiz } from './quiz.js';
+
+export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
+const DO = ['buzz', 'tap', 'cell'], whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+/** What a phone sent, or null when it makes no sense. */
+export function readPhone(raw) {
+  let m; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
+  if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: text(m.name, 12).trim() || 'Guest' } : null;
+  return m.t === 'do' && DO.includes(m.do) && whole(m.n, 1e15) && whole(m.k, 1e6) && whole(m.v ?? 0, 59) ? { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) } : null;
+}
+/** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). */
+export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000 }) {
+  const people = [], by = (id) => people.find((p) => p.id === id); let show = null;
+  const here = () => people.filter((p) => p.id !== null), birdOf = (p) => (show && p.show === show ? show.birds[p.bird] : null);
+  const tell = (p, v, more) => { const t = JSON.stringify(v); if (p.id === null || p.sent === t) return; p.sent = t; send(p.id, JSON.stringify({ ...v, ...more })); };
+  return {
+    people, here,
+    hear(id, raw) {
+      const m = readPhone(raw), p = by(id); if (!m) return;
+      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0 }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
+      if (p) p.press = m;
+    },
+    gone(id) { const p = by(id); if (p) { p.id = null; p.left = now(); p.press = null; changed(); } },
+    /** The birds for the next show. names: who already sits at this computer. */
+    entrants(room, names = []) {
+      const L = here().slice(0, room), told = distinct([...names.map((name) => ({ name })), ...L.map((p) => ({ name: p.name }))]).slice(names.length); people.forEach((p) => { p.seat = null; p.show = null; });
+      return L.map((p, i) => { p.seat = 4 + i; const e = toEntrant(makeField(`phone/${p.key}`, 1, 2)[0], 2, 'phone'); return { key: `W${i}`, name: told[i].name, human: p.seat, look: e.look, mods: {}, court: null, phone: true }; });
+    },
+    begin(sim) { show = sim; people.forEach((p) => { p.press = null; if (p.seat === null || p.seat === undefined) return; const b = sim.birds.find((o) => o.human === p.seat); p.bird = b?.id; p.show = b ? sim : null; }); },
+    /** The controllers here, with the phones behind them. */
+    inputs(players, sim) { if (sim !== show) return players; const out = [...players]; while (out.length < 4) out.push({ ...REST, taps: [] }); for (const p of people) if (birdOf(p)) out[p.seat] = { ...REST, taps: [], phone: p.press }; for (let i = 4; i < out.length; i++) out[i] ??= { ...REST, taps: [] }; return out; },
+    /** Every frame: fresh pictures for the phones, and a computer for whoever has been away too long. on: 'play', 'paused', or anything else for the menus. */
+    frame(sim, on) {
+      if (sim !== show) show = sim && people.some((p) => p.show === sim) ? sim : null;
+      for (const p of people) {
+        const b = birdOf(p); if (b && p.id === null) { if (now() - p.left > AWAY && b.human >= 0) b.human = -1; continue; } if (p.id === null) continue;
+        if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, quiz.view(sim, b), { left: sim.left, span: sim.span });
+        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! The show starts soon' : on === 'play' ? 'This show has started. You are in the next one' : 'Connected. Look at the big screen' });
+      }
+    },
+  };
+}
+/** The door and the wire. */
+export function createPhones({ toast, changed }) {
+  let ws = null, door = null, opening = false; const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(globalThis.location?.hostname ?? ''), post = (what) => fetch(`/phones/${what}`, { method: 'POST', headers: { 'x-tony-squawk': 'lan' } });
+  const say = (t) => { if (ws?.readyState === 1) ws.send(t); }, folk = createFolk({ send: (id, t) => say(`${id}|${t}`), drop: (id) => say(`x${id}|`), changed });
+  const close = () => { if (!ws) return; const S = ws; ws = null; door = null; folk.people.splice(0); S.close(); post('close').catch(() => {}); changed(); };
+  return {
+    ...folk, close, can: local, get on() { return !!ws; },
+    /** What to type, best guess first. */
+    get at() { return door ? door.addresses.map((a) => `http://${a}:${door.port}`) : []; },
+    async open() {
+      if (ws || opening) return; opening = true;
+      try {
+        const r = await post('open'), d = await r.json().catch(() => ({})); if (!r.ok) return toast(d.error ?? 'The game was updated while it was open. Open Tony Squawk again from its icon first.');
+        door = d; const S = (ws = new WebSocket(`ws://${location.host}/phones/host?${d.token}`)); S.onerror = () => {}; S.onclose = () => { if (ws !== S) return; ws = null; door = null; folk.people.splice(0); toast('The phones have lost the game. Let them join again.'); changed(); };
+        S.onmessage = (e) => { const t = e.data; if (t[0] === '{') { const m = JSON.parse(t); if (m.left) folk.gone(m.left); return; } const i = t.indexOf('|'); folk.hear(+t.slice(0, i), t.slice(i + 1)); }; changed();
+      } catch { toast('Could not open the door for phones. Close the game, start it again and retry.'); } finally { opening = false; }
+    },
+  };
+}

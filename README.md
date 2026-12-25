@@ -1,6 +1,6 @@
 # Tony Squawk
 
-A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with 43 minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
+A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with 44 minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
 
 ## Play it
 
@@ -43,6 +43,8 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Basketball:** Square shoots (hold it, let go in the green), Cross passes, Triangle jumps on defence, R2 sprints, and the right stick dribbles: flick it to get past a defender, since a sprinting bird needs a step or two to turn. Rivals line up and run plays, and bodies bump. You play whoever has the ball; the rules card can tie you to one bird instead. Plays, screens, the post, coaching and the rest are in the controls list on the rules card and the pause page. Other controllers use the button in the same place. R1 switches passing by icon on and off, D-pad left picks man or zone defence, and a small arrow shows whom to guard. In quick play your flamingo brings the skills and badges of its career, or is good all round without one. The rules card sets three or five a side, the length of the quarters, the two clubs and how strict the referee is. The camera stands behind the play and faces the hoop under attack; D-pad up, V or N switches to the view from the side, and so does Options, Basketball camera. On the card of Flamingsketball you also find **Season mode** (run a club, or several with friends, for as many years as you like, with clubs you built yourself) and **Career mode** (play one flamingo from the beach to the Hall of Fame).
 
+**Flamingenius:** a Disney trivia show for up to six players and computer rivals. 380 clues on the films, the songs, the people and Disneyland itself. Phones on the same Wi-Fi are the buzzers: press **Join with phones as buzzers** and scan the code. Controllers work too.
+
 **Flamingo party:** the board game, in the party lobby and in a LAN room. Roll, buy golden eggs from the goose, and win the short minigame after every round. Triangle shows the map, and you can put a party away and carry on later. Twenty-one of its minigames are short ones, among them Flamin-Who?, where one of you is secretly a fox. You can also play those on their own from the party lobby, on a LAN and in the arcades of the campaign. Every minigame can be practised first, you choose which minigames come up, and the last two rounds are total chaos.
 
 **Flockcar and Formula Flamingo:** two full car racing games, with flamingos at the wheel. Tracks follow the shape and length of real ones. Tune the car in the Car garage: wings, springs, gears, brake balance, tires. Pads, keyboard, mouse and steering wheels all steer. A racing line shows where to drive and where this very car has to brake with its tires, fuel and damage; the garage turns it off, or shows it only before corners.
@@ -74,7 +76,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 | [3. Track generation](docs/3-track-generation.md) | Splines, crossing checks, mesh, biomes, hazards, World War Two |
 | [4. Campaign and data](docs/4-campaign-and-data.md) | Leagues, AI, economy, upgrades, garage previews, save format |
 | [5. Roadmap](docs/5-roadmap.md) | What is done, what is next |
-| [6. Party mode](docs/6-party.md) | The 43 minigames, how upgrades help, points and pay |
+| [6. Party mode](docs/6-party.md) | The 44 minigames, how upgrades help, points and pay |
 | [7. LAN games](docs/7-lan.md) | Hosting, joining, keeping computers in step |
 | [8. Story](docs/8-story.md) | When scenes play, the cast, adding a scene |
 | [9. Hangouts and fishing](docs/9-hangouts.md) | The five places, their people, money, fish |

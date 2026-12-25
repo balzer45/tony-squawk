@@ -17,6 +17,7 @@ export const LEVELS = [{ name: 'Chill', skill: 0.1, pay: 0.8 }, { name: 'Groovy'
 /** How a round is set up. Beak Ops: want is { mode, map, twist }, each a name or 'any', and the seed settles whatever is left open. The sports bring their own choices, or play a short match inside a party. */
 export function armsFor(id, seed, want = null) {
   if ((id === 'flockcar' || id === 'formula') && !want) return { car: shortRace(id, makeRng(`arms/${seed}`)) };
+  if (id === 'quiz' && !want) return { show: { len: 'short' } };
   if (id === 'flootball' && !want) return { floot: { only: 'ot' } }; if (id === 'golf' && !want) return { round: { from: 3 * makeRng(`arms/${seed}`).int(0, 5), holes: 3 } }; if (id === 'decathlon' && !want) return { list: sampler(makeRng(`arms/${seed}`)) }; if (SETUPS[id]) return want ? SETUPS[id].extra(setupOf({ [id]: want }, id)) : undefined;
   if (id === 'royale') return { flock: [2, 4].includes(+want?.flock) ? +want.flock : 1 }; if (id !== 'ops') return undefined; const r = makeRng(`arms/${seed}`), modes = r.pick(MODE_IDS), maps = r.pick(MAP_IDS), luck = r.next(), mode = MODES[want?.mode] ? want.mode : modes, map = MAPS[want?.map] ? want.map : maps, list = twistsFor(mode), twist = want && want.twist !== 'any' ? (TWISTS[want.twist] && list.includes(want.twist) ? want.twist : 'none') : luck < (want ? 1 : 0.35) ? r.pick(list.slice(1)) : 'none'; return { mode, map, twist };
 }
@@ -65,9 +66,10 @@ const crowd = (key, n, avoid) => Array.from({ length: Math.ceil(Math.max(n, 1) /
 export const here = (h) => h >= 0 && h < 4;   // sitting at this computer
 export function lineup(save, cup, seated = null) {
   const { players, own, level } = cup.rules, folk = seated ?? Array.from({ length: players }, (_, i) => humanEntrant(save, i)); cup.purse = cup.games[cup.at] === 'hoops' ? matching(folk.map((e) => (own ? e.court : null))) : cup.budget; const even = modsFor(buildFor(cup.purse));
-  const taken = new Set();
+  const web = !!seated?.some((e) => e.phone), taken = new Set(web ? folk.map((e) => e.name) : []);   // web: some of them play from their phones
   const us = folk.map((e) => (own ? e : { ...e, mods: even, court: null }));
   const them = cup.field.map((f, i) => { const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.purse); const [first, last] = f.name.split(' '), name = taken.has(first) ? last : first; taken.add(name); return { ...e, name, key: f.key, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.08, 0, -0.08, 0.04, -0.04][i % 5] }; });
+  if (web) them.length = Math.min(them.length, Math.max(0, FIELD - us.length));
   // Beak Ops on its own lets you say how many computers there are, and which team everybody is on.
   const G = gameOf(cup), want = them.length && cup.games.length === 1 && cup.games[cup.at] === 'ops' ? cup.rules.arms?.crew : null, crew = want ? crewFor(want, us.length, G.squad, G.teams) : null; if (crew) them.length = Math.min(them.length, crew.n);
   // Big team games fill out both sides. These extras fight, but they are not in the party: no points, no podium.

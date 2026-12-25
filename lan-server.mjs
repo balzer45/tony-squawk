@@ -43,20 +43,21 @@ export function makeCert(ips) {
 }
 
 // ---------- the relay
-export function createLan({ files, port, bind = '0.0.0.0', log = () => {} }) {
+/** base: where the hosting page asks for it. most: how many may come in. plain: http only, for phones, which would otherwise stop at a warning about the certificate. */
+export function createLan({ files, port, bind = '0.0.0.0', log = () => {}, base = '/lan', most = GUESTS, plain: bare = false }) {
   let door = null, boss = null, token = null, next = 1; const guests = new Map();
   const drop = (id) => { const g = guests.get(id); if (g) { guests.delete(id); g.close(); boss?.send(`{"left":${id}}`); } };
   const shut = () => { for (const g of [...guests.values()]) g.close(); guests.clear(); if (door) { door.close(); for (const s of door.socks) s.destroy(); door = null; log('LAN game closed. Only this computer can reach the game now.'); } token = null; };
   setInterval(() => { for (const [id, g] of guests) { if (Date.now() - g.heard > 20000) drop(id); else g.ping(); } if (boss) { if (Date.now() - boss.heard > 60000) boss.close(); else boss.ping(); } }, 5000).unref();
   /** Guests come from another computer, or from a copy of the game on their own: both are fine, a random website is not. */
   const guest = (req, socket) => {
-    const from = req.headers.origin ? new URL(req.headers.origin).host : ''; if (req.url !== '/join' || !(from === req.headers.host || local(from)) || !boss || guests.size >= GUESTS) return socket.destroy();
+    const from = req.headers.origin ? new URL(req.headers.origin).host : ''; if (req.url !== '/join' || !(from === req.headers.host || local(from)) || !boss || guests.size >= most) return socket.destroy();
     const ws = accept(req, socket); if (!ws) return; const id = next++; guests.set(id, ws); ws.onText = (t) => { if (t.length < 65536) boss?.send(`${id}|${t}`); }; ws.onClose = () => { if (guests.delete(id)) boss?.send(`{"left":${id}}`); }; boss.send(`{"came":${id}}`);
   };
   /** One port speaks both http and https: the first byte tells which. */
   function open(at = port, tries = 8) {
-    const secure = https.createServer(makeCert(addresses()), files), plain = http.createServer(files); for (const s of [secure, plain]) s.on('upgrade', guest); secure.on('tlsClientError', () => {});
-    const d = net.createServer((s) => { d.socks.add(s); s.on('close', () => d.socks.delete(s)); s.on('error', () => {}); s.once('data', (b) => { s.pause(); s.unshift(b); (b[0] === 22 ? secure : plain).emit('connection', s); process.nextTick(() => s.resume()); }); }); d.socks = new Set();
+    const secure = bare ? null : https.createServer(makeCert(addresses()), files), plain = http.createServer(files); for (const s of [secure, plain]) s?.on('upgrade', guest); secure?.on('tlsClientError', () => {});
+    const d = net.createServer((s) => { d.socks.add(s); s.on('close', () => d.socks.delete(s)); s.on('error', () => {}); s.once('data', (b) => { if (b[0] === 22 && bare) return s.destroy(); s.pause(); s.unshift(b); (b[0] === 22 ? secure : plain).emit('connection', s); process.nextTick(() => s.resume()); }); }); d.socks = new Set();
     return new Promise((ok, no) => { d.once('error', (e) => (tries > 0 && e.code === 'EADDRINUSE' ? open(at + 1, tries - 1).then(ok, no) : no(e))); d.listen(at, bind, () => { door = d; door.at = at; log(`LAN game open on port ${at}`); ok(at); }); });
   }
   return {
@@ -64,13 +65,13 @@ export function createLan({ files, port, bind = '0.0.0.0', log = () => {} }) {
     /** Only a page served from this computer may open or close the door; the header keeps other websites from asking. */
     async control(req, res) {
       const say = (code, body) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body)); if (req.method !== 'POST' || !local(req.headers.host) || req.headers['x-tony-squawk'] !== 'lan' || (req.headers.origin && !local(new URL(req.headers.origin).host))) return say(403, { error: 'Only the game on this computer can do that.' });
-      if (req.url === '/lan/close') { shut(); boss?.close(); boss = null; return say(200, {}); } if (req.url !== '/lan/open') return say(404, {});
-      if (boss) return say(409, { error: 'A LAN game is already open in another tab on this computer.' });
+      if (req.url === `${base}/close`) { shut(); boss?.close(); boss = null; return say(200, {}); } if (req.url !== `${base}/open`) return say(404, {});
+      if (boss) return say(409, { error: bare ? 'Phones have already joined the game in another tab on this computer.' : 'A LAN game is already open in another tab on this computer.' });
       try { if (!door) await open(); token = randomBytes(12).toString('hex'); say(200, { token, port: door.at, addresses: addresses(), name: os.hostname().replace(/\.local$/, '') }); setTimeout(() => { if (!boss) shut(); }, 10000).unref(); } catch (e) { say(500, { error: `Could not open the network port: ${e.message}` }); }
     },
     /** The hosting page. "*|text" goes to everyone, "3|text" to guest 3, "x3|" shows guest 3 the door. */
     host(req, socket) {
-      if (!token || req.url !== `/lan/host?${token}` || !local(req.headers.host) || boss) return socket.destroy(); const ws = accept(req, socket); if (!ws) return; boss = ws; token = null;
+      if (!token || req.url !== `${base}/host?${token}` || !local(req.headers.host) || boss) return socket.destroy(); const ws = accept(req, socket); if (!ws) return; boss = ws; token = null;
       ws.onText = (t) => { const i = t.indexOf('|'), to = t.slice(0, i), body = t.slice(i + 1); if (to === '*') for (const g of guests.values()) g.send(body); else if (to[0] === 'x') drop(+to.slice(1)); else guests.get(+to)?.send(body); };
       ws.onClose = () => { if (boss === ws) { boss = null; shut(); } };
     },

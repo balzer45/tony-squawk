@@ -8,7 +8,7 @@ import { WARP } from '../track/tour.js';
 /** How far to turn a recording up or down, so that everybody in the story is about equally loud. Loud peaks may only just reach the top. */
 export function loudness(d) { let peak = 0, sum = 0, n = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.01) { sum += a * a; n++; } } return n ? Math.min(4, 0.17 / Math.sqrt(sum / n), 1.25 / peak) : 1; }
 /** The volume sliders. Each is a share of the normal mix: 1 is how the game is meant to sound. */
-export const LEVELS = { main: 'Everything', music: 'Music', speech: 'Story voices', feet: 'Footsteps and wind', calls: 'Squawks', fx: 'Crashes, guns and crowds', menu: 'Menu clicks' };
+export const LEVELS = { main: 'Everything', music: 'Music', speech: 'Voices', feet: 'Footsteps and wind', calls: 'Squawks', fx: 'Crashes, guns and crowds', menu: 'Menu clicks' };
 export const LOUDEST = 1.5;
 /** Saved levels, with anything missing or odd put right. */
 export const cleanLevels = (v) => Object.fromEntries(Object.keys(LEVELS).map((k) => [k, Number.isFinite(v?.[k]) ? clamp(v[k], 0, LOUDEST) : 1]));
