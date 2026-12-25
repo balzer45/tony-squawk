@@ -15,6 +15,8 @@ import { clip, deal, spoken } from '../story/spoken.js';
 
 /** Passers-by share a few voices between them. Each voice has its own things to say, so nobody changes voice halfway. */
 export const POOL = 4;
+/** The birds of the districts were cast later than the rest: eight voices of their own, none of them shared with a passer-by. */
+export const LOCALS = 8;
 const always = () => true, S = Math.PI;
 const PICKLES = [
   [(p) => p.li === 9 && p.now >= 10, [['You\'ve got two mums, two dads, a hatchling and me. That\'s a lot of birthdays.', '>Can you remember them all?', 'I\'ve written them on my wing. And washed it. Hm.']]],
@@ -184,7 +186,7 @@ const TONE = new Map([...CHAT.flatMap(([, ...c]) => c), ...RIVAL].map((c, i) => 
 export function hangLines() {
   const out = [], add = (v, list) => { for (const t of list) if (t[0] === '>') for (const p of [1, 2, 3, 4]) out.push([`p${p}`, spoken(t.slice(1))]); else for (const crew of t.includes('{buddy}') ? [1, 2] : [1]) out.push([v, spoken(deal(t), { crew })]); };
   for (const L of Object.values(PEOPLE)) for (const r of L) { const v = r.who ?? `x-${r.seed}`; for (const [, c] of r.talk) c.forEach((q) => add(v, q)); if (r.shop) WELCOME[r.shop].forEach((q) => add(v, q)); if (r.favor) add(v, [...r.favor.ask, ...r.favor.wait, ...r.favor.done, `>You mean this ${FISH[r.favor.fish].name.toLowerCase()}?`]); }
-  for (const [, c] of PICKLES) c.forEach((q) => add('pickles', q)); NOFISH.forEach((q) => add('gill', q)); add('gill', ['Let\'s see that basket.', 'Best of the lot', 'Deal?']); for (const [c, v] of TONE) add(v, c); PLACES.forEach((P) => (P.locals ?? []).forEach((q, i) => localTalk(q, i).forEach((c) => add(`s${i % POOL}`, c)))); return out;
+  for (const [, c] of PICKLES) c.forEach((q) => add('pickles', q)); NOFISH.forEach((q) => add('gill', q)); add('gill', ['Let\'s see that basket.', 'Best of the lot', 'Deal?']); for (const [c, v] of TONE) add(v, c); PLACES.forEach((P) => (P.locals ?? []).forEach((q, i) => localTalk(q, i).forEach((c) => add(`n${i % LOCALS}`, c)))); return out;
 }
 export function progress(save, li) { const boss = LEAGUES[li].events.at(-1).id, now = LEAGUES.filter((l) => record(save, l.events.at(-1).id).won).length; return { li, now, cups: cupsPassed(save, LEAGUES[li]), here: now === li, open: eventOpen(save, boss) && now === li, known: seen(save, 'world.radio') }; }
 const STRANGER = (seed, li) => { const r = makeRng(seed); return { name: rivalName(r), look: rivalLook(r, li) }; };
@@ -227,7 +229,7 @@ export function folkOf(save, li) {
   const spots = [[-5, -5], [7, -4.6], [-26, -14], [26, 9], [-12, -14]], r = makeRng(`regulars/${P.id}/${races}`), used = new Set(out.map((o) => o.name));
   let grid = []; if (save.active) try { grid = currentRace(save).entrants.filter((e) => e.human < 0); } catch { /* an event from an older version */ } const here = save.active && LEAGUES[li].events.some((e) => e.id === save.active.id) && LEAGUES[li].events.at(-1).id !== save.active.id;
   spots.forEach(([x, z], i) => { const g = here && i < 2 ? grid.at(-1 - i) : null, c = g ? { name: g.name, look: g.look } : STRANGER(`regulars/${P.id}/${races}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); out.push({ ...c, voice: `s${i % POOL}`, key: `r${i}`, rival: !!g, x, z, psi: r.range(-3, 3), roam: r.range(4, 7), pace: r.range(1.6, 2.6) }); });
-  (P.locals ?? []).forEach((q, i) => { const c = STRANGER(`local/${P.id}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); const L = LOCAL[q.t]; out.push({ ...c, voice: `s${i % POOL}`, key: `l${i}`, x: q.x, z: q.z, psi: r.range(-3, 3), roam: r.range(2, 5), pace: r.range(1.6, 2.6), src: { talk: [[always, localTalk(q, i)]] } }); });
+  (P.locals ?? []).forEach((q, i) => { const c = STRANGER(`local/${P.id}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); const L = LOCAL[q.t]; out.push({ ...c, voice: `n${i % LOCALS}`, key: `l${i}`, x: q.x, z: q.z, psi: r.range(-3, 3), roam: r.range(2, 5), pace: r.range(1.6, 2.6), src: { talk: [[always, localTalk(q, i)]] } }); });
   return out;
 }
 const wearing = (look) => { const c = look?.shoes && look.shoes !== 'none' && COSMETICS.items.shoes.find((x) => x.id === look.shoes); return c ? `pair of ${c.name.toLowerCase()}` : 'beak'; };

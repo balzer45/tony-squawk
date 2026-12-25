@@ -23,5 +23,5 @@ export function kingdomHUD(H, ses, w, h, u) {
   const q = s.q; if (!q || !['ask', 'tell', 'won'].includes(st) || (st === 'won' && s.winner < 0)) return; const color = L[q.land][1], open = st === 'ask';
   box(g, X, Y, W, B, 24 * u, 'rgba(42,13,63,.96)', q.last ? GOLD : color, 7 * u); g.fillStyle = color; g.beginPath(); g.arc(X + 34 * u, Y + 30 * u, 11 * u, 0, 7); g.fill(); T(q.cat, X + 54 * u, Y + 37 * u, 22 * u, { color: '#ffc9e3' }); T(q.last ? 'The last question' : q.pin ? 'For a pin' : 'To roll again', X + W - 24 * u, Y + 37 * u, 22 * u, { align: 'right', color: q.last || q.pin ? GOLD : CREAM });
   words(g, q.q, w / 2, Y + B * 0.23, W - 80 * u, B * 0.27, 46 * u, CREAM); four(g, X + W * 0.05, Y + B * 0.4, W * 0.9, B * 0.52, u, q.four.map((t, k) => [t, open ? '' : k === q.ok ? 'right' : k === b.pick ? 'wrong' : 'shut']));
-  if (!open) T(`Source: ${/yesterland/.test(q.page) ? q.page : `Wikipedia, ${q.page}`}`, w / 2, Y + B - 8 * u, 15 * u, { align: 'center', color: '#c9a9dc' }); else if (b.human >= 0 && s.span < 1000) clock(g, X, Y + B + 8 * u, W, u, s);
+  if (!open && q.page) T(`Source: ${/yesterland/.test(q.page) ? q.page : `Wikipedia, ${q.page}`}`, w / 2, Y + B - 8 * u, 15 * u, { align: 'center', color: '#c9a9dc' }); else if (b.human >= 0 && s.span < 1000) clock(g, X, Y + B + 8 * u, W, u, s);
 }

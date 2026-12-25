@@ -372,6 +372,8 @@ A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the easier cl
 
 **One controller.** With "Pass the controller" the birds take turns, each with its own clues and the same number of them. Whatever is pressed at this computer counts for the bird whose turn it is. A wrong answer costs nothing except on the last clue.
 
+**Your own questions.** *Questions* on the card opens a page to type, paste or load a set (`ownPage.js`, reading in `ownQuiz.js`). One on a line, parts apart with `|`, tabs, semicolons or commas; wrong answers and the category may be left out, and missing wrong answers are borrowed from other questions that look alike. Every five of a category make a column, easy ones first, and leftovers are mixed. 25 questions fill the small board, 35 the full one, 65 the whole show. Sets stay in this browser (up to 12, 600 questions each), and are for games on this computer, phones included, not for a LAN room. Goldie Feathers and Biscuit host those shows, because Rex is recorded and could never read them. Tags such as `[whisper]` steer her voice and are never shown.
+
 **Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`, or with `deep` behind it into the hard one. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
 
 ## Mingo Kingdom
@@ -383,3 +385,7 @@ A board game with the questions of Flamingenius: `kingdom.js` has the park and t
 **Choices.** *A quick visit* needs three pins, *A day at the park* six, and *The grand tour* six from the big corner spaces only. The level works as in the show, and every pin makes the next question harder. The subjects are the lands of the parks, or films, songs, people and parks. An answer may take half a minute, a minute or as long as you like. If nobody has won after 14, 30 or 70 rounds, the most pins win. Inside a party it is one pin and under three minutes.
 
 **Who plays.** One bird at a time, so nobody needs to be quick: phones, controllers, halves of the keyboard, one controller passed round, and players on a LAN. A phone shows the roll button, the places to go, the answers and your pins.
+
+## How many rivals, and your own questions on the board
+
+Party mode has a row "How many rivals", none up to a full table of six (`rivalsFor` in `cup.js`). Team games and car races still fill up their sides. Mingo Kingdom takes your own questions too: `landsOf` in `ownQuiz.js` spreads the categories over the six lands. More than six share lands, fewer are cut into parts, and the order inside a category decides how hard a question counts. In such a game the order of the questions is fixed at the start (`s.salt`), so the computer voices can work ahead (`soon` in `kingdom.js`).

@@ -69,6 +69,7 @@
 | 63. Two giants for every world | Eleven new race moments, so that each of the seventeen worlds has two of its own | `test/moments.test.mjs`; all eleven viewed on screen. Done, 0.68.0 |
 | 64. Race strategy | A strategy screen before the start of both car games: starting tires, stops, fuel, cautions; the crew follows the plan, and tires and stops can be changed on the way | `test/strategy.test.mjs`; the screen viewed with one, two and four players. Done, 0.69.0 |
 | 65. Harder trivia, a board game and arcade driving | 465 hard clues about the Disney parks in 93 subjects, each checked against yesterland.com or Wikipedia, and three levels; Flamingenius without a buzzer; ticks and a long buzz in phones and controllers when the light comes; Mingo Kingdom, a turn-based board game with the same questions; arcade driving as the start setting in both car games, and tires that let go more gently | `test/quiz.test.mjs`, `test/kingdom.test.mjs`, `test/phones.test.mjs`, `test/motor.test.mjs`. Done, 0.70.0 |
+| 66. Computer voices, own trivia and pirate radio | Voices made on the player's own computer, optional, with a speed test and a warning when it is too slow; Flamingenius with your own questions, hosted by two new characters; Radio Barnacle, which talks about your last campaign race; voices for every bird in the districts; the voice part can be used in other projects | `test/speech.test.mjs`; all of it run in a browser on an M3 Pro. Slower computers and Linux not tried yet. Done, 0.71.0 |
 
 ## Next
 

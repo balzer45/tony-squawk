@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { voiceLines } from './voice-lines.js';
 import { CAST as VOICES, choose, wishes } from '../tools/voices.mjs';
 import { CAST } from '../src/story/cast.js';
+import { ROLES } from '../src/voice/cast.js';
 import { clip, clipOf, spoken } from '../src/story/spoken.js';
 import { chatWith, folkOf } from '../src/hangout/people.js';
 import { PLACES } from '../src/hangout/places.js';
@@ -12,7 +13,7 @@ import { newSave } from '../src/game/Save.js';
 import { newStory } from '../src/story/state.js';
 
 test('every line has a speaker with a voice of their own, and reads well without the names', () => {
-  const L = voiceLines(); assert.ok(L.length > 1200); assert.equal(new Set(Object.values(VOICES)).size, Object.keys(VOICES).length, 'no voice twice'); for (const l of L) { assert.ok(VOICES[l.voice], l.voice); assert.doesNotMatch(l.text, /[{}]|^[,!? ]|^\.(?!\.)|  /, l.text); assert.ok(l.text.length > 1 && l.text.length < 300, l.text); }
+  const L = voiceLines(); assert.ok(L.length > 1200); assert.equal(new Set(Object.values(VOICES)).size, Object.keys(VOICES).length, 'no voice twice'); for (const l of L) { assert.ok(VOICES[l.voice] || ROLES[l.voice], l.voice); assert.doesNotMatch(l.text, /[{}]|^[,!? ]|^\.(?!\.)|  /, l.text); assert.ok(l.text.length > 1 && l.text.length < 300, l.text); }
   for (const k of Object.keys(CAST)) assert.ok(VOICES[k] || k === 'tony' || k === 'radio', k);
   assert.equal(spoken('It\'s our pond, {p1}. It\'s everybody\'s pond.'), 'It\'s our pond. It\'s everybody\'s pond.'); assert.equal(spoken('{p1}, walk.'), 'Walk.'); assert.equal(clipOf('tony', 'Hello.'), clipOf('radio', 'Hello.')); assert.notEqual(clip('a', 'x'), clip('b', 'x'));
 });

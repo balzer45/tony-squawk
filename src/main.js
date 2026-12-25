@@ -48,6 +48,10 @@ import { createPreviews } from './ui/previews.js';
 import { aboutHTML } from './party/about.js';
 import { SIZES, fitMenus, hudPixels, hudScale, hudSize } from './ui/scale.js';
 import { PLACES } from './hangout/places.js';
+import { createSpeaker } from './audio/speaker.js';
+import { createVoicesPage } from './ui/voicesPage.js';
+import { createPirates } from './story/pirateShow.js';
+import { noteRace } from './story/pirate.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
 import { padArt } from './ui/padArt.js';
 
@@ -56,7 +60,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0 };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, speech: 'off', speechPace: {}, pirates: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
@@ -81,7 +85,7 @@ let parked = null; const dropParked = () => { close1(parked); parked = null; };
 /** all: everybody is going somewhere together, so nothing is left running behind it. */
 const setStage = (s, all = false) => { close1(stage); if (ses?.ctx === 'hang' && ses.wire && lan.camp.on && !all) { parked = ses; parked.park(true); setLook(s.inks); TRIP.uGray.value = s.gray ?? 0; } else close1(ses); if (all || !lan.camp.on) dropParked(); ses = null; stage = s; post.cut(); };
 /** The hangout, on screen or behind a shop. still: whatever is open here stays open. */
-const setHang = (s, still) => { if (!still) return setSession(s, 'hang'); s.ctx = 'hang'; if (parked) { close1(parked); parked = s; s.park(true); if (stage) { setLook(stage.inks); TRIP.uGray.value = stage.gray ?? 0; } } else { close1(ses); ses = s; post.cut(); } return s; };
+const setHang = (s, still) => { if (!still) { const r = setSession(s, 'hang'); if (!link()) pirates.tune(); return r; } s.ctx = 'hang'; if (parked) { close1(parked); parked = s; s.park(true); if (stage) { setLook(stage.inks); TRIP.uGray.value = stage.gray ?? 0; } } else { close1(ses); ses = s; post.cut(); } return s; };
 /** Back to the hangout, wherever it went. */
 const settle = () => { if (parked) { close1(stage); stage = null; ses = parked; parked = null; ses.park(false); post.cut(); } else if (ses?.ctx !== 'hang') hang.regroup(); };
 /** Close whatever this screen was busy with, because everybody is on the move. */
@@ -109,6 +113,9 @@ function show(draw, id = draw) {
 const listen = (draw) => { const last = screen; show(draw); return { on: () => screen?.draw === draw && !panel.hidden, redraw: () => redraw(), before: () => show(last.draw, last.id) }; };
 const previews = createPreviews({ panel, audio, about: (see) => (see.startsWith('game:') ? aboutHTML(see.slice(5)) : ''), songName: (k) => ({ shuffle: 'Every world has its own song, such as this one', band: 'The classic songs, one after another', off: 'Silence' })[k] ?? `${SONGS[k].name}. ${SONGS[k].feel}` });
 const pickOne = createPicker({ looks: previews.rows, redraw: () => redraw(), families: () => input.families(), show: listen });
+/** The computer voices: what they make is played by audio like any recording. They keep still while a race needs the graphics chip. */
+const speaker = createSpeaker({ audio, settings, savePrefs: () => savePrefs(), hold: () => state === 'race' && ses?.ctx !== 'hang' && ses?.id !== 'quiz' }), voicesPage = createVoicesPage({ show: listen, btn: (...a) => btn(...a), esc, pickOne, speaker, settings });
+audio.wanted = (lines, now) => { if (speaker.on && !(now && speaker.hurry(lines))) speaker.make(lines, { first: !!now }); }; speaker.look();
 const grab = (f) => { choosing = f; };   // the sides screen of Flamingsketball reads every controller by itself
 const hide = () => { choosing = null; panel.hidden = true; panel.innerHTML = ''; redraw = null; screen = null; };
 function toast(text) { const n = panel.querySelector('.note'); if (n) n.textContent = text; else hud.say(0, text); }
@@ -120,7 +127,7 @@ const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   size: ['Text and menu size', SIZES, (v) => ({ 0.85: 'Small', 1: 'Fits the screen', 1.2: 'Large', 1.4: 'Very large' })[v]],
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
-  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], pirates: ['Pirate radio (campaign)', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */
@@ -141,7 +148,7 @@ const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not usi
 const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
 /** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
 const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
-const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}</div>
+const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${speaker.state ? optRow('Computer voices', voicesPage.label(), 'opt', 'speech') : ''}${triggerOption()}</div>
   <details><summary>Volume</summary>${soundList()}</details>
   <div class="stack" style="margin-top:10px">${btn('Advanced graphics', 'opt', 'gfxall')}</div>`;
 /** Every part of the picture on one page. It opens from any list of options and goes back to the same place. */
@@ -169,7 +176,7 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
 const full = keepFull(() => settings.full);
-const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
+const opt = (k) => { if (k === 'speech') { const from = screen; return voicesPage.open(() => show(from.draw, from.id)); } if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
   else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v), '', { see: k === 'music' ? `song:${v}` : k === 'split' || k === 'court' ? `${k}:${v}` : '' }]), always: k === 'split' || k === 'court', now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
 const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
@@ -351,6 +358,7 @@ function codec(back = raceBoard) {
 /** A word from the radio while everybody lines up. */
 let radioT = 0; const radioBox = $('#radio');
 function radio(raw) { const text = raw && S.fill(T(), raw); radioT = text ? (ses.sim.locals().length > 1 ? 4.6 : 7) : 0; radioBox.hidden = !text; if (!text) return; radioBox.innerHTML = `<b>${esc(S.nameOf(T(), 'radio'))}</b><br>${esc(text)}`; if (audio.say(clipOf('radio', raw, T().crew), { wire: true })) return; for (let i = 0; i < 7; i++) setTimeout(() => { if (state === 'race') audio.chatter(CAST.al.look.form, true); }, 250 + i * 130); }
+const pirates = createPirates({ audio, speaker, box: radioBox, esc, save: () => save, settings, persist: () => persist() }), runPirates = (dt) => { if (!pirates.on) return; if (ses?.ctx !== 'hang' || radioT) return pirates.stop(); if (state !== 'race' || link()) return pirates.hide(); pirates.tick(dt, ses.sim.locals().some((b) => b.talk)); };
 const runRadio = (dt) => { if (!radioT) return; if (state !== 'race' && state !== 'paused') return radio(null); radioBox.hidden = state === 'paused'; radioBox.style.cssText = ses.sim.locals().length > 1 && (settings.split === 'horizontal' || ses.sim.locals().length > 2) ? 'top:calc(50% - 32px)' : 'bottom:calc(11*var(--vh))'; if (state === 'race' && (radioT -= dt) <= 0) radio(null); };
 
 // ---------- garage
@@ -423,7 +431,7 @@ function resume() { hide(); state = 'race'; last = performance.now(); }
 
 // ---------- podium and results
 /** Write a campaign race into the save, then let the story take note. */
-const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim); S.afterRace(save, id, out); return out; };
+const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim), top = sim.ranked.find((r) => r.human >= 0), clocked = !['drift', 'elimination'].includes(sim.mode); noteRace(save, { type: out.type, event: out.title, boss: out.type === 'boss', won: out.type === 'drift' ? out.won : top.rank === 1, raceNo: out.raceNo ?? 1, raceOf: out.raceCount ?? 1, stats: { walls: top.stats.wallHits, resets: top.stats.resets, passes: top.overtakes }, order: sim.ranked.map((r) => ({ name: r.name, human: r.human, rank: r.rank, time: clocked ? r.finishTime : 0, best: C.bestLapOf(r) })) }); pirates.prepare(); S.afterRace(save, id, out); return out; };
 /** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
 function results(back = false, told = null) {
   const L = lan.camp.link, race = L && lan.camp.place !== 'game' && lan.spec?.camp === 'race'; if (race && !L.host && !back && !told) return;
@@ -500,7 +508,7 @@ function tick(dt, time) {
   const { players, menu: m, seats } = input.poll(), live = state === 'race', w = innerWidth, h = innerHeight; full.pads(input.touched);
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
   if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
-  watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
+  watchFocus(); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); runPirates(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
   if (live && ses?.id === 'hoops' && players.some((p, i) => p.view && i < SEATS)) { settings.court = nextView(settings.court); savePrefs(); ses.humans.forEach((b) => hud.say(b.human, VIEWS[settings.court], '#ffd21f', 1.2)); }
@@ -544,7 +552,7 @@ const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toas
 for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if (input.shut && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 progress.save = () => save;
 const party = createParty({
-  coach,
+  coach, storage, panel, ready: (lines, then, o) => voicesPage.ready(lines, () => then(), o),
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });

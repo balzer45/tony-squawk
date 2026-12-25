@@ -22,6 +22,8 @@ const bankOf = (s) => columns(s.show.level, s.show.topic);   // looked up, never
 function chooseCats(s, n) {
   const all = mix(s.rng, bankOf(s).map((c, i) => i).filter((i) => !s.used.includes(i))), took = [], per = {};
   for (const most of [1, 2, 9]) for (const i of all) { const g = bankOf(s)[i][1]; if (took.length < n && !took.includes(i) && (per[g] ?? 0) < most) { took.push(i); per[g] = (per[g] ?? 0) + 1; } }
+  // A small set of questions may run out of categories. Then the oldest ones come round again.
+  if (took.length < n) for (const i of mix(s.rng, bankOf(s).map((c, k) => k).filter((k) => !took.includes(k)))) if (took.length < n) took.push(i);
   s.used.push(...took); return mix(s.rng, took);
 }
 function newBoard(s) {

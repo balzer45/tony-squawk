@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { voiceLines } from '../test/voice-lines.js';
+import { ROLES } from '../src/voice/cast.js';
 import { CAST } from './cast.mjs';
 export { CAST };
 
@@ -26,7 +27,7 @@ function ask(text, hidden) {
 async function main() {
   fs.mkdirSync(dir, { recursive: true }); const file = (l) => path.join(dir, `${l.id}.mp3`), have = (l) => fs.existsSync(file(l)) && fs.statSync(file(l)).size > 400;
   const list = () => { const ids = voiceLines().filter(have).map((l) => l.id).sort(); fs.writeFileSync(path.join(dir, 'list.json'), `${JSON.stringify(ids)}\n`); return ids.length; };
-  let todo = voiceLines().filter((l) => (!only || only.includes(l.voice)) && (opt('redo') || !have(l)));
+  let todo = voiceLines().filter((l) => !(l.voice in ROLES) && (!only || only.includes(l.voice)) && (opt('redo') || !have(l)));
   if (opt('sample')) { const seen = new Map(); for (const l of todo) { const b = seen.get(l.voice), good = (x) => Math.abs(x.text.length - 60); if (!b || good(l) < good(b)) seen.set(l.voice, l); } todo = [...seen.values()]; }
   const size = (L) => L.reduce((n, l) => n + l.text.length, 0), who = [...new Set(todo.map((l) => l.voice))]; console.log(`${todo.length} lines to record for ${who.length} voices: about ${size(todo).toLocaleString('en-US')} credits.`); if (!todo.length) return console.log(`Nothing to do. ${list()} recordings are in place.`); if (opt('plan')) return;
   if (!process.stdin.isTTY) return console.log('Run this in a terminal window, so that you can type your key.');

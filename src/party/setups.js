@@ -29,12 +29,12 @@ export const SETUPS = {
   quiz: {
     start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]])],
     list: (o, k, crew = 1) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries({ how: HOW, topic: TOPICS, level: LEVELS }[k]).filter(([i]) => i !== 'pass' || crew > 1).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.topic, level: o.level } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level],
+    extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.own ? 'own' : o.topic, level: o.own ? 'easy' : o.level } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level],
   },
   kingdom: {
     start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own' }, rows: (o, crew = 1) => [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' ? [] : [['set', 'Subjects', SETS[o.set][0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : [])],
     list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['expert', LEVELS.expert[0], LEVELS.expert[1]]] : Object.entries({ set: SETS, clock: CLOCKS, how: HANDS }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how],
+    extra: (o) => ({ trip: { len: o.len, set: o.own ? 'own' : o.set, level: o.own ? 'easy' : o.level, clock: o.clock, how: o.how } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how],
   },
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },
@@ -70,7 +70,7 @@ export const SETUPS = {
 /** The player's own choices for one sport, or a fresh start if what was stored makes no sense. P: where they are kept. */
 export function setupOf(P, id) { const S = SETUPS[id]; if (!S) return null; const old = P[id] && !P[id].v, o = (P[id] = { ...S.start, ...P[id] }); if (old) S.renew?.(o); if (!S.ok(o)) P[id] = { ...S.start }; return P[id]; }
 /** The rows of the card. act: the name of the click handler, which gets the row's key. */
-export const setupRows = (P, id, crew, act = 'deal') => (SETUPS[id] ? SETUPS[id].rows(setupOf(P, id), crew).map(([k, n, v]) => optRow(n, v, act, k, SETUPS[id].list(P[id], k, crew).length < 3)).join('') : '');
+export const setupRows = (P, id, crew, act = 'deal', skip = []) => (SETUPS[id] ? SETUPS[id].rows(setupOf(P, id), crew).filter(([k]) => !skip.includes(k)).map(([k, n, v]) => optRow(n, v, act, k, SETUPS[id].list(P[id], k, crew).length < 3)).join('') : '');
 /** One row of the card as a list to choose from, for pickOne. */
 export const setupPick = (P, id, k, crew) => ({ title: [...SETUPS[id].rows(setupOf(P, id), crew), ...SETUPS[id].rows({ ...SETUPS[id].start }, crew)].find((q) => q[0] === k)[1], rows: () => SETUPS[id].list(setupOf(P, id), k, crew), now: () => setupOf(P, id)[k], set: (v) => SETUPS[id].put(setupOf(P, id), k, v) });
 /** What the player asked for, for whichever game is about to start alone. */

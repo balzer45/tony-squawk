@@ -53,7 +53,7 @@ test('the phones\' door has one page and nothing else, and shuts behind the host
   try {
     await until(() => fetch(`http://127.0.0.1:${PORT}/`).then((r) => r.ok)); await assert.rejects(fetch(`http://${door}/`)); assert.equal((await open()).status, 403); const d = await (await open({ 'x-tony-squawk': 'lan' })).json(); assert.equal(d.port, DOOR);
     const host = await talk(`ws://127.0.0.1:${PORT}/phones/host?${d.token}`, `http://127.0.0.1:${PORT}`); assert.ok(host); assert.match(await (await fetch(`http://${door}/`)).text(), /Tony Squawk on your phone/);
-    for (const path of ['/index.html', '/src/main.js', '/server.mjs', '/saves', '/about', '/%2e%2e/server.mjs', '/lan/open', '/phones/open']) assert.notEqual((await fetch(`http://${door}${path}`)).status, 200, path);
+    for (const path of ['/index.html', '/src/main.js', '/server.mjs', '/saves', '/speech', '/speech/files/small/tokenizer.json', '/about', '/%2e%2e/server.mjs', '/lan/open', '/phones/open']) assert.notEqual((await fetch(`http://${door}${path}`)).status, 200, path);
     assert.equal(await talk(`ws://${door}/join`, 'https://somewhere-else.example'), null); const phone = await talk(`ws://${door}/join`, `http://${door}`); assert.ok(phone); phone.send('hello'); await until(() => host.got.some((t) => /^\d+\|hello$/.test(t)));
     host.close(); await until(() => fetch(`http://${door}/`).then(() => false, () => true)); await until(() => phone.readyState >= 2);
   } finally { p.kill(); }

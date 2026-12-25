@@ -43,18 +43,20 @@ export const shutWord = (id) => `Opens in chapter ${chapterOf(id) + 1} of the ca
 /** The next chapter that brings new games, or null when all of them are open: { chapter, games, boss }. */
 export function nextGames(save) { const shut = GAME_IDS.filter((id) => !gameOpen(save, id)); if (!shut.length) return null; const li = Math.min(...shut.map(chapterOf)); return { chapter: li + 1, games: shut.filter((id) => chapterOf(id) === li).length, boss: LEAGUES[li - 1].events.at(-1).name }; }
 /** Games on offer: the ones the campaign has opened. A lone player with no rivals skips the ones that need somebody to beat. */
-export const gamesFor = ({ players, level }, save) => ALL_IDS.filter((id) => gameOpen(save, id) && !tooFew(id, players, level) && !(LEVELS[level].off && GAMES[id].full));   // a full game needs computers, so with those off it is only there when somebody picks it
-/** Humans only, and not enough of them for this one? */
+export const gamesFor = ({ players, level, rivals }, save) => ALL_IDS.filter((id) => gameOpen(save, id) && !tooFew(id, players, level, rivals) && !(LEVELS[level].off && GAMES[id].full));   // a full game needs computers, so with those off it is only there when somebody picks it
+/** How many computer birds come along. rivals: what was asked for, or nothing for a full table of six. */
+export const rivalsFor = (players, level, rivals) => (LEVELS[level].off ? 0 : Math.min(FIELD - players, rivals > 0 ? Math.round(rivals) : FIELD));
+/** Not enough birds for this one? The big team games fill up by themselves as soon as one computer is in. */
 export const needs = (id) => GAMES[id].least ?? (GAMES[id].versus || GAMES[id].mini ? 2 : 1);
-export const tooFew = (id, players, level) => !!LEVELS[level].off && players < needs(id);
-export const needWord = (id) => `Needs ${['', 'one', 'two', 'three', 'four'][needs(id)]} players, or computer rivals`;
+export const tooFew = (id, players, level, rivals) => (LEVELS[level].off ? players < needs(id) : !GAMES[id].squad && players + rivalsFor(players, level, rivals) < needs(id));
+export const needWord = (id) => `Needs ${['', 'one', 'two', 'three', 'four'][needs(id)]} birds. Add computer rivals`;
 /** Party lengths for that many games, the last one being all of them. */
 export const lengthsFor = (pool) => [...LENGTHS.filter((n) => n < pool.length), pool.length];
 
-/** rules: { players, level, own }. own: everyone races their own garage; otherwise all six birds get the same one. */
+/** rules: { players, level, own, rivals }. rivals: how many computers, if not a full table. own: everyone races their own garage; otherwise all six birds get the same one. */
 export function newCup(save, rules, games, seed) {
   const humans = Array.from({ length: rules.players }, (_, i) => save.players[i]), avg = humans.reduce((n, p) => n + garageValue(p.upgrades), 0) / humans.length;
-  const field = makeField(`party/${seed}`, LEVELS[rules.level].off ? 0 : Math.max(+!!GAMES[games[0]]?.squad, FIELD - rules.players), 2, { avoid: humans.map((p) => p.name) });
+  const field = makeField(`party/${seed}`, LEVELS[rules.level].off ? 0 : Math.max(+!!GAMES[games[0]]?.squad, rivalsFor(rules.players, rules.level, rules.rivals)), 2, { avoid: humans.map((p) => p.name) });
   return { seed, rules, games, at: 0, budget: avg, field, points: {}, wins: {} };
 }
 /** A line-up with no repeats. */

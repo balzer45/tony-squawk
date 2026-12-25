@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createLan } from './lan-server.mjs';
 import { createSaves, serveSaves } from './saves.mjs';
+import { createSpeech } from './speech.mjs';
 import { OFF } from './update.mjs';
 const root = import.meta.dirname, port = Number(process.env.PORT) || 5178;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp' };
@@ -34,6 +35,6 @@ const about = (req, res) => { const quit = req.method === 'POST' && req.headers[
 const updates = (req, res) => { const want = req.headers['x-tony-squawk'], file = path.join(root, OFF); try { if (req.method === 'POST' && want === 'updates-off') writeFileSync(file, 'Automatic updates are off. Turn them on in Options, or delete this file.\n'); else if (req.method === 'POST' && want === 'updates-on') rmSync(file, { force: true }); } catch { /* a folder nobody may write to */ } res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ on: !existsSync(file) })); };
 /** Quit game on the home menu: the page has saved, and nothing needs to keep running behind it. Only the game's own page on this computer, and never during a LAN game. */
 const quit = (req, res) => { const own = req.method === 'POST' && req.headers['x-tony-squawk'] === 'bye' && ['localhost', '127.0.0.1'].includes((req.headers.host ?? '').replace(/:\d+$/, '')), ok = own && !lan.open; res.writeHead(own ? 200 : 403, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ bye: ok }), () => { if (ok) setTimeout(() => process.exit(0), 200); }); };
-const saves = createSaves(), server = http.createServer((req, res) => (req.url === '/about' ? about(req, res) : req.url === '/updates' ? updates(req, res) : req.url === '/quit' ? quit(req, res) : /^\/saves(\/court)?(\?|$)/.test(req.url) ? serveSaves(req, res, saves) : req.url.startsWith('/phones/') ? phones.control(req, res) : req.url.startsWith('/lan/') ? lan.control(req, res) : files(false)(req, res)));
+const speech = createSpeech(), saves = createSaves(), server = http.createServer((req, res) => (req.url === '/about' ? about(req, res) : req.url === '/updates' ? updates(req, res) : req.url === '/quit' ? quit(req, res) : /^\/saves(\/court)?(\?|$)/.test(req.url) ? serveSaves(req, res, saves) : /^\/speech(\/|\?|$)/.test(req.url) ? (seen = Date.now(), speech.serve(req, res)) : req.url.startsWith('/phones/') ? phones.control(req, res) : req.url.startsWith('/lan/') ? lan.control(req, res) : files(false)(req, res)));
 server.on('upgrade', (req, socket) => (req.url.startsWith('/phones/') ? phones : lan).host(req, socket));
 server.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`Tony Squawk: http://localhost:${port}`));

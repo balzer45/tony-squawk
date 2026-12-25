@@ -47,6 +47,12 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Mingo Kingdom:** the same questions as a board game. Roll, walk round the park, win a pin in every land and take the castle. One bird at a time, no buzzer. Phones, controllers or one controller for everybody.
 
+**Your own trivia:** on the card of Flamingenius choose **Questions** and type, paste or open a file with your own, one on a line: `Category | Question | Answer | wrong | wrong | wrong`. It takes 25. Goldie Feathers hosts those shows, and with **Options, Computer voices** switched on she reads your questions out loud.
+
+**Pirate radio:** come home from a campaign race and Radio Barnacle may be on the air, talking about how you did. With computer voices on, it uses your name, your rivals and your numbers.
+
+**Computer voices:** made on your own computer, off until you want them. Options, then **Computer voices**: 390 or 520 MB to download once, in a browser with WebGPU such as Chrome or Edge. It tells you if your computer is too slow. See [11. Voices](docs/11-voices.md).
+
 **Flamingo party:** the board game, in the party lobby and in a LAN room. Roll, buy golden eggs from the goose, and win the short minigame after every round. Triangle shows the map, and you can put a party away and carry on later. Twenty-one of its minigames are short ones, among them Flamin-Who?, where one of you is secretly a fox. You can also play those on their own from the party lobby, on a LAN and in the arcades of the campaign. Every minigame can be practised first, you choose which minigames come up, and the last two rounds are total chaos.
 
 **Flockcar and Formula Flamingo:** two full car racing games, with flamingos at the wheel. Tracks follow the shape and length of real ones. **Driving** on the rules card is Arcade at first: more grip, and the car catches its own slides. Realistic is for those who want the whole thing. Tune the car in the Car garage: wings, springs, gears, brake balance, tires. Pads, keyboard, mouse and steering wheels all steer. A racing line shows where to drive and where this very car has to brake with its tires, fuel and damage; the garage turns it off, or shows it only before corners.
@@ -81,6 +87,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 | [6. Party mode](docs/6-party.md) | The 44 minigames, how upgrades help, points and pay |
 | [7. LAN games](docs/7-lan.md) | Hosting, joining, keeping computers in step |
 | [8. Story](docs/8-story.md) | When scenes play, the cast, adding a scene |
+| [11. Voices](docs/11-voices.md) | Recorded and computer voices, your own lines, credits |
 | [9. Hangouts and fishing](docs/9-hangouts.md) | The five places, their people, money, fish |
 | [10. Updates](docs/10-updates.md) | How updates arrive, and how to release one |
 | [The book](docs/the-book.md) | The campaign's whole plot. Spoilers |

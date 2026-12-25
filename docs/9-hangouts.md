@@ -124,3 +124,7 @@ With a gun out you are on foot, also on a street. Put it away to race. Birds ple
 The things you can do are the same kinds everywhere, but no two hangouts share a drawing. Each kit draws its own lamps, seats, shops, trees, fences, stage, court, ball, net, arcade cabinets, balloons, bells, goals and so on, and a test compares all of them.
 
 Each one is larger and grander than the last, and each has a wonder you see from far away. None of them stops at an empty plain: `border` in the kit draws what lies past the last step you can take, such as a reed bed with water and willows behind it at The Lily Pad, and a horizon beyond that. The far part is left out for a camera high above it.
+
+## Pirate radio
+
+Radio Barnacle comes on a few seconds after you walk in from a campaign race, with the words in a box at the top. `src/story/pirate.js` has all the lines and decides what is news: `noteRace` keeps the facts of the last race in the save (`save.radio`: result, gap, walls, overtakes, the rivals you keep meeting, a new best fish), and `broadcast` puts a show together from an opening, the news, one or two remarks, an advert and a goodbye. Every remark is written twice, with names and numbers for the computer voices and without them for the recordings. `src/story/pirateShow.js` puts it on the air, and waits while somebody is in a conversation. It is off in a LAN campaign, and can be switched off in Options.
