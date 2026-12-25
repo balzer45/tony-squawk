@@ -136,7 +136,7 @@ export class Session {
   /** A player at this screen came out of a portal: say where they are, and give the place its music. */
   arrive(r, leg, live) {
     this.camOf(r).snap(); if (!live) return; const t = this.track.legs[leg], lead = this.seats()[0] === r;
-    const song = lead ? this.audio.nextSong(BIOMES[t.biome].song, t.layout) : null;
+    const song = lead ? this.audio.nextSong(BIOMES[t.biome].song, t.layout, t.biome) : null;
     this.hud.cards[r.human] = { n: `World ${leg + 1} of ${this.track.legs.length}`, big: BIOMES[t.biome].name, small: STYLES[t.layout].name, song: this.settings.sound && song, color: emblem(this.worlds[leg].look), veil: `#${this.worlds[leg].look.ink[2].getHexString()}`, t: 0 };
   }
 

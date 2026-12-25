@@ -11,6 +11,7 @@ import { SURFACES } from '../sim/tuning.js';
 import { geyserState } from '../sim/FlamingoPhysics.js';
 import { BIOMES, STYLES } from '../core/data.js';
 import { PROPS_FOR, STYLE_PROPS } from './styleProps.js';
+import { LAND_PROPS } from './landProps.js';
 import { KIND, trackMaterial, groundMaterial, propMaterial, flameMaterial, makeSky, setLook, Weather, PANE } from './psychedelia.js';
 import { lookOf } from './styles.js';
 import { WarScene } from './war.js';
@@ -173,7 +174,7 @@ function scenery(track, biome, style) {
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); return m; };
   const giant = (x, z) => (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
   const dug = (track.war?.trenches ?? []).flatMap((q) => { const out = []; for (let s = q.s0; s <= q.s1; s += 5) { const c = track.sample(s), d = trenchAt(track, q, s); out.push([c.x - Math.cos(c.psi) * d, c.z + Math.sin(c.psi) * d]); } return out; }), trench = (x, z, r) => dug.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
-  const kinds = [...new Set(PROPS_FOR[style] ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k])(), list: [] })), big = [];
+  const kinds = [...new Set(PROPS_FOR[style] && style !== biome.style ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k])(), list: [] })), big = [];
   for (let t = 0, n = 0; t < 2600 && n < 420; t++) {
     const x = rng.range(b.x0 - 170, b.x1 + 170), z = rng.range(b.z0 - 170, b.z1 + 170), k = rng.pick(kinds), scale = rng.range(0.75, 1.7);
     if (rng.next() > (k.rare ?? 1)) continue;

@@ -25,6 +25,8 @@ export function curlCamera(track, cam, s, at) {
 const MOOD = {
   salt: { rock: [K.rock, 0xffc9b0], flow: K.water, mist: 0xfff0ff }, boardwalk: { rock: [K.rock, 0xd9985f], flow: K.water, mist: 0xffffff }, volcano: { rock: [K.crust, 0x5a2f35], flow: K.lava, mist: 0xff9a3a },
   concrete: { rock: [K.windows, 0x9a93b8], flow: K.water, mist: 0xffffff }, frozen: { rock: [K.ice, 0xffffff], flow: K.water, mist: 0xffffff }, fire: { rock: [K.crust, 0x6a1c22], flow: K.lava, mist: 0xffb14d }, war: { rock: [K.rock, 0x9c8a62], flow: K.water, mist: 0xe8e0cc },
+  temple: { rock: [K.rock, 0xa9a06e], flow: K.water, mist: 0xeaffdc }, casino: { rock: [K.windows, 0x8a4fb0], flow: K.neon, mist: 0xffd9a0 }, clouds: { rock: [K.plain, 0xf6f4ff], flow: K.water, mist: 0xffffff }, swamp: { rock: [K.bone, 0x5a5068], flow: K.water, mist: 0xc8ffc0 }, toys: { rock: [K.checker, 0xffc91a], flow: K.dye, mist: 0xffffff },
+  blossom: { rock: [K.rock, 0xa9a494], flow: K.water, mist: 0xffe4ee }, sunken: { rock: [K.rock, 0x8fb8a8], flow: K.water, mist: 0xd8fffa }, moon: { rock: [K.rock, 0xa4a8b8], flow: K.ice, mist: 0xe8eeff }, works: { rock: [K.bone, 0xa8623c], flow: K.lava, mist: 0xffe0b0 }, candy: { rock: [K.bands, 0xffffff], flow: K.dye, mist: 0xffe0f0 },
 };
 const PI = Math.PI;
 
@@ -71,7 +73,7 @@ export class Moments {
 /** Glowing rails along both edges of a stretch, wherever it curls. */
 function rails(m, q, r = 0.42) { const { S } = m, n = Math.ceil((q.s1 - q.s0) / 3); for (const k of [-1, 1]) S.tube(Array.from({ length: n + 1 }, (_, i) => { const s = lerp(q.s0, q.s1 - 0.01, i / n); return m.C(s, k * (m.wide(s) + 0.5), 1.3); }), r, K.neon, { seg: 6, per: 90, u0: k > 0 ? 0 : 0.35, glow: 1 }); }
 /** Water or lava running down the road, h above it. */
-function river(m, s0, s1, h = 0.09) { const n = Math.ceil((s1 - s0) / 3); m.S.sheet(n, 8, (u, v) => { const s = lerp(s0, s1, u), w = m.wide(s) - 0.3, f = v * 2 - 1; return [...m.P(s, f * w, h + 0.25 * Math.abs(f) ** 6), 0.15 + 0.7 * Math.abs(f) ** 3]; }, m.mood.flow, { su: (s1 - s0) * 0.1, sv: 3, glow: 0.35 }); }
+function river(m, s0, s1, h = 0.09) { const n = Math.ceil((s1 - s0) / 3); m.S.sheet(n, 8, (u, v) => { const s = lerp(s0, s1, u), w = m.wide(s) - 0.3, f = v * 2 - 1; return [...m.P(s, f * w, h + 0.25 * Math.abs(f) ** 6), 0.15 + 0.7 * Math.abs(f) ** 3]; }, m.mood.flow, { su: (s1 - s0) * (m.mood.flow === K.dye ? 0.012 : 0.1), sv: 3, glow: 0.35 }); }   // dye runs in long streaks: short ones flicker
 /** A curtain falling from a lip: from (s, d) at height y, thrown out metres forward (along) or sideways (across). */
 function curtain(m, at, y, w, o = {}) { const T = Math.sqrt(y / 5), n = 16; m.S.sheet(n, 10, (u, v) => { const f = v * 2 - 1, t = u * T, out = 1 + (o.out ?? 5) * t, h = Math.max(0.4, y - 5 * t * t); return [...at(f * w * (1 + 0.12 * u), out + 0.8 * Math.sin(f * 9 + u * 4), h), clamp(0.12 + 0.8 * u + 0.4 * Math.abs(f) ** 4, 0, 1)]; }, m.mood.flow, { su: y * 0.12, sv: 3.4, glow: 0.4 }); }
 const S2 = (m) => m.S;
@@ -115,7 +117,7 @@ const DRAW = {
     const F = new Sculpt(), b = q.side; F.ring(22, 7, [0, 5, 0], K.bands, { rot: [PI / 2, 0, 0], su: 10, sv: 1, seg: 16, glow: 0.4 }).tube([[0, 8, 24], [0, 24, 33], [0, 40, 31], [0, 45, 22], [0, 39, 15]], (u) => 6.2 - 3 * u, K.dye, { seg: 14, per: 20, glow: 0.35 }).ball(6, [0, 40, 16], K.dye, { glow: 0.35 }).cone(3.6, 0.3, 10, [0, 38, 11], K.plain, { rot: [-2.2, 0, 0], color: 0x18141f }); for (const k of [-1, 1]) F.ball(1.5, [k * 5, 42, 14], K.lamp, { color: 0xffffff, glow: 0.7 }); const f = F.mesh(m.mat), p = m.G(h.a + 78, b * 54, 0); f.position.set(...p); m.group.add(f); m.ticks.push((time) => { f.position.y = 0.8 * Math.sin(time * 0.8); f.rotation.set(0.05 * Math.sin(time * 0.6), c.psi + b * 2 + 0.25 * Math.sin(time * 0.11), 0.05 * Math.cos(time * 0.7)); });
   },
   /** A flume down the mountain. */
-  slide(m, q) { const { S } = m, n = Math.ceil((q.s1 - q.s0) / 4); river(m, q.s0, q.s1 + 26, 0.08); for (const k of [-1, 1]) S.sheet(n, 7, (u, v) => { const s = lerp(q.s0, q.s1, u), a = v * 1.5; return m.P(s, k * (m.wide(s) + 0.5 + 9 * Math.sin(a) * 0.55), 9 * (1 - Math.cos(a)) * (0.35 + 0.65 * Math.sin(u * PI))); }, K.bands, { su: (q.s1 - q.s0) / 24, sv: 1, glow: 0.45 }); rails(m, q); arches(m, q, 44); },
+  slide(m, q) { const { S } = m, n = Math.ceil((q.s1 - q.s0) / 4); river(m, q.s0, q.s1 + 26, 0.08); for (const k of [-1, 1]) S.sheet(n, 7, (u, v) => { const s = lerp(q.s0, q.s1, u), a = v * 1.5; return m.P(s, k * (m.wide(s) + 0.5 + 9 * Math.sin(a) * 0.55), 9 * (1 - Math.cos(a)) * (0.35 + 0.65 * Math.sin(u * PI))); }, K.bands, { su: (q.s1 - q.s0) / 90, sv: 1, glow: 0.45 }); rails(m, q); arches(m, q, 44); },
   /** Over the top of something enormous. */
   leap(m, q) {
     const { S, track: t } = m, h = q.hops[0], mid = (h.a + h.b) / 2 - 8, high = t.sample(h.a - 1).y, c = t.sample(mid), what = m.rng.int(0, 2), top = high + (h.v0 * h.v0) / (2 * FLY.g); m.pool(mid, 0, 66);

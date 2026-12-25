@@ -41,6 +41,57 @@ export const WONDERS = {
     landmarks: { biggun: ['Long-Necked Lola', 'Big Bertha Beak', 'The Loud Aunt'], wreck: ['The Pink Lady', 'Miss Fortune', 'The One That Got Down'], belfry: ['The Belfry of Saint-Bec', 'The Last Bell', 'Our Lady of the Potholes'] },
     launcher: { kind: 'ammo', say: 'Ammo dump!' }, mover: { kind: 'tank', r: 2.7, say: 'Tanked!' }, fauna: ['barrage', 'bombers'],
   },
+  // The ten that came later. Each has a look it was made for (home); there its own sights come before those of the art style.
+  temple: {
+    home: 'oils', passages: { coils: ['The Coils', 'Snake Alley', 'The Long Embrace'], idols: ['The Row of Faces', 'Aunties in Stone', 'The Disapproving Mile'] },
+    landmarks: { ziggurat: ['The Temple of the First Shrimp', 'Nine Hundred Steps', 'The House of Noon'], plumed: ['The Plumed Serpent', 'Old Feathers', 'She Who Naps'], stoneface: ['The Sleeping Face', 'The Forgotten King', 'Great-Grandfather'] },
+    launcher: { kind: 'altar', say: 'The altar has spoken!' }, mover: { kind: 'rollstone', r: 2.6, say: 'Rolled flat!' }, fauna: ['macaws'],
+  },
+  casino: {
+    home: 'mirror', passages: { housecards: ['The House of Cards', 'A Full House', 'Don’t Breathe'], marquee: ['The Marquee Mile', 'Bulb Street', 'Ten Thousand Watts'] },
+    landmarks: { roulette: ['The Big Wheel', 'Double Zero', 'The Widowmaker'], slots: ['The One-Armed Bandit', 'Three Shrimps in a Row', 'Lucky Lorraine'], dicetower: ['Snake Eyes', 'The Loaded Pair', 'Fate and Her Sister'] },
+    launcher: { kind: 'jackpot', say: 'Jackpot!' }, mover: { kind: 'chip', r: 2.6, say: 'Cashed out!' }, fauna: ['cards'],
+  },
+  clouds: {
+    home: 'popup', passages: { puffs: ['The Puff Tunnel', 'Cumulus Row', 'Inside the Weather'], rainbows: ['Rainbow Row', 'The Seven Gates', 'Every Colour at Once'] },
+    landmarks: { skycastle: ['The Castle Upstairs', 'Fort Fluff', 'The Duke’s Other House'], skyship: ['The Good Ship Drizzle', 'The Flying Heron', 'The Unsinkable Betty'], moonswing: ['The Moon’s Swing', 'The Night Shift', 'The Crescent'] },
+    launcher: { kind: 'cloudpuff', say: 'Up, up!' }, mover: { kind: 'thunder', r: 2.5, say: 'Thunderstruck!' }, fauna: ['whales', 'balloons'],
+  },
+  swamp: {
+    home: 'blacklight', passages: { willows: ['The Weeping Row', 'Moss Tunnel', 'The Hanging Hair'], graves: ['Cemetery Gates', 'The Quiet Neighbours', 'Plot Forty-One'] },
+    landmarks: { mansion: ['Crooked Manor', 'The House That Watches', 'Aunt Mildew’s'], pumpkin: ['The Great Gourd', 'Old Grinner', 'Jack'], handtree: ['The Grabbing Tree', 'Five Fingers', 'The Reacher'] },
+    launcher: { kind: 'hex', say: 'Bewitched!' }, mover: { kind: 'cauldron', r: 2.4, say: 'Stewed!' }, fauna: ['bats', 'ghosts'],
+  },
+  toys: {
+    home: 'woolly', passages: { bricks: ['Brick by Brick', 'The Plastic Pass', 'Mind Your Bare Feet'], spring: ['Inside the Spring', 'The Long Slinker', 'Coil Street'] },
+    landmarks: { robot: ['Tin Tommy', 'The Wind-Up Giant', 'Batteries Not Included'], rocker: ['The Rocking Flamingo', 'Old Paint', 'Giddy Aunt'], stacker: ['The Ring Tower', 'Biggest to Smallest', 'The Wobbler'] },
+    launcher: { kind: 'jackbox', say: 'Pop goes the bird!' }, mover: { kind: 'top', r: 2.4, say: 'Spun out!' }, fauna: ['paperplanes'],
+  },
+  blossom: {
+    home: 'woodblock', passages: { cherries: ['The Pink Mile', 'Petal Tunnel', 'Ten Thousand Cherries'], parasols: ['Parasol Lane', 'The Umbrella Makers', 'A Chance of Rain'] },
+    landmarks: { dragon: ['The Paper Dragon', 'Grandfather Ribbon', 'The New Year'], teapot: ['The Bottomless Pot', 'Auntie’s Teapot', 'The Pourer'], ninetier: ['The Nine-Tier Tower', 'Heaven’s Staircase', 'The Tall Quiet House'] },
+    launcher: { kind: 'gong', say: 'Gong!' }, mover: { kind: 'daruma', r: 2.5, say: 'Bowled by luck!' }, fauna: ['cranes', 'koi'],
+  },
+  sunken: {
+    home: 'reef', passages: { aquarium: ['The Glass Tunnel', 'Under Glass', 'The Other Side of the Tank'], seacolumns: ['The Drowned Forum', 'Pillar Street', 'The Tide’s Library'] },
+    landmarks: { seapalace: ['The Palace of Bubbles', 'The Drowned Court', 'Low Tide Hall'], neptune: ['Neptuna', 'Her Wet Majesty', 'The Sea Aunt'], galleon: ['The Golden Shrimp', 'The Late Admiral', 'The Not-So-Merry Widow'] },
+    launcher: { kind: 'bubblevent', say: 'Bubbles!' }, mover: { kind: 'puffer', r: 2.6, say: 'Puffed!' }, fauna: ['turtles', 'fishschool'],
+  },
+  moon: {
+    home: 'space', passages: { airlock: ['Airlock Seven', 'The White Tube', 'Mind the Vacuum'], panels: ['Solar Alley', 'The Blue Wings', 'Watt Street'] },
+    landmarks: { rocket: ['The Pink Rocket', 'Beak One', 'The Last Bus Home'], earthrise: ['Earthrise', 'Home', 'The Blue Marble'], bigdish: ['The Big Ear', 'The Listener', 'Hello, Anybody?'] },
+    launcher: { kind: 'thruster', say: 'Ignition!' }, mover: { kind: 'rover', r: 2.6, say: 'Roved over!' }, fauna: ['satellites'],
+  },
+  works: {
+    home: 'blueprint', passages: { pipes: ['Pipe Alley', 'The Boiler Walk', 'Under Pressure'], pendulums: ['The Hall of Pendulums', 'Tick Street', 'Between the Seconds'] },
+    landmarks: { clocktower: ['The Tower of Quarter Past', 'Big Bill', 'The Late Shift'], engine: ['The Beam Engine', 'Hungry Harriet', 'The Great Flywheel'], cuckoo: ['The Cuckoo', 'The Two O’Clock Bird', 'On the Hour'] },
+    launcher: { kind: 'steamvent', say: 'Steam!' }, mover: { kind: 'cogroll', r: 2.6, say: 'Geared down!' }, fauna: ['ornithopters'],
+  },
+  candy: {
+    home: 'liquid', passages: { canes: ['Candy Cane Lane', 'The Peppermint Mile', 'Hook Street'], donuts: ['The Doughnut Tunnel', 'Glazed Avenue', 'Hole in One'] },
+    landmarks: { cake: ['The Birthday Cake', 'Seven Tiers', 'Somebody’s Hundredth'], sundae: ['Mount Sundae', 'The Brain Freeze', 'The Big Scoop'], gumball: ['The Gumball Machine', 'One Penny', 'The Great Dispenser'] },
+    launcher: { kind: 'jelly', say: 'Wobble!' }, mover: { kind: 'jawbreaker', r: 2.6, say: 'Jawbroken!' }, fauna: ['butterflies'],
+  },
 };
 
 export const FLING = { reach: 5, run: 46 };                    // half-width of the plate, speed the rings are laid out for
@@ -62,7 +113,7 @@ const STYLE_WONDERS = {
 };
 /** Add the level's own parts to a track. Original roads keep their old times honest: they get the scenery, but nothing that touches a bird. */
 export function planWonders(track, biome, { play = true, goal = track.goal, layout } = {}) {
-  const own = STYLE_WONDERS[layout], W = WONDERS[biome], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
+  const W = WONDERS[biome], own = W.home === layout ? undefined : STYLE_WONDERS[layout], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
   const worst = (s, back, fwd) => { let m = 0; for (let j = -at(back); j <= at(fwd); j++) m = Math.max(m, Math.abs(track.kappa[mod(at(s) + j, N)])); return m; };
   const taken = track.ramps.map((r) => [r.s0 - 25, r.s1 + 105]).concat(track.splits.map((q) => [q.s0 - 45, q.s1 + 45])).concat((track.moments ?? []).map((q) => [q.s0 - 55, q.s1 + 40])), hits = (a, b, list) => list.some(([p, q]) => a < q && b > p);
   const lr = rng.fork('launch'), launchers = [], rings = [], flat = track.geysers.map((g) => [g.s - 12, g.s + 12]);

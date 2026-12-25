@@ -2,6 +2,7 @@
 import { clamp } from '../core/math.js';
 import { Band } from './Band.js';
 import { TRIM, SONGS, SHUFFLE } from './songs.js';
+import { BIOMES } from '../core/data.js';
 import { HOMES, Jukebox, TUNES } from './tunes.js';
 import { WARP } from '../track/tour.js';
 /** How far to turn a recording up or down, so that everybody in the story is about equally loud. Loud peaks may only just reach the top. */
@@ -25,8 +26,9 @@ export class GameAudio {
   cue(key) { this.song = key; this.step = 0; this.tempo = SONGS[key].bpm; this.newBand(); }
   /** Fade the old band out with its ringing notes and start a fresh one. */
   newBand() { if (!this.ctx) return; const old = this.band, now = this.ctx.currentTime; if (old) { old.out.gain.cancelScheduledValues(now); old.out.gain.setTargetAtTime(0, now, 0.05); setTimeout(() => old.out.disconnect(), 1200); } this.band = new Band(this.ctx, this.music, this.noise); this.band.out.gain.value = TRIM[this.song] ?? 1; this.nextBeat = now + 0.12; }
-  /** Pick the music for a new race. Shuffle plays every song once before any repeats. home: a map's own song, which always wins. style: the art style of the track, whose recording is played if there is one. Returns its name, or null when music is off. */
-  nextSong(home = null, style = null) {
+  /** Pick the music for a new race. Shuffle plays every song once before any repeats. home: a map's own song, which always wins. style: the art style of the track, whose recording is played if there is one. map: the map, for those with a recording of their own, heard when the map is in its home style. Returns its name, or null when music is off. */
+  nextSong(home = null, style = null, map = null) {
+    if (map && this.box.has(map) && BIOMES[map]?.style === style) style = map;
     this.home = home; const tune = this.box.cue(this.choice === 'off' ? null : home ? HOMES[home] : this.choice === 'shuffle' ? style : null); if (tune) return TUNES[tune].name; if (home) this.cue(home); if (this.choice === 'off') return null; if (home) return SONGS[home].name; if (SONGS[this.choice]) { this.cue(this.choice); return SONGS[this.choice].name; }
     if (!this.bag.length) { this.bag = [...SHUFFLE]; for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } if (this.bag.at(-1) === this.song) this.bag.reverse(); }
     this.cue(this.bag.pop()); return SONGS[this.song].name;

@@ -5,7 +5,7 @@ import { GLSL, TRIP, patch } from '../psychedelia.js';
 import { SKIN_WONDER } from '../skins.js';
 
 /** What a surface is made of. The material below draws each one, then the art style has its say. */
-export const K = { plain: 0, bands: 1, glass: 2, water: 3, lava: 4, windows: 5, neon: 6, bone: 7, velvet: 8, ice: 9, gold: 10, wing: 11, checker: 12, rock: 13, dye: 14, lamp: 15, flesh: 16, crust: 17, mirror: 18, bob: 19 };
+export const K = { plain: 0, bands: 1, glass: 2, water: 3, lava: 4, windows: 5, neon: 6, bone: 7, velvet: 8, ice: 9, gold: 10, wing: 11, checker: 12, rock: 13, dye: 14, lamp: 15, flesh: 16, crust: 17, mirror: 18, bob: 19, ring: 20 };
 
 export function wonderMaterial(haze = 0.5) {
   const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), `wonder${haze}`, {
@@ -34,7 +34,8 @@ export function wonderMaterial(haze = 0.5) {
       else if(k==4){ float n=fbm(vec2(q.x*1.6,q.y*.55+uTime*.45)); c=blaze(.40+.95*n); own=true; }
       else if(k==5){ vec2 g=floor(q), f=abs(fract(q)-.5); float w=step(f.x,.30)*step(f.y,.33), h=hash(g+floor(t.r*40.)); vec3 wall=uStyle==3?mix(SOOT*3.,CHALK*.75,bar(q.y*.25+.6*sin(q.x*.5))):t; float lit=step(.42,h);
         c=mix(wall,mix(vec3(.02,.018,.045),mix(lin(vec3(1.,.80,.42)),ink(h*3.),.55),lit),w*mix(.25,1.,far)); glow+=w*lit*.75*far; own=uStyle!=1||w>.5; }
-      else if(k==6){ c=ink(q.x+uTime*.025)*1.15; own=true; }
+      else if(k==6||k==20){ if(k==20&&smoothstep(8.,17.,length(vW-cameraPosition))<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;   // launch rings melt away before they sweep across the picture
+        c=ink(q.x+uTime*.025)*1.15; own=true; }
       else if(k==7||k==13){ float n=fbm(q*1.3); c=t*(.62+.62*n); c=mix(c,t*.22,wire(q.x+.9*n,.06)*.6); if(k==13) c=mix(c,ink(floor(q.y*.8+n*1.5)*.2),.42); }
       else if(k==8){ float f=.5+.5*sin(q.x*6.2832+.7*sin(q.y*2.)); c=t*(.20+.95*f*f); own=uStyle!=1; }
       else if(k==9){ float n=noise(q*1.7); vec3 v=normalize(vW-cameraPosition); c=mix(lin(vec3(.16,.42,.95)),lin(vec3(.80,.96,1.)),smoothstep(.1,.95,n*.6+.45*(1.-abs(v.y)))); c=mix(c,ink(n*.8+q.y*.05),.34)*t; }

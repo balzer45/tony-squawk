@@ -4,12 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { propMaterial } from './psychedelia.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, V2 = (x, y) => new THREE.Vector2(x, y);
-const std = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, emissive: color, emissiveIntensity: glow });
-const join = (list) => mergeGeometries(list.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; }));
-const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), cyl = (r0, r1, h, x = 0, y = 0, z = 0, n = 12) => new THREE.CylinderGeometry(r1, r0, h, n).translate(x, y + h / 2, z), ball = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z);
-const lathe = (pts, n = 18) => new THREE.LatheGeometry(pts.map(([x, y]) => V2(x, y)), n), card = (pts, d = 0.25) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => V2(x, y))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
-const limb = (a, b, r0, r1 = r0, n = 7) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), h = d.length(); return new THREE.CylinderGeometry(r1, r0, h, n).translate(0, h / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a); };
-const curve = (pts, r, n = 24, m = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n, r, m), around = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * TAU, i));
+export const std = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, emissive: color, emissiveIntensity: glow });
+export const join = (list) => mergeGeometries(list.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; }));
+export const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), cyl = (r0, r1, h, x = 0, y = 0, z = 0, n = 12) => new THREE.CylinderGeometry(r1, r0, h, n).translate(x, y + h / 2, z), ball = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z);
+export const lathe = (pts, n = 18) => new THREE.LatheGeometry(pts.map(([x, y]) => V2(x, y)), n), card = (pts, d = 0.25) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => V2(x, y))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
+export const limb = (a, b, r0, r1 = r0, n = 7) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), h = d.length(); return new THREE.CylinderGeometry(r1, r0, h, n).translate(0, h / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a); };
+export const curve = (pts, r, n = 24, m = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n, r, m), around = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * TAU, i));
 
 export const STYLE_PROPS = {
   // ---- pop-up book: everything is card, slotted together

@@ -145,7 +145,7 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 ## Grand Tour
 
-`TOUR/SEED/WILD` is five to seven rally stages in a row, with one giant moment in each. `TOUR/SEED` is the same without them, as tours were before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
+`TOUR/SEED/WORLDS` is five to seven rally stages in a row, dealt from all seventeen maps, with one giant moment in each. `/WILD` in its place deals from the first seven maps only, as tours did before 0.59.0, and `TOUR/SEED` is that without giant moments, as before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
 
 - Each leg is an ordinary track with its own coordinates. A bird has a `leg`, and its `s`, `d` and position belong to that leg. Only `dist` runs on through the whole tour, so ranking and the finish work as in any race. Ask `roadOf(track, bird)` for the road a bird is on, and `together(a, b)` before two birds affect each other.
 - `takePortal()` moves a bird at the end of its leg to the start of the next: same share of the road's width, same height above it, same speed, turned to the new road.
@@ -157,6 +157,21 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 ## Adding a biome
 
-A bare seed such as `PINK-LAGOON-1` picks its own biome. World on Fire was added later and takes one seed in six; World War Two then took one in seven. Every other seed keeps the biome it always had. Do the same for the next one, in `library.js`, or old seeds will change.
+A bare seed such as `PINK-LAGOON-1` picks its own biome. World on Fire was added later and takes one seed in six; World War Two then took one in seven. Every other seed keeps the biome it always had. The ten maps of 0.59.0 never turn up from a bare seed; only `Any map` and `/WORLDS` deal them, so no old seed changed. Do the same for the next one, in `library.js`.
 
-Add a block to `data/biomes.json` with generator limits, five ink colours, lights, props, weather and a home `style` from `data/styles.json`. No code needed unless it uses a new prop.
+Add a block to `data/biomes.json` with generator limits, five ink colours, lights, props, weather and a home `style` from `data/styles.json`. No code needed unless it uses a new prop. Its sights go into `WONDERS` in `src/track/wonders.js`; `test/gfx-lands.js` puts all of them on one page to look at.
+
+The ten of 0.59.0 have their sights in `src/render/wonders/lands.js` and `giants.js`, and their roadside in `src/render/landProps.js`. In its home style a map shows its own sights; in any other style it takes that style's.
+
+| Map | Key | Home style | Giants |
+|---|---|---|---|
+| Lost Temple | `temple` | Oils | Ziggurat, plumed serpent, stone king |
+| The Lucky Strip | `casino` | Mirror ball | Roulette wheel, slot machine, dice |
+| Cloud Kingdom | `clouds` | Pop-up book | Castle, sky ship, moon swing |
+| Haunted Swamp | `swamp` | Blacklight | Mansion, pumpkin, grabbing tree |
+| The Toy Room | `toys` | Wool | Tin robot, rocking horse, ring stacker |
+| Blossom Valley | `blossom` | Woodblock | Paper dragon, teapot, nine-tier tower |
+| The Sunken City | `sunken` | Reef | Palace, sea aunt, galleon |
+| Moon Base | `moon` | Outer space | Rocket, Earth, big dish |
+| The Clockwork Works | `works` | Blueprint | Clock tower, engine, cuckoo clock |
+| Candy Kingdom | `candy` | Liquid light | Cake, sundae, gumball machine |

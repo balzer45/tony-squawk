@@ -10,6 +10,8 @@ export const TUNES = {
   glass: { name: 'Cathedral Sprint', feel: 'Prog rock' }, space: { name: 'Rings of Shrimpsea', feel: 'Space rock' }, inferno: { name: 'Flamingötterdämmerung', feel: 'Opera overture' }, comic: { name: 'Dogfight Swing', feel: 'Big band' },
   popup: { name: 'Paper Parade', feel: 'Toy orchestra' }, arcade: { name: 'Insert Beak', feel: 'Chiptune' }, woodblock: { name: 'Ink and Thunder', feel: 'Taiko funk' }, oils: { name: 'Wet Paint Waltzing', feel: 'Gypsy jazz' },
   mirror: { name: 'A Ball the Size of a Moon', feel: 'Disco' }, reef: { name: 'Down Where It Glows', feel: 'Underwater dub' }, blueprint: { name: 'Drawn While You Run', feel: 'Krautrock' }, woolly: { name: 'Knit One, Sprint Two', feel: 'Bluegrass' },
+  // A map of 0.59.0 can have a tune of its own, by the key of the map: heard there in its home style. Made with Google Gemini. The others play the tune of their style.
+  temple: { name: "Jaguar's Throttle", feel: 'Latin funk' },
 };
 export const MENU_TUNES = Object.keys(TUNES).filter((k) => TUNES[k].menu);
 /** Two maps are tied to a kind of music, whatever style they are drawn in: World on Fire is always opera, the war always swings. */

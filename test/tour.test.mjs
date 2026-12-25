@@ -10,15 +10,15 @@ import { jumped, windowAt } from '../src/render/warp.js';
 import { field, SEEDS } from './helpers.mjs';
 
 test('every seed is a tour of five to seven different worlds, each in its own style, and all of them turn up', () => {
-  const sizes = new Set(), biomes = new Set(), styles = new Set();
+  const all = Object.keys(BIOMES); for (const [wild, from] of [[0, all.slice(0, 7)], [1, all.slice(0, 7)], [2, all]]) { const sizes = new Set(), biomes = new Set(), styles = new Set();
   for (const seed of SEEDS) {
-    const legs = planTour(seed); sizes.add(legs.length); assert.ok(legs.length >= 5 && legs.length <= 7); assert.deepEqual(planTour(seed), legs);
+    const legs = planTour(seed, wild); sizes.add(legs.length); assert.ok(legs.length >= 5 && legs.length <= 7); assert.deepEqual(planTour(seed, wild), legs);
     assert.equal(new Set(legs.map((q) => q.biome)).size, legs.length, 'no map twice'); assert.equal(new Set(legs.map((q) => q.layout)).size, legs.length, 'no style twice'); legs.forEach((q) => { biomes.add(q.biome); styles.add(q.layout); });
   }
-  assert.deepEqual([...sizes].sort(), [5, 6, 7]); assert.equal(biomes.size, Object.keys(BIOMES).length); assert.equal(styles.size, Object.keys(STYLES).length);
+  assert.deepEqual([...sizes].sort(), [5, 6, 7]); assert.deepEqual([...biomes].sort(), [...from].sort()); assert.equal(styles.size, Object.keys(STYLES).length); }
 });
 test('a tour has a share code of its own, and other codes mean what they always did', () => {
-  assert.equal(formatCode(parseCode('tour/pink-7')), 'TOUR/PINK-7'); assert.ok(parseCode('TOUR/PINK-7').tour); assert.ok(!parseCode('TOUR').tour); assert.ok(!parseCode('SALT/TOUR').tour); assert.equal(trackFromCode('TOUR/PINK-7'), trackFromCode('tour/pink-7'));
+  for (const c of ['TOUR/PINK-7', 'TOUR/PINK-7/WILD', 'TOUR/PINK-7/WORLDS']) assert.equal(formatCode(parseCode(c.toLowerCase())), c); assert.ok(parseCode('TOUR/PINK-7').tour); assert.ok(!parseCode('TOUR').tour); assert.ok(!parseCode('SALT/TOUR').tour); assert.equal(trackFromCode('TOUR/PINK-7'), trackFromCode('tour/pink-7'));
   const T = trackFromCode('TOUR/PINK-7'); assert.equal(T.starts.length, T.legs.length + 1); assert.ok(T.goal > 8000 && T.goal < 22000, `${T.goal} m`); T.legs.forEach((t, k) => { assert.ok(t.goal > 900); assert.ok(Math.abs(T.starts[k + 1] - T.starts[k] - t.goal) < 1e-6); });
 });
 test('a portal keeps a bird\'s speed, its place across the road and its height, and points it down the new road', () => {

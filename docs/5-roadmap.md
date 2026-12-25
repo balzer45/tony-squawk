@@ -58,6 +58,7 @@
 | 52. The pause menu of the coach | Substitutions, coaching and controller select for whoever paused, also from a guest computer on a LAN; countdown beeps for the quarter and the shot clock | Tests, viewed on screen alone and with two linked windows. Done, 0.45.0 |
 | 53. Defence by position | Contests come from standing between the ball and the basket, wings up cost speed, lay-ups always have a chance, blocks go out off the blocker; Quit game on the home menu | Tests, shots measured in computer matches, viewed on screen. Done, 0.46.0 |
 | 54. Graphics upgrade | Glow, contact shade, sun shafts, reflections, ground grain, steady shadows, film tone, sharp upscaling; four presets, a page with every setting, and a button that finds the best preset | Tests, speed compared picture by picture with 0.46.0, flicker measured in seven styles, viewed on screen. Done, 0.47.0 |
+| 55. Ten more maps | Lost Temple, The Lucky Strip, Cloud Kingdom, Haunted Swamp, The Toy Room, Blossom Valley, The Sunken City, Moon Base, The Clockwork Works, Candy Kingdom: each with its own sights, giants, scenery, hazards and creatures | Computers raced on all ten in every league; every sight viewed; frame rate with four players; flicker check on several roads. Done, 0.59.0 |
 
 ## Next
 

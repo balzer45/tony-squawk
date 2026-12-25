@@ -250,7 +250,7 @@ function slotsMenu() {
 const lapOf = (q) => (q.classic || q.mode === 'drift' || q.lap === 'old' ? 0 : q.lap === 'mix' ? lapFor(q.seed) * (q.mode === 'rally' ? 1.5 : 1) : q.lap);
 const lapWord = (q) => (q.classic ? 'As the original road' : q.lap === 'mix' ? 'Surprise me' : q.lap === 'old' ? 'The old roads' : `About ${q.lap} seconds`);
 const lapLengths = () => [['mix', 'Surprise me', 'Every seed has its own length. Most laps take about 40 seconds'], ...LAPS.map((n) => [n, `About ${n} seconds`, { 20: 'A sprint around one giant moment', 30: 'Short, with one giant moment', 40: 'The usual, with one giant moment', 60: 'A proper trip, with one giant moment', 90: 'A long one, two giant moments', 120: 'An expedition, two giant moments' }[n] ?? '']), ['old', 'The old roads', 'As they were before: no cannons, waterfalls or loops']];
-const quickCode = (q) => { const lap = lapOf(q), biome = q.biome === 'any' ? (lap ? anyBiome(q.seed) : parseCode(q.seed).biome) : q.biome; return formatCode({ lap, tour: q.mode === 'tour', wild: !q.tame, biome, seed: q.seed, rally: q.mode === 'rally', layout: q.classic ? CLASSIC : styleFor(biome, q.style) }); };
+const quickCode = (q) => { const lap = lapOf(q), biome = q.biome === 'any' ? (lap ? anyBiome(q.seed) : parseCode(q.seed).biome) : q.biome; return formatCode({ lap, tour: q.mode === 'tour', wild: q.tame === 'seven' ? 1 : q.tame ? 0 : 2, biome, seed: q.seed, rally: q.mode === 'rally', layout: q.classic ? CLASSIC : styleFor(biome, q.style) }); };
 /** Events that make sense for this many birds. With rivals off there is no boss to duel, and nobody to knock out if you are alone. */
 const MODES = { circuit: 'Circuit race', duel: 'Rival duel', elimination: 'Elimination', drift: 'Drift trial', rally: 'Rally stage', tour: 'Grand Tour' };
 const modesFor = (q) => Object.keys(MODES).filter((m) => q.bots || (m !== 'duel' && (m !== 'elimination' || q.players > 1)));
@@ -259,7 +259,7 @@ const MODE_NOTES = { circuit: 'Laps against the whole field', duel: 'You against
 const crewRows = (most) => Array.from({ length: most }, (_, i) => [i + 1, `${i + 1} player${i ? 's' : ''}`, i ? 'Split screen' : '']), lapRows = () => [1, 2, 3, 4, 5].map((n) => [n, `${n} lap${n > 1 ? 's' : ''}`]), leagueRows = () => C.LEAGUES.map((l, i) => [i, l.name, i ? '' : 'The gentlest']);
 const biomeRows = (any, why) => [['any', any, why], ...Object.entries(BIOMES).map(([k, b]) => [k, b.name, b.blurb, { see: `biome:${k}` }])], styleRows = () => [['map', 'Match the map', 'Every map has a look of its own'], ...Object.entries(STYLES).map(([k, q]) => [k, q.name, q.blurb, { sw: k, see: `style:${k}` }])];
 /** Point the quick race menu at a share code. */
-const takeCode = (c) => { const p = parseCode(c); if (p.tour) { quick.seed = p.seed; quick.tame = !p.wild; return p; } const own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC, lap: p.lap || 'old' }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
+const takeCode = (c) => { const p = parseCode(c); if (p.tour) { quick.seed = p.seed; quick.tame = p.wild === 2 ? false : p.wild ? 'seven' : true; return p; } const own = BIOMES[p.biome].style; Object.assign(quick, { biome: p.biome, seed: p.seed, classic: p.layout === CLASSIC, lap: p.lap || 'old' }); if (!quick.classic) quick.style = p.layout === own ? 'map' : p.layout; return p; };
 /** What stands behind the menu: the chosen map, or the world a tour sets off from. */
 const backdrop = () => { if (quick.mode !== 'tour') return [quickCode(quick), quick.style]; const p = parseCode(quickCode(quick)), q = planTour(p.seed, p.wild)[0]; return [formatCode(q), q.layout]; };
 let previewT = 0;
@@ -398,7 +398,7 @@ function startRace(race, ctx, quickSpec) {
   if (!parseCode(race.code).tour) return setOff(race, ctx, quickSpec); state = 'loading';   // five to seven worlds take a few seconds to build: say so first
   show(() => ['<section class="card mid"><h2>Grand Tour</h2><p>Opening the portals…</p></section>', {}]); requestAnimationFrame(() => setTimeout(() => { if (state === 'loading') setOff(race, ctx, quickSpec); }, 30));
 }
-function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song, ses.world.style); hud.tune(settings.sound ? tune : null); }
+function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song, ses.world.style, ses.track.biome); hud.tune(settings.sound ? tune : null); }
 function pause(note = '', by, typed) {
   if (state !== 'race') return; state = 'paused'; coach.from(by, typed); if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
 }
