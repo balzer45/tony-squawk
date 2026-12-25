@@ -37,3 +37,8 @@ test('a whole game from two phones', () => {
   assert.equal(g.phase, 'done'); for (const c of ['roll', 'list', 'tap']) assert.ok(seen.has(c), c); assert.equal(box[1].st, 'over'); assert.ok(g.birds[0].right >= 3); assert.equal(box[1].pins.length, 6);
 });
 test('its card offers only choices that make sense', () => { const S = SETUPS.kingdom, o = setupOf({}, 'kingdom'); assert.equal(S.rows(o, 1).length, 5); assert.equal(S.rows(o, 2).length, 6); assert.equal(S.rows({ ...o, level: 'expert' }, 1).length, 4); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });
+
+test('on the grand tour only the six big dots give pins, not even the castle does', () => {
+  const won = new Set(); let ends = 0; for (let n = 0; n < 4; n++) { let had = null; const g = run(game({ len: 'long' }, 0, 4, `BIG${n}`), undefined, (s) => { const now = s.birds.map(pinsOf); if (had) s.birds.forEach((b, i) => { if (now[i] > had[i]) won.add(PLACES[b.at].kind); }); had = now; }); if (g.birds.some((b) => pinsOf(b) === 6)) ends++; }
+  assert.deepEqual([...won], ['pin']); assert.ok(ends >= 3, `${ends} of 4 games got somebody all six`);
+});

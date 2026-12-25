@@ -41,3 +41,8 @@ test('Christmas scenes: one for every hangout you have reached, one at a time, o
   for (const L of LEAGUES) assert.ok(SCENES[`xmas.${L.id}`].yule && SCENES[`xmas.${L.id}`].lines.some((l) => l[2]?.fx === 'santa'), L.id); const s = newSave(), day = new Date(2026, 11, 25, 12); markSeen(s, 'prologue');
   try { setSeason(false); assert.equal(noel(s, day), null); setSeason(true); assert.equal(noel(s, day), 'xmas.pond'); assert.equal(noel(s, day), null); assert.equal(noel(s, new Date(+day + REST + 1)), null, 'only the pond is open'); assert.equal(noel(s, new Date(2027, 0, 1)), null, 'New Year belongs to the same Christmas'); assert.equal(noel(s, new Date(2027, 11, 24)), 'xmas.pond'); } finally { setSeason(null); }
 });
+test('voices come out in front: everything else steps back, and loud effects cannot press them down', async () => {
+  const { DIP, FORWARD, LEVELS, GameAudio } = await import('../src/audio/Audio.js'); assert.deepEqual(Object.keys(DIP).sort(), Object.keys(LEVELS).filter((k) => k !== 'main' && k !== 'speech').sort()); assert.ok(FORWARD > 1 && Object.values(DIP).every((v) => v > 0.2 && v < 0.8) && DIP.music < 0.4 && DIP.fx < 0.5);
+  const A = new GameAudio(), at = {}; A.ctx = { currentTime: 0 }; A.dips = Object.fromEntries(Object.keys(DIP).map((k) => [k, { gain: { setTargetAtTime: (v) => { at[k] = v; } } }])); const me = { on: true, s: {} }; A.lips = new Map([['host', me]]);
+  A.makeRoom(); assert.deepEqual(at, DIP); me.on = false; A.makeRoom(); assert.ok(Object.values(at).every((v) => v === 1));
+});

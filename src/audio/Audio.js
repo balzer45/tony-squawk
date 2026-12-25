@@ -13,6 +13,8 @@ export function loudness(d) { let peak = 0, sum = 0, n = 0; for (let i = 0; i < 
 /** The volume sliders. Each is a share of the normal mix: 1 is how the game is meant to sound. */
 export const LEVELS = { main: 'Everything', music: 'Music', speech: 'Voices', feet: 'Footsteps and wind', calls: 'Squawks', fx: 'Sound effects and crowds', menu: 'Menu clicks' };
 export const LOUDEST = 1.5;
+/** While somebody talks, everything else steps back to this share of itself, and the voice itself is a little louder than recorded. */
+export const DIP = { music: 0.32, fx: 0.42, feet: 0.55, calls: 0.45, menu: 0.7 }, FORWARD = 1.45;
 /** Saved levels, with anything missing or odd put right. */
 export const cleanLevels = (v) => Object.fromEntries(Object.keys(LEVELS).map((k) => [k, Number.isFinite(v?.[k]) ? clamp(v[k], 0, LOUDEST) : 1]));
 export class GameAudio {
@@ -43,8 +45,9 @@ export class GameAudio {
     if (this.ctx) return this.ctx.resume();
     const c = (this.ctx = ctx ?? new AudioContext());
     this.master = c.createGain(); this.master.gain.value = this.loud();
-    const comp = c.createDynamicsCompressor(); this.master.connect(comp).connect(c.destination);
-    this.lanes = {}; for (const k of Object.keys(LEVELS)) if (k !== 'main') { const g = c.createGain(); g.gain.value = this.levels[k]; g.connect(this.master); this.lanes[k] = g; }   // one volume for each slider
+    const comp = c.createDynamicsCompressor(), top = c.createDynamicsCompressor(); this.master.connect(comp).connect(top); top.connect(c.destination); top.threshold.value = -4; top.knee.value = 3; top.ratio.value = 18; top.attack.value = 0.002; top.release.value = 0.12;
+    this.stage = c.createGain(); this.stage.gain.value = this.loud(); const level = c.createDynamicsCompressor(); this.stage.connect(level).connect(top);   // voices have a way out of their own: loud effects must never press them down
+    this.lanes = {}; for (const k of Object.keys(LEVELS)) if (k !== 'main') { const g = c.createGain(); g.gain.value = this.levels[k]; this.lanes[k] = g; const d = c.createGain(); g.connect(d); if (k === 'speech') { d.gain.value = FORWARD; d.connect(this.stage); } else { d.connect(this.master); (this.dips ??= {})[k] = d; } }   // one volume for each slider
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // Wind is brown noise: all low rumble, no hiss. The end is blended into the start so the loop has no seam.
@@ -65,9 +68,9 @@ export class GameAudio {
     this.music = c.createGain(); this.music.gain.value = 0.32; this.music.connect(this.lanes.music); const deck = c.createGain(); deck.connect(this.lanes.music); this.box.plug(c, { menu: deck, race: deck }); this.foley.plug(c, (out, i) => (out === 'menu' ? this.lanes.menu : out === 'music' ? this.lanes.music : out === 'fx' && i >= 0 && i < 4 ? this.voices[i].pan : this.lanes.fx)); this.foley.warm(['uiMove', 'uiOk', 'uiBack', 'uiNo', 'uiFlip', 'uiOpen', 'uiStart', 'xMove', 'xOk', 'xBack', 'xOpen', 'xStart']); this.nextBeat = c.currentTime + 0.1; this.tempo = SONGS[this.song].bpm; this.newBand();
   }
   loud() { return this.enabled ? 0.55 * this.levels.main : 0; }
-  setEnabled(on) { this.enabled = on; if (this.ctx) this.master.gain.setTargetAtTime(this.loud(), this.ctx.currentTime, 0.05); }
+  setEnabled(on) { this.enabled = on; if (this.ctx) for (const m of [this.master, this.stage]) m.gain.setTargetAtTime(this.loud(), this.ctx.currentTime, 0.05); }
   /** Moves the sliders, heard at once. */
-  setLevels(v) { this.levels = cleanLevels(v); if (!this.ctx) return; const now = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.loud(), now, 0.03); for (const k in this.lanes) this.lanes[k].gain.setTargetAtTime(this.levels[k], now, 0.03); }
+  setLevels(v) { this.levels = cleanLevels(v); if (!this.ctx) return; const now = this.ctx.currentTime; for (const m of [this.master, this.stage]) m.gain.setTargetAtTime(this.loud(), now, 0.03); for (const k in this.lanes) this.lanes[k].gain.setTargetAtTime(this.levels[k], now, 0.03); }
   /** A taste of what a slider turns up or down. */
   sample(k) { if (!this.ctx) return; const v = this.voices[0]; if (k === 'main' || k === 'menu') this.ui(); else if (k === 'speech') this.chatter(); else if (k === 'calls') this.honk(0); else if (k === 'feet') for (const n of [0, 1, 2]) this.stomp(v.run, 0.8, 3, 0.5, this.ctx.currentTime + n * 0.13); else if (k === 'fx') { this.tone(v.pan, { f0: 130, f1: 45, t: 0.16, type: 'sine', g: 0.5 }); this.hiss(v.pan, { t: 0.13, f: 600, g: 0.35 }); } else this.band.chord('organ', [220, 277.2, 329.6], this.ctx.currentTime + 0.02, 0.35, 0); }
   tone(out, { f0, f1 = f0, t = 0.1, type = 'square', g = 0.2, at = this.ctx.currentTime, lp }) {
@@ -127,6 +130,8 @@ export class GameAudio {
     this.hush(who); const c = this.fetchLine(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);
     c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = buf.level; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } to.connect(g).connect(this.lanes.speech); s.onended = () => { me.on = false; }; s.start(); then?.(buf.duration); }); return true;
   }
+  /** Makes room for a voice, quickly, and comes back gently. Once a frame. */
+  makeRoom() { const on = !!this.lips && [...this.lips.values()].some((l) => l.on && l.s); if (on === !!this.low) return; this.low = on; for (const k in this.dips) this.dips[k].gain.setTargetAtTime(on ? DIP[k] : 1, this.ctx.currentTime, on ? 0.07 : 0.45); }
   hush(who = 'story') { const me = this.lips?.get(who); if (!me) return; this.lips.delete(who); me.on = false; try { me.s?.stop(); } catch { /* it was over */ } }
   talking(who = 'story') { return !!this.lips?.get(who)?.on; }
   quiet(on) { if (this.ctx) this.music.gain.setTargetAtTime(on ? 0.13 : 0.32, this.ctx.currentTime, 0.4); }
@@ -230,7 +235,7 @@ export class GameAudio {
   }
   /** menu: on a menu, where the long soundtrack plays. */
   update(racers, { active, finalLap, listeners, menu = false, bed = null }) {
-    if (!this.ctx) return; this.foley.bed(this.enabled ? bed : null); if (menu && this.foley.season() && this.ctx.currentTime > (this.cosy ??= this.ctx.currentTime + 8)) { this.cosy = this.ctx.currentTime + 14 + Math.random() * 22; this.foley.play(['xSnow', 'xLights', 'xCracker', 'xSnow', 'xBack'][Math.floor(Math.random() * 5)], { out: 'menu', g: 0.55 }); } const c = this.ctx, now = c.currentTime;
+    if (!this.ctx) return; this.makeRoom(); this.foley.bed(this.enabled ? bed : null); if (menu && this.foley.season() && this.ctx.currentTime > (this.cosy ??= this.ctx.currentTime + 8)) { this.cosy = this.ctx.currentTime + 14 + Math.random() * 22; this.foley.play(['xSnow', 'xLights', 'xCracker', 'xSnow', 'xBack'][Math.floor(Math.random() * 5)], { out: 'menu', g: 0.55 }); } const c = this.ctx, now = c.currentTime;
     this.voices.forEach((v, i) => {
       for (const q of v.vols) q.gain.setTargetAtTime(listeners > 2 ? 0.7 : 1, now, 0.2);                 // four flocks of feet should not be twice as loud as two
       const f = racers[i], on = active && f, r = on ? clamp(f.speed / 60, 0, 1) : 0, dr = on && f.drift.mode === 'drift';

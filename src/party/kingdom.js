@@ -8,7 +8,7 @@ import { LANDS, LEVELS, decks } from './quizPool.js';
 export { LEVELS };
 export const SETS = { park: ['Disney parks only', 'Main Street to Tomorrowland, the ghosts, the secrets and the parks elsewhere'], all: ['Parks, films and songs', 'Cartoons, Pixar, songs, people, Disneyland and the other parks'] };
 /** [name, note, pins to collect, does every space of a subject give its pin, rounds at most] */
-export const TRIPS = { short: ['A quick visit', 'Any three pins, then the castle. Every space can give you a pin', 3, true, 14], normal: ['A day at the park', 'All six pins, then the castle. Every space can give you a pin', 6, true, 30], long: ['The grand tour', 'All six pins, and only the big corner spaces give them', 6, false, 70], dash: ['A dash', 'One pin, then the castle', 1, true, 5] };
+export const TRIPS = { short: ['A quick visit', 'Any three pins, then the castle. Every space can give you a pin', 3, true, 14], normal: ['A day at the park', 'All six pins, then the castle. Every space can give you a pin', 6, true, 30], long: ['The grand tour', 'Only the six big dots give pins. Win all six, then the castle', 6, false, 70], dash: ['A dash', 'One pin, then the castle', 1, true, 5] };
 export const CLOCKS = { half: ['Half a minute', 'For quick beaks', 30], full: ['One minute', 'Time to talk it over', 60], none: ['No clock', 'Take as long as you like', 0] };
 export const HANDS = { own: ['Everybody has their own', 'A phone, a controller or a side of the keyboard each'], pass: ['Pass the controller', 'One controller goes round'] };
 const TRIES = 3, EVER = 1200;   // right answers in one turn; seconds that count as "no clock"
@@ -35,7 +35,7 @@ export const givesPin = (s, b, id) => { const p = PLACES[id]; return p.land >= 0
 export const spotOf = (s, b, id = b.at) => { const p = PLACES[id], a = (b.id / s.birds.length) * Math.PI * 2, r = id === HUB ? 4.1 : s.birds.length > 1 ? 0.62 : 0; return { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; };
 const steps = (() => { const D = PLACES.map(() => Infinity); D[HUB] = 0; const Q = [HUB]; while (Q.length) { const i = Q.shift(); for (const n of PLACES[i].next) if (D[n] === Infinity) { D[n] = D[i] + 1; Q.push(n); } } return D; })();
 /** How much a bird wants to stand on a space. */
-const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kind === 'castle' ? 100 : 20 - steps[id]; if (givesPin(s, b, id)) return p.kind === 'pin' ? 12 : 10; if (p.kind === 'again') return 6; if (p.kind === 'castle') return 9; return 2 - (s.any ? 0 : Math.min(...b.pins.map((h, c) => (h ? 9 : Math.min(Math.abs(c * 6 - id), RING - Math.abs(c * 6 - id)))).slice(0, 6)) * 0.2); };
+const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kind === 'castle' ? 100 : 20 - steps[id]; if (givesPin(s, b, id)) return p.kind === 'pin' ? 12 : 10; if (p.kind === 'again') return 6; if (p.kind === 'castle') return s.any ? 9 : 1; return 2 - (s.any ? 0 : Math.min(...b.pins.map((h, c) => (h ? 9 : Math.min(Math.abs(c * 6 - id), RING - Math.abs(c * 6 - id)))).slice(0, 6)) * 0.2); };
 
 /** Which question of a subject comes next: more pins, harder questions; the last one of all is as hard as they come. */
 function choice(s, b, land, last, used = s.used, pins = pinsOf(b)) {
@@ -67,7 +67,7 @@ function arrive(s) {
   ask(s, p.land, false);
 }
 function ask(s, land, last) {
-  const b = turnOf(s), t = CLOCKS[s.trip.clock][2]; s.q = draw(s, b, land, last); s.q.pin = !last && !b.pins[land] && !ready(s, b) && (s.any || PLACES[b.at].kind !== 'land'); b.pick = -1; b.tried = false; b.wait = secs(s.q.q) * 0.75 + s.rng.range(0.8, 2);
+  const b = turnOf(s), t = CLOCKS[s.trip.clock][2]; s.q = draw(s, b, land, last); s.q.pin = !last && !b.pins[land] && !ready(s, b) && (s.any || PLACES[b.at].kind === 'pin'); b.pick = -1; b.tried = false; b.wait = secs(s.q.q) * 0.75 + s.rng.range(0.8, 2);
   host(s, last ? `${b.name}, for the whole kingdom!` : s.q.pin ? `${b.name}, for a pin` : `A question for ${b.name}`, last ? '#ffd21f' : b.color); s.mark('call', 0, 0, 0, { sound: last ? 'whistle' : 'click' }); go(s, 'ask', b.human < 0 ? 40 : t ? secs(s.q.q) + t : EVER);
 }
 function given(s, b, i) {
