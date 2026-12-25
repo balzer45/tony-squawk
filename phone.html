@@ -55,7 +55,14 @@ main.addEventListener('scroll', edge, { passive: true }); addEventListener('resi
 /** What the hand and the ear are told. Android phones buzz; iPhones do not let a web page do that, so there the sounds do the work and start switched on. */
 const FEEL = { tick: [[35], [[520, 0.06]]], light: [[420], [[1040, 0.3]]], turn: [[70, 70, 70], [[660, 0.09], [880, 0.12]]], early: [[25, 45, 25], [[180, 0.12]]], right: [[50, 60, 160], [[784, 0.1], [1047, 0.2]]], wrong: [[260], [[196, 0.25]]] };
 let hear = keep('tony-hear') ?? (navigator.vibrate ? 'off' : 'on'), ac = null, soon = [], felt = '', mine = -1, held = -1;
-const wake = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { /* no sound here */ } };
+/* An iPhone with its ringer off mutes a page's beeps, unless the page says it plays media. Older ones have no word for that; there a silent sound that keeps playing does the same. */
+let hush = null; const loud = () => {
+  const on = hear === 'on'; if (navigator.audioSession) { try { navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* not this one */ } return; }
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+  if (!hush && on) { const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (at, t) => [...t].forEach((c, i) => { b[at + i] = c.charCodeAt(0); }); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); hush = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); hush.loop = true; hush.setAttribute('playsinline', ''); }
+  if (on && !document.hidden) hush.play().catch(() => {}); else hush?.pause();
+};
+const wake = () => { loud(); try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { /* no sound here */ } };
 function feel(what) { const [v, tones] = FEEL[what]; navigator.vibrate?.(v); if (hear !== 'on' || !ac) return; let t = ac.currentTime; for (const [f, d] of tones) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.8; } }
 const sound = () => { $('#hear').textContent = hear === 'on' ? 'Beeps: on' : 'Beeps: off'; $('#hear').hidden = false; };
 $('#hear').addEventListener('click', () => { hear = hear === 'on' ? 'off' : 'on'; keep('tony-hear', hear); wake(); sound(); if (hear === 'on') feel('turn'); });
@@ -71,7 +78,9 @@ function connect() {
   S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name })); S.onmessage = (e) => { V = JSON.parse(e.data); draw(); };
   S.onclose = () => { if (ws !== S) return; ws = null; V = null; main.replaceChildren(); $('#bar').hidden = true; $('#say').textContent = 'Looking for the game…'; again = setTimeout(connect, 1200); };
 }
-addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+addEventListener('visibilitychange', () => { if (ac) loud(); if (!document.hidden) connect(); });
+/* After a call or a look at another app the sound sleeps until the next touch. */
+addEventListener('pointerup', () => { if (ac && (ac.state !== 'running' || hush?.paused)) wake(); });
 /** Answers stand in the order they are read on the big screen: top, left, right, bottom. */
 const READ = [2, 0, 3, 1];
 function draw() { const was = main.dataset.at === `${V.k}/${V.can}` ? main.scrollTop : 0; paint(); main.dataset.at = `${V.k}/${V.can}`; measure(); main.scrollTop = was; edge(); }
@@ -80,7 +89,7 @@ function paint() {
   const at = `${V.k}/${V.can}/${V.hit ?? ''}`; if (V.k !== k) { k = V.k; lit = performance.now(); countIn(); } if (at !== felt) { felt = at; if (V.can === 'buzz') feel('light'); else if (['tap', 'pick', 'roll', 'list', 'map', 'num', 'write', 'draw', 'hold', 'got'].includes(V.can)) feel('turn'); else if (V.hit === true) feel('right'); else if (V.hit === false) feel('wrong'); }
   $('#pins').hidden = !V.pins; if (V.pins) $('#pins').replaceChildren(...V.pins.map(([c, has]) => { const e = el('i'); e.style.borderColor = c; e.style.background = has ? c : 'transparent'; return e; })); end = performance.now() + (V.left || 0) * 1000; $('#bar').hidden = !V.span || V.free || ['wait', 'soon', 'over', 'tell', 'no', 'board', 'end'].includes(V.st);
   /* While somebody is writing or drawing, the page underneath stays as it is. */ if (['write', 'draw', 'hold'].includes(V.can) && held === V.k && main.dataset.k === `${V.k}`) return; main.dataset.k = `${V.k}`; held = ['write', 'draw', 'hold'].includes(V.can) ? V.k : -1;
-  if (V.can === 'tap') mine = -1; const L = []; if (V.card) L.push(secret()); if (V.words) L.push(el('div', { className: 'words' }, ...V.words.map((t, i) => el('span', { textContent: t, className: i === V.on ? 'on' : '' })))); if (V.q && V.cat) L.push(el('div', { id: 'cat', textContent: V.cat })); if (V.q) L.push(el('div', { id: 'clue', textContent: V.q }));
+  if (V.can === 'tap') mine = -1; const L = []; if (V.card) L.push(secret()); if (V.words) L.push(el('div', { className: 'words' }, ...V.words.map((t, i) => el('span', { textContent: t, className: i === V.on ? 'on' : '' })))); if (V.q && (V.cat || V.title)) L.push(el('div', { id: 'cat', textContent: V.cat || V.title })); if (V.q) L.push(el('div', { id: 'clue', textContent: V.q }));
   if (V.can === 'buzz' || V.can === 'early' || V.can === 'locked') L.push(press(el('button', { id: 'buzz', className: V.can === 'buzz' ? 'go' : 'dim', textContent: V.can === 'buzz' ? 'BUZZ' : V.can === 'early' ? 'Wait…' : 'Too early' }), () => { if (V.can === 'early') feel('early'); send('buzz'); }));
   if (V.can === 'early') L.push(el('div', { id: 'lamps' }, el('i'), el('i'), el('i')));
   if (V.can === 'roll') L.push(press(el('button', { id: 'buzz', className: 'die', textContent: 'ROLL' }), () => send('buzz')));
