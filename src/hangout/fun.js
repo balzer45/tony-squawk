@@ -10,8 +10,10 @@ import world from './fun/world.js';
 import apex from './fun/apex.js';
 import motel from './fun/motel.js';
 import front from './fun/front.js';
+import city from './fun/city.js';
+import light from './fun/light.js';
 
-export const BY_PLACE = { pond, marsh, lagoon, world, apex, motel, front }, FUN = Object.assign({}, ...Object.values(BY_PLACE));
+export const BY_PLACE = { pond, marsh, lagoon, world, apex, motel, front, city, light }, FUN = Object.assign({}, ...Object.values(BY_PLACE));
 const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
 export const inside = (T, x, z) => { const c = COS[T.q], s = SIN[T.q], dx = x - T.o[0], dz = z - T.o[1]; return [dx * c - dz * s, dx * s + dz * c]; };
 export const outside = (T, x, z) => { const c = COS[T.q], s = SIN[T.q]; return [T.o[0] + x * c + z * s, T.o[1] - x * s + z * c]; };

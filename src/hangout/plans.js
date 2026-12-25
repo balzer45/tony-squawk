@@ -21,7 +21,7 @@ export const PLANS = {
   // the cage in the middle, and four towers of screens about it
   city: { start: [0, -42.6], tune: [-23.6, -8, 3.6, 3.6, 4.6, H], wear: [23, -8, 3, 0, 5.2, -H], board: [0, -11.4, 0], court: [0, -26.6], cabs: (i, n) => { const [x, z] = [[-14, -35], [14, -35], [-14, -20.6], [14, -20.6]][Math.floor(i / 6)], a = ((i % 6) / 6) * TAU + 0.3; return [x + Math.sin(a) * 2.8, z + Math.cos(a) * 2.8, a]; }, lamps: [[-24, -24], [24, -24], [29, -1], [-30, 1]], seats: [], boxes: [], pal: [-9, -27.6] },
   // the quay: one long curve above the water
-  light: { start: [-2, -38], tune: [23, -8, 3.6, 3.8, 5, -H], wear: [-22.6, -7, 3, 3, 6, H], board: [0, -12.4, 0], court: [15, -30], cabs: (i, n) => ring(0, 0, 33.5, 3.42, 4.86)(i, n), lamps: [[5.4, -22], [28.6, 3], [-8, -20], [-31.5, 9]], seats: [[-5.6, -8.6], [5.6, -8.6]], boxes: [[-7, 5, 1.1, 1.2], [23, -14.4, 1.1, 1.2]], pal: [-9, -26] },
+  light: { start: [-2, -38], tune: [23, -8, 3.6, 3.8, 5, -H], wear: [-22.6, -7, 3, 3, 6, H], board: [0, -12.4, 0], court: null, cabs: (i, n) => ring(0, 0, 33.5, 3.42, 4.86)(i, n), lamps: [[5.4, -22], [28.6, 3], [-8, -20], [-31.5, 9]], seats: [[-5.6, -8.6], [5.6, -8.6]], boxes: [[-7, 5, 1.1, 1.2], [23, -14.4, 1.1, 1.2]], pal: [-9, -26] },
   // you arrive in the middle of a great compass
   edge: { start: [0, -28.6], tune: [-22.6, -7, 3.4, 2, 3.8, 0], wear: [22.6, -8, 3, 2, 4, -H], board: [0, -9.6, 0], court: [24.6, -26], cabs: (i, n) => { const q = Math.floor(i / 6), a = q * H + 0.28 + ((i % 6) / 5) * (H - 0.56); return [Math.sin(a) * 13.4, -28 + Math.cos(a) * 13.4, a + PI]; }, lamps: [[-17, -16], [15.6, -13.4], [-19, -38], [27.6, 9]], seats: [], boxes: [], pal: [3.4, -22] },
 };

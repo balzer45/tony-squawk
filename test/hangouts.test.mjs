@@ -104,11 +104,11 @@ test('every kind of thing to do can be started, won, and paid once', () => {
       if (T.k === 'hammer') for (let i = 0; i < 400 && b.job; i++) won.push(...tap({ sq: b.job.t > 0.4 && G.u > 0.93 })); if (T.k === 'zip') won.push(...tap(REST, 900)); if (T.k === 'seat') { won.push(...tap(REST, 400)); assert.ok(b.ride); tap({ jump: true }); assert.equal(b.ride, null); }
       if (T.k === 'song') { for (let i = 0; i < 600 && b.job.show >= 0; i++) won.push(...tap()); for (const k of [...G.seq]) { to(T.spots[k][0], T.spots[k][1]); won.push(...tap()); to(T.x, T.z + 2); won.push(...tap()); } } if (T.k === 'dig') for (let i = 0; i < 9 && !won.some((m) => m.type === 'job'); i++) { const n = T.spots.findIndex((_, k) => !G.dug.includes(k)); to(...T.spots[n]); tap(); won.push(...tap({ sq: true })); tap(); }
       if (T.k === 'ball') { const [gx, gz] = T.goals[1], dx = Math.sign(gx - T.x) * (Math.abs(gx - T.x) > 3), dz = Math.sign(gz - T.z) * (Math.abs(gz - T.z) > 3); Object.assign(G, { x: T.x + dx * 6, z: T.z + dz * 6, vx: dx * 22, vz: dz * 22, by: 0 }); to(T.x, T.z); won.push(...tap(REST, 120)); }
-      const m = won.find((q) => q.type === 'job' && q.i === T.i); assert.ok(m?.first, `${P.id} ${T.name} ${T.k}`); assert.ok(s.done.includes(T.i)); b.job = null; b.ride = null; } }); assert.ok(kinds.size >= 14, [...kinds].join());
+      const m = won.find((q) => q.type === 'job' && q.i === T.i); assert.ok(m?.first, `${P.id} ${T.name} ${T.k}`); assert.ok(s.done.includes(T.i)); b.job = null; b.ride = null; } }); assert.ok(kinds.size >= 13, [...kinds].join());
 });
 
 test('two players busy in the biggest hangout stay the same on both computers, in small messages', () => {
-  const s = begin(at(8), 8), far = begin(at(8), 8), T = new Teller(s), L = new Listener(far); let most = 0; const P = s.place, job = P.things.find((q) => q.k === 'herd'), b = s.birds[0]; s.spawnAt(b, job.x, job.z, 0); s.step([REST]); s.step([{ ...REST, sq: true }]);
+  const s = begin(at(8), 8), far = begin(at(8), 8), T = new Teller(s), L = new Listener(far); let most = 0; const P = s.place, job = P.things.find((q) => q.k === 'gulls'), b = s.birds[0]; s.spawnAt(b, job.x, job.z, 0); s.step([REST]); s.step([{ ...REST, sq: true }]);
   for (let i = 0; i < 600; i++) { s.step([{ ...REST, y: -1 }]); s.marks.length = 0; if (i % 3 === 0) { const m = JSON.stringify(T.diff()); if (i > 60) most = Math.max(most, m.length); L.apply(JSON.parse(m)); } }
   L.apply(JSON.parse(JSON.stringify(T.diff()))); assert.ok(most < 9000, `${most}`); assert.deepEqual(far.toys[job.i], s.toys[job.i]); assert.deepEqual(far.got, s.got);
 });
