@@ -2,6 +2,7 @@
 // Screen right is -x. `u` is a place across the plate in screen terms: -1 and 1 are the edges of the strike zone.
 import { clamp } from '../core/math.js';
 import { TEAMS, TEAM_NAMES } from './teams.js';
+import { park } from './park.js';
 
 const hyp = Math.hypot, HOME = -16, SIDE = 9.6, G = 20, LAG = 0.1, PLATE = 0.62;
 export const BASES = [{ x: 0, z: HOME }, { x: -SIDE, z: HOME + SIDE }, { x: 0, z: HOME + SIDE * 2 }, { x: SIDE, z: HOME + SIDE }, { x: 0, z: HOME }], MOUND = { x: 0, z: HOME + 9.2 }, FENCE = 33, WALL = 2.6;
@@ -14,7 +15,7 @@ const arc = (o) => hyp(o.x, o.z - HOME), throwT = (d, by) => d / (24 * (by?.S.da
 export const baseball = {
   name: 'Beaksball', tag: 'Two teams', versus: true, teams: true, blurb: 'Two innings, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.',
   keys: ['fieldMove', 'sprint', 'swing', 'pitch', 'throws', 'runOn'], sprint: { secs: 3.2, more: 0.3 }, helps: ['dash', 'steady', 'speed', 'reach', 'tank', 'recharge'], unit: 'runs', camera: { y: 27, z: 34, fov: 46 }, biome: 'salt', style: 'poster', time: 420, ghosts: true,
-  variant: (x) => (x?.innings === 1 ? { ...baseball, innings: 1, time: 240, blurb: 'One inning, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.' } : baseball),
+  variant: (x) => (x?.base ? { ...park, o: { innings: 3, hit: 'zone', pitch: 'meter', arm: 'aim', sides: 'mixed', ...x.base } } : x?.innings === 1 ? { ...baseball, innings: 1, time: 240, blurb: 'One inning, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.' } : baseball),
   card: (s, b) => `${b.hits} hit${b.hits === 1 ? '' : 's'}, ${b.runs} run${b.runs === 1 ? '' : 's'}`,
   /** Close behind the batter for the pitch, high above the diamond once the ball is in play. */
   eye(s) { const o = s.ball, live = s.play === 'live' || (s.play === 'dead' && s.wide), fx = clamp(o.x, -16, 16), out = clamp((o.z + 6) / 26, 0, 1); return live ? { p: [fx * 0.4, 21 + out * 6, HOME - 17 + out * 7], l: [fx * 0.55, 0, -4 + out * 13], fov: 47, rate: 3.6 } : { p: [0, 7.4, HOME - 11.5], l: [0, 1.7, HOME + 9], fov: 40, rate: 5 }; },

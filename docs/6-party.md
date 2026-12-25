@@ -308,6 +308,18 @@ Fifty levels, or a road by chance. Parties and the board game always use a road 
 
 **Staying in the ball.** `fitBall` tries a flamingo in every pose once and makes it just small enough to stay inside the glass. A test has computers finish all fifty levels.
 
+## Beaksball at the ballpark
+
+Nine a side for 1, 3, 6 or 9 innings, chosen on the rules card. A mix of games and the board game use the small backyard version in `baseball.js`.
+
+| File | Job |
+|---|---|
+| `parkBall.js` | True distances, pitches, what bat and ball do to each other, and a ball that flies with drag and backspin. No birds in it |
+| `park.js` | The game: the count, delivery, computers at bat, fielding, throwing, running, outs, extra innings. `s.news` lists what just happened, for a commentator |
+| `parkHUD.js`, `parkSet.js` | The overlay and the stadium |
+
+Computers against computers land near real averages: about .250 to .270 at bat, 3.5 to 4.5 runs and one home run a side in nine innings.
+
 ## Flootball
 
 American football by the 2026 college rulebook. Eleven or seven a side, quarters of 1, 2, 3, 5 or 15 minutes, or overtime only. In a mix of games it is overtime only. It is not in the board game, because it always needs two full teams.
