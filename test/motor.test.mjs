@@ -70,3 +70,8 @@ test('engine loops have no click at the seam and no silence', () => {
 test('humans only: nobody but the players is on the track, under their own names', () => {
   const save = newSave(); for (const id of ['flockcar', 'formula']) { const cup = newCup(save, { players: 2, level: 3, own: true }, [id], 'H'), g = new PartySim(id, [0, 1].map((i) => ({ key: i, name: `P${i}`, human: i, mods: {}, look: {} })), { seed: 'h', extra: armsNow(cup) }); assert.deepEqual(g.birds.map((b) => b.name), ['P0', 'P1'], id); }
 });
+
+test('the formula computers are slow on Chill, beatable on Groovy and quick on Wild', () => {
+  const lap = (skill) => { const s = new PartySim('formula', Array.from({ length: 3 }, (_, i) => ({ key: `P${i}`, name: `P${i}`, human: -1, mods: {}, look: {}, skill })), { seed: 'pace', extra: { car: { venue: 'monaco', laps: 3, field: 3, damage: 0, rules: false } } }); for (let n = 0; n < 60 * 600 && !s.birds.every((b) => b.lap >= 2); n++) { s.step([]); for (const b of s.birds) b.events.length = 0; s.marks.length = 0; } return Math.min(...s.birds.map((b) => b.best)); };
+  const [easy, mid, hard] = [0.1, 0.5, 0.85].map(lap); assert.ok(easy > hard * 1.2 && easy < hard * 1.5, `${easy} against ${hard}`); assert.ok(mid > hard * 1.06 && mid < easy * 0.94, `${mid}`);
+});

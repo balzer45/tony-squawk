@@ -238,7 +238,7 @@ In the lobby, **Upgrades: Same for everyone** gives all six birds one identical 
 | Points | 10 | 7 | 5 | 3 | 2 | 1 |
 | Shrimp Bucks | 300 | 220 | 160 | 110 | 80 | 60 |
 
-**How good the computers are.** Chill, Groovy and Wild are skill 0.1, 0.5 and 0.85 (`LEVELS` in `cup.js`). Below 0.3 a computer is a beginner (`ease` in `stats.js`): it thinks slowly, runs at up to a fifth less than full speed, stops to daydream every few seconds, and in the shooters reacts late, aims wide and fires short bursts.
+**How good the computers are.** Chill, Groovy and Wild are skill 0.1, 0.5 and 0.85 (`LEVELS` in `cup.js`). Below 0.3 a computer is a beginner (`ease` in `stats.js`): it thinks slowly, runs at up to a fifth less than full speed, stops to daydream every few seconds, and in the shooters reacts late, aims wide and fires short bursts. In Formula Flamingo they lap Monza in about 119, 102 and 93 seconds on the three levels (`pace` and `gas` in `src/motor/race.js`).
 
 **Beak Ops: computers and teams.** On its own, here or on a LAN, Beak Ops lets you choose how many computers play and which team every player and every computer is on (`opsCrew.js`). There is always somebody to play against. Inside a party the sides are filled evenly.
 

@@ -18,6 +18,9 @@ export const MOMENTS = {
   striders: { home: 'toys', go: 0, need: 150, bend: 1 / 60, room: 70, hilly: 1 }, corkscrew: { home: 'blossom', go: 0, need: 230, bend: 1 / 300, room: 66, wide: 9 }, parting: { home: 'sunken', go: 0, need: 190, bend: 1 / 45, hilly: 1 },
   orbit: { home: 'moon', go: 0, fly: 1, need: 0, bend: 1 / 170, room: 80 }, assemble: { home: 'moon', go: 0, need: 220, bend: 1 / 300, room: 60, wide: 9, bare: 1 },
   climb: { home: 'works', go: 1, need: 210, bend: 1 / 90 }, dive: { home: 'candy', go: -1, fly: 1, need: 0, bend: 1 / 170 },
+  eruption: { home: 'volcano', go: 0, need: 165, bend: 1 / 300, room: 88 }, avalanche: { home: 'frozen', go: 0, need: 200, bend: 1 / 70, room: 66 }, phoenix: { home: 'fire', go: 0, need: 190, bend: 1 / 45, room: 34, hilly: 1 }, dam: { home: 'war', go: 0, need: 190, bend: 1 / 90, room: 66 },
+  boulder: { home: 'temple', go: 0, need: 190, bend: 1 / 70, room: 36 }, rainbow: { home: 'clouds', go: 0, need: 230, bend: 1 / 300, room: 40, wide: 9 }, dominoes: { home: 'toys', go: 0, need: 175, bend: 1 / 90, room: 40 }, dragon: { home: 'blossom', go: 0, need: 190, bend: 1 / 60, room: 48, hilly: 1 },
+  gulp: { home: 'sunken', go: 0, need: 170, bend: 1 / 250, room: 60, wide: 9 }, hammers: { home: 'works', go: 0, need: 185, bend: 1 / 90, room: 58 }, doughnuts: { home: 'candy', go: 0, need: 190, bend: 1 / 170, room: 54, wide: 9 },
 };
 /** The giants of a world. */
 export const giantsOf = (biome) => Object.keys(MOMENTS).filter((k) => MOMENTS[k].home === biome);
@@ -30,6 +33,9 @@ const NAMES = {
   beam: ['Take Me to Your Feeder', 'Room for One More', 'The Night Shuttle', 'They Only Want to Talk'], ribbon: ['The Neon Ribbon', 'The Long Wobble', 'Heat Haze', 'A Road With Ideas'],
   roulette: ['All on Pink', 'Round and Round She Goes', 'No More Bets', 'The House Edge'], pinball: ['Extra Ball', 'Tilt!', 'The Silver Bird', 'Multiball'],
   hands: ['A Round of Applause', 'The Neighbours Are Up', 'High Five', 'Give Us a Hand'], overturn: ['The Upside-Down Graveyard', 'Six Feet Over', 'The Other Side', 'Bats See It This Way'],
+  eruption: ['Through the Middle of It', 'The Split Mountain', 'She’s Going to Blow', 'Mind Your Feathers'], avalanche: ['The Whole Hillside', 'Snow Joke', 'It’s Right Behind You', 'The White Express'], phoenix: ['The Firebird', 'Follow That Bird', 'Hot Wings', 'Rise and Shine'], dam: ['The Dam Goes', 'High Water', 'One Finger Won’t Do', 'The Burst Main'],
+  boulder: ['The Rolling Stone', 'Do Not Look Up', 'Heads!', 'The Old Marble'], rainbow: ['Over the Rainbow', 'Seven Colours High', 'The Pot at the End', 'The Long Way to the Gold'], dominoes: ['The Domino Effect', 'Who Pushed It?', 'One Leads to Another', 'The Long Topple'], dragon: ['The River Dragon', 'The Long Neighbour', 'Tail Wind', 'Scales and Gates'],
+  gulp: ['Down the Hatch, Out the Back', 'Swallowed Whole', 'The Belly Road', 'Say Aah'], hammers: ['Hammer Time', 'The Night Shift', 'Rush Hour at the Works', 'Clocking On'], doughnuts: ['A Baker’s Dozen', 'The Hole Thing', 'Glazed and Amazed', 'Through the Doughnuts'],
   orbit: ['The Slingshot', 'Once Round the Planet', 'The Gravity Assist', 'A Small Step, Repeated'], assemble: ['Some Assembly Required', 'Under Construction', 'The Road Will Be With You Shortly', 'Trust the Engineers'],
 };
 /** One giant a lap, so that it stays special and the rest of the lap is racing. Only a lap of a minute and a half or more has room for a second. */
@@ -147,6 +153,7 @@ const lapOf = (u, len, R, side) => { const all = len + TAU * R, p = len / 2 / al
 export const WHEEL = 34, ORBIT = 34, BOUNCE = [[0, 0], [0.2, 1], [0.5, -1], [0.8, 1], [1, 0]], AIM = 24;
 const zigzag = (g) => { let i = 1; while (i < 4 && g > BOUNCE[i][0]) i++; const [a, x] = BOUNCE[i - 1], [b, y] = BOUNCE[i]; return lerp(x, y, clamp((g - a) / (b - a), 0, 1)); };
 const RIDES = {
+  rainbow: (q, u) => { const a = TAU * swing(u), e = hump(u, 0.46, 0.54); return [q.side * 8 * e * Math.sin(a), 42 * e, 0, -q.side * 0.12 * e * Math.sin(a)]; },
   ribbon: (q, u) => { const a = TAU * 1.5 * swing(u), e = hump(u, 0.3, 0.7); return [q.side * 20 * e * Math.sin(a), 30 * e + 5 * e * Math.sin(a * 2), 0, -q.side * 0.85 * e * Math.sin(a)]; },
   roulette: (q, u) => { const [x, z, a, p] = lapOf(u, q.s1 - q.s0, WHEEL, q.side), e = smoothstep(p * 0.55, p, u) * smoothstep(1 - p * 0.55, 1 - p, u); return [x, 18 * smoothstep(0.02, p, u) * (1 - smoothstep(0.1, 0.8, a)), z, -q.side * 0.5 * e]; },
   overturn: (q, u) => [0, 34 * hump(u, 0.27, 0.73), 0, q.side * PI * (smoothstep(0.1, 0.36, u) + smoothstep(0.64, 0.9, u))],

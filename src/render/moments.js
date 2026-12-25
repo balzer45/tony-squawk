@@ -5,6 +5,7 @@ import { TAU, clamp, lerp, mod, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { FLY, curl, curlAt, overGap } from '../track/moments.js';
 import { GIANTS } from './giants.js';
+import { MORE } from './giants2.js';
 import { K, Sculpt, setAt, statue, veil, wonderMaterial } from './wonders/kit.js';
 
 // ---------- birds and cameras on a curled road
@@ -34,7 +35,7 @@ const PI = Math.PI;
 export class Moments {
   constructor(track, particles) {
     this.track = track; this.group = new THREE.Group(); this.ticks = []; this.particles = particles; this.mood = MOOD[track.biome] ?? MOOD.boardwalk; this.mat = wonderMaterial(0.6); this.near = wonderMaterial(1);
-    this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) (DRAW[q.kind] ?? GIANTS[q.kind])(this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
+    this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) (DRAW[q.kind] ?? GIANTS[q.kind] ?? MORE[q.kind])(this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
     const m = this.S.mesh(this.mat); m.frustumCulled = false; this.group.add(m); this.S = null;
   }
   /** Road frame: s along, d right, h up. */

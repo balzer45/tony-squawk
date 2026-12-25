@@ -18,23 +18,23 @@ Every moment belongs to one world (`home`), so what you meet in one world you me
 |---|---|
 | Neon Salt Flats | Beam (a mothership takes you up), ribbon (the road ripples through the air) |
 | Tropical Boardwalk | Loop, twister (a waterspout) |
-| Volcanic Lagoon | Leap over a crater |
+| Volcanic Lagoon | Leap over a crater, eruption (through the split mountain) |
 | Concrete Jungle | Wall (the road on its side), topple (a tower falls over it) |
-| Frozen Marsh | Slide down a flume of ice |
-| World on Fire | Meteors |
-| World War Two | Cannon |
-| Lost Temple | Falls, over a waterfall |
+| Frozen Marsh | Slide down a flume of ice, avalanche (the hillside races you) |
+| World on Fire | Meteors, phoenix (it flies ahead and lights the way) |
+| World War Two | Cannon, dam (it bursts over your head) |
+| Lost Temple | Falls, over a waterfall; boulder (it rolls on a track above yours) |
 | The Lucky Strip | Roulette (once round the wheel), pinball (off three bumpers in the air) |
-| Cloud Kingdom | Isles, from one to the next |
+| Cloud Kingdom | Isles, from one to the next; rainbow (over it on foot) |
 | Haunted Swamp | Hands out of the ground, overturn (a graveyard the other way up) |
-| The Toy Room | Striders walk over you |
-| Blossom Valley | Corkscrew |
-| The Sunken City | Parting, between two walls of water |
+| The Toy Room | Striders walk over you, dominoes |
+| Blossom Valley | Corkscrew, dragon |
+| The Sunken City | Parting, between two walls of water; gulp (through a whale) |
 | Moon Base | Orbit round a planet, assemble (a road that builds itself) |
-| The Clockwork Works | Climb |
-| Candy Kingdom | Dive |
+| The Clockwork Works | Climb, hammers |
+| Candy Kingdom | Dive, doughnuts (through the holes) |
 
-The later ones are drawn in `src/render/giants.js`. A new shape for the road is one line in `RIDES`: where its middle goes, and how it rolls.
+The later ones are drawn in `src/render/giants.js` and `giants2.js`. One that follows the player (avalanche, phoenix, boulder, dragon) follows the nearest player at that screen; it is only a picture and touches nobody. A new shape for the road is one line in `RIDES`: where its middle goes, and how it rolls.
 
 - **Flights are fair.** `overGap()` is the hole in the road. At the lip `touchMoments()` finds the hop and `soar()` launches the bird; gravity and forward pull are set so that everybody reaches the far side, however slow. Steering still works in the air. A reset over a gap puts you on the run-up.
 - **Curled roads are flat to the physics.** `curl()` bends the road, the birds and the camera only when they are drawn, so nobody falls off a loop, and rivals and LAN need to know nothing about it.
