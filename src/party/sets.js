@@ -1,7 +1,7 @@
 // What each minigame looks like. A set builds its meshes once, then copies the simulation into them every frame.
 import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
-import { BALL } from './rollout.js';
+import { rollSet } from './rollSet.js';
 import { BEAT } from './games.js';
 import { TEAMS as TEAM_COLORS } from './teams.js';
 
@@ -63,17 +63,7 @@ export const SETS = {
     const ball = mesh(scene, new THREE.IcosahedronGeometry(1.7, 3), paint('#e6ecff', { metalness: 0.7, roughness: 0.25, flatShading: true }), 0, 12.5, 6);
     return { update(dt, t) { const n = Math.floor(Math.max(0, s.time) / (BEAT * 2)); now.forEach((c, i) => { const x = i % NX, z = Math.floor(i / NX); c.lerp(dyes[(x + z * 2 + n * 2) % 5], 1 - Math.exp(-2.2 * dt)); m.setColorAt(i, c); }); m.instanceColor.needsUpdate = true; ball.rotation.y = t * 0.5; } };   // tiles melt into each other; they never blink
   },
-  rollOut(s, scene, ses) {
-    const cr = s.course, top = [deck('#8f7bf0', '#9d8bf4', '#ffd21f', 'waves'), deck('#ff8a5c', '#ff9a70', '#fff3d1', 'waves'), deck('#35b8a8', '#48c4b4', '#fff3d1', 'waves')], side = paint(INK), rail = paint('#ffd21f');
-    for (const g of cr.segs) {
-      const t = Math.atan(-g.m), len = g.L / Math.cos(t), q = new THREE.Group(); q.position.set(g.x + g.sx * g.L / 2, g.y + g.m * g.L / 2, g.z + g.cz * g.L / 2); q.rotation.set(t, g.h, 0, 'YXZ'); const road = new THREE.Mesh(new THREE.BoxGeometry(g.w, 0.8, len), [side, side, top[g.i % 3], side, side, side]); road.position.y = -0.4; road.receiveShadow = true; q.add(road);
-      if (g.rail) for (const k of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, Math.max(1, len - 6), 10).rotateX(Math.PI / 2), rail); r.position.set(k * g.w / 2, 0.75, 0); r.castShadow = true; q.add(r); } if (g.kind === 'gap') { const e = new THREE.Mesh(new THREE.BoxGeometry(g.w, 0.12, 1), rail); e.position.set(0, 0.03, len / 2 - 0.5); q.add(e); } scene.add(q);
-    }
-    cr.pads.forEach((p, i) => { const g = disc(scene, p.r, i === cr.pads.length - 1 ? paint('#ffffff', { map: canvas(256, 256, (c) => { for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) { c.fillStyle = (a + b) & 1 ? '#2a0d3f' : '#fff3d1'; c.fillRect(a * 32, b * 32, 32, 32); } }) }) : top[(i + 1) % 3], side); g.position.set(p.x, p.y - 0.015, p.z); g.scale.y = 0.4; }); for (const p of cr.posts) mesh(scene, new THREE.CylinderGeometry(p.r * 0.8, p.r, 3, 20), propMaterial(p.x * 0.03, 0.6, 0.5), p.x, p.y + 1.4, p.z);
-    const e = cr.pads.at(-1), h = cr.segs.at(-1).h, arch = new THREE.Group(); arch.position.set(e.x, e.y, e.z); arch.rotation.y = h; for (const k of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 8, 14), propMaterial(0.2, 0.5, 0.5)); c.position.set(k * 6, 4, 0); arch.add(c); } const flag = new THREE.Mesh(new THREE.BoxGeometry(13, 1.8, 0.3), new THREE.MeshBasicMaterial({ map: canvas(1024, 144, (g, w, hh) => { g.translate(w, 0); g.scale(1, 1); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = INK; g.fillRect(0, 0, w, hh); g.fillStyle = '#ffd21f'; g.font = '104px "Arial Rounded MT Bold",system-ui'; g.textAlign = 'center'; g.fillText('HOME ROOST', w / 2, 110); }) })); flag.position.y = 8.4; arch.add(flag); scene.add(arch);
-    const balls = s.birds.map((b) => { const g = new THREE.Group(), glass = new THREE.Mesh(new THREE.SphereGeometry(BALL, 28, 20), new THREE.MeshStandardMaterial({ color: b.color, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false })), spin = new THREE.Group(), band = paint(b.color); for (const a of [0, Math.PI / 2]) { const r = new THREE.Mesh(new THREE.TorusGeometry(BALL * 1.005, 0.07, 8, 48), band); r.rotation.y = a; r.castShadow = true; spin.add(r); } g.add(glass, spin); scene.add(g); return { g, spin }; }), ax = new THREE.Vector3();
-    return { update(dt, t, view) { view.forEach((v, i) => { const b = balls[i]; b.g.position.set(v.x, v.y + BALL, v.z); const sp = Math.hypot(v.vx, v.vz); if (sp > 0.2 && dt && s.phase !== 'countdown') b.spin.quaternion.premultiply(Q.setFromAxisAngle(ax.set(v.vz / sp, 0, -v.vx / sp), (sp * dt) / BALL)); }); } };
-  },
+  rollOut: rollSet,
   longShot: longShotSet,
   brawl: brawlSet, baseball: baseballSet, hoops: hoopsSet, fishing: fishingSet,
 };

@@ -4,6 +4,7 @@
 import { GAMES } from '../src/party/games.js';
 import { PartySession } from '../src/party/PartySession.js';
 import { lineup, newCup, nextGame } from '../src/party/cup.js';
+import { progress } from '../src/party/rollLevels.js';
 import { MAP_IDS } from '../src/party/opsMaps.js';
 import { PROGRAMMES, listFor } from '../src/party/decathlon.js';
 import { BoardSession } from '../src/board/BoardSession.js';
@@ -16,7 +17,7 @@ import { newSave } from '../src/game/Save.js';
 import * as C from '../src/game/Campaign.js';
 
 export const EVENTS = ['circuit', 'duel', 'elimination', 'drift', 'rally', 'tour'];
-export const all = () => [...Object.keys(GAMES).map((k) => `game-${k}`), ...BOARD_IDS.map((k) => `board-${k}`), ...MAP_IDS.map((k) => `map-${k}`), ...Object.keys(BIOMES).map((k) => `biome-${k}`), ...Object.keys(STYLES).map((k) => `style-${k}`), ...EVENTS.map((k) => `mode-${k}`), ...Object.keys(PROGRAMMES).map((k) => `deca-${k}`), 'golf-front', 'golf-back', 'court-play', 'court-side'];
+export const all = () => [...Object.keys(GAMES).map((k) => `game-${k}`), ...BOARD_IDS.map((k) => `board-${k}`), ...MAP_IDS.map((k) => `map-${k}`), ...Object.keys(BIOMES).map((k) => `biome-${k}`), ...Object.keys(STYLES).map((k) => `style-${k}`), ...EVENTS.map((k) => `mode-${k}`), ...Object.keys(PROGRAMMES).map((k) => `deca-${k}`), 'golf-front', 'golf-back', 'court-play', 'court-side', ...Array.from({ length: 10 }, (_, i) => `roll-${i}`)];
 /** How many frames after the start each looks its best. */
 const WHEN = { hotTiles: 700, redLight: 330, nests: 480, sink: 300, path: 430, walls: 560, trail: 430, count: 440, pump: 620, draw: 500, stack: 1500, cups: 330, echo: 270, clock: 480, who: 1500, danceOff: 600, golf: 500, decathlon: 700, hoops: 900, baseball: 700, longShot: 700, fishing: 500, ops: 700, royale: 900, bowl: 700 };
 const nothing = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}) });
@@ -28,6 +29,7 @@ function party(g, id, arms) {
 function race(code, style, opts = {}, n = 6) { const field = C.makeField('postcard', n, 3); return { code, style, title: '', entrants: field.map((f) => C.toEntrant(f, 3, 'postcard')), opts: { laps: 9, ...opts } }; }
 function make(g, key) {
   const [kind, id] = key.split('-'); if (kind === 'game') return [party(g, id, id === 'ops' ? { mode: 'tdm', map: 'docks', twist: 'none' } : id === 'decathlon' ? { plan: 'hurdles' } : undefined), WHEN[id] ?? 520];
+  if (kind === 'roll') { const was = progress.save; progress.save = () => ({ roll: { open: 49, stars: [] } }); const s = party(g, 'rollOut', { play: 'levels', level: id * 5 }); progress.save = was; return [s, [430, 620, 640, 560, 640, 640, 700, 700, 800, 760][id]]; }
   if (kind === 'map') return [party(g, 'ops', { mode: 'tdm', map: id, twist: 'none' }), 560]; if (kind === 'deca') return [party(g, 'decathlon', { plan: id }), { discus: 330, spear: 330, high: 420, long: 330, vault: 420, one: 760, two: 300, quick: 560 }[id] ?? 640, listFor(id)]; if (kind === 'golf') return [party(g, 'golf', { holes: id }), 420]; if (kind === 'court') return [party(g, 'hoops'), 900];
   if (kind === 'board') { const G = newBoardGame({ seed: 'peek', board: id, rounds: 5, people: [0, 1, 2, 3].map((i) => ({ key: `P${i}`, name: '', human: true })), pool: { solo: [], teams: [], duel: [] } }), s = new BoardSession(G, G, [], C.makeField('postcard', 4, 3).map((f) => C.toEntrant(f, 3, 'postcard').look), kit(g), { mine: () => -1 }); s.preview = id; return [s, 200]; }
   const B = Object.keys(BIOMES), k = Object.keys(STYLES).indexOf(id), M = { circuit: ['boardwalk', 'GRID', 420], duel: ['volcano', 'FACEOFF', 560], elimination: ['frozen', 'LAST', 640], drift: ['concrete', 'SLIDE', 700], rally: ['salt', 'ROAD', 600], tour: ['frozen', 'WORLDS', 500] }[id]; const code = kind === 'biome' ? `${id.toUpperCase()}/POSTCARD` : kind === 'style' ? formatCode({ biome: B[k % 5], seed: 'POSTCARD', layout: id }) : formatCode({ biome: M[0], seed: M[1], layout: BIOMES[M[0]].style, rally: id === 'rally', tour: id === 'tour' }); return [new Session(race(code, kind === 'style' ? id : 'map', kind === 'mode' ? { mode: id === 'tour' ? 'circuit' : id } : {}, id === 'duel' ? 2 : 6), kit(g)), M?.[2] ?? 500];

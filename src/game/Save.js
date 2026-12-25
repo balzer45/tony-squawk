@@ -1,4 +1,5 @@
 // Three save slots in localStorage, with validation, migration, and text export for backups.
+import { cleanRoll, newRoll } from '../party/rollLevels.js';
 import { UPGRADES, COSMETICS } from '../core/data.js';
 import { cleanForm } from '../core/form.js';
 import { cleanStory, newStory } from '../story/state.js';
@@ -18,7 +19,7 @@ const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0,
 
 /** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
 const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
-export const newSave = () => ({ version: VERSION, layouts: 2, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), heat: 0.25 });
+export const newSave = () => ({ version: VERSION, layouts: 2, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), roll: newRoll(), heat: 0.25 });
 
 const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 /** Accepts anything, returns a usable save or null. Unknown fields are dropped; bad numbers are reset. */
@@ -39,7 +40,7 @@ export function normalise(raw) {
   // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.
   const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1, Math.max(-0.45, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
   s.hang = cleanHang(raw.hang, PLACES.map((p) => p.id));
-  s.story = cleanStory(raw.story);   // null: from before there was a story
+  s.roll = cleanRoll(raw.roll); s.story = cleanStory(raw.story);   // null: from before there was a story
   s.active = raw.active?.id && Array.isArray(raw.active.field) ? raw.active : null;
   s.favorites = Array.isArray(raw.favorites) ? raw.favorites.filter((x) => typeof x === 'string').slice(0, 50) : [];
   if (raw.layouts !== 2) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [toOriginal(k), v])); s.favorites = s.favorites.map(toOriginal); }

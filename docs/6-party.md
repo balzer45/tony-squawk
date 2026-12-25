@@ -288,3 +288,21 @@ A player who has never joined the campaign gets the same head start as dropping 
 **How Flamin-Who? keeps a secret on one screen.** Everybody presses one of four arrows. Then the screen shows four arrows for every bird, two marked fox and two marked flock. Only you know which of yours you pressed. A player who pressed nothing is never the fox. In the dark all birds look the same and have no names. Computer birds only go by where everybody stood when the lights went out and by who was near.
 
 **Groups.** `src/party/kinds.js` puts every minigame in exactly one of six: Sports, Fights and shoving, Dodge and survive, Grab and gather, Quick beaks, Brain games. The party lobby, the LAN list, the tick list of the board game and the Party specials cabinet all use them. A new minigame needs a place there; a test checks it.
+
+## Flock 'n' Roll
+
+Fifty levels, or a road by chance. Parties and the board game always use a road by chance.
+
+| File | Job |
+|---|---|
+| `rollLevels.js` | The ten worlds, the fifty levels, what each asks, and how far a save has come |
+| `rollout.js` | The road, everything that moves on it, the ball, the points and the computers |
+| `rollSet.js` | How it looks |
+
+**Levels.** Five to a world. Each world has a look of its own and brings one new kind of road: rails and slopes, posts and gutters, humps and arrows, jumps, thin roads, ice, hammers, turning bars and swaying roads, falling tiles, wind. Within a world the levels ask for the finish in time (two of them), a number of shrimps, few falls, and a tight clock. Roads get longer, narrower, more twisty and lose their rails. Finishing one opens the next. On a LAN the host's levels count, and everybody's save opens the next one too.
+
+**Stars.** One for doing what the level asks, one for being fast, one for 70% of the shrimps. The save keeps them in `roll`.
+
+**Points.** 500 for getting home (or up to 300 for the distance), 10 for every second left, 40 for a shrimp. A golden one counts as three. A shrimp comes back for the others, but nobody can take the same one twice.
+
+**Staying in the ball.** `fitBall` tries a flamingo in every pose once and makes it just small enough to stay inside the glass. A test has computers finish all fifty levels.

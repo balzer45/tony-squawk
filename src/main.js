@@ -1,4 +1,5 @@
 // Boot and scene manager: menu, campaign, garage, quick race, race, paused, podium results.
+import { progress } from './party/rollLevels.js';
 import { courtOf, handOut } from './party/career.js';
 import * as THREE from 'three';
 import { clamp } from './core/math.js';
@@ -528,6 +529,7 @@ const cards = () => { if (save) handOut(save.players, files).catch(() => {}); };
 { const write = files.write, drop = files.drop; files.write = (id, kind, title, sub, S) => { if (kind === 'career' && S?.career && save) for (const p of save.players) if (p.name === S.birds.h0?.name) p.court = courtOf(S); return write(id, kind, title, sub, S); }; files.drop = async (id) => { await drop(id); cards(); }; }
 const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toast: (t) => toast(t), redraw: () => redraw?.(), session: () => ses, tell: () => lan.guest });
 for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if (input.shut && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
+progress.save = () => save;
 const party = createParty({
   coach,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,

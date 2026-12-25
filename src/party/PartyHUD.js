@@ -30,7 +30,7 @@ export function drawParty(H, ses, ps, dt, quiet = false) {
     const [, n, suf] = ord(b.rank).match(/(\d+)(\w+)/); T(n, X + m, Y + m + 44 * k, 56 * k, { color: b.rank === 1 ? '#ffd21f' : CREAM }); const nw = g.measureText(n).width; T(suf, X + m + nw + 3 * k, Y + m + 22 * k, 20 * k); const left = s.limit - Math.max(0, s.time); if (s.id !== 'longShot') T(clock(left), X + W / 2, Y + m + 26 * k, 32 * k, { align: 'center', color: left < 10 ? '#ff7a7a' : CREAM });
     T(s.game.timed ? tally(s, b) : `${b.score} ${b.score === 1 ? s.game.unit.replace(/s$/, '') : s.game.unit}`, X + W - m, Y + m + 30 * k, 32 * k, { align: 'right' });
     if (s.id === 'brawl') brawler(H, s, b, X, Y, W, HH, k, m);
-    else if (s.id === 'rollOut') { bar(g, X + W / 2 - 70 * k, Y + HH - m - 12 * k, 140 * k, 11 * k, clamp(b.charge / s.charges(b), 0, 1), '#5ff0df'); T('Dash', X + W / 2, Y + HH - m - 20 * k, 14 * k, { align: 'center' }); }
+    else if (s.id === 'rollOut') { const L = s.game.L, few = L?.need && b.shrimp < L.need; T(`${b.shrimp}${L?.need ? ` of ${L.need}` : ''} shrimp${b.shrimp === 1 && !L?.need ? '' : 's'}`, X + W - m, Y + m + 58 * k, 21 * k, { align: 'right', color: few ? '#ffb07a' : '#ffd21f' }); if (L && s.phase !== 'countdown') T(L.falls < 99 ? `Level ${L.n + 1}. Falls: ${b.falls} of ${L.falls}` : `Level ${L.n + 1}`, X + W / 2, Y + m + 50 * k, 17 * k, { align: 'center', color: b.falls > L.falls ? '#ff7a7a' : CREAM }); bar(g, X + W / 2 - 70 * k, Y + HH - m - 12 * k, 140 * k, 11 * k, clamp(b.charge / s.charges(b), 0, 1), '#5ff0df'); T('Dash', X + W / 2, Y + HH - m - 20 * k, 14 * k, { align: 'center' }); }
     if (s.id === 'longShot') flightHUD(H, ses, b, p, X, Y, W, HH, k, m);
     message(H, ses, X, Y, W, HH, k, b, dt); g.restore();
   });
