@@ -7,6 +7,7 @@ import { gearKit, gearLevels, flames, merged, gearMaterial } from './gear.js';
 import { DANCES } from './dances.js';
 import { eyewearMesh, shoeParts } from './wardrobe.js';
 import { buildCoat, buildTail, buildFace, buildHair, buildWing, dial } from './features.js';
+import { Steps } from './steps.js';
 import { cleanForm, tamed } from '../core/form.js';
 
 const Y = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
@@ -143,6 +144,7 @@ export class FlamingoModel {
     if (this.rotor) this.rotor.rotation.z = time * (2 + 3 * Math.min(run, 1)); if (this.gyro) this.gyro.rotation.y = time * 1.6;
 
     // Legs: sprinter's cycle (high knee drive, heel tucked on recovery); planted sideways in a drift.
+    const pins = f.pin ? (this.steps ??= new Steps()) : null; pins?.begin(this.lean); if (!pins && this.steps) this.steps = null;
     for (const L of this.legs) {
       const ph = phase + (L.side > 0 ? Math.PI : 0), sw = Math.sin(ph);
       let hipA = lerp(0.05, 0.28 + 0.95 * sw, amp), kneeA = lerp(0.08, 0.35 + 1.15 * Math.max(0, Math.cos(ph)) + 0.25 * Math.max(0, sw), amp);
@@ -153,8 +155,9 @@ export class FlamingoModel {
       const splay = 0.17 * this.wide + P.slide * 0.34, hipX = 0.17 * lerp(1, this.wide, 0.5) * D('hips', 0.75, 1.3);
       this.hip.set(L.side * hipX, hipY, 0);
       this.kneeP.set(L.side * lerp(hipX, splay, 0.5), hipY - Math.cos(hipA) * 0.68 * K, Math.sin(hipA) * 0.68 * K);
-      const s = hipA - kneeA;
+      let s = hipA - kneeA;
       this.ankle.set(L.side * splay, Math.max(0.06 + this.lift, this.kneeP.y - Math.cos(s) * 0.7 * K), this.kneeP.z + Math.sin(s) * 0.7 * K);
+      if (pins) { const i = L.side > 0 ? 1 : 0, w = air || !f.grounded ? 0 : 1 - (J?.hip ? (J.legs ?? 1) * (1 - (J.stand ?? 0)) : 0), psi = this.root.rotation.y, m = pins.place(i, f, psi, dt, K, splay); if (w > 0.02) { pins.bend(i, f, psi, this.lean, this.hip, this.kneeP, this.ankle, K, 0.06 + this.lift, w); s = lerp(s, m.on ? 0 : 0.5, w); } }
       bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW); L.bands?.forEach((m, i) => bone(m, this.from.lerpVectors(this.kneeP, this.ankle, 0.24 + i * 0.2), this.end.lerpVectors(this.kneeP, this.ankle, 0.3 + i * 0.2), 0.062 * this.muscle * this.thick * this.calfW));
       if (L.calf) { L.calf.position.lerpVectors(this.kneeP, this.ankle, 0.28); L.calf.position.z -= 0.03; L.calf.scale.set(0.062 * this.muscle * this.thick, 0.15 * K, 0.075 * this.muscle * this.thick); }
       if (L.thighGear) { hang(L.thighGear, this.hip, this.kneeP); const w = this.muscle * this.muscle * this.ham; L.thighGear.scale.set(w, K, w); }

@@ -100,7 +100,7 @@ export class PartySim {
     this.fall(b, b.gliding ? G * 0.42 / S.glide : G, dt);
     if (o.face !== undefined) b.psi = o.face; else if (want > 0.15 && b.dashT <= 0) b.psi += wrapAngle(Math.atan2(wx, wz) - b.psi) * Math.min(1, 13 * S.turn * dt);
     b.speed = Math.hypot(b.vx, b.vz); b.yawRate = wrapAngle(b.psi - was) / dt;
-    const st = b.stride; b.stride += (b.grounded ? b.speed : 0) * dt / 2.1; if (Math.floor(st) !== Math.floor(b.stride) && b.speed > 2) this.tell(b, 'step', { gear: 1, rpm: b.zip > 0.5 ? 0.7 : 0.4 });
+    const st = b.stride; b.stride += (b.grounded ? b.speed : 0) * dt / (this.game.pace?.(b.speed) ?? 2.1); if (Math.floor(st) !== Math.floor(b.stride) && b.speed > 2) this.tell(b, 'step', { gear: 1, rpm: b.zip > 0.5 ? 0.7 : 0.4 });
   }
   fall(b, g, dt) {
     const floor = this.game.floor(this, b.x, b.z, b), up = b.grounded;
