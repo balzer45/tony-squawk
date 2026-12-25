@@ -1,5 +1,6 @@
 // Flamingenius, the trivia show: a board of clues, a buzzer for everybody, two secret wagers and a last clue. Or one controller that goes round.
 // No drawing here: quizSet.js has the studio, quizHUD.js the board and the clues.
+import { FILM } from './film.js';
 import { LEVELS, TOPICS, columns } from './quizPool.js';
 import { hit, line, mix } from './feet.js';
 
@@ -30,6 +31,7 @@ function newBoard(s) {
   const [, , , n, rows] = SHOWS[s.show.len]; s.round++; s.board = chooseCats(s, n).map((i) => ({ name: bankOf(s)[i][0], list: rows.map((k) => clue(s.rng, bankOf(s)[i][2][k], bankOf(s)[i][0], 200 * (k + 1) * s.round)) })); s.first = true;
   if (!s.pass && s.show.how !== 'each') { const spots = mix(s.rng, s.board.flatMap((c) => c.list.slice(1))); spots.slice(0, SHOWS[s.show.len][5] ? s.round : 0).forEach((q) => { q.twice = true; }); }
 }
+const first = (s) => { go(s, 'board', 3.6); host(s, s.pass ? 'One controller, everybody in turn' : 'Tonight\'s board'); };
 const open = (s) => s.board.flatMap((c) => c.list).filter((q) => !q.done), go = (s, stage, t) => { s.stage = stage; s.left = s.span = t; s.no = (s.no ?? 0) + 1; };
 const host = (s, text, color = '#ffd21f') => { s.line = { text, color }; }, turnOf = (s) => s.birds[s.turn];
 /** How likely a computer knows it: easy clues first, better players more often. The harder bank is harder for them too. */
@@ -77,7 +79,7 @@ export const quiz = {
   STEP: 1.5, camera: { y: 6.6, z: 25, fov: 38, look: 5.7 }, biome: 'casino', style: 'poster', time: 5400, floor: () => 1.5,
   init(s) {
     line(s, Math.min(4.4, 20.4 / s.birds.length), -4); s.birds.forEach((b) => { b.y = quiz.STEP; }); s.show = { len: 'normal', how: 'buzz', topic: 'all', level: 'hard', ...s.show };  s.pass = s.show.how === 'pass' && !s.birds.some((b) => b.human > 3); s.used = []; s.round = 0; s.step1 = 0; s.shut = []; s.who = -1; s.q = null; s.at = [0, 0]; s.line = null; s.last = false; s.menu = null; s.finals = null; s.padIn = null;
-    s.birds.forEach((b) => { Object.assign(b, { tried: false, buzz: -1, pick: -1, lock: 0, stake: 0, wait: 0, last: 0, when: -9, mine: 0, count: 0, rep: 0 }); }); s.turn = s.rng.int(0, s.birds.length - 1); newBoard(s); go(s, 'board', 3.6); host(s, s.pass ? 'One controller, everybody in turn' : 'Tonight\'s board');
+    s.birds.forEach((b) => { Object.assign(b, { tried: false, buzz: -1, pick: -1, lock: 0, stake: 0, wait: 0, last: 0, when: -9, mine: 0, count: 0, rep: 0 }); }); s.turn = s.rng.int(0, s.birds.length - 1); newBoard(s); s.film ? go(s, 'film', FILM) : first(s);
   },
   /** What a player did this moment. With one controller, whatever is pressed at this computer belongs to whoever's turn it is. */
   own(s, b, inp) {
@@ -121,7 +123,7 @@ export const quiz = {
   },
   step(s, dt) {
     s.left -= dt; s.birds.forEach((b) => { if (b.lock > 0) b.lock -= dt; }); const st = s.stage, out = s.left <= 0;
-    if (st === 'board') { if (out) toPick(s); } else if (st === 'hand') { if (out) { if (s.last) { host(s, `The last clue for ${turnOf(s).name}`, turnOf(s).color); go(s, 'stakes', 20); } else choose(s); } } else if (st === 'pick') { if (out) show(s); }
+    if (st === 'film') { if (out) first(s); } else if (st === 'board') { if (out) toPick(s); } else if (st === 'hand') { if (out) { if (s.last) { host(s, `The last clue for ${turnOf(s).name}`, turnOf(s).color); go(s, 'stakes', 20); } else choose(s); } } else if (st === 'pick') { if (out) show(s); }
     else if (st === 'read') { for (const k of TICKS) if (s.left <= k && s.left + dt > k) s.birds.forEach((b) => s.tell(b, 'soon', { q: 1 - k / 1.8 })); if (out) light(s); }
     else if (st === 'open') {
       const t = s.time - s.from; for (const b of s.birds) if (b.human < 0 && !b.tried && b.buzz < 0 && t >= b.wait) { b.buzz = b.wait; if (s.grace < 0) s.grace = GRACE(s); }

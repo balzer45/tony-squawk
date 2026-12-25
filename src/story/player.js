@@ -13,6 +13,8 @@ import { UI, boxOf } from '../ui/scale.js';
 /** Seconds to rest after these characters. Everything else goes by at reading pace. */
 const REST = { '.': 0.24, ',': 0.1, '!': 0.2, '?': 0.24, ':': 0.14, ';': 0.12 };
 
+/** What the big changes in a scene sound like. */
+const HEARD = { burst: 'storyHit', color: 'colorBack', gray: 'grayOut', egg: 'eggHum' };
 export function createStory(ctx) {
   const { show, hide, btn, esc, audio, panel } = ctx; let run = null;
   const voiceOf = (who) => (who === 'narrator' ? null : who === 'radio' ? CAST.al.look.form : (S.crewOf(run.save)[who]?.look ?? CAST[who]?.look)?.form ?? {});
@@ -25,7 +27,7 @@ export function createStory(ctx) {
     audio.hush?.();    if (!run.ids.length) return finish(); const id = (run.id = run.ids.shift()), D = SCENES[id]; run.at = -1; run.armed = false; run.lines = S.linesOf(run.save, id); run.queue = null; stageFor(D.set, D.cast, D.gray ?? 0);
     run.card = S.isEarlier(run.save, id) && !run.replay ? 'Earlier' : D.title; run.cardT = run.card ? 2.4 : 0; step();
   }
-  function stageFor(set, cast, gray = 0) { const st = new SceneStage(set, S.crewOf(run.save), { gray }); st.place(cast); ctx.setStage(st, !run.replay); run.stage = st; const song = BIOMES[SETS[set].biome].song ?? null; if (song !== run.song || run.song === undefined) { audio.nextSong(song); run.song = song; } }
+  function stageFor(set, cast, gray = 0) { const st = new SceneStage(set, S.crewOf(run.save), { gray }); st.place(cast); ctx.setStage(st, !run.replay); run.stage = st; if (SCENES[run.id].yule) { st.dress(); if (run.noel !== run.id) { run.noel = run.id; audio.fx?.('cueNoel', { out: 'music' }); audio.fx?.('xLights'); audio.fx?.('xFire'); } } const song = BIOMES[SETS[set].biome].song ?? null; if (song !== run.song || run.song === undefined) { audio.nextSong(song); run.song = song; } }
   const done = () => { if (!run.replay) { S.markSeen(run.save, run.id); if (run.save.story.pending === run.id) run.save.story.pending = null; ctx.persist(); } };
   function finish() { const r = run; run = null; audio.hush?.(); hide(); audio.quiet(false); audio.home = null; r.then(); }
 
@@ -34,7 +36,7 @@ export function createStory(ctx) {
     const l = run.queue?.shift() ?? run.lines[++run.at]; if (!run.queue?.length) run.queue = null; run.asking = null; audio.hush?.(); if (!l) { done(); return next(); }
     if (!Array.isArray(l)) return ask(l); const [who, text, o = {}] = l, D = SCENES[run.id];
     if (o.set && o.set !== run.stage.set) stageFor(o.set, o.stage ?? {}, 0); else if (o.back && run.stage.set !== D.set) stageFor(D.set, D.cast);
-    run.stage.line(who, o); look(o.show ?? (who === 'radio' ? 'radio' : null)); run.who = who; run.text = S.fill(run.save, text); run.n = 0; run.t = 0; run.voice = voiceOf(who); run.wire = who === 'radio' || !!o.voice; run.rate = 1; const id = clipOf(who, text, run.save.crew), me = run.text; run.told = !!audio.say?.(id, { wire: run.wire, then: (s) => { if (!run || run.text !== me) return; if (!s) { run.told = false; return; } const T = [...me].reduce((n, c) => n + (REST[c] ?? 0.022), 0); run.rate = T / Math.max(0.3, s * 0.94); } }); const nx = run.queue?.[0] ?? run.lines[run.at + 1]; if (Array.isArray(nx)) audio.fetchLine?.(clipOf(nx[0], nx[1], run.save.crew)); draw(o.as ?? S.nameOf(run.save, who), who === 'narrator');
+    run.stage.line(who, o); if (o.fx === 'santa' && audio.fx?.('cueSanta', { out: 'music' })) audio.fx('xSleigh'); if (o.fx && HEARD[o.fx]) audio.fx?.(HEARD[o.fx]); if (who === 'radio' && run.who !== 'radio') audio.fx?.('codec'); look(o.show ?? (who === 'radio' ? 'radio' : null)); run.who = who; run.text = S.fill(run.save, text); run.n = 0; run.t = 0; run.voice = voiceOf(who); run.wire = who === 'radio' || !!o.voice; run.rate = 1; const id = clipOf(who, text, run.save.crew), me = run.text; run.told = !!audio.say?.(id, { wire: run.wire, then: (s) => { if (!run || run.text !== me) return; if (!s) { run.told = false; return; } const T = [...me].reduce((n, c) => n + (REST[c] ?? 0.022), 0); run.rate = T / Math.max(0.3, s * 0.94); } }); const nx = run.queue?.[0] ?? run.lines[run.at + 1]; if (Array.isArray(nx)) audio.fetchLine?.(clipOf(nx[0], nx[1], run.save.crew)); draw(o.as ?? S.nameOf(run.save, who), who === 'narrator');
   }
   /** What is being talked about goes in a frame beside the scene. The speaker, the name and the words stay where they always are. */
   const look = (id) => { run.held = !!id && run.stage.showing?.id === id; run.stage.thing(id || null); };

@@ -1,6 +1,6 @@
 // Three save slots in localStorage, with validation, migration, and text export for backups.
 import { cleanRoll, newRoll } from '../party/rollLevels.js';
-import { UPGRADES, COSMETICS } from '../core/data.js';
+import { UPGRADES, wareOf } from '../core/data.js';
 import { cleanForm } from '../core/form.js';
 import { cleanStory, newStory } from '../story/state.js';
 import { cleanRadio, newRadio } from '../story/pirate.js';
@@ -35,7 +35,8 @@ export function normalise(raw) {
     p.name = String(q.name ?? p.name).slice(0, 14); p.bucks = num(q.bucks); p.earned = num(q.earned); p.xp = num(q.xp); p.joined = !!q.joined || i === 0;
     for (const k of statKeys) p.upgrades[k] = Math.min(UPGRADES.costs.length, Math.floor(num(q.upgrades?.[k])));
     p.owned = Array.isArray(q.owned) ? q.owned.filter((x) => typeof x === 'string') : [];
-    for (const k of Object.keys(p.look)) if (COSMETICS.items[k].some((c) => c.id === q.look?.[k])) p.look[k] = q.look[k];
+    for (const k of Object.keys(p.look)) if (wareOf(k, q.look?.[k])) p.look[k] = q.look[k];
+    if (wareOf('hat', q.look?.hat) && q.look.hat !== 'none') p.look.hat = q.look.hat;
     p.kits = cleanKits(q.kits); p.cars = cleanCars(q.cars); const form = cleanForm(q.look?.form); if (Object.keys(form).length) p.look.form = form;
   });
   for (const k of ['events', 'records']) if (raw[k] && typeof raw[k] === 'object') s[k] = raw[k];

@@ -2,6 +2,7 @@
 // A scene is { set, cast: { who: [x, z, turn] }, lines }. A line is [who, text, options]. {p1} and {buddy} become names: the buddy is player 2, or Pickles when you play alone.
 // Options: do: how they hold themselves; cam: 'wide', 'close' or 'two'; if: ['choice key', 'a']; crew: players needed; solo: only when playing alone; fx: something happens on the set; show: what is being talked about, from things.js, in a frame beside the speaker for that line. The radio shows itself.
 // { ask, key, a: [button, who answers, what], b: [...] } is a question for everyone at the screen.
+import { YULETIDE } from './yuletide.js';
 import { ROAD, ROAD_CHAPTERS, ROAD_RADIO, ROAD_WHY } from './road.js';
 
 const two = { p1: [-1.5, 0, 0.5], buddy: [-3.2, -0.6, 0.6] }, trio = (who) => ({ ...two, [who]: [1.9, 0, -0.6] }), nana = trio('nana');
@@ -389,6 +390,7 @@ export const SCENES = {
     ['buddy', 'REMATCH.', { cam: 'close', do: 'cheer' }],
   ] },
   ...ROAD,
+  ...YULETIDE,
 };
 
 /** One chapter per league. hook: why to travel there. done: how it stands once you have won. */

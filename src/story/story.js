@@ -1,4 +1,5 @@
 // Decides which scene plays when. Pure functions over a save: what has happened on the track says what is due, so a closed game never loses a scene.
+import { yule } from '../core/season.js';
 import { BOSS, CAST } from './cast.js';
 import { CHAPTERS, RADIO, SCENES, WHY } from './script.js';
 import { newStory } from './state.js';
@@ -52,6 +53,12 @@ export function afterRace(save, id, out, rnd = Math.random) {
   st.runs++; st.crib ??= st.runs + Math.floor(rnd() * 7);                       // some time in the next seven events, whichever league that is
   if (st.runs >= st.crib) st.pending = 'crib';
 }
+/** At Christmas: the scene of a hangout you have reached, the newest one first, each once a year and never two in a row. Marks it as told. Returns its name, or null. */
+export const REST = 12 * 60000;
+export function noel(save, now = new Date()) {
+  if (!yule() || !save.story || save.active) return null; const y = now.getMonth() ? now.getFullYear() : now.getFullYear() - 1, st = save.story; if (st.noel?.y !== y) st.noel = { y, at: 0, told: [] }; const N = st.noel, t = now.getTime(); if (t >= N.at && t - N.at < REST) return null;
+  for (let li = LEAGUES.length - 1; li >= 0; li--) { const id = `xmas.${LEAGUES[li].id}`; if (N.told.includes(id) || !leagueOpen(save, li) || !seen(save, arrival(li)) || (li === LEAGUES.length - 1 && !beaten(save, li))) continue; N.told.push(id); N.at = t; return id; } return null;
+}
 export const cribWaiting = (save) => save.story?.pending === 'crib';
 export const cribScene = (save) => (seen(save, 'crib.in') ? 'crib.again' : 'crib.in');
 /** The match is over, or was turned down. Your buddy will be back, but not for a good while. Returns the scene that follows, if any. */
@@ -88,6 +95,7 @@ export const radioLine = (save) => { const t = radioRaw(save); return t && fill(
 /** The codec: every scene that has played, chapter by chapter in story order. What has not played is left out completely, with no gaps, names or totals to give anything away. */
 export function album(save) {
   const pages = LEAGUES.map((L, li) => { const list = ALL[li].slice(), boss = CAST[BOSS[L.id]].short, at = list.findIndex((x) => x.id === `${L.id}.boss.won`); list.splice(at, 0, { id: `${L.id}.boss.pre`, name: 'On the start line' }, { id: `${L.id}.boss.lost`, name: `${boss} wins one` }); return { li, title: CHAPTERS[li].title, place: CHAPTERS[li].place, scenes: list }; });
+  pages.push({ li: -1, title: 'Christmas', place: '', scenes: LEAGUES.map((L) => ({ id: `xmas.${L.id}`, name: SCENES[`xmas.${L.id}`].title })) });
   pages.push({ li: -1, title: 'Your place, late', place: '', scenes: [{ id: 'crib.in', name: 'A game in the post' }, { id: 'crib.clue', name: 'High scores' }, { id: 'crib.known', name: 'High scores' }, { id: 'crib.again', name: 'The rematch' }] });
   return pages.map((p) => ({ ...p, scenes: p.scenes.filter((x) => Object.hasOwn(SCENES, x.id) && seen(save, x.id)).map(({ id, name }) => ({ id, name })) })).filter((p) => p.scenes.length);
 }

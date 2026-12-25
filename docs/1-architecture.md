@@ -120,7 +120,11 @@ Position and field size, lap, current and best lap, speed with gear and cadence 
 
 ## Audio
 
-All synthesised with Web Audio; no files.
+Footsteps, engines and wind are synthesised with Web Audio; music, voices and most sound effects are recordings.
+
+**Sound effects.** `audio/sounds.js` lists every recording (what it should sound like, how long, how many takes, how loud) and which event uses it: `USUAL` for everywhere, `KITS` per minigame, `PLACE` per hangout, `WORLDS` and `GIANTS` for the races, `YULE` for the menus at Christmas. `audio/foley.js` plays them: it evens out loudness, never plays the same take twice running, and loops the sound of a place without a seam. Where a recording is missing, the synthesised sound plays instead. `tools/sounds.mjs` records what is missing; whoever runs it types their own ElevenLabs key. `party/cues.js` adds small sounds that belong to a moment rather than an event.
+
+**Films.** `party/film.js` holds the opening of the three shows (a stage of the game itself, so it ends at the same moment on every computer), the close look at a bet and the winner's shot. `board/film.js` does the same for the party board, as pictures only. Any fresh button press skips an opening. The Christmas story scenes are in `story/yuletide.js`; `noel()` in `story/story.js` decides when one is due.
 
 | Cue | Source |
 |---|---|
@@ -135,6 +139,8 @@ All synthesised with Web Audio; no files.
 Each player is panned toward their side of the screen. With three or four, each one's sounds drop to 70%.
 
 **The recorded soundtrack** is in `data/music`: ten long instrumentals for the menus and one tune for each of the sixteen art styles, made with Suno, and one for each of the ten maps of 0.59.0, made with Google Gemini. All of it is AI-generated music. `tunes.js` names them and holds the `Jukebox`. Menus open with the theme, then play every piece once before any repeats, and pick up where they left off. A race plays the tune of its art style; World on Fire always gets its opera overture and World War Two its big band; a map with a tune under its own key, such as `temple`, plays that in its home style. The next time in the same world one of its two relatives comes on (`KIN`), then its own again. A piece may have several versions (`reef`, `reef-2`), which take turns. To add recordings, put the downloads in a folder and run `node tools/music.mjs <folder>`: it levels, trims and shrinks them and writes `list.json`. Anything without a recording is played by the band below. `SIDES` in the same file is the running order of the **soundtrack** album, 36 pieces on four sides; **Soundtrack** on the main menu lists them, and playing one makes the menus play on from there.
+
+**The Christmas shelf.** Seasonal cosmetics stand under `yule` in `data/cosmetics.json`, apart from the rest, so rivals never draw them. `wares()` and `wareOf()` in `core/data.js` see both lists; `shelf()` in `game/Campaign.js` decides what the shop shows. What was bought stays.
 
 **Christmas** is in `src/core/season.js`: from December 24 up to and including January 1, by the clock of the computer (`?season=xmas` or `?season=off` in the address overrules it). Then every flamingo that is not a player's wears a hat (`render/santa.js`), a little snow falls and lies about (`render/flurry.js`, `uSnow`), tracks, hangouts and arenas are decorated (`render/yule.js`, `hangout/yule.js`, `party/yuleSet.js`), the menus wear a garland and snow (`ui/tinsel.js`) and play nothing but carols (`CAROLS` in `audio/tunes.js`), and the Santa Flamingo flies past in every mode and hides in every hangout (`render/sleigh.js`, words in `story/santa.js`). Only the looks change, never the rules. Six of the carols are recordings by bands of the United States Air Force, which are in the public domain: the Airmen of Note, the Diplomats, and Starlifter with Roots in Blue, from Wikimedia Commons.
 

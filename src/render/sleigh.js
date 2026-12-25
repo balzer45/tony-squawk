@@ -51,13 +51,14 @@ export class SantaFlight {
   /** Once a frame. live: people are really playing. Gives back the panes, with him in them while he flies by. */
   fly(ses, ps, dt, live) {
     if (!yule()) { this.stop(); return ps; } if (ses !== this.ses) { this.stop(); this.ses = ses; this.wait = ses?.party && !ses.motor ? 14 + this.rng() * 22 : 25 + this.rng() * 45; this.count = 0; }
+    if (ses?.callSanta) { ses.callSanta = false; if (this.t < 0) this.wait = 0; }
     if (this.t < 0) { if (!live || !ps.length || ses.ctx === 'attract' || (this.wait -= dt) > 0) return ps; this.t = 0; this.side = this.rng() < 0.5 ? -1 : 1; this.called = false; this.count++; this.eyes = []; this.bells(); }
     this.t += dt; if (this.t >= SECS) { this.stop(); this.wait = 150 + this.rng() * 150; return ps; }
     if (!this.called && this.t > 2.2 && live) { this.called = true; if (!this.busy()) this.say(this.pick(saysFor(kindOf(ses)))); }
     const G = (this.G ??= sleighTeam()), beat = 0.25 + 0.6 * Math.sin(this.t * 11); G.wings[0].rotation.x = beat; G.wings[1].rotation.x = -beat;
     return ps.map((p, k) => ({ ...p, before: () => { p.before?.(); this.place(p, k, ses.world?.scene, dt); } }));
   }
-  bells() { const A = this.audio, o = A.lanes?.fx ?? A.voices?.[0]?.pan; if (!A.ctx || !o) return; for (let i = 0; i < 22; i++) for (const f of [2637, 3520]) A.tone(o, { f0: f * (1 + (i % 3) * 0.012), t: 0.1, type: 'triangle', g: 0.045 * Math.sin(((i + 1) / 23) * Math.PI), at: A.ctx.currentTime + i * 0.17 }); }
+  bells() { if (this.audio.fx?.('xSleigh')) return; const A = this.audio, o = A.lanes?.fx ?? A.voices?.[0]?.pan; if (!A.ctx || !o) return; for (let i = 0; i < 22; i++) for (const f of [2637, 3520]) A.tone(o, { f0: f * (1 + (i % 3) * 0.012), t: 0.1, type: 'triangle', g: 0.045 * Math.sin(((i + 1) / 23) * Math.PI), at: A.ctx.currentTime + i * 0.17 }); }
   /** Into this pane: across the upper part of the picture, a bit behind when the view is thrown around, always the right way up. */
   place(p, k, scene, dt) {
     const G = this.G, cam = p.camera, home = p.scene ?? scene; if (!G || !home || !cam?.isPerspectiveCamera) return; if (G.parent !== home) home.add(G); const V = (this.v ??= new THREE.Vector3()), R = (this.r ??= new THREE.Vector3());

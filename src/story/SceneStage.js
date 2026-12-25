@@ -1,4 +1,7 @@
 // Plays one scene on its set: puts the actors in place, points the camera at whoever is talking, and lets them act a little.
+import { Bricks } from '../hangout/bricks.js';
+import { BITS, DRESS, TREES, garland, standAt } from '../render/yule.js';
+import { sleighTeam } from '../render/sleigh.js';
 import * as THREE from 'three';
 import { Stage } from '../render/Stage.js';
 import { disposeScene } from '../render/World.js';
@@ -19,6 +22,13 @@ export class SceneStage extends Stage {
   constructor(set, crew, { gray = 0 } = {}) {
     const S = SETS[set]; super(S.biome, S.style, S.tint); this.set = set; this.crew = crew; this.actors = {}; this.move = S.build(this); this.gray = gray; TRIP.uGray.value = gray; this.shot = { kind: 'wide', who: null, t: 0 }; this.talk = 0; this.cover = 0.3; this.beside = 0;
   }
+  /** Christmas: a tree, presents, lights overhead and falling snow. */
+  dress() {
+    const B = new Bricks(this.scene, { size: 90, shade: false, plain: true }), [C, bits] = DRESS[this.biome] ?? DRESS.boardwalk; (TREES[this.biome] ?? TREES.frozen)(standAt(B, -0.2, 0, -5.4, 0, 0.62), C); BITS.gifts(standAt(B, 1.9, 0, -4.6, 0.3, 0.42), C); BITS.gifts(standAt(B, -2.4, 0, -4.8, -0.5, 0.36), C); BITS[bits[0]](standAt(B, 7.2, 0, -4, -0.4, 0.55), C); BITS[bits[1]](standAt(B, -7.6, 0, -3.6, 0.4, 0.55), C);
+    garland(B, [-10, 6.6, -5], [0, 7.6, -5.4], C, { s: 0.2 }); garland(B, [0, 7.6, -5.4], [10, 6.6, -5], C, { s: 0.2 }); B.done();
+  }
+  /** The sleigh crosses the sky behind everybody. */
+  sleigh() { this.santa ??= sleighTeam(); this.scene.add(this.santa); this.santaT = 0; }
   lookOf(who) { return this.crew[who]?.look ?? CAST[who]?.look; }
   /** cast: { who: [x, z, turn] }. Players three and four find themselves a free spot. */
   place(cast) {
@@ -33,7 +43,7 @@ export class SceneStage extends Stage {
     if (o.stage) this.place(o.stage); if (o.gone && this.actors[o.gone]) { const a = this.actors[o.gone]; a.b.m.root.visible = false; a.gone = true; this.fx.burst(a.x, 1.4, a.z, 90, [0xff7a14, 0xffc61a, 0x6a5a5e, 0xffe9b0], 4, 2.2, 1.5); this.goneAt = a; }
     const a = this.actors[who]; for (const x of Object.values(this.actors)) { x.mood = null; x.b.m.root.visible = !x.gone; } if (a && !a.gone) { if (o.do) a.mood = o.do; if (o.turn !== undefined) a.turn = o.turn; a.moodT = 0; }
     this.speaker = a && !a.gone ? who : null; const focus = this.actors[o.look] ? o.look : this.speaker; this.shot = { kind: o.fx === 'egg' ? 'egg' : focus ? o.cam ?? 'close' : 'wide', who: focus, t: 0 };
-    if (o.fx === 'burst') this.party = 1.6; if (o.fx === 'color') { this.gray = 0; this.party = 1; if (this.pumps) this.pumps = 0; } if (o.fx === 'gray') this.gray = 1; if (o.fx === 'egg') SETS.egg(this.scene, this.goneAt?.x ?? 0, this.goneAt?.z ?? 0); if (o.film !== undefined) TRIP.uGray.value = this.gray = o.film ? 0.6 : 0;
+    if (o.fx === 'santa') { this.sleigh(); this.party = 2.4; } if (o.fx === 'burst') this.party = 1.6; if (o.fx === 'color') { this.gray = 0; this.party = 1; if (this.pumps) this.pumps = 0; } if (o.fx === 'gray') this.gray = 1; if (o.fx === 'egg') SETS.egg(this.scene, this.goneAt?.x ?? 0, this.goneAt?.z ?? 0); if (o.film !== undefined) TRIP.uGray.value = this.gray = o.film ? 0.6 : 0;
   }
   /** Put the thing being talked about in the frame beside the scene, or take it away. It stays where it is while the next line still talks about it. */
   thing(id) {
@@ -58,7 +68,7 @@ export class SceneStage extends Stage {
       // Whoever is not talking half turns to whoever is.
       const want = sp && who !== this.speaker && Math.abs(a.turn) < 2 ? clamp(turnTo(0, Math.atan2(sp.x - a.x, sp.z - a.z)), -1.1, 1.1) * 0.8 : a.turn; a.b.s.psi += turnTo(a.b.s.psi, want) * Math.min(1, dt * 4); a.moodT += dt; a.b.mood = a.mood === 'cheer' && a.moodT > 2.6 ? undefined : a.mood ?? undefined;
     }
-    super.update(dt); this.move?.(this.t, dt); TRIP.uGray.value = damp(TRIP.uGray.value, this.gray, 0.9, dt);
+    super.update(dt); if (this.santaT >= 0) { const G = this.santa, u = (this.santaT += dt) / 7; if (u > 1) { this.santaT = -1; G.removeFromParent(); } else { G.position.set(-15 + 30 * u, 5.6 + 2.2 * Math.sin(u * Math.PI), -6.5); G.rotation.set(0, 0, 0.25 * Math.cos(u * Math.PI)); G.scale.setScalar(0.62); const w = 0.25 + 0.6 * Math.sin(this.santaT * 11); G.wings[0].rotation.x = w; G.wings[1].rotation.x = -w; if (Math.random() < dt * 30) this.fx.emit(G.position.x - 1, G.position.y - 0.5, G.position.z, 0, -1, 0, 0xffe08a, 1.4, 1); } } this.move?.(this.t, dt); TRIP.uGray.value = damp(TRIP.uGray.value, this.gray, 0.9, dt);
     if (sp && this.talk > 0.01 && sp.b.mood !== 'cheer') { const h = sp.b.m.head, k = this.talk; h.rotation.x += k * (0.1 * Math.sin(this.t * 13) + 0.05 * Math.sin(this.t * 7.3)); h.rotation.y += k * 0.12 * Math.sin(this.t * 2.9); h.position.y += k * 0.025 * Math.sin(this.t * 13 + 0.6); }
     if (this.party > 0 && (this.party -= dt) > 0 && (this.pop = (this.pop ?? 0) - dt) <= 0) { this.pop = 0.16; this.fx.burst((Math.random() - 0.5) * 11, 6 + Math.random() * 2, -1.5, 34, CONFETTI, 7, 2.6, 4); }
     this.shot.t += dt; if (this.showing) this.aim(dt);

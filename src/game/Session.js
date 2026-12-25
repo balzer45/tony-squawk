@@ -1,4 +1,6 @@
 // One race on screen: simulation + 3D world + birds + cameras. Knows nothing about menus or money.
+import { Cues } from '../party/cues.js';
+import { yule } from '../core/season.js';
 import { lerp, lerpAngle, clamp } from '../core/math.js';
 import { RaceSim, STEP } from '../sim/RaceSim.js';
 import { SURFACES } from '../sim/tuning.js';
@@ -105,7 +107,7 @@ export class Session {
   }
 
   react(i, evs, live) {
-    const r = this.sim.racers[i], h = r.human, hud = this.hud; if (e0(evs) && !here(h)) this.honk(r); if (h < 0 && live) return;
+    const r = this.sim.racers[i], h = r.human, hud = this.hud; if (live && here(h) && !r.finished && !r.out) (this.cues ??= new Cues(this.audio)).pass(r, this.sim.time, this.audio); if (e0(evs) && !here(h)) this.honk(r); if (h < 0 && live) return;
     for (const e of evs) {
       if (e.type === 'ring') this.worldOf(r).wonders?.hit(e.i);
       const cam = this.camOf(r);
@@ -146,10 +148,15 @@ export class Session {
     return seats.map((r, k) => {
       const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h); let v = this.view[r.id]; const cam = this.camOf(r);
       if (r.out) v = this.view[this.sim.ranked[0].id];                                // knocked out: watch the leader
-      if (dt || cam.yaw === null) { cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out }); if (!(v.warp > 0)) curlCamera(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, cam.cam, v.s, cam.at); }
+      if (dt || cam.yaw === null) { cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out }); if (!(v.warp > 0)) curlCamera(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, cam.cam, v.s, cam.at); this.crane(cam); }
       else { cam.cam.aspect = aspect; cam.cam.updateProjectionMatrix(); }
       return { x, y, w: pw, h: ph, camera: cam.cam, seat: r, rush: v.boosting ? 1 : clamp((v.speed - 40) / 30, 0, 0.4), before: () => this.worldOf(v).focus(this.show?.[v.id] ?? v, cam.cam), ...(this.track.legs ? this.through(cam, v, k, aspect) : {}) };
     });
+  }
+  /** At Christmas the grid is shown from high up while the count runs, with the sleigh going over; the view is back in its place before the start. */
+  crane(cam) {
+    const s = this.sim; if (s.phase !== 'countdown' || this.ctx === 'attract' || !yule()) return; if (!this.craned) { this.craned = true; this.callSanta = true; this.audio.fx?.('cueGrid', { out: 'music' }); }
+    const q = clamp((-s.time - 0.8) / 2.3, 0, 1), k = q * q * (3 - 2 * q); if (!k) return; const c = cam.cam; c.position.sub(cam.at).multiplyScalar(1 + 1.5 * k).add(cam.at); c.position.y += 11 * k; c.lookAt(cam.at); c.updateMatrixWorld();
   }
   /** Which world a pane looks at, in whose colours, and whether it has just jumped there. */
   through(cam, v, k, aspect) {

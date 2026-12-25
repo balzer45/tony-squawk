@@ -3,6 +3,8 @@
 import { BANK } from './quizBank.js';
 import { DEEP } from './quizDeep.js';
 import { clip } from '../story/spoken.js';
+import { yule } from '../core/season.js';
+import { filming } from './film.js';
 
 const HOST = 'x-rex', PIP = 'x-pip2';
 /** By occasion: [who, what]. */
@@ -22,6 +24,8 @@ export const SAID = {
   end: [[HOST, 'Time to see what everybody wagered!'], [HOST, 'Beaks shut, please. Let us see who had it right.']],
   bye: [[HOST, 'And that is our show! Congratulations to our Flamingenius!'], [HOST, 'We have a winner! Good night, and mind the step on your way out.'], [PIP, 'And I would like to thank me, for sitting here all evening. Good night!']],
 };
+SAID.meet = [[HOST, 'Let us meet tonight\'s birds!'], [PIP, 'Look at those faces. Not a clue between them. I love it!'], [HOST, 'And here are our players. Give them a big hand!'], [PIP, 'Smile, everybody! You are on television!']];
+SAID.noel = [[HOST, 'Merry Christmas, and welcome to our Christmas show! There is snow on the lecterns and tinsel on the buzzers.'], [PIP, 'Merry Christmas! I am wearing three sweaters, and I am still the best dressed bird here!']];
 // Mingo Kingdom: the same two voices, walking round the park.
 SAID.kHello = [[HOST, 'Welcome to Mingo Kingdom! Collect your pins, mind the ducks, and meet me at the castle.'], [HOST, 'The gates are open! Once round the park, please, and no running.']];
 SAID.kTurn = [[HOST, 'Next in line, please.'], [HOST, 'Roll the die!'], [HOST, 'Off you go.'], [PIP, 'Go on, roll it!'], [PIP, 'Big number, big number!'], [HOST, 'Your turn. Take your time.']];
@@ -39,7 +43,7 @@ export const clueLine = (q) => [HOST, tail(q)], answerLine = (a) => [HOST, tail(
 export const quizLines = () => [...Object.values(SAID).flat(), ...[...asked.values()].flatMap(([q, a]) => [clueLine(q), answerLine(a)])];
 /** What belongs to this moment, as a list of lines, or null for nothing new. once(kind) picks one of a kind. */
 export function cue(s, once) {
-  if (s.phase === 'done') return [once('bye')]; if (s.phase === 'countdown') return [once(s.trip ? 'kHello' : 'hello')]; const q = s.q, st = s.stage;
+  if (s.phase === 'done') return [once('bye')]; if (s.phase === 'countdown') return s.film ? [] : [once(s.trip ? 'kHello' : 'hello')]; const q = s.q, st = s.stage; if (filming(s)) return [once(yule() ? 'noel' : s.trip ? 'kHello' : 'hello'), once('meet')];
   if (s.trip) {
     const b = s.birds[s.turn], ok = b.pick === q?.ok; if (st === 'hello') return []; if (st === 'roll') return s.tries || b.at === undefined ? [] : [once('kTurn')]; if (st === 'ask') return q.last ? [once('kCastle'), clueLine(q.q)] : [clueLine(q.q)];
     if (st === 'tell') return ok ? [once(b.last ? (b.score >= s.need ? 'kReady' : 'kPin') : 'kRight')] : [once(b.pick < 0 ? 'late' : 'kWrong'), once('was'), answerLine(q.four[q.ok])]; if (st === 'won') return [once(s.winner >= 0 ? 'kWin' : 'kShut')]; return null;

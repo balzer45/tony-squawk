@@ -1,5 +1,5 @@
 {
-  "slots": {"palette": "Feathers", "eyewear": "Eyewear", "shoes": "Footwear", "decal": "Decals", "trail": "Wing trail", "dance": "Victory dance"},
+  "slots": {"palette": "Feathers", "eyewear": "Eyewear", "shoes": "Footwear", "decal": "Decals", "trail": "Wing trail", "dance": "Victory dance", "hat": "Headwear"},
   "items": {
     "palette": [
       {"id": "pink", "name": "Classic Pink", "price": 0, "level": 1, "body": "#ff3f97", "accent": "#ffffff"},
@@ -332,6 +332,50 @@
       {"id": "doubleflip", "name": "Double Front Flip", "price": 11000, "level": 46},
       {"id": "meditate", "name": "Floating Lotus", "price": 13000, "level": 48},
       {"id": "supernova", "name": "Curtain Call", "price": 17000, "level": 50}
+    ]
+  },
+  "yule": {
+    "hat": [
+      {"id": "none", "name": "Bare head", "price": 0, "level": 1},
+      {"id": "santa", "name": "Santa Hat", "price": 400, "level": 1},
+      {"id": "elf", "name": "Elf Hat", "price": 600, "level": 1},
+      {"id": "antlers", "name": "Reindeer Antlers", "price": 900, "level": 1},
+      {"id": "pudding", "name": "Plum Pudding", "price": 1300, "level": 1},
+      {"id": "wreath", "name": "Candle Wreath", "price": 1800, "level": 1},
+      {"id": "topper", "name": "Tree Topper", "price": 2600, "level": 1}
+    ],
+    "palette": [
+      {"id": "candycane", "name": "Candy Cane", "price": 500, "level": 1, "body": "#fff4f4", "accent": "#e0243a", "tip": "#e0243a"},
+      {"id": "evergreen", "name": "Evergreen", "price": 600, "level": 1, "body": "#1f8a4c", "accent": "#ffd75a", "tip": "#0d4a2a"},
+      {"id": "gingerbread", "name": "Gingerbread", "price": 700, "level": 1, "body": "#b8692f", "accent": "#fff6e6", "tip": "#6e3514"},
+      {"id": "firstsnow", "name": "First Snow", "price": 1500, "level": 1, "body": "#eaf6ff", "accent": "#8fd0ff", "tip": "#a9c8ff", "finish": 1},
+      {"id": "bauble", "name": "Red Bauble", "price": 2400, "level": 1, "body": "#c4082c", "accent": "#ffe6ea", "tip": "#8a0620"}
+    ],
+    "eyewear": [
+      {"id": "flake", "name": "Snowflake Specs", "price": 500, "level": 1, "color": "#bfeaff", "frame": "#ffffff"},
+      {"id": "baubles", "name": "Bauble Glasses", "price": 800, "level": 1, "color": "#e0243a", "color2": "#2f9a52", "frame": "#ffcf4a"},
+      {"id": "firs", "name": "Fir Tree Shades", "price": 1100, "level": 1, "color": "#2f9a52", "frame": "#ffcf4a"}
+    ],
+    "shoes": [
+      {"id": "santaboots", "name": "Santa Boots", "price": 700, "level": 1, "color": "#1c1a22", "sole": "#2b2630", "cuff": 0.3, "tall": true, "kind": "santaboots"},
+      {"id": "elfshoes", "name": "Elf Slippers", "price": 900, "level": 1, "color": "#2f9a52", "sole": "#e0243a", "kind": "jester"},
+      {"id": "gifts", "name": "Two Presents", "price": 1600, "level": 1, "color": "#e0243a", "sole": "#ffcf4a", "bare": true, "kind": "gifts"}
+    ],
+    "decal": [
+      {"id": "candystripe", "name": "Candy Stripes", "price": 600, "level": 1, "mode": 50},
+      {"id": "snowflakes", "name": "Snowflakes", "price": 900, "level": 1, "mode": 51},
+      {"id": "sweater", "name": "Ugly Sweater", "price": 1200, "level": 1, "mode": 52},
+      {"id": "giftwrap", "name": "Gift Wrap", "price": 1500, "level": 1, "mode": 53}
+    ],
+    "trail": [
+      {"id": "snowtrail", "name": "Snow Flurry", "price": 800, "level": 1, "mode": 40},
+      {"id": "canetrail", "name": "Candy Ribbon", "price": 1100, "level": 1, "mode": 41},
+      {"id": "lightstrail", "name": "Fairy Lights", "price": 1500, "level": 1, "mode": 42}
+    ],
+    "dance": [
+      {"id": "sleighride", "name": "Sleigh Ride", "price": 800, "level": 1},
+      {"id": "nutcracker", "name": "The Nutcracker", "price": 1200, "level": 1},
+      {"id": "snowangel", "name": "Snow Angel", "price": 1600, "level": 1}
     ]
   }
 }

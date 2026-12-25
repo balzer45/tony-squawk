@@ -1,6 +1,7 @@
 // Lightspeed: what a player sees between two worlds of a Grand Tour. The race holds the bird still for WARP seconds (track/tour.js); here it sprints down a winding tunnel of light
 // that turns from the colours of the old world into those of the new one, while the new world grows at the far end until it fills the view. One for each pane.
 // Same rules as everywhere: colours drift and nothing flashes. The streaks are thin, long and out of step with each other, so no patch of the screen blinks.
+import { flurry } from './flurry.js';
 import * as THREE from 'three';
 import { clamp, damp, lerp } from '../core/math.js';
 import { WARP } from '../track/tour.js';
@@ -22,6 +23,7 @@ export class Warp {
     const five = () => ({ value: Array.from({ length: 5 }, () => new THREE.Vector3()) }), U = (this.u = { uNow: { value: 0 }, uRun: { value: 0 }, uMix: { value: 0 }, uStretch: { value: 0 }, uFade: { value: 1 }, uWind: { value: 1 }, uFrom: five(), uTo: five(), tPic: { value: null }, uLook: { value: new THREE.Matrix4() }, uTurn: { value: 0 } });
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(70, 1, 0.1, 1400); this.x = 0; this.stride = 0; this.leg = -1;
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xc9a0ff, 2.2)); const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(-5, 12, -8); this.scene.add(key);
+    this.scene.add(flurry());
     const mat = (vary, frag, o = {}) => new THREE.ShaderMaterial({ uniforms: U, ...o, vertexShader: `${BEND} varying vec2 vU; varying vec3 vL,vW; void main(){ vU=uv; vL=${vary}; vec3 p=bend(vL); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader: `${LIB} varying vec2 vU; varying vec3 vL,vW; ${frag}` });
     const add = (m, order) => { m.frustumCulled = false; m.renderOrder = order; this.scene.add(m); return m; };
     // The wall: slow clouds of colour, and four layers of light streaming past at different speeds. At the start they are stars, then they stretch.

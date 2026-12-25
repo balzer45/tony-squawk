@@ -1,10 +1,12 @@
 // Boot and scene manager: menu, campaign, garage, quick race, race, paused, podium results.
+import { WORLDS } from './audio/sounds.js';
 import { progress } from './party/rollLevels.js';
 import { courtOf, handOut } from './party/career.js';
 import * as THREE from 'three';
 import { clamp } from './core/math.js';
 import { randomSeedName } from './core/rng.js';
-import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES } from './core/data.js';
+import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES, seasonal, wareOf } from './core/data.js';
+import { yule } from './core/season.js';
 import { buildTuning } from './sim/tuning.js';
 import { AIDriver } from './sim/AIDriver.js';
 import { parseCode, planTour, formatCode, CLASSIC, LAPS, lapFor, anyBiome } from './track/library.js';
@@ -74,7 +76,7 @@ const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance', depth: false, stencil: false }); renderer.shadowMap.enabled = true;
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
-audio.voicesFrom(); audio.box.load();
+audio.voicesFrom(); audio.box.load(); audio.foley.load();
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
 function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); const z = hudScale(w, h); hud.resize(w / z, h / z, hudPixels(w, h, devicePixelRatio) * z); hud.size = hudSize(settings.size); fitMenus(w, h, settings.size); }
@@ -102,9 +104,15 @@ const spotNow = () => { const el = document.activeElement; return { tag: panel.c
 const goBack = (f) => { returning = true; try { f(); } finally { returning = false; } };
 /** draw() returns [html, handlers]. id: the name of the screen. Drawing the same screen again, or going back to it, keeps the highlight, the scroll bar and the folds. */
 function show(draw, id = draw) {
+  drawing = true; try { put(draw, id); } finally { drawing = false; }
+}
+/** Buttons that sound like what they do. */
+const CLICK = { buy: 'tool', wear: 'wear', start: 'uiStart', go: 'uiStart', race: 'uiStart', play: 'uiStart', save: 'uiSave' }; let drawing = false, lastRow = null;
+panel.addEventListener('focusin', (e) => { if (drawing || e.target === lastRow || !e.target.closest?.('button,input,summary')) return; lastRow = e.target; audio.ui(true, 'uiMove'); });
+function put(draw, id) {
   const same = !panel.hidden && screen?.id === id; if (screen && !panel.hidden) { spots.delete(screen.id); spots.set(screen.id, spotNow()); if (spots.size > 24) spots.delete(spots.keys().next().value); } const at = same || returning ? spots.get(id) : null;
-  if (id !== 'sides') choosing = null; const [html, on] = draw(); screen = { id, draw }; redraw = () => show(draw, id); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (at?.folds[i]) d.open = true; });
-  panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(); const act = () => on[b.dataset.do](b.dataset.arg, b); b.dataset.do === 'back' ? goBack(act) : act(); }));
+  if (id !== 'sides') choosing = null; const [html, on] = draw(); if (!same && !panel.querySelector('.say') && !/class="say/.test(html)) audio.ui(true, 'uiOpen'); screen = { id, draw }; redraw = () => show(draw, id); panel.hidden = false; panel.innerHTML = html; panel.querySelectorAll('details').forEach((d, i) => { if (at?.folds[i]) d.open = true; });
+  panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(true, CLICK[b.dataset.do] ?? (b.dataset.do === 'back' ? 'uiBack' : b.hasAttribute('aria-pressed') || b.classList.contains('opt') ? 'uiFlip' : 'uiOk')); const act = () => on[b.dataset.do](b.dataset.arg, b); b.dataset.do === 'back' ? goBack(act) : act(); }));
   const card = panel.querySelector('.card'); if (card && at) card.scrollTop = at.top;
   // On the controller screen nothing starts highlighted, so testing a button there cannot press anything by accident.
   const was = at?.tag && panel.querySelector(at.tag); (was || (seating ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!at });
@@ -317,7 +325,7 @@ function startQuick(over = {}) {
 let league = -1;
 /** Whatever the story owes you first, then home. at: 'board' when you come back from a race. */
 function campaign(at) {
-  const save = T(), again = () => campaign(at); if (S.needsCatchUp(save)) return meetStory(); const scenes = S.due(save); setCrew(mates()); if (scenes.length) return story.play(scenes, again); if (S.cribWaiting(save)) return crib.open(); hang.home(at);
+  const save = T(), again = () => campaign(at); if (S.needsCatchUp(save)) return meetStory(); const scenes = S.due(save); setCrew(mates()); if (scenes.length) return story.play(scenes, again); const gift = lan.camp.on && !lan.camp.link?.host ? null : S.noel(save); if (gift) { persist(); return story.play([gift], again); } if (S.cribWaiting(save)) return crib.open(); hang.home(at);
 }
 /** The race board, over the hangout it stands in. li: the chapter to show. */
 function raceBoard(li) {
@@ -365,7 +373,8 @@ const tryFrom = (el, leave) => { if (state !== 'garage' || !garageTry) return; c
 panel.addEventListener('pointermove', (e) => { if (mouse) tryFrom(e.target, false); });
 /** Read once a frame, because focus events do not fire while the window is in the background. */
 const watchFocus = () => { const el = document.activeElement; if (el !== lastFocus) { lastFocus?.classList.remove('lit'); lastFocus = el; if (panel.contains(el)) lastIn = el; tryFrom(el, true); } previews.update(post.dt || 1 / 60, el, mouse); el?.classList.toggle('lit', !mouse && panel.contains(el)); };
-const byPrice = Object.fromEntries(Object.entries(COSMETICS.items).map(([k, list]) => [k, [...list].sort((a, b) => a.price - b.price || a.level - b.level)]));
+/** The shelf of a slot, cheapest first; at Christmas the seasonal things stand in front. */
+const shelfOf = (P, k) => C.shelf(P, k).sort((a, b) => (a.price && b.price ? seasonal(k, b.id) - seasonal(k, a.id) : 0) || a.price - b.price || a.level - b.level);
 let garageFor = null;                                  // party mode and the hangouts borrow the garage: { crew, back, only: 'tune' | 'wear' }
 /** Ten dots in two groups of five, so a tier can be read at a glance. The second five of a part also do a little of something else. */
 const pips = (n) => [0, 5].map((a) => { const k = Math.min(5, Math.max(0, n - a)); return '●'.repeat(k) + '○'.repeat(5 - k); }).join(' '), does = (u, tier) => (tier > 5 && u.plus ? `${u.role}, ${u.plus}` : u.role);
@@ -377,7 +386,7 @@ function garage(who, slotTab = 'engine') {
   /** Highlighting an item puts it on the bird; leaving the list puts the real outfit back. Nothing is spent or saved. */
   const tryOn = (id) => {
     if (id === trying || !(stage instanceof GarageStage)) return; const P = p(); trying = id; if (armed !== id) armed = null;
-    const up = tuning() && id && UPGRADES.stats[id], c = !up && id && COSMETICS.items[slotTab].find((x) => x.id === id), note = panel.querySelector('.note'); panel.querySelectorAll('.item.arm').forEach((b) => { b.classList.remove('arm'); b.querySelector('b').textContent = b.dataset.was; });
+    const up = tuning() && id && UPGRADES.stats[id], c = !up && id && wareOf(slotTab, id), note = panel.querySelector('.note'); panel.querySelectorAll('.item.arm').forEach((b) => { b.classList.remove('arm'); b.querySelector('b').textContent = b.dataset.was; });
     if (up) { // show the next tier's gear
       const n = P.upgrades[id], look = C.lookOfPlayer(P); look.gear[id] = Math.min(C.TIERS, n + 1); stage.setLook(look, false, id); if (note) note.textContent = n >= C.TIERS ? `${up.tiers[n]}: fully upgraded.` : `Trying on ${up.tiers[n + 1]}. ${does(up, n + 1)}.`; return;
     }
@@ -389,20 +398,20 @@ function garage(who, slotTab = 'engine') {
   garageTry = tryOn;
   show(() => {
     const P = p(), lv = C.playerLevel(P), S = COSMETICS.slots;
-    const fitted = (keys) => keys.reduce((n, k) => n + P.upgrades[k], 0), owned = (k) => COSMETICS.items[k].filter((c) => c.price === 0 || P.owned.includes(`${k}:${c.id}`)).length;
+    const fitted = (keys) => keys.reduce((n, k) => n + P.upgrades[k], 0), owned = (k) => C.shelf(P, k).filter((c) => c.price === 0 || P.owned.includes(`${k}:${c.id}`)).length;
     const body = tuning() ? parts().map((k) => { const u = UPGRADES.stats[k], n = P.upgrades[k], cost = C.upgradeCost(k, n); return item(`${u.name} <span class="pips">${pips(n)}</span>`, `${does(u, n + 1)}. ${cost === null ? u.tiers[n] : `${u.tiers[n]}, next: ${u.tiers[n + 1]}`}`, cost === null ? 'Maxed' : money(cost), 'buy', k, { off: cost === null || P.bucks < cost }); }).join('')
-      : byPrice[slotTab].map((c) => { const own = c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`), on = P.look[slotTab] === c.id, low = lv < c.level; return item(`${c.body ? `<i class="dot" style="background:linear-gradient(120deg,${c.body} 45%,${c.tip ?? c.body} 55% 78%,${c.accent} 79%)"></i>` : ''}${esc(c.name)}`, own ? 'Owned' : low ? `Level ${c.level}` : 'Available', on ? 'Wearing' : own ? 'Wear' : money(c.price), 'wear', c.id, { cls: on ? 'on' : !own && (low || P.bucks < c.price) ? 'dim' : '' }); }).join('');
+      : shelfOf(P, slotTab).map((c) => { const own = c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`), on = (P.look[slotTab] ?? 'none') === c.id, low = lv < c.level; return item(`${c.body ? `<i class="dot" style="background:linear-gradient(120deg,${c.body} 45%,${c.tip ?? c.body} 55% 78%,${c.accent} 79%)"></i>` : ''}${esc(c.name)}`, own ? 'Owned' : low ? `Level ${c.level}` : seasonal(slotTab, c.id) ? 'Christmas only' : 'Available', on ? 'Wearing' : own ? 'Wear' : money(c.price), 'wear', c.id, { cls: on ? 'on' : !own && (low || P.bucks < c.price) ? 'dim' : '' }); }).join('');
     return [`<section class="card mid tall"><h2>${only ? esc(PLACES[hang.at][only === 'tune' ? 'tuner' : 'shop']) : 'Garage'}</h2>${crew > 1 ? `<div class="tabs">${save.players.slice(0, crew).map((q, i) => tab(esc(q.name), 'who', i, i === who)).join('')}</div>` : ''}
       <p class="purse"><b>${money(P.bucks)}</b><span>Level ${lv}</span><span>${fitted(statKeys)} of ${statKeys.length * C.TIERS} upgrades</span></p>
-      ${only === 'tune' ? '' : `<div class="stack">${btn('Create your flamingo: shape, face, colours', 'create', undefined, 'alt')}</div>`}${only === 'wear' ? '' : `<h3>Upgrades</h3><div class="tabs">${Object.entries(UPGRADES.groups).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}${only === 'tune' ? '' : `<h3>Style</h3><div class="tabs">${Object.entries(S).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}
-      <p style="margin-bottom:10px">${tuning() ? 'Highlight to see the next tier on your flamingo. Press to buy. Rivals spend more as you do, from the next event on.' : `Highlight to try on. Press twice to buy. You own ${owned(slotTab)} of ${COSMETICS.items[slotTab].length}.`}</p><div class="${tuning() ? 'stack' : 'wares'}">${body}</div><p class="note tryon" aria-live="polite"></p>
+      ${only === 'tune' ? '' : `<div class="stack">${btn('Create your flamingo: shape, face, colours', 'create', undefined, 'alt')}</div>`}${only === 'wear' ? '' : `<h3>Upgrades</h3><div class="tabs">${Object.entries(UPGRADES.groups).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}${only === 'tune' ? '' : `<h3>Style</h3><div class="tabs">${Object.entries(S).filter(([k]) => C.shelf(P, k).length > 1).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}
+      <p style="margin-bottom:10px">${tuning() ? 'Highlight to see the next tier on your flamingo. Press to buy. Rivals spend more as you do, from the next event on.' : `Highlight to try on. Press twice to buy. You own ${owned(slotTab)} of ${C.shelf(P, slotTab).length}.${yule() ? ' Christmas things leave the shop after January 1, but what you buy is yours for good.' : ''}`}</p><div class="${tuning() ? 'stack' : 'wares'}">${body}</div><p class="note tryon" aria-live="polite"></p>
       <label style="margin-top:14px">Name<input id="name" maxlength="14" value="${esc(P.name)}"></label><div class="stack" style="margin-top:14px">${btn('Done', 'back', undefined, 'main')}</div></section>`,
     { create: () => { rename(); garageTry = null; creator.open(who, { crew, back: () => { garage(who, slotTab); } }); }, who: (i) => { rename(); garage(+i, slotTab); }, tab: (k) => { rename(); tryOn(null); slotTab = k; redraw(); if (k === 'dance') stage.setLook(C.lookOfPlayer(p()), true); }, back: () => { rename(); const g = garageFor; garageFor = null; g ? g.back() : resultInfo ? results(true) : campaign('board'); },
-      buy: (k) => { if (C.buyUpgrade(P, k)) { persist(); trying = k; stage.setLook(C.lookOfPlayer(P), false, k); stage.sparkle(); redraw(); toast(`${UPGRADES.stats[k].tiers[P.upgrades[k]]} fitted. ${does(UPGRADES.stats[k], P.upgrades[k])}.`); } }, wear: (id, b) => {
-        const c = COSMETICS.items[slotTab].find((x) => x.id === id), s = costOf(P, c); tryOn(id);
+      buy: (k) => { if (C.buyUpgrade(P, k)) { audio.fx('uiBuy'); persist(); trying = k; stage.setLook(C.lookOfPlayer(P), false, k); stage.sparkle(); redraw(); toast(`${UPGRADES.stats[k].tiers[P.upgrades[k]]} fitted. ${does(UPGRADES.stats[k], P.upgrades[k])}.`); } }, wear: (id, b) => {
+        const c = wareOf(slotTab, id), s = costOf(P, c); tryOn(id);
         if (s.why) return toast(`${c.name}: ${s.why.toLowerCase()}. Preview only.`);
         if (!s.own && armed !== id) { armed = id; const t = b.querySelector('b'); b.dataset.was = t.textContent; b.classList.add('arm'); t.textContent = `Buy for ${money(c.price)}?`; return toast(`Press again to buy ${c.name}.`); }
-        armed = trying = null; const r = C.chooseCosmetic(P, slotTab, id); if (r === 'bought') stage.sparkle(); persist(); stage.setLook(C.lookOfPlayer(P), slotTab === 'dance'); redraw(); } }];
+        armed = trying = null; const r = C.chooseCosmetic(P, slotTab, id); if (r === 'bought') { audio.fx('uiBuy'); stage.sparkle(); } persist(); stage.setLook(C.lookOfPlayer(P), slotTab === 'dance'); redraw(); } }];
   });
   const rename = () => { const v = $('#name')?.value.trim(); if (v) { p().name = v.slice(0, 14); persist(); } };
 }
@@ -445,6 +454,7 @@ function results(back = false, told = null) {
     const mine = resultInfo.order.filter((r) => r.human >= 0).some((r) => r.rank === 1); audio.cheer(sim.mode === 'drift' ? sim.won : mine);
   }
   if (told) audio.cheer(told.mode === 'drift' ? told.won : told.order.some((r) => r.human >= 0 && r.human < SEATS && r.rank === 1));
+  if (resultInfo.out?.unlocked?.length) audio.fx('unlock', { after: 1.6 });
   const R = resultInfo; setStage(new PodiumStage(R.order, parseCode(R.code).biome, R.style));
   const u = settings.metric ? [3.6, 'KPH'] : [2.237, 'MPH'], trial = R.mode === 'drift', us = R.order.filter((r) => r.human >= 0).sort((a, b) => a.human - b.human), lead = R.order[0], o = R.out;
   const title = trial ? (R.won ? 'Target hit!' : 'Not quite enough drift') : R.order.length === 1 ? `Finished in ${fmt(lead.time)}` : lead.human >= 0 ? `${esc(lead.name)} wins!` : us.length === 1 ? `You finished ${ord(us[0].rank)}` : `${esc(lead.name)} wins`;
@@ -515,15 +525,16 @@ function tick(dt, time) {
   if (parked) parked.tick(dt, time, lan.inputs(idle()), true);
   if (ses?.sim?.game?.view && ses.ctx === 'party' && !stage) party.phones.frame(ses.sim, state === 'race' ? 'play' : state); else party.phones.frame(null, 'menu');
   if (stage) {
-    stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.update([], { active: true, listeners: 0, menu: inMenu() });
+    stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.foley.kit = null; audio.update([], { active: true, listeners: 0, menu: inMenu(), bed: stage.set ? WORLDS[stage.biome] : null });
   } else {
     if (moving) ses.tick(dt, time, party.phones.inputs(lan.inputs(live || !shared ? players : idle()), ses.sim), live || shared);
     const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, santaFlight.fly(ses, ps, moving ? dt : 0, live));
-    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, listeners: Math.max(1, ses.humans.length), finalLap: live && (ses.hurry || (ses.first && ses.sim.limit - ses.sim.time < 45)) }); }
+    audio.foley.kit = ses.party ? ses.foley ?? null : null;
+    if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, bed: live ? ses.foley?.bed ?? null : null, listeners: Math.max(1, ses.humans.length), finalLap: live && (ses.hurry || (ses.first && ses.sim.limit - ses.sim.time < 45)) }); }
     else {
     if (ses.ctx !== 'attract') { ps.forEach((p) => hud.draw(p.seat.human, ses.view[p.seat.id], ses.sim, p, moving ? dt : 0, settings.metric, ses.colors, ses.show ?? ses.view, p.camera)); hud.frame(ps.length, settings.split, ses.sim, ses.view, ses.colors); }
     const heard = []; if (live) ps.forEach((p) => { heard[p.seat.human] = ses.view[p.seat.id]; });
-    audio.update(heard, { menu: inMenu(), active: live, listeners: ps.length, finalLap: live && ses.sim.laps > 1 && ses.sim.mode !== 'drift' && ps.some((p) => p.seat.lap === ses.sim.laps) });
+    audio.update(heard, { menu: inMenu(), active: live, bed: live ? WORLDS[ses.world.biome ?? ses.track.biome] : null, listeners: ps.length, finalLap: live && ses.sim.laps > 1 && ses.sim.mode !== 'drift' && ps.some((p) => p.seat.lap === ses.sim.laps) });
     }
     if (live && ses.sim.phase === 'done' && ses.idle > 2.6) results();
   }

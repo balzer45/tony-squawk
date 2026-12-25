@@ -1,4 +1,4 @@
-// All sound but the voices and the recorded soundtrack (tunes.js) is synthesised: footsteps, squawks, wind, nitro, and the band.
+// Voices, the soundtrack (tunes.js) and most effects (foley.js) are recordings. The rest is synthesised, and also stands in for any recording that is missing: footsteps, squawks, wind, nitro, and the band.
 import { babble, beakOf, beats, chatterOf, fromVoice, sayIt, stitch } from './babble.js';
 import { clip } from '../story/spoken.js';
 import { clamp } from '../core/math.js';
@@ -7,15 +7,18 @@ import { TRIM, SONGS, SHUFFLE } from './songs.js';
 import { BIOMES } from '../core/data.js';
 import { HOMES, Jukebox, TUNES } from './tunes.js';
 import { WARP } from '../track/tour.js';
+import { Foley } from './foley.js';
 /** How far to turn a recording up or down, so that everybody in the story is about equally loud. Loud peaks may only just reach the top. */
 export function loudness(d) { let peak = 0, sum = 0, n = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.01) { sum += a * a; n++; } } return n ? Math.min(4, 0.17 / Math.sqrt(sum / n), 1.25 / peak) : 1; }
 /** The volume sliders. Each is a share of the normal mix: 1 is how the game is meant to sound. */
-export const LEVELS = { main: 'Everything', music: 'Music', speech: 'Voices', feet: 'Footsteps and wind', calls: 'Squawks', fx: 'Crashes, guns and crowds', menu: 'Menu clicks' };
+export const LEVELS = { main: 'Everything', music: 'Music', speech: 'Voices', feet: 'Footsteps and wind', calls: 'Squawks', fx: 'Sound effects and crowds', menu: 'Menu clicks' };
 export const LOUDEST = 1.5;
 /** Saved levels, with anything missing or odd put right. */
 export const cleanLevels = (v) => Object.fromEntries(Object.keys(LEVELS).map((k) => [k, Number.isFinite(v?.[k]) ? clamp(v[k], 0, LOUDEST) : 1]));
 export class GameAudio {
-  constructor() { this.enabled = true; this.ctx = null; this.choice = 'shuffle'; this.song = SHUFFLE[Math.floor(Math.random() * SHUFFLE.length)]; this.bag = []; this.home = null; this.step = 0; this.levels = cleanLevels(); this.box = new Jukebox(); }
+  constructor() { this.enabled = true; this.ctx = null; this.choice = 'shuffle'; this.song = SHUFFLE[Math.floor(Math.random() * SHUFFLE.length)]; this.bag = []; this.home = null; this.step = 0; this.levels = cleanLevels(); this.box = new Jukebox(); this.foley = new Foley(); }
+  /** A recorded sound effect by name, see sounds.js. Returns false if there is none. */
+  fx(name, o) { return this.foley.play(name, o); }
   /** 'shuffle': whatever suits the world. 'band': the synthesised songs in turn. 'off', or the key of one of those songs. A change is heard at once, except on a map that has its own song. */
   setMusic(choice) { if (choice === this.choice) return; this.choice = choice; if (SONGS[choice] && !this.home) { this.box.cue(null); this.cue(choice); } }
   /** A listen before choosing, over whatever is playing: the key of a song, 'shuffle' for the recording of some world, 'band' for one of the classics, 'off' for silence. */
@@ -59,7 +62,7 @@ export class GameAudio {
       osc.connect(f).connect(sq).connect(run); osc.start(); lfo.start();
       return { pan, run, call, vols, bp, top, wind, osc, sq };
     });
-    this.music = c.createGain(); this.music.gain.value = 0.32; this.music.connect(this.lanes.music); const deck = c.createGain(); deck.connect(this.lanes.music); this.box.plug(c, { menu: deck, race: deck }); this.nextBeat = c.currentTime + 0.1; this.tempo = SONGS[this.song].bpm; this.newBand();
+    this.music = c.createGain(); this.music.gain.value = 0.32; this.music.connect(this.lanes.music); const deck = c.createGain(); deck.connect(this.lanes.music); this.box.plug(c, { menu: deck, race: deck }); this.foley.plug(c, (out, i) => (out === 'menu' ? this.lanes.menu : out === 'music' ? this.lanes.music : out === 'fx' && i >= 0 && i < 4 ? this.voices[i].pan : this.lanes.fx)); this.foley.warm(['uiMove', 'uiOk', 'uiBack', 'uiNo', 'uiFlip', 'uiOpen', 'uiStart', 'xMove', 'xOk', 'xBack', 'xOpen', 'xStart']); this.nextBeat = c.currentTime + 0.1; this.tempo = SONGS[this.song].bpm; this.newBand();
   }
   loud() { return this.enabled ? 0.55 * this.levels.main : 0; }
   setEnabled(on) { this.enabled = on; if (this.ctx) this.master.gain.setTargetAtTime(this.loud(), this.ctx.currentTime, 0.05); }
@@ -68,6 +71,7 @@ export class GameAudio {
   /** A taste of what a slider turns up or down. */
   sample(k) { if (!this.ctx) return; const v = this.voices[0]; if (k === 'main' || k === 'menu') this.ui(); else if (k === 'speech') this.chatter(); else if (k === 'calls') this.honk(0); else if (k === 'feet') for (const n of [0, 1, 2]) this.stomp(v.run, 0.8, 3, 0.5, this.ctx.currentTime + n * 0.13); else if (k === 'fx') { this.tone(v.pan, { f0: 130, f1: 45, t: 0.16, type: 'sine', g: 0.5 }); this.hiss(v.pan, { t: 0.13, f: 600, g: 0.35 }); } else this.band.chord('organ', [220, 277.2, 329.6], this.ctx.currentTime + 0.02, 0.35, 0); }
   tone(out, { f0, f1 = f0, t = 0.1, type = 'square', g = 0.2, at = this.ctx.currentTime, lp }) {
+    if (!(f0 > 0 && f1 > 0 && t > 0 && Number.isFinite(g))) return;   // a bird without a speed must never stop the game
     const c = this.ctx, o = c.createOscillator(), a = c.createGain(); o.type = type;
     o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + t);
     a.gain.setValueAtTime(g, at); a.gain.exponentialRampToValueAtTime(0.001, at + t);
@@ -136,6 +140,7 @@ export class GameAudio {
   events(i, evs, pace = 0) {
     if (!this.ctx) return; const o = this.voices[i].pan;
     for (const e of evs) {
+      if (e.type !== 'step' && !(e.type === 'eliminated' && e.heard) && this.foley.event(i, e)) { if (e.tier >= 2 && e.type === 'boost') this.honk(i); continue; }
       if (e.type === 'step') this.stomp(this.voices[i].run, clamp(pace, 0, 1.2), e.gear, e.rpm);
       else if (e.type === 'shift' && e.up) this.tone(o, { f0: 420 + e.gear * 70, f1: 620 + e.gear * 90, t: 0.08, type: 'triangle', g: 0.13 });
       else if (e.type === 'driftTier') this.tone(o, { f0: 500 * 1.33 ** e.tier, f1: 760 * 1.33 ** e.tier, t: 0.18, g: 0.12 });
@@ -184,6 +189,7 @@ export class GameAudio {
   party(i, evs) {
     if (!this.ctx) return; const o = this.voices[i].pan;
     for (const e of evs) {
+      if (e.type !== 'step' && !(e.type === 'eliminated' && e.heard) && this.foley.event(i, e)) continue;
       if (e.type === 'dash') { this.tone(o, { f0: 240, f1: 520, t: 0.14, type: 'triangle', g: 0.2 }); this.hiss(o, { t: 0.16, f: 500, g: 0.12 }); }
       else if (e.type === 'jump') this.tone(o, { f0: 300, f1: 560, t: 0.13, type: 'sine', g: 0.22 });
       else if (e.type === 'shot') { if (!e.gun) this.tone(o, { f0: 620, f1: 180, t: 0.07, type: 'triangle', g: 0.13 }); }
@@ -212,18 +218,19 @@ export class GameAudio {
     if (!this.ctx) return; const at = this.ctx.currentTime, B = this.band, m = ((n % 32) + 32) % 32, root = [55, 55, 65.4, 49][Math.floor(m / 8)];
     if (n % 2 === 0) B.drum('k', at, 0.9); else B.drum('o', at, 0.9); if (n % 4 === 2) B.drum('p', at, 0.8); B.drum('h', at, 0.6); if (n >= 0) this.band.bass('synth', root * [1, 2, 1, 2, 1, 2, 1.5, 2][m % 8], at, 0.2); if (m % 8 === 4 && n >= 0) B.chord('clean', [root * 4, root * 4.76, root * 6], at, 0.3, n);
   }
-  ui(ok = true) { if (this.ctx) this.tone(this.lanes.menu, { f0: ok ? 620 : 220, f1: ok ? 930 : 160, t: 0.09, type: 'triangle', g: 0.16 }); }
+  /** ok: allowed or not. name: which of the menu sounds; at Christmas they jingle. */
+  ui(ok = true, name = ok ? 'uiOk' : 'uiNo') { if (this.ctx && !this.foley.play(this.foley.dress(name), { out: 'menu' }) && !this.foley.play(name, { out: 'menu' }) && name !== 'uiMove' && name !== 'uiOpen') this.tone(this.lanes.menu, { f0: ok ? 620 : 220, f1: ok ? 930 : 160, t: 0.09, type: 'triangle', g: 0.16 }); }
   /** Podium: applause, whoops and a little fanfare. */
   cheer(won) {
-    if (!this.ctx) return; const c = this.ctx, now = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
+    if (!this.ctx) return; if (this.foley.play(won ? 'bigCheer' : 'applause')) { if (won) { this.foley.play('confetti', { after: 0.15 }); this.foley.play('firework', { after: 1.1 }); if (this.foley.season()) this.foley.play('xWin', { after: 0.4 }); } return; } const c = this.ctx, now = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; s.loop = true; b.type = 'bandpass'; b.frequency.value = 1300; b.Q.value = 0.5; g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(won ? 0.34 : 0.18, now + 0.6); g.gain.setTargetAtTime(0.0001, now + 4, 1.3);
     s.connect(b).connect(g).connect(this.lanes.fx); s.start(now); s.stop(now + 11);
     for (let i = 0; i < (won ? 16 : 7); i++) { const at = now + 0.3 + Math.random() * 4.5, f = 480 + Math.random() * 500; this.tone(this.lanes.fx, { f0: f, f1: f * 1.6, t: 0.3, type: 'sawtooth', g: 0.035, at, lp: [2400, 900] }); }
     (won ? [0, 4, 7, 12, 7, 12, 16] : [0, 3, 7]).forEach((n, i) => this.tone(this.lanes.fx, { f0: 392 * 2 ** (n / 12), t: 0.3, g: 0.09, at: now + i * 0.13 }));
   }
   /** menu: on a menu, where the long soundtrack plays. */
-  update(racers, { active, finalLap, listeners, menu = false }) {
-    if (!this.ctx) return; const c = this.ctx, now = c.currentTime;
+  update(racers, { active, finalLap, listeners, menu = false, bed = null }) {
+    if (!this.ctx) return; this.foley.bed(this.enabled ? bed : null); if (menu && this.foley.season() && this.ctx.currentTime > (this.cosy ??= this.ctx.currentTime + 8)) { this.cosy = this.ctx.currentTime + 14 + Math.random() * 22; this.foley.play(['xSnow', 'xLights', 'xCracker', 'xSnow', 'xBack'][Math.floor(Math.random() * 5)], { out: 'menu', g: 0.55 }); } const c = this.ctx, now = c.currentTime;
     this.voices.forEach((v, i) => {
       for (const q of v.vols) q.gain.setTargetAtTime(listeners > 2 ? 0.7 : 1, now, 0.2);                 // four flocks of feet should not be twice as loud as two
       const f = racers[i], on = active && f, r = on ? clamp(f.speed / 60, 0, 1) : 0, dr = on && f.drift.mode === 'drift';

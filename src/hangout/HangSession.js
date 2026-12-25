@@ -19,6 +19,7 @@ import { troubleHUD } from './troubleSet.js';
 import { FAR } from './actKit.js';
 import { ACTS, actOf } from './acts.js';
 import { NAMES } from './places.js';
+import { PLACE } from '../audio/sounds.js';
 import { visit } from '../render/sleigh.js';
 import { funEye, funOf } from './fun.js';
 
@@ -38,13 +39,14 @@ export class HangSession extends PartySession {
   /** The birds at this screen that are running on a street, for the wind and the footfall. */
   racing() { if (!this.place.city) return null; const L = []; for (const b of this.humans) if (b.race) { const v = this.view[b.id]; L[b.human] = { ...calm, ...v, ...v.race, speed: v.speed, surface: v.race.surface, T: b.S.race }; } return L; }
   /** Out of sight but still going on: a LAN hangout while somebody here is in a shop or watching the codec. */
+  get foley() { return this.parked ? null : (this.kit ??= { usual: PLACE.usual, bed: PLACE[this.place.id] }); }
   park(on) { this.parked = on; if (on) { this.sounds = this.audio; this.audio = SILENT; } else { this.audio = this.sounds; setLook(this.inks); TRIP.uGray.value = this.gray; } }
   react(b, evs) {
     super.react(b, evs.filter((e) => e.type !== 'say' || b.rod)); for (const e of evs) if (e.type === 'word') { const n = this.sim.folk[e.n], T = b.talk; if (T?.lines[T.i]?.startsWith('>')) this.voice(b, this.looks[b.id]); else this.voice(b, n.look); }
   }
   /** A few chirps in that bird's own voice. */
   voice(b, look) { const T = b.talk; if (T?.say && this.audio.has?.(T.say[T.i])) return; for (let i = 0; i < 5; i++) setTimeout(() => { if (b.talk) this.audio.chatter(look?.form ?? {}); }, 40 + i * 95); }
-  marks(list) { const rest = []; for (const m of list) { if (['open', 'talked', 'landed', 'feather', 'basket', 'fun', 'job', 'shrimp'].includes(m.type)) this.open.push(m); if (m.type === 'feather') this.fx.burst(m.x, m.y, m.z, 40, [0xffd21f, 0xffffff], 7, 0.9, 5); else if (['chirp', 'yelp', 'toot', 'bowled', 'honk'].includes(m.type)) this.street(m); else if (['bang', 'trace', 'plume', 'gone', 'blast', 'flash', 'ark', 'fine'].includes(m.type)) this.shots(m); else if (POOF[m.type]) { const [n, c, v] = POOF[m.type]; this.fx.burst(m.x, m.y, m.z, n, c, v, 0.7, 4); if (m.type === 'ding' || m.type === 'job') this.set.mark?.(m); } else rest.push(m); } super.marks(rest); }
+  marks(list) { const rest = []; for (const m of list) { if (['open', 'talked', 'landed', 'feather', 'basket', 'fun', 'job', 'shrimp'].includes(m.type)) this.open.push(m); if (m.type === 'feather') this.fx.burst(m.x, m.y, m.z, 40, [0xffd21f, 0xffffff], 7, 0.9, 5); else if (['chirp', 'yelp', 'toot', 'bowled', 'honk'].includes(m.type)) this.street(m); else if (['bang', 'trace', 'plume', 'gone', 'blast', 'flash', 'ark', 'fine'].includes(m.type)) this.shots(m); else if (POOF[m.type]) { this.heardMark(m); const [n, c, v] = POOF[m.type]; this.fx.burst(m.x, m.y, m.z, n, c, v, 0.7, 4); if (m.type === 'ding' || m.type === 'job') this.set.mark?.(m); } else rest.push(m); } super.marks(rest); }
   /** Voices and thumps from the street, quieter the further away. */
   street(m) { const [i, g] = this.ears(m); if (g < 0.12) return; if (m.type === 'honk') return this.audio.honk?.(m.who >= 0 && m.who < 4 ? m.who : i); if (m.type === 'bowled') { this.audio.squawk?.(i, g, m.i, false, m.voice); this.fx.burst(m.x, m.y, m.z, 16, [0xffffff, 0xffc9dc], 5, 1, 3); } else for (let k = 0; k < (m.type === 'chirp' ? 7 : 2); k++) setTimeout(() => this.audio.chatter?.({ voice: m.voice }), k * 95); }
   /** Gunfire and what comes of it. */

@@ -1,4 +1,5 @@
 // The two off-track 3D sets: the garage turntable and the podium.
+import { sleighTeam } from './sleigh.js';
 import * as THREE from 'three';
 import { FlamingoModel, resolveLook } from './FlamingoModel.js';
 import { Particles, disposeScene } from './World.js';
@@ -16,6 +17,7 @@ export const still = { x: 0, y: 0, z: 0, psi: 0, speed: 0, fwd: 0, stride: 0, sl
 export class Stage {
   /** tint: other inks or horizon for this set alone. */
   constructor(biome, style, tint) {
+    this.biome = biome;
     const look = { ...lookOf(biome, style), ...tint }, lit = look.light > 0.8 ? 1 : 0.75; this.inks = look; setLook(look); this.scene = new THREE.Scene(); this.sky = makeSky(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 2000); this.t = 0; this.birds = [];
     this.scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0xb07de0, 1.8 * lit));
     const key = new THREE.DirectionalLight(0xfff0d8, 2.6 * lit); key.position.set(-6, 14, 12); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 50 }); key.shadow.bias = -0.001; this.scene.add(key);
@@ -37,7 +39,7 @@ export function fitView([turn, y, zoom, ...more], m) {
   else if (zoom > 1.2) { y += hip - 1.38; zoom /= Math.max(1, wide / 0.95, m.gut / 0.62); } else { y = Math.max(was - 0.4, high * 0.5) + 0.55; zoom /= Math.max(1, high / 3.8, wide / 1.1); }
   return [turn, y, zoom, ...more];
 }
-const SLOT_VIEWS = { eyewear: [0.8, 3.4, 2.7, 0.95], shoes: [0.7, 0.85, 2.3], decal: [1.25, 2.1, 1.55], dance: [null, 2.35, 0.78] };
+const SLOT_VIEWS = { eyewear: [0.8, 3.4, 2.7, 0.95], hat: [0.8, 3.7, 2.1, 0.95], shoes: [0.7, 0.85, 2.3], decal: [1.25, 2.1, 1.55], dance: [null, 2.35, 0.78] };
 export class GarageStage extends Stage {
   constructor(look) {
     super('boardwalk'); this.turn = 0; this.close = { x: 0, y: 1.95, zoom: 1 };
@@ -91,7 +93,14 @@ export class PodiumStage extends Stage {
   update(dt) {
     super.update(dt);
     this.seats.forEach((s, i) => { this.crowd.setMatrixAt(i, this.m4.makeTranslation(s.x, s.y + Math.abs(Math.sin(this.t * 5 + s.p)) * 0.6, s.z)); this.hats?.setMatrixAt(i, this.m4); }); this.crowd.instanceMatrix.needsUpdate = true; if (this.hats) this.hats.instanceMatrix.needsUpdate = true;
+    if (this.hats) this.gifts(dt);
     if ((this.pop -= dt) <= 0) { this.pop = 0.45; const x = (Math.random() - 0.5) * 12; this.fx.burst(x, 6, -1, 40, [0xff4f8b, 0xffd54f, 0x4fc3ff, 0xffffff, 0x7ee081], 9, 3, 4); }
+  }
+  /** At Christmas the sleigh comes over and drops a few presents. */
+  gifts(dt) {
+    if (!this.santa) { this.santa = sleighTeam(); this.scene.add(this.santa); const mat = ['#e0243a', '#2f9a52', '#4fc3ff', '#ffcf4a'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })), box = new THREE.BoxGeometry(0.7, 0.7, 0.7); this.drops = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(box, mat[i % 4]); m.visible = false; m.castShadow = true; this.scene.add(m); return { m, vy: 0, at: 0.24 + i * 0.075 }; }); }
+    const T = this.t % 16, u = T / 6, G = this.santa; G.visible = u < 1; if (u < 1) { G.position.set(-17 + 34 * u, 8 + 1.2 * Math.sin(u * 3), -4.5); G.scale.setScalar(0.8); const w = 0.25 + 0.6 * Math.sin(this.t * 11); G.wings[0].rotation.x = w; G.wings[1].rotation.x = -w; }
+    for (const [i, d] of this.drops.entries()) { if (u < d.at) { d.on = false; if (T < dt * 2) d.m.visible = false; continue; } if (!d.on) { d.on = true; if (u > 1) continue; d.m.visible = true; d.vy = 0; d.m.position.set(-17 + 34 * u - 1, 7.4, 2.6 - (i % 2) * 5.4); } d.vy -= 13 * dt; d.m.position.y += d.vy * dt; if (d.m.position.y < 0.35) { d.m.position.y = 0.35; d.vy = d.vy < -2 ? -d.vy * 0.35 : 0; } else d.m.rotation.y += dt * 3; }
   }
   view(aspect) { const s = Math.sin(this.t * 0.25) * 2.2, wide = aspect > 1.1, z = wide ? 15 * Math.max(1, 1.95 / aspect) : 22; this.frame(aspect, wide ? 0.235 : 0, [s, 3.8, z], [0, 2.6, 0]); }
 }

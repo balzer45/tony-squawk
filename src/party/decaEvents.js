@@ -178,7 +178,7 @@ const spear = {
 function loose(s, b, E, far, angle, turn, T) { b.angle = angle; b.far = far; b.turn = turn; b.flyT = T; b.meter = null; b.from = b.s; go(b, 'fly'); s.tell(b, 'swing', { heavy: true }); s.tell(b, 'thwack', { force: 0.6 }); }
 function fling(s, b, E, dt) {
   const u = min(1, b.modeT / b.flyT), d = b.far * u, x0 = b.x + 0, z0 = b.z + 0.4; b.speed = 0; b.v = 0; b.ball.x = x0 + sin(b.turn) * d; b.ball.z = z0 + cos(b.turn) * d; b.ball.y = 1.7 * (1 - u) + b.far * Math.tan(min(60, b.angle) * DEG) * 0.62 * u * (1 - u) + 0.1; b.ball.u = u;
-  if (u >= 1) { s.mark('drip', b.ball.x, 0.2, b.ball.z, { color: '#8fe07a', sound: 'thud' }); const flat = E.id === 'spear' && (b.angle < TIP[0] || b.angle > TIP[1]), wide = abs(b.turn) / DEG > SECTOR; if (flat || wide) return mark(s, b, E, null, flat ? 'Did not land point first' : 'Outside the sector'); mark(s, b, E, max(1, b.far - (b.gap ?? 0) * (E.id === 'spear' ? 1 : 0))); }
+  if (u >= 1) { s.mark('drip', b.ball.x, 0.2, b.ball.z, { color: '#8fe07a', sound: E.id === 'spear' ? 'javelin' : 'thud' }); const flat = E.id === 'spear' && (b.angle < TIP[0] || b.angle > TIP[1]), wide = abs(b.turn) / DEG > SECTOR; if (flat || wide) return mark(s, b, E, null, flat ? 'Did not land point first' : 'Outside the sector'); mark(s, b, E, max(1, b.far - (b.gap ?? 0) * (E.id === 'spear' ? 1 : 0))); }
 }
 /** A javelin only counts when its point lands first. */
 export const TIP = [15, 62];

@@ -1,5 +1,6 @@
 // The Fibbing Parlor, the big version of Flamin-Who?: everybody gets the same secret task, except the faker, who only learns that they are the faker. All act at once, then the task is shown,
 // and the table talks it over and votes. Phones carry the secrets. Without phones the big screen shows three tasks and FAKER for every bird, and only you know which arrow is yours.
+import { FILM } from './film.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { bell, hit, mix } from './feet.js';
 import { BANK, FACES, POSES } from './fakeBank.js';
@@ -134,7 +135,7 @@ export const fake = {
   camera: { y: 7.6, z: 21.5, fov: 37, look: 4.4, at: 2 }, biome: 'casino', style: 'poster', time: 21600, floor: () => 0, worth: (s, b) => b.score, card: (s, b) => `${b.score.toLocaleString('en-US')} points`,
   init(s) {
     s.o = { cases: 3, how: 'bird', chat: 45, odd: true, ...s.game.o }; Object.assign(s, { at: 0, task: 0, no: 0, used: {}, kinds: [], twisted: [], twist: 'none', fakers: [], caught: [], tried: [], gain: [], chat: [], q: null, deal: null, line: null, offer: [], kind: '', pick: -1, loose: [], pay: 1 }); s.first = s.rng.int(0, s.birds.length - 1); seats(s); spread(s);
-    s.birds.forEach((b) => { Object.assign(b, { ans: null, vote: -1, show: false, ok: false, arrow: -1, sus: s.birds.map(() => 0), fakes: 0, hits: 0, votes: 0, framed: 0, fooled: 0, clean: 0, wait: 0, taps: 0, since: 0, press: 0 }); s.spawnAt(b, b.hx, b.hz); }); say(s, 'Welcome to the Fibbing Parlor', '#ffd21f'); go(s, 'hello', 5);
+    s.birds.forEach((b) => { Object.assign(b, { ans: null, vote: -1, show: false, ok: false, arrow: -1, sus: s.birds.map(() => 0), fakes: 0, hits: 0, votes: 0, framed: 0, fooled: 0, clean: 0, wait: 0, taps: 0, since: 0, press: 0 }); s.spawnAt(b, b.hx, b.hz); }); say(s, 'Welcome to the Fibbing Parlor', '#ffd21f'); go(s, 'hello', s.film ? FILM : 5);
   },
   own(s, b, inp, dt) {
     if (inp.phone) { fake.phone(s, b, inp.phone); return; } if (b.human < 0) { fake.mindOf(s, b, dt); return; } const any = [hit(b, inp, 'jump'), hit(b, inp, 'dash'), hit(b, inp, 'fire')].some(Boolean), down = !!(inp.jump || inp.dash || inp.fire), tap = inp.taps?.[0] ?? -1, x = inp.dl ? -1 : inp.dr ? 1 : Math.abs(inp.mx) > 0.5 ? Math.sign(inp.mx) : 0, y = inp.du ? 1 : inp.dd ? -1 : Math.abs(inp.my) > 0.5 ? Math.sign(inp.my) : 0, step = (x || -y) && !b.moving ? x || -y : 0; b.moving = !!(x || y); if (s.span - s.left < 0.35) return;

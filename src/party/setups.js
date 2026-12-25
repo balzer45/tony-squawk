@@ -37,17 +37,17 @@ export const SETUPS = {
   quiz: {
     start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard', voice: 'people' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]]), ['voice', 'Hosts', VOICES[o.voice][0]]],
     list: (o, k, crew = 1) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries({ how: HOW, topic: TOPICS, level: LEVELS, voice: VOICES }[k]).filter(([i]) => i !== 'pass' || crew > 1).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ show: { len: o.len, how: o.how, topic: o.topic, level: o.level, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level] && !!VOICES[o.voice],
+    extra: (o) => ({ film: true, show: { len: o.len, how: o.how, topic: o.topic, level: o.level, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level] && !!VOICES[o.voice],
   },
   who: {
     start: { play: 'parlor', how: 'bird', cases: 3, chat: 45, odd: true }, rows: (o) => [['play', 'What to play', FIBS[o.play][0]], ...(o.play === 'parlor' ? [['how', 'Who acts', FHOW[o.how][0]], ['cases', 'How long', CASES[o.cases][0]], ['chat', 'Time to talk', CHAT[o.chat][0]], ['odd', 'Surprises', o.odd ? 'On' : 'Off']] : [])],
     list: (o, k) => (k === 'odd' ? [[true, 'On', 'Two fakers, wrong cards, no talking…'], [false, 'Off', 'One faker, every time']] : k === 'cases' || k === 'chat' ? Object.entries(k === 'cases' ? CASES : CHAT).map(([i, [n, w]]) => [+i, n, w]).sort((a, b) => (a[0] || 999) - (b[0] || 999)) : Object.entries({ play: FIBS, how: FHOW }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => (o.play === 'parlor' ? { parlor: { how: o.how, cases: o.cases, chat: o.chat, odd: o.odd } } : {}), ok: (o) => !!FIBS[o.play] && !!FHOW[o.how] && !!CASES[o.cases] && !!CHAT[o.chat] && typeof o.odd === 'boolean',
+    extra: (o) => (o.play === 'parlor' ? { film: true, parlor: { how: o.how, cases: o.cases, chat: o.chat, odd: o.odd } } : {}), ok: (o) => !!FIBS[o.play] && !!FHOW[o.how] && !!CASES[o.cases] && !!CHAT[o.chat] && typeof o.odd === 'boolean',
   },
   kingdom: {
     start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', voice: 'people' }, rows: (o, crew = 1) => [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' ? [] : [['set', 'Subjects', SETS[o.set][0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : []), ['voice', 'Hosts', VOICES[o.voice][0]]],
     list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['expert', LEVELS.expert[0], LEVELS.expert[1]]] : Object.entries({ set: SETS, clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
+    extra: (o) => ({ film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
   },
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },

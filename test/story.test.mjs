@@ -62,7 +62,7 @@ test('side events after the boss are a look back; losing a race never blocks any
 });
 test('saves: progress survives, nonsense does not, and old saves are asked first', () => {
   const s = newSave(); campaign(s); s.story.picks.greg = 'a'; assert.deepEqual(normalise(copy(s)).story, s.story);
-  const bad = copy(s); bad.story = { seen: { nope: 1, prologue: 1 }, picks: { greg: 'zzz' }, runs: 'x', crib: -4, pending: '__proto__' }; assert.deepEqual(normalise(bad).story, { seen: { prologue: 1 }, picks: {}, runs: 0, crib: null, pending: null });
+  const bad = copy(s); bad.story = { seen: { nope: 1, prologue: 1 }, picks: { greg: 'zzz' }, runs: 'x', crib: -4, pending: '__proto__' }; assert.deepEqual(normalise(bad).story, { seen: { prologue: 1 }, picks: {}, runs: 0, crib: null, pending: null, noel: null });
   const old = copy(newSave()); delete old.story; const o = normalise(old); assert.equal(S.needsCatchUp(o), false); assert.deepEqual(S.due(o), ['prologue']);
   old.events = { 'pond-cup1': { runs: 1, best: 1 }, 'pond-cup2': { runs: 1, best: 3 }, 'pond-boss': { runs: 1, best: 1, won: true }, 'marsh-cup1': { runs: 1, best: 2 } }; const v = normalise(old); assert.ok(S.needsCatchUp(v)); assert.deepEqual(S.backlog(v), ['prologue', 'pond.cup2', 'pond.boss.won', 'marsh.arrive']); S.catchUp(v); assert.deepEqual(S.due(v), []); assert.equal(S.needsCatchUp(v), false); assert.equal(S.nextStep(v).id, 'marsh-cup2');
 });

@@ -1,7 +1,8 @@
 // Campaign rules: events, rosters, points, unlocks, pay. Pure functions over a plain save object.
 import { PLACES } from '../hangout/places.js';
 import { formatCode, lapFor } from '../track/library.js';
-import { CAMPAIGN, UPGRADES, AI_DATA, COSMETICS } from '../core/data.js';
+import { CAMPAIGN, UPGRADES, AI_DATA, seasonal, wareOf, wares } from '../core/data.js';
+import { yule } from '../core/season.js';
 import { makeRng } from '../core/rng.js';
 import { clamp, lerp } from '../core/math.js';
 import { AIDriver } from '../sim/AIDriver.js';
@@ -64,12 +65,14 @@ export function buyUpgrade(player, stat) {
   player.bucks -= cost; player.upgrades[stat]++; return true;
 }
 export const playerLevel = (p) => Math.min(CAMPAIGN.maxLevel, Math.floor(Math.sqrt(p.xp / CAMPAIGN.xpPerLevel)) + 1);
-export const cosmetic = (slot, id) => COSMETICS.items[slot].find((c) => c.id === id) ?? COSMETICS.items[slot][0];
-/** Returns 'equipped' | 'bought' | 'locked' | 'poor'. */
+export const cosmetic = (slot, id) => wareOf(slot, id) ?? wares(slot)[0];
+/** What the shop shows: Christmas things only at Christmas, but whoever has one keeps it. */
+export const shelf = (player, slot) => wares(slot).filter((c) => !seasonal(slot, c.id) || yule() || player.owned.includes(`${slot}:${c.id}`));
+/** Returns 'equipped' | 'bought' | 'locked' | 'poor' | 'gone' (Christmas is over). */
 export function chooseCosmetic(player, slot, id) {
   const c = cosmetic(slot, id), key = `${slot}:${id}`;
   if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
-  if (playerLevel(player) < c.level) return 'locked';
+  if (seasonal(slot, id) && !yule()) return 'gone'; if (playerLevel(player) < c.level) return 'locked';
   if (player.bucks < c.price) return 'poor';
   player.bucks -= c.price; player.owned.push(key); player.look[slot] = id; return 'bought';
 }

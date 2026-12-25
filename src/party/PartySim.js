@@ -1,4 +1,5 @@
 // The shared engine under every party minigame: running, jumping, gliding, dashing and shoving. Fixed step, seeded, no rendering.
+import { skipFilm } from './film.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { buildTuning } from '../sim/tuning.js';
@@ -14,7 +15,7 @@ export class PartySim {
   /** entrants: [{ key, name, human: 0..3 | -1, mods, look, skill?, color? }] */
   constructor(id, entrants, { seed = 'PARTY', skill = 0.6, game = GAMES[id], extra = {} } = {}) {   // game, extra: how the hangouts bring their own rules
     if (!game) throw new Error(`Unknown minigame: ${id}`); if (game.variant) game = game.variant(extra);
-    Object.assign(this, { id, game, skill, seed, rng: makeRng(`${seed}/${id}`), time: -3.4, phase: 'countdown', marks: [], limit: game.time, ...extra });
+    Object.assign(this, { id, game, skill, seed, rng: makeRng(`${seed}/${id}`), time: -3.4, phase: 'countdown', marks: [], limit: game.time, ...extra }); if (this.film) this.time = -0.05;   // the film takes the place of three, two, one
     this.birds = entrants.map((e, i) => ({
       id: i, key: e.key, name: e.name, ...(e.phone ? { phone: true } : {}), at: e.at, kits: e.kits, cars: e.cars, ...(e.court ? { court: e.court } : {}), human: e.human, ...(e.corner === undefined ? {} : { corner: e.corner }), color: e.color ?? COLORS[i], S: partyStats(buildTuning(e.mods ?? {})), skill: clamp(e.skill ?? skill + this.rng.range(-0.1, 0.1), 0.05, 1),
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, psi: Math.PI, view: 0, tilt: 0, speed: 0, stride: 0, yawRate: 0, grounded: true, airTime: 0, stun: 0, safe: 0,
@@ -41,6 +42,7 @@ export class PartySim {
       if (this.time < 0) { this.game.ready?.(this, inputs); return; }
       this.phase = 'play'; this.birds.forEach((b) => this.tell(b, 'go'));
     }
+    skipFilm(this, inputs);
     if (this.phase === 'done') { for (const b of this.birds) if (!b.out && !this.game.own) this.move(b, 0, 0, REST, dt); return; }
     for (const b of this.birds) {
       if (b.stun > 0) b.stun -= dt; if (b.safe > 0) b.safe -= dt;
