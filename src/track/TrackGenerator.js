@@ -4,7 +4,7 @@ import { TAU, clamp, lerp, mod, wrapAngle, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { Math, sq } from '../core/steady.js';
 import { HILLS, moreOutlines } from './outlines.js';
-import { howMany, lapTime, overGap, planMoments, shapeRoad, stretch } from './moments.js';
+import { MOMENTS, howMany, lapTime, overGap, planMoments, shapeRoad, stretch } from './moments.js';
 
 export const TRACK_DEFAULTS = Object.freeze({
   lengthMin: 1500, lengthMax: 2300,
@@ -252,7 +252,7 @@ function generateLap(seed, o) {
     const L = loopLength(p), N = Math.round(L / o.ds), ds = L / N; p = resample(p, N); for (let k = 0; k < 8; k++) p = p.map((e, i) => { const a = p[mod(i - 1, N)], b = p[(i + 1) % N]; return { x: (a.x + 2 * e.x + b.x) / 4, z: (a.z + 2 * e.z + b.z) / 4 }; });
     if (!clearanceOk(p, ds, o.clearance)) continue; const kappa = curvatures(headings(p), ds); if (Math.max(...kappa.map(Math.abs)) > 1.12 / q.minRadius) continue;
     const lap = lapTime(blur(kappa, 2), ds) * (o.rally ? 0.84 : 1), off = lap / o.seconds; if (Math.abs(off - 1) > (tight++ > 12 ? 0.14 : 0.08)) { metres = clamp(metres * lerp(1, 1 / off, 0.7), 18 * o.seconds, 56 * o.seconds); continue; }
-    const plan = planMoments(rng.fork('moments'), p, blur(kappa, 2), ds, o.seconds, o.rally); if (!plan || plan.list.length < Math.max(1, howMany(o.seconds) - (attempt > 60 ? 1 : 0))) continue;
+    const plan = planMoments(rng.fork('moments'), p, blur(kappa, 2), ds, o.seconds, o.rally, o.biome); if (!plan || plan.list.length < Math.max(1, howMany(o.seconds) - (attempt > 60 ? 1 : 0))) continue;
     return finishTrack(seed, attempt, p, L, N, ds, rng, { ...q, plan, lap });
   }
   throw new Error(`No ${o.seconds} second road for seed "${seed}"`);
@@ -287,7 +287,7 @@ function finishTrack(seed, attempt, p, L, N, ds, rng, o) {
     if (worst(c, 40, 40) > 1 / 90) continue;
     half = half.map((h, i) => h - 3.5 * (1 - smoothstep(15, 45, Math.abs(i - c) * ds)));
   }
-  for (const q of moments) { const w = q.kind === 'loop' ? 8 : q.kind === 'corkscrew' ? 9 : 10.5; half = half.map((h, i) => lerp(h, w, smoothstep(q.s0 - 50, q.s0 - 6, i * ds) * (1 - smoothstep(q.s1 + 6, q.s1 + 50, i * ds)))); }
+  for (const q of moments) { const w = MOMENTS[q.kind].wide ?? 10.5; half = half.map((h, i) => lerp(h, w, smoothstep(q.s0 - 50, q.s0 - 6, i * ds) * (1 - smoothstep(q.s1 + 6, q.s1 + 50, i * ds)))); }
   half = blur(half.map((h, i) => { const m = Math.min(i, N - i) * ds; return clamp(lerp(Math.max(9.5, o.halfBase), h, smoothstep(50, 100, m)), o.halfMin, o.halfMax); }), 3);
 
   // Rally stages reuse a loop with its last stretch cut away, which leaves an open point-to-point road.

@@ -2,7 +2,7 @@
 import { shine } from './finish.js';
 import { Wonders } from './wonders/index.js';
 import * as THREE from 'three';
-import { curl, curlAt, overGap } from '../track/moments.js';
+import { MOMENTS, curl, curlAt, overGap } from '../track/moments.js';
 import { Moments } from './moments.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mod, clamp } from '../core/math.js';
@@ -49,7 +49,7 @@ export function buildTrackMesh(track) {
   const grid = track.tour?.k ? 0 : 2;                      // no start line where a portal lets you out
   for (let i = 0; i < track.N; i++) {
     if (!track.open(i * track.ds)) continue;                   // the removed stretch of a rally stage
-    if (track.moments && overGap(track, (i + 0.5) * track.ds)) continue; curled = track.moments ? curlAt(track, (i + 0.5) * track.ds) : null; if (curled?.hops) curled = null;
+    if (track.moments && overGap(track, (i + 0.5) * track.ds)) continue; curled = track.moments ? curlAt(track, (i + 0.5) * track.ds) : null; if (curled?.hops) curled = null; if (curled && MOMENTS[curled.kind].bare) continue;
     const s0 = i * track.ds, s1 = (i + 1) * track.ds, h0 = track.half[i], h1 = track.half[(i + 1) % track.N], mid = s0 + track.ds / 2;
     const type = track.zoneAt(mid), onRamp = track.ramps.find((r) => mid >= r.s0 && mid < r.s1);
     const base = onRamp ? C(Math.floor(i / 2) % 2 ? 0xffb300 : 0x2b2b38) : C(SURFACES[type].color).multiplyScalar(type === 'boardwalk' ? (i % 2 ? 1.12 : 0.86) : 0.96 + (Math.floor(i / 3) % 2) * 0.07);

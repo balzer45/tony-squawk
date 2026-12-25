@@ -12,14 +12,29 @@ A word such as `/40S` in the code asks for a lap of about 40 seconds (a stage, w
 
 One a lap, so that it stays special; two from 80 seconds up, at least a quarter of a lap apart. A cannon or a waterfall changes the height of the road, and the rest of the lap gives that back little by little. `src/track/moments.js` plans them as plain data on the track (`track.moments`), `src/render/moments.js` draws them in the colours of the map.
 
-| Moment | What happens |
+Every moment belongs to one world (`home`), so what you meet in one world you meet nowhere else. `giantsOf(biome)` lists them.
+
+| World | Its giants |
 |---|---|
-| Cannon, twister, climb | Take you up 50 to 80 m: fired, sucked up, or on foot |
-| Falls, dive, slide | Bring you back down: over a waterfall, off a high board into a giant float, or along a flume |
-| Leap, isles | One huge jump over a crater, or a string of islands |
-| Loop, corkscrew, wall | The road goes over your head, all the way round, or up on its side |
-| Parting | Between two walls of water with whales in them |
-| Striders, topple, meteors | Giants walk across, a tower falls over the road, burning rocks land beside it |
+| Neon Salt Flats | Beam (a mothership takes you up), ribbon (the road ripples through the air) |
+| Tropical Boardwalk | Loop, twister (a waterspout) |
+| Volcanic Lagoon | Leap over a crater |
+| Concrete Jungle | Wall (the road on its side), topple (a tower falls over it) |
+| Frozen Marsh | Slide down a flume of ice |
+| World on Fire | Meteors |
+| World War Two | Cannon |
+| Lost Temple | Falls, over a waterfall |
+| The Lucky Strip | Roulette (once round the wheel), pinball (off three bumpers in the air) |
+| Cloud Kingdom | Isles, from one to the next |
+| Haunted Swamp | Hands out of the ground, overturn (a graveyard the other way up) |
+| The Toy Room | Striders walk over you |
+| Blossom Valley | Corkscrew |
+| The Sunken City | Parting, between two walls of water |
+| Moon Base | Orbit round a planet, assemble (a road that builds itself) |
+| The Clockwork Works | Climb |
+| Candy Kingdom | Dive |
+
+The later ones are drawn in `src/render/giants.js`. A new shape for the road is one line in `RIDES`: where its middle goes, and how it rolls.
 
 - **Flights are fair.** `overGap()` is the hole in the road. At the lip `touchMoments()` finds the hop and `soar()` launches the bird; gravity and forward pull are set so that everybody reaches the far side, however slow. Steering still works in the air. A reset over a gap puts you on the run-up.
 - **Curled roads are flat to the physics.** `curl()` bends the road, the birds and the camera only when they are drawn, so nobody falls off a loop, and rivals and LAN need to know nothing about it.

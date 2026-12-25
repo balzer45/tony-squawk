@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { TAU, clamp, lerp, mod, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { FLY, curl, curlAt, overGap } from '../track/moments.js';
+import { GIANTS } from './giants.js';
 import { K, Sculpt, setAt, statue, veil, wonderMaterial } from './wonders/kit.js';
 
 // ---------- birds and cameras on a curled road
@@ -33,7 +34,7 @@ const PI = Math.PI;
 export class Moments {
   constructor(track, particles) {
     this.track = track; this.group = new THREE.Group(); this.ticks = []; this.particles = particles; this.mood = MOOD[track.biome] ?? MOOD.boardwalk; this.mat = wonderMaterial(0.6); this.near = wonderMaterial(1);
-    this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) DRAW[q.kind](this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
+    this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) (DRAW[q.kind] ?? GIANTS[q.kind])(this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
     const m = this.S.mesh(this.mat); m.frustumCulled = false; this.group.add(m); this.S = null;
   }
   /** Road frame: s along, d right, h up. */
@@ -71,11 +72,11 @@ export class Moments {
 }
 
 /** Glowing rails along both edges of a stretch, wherever it curls. */
-function rails(m, q, r = 0.42) { const { S } = m, n = Math.ceil((q.s1 - q.s0) / 3); for (const k of [-1, 1]) S.tube(Array.from({ length: n + 1 }, (_, i) => { const s = lerp(q.s0, q.s1 - 0.01, i / n); return m.C(s, k * (m.wide(s) + 0.5), 1.3); }), r, K.neon, { seg: 6, per: 90, u0: k > 0 ? 0 : 0.35, glow: 1 }); }
+export function rails(m, q, r = 0.42) { const { S } = m, n = Math.ceil((q.s1 - q.s0) / 3); for (const k of [-1, 1]) S.tube(Array.from({ length: n + 1 }, (_, i) => { const s = lerp(q.s0, q.s1 - 0.01, i / n); return m.C(s, k * (m.wide(s) + 0.5), 1.3); }), r, K.neon, { seg: 6, per: 90, u0: k > 0 ? 0 : 0.35, glow: 1 }); }
 /** Water or lava running down the road, h above it. */
-function river(m, s0, s1, h = 0.09) { const n = Math.ceil((s1 - s0) / 3); m.S.sheet(n, 8, (u, v) => { const s = lerp(s0, s1, u), w = m.wide(s) - 0.3, f = v * 2 - 1; return [...m.P(s, f * w, h + 0.25 * Math.abs(f) ** 6), 0.15 + 0.7 * Math.abs(f) ** 3]; }, m.mood.flow, { su: (s1 - s0) * (m.mood.flow === K.dye ? 0.012 : 0.1), sv: 3, glow: 0.35 }); }   // dye runs in long streaks: short ones flicker
+export function river(m, s0, s1, h = 0.09) { const n = Math.ceil((s1 - s0) / 3); m.S.sheet(n, 8, (u, v) => { const s = lerp(s0, s1, u), w = m.wide(s) - 0.3, f = v * 2 - 1; return [...m.P(s, f * w, h + 0.25 * Math.abs(f) ** 6), 0.15 + 0.7 * Math.abs(f) ** 3]; }, m.mood.flow, { su: (s1 - s0) * (m.mood.flow === K.dye ? 0.012 : 0.1), sv: 3, glow: 0.35 }); }   // dye runs in long streaks: short ones flicker
 /** A curtain falling from a lip: from (s, d) at height y, thrown out metres forward (along) or sideways (across). */
-function curtain(m, at, y, w, o = {}) { const T = Math.sqrt(y / 5), n = 16; m.S.sheet(n, 10, (u, v) => { const f = v * 2 - 1, t = u * T, out = 1 + (o.out ?? 5) * t, h = Math.max(0.4, y - 5 * t * t); return [...at(f * w * (1 + 0.12 * u), out + 0.8 * Math.sin(f * 9 + u * 4), h), clamp(0.12 + 0.8 * u + 0.4 * Math.abs(f) ** 4, 0, 1)]; }, m.mood.flow, { su: y * 0.12, sv: 3.4, glow: 0.4 }); }
+export function curtain(m, at, y, w, o = {}) { const T = Math.sqrt(y / 5), n = 16; m.S.sheet(n, 10, (u, v) => { const f = v * 2 - 1, t = u * T, out = 1 + (o.out ?? 5) * t, h = Math.max(0.4, y - 5 * t * t); return [...at(f * w * (1 + 0.12 * u), out + 0.8 * Math.sin(f * 9 + u * 4), h), clamp(0.12 + 0.8 * u + 0.4 * Math.abs(f) ** 4, 0, 1)]; }, m.mood.flow, { su: y * 0.12, sv: 3.4, glow: 0.4 }); }
 const S2 = (m) => m.S;
 /** Everything a drop has: the river, the falls beside and beneath you, the pool, the spray and a rainbow. */
 function falls(m, q) {
@@ -172,8 +173,8 @@ const DRAW = {
     m.ticks.push((time, dt, eyes) => { L.forEach((e, i) => { const u = mod(time - e.t, T) / fall, h = 330 * (1 - u), on = u < 1, x = e.p[0] + e.v[0] * h, z = e.p[2] + e.v[2] * h; setAt(im, i, on ? [x, h, z] : [e.p[0], 1.5, e.p[2]], time * (on ? 2 : 0) + i, on ? e.k : e.k * 0.8, on ? time : i); for (const v of tails[i]) { v.visible = on; if (on) { v.position.set(x, h, z); v.quaternion.setFromUnitVectors(UP, B.set(...e.v).normalize()); } } if (e.was && !on) { const g = Math.abs(m.gap(eyes, e.s)); if (g < 230) m.spray([e.p[0], 2, e.p[2]], 60, i % 2 ? 0xff7a14 : 0xffe14d, 30, 14); if (g < 90) m.shook = 0.25; } e.was = on; }); im.instanceMatrix.needsUpdate = true; });
   },
 };
-function arches(m, q, gap) { const { S } = m; for (let s = q.s0 + gap * 0.5; s < q.s1; s += gap) { const w = m.wide(s) + 3; S.tube(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * PI; return m.P(s, Math.cos(a) * w, Math.sin(a) * 17 - 2); }), 0.8, K.neon, { seg: 8, per: 1e6, u0: s * 0.006, glow: 1 }); } }
+export function arches(m, q, gap) { const { S } = m; for (let s = q.s0 + gap * 0.5; s < q.s1; s += gap) { const w = m.wide(s) + 3; S.tube(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * PI; return m.P(s, Math.cos(a) * w, Math.sin(a) * 17 - 2); }), 0.8, K.neon, { seg: 8, per: 1e6, u0: s * 0.006, glow: 1 }); } }
 /** A whale, nose along +z, about 50 long. */
-function whale() { const S = new Sculpt(); S.sheet(24, 16, (u, v) => { const a = v * TAU, r = 9 * Math.sin(Math.min(1, u * 1.04) * PI) ** 0.55 * (1 - 0.55 * u); return [Math.cos(a) * r, Math.sin(a) * r * 0.86 + 5 * Math.max(0, u - 0.6) ** 1.3, lerp(24, -24, u)]; }, K.dye, { su: 0.35, u0: 0.5, glow: 0.35 }); for (const s of [-1, 1]) S.sheet(6, 3, (u, v) => [s * (7 + u * 12), -3 - u * 3, 8 - v * 6 * (1 - u) - u * 6], K.dye, { u0: 0.7, su: 0.2, glow: 0.35 }).sheet(6, 3, (u, v) => [s * u * 11, 2.4 + u * 1.4, -23 - u * 6 - v * 6 * (1 - u)], K.dye, { u0: 0.7, su: 0.2, glow: 0.35 }).ball(0.9, [s * 7.6, 0.6, 15], K.plain, { color: 0x0a0810 }); return S; }
+export function whale() { const S = new Sculpt(); S.sheet(24, 16, (u, v) => { const a = v * TAU, r = 9 * Math.sin(Math.min(1, u * 1.04) * PI) ** 0.55 * (1 - 0.55 * u); return [Math.cos(a) * r, Math.sin(a) * r * 0.86 + 5 * Math.max(0, u - 0.6) ** 1.3, lerp(24, -24, u)]; }, K.dye, { su: 0.35, u0: 0.5, glow: 0.35 }); for (const s of [-1, 1]) S.sheet(6, 3, (u, v) => [s * (7 + u * 12), -3 - u * 3, 8 - v * 6 * (1 - u) - u * 6], K.dye, { u0: 0.7, su: 0.2, glow: 0.35 }).sheet(6, 3, (u, v) => [s * u * 11, 2.4 + u * 1.4, -23 - u * 6 - v * 6 * (1 - u)], K.dye, { u0: 0.7, su: 0.2, glow: 0.35 }).ball(0.9, [s * 7.6, 0.6, 15], K.plain, { color: 0x0a0810 }); return S; }
 /** A giant's body without its legs, hips at y = 0, facing +z. */
 function strut(S) { S.sheet(24, 18, (u, v) => { const a = u * PI, b = v * TAU, w = Math.sin(a) ** 0.8, z = Math.cos(a); return [13 * w * Math.cos(b), 6 + 12 * w * Math.sin(b) - z * z * 3 - (z < 0 ? z * 7 : 0), z * 25]; }, K.dye, { su: 5, sv: 3, glow: 0.3 }).tube(Array.from({ length: 24 }, (_, i) => { const u = i / 23; return [0, 10 + 36 * u + 5 * Math.sin(u * PI), 20 + 14 * Math.sin(u * PI) - 12 * Math.sin(u * TAU) * 0.5 * u - 4 * u]; }), (u) => 6.5 - 3.4 * u ** 0.6, K.dye, { seg: 14, per: 9, sv: 2, glow: 0.3 }).ball(5.6, [0, 47, 17], K.dye, { su: 2, glow: 0.3 }).tube([[0, 47, 21], [0, 46.6, 26], [0, 44, 30], [0, 40, 31]], (u) => 3.4 * (1 - u) ** 0.55 + 0.2, K.plain, { seg: 10, color: 0xfff0d0, glow: 0.3 }); for (const k of [-1, 1]) S.ball(1.3, [k * 4.6, 49, 20], K.lamp, { color: 0xffe14d, glow: 0.8 }); for (let i = -3; i <= 3; i++) S.tube([[i * 1.5, 11, -21], [i * 3.4, 17 - Math.abs(i), -32], [i * 5, 19 - Math.abs(i) * 2.5, -41]], (u) => 3 * Math.sin((u * 0.9 + 0.1) * PI) + 0.3, K.dye, { seg: 7, per: 9, glow: 0.3 }); }

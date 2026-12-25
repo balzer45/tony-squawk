@@ -48,7 +48,7 @@ export const packRoad = (track) => JSON.stringify(track, ROUGH);
 export const roadMark = (track) => hashString(JSON.stringify(track, (k, v) => { v = ROUGH(k, v); return typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : v; }));
 export function lendRoad(code, packed) { const q = JSON.parse(packed); return keep(formatCode(parseCode(code)), q.legs ? joinLegs(q.code, q.seed, q.legs.map((t) => new Track(t))) : new Track(q)); }
 function build(p, key) {
-  const t = generateTrack(p.seed, { ...genFor(p.biome, p.layout), rally: p.rally, ...(p.lap ? { seconds: p.lap } : {}) });
+  const t = generateTrack(p.seed, { ...genFor(p.biome, p.layout), biome: p.biome, rally: p.rally, ...(p.lap ? { seconds: p.lap } : {}) });
   t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC, layout: p.layout }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); return t;
 }
 export function trackFromCode(code) {
