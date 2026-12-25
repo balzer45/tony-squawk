@@ -1,7 +1,7 @@
 // Reads trivia questions out of plain text or a spreadsheet, for tools/trivia.mjs.
 //   One question on a line: Category | Question | Answer | wrong | wrong | wrong. The wrong ones may be left out, and so may the category. Tabs, semicolons and commas work as well.
 /** What may stand in brackets: a tone for the voice. */
-const TAGS = 'plain excited angry sad whisper sarcastic surprised scared dramatic laugh chuckle sigh gasp groan cough sniff shush'.split(' ').concat('clear throat');
+const TAGS = 'plain excited angry sad whisper sarcastic surprised scared dramatic laugh chuckle sigh gasp groan sniff shush'.split(' ');
 const MOST = 3000;
 const TAG = /\[([a-z ]{3,16})\]/gi, knows = (k) => TAGS.includes(k.toLowerCase());
 /** The words without the directions for the voice. */
