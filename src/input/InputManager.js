@@ -144,7 +144,7 @@ export class InputManager {
         const val = (b) => pad.buttons[b]?.value ?? 0, on = (b) => !!pad.buttons[b]?.pressed, edge = (b) => on(b) && !slot.prev[b];
         const rim = readWheel(raws[slot.index], pad, this.maps[slot.id]); if (rim) inp.rim = rim;   // a racing wheel: the car games read it exactly, everything else sees a pad
         const cross = !!this.maps[slot.id] && !this.maps[slot.id]['Left stick right']; if (cross) { pad.axes[0] = val(BTN.RIGHT) - val(BTN.LEFT); pad.axes[1] = val(BTN.DOWN) - val(BTN.UP); }   // no stick at all: the D-pad steers
-        const sx = shapeAxis(pad.axes[0] ?? 0, this.settings);
+        const sx = shapeAxis(pad.axes[0] ?? 0, this.settings); if (!rim) inp.raw = pad.axes[0] ?? 0;
         inp.throttle = Math.max(inp.throttle, shapeTrigger(val(BTN.R2))); inp.brake = Math.max(inp.brake, shapeTrigger(val(BTN.L2)));
         if (sx) { inp.steer = sx; inp.analog = true; }
         const sy = shapeAxis(pad.axes[1] ?? 0, this.settings); if (sy) inp.pitch = -sy;   // stick forward = nose down

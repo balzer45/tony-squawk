@@ -17,8 +17,8 @@ export const openGames = (save) => [...GAME_IDS.filter((id) => !GAMES[id].full &
 /** Those that work with n birds at the table. */
 const fits = (L, n) => { const F = L.filter((id) => (GAMES[id].least ?? 2) <= n); return F.length ? F : ['shrimpStorm']; };
 /** The next table: { G, cup }. us: the entrants of the people, for a LAN; otherwise the garage birds of this computer. lan: a cup made for them. */
-export function newTable(save, { choice, players, level, own, seed, us = null, lan = null }) {
-  const lv = LEVELS[level].off && players < 2 ? 1 : level, n = seatsAt(choice, players, lv), cup = lan ?? newCup(save, { players, level: lv, own }, ['shrimpStorm'], `board/${seed}`); cup.field = cup.field.slice(0, n - players);
+export function newTable(save, { choice, players, level, own, seed, stories = true, us = null, lan = null }) {
+  const lv = LEVELS[level].off && players < 2 ? 1 : level, n = seatsAt(choice, players, lv), cup = lan ?? newCup(save, { players, level: lv, own, stories }, ['shrimpStorm'], `board/${seed}`); cup.field = cup.field.slice(0, n - players);
   const T = { cup, G: null }, E = seated(save, T, us); T.G = newBoardGame({ seed, board: choice.board, rounds: choice.rounds, honours: choice.honours, people: E.map((e) => ({ key: e.key, name: e.name, human: e.human >= 0, skill: e.skill })), pool: poolOf(fits(chosen(openGames(save), choice), n)) }); return T;
 }
 /** The birds at the table, in the order of the board. */
@@ -26,7 +26,7 @@ export const seated = (save, T, us = null) => lineup(save, { ...T.cup, games: ['
 /** Who plays the minigame that is up, and how it is set: { id, seed, extra, field, skill }. Only birds from the table, whatever the game: nobody is brought in to fill it up. Side against side the birds alternate, one from each, because that is how every team game deals them out. */
 export function cast(T, E) {
   const Q = T.G.game, arms = shortFor(Q.id, Q.seed, Q.teams) ?? armsFor(Q.id, Q.seed), birds = Q.birds.map((i) => E[i]), order = Q.teams ? [0, 1].map((t) => birds.filter((_, k) => Q.side[k] === t)) : null;
-  return { id: Q.id, seed: Q.seed, extra: arms, field: order ? order[0].flatMap((e, k) => [e, order[1][k]]).filter(Boolean) : birds, skill: LEVELS[T.cup.rules.level].skill };
+  return { id: Q.id, seed: Q.seed, extra: arms?.car ? { ...arms, car: { ...arms.car, drama: T.cup.rules.stories !== false } } : arms, field: order ? order[0].flatMap((e, k) => [e, order[1][k]]).filter(Boolean) : birds, skill: LEVELS[T.cup.rules.level].skill };
 }
 /** The bird that played for somebody at the table. By its place in the field, because basketball uses the name "key" for something else. */
 export const birdOf = (T, field, sim, i) => sim.birds[field.findIndex((e) => e.key === T.G.people[i].key)];

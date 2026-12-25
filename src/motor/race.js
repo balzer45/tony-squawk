@@ -5,10 +5,12 @@ import { along, headingAt, locate, near0, place, surface, trackOf } from './trac
 import { TIRES, drive, fit, newCar, wakeAt } from './physics.js';
 import { callIn, firstPlan, linesOf, putOff, startPlan, stopDone, turnPlan } from './strategy.js';
 import { DRIVING, carFor, eased } from './cars.js';
-import { envFor, wallsAt } from './road.js';
+import { envFor, wallsAt, rainOn, roadOf, wearIn } from './road.js';
 import { planOf, steerTo } from './driver.js';
 import { guideOf } from './line.js';
+import { inGrip } from './hands.js';
 import { crewOf } from './crews.js';
+import { drama, startDrama, touched } from './drama.js';
 
 const STEP = 1 / 60, hyp = Math.hypot, round = (v, k = 100) => Math.round(v * k) / k;
 export const STOCK_POINTS = (place) => (place === 1 ? 55 : place <= 36 ? Math.max(1, 37 - place) : 1), GRAND_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], STAGE_POINTS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -28,7 +30,7 @@ export function motorGame(kind, info) {
   const grand = kind === 'grand', V0 = grand ? GRAND : STOCK, first = grand ? 'spielberg' : 'bristol';
   const G = {
     ...info, kind, motor: true, ghosts: true, free: true, crisp: true, camera: 'road', time: 1e6, least: 1, squad: 12,
-    variant(x) { const o = { venue: first, laps: 3, field: 12, grid: 'middle', sky: 'dry', damage: 1, rules: true, feel: 'arcade', ...x?.car }; if (!DRIVING[o.feel]) o.feel = 'arcade'; if (!V0[o.venue]) o.venue = first; o.field = clamp(o.field, 1, Math.min(grand ? 22 : 38, V0[o.venue].most ?? 99)); return { ...G, o, squad: o.same ? undefined : o.field, limit: 1e6 }; },
+    variant(x) { const o = { venue: first, laps: 3, field: 12, grid: 'middle', sky: 'dry', damage: 1, rules: true, feel: 'arcade', drama: true, ...x?.car }; if (!DRIVING[o.feel]) o.feel = 'arcade'; if (!V0[o.venue]) o.venue = first; o.field = clamp(o.field, 1, Math.min(grand ? 22 : 38, V0[o.venue].most ?? 99)); return { ...G, o, squad: o.same ? undefined : o.field, limit: 1e6 }; },
     floor: (s, x, z, b) => b?.y ?? 0, bot: () => REST, input: (p) => p,
 
     init(s) {
@@ -47,10 +49,10 @@ export function motorGame(kind, info) {
       // The grid. Qualifying is worked out for the computers and, unless the players drive for it, they start where the menu said.
       const people = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0).sort((a, b) => b.mind.pace + 0 - a.mind.pace); rest.forEach((b, i) => { b.mind.q = i + s.rng.range(-3, 3); }); rest.sort((a, b) => a.mind.q - b.mind.q); const where = o.grid === 'front' ? 0 : o.grid === 'back' ? rest.length : Math.floor(rest.length / 2); s.order = [...rest.slice(0, where), ...people, ...rest.slice(where)].map((b) => b.id); s.order.forEach((id, i) => { s.birds[id].place = s.birds[id].from = i + 1; });
       s.stalls = {}; s.order.forEach((id, i) => { const b = s.birds[id]; b.stall = grand ? b.car.team : i % T.pit.count; });
-      s.film = 15; s.flag = 'film'; if (o.grid === 'quali' && people.length) { s.flag = 'film'; s.quali = true; } formGrid(s); s.time = -0.05;
+      s.film = 15; s.flag = 'film'; if (o.grid === 'quali' && people.length) { s.flag = 'film'; s.quali = true; } formGrid(s); s.time = -0.05; if (people.length) startDrama(s, o.drama !== false && !o.same);
     },
     own(s, b, inp) { b.mind.inp = inp; },
-    step(s, dt) { advance(s, dt); },
+    step(s, dt) { advance(s, dt); drama(s, dt); },
     over: (s) => s.flag === 'over', end(s) { settle(s); }, worth: (s, b) => 100 - b.place,
     sheet: (s) => sheetOf(s), card: (s, b) => (b.dnf && !b.fin ? 'Out' : `${b.points} points`), unit: 'points', helps: ['speed', 'accel', 'grip', 'stop'],
   };
@@ -120,6 +122,8 @@ function pacing(s, b, M) {
 }
 function green(s) { s.flag = 'green'; s.caution = null; s.since = 0; s.greenAt ??= s.clock; for (const b of s.birds) { b.auto = false; b.mind.react = b.human >= 0 ? 0 : s.rng.range(0.02, 0.3 - 0.2 * b.skill); b.mind.lane = grandOf(s) ? null : slotOf(s, b.mind.post ?? 0)[1]; b.mind.laneT = grandOf(s) ? 0 : 3 + s.rng.range(0, 2.5); b.mind.dd = b.d; s.tell(b, 'green'); } everyone(s, s.overtime ? 'Overtime! Green, two laps to go' : 'Green flag', '#4fe07f'); }
 
+/** Two cars side by side are drawn together. */
+const E2 = (b, near, way) => { b.mind.env.side += way * near * 380; };
 // ---------- the air: towing, dirty air, side drafting
 function air(s) {
   const T = s.track, list = s.birds.filter((b) => !b.gone && b.mind.p.i >= 0).sort((a, b) => b.mind.p.s - a.mind.p.s), n = list.length; s.near = list;
@@ -127,8 +131,16 @@ function air(s) {
     const b = list[q], M = b.mind, spec = M.spec, E = M.env; let tow = 0, dirty = 0, push = 0, side = 0; const vv = clamp((M.c.vx - 18) / 25, 0, 1);
     if (vv > 0) { for (let k = 1; k < n; k++) { const o = list[(q - k + n) % n]; let ds = o.mind.p.s - M.p.s; if (ds < 0) ds += T.len; const gap = ds - spec.long; if (gap > 130) break; if (o.pit) continue; const w = wakeAt(spec, gap, o.d - b.d); tow = Math.max(tow, w) + Math.min(tow, w) * 0.22; dirty = Math.max(dirty, w); if (ds < spec.long) side += Math.exp(-Math.abs(Math.abs(o.d - b.d) - 2.1) * 1.4) * (1 - ds / spec.long); }
       const o = list[(q + 1) % n]; let ds = M.p.s - o.mind.p.s; if (ds < 0) ds += T.len; if (n > 1 && ds - spec.long < 9) push = wakeAt(spec, ds - spec.long, o.d - b.d); }
-    const bend = clamp(Math.abs(T.K[M.p.i]) * 400, 0, 1); E.air = 1 - vv * Math.min(0.55, tow * spec.draft + push * spec.push) + vv * side * 0.05; E.down = 1 - vv * dirty * spec.wake * (0.35 + 0.65 * bend); E.front = vv * dirty * (spec.kind === 'grand' ? 0.022 : 0.028) * bend; b.tow = round(vv * tow, 20);
+    const bend = clamp(Math.abs(T.K[M.p.i]) * 400, 0, 1); E.air = 1 - vv * Math.min(0.55, tow * spec.draft + push * spec.push);
+      void side; E.down = 1 - vv * dirty * spec.wake * (0.35 + 0.65 * bend); E.front = vv * dirty * (spec.kind === 'grand' ? 0.022 : 0.028) * bend; b.tow = round(vv * tow, 20);
+      // Turbulence: behind a stock car the air comes in lumps, and the car shivers. Beside one, the nose that hangs back by a door piles air onto the other car's tail and slows it down.
+      const lump = grandOf(s) ? 0.35 : 1, w = vv * dirty * lump, t = s.time * 7 + b.id * 2.4; E.twist = w * spec.inertia * 0.16 * (Math.sin(t) + 0.7 * Math.sin(t * 1.73 + 1)); E.side = w * spec.mass * 0.22 * Math.sin(t * 1.31 + 2); b.buff = round(w, 10); M.held = 0; M.loose = 0;
   }
+  if (!grandOf(s)) for (let q = 0; q < n; q++) for (let k = 1; k < n; k++) {
+    const b = list[q], o = list[(q - k + n) % n], L = b.mind.spec.long; let ds = o.mind.p.s - b.mind.p.s; if (ds < 0) ds += T.len; if (ds > L + 4 || k > 5) break; const gap = Math.abs(o.d - b.d), v = clamp((o.mind.c.vx - 25) / 30, 0, 1); if (o.pit || b.pit) continue;
+    if (ds < L && ds > L * 0.18 && gap < 3.4) { const near = Math.exp(-Math.abs(gap - 2.05) * 1.6) * v; o.mind.held = Math.max(o.mind.held, near * (1 - Math.abs(ds / L - 0.5))); E2(b, near, Math.sign(o.d - b.d)); } else if (ds >= L && gap < 1.4) o.mind.loose = Math.max(o.mind.loose, v * (1 - (ds - L) / 4) * (1 - gap / 1.4));
+  }
+  for (const b of list) { const M = b.mind; if (M.held) M.env.air += 0.085 * M.held; if (M.loose) M.env.front -= 0.03 * M.loose; b.side = round(M.held ?? 0, 10); }
 }
 
 // ---------- one car
@@ -146,7 +158,7 @@ function driveOne(s, b, dt) {
   if (s.flag === 'grid' && grand && !me) { I.brk = 1; I.thr = 0; }
   // Wings that lie flat on the straights, the electric boost and the overtake allowance.
   if (grand) { const straight = T.flat ?? (T.flat = zonesOf(T)); const zone = straight[p.i] && !s.wet && s.flag === 'green' && v > 40; b.zone = !!zone; I.wing = zone && I.brk < 0.02 && (mine ? (M.assists.gears || inp.tri || M.wingOn) && I.thr > 0.2 : true); if (!mine) { I.boost = s.flag === 'green' ? (b.over ? 1.5 : M.push ? 1 : 0.72) : 0; if (b.over) M.overT = (M.overT ?? 0) + dt; } b.boosting = I.boost > 0.9 && c.store > 1000 && I.thr > 0.6 ? 1 : 0; }
-  envFor(T, spec, b, p, M.env, s.wet, b.pit > 0); M.env.wear = s.scale * (T.V.abrasive ?? 1) * (T.V.concrete ? 0.9 : 1); M.env.thirst = grand ? 1 : s.scale; const drag = c.f0 + c.f1; void drag;
+  const road = roadOf(s); envFor(T, spec, b, p, M.env, s.wet, b.pit > 0, road); if (!b.pit) wearIn(road, T, p.s, p.d, dt, v, clamp((c.slip ?? 0) * 1.4, 0, 1), s.scale); if (b === s.birds[0] && s.wet && (s.poured = (s.poured ?? 0) + dt) > 2) { rainOn(road, s.wet, s.poured); s.poured = 0; } M.env.wear = s.scale * (T.V.abrasive ?? 1) * (T.V.concrete ? 0.9 : 1); M.env.thirst = grand ? 1 : s.scale; const drag = c.f0 + c.f1; void drag;
   if (me && mine && !inp.wheel && M.assists.steer) I.esp = 1; if (spec.arcade) { I.esp = 2; if (I.tc) I.tc = 1; for (let i = 0; i < 4; i++) if (M.env.grip) M.env.grip[i] = Math.max(M.env.grip[i], 0.8); } c.bankNow = M.env.bank;
   if (b.job) { c.vx = c.vy = c.r = 0; c.w0 = c.w1 = c.w2 = c.w3 = 0; c.rpm = spec.idle * 1.4; for (let i = 0; i < 4; i++) c[`t${i}`] = Math.max(60, c[`t${i}`] - dt * 2); } else drive(spec, c, b, I, M.env, dt); if (!Number.isFinite(b.x + c.vx)) { put(s, b, b.run, 0, 10); }
   locate(T, b.x, b.z, p); walls(s, b, M); b.y = surface(T, p.s, p.d); b.d = p.d;
@@ -165,7 +177,7 @@ export function zonesOf(T) { const n = T.n, on = new Uint8Array(n); let run = 0;
 /** What a person does with pedals, wheel, keys and buttons. */
 function hands(s, b, M, q, v) {
   const I = M.ctl, A = M.assists, c = M.c, grand = M.spec.kind === 'grand', W = M.was; I.wheel = !!q.wheel; const keys = !!q.keys && !q.analog && !q.wheel && !q.mouse;
-  let st = -(q.steer ?? 0); if (!I.wheel) { const near = 1 / (1 + (v / (grand ? 34 : 30)) ** 1.55), room = Math.max(near, (M.spec.slipA * 1.55 + Math.atan((M.spec.base * M.spec.mu * 9.81 * (1 + v * v * (grand ? 0.00055 : 0.0002))) / Math.max(60, v * v))) / M.spec.lock); if (keys) { M.keyed = (M.keyed ?? 0) + clamp(st - (M.keyed ?? 0), -(st ? 3.2 : 5.5) * STEP, (st ? 3.2 : 5.5) * STEP); st = M.keyed; } st *= Math.min(1, room); if (A.steer && v > 8) st += clamp(Math.atan2(c.vy, Math.max(4, c.vx)) * 0.75, -0.25, 0.25) / M.spec.lock; } st *= M.spec.rack ** 0.5;
+  let st = -(q.steer ?? 0); if (!I.wheel) { const near = 1 / (1 + (v / (grand ? 34 : 30)) ** 1.55), room = Math.max(near, (M.spec.slipA * 1.4 + Math.atan((M.spec.base * M.spec.mu * 9.81 * (1 + v * v * (grand ? 0.00055 : 0.0002))) / Math.max(60, v * v))) / M.spec.lock); if (keys) { M.keyed = (M.keyed ?? 0) + clamp(st - (M.keyed ?? 0), -(st ? 3.2 : 5.5) * STEP, (st ? 3.2 : 5.5) * STEP); st = M.keyed; } st *= Math.min(1, room); if (A.steer && v > 8) st += clamp(Math.atan2(c.vy, Math.max(4, c.vx)) * 0.75, -0.25, 0.25) / M.spec.lock; st = inGrip(M.spec, c, st * M.spec.lock, A.steer ? 0.98 : 1.4) / M.spec.lock; } st *= M.spec.rack ** 0.5;
   I.steer = clamp(st, -1, 1); I.thr = clamp(q.throttle ?? 0, 0, 1); I.brk = clamp(q.brake ?? 0, 0, 1); I.tc = A.tc ? 1 : 0; I.abs = A.brakes ? 1 : 0; I.auto = A.gears; I.save = b.lean ? 0.8 : 1; if (b.lean) I.thr *= 0.93; if (keys && A.tc && v > 6) I.thr *= 1 - 0.35 * Math.min(1, Math.abs(st) * 1.2);
   const direct = q.wheel || q.mouse, up = direct ? q.gup : q.keys ? q.fire : q.jump, down = direct ? q.gdown : q.keys ? q.lookBack : q.sq; I.up = !!up && !W.up; I.down = !!down && !W.down; W.up = !!up; W.down = !!down;
   if (grand) { const push = !!q.circle; I.boost = push ? (b.over ? 1.5 : 1) : A.gears || true ? 0.72 : 0; if (q.tri && !W.tri) M.wingOn = !M.wingOn; W.tri = !!q.tri; if (I.brk > 0.05) M.wingOn = false; }
@@ -188,7 +200,7 @@ function rival(s, b, M, v, dt) {
   for (let q = 1; q < n; q++) { const o = L[(me + q) % n]; let ds = p.s - o.mind.p.s; if (ds < 0) ds += T.len; const vo = o.mind.c.vx; if (ds > spec.long + 16) break; if (ds > spec.long + 2 + Math.max(0, vo - v) * 1.3) continue; if (o.pit) continue; const side = o.d - b.d; if (Math.abs(side) > 1.2) { if (side > 0) hi = Math.min(hi, o.d - wide); else lo = Math.max(lo, o.d + wide); } }
   M.laneT -= dt; if (ahead) {
     const slowing = Math.max(0, -ahead.mind.c.ax - 2), va = Math.max(0, hyp(ahead.mind.c.vx, ahead.mind.c.vy) - slowing * (grand ? 0.16 : 0.12)), close = v - va, lapped = b.run - ahead.run > T.len * 0.6 || ahead.blue, slow = va < 12;
-    if (M.think <= 0 && (!T.oval || s.since > 3)) { M.think = 0.12 + 0.2 * (1 - b.skill); const K = T.K[(p.i + Math.round((v * 1.6) / T.ds)) % T.n], keen = gap < 5 + Math.max(0, close) * (slow ? 3.2 : 1.7) + (T.oval ? 5 : 0); if (keen && (close > -0.6 || lapped)) { const l = ahead.d - wide - 0.25, r = ahead.d + wide + 0.25, okL = l > lo + 0.1, okR = r < hi - 0.1; let side = 0; if (okL && okR) side = Math.abs(K) > 1 / 900 ? (K > 0 ? -1 : 1) : l - lo > hi - r ? -1 : 1; else side = okL ? -1 : okR ? 1 : 0; if (side && (T.oval || Math.abs(K) < 1 / 60 || slow)) { M.lane = side < 0 ? l : r; M.laneT = 1.1 + 0.9 * b.skill; } } }
+    if (M.think <= 0 && (!T.oval || s.since > 3)) { M.think = (0.12 + 0.2 * (1 - b.skill)) * (M.keen === ahead.id ? 0.5 : 1); const K = T.K[(p.i + Math.round((v * 1.6) / T.ds)) % T.n], keen = gap < (M.keen === ahead.id ? 9 : 5) + Math.max(0, close) * (slow ? 3.2 : 1.7) + (T.oval ? 5 : 0); if (keen && (close > -0.6 || lapped)) { const l = ahead.d - wide - 0.25, r = ahead.d + wide + 0.25, okL = l > lo + 0.1, okR = r < hi - 0.1; let side = 0; if (okL && okR) side = Math.abs(K) > 1 / 900 ? (K > 0 ? -1 : 1) : l - lo > hi - r ? -1 : 1; else side = okL ? -1 : okR ? 1 : 0; if (side && (T.oval || Math.abs(K) < 1 / 60 || slow)) { M.lane = side < 0 ? l : r; M.laneT = 1.1 + 0.9 * b.skill; } } }
     // Never drive into the car in front, except to push it along where that is how it is done.
     const push = T.V.type === 'super' && Math.abs(T.K[p.i]) < 1 / 500; if (gap < 40) { const room = gap - (push ? 0.5 : 1.1 + v * (soon || slowing > 3 ? (grand ? 0.105 : 0.06) + (early ? 0.05 : 0) : 0.022)); cap = va + room * (gap < 6 ? 1.3 : 0.75) + (M.lane !== null && Math.abs(M.lane - b.d) < 0.8 ? 4 : 0); if (slow && gap > 1) cap = Math.max(cap, 6); }
   }
@@ -259,7 +271,7 @@ function touch(s) {
     for (const [x, z] of F) { const c = dx * x + dz * z, r = hl * Math.abs(F[0][0] * x + F[0][1] * z) + hw * Math.abs(F[1][0] * x + F[1][1] * z) + hl2 * Math.abs(F[2][0] * x + F[2][1] * z) + hw2 * Math.abs(F[3][0] * x + F[3][1] * z), o = r - Math.abs(c); if (o <= 0) { best = -1; break; } if (o < best) { best = o; const g = c > 0 ? -1 : 1; nx = x * g; nz = z * g; } } if (best <= 0) continue;
     // The point of contact: the middle of the corners that are inside the other car.
     let px = 0, pz = 0, m = 0; const inside = (x, z, o, f, l, h, w) => { const X = x - o.x, Z = z - o.z; return Math.abs(X * f[0] + Z * f[1]) < h + 0.05 && Math.abs(X * l[0] + Z * l[1]) < w + 0.05; }; for (const [o, f, l, h, w, u, uf, ul, uh, uw] of [[a, F[0], F[1], hl, hw, b, F[2], F[3], hl2, hw2], [b, F[2], F[3], hl2, hw2, a, F[0], F[1], hl, hw]]) for (const q of [-1, 1]) for (const r of [-1, 1]) { const x = o.x + f[0] * h * q + l[0] * w * r, z = o.z + f[1] * h * q + l[1] * w * r; if (inside(x, z, u, uf, ul, uh, uw)) { px += x; pz += z; m++; } } if (!m) { px = (a.x + b.x) / 2; pz = (a.z + b.z) / 2; } else { px /= m; pz /= m; }
-    a.x += nx * best * 0.5; a.z += nz * best * 0.5; b.x -= nx * best * 0.5; b.z -= nz * best * 0.5; const faster = A.c.vx - B.c.vx, dv = strike(A, a, nx, nz, px, pz, 0.1, 0.22, B, b); if (dv > 0.25) { wound(s, a, A, dv, px, pz); wound(s, b, B, dv, px, pz); if (dv > 1.2) s.mark('spark', px, a.y + 0.5, pz); if (s.rules && T.kind === 'grand' && dv > 3 && s.flag === 'green' && s.since > 12) { const guilty = ds > 2.5 && faster < 0 ? b : ds > 2.5 ? b : null; if (guilty && !guilty.blamed) { guilty.blamed = 8; penalty(s, guilty, 10, 'Causing a collision'); } } }
+    a.x += nx * best * 0.5; a.z += nz * best * 0.5; b.x -= nx * best * 0.5; b.z -= nz * best * 0.5; const faster = A.c.vx - B.c.vx, dv = strike(A, a, nx, nz, px, pz, 0.1, 0.22, B, b); if (dv > 0.25) { wound(s, a, A, dv, px, pz); wound(s, b, B, dv, px, pz); if (dv > 1.2) s.mark('spark', px, a.y + 0.5, pz); touched(s, a, b, dv); if (s.rules && T.kind === 'grand' && dv > 3 && s.flag === 'green' && s.since > 12) { const guilty = ds > 2.5 && faster < 0 ? b : ds > 2.5 ? b : null; if (guilty && !guilty.blamed) { guilty.blamed = 8; penalty(s, guilty, 10, 'Causing a collision'); } } }
   } void AX;
 }
 
@@ -327,7 +339,7 @@ function form(s) {
 // ---------- what everybody may see. The physics stays on the hosting computer; these few numbers travel.
 function publish(s, dt) {
   s.slow = ((s.slow ?? 0) + 1) % 12; for (const b of s.birds) {
-    const M = b.mind, c = M.c, I = M.ctl, sp = Math.sin(b.psi), cp = Math.cos(b.psi); b.speed = round(hyp(c.vx, c.vy)); b.vx = round(sp * c.vx + cp * c.vy); b.vz = round(cp * c.vx - sp * c.vy); b.x = round(b.x, 1000); b.z = round(b.z, 1000); b.y = round(b.y, 1000); b.at = round(M.p.s ?? 0, 10); b.steerW = round(c.steer, 200); b.rpm = Math.round(c.rpm / 10) * 10; b.gear = c.gear; b.thr = round(c.thr, 20); b.brk = round(c.brk, 20); b.lat = round(c.sy / 9.81, 50); b.lon = round(c.sx / 9.81, 50); b.skid = round(clamp((Math.max(c.g0, c.g1, c.g2, c.g3) - 1) * 0.6, 0, 1), 20); b.lock = c.brk > 0.1 && Math.min(c.w0, c.w1) < 1 && c.vx > 4; b.wing = round(c.wing, 10); b.rough = round(M.env.rough ?? 0, 20); b.view = b.psi; b.stride = 0;
+    const M = b.mind, c = M.c, I = M.ctl, sp = Math.sin(b.psi), cp = Math.cos(b.psi); b.speed = round(hyp(c.vx, c.vy)); b.vx = round(sp * c.vx + cp * c.vy); b.vz = round(cp * c.vx - sp * c.vy); b.x = round(b.x, 1000); b.z = round(b.z, 1000); b.y = round(b.y, 1000); b.at = round(M.p.s ?? 0, 10); b.steerW = round(c.steer, 200); b.rpm = Math.round(c.rpm / 10) * 10; b.gear = c.gear; b.thr = round(c.thr, 20); b.brk = round(c.brk, 20); b.lat = round(c.sy / 9.81, 50); b.lon = round(c.sx / 9.81, 50); b.skid = round(clamp((Math.max(c.g0, c.g1, c.g2, c.g3) - 1) * 0.6, 0, 1), 20); b.edge = round(clamp((Math.max(c.g0, c.g1, c.g2, c.g3) - 0.62) * 2.4, 0, 1), 10); b.scrub = round(clamp((Math.max(c.g0, c.g1) - 0.95) * 0.7, 0, 1), 10); b.loose = round(clamp((Math.max(c.g2, c.g3) - 0.95) * 0.8, 0, 1), 10); b.lock = c.brk > 0.1 && Math.min(c.w0, c.w1) < 1 && c.vx > 4; b.wing = round(c.wing, 10); b.rough = round(M.env.rough ?? 0, 20); b.view = b.psi; b.stride = 0;
     const D = c.dent; if (b.dent[0] !== round(D.front) || b.dent[1] !== round(D.rear) || b.dent[2] !== round(D.left) || b.dent[3] !== round(D.right) || b.dent[4] !== round(D.engine)) b.dent = [D.front, D.rear, D.left, D.right, D.engine].map((v) => round(v)); if (b.id % 12 !== s.slow) continue; b.store = round(c.store / (M.spec.boost?.store ?? 1)); b.tires = [c.u0, c.u1, c.u2, c.u3].map((v) => round(v)); b.heats = [0, 1, 2, 3].map((i) => Math.round(c[`c${i}`] * 0.6 + c[`t${i}`] * 0.4)); b.flat = [c.f0, c.f1, c.f2, c.f3]; b.fuel = round(c.fuel / M.spec.tank, 200); b.water = Math.round(c.heat); b.left2 = b.burn ? round(c.fuel / b.burn, 10) : 0;
   } void dt;
 }

@@ -348,7 +348,15 @@ Two games in `src/motor/`, with their own physics. They share nothing with how a
 | `strategy.js` | The plan before the start: how long tires and fuel last, the first plan, what is wrong with a plan, calling the car in |
 | `line.js`, `guide.js`, `brakeSign.js` | The racing line. A speed plan is made for this very car (tuning, tires, wear, fuel, dents, rain), then its present speed is run forward with the foot down: where it would exceed the plan, the brakes have to go on |
 | `garage.js`, `garageMenu.js` | Tuning, paint, driving help |
-| `motorSet.js`, `land.js`, `carModel.js`, `motorHUD.js`, `motorSound.js` | What you see and hear |
+| `road.js`, `hands.js` | What is under each tire (rubber, puddles, grass, gravel, curbs); what the stick, triggers and vibration do |
+| `drama.js`, `raceTalk.js`, `raceRadio.js` | The stories of a race, every line that can be said, and the radio that says them |
+| `motorSet.js`, `land.js`, `carModel.js`, `cockpit.js`, `motorHUD.js`, `motorSound.js` | What you see and hear |
+
+**Stories and the team radio.** Wrench, your race manager, talks to you in both games. In the stock cars a spotter in the tower tells you who is beside you (only with one player on the screen). `startDrama()` picks a story for every player and up to two about other drivers: a grudge, a bet, an unpaid bill, a rookie's first race, a sick engine, a fuel gamble, a complaint to the stewards. They follow what really happens in the race, and some of them cause something. Nothing is written by a language model: the pieces are in `raceTalk.js`. "Storylines in car races", in the party lobby, on the card of both games and in the LAN room, turns the stories off; the race manager stays. The memory of it is kept outside the simulation, so it does not travel on a LAN.
+
+**Cockpits.** `readings()` in `cockpit.js` turns the car into what the dashboard shows. The speed is the car's own speed, in miles for stock cars and kilometers for formula cars.
+
+**Sound.** Each engine is nine short loops from idle to the limiter, with one set under load and one for lifting off, plus air intake, gears and valve clatter. The tires howl close to their limit and shriek past it, so you can hear how much is left. The cars get quieter while somebody talks.
 
 **Driving: Arcade or Realistic.** Arcade is the start setting. `eased()` in `cars.js` gives every car on the track more grip and stronger brakes, tires lose less when overloaded, a slide is caught by itself, and a brush with the wall does not spin the car. Realistic keeps the full model. In both, a tire lets go more gradually than before 0.70.0, a tire picks up dirt off the road and loses up to a tenth of its grip until it is driven clean, the best slip angle is rounder in the rain, and the gas pedal of a formula car is gentler at low speed. Those follow what EA has written about F1 25 and Reiza about Automobilista 2; their code is not public.
 

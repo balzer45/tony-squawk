@@ -36,7 +36,7 @@ export class Moments {
   constructor(track, particles) {
     this.track = track; this.group = new THREE.Group(); this.ticks = []; this.particles = particles; this.mood = MOOD[track.biome] ?? MOOD.boardwalk; this.mat = wonderMaterial(0.6); this.near = wonderMaterial(1);
     this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) (DRAW[q.kind] ?? GIANTS[q.kind] ?? MORE[q.kind])(this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
-    const m = this.S.mesh(this.mat); m.frustumCulled = false; this.group.add(m); this.S = null;
+    if (this.S.parts.length) { const m = this.S.mesh(this.mat); m.frustumCulled = false; this.group.add(m); } this.S = null;   // some roads have a moment that brings nothing of its own that stands still
   }
   /** Road frame: s along, d right, h up. */
   P(s, d, h) { const c = this.track.sample(s); return [c.x - Math.cos(c.psi) * d, c.y + h, c.z + Math.sin(c.psi) * d]; }

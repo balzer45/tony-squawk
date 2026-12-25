@@ -62,7 +62,7 @@ export function createBoard(ctx) {
   }
 
   // ---------- the evening
-  function begin() { ctx.seat(); T = newTable(save(), { choice: C(), players: P.players, level: P.level, own: P.own, seed: randomSeedName() }); E = seated(save(), T); const was = structuredClone(T.G), beats = act(T.G); put(); sit(was, beats); }
+  function begin() { ctx.seat(); T = newTable(save(), { choice: C(), players: P.players, level: P.level, own: P.own, stories: ctx.settings.stories !== false, seed: randomSeedName() }); E = seated(save(), T); const was = structuredClone(T.G), beats = act(T.G); put(); sit(was, beats); }
   function carryOn(old) { T = old; P.players = T.cup.rules.players; seatPlayers(save(), P.players); ctx.persist(); ctx.crew(P.players); E = seated(save(), T); E.forEach((e, i) => { T.G.people[i].name = e.name; }); if (T.G.phase === 'start') { const was = structuredClone(T.G); return sit(was, act(T.G)); } if (T.G.phase === 'game') { ses = null; return intro(); } sit(structuredClone(T.G), []); }
   const hooks = { mine: (i) => (T?.G.people[i].human ? E[i].human : -1), choose(v) { const b = act(T.G, v); if (!b) return; put(); ses.push(b); }, game: () => intro(), over: () => awards() };
   /** Back on the board, or there for the first time. It is kept while a minigame is on, so coming back takes no time. */

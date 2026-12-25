@@ -1,0 +1,15 @@
+// Listen with numbers: renders the car sounds of one seat offline and reports loudness by band. const L = await import('/test/gfx-carsound.js'); await L.listen('stock', { speed: 70, rpm: 8000, thr: 1 });
+import { MotorSound } from '/src/motor/motorSound.js';
+import { GameAudio as Audio } from '/src/audio/Audio.js';
+import { trackOf } from '/src/motor/track.js';
+const DB = (v) => +(20 * Math.log10(v + 1e-9)).toFixed(1);
+export async function listen(kind, state = {}, { secs = 2, venue = kind === 'stock' ? 'daytona' : 'monza', change, only, others = 0 } = {}) {
+  const c = new OfflineAudioContext(1, 44100 * secs, 44100), noise = c.createBuffer(1, 44100, 44100), breeze = c.createBuffer(1, 44100 * 3, 44100), n = noise.getChannelData(0), w = breeze.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1; for (let i = 1; i < w.length; i++) w[i] = w[i - 1] * 0.985 + (Math.random() * 2 - 1) * 0.1;
+  const pan = c.createGain(); pan.connect(c.destination); const A = { ctx: c, noise, breeze, voices: [{ pan }], tone: Audio.prototype.tone, hiss: Audio.prototype.hiss, swell: Audio.prototype.swell }, M = new MotorSound(A, kind), T = trackOf(kind, venue);
+  const mk = (id, dz) => ({ id, human: id ? -1 : 0, camera: 0, rpm: 5000, thr: 1, brk: 0, d: 0, at: 500, speed: 60, vx: 0, vz: 60, x: 0, z: dz, skid: 0, edge: 0, scrub: 0, loose: 0, rough: 0, buff: 0, side: 0, ...state }), birds = [mk(0, 0), ...Array.from({ length: others }, (_, i) => mk(i + 1, 8 + i * 7))], s = { birds, flag: 'green', track: T, wet: state.wet ?? 0 };
+  const step = (t) => { change?.(birds[0], t); for (const b of birds) b.at += b.speed / 60; M.update(1 / 60, s, birds, [birds[0]], [{ x: 0, z: 0 }]); if (only) for (const [k, v] of Object.entries(M.seats.get(0))) if (v?.g?.gain && k !== only) { v.g.disconnect(); } };
+  step(0); for (let k = 1; k < secs * 60; k++) c.suspend(k / 60).then(() => { step(k / 60); c.resume(); });
+  const d = (await c.startRendering()).getChannelData(0), from = 44100 * 0.5; let e = 0, peak = 0, bad = 0; const N = 4096, bands = [[20, 120], [120, 400], [400, 1200], [1200, 3500], [3500, 9000]], sum = bands.map(() => 0); for (let i = from; i < d.length; i++) { if (!Number.isFinite(d[i])) bad++; e += d[i] ** 2; peak = Math.max(peak, Math.abs(d[i])); }
+  const an = new OfflineAudioContext(1, d.length, 44100), out = []; void an; for (const [lo, hi] of bands) { const o = new OfflineAudioContext(1, d.length, 44100), b = o.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); const s2 = o.createBufferSource(); s2.buffer = b; const h = o.createBiquadFilter(), l = o.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = lo; l.type = 'lowpass'; l.frequency.value = hi; s2.connect(h).connect(l).connect(o.destination); s2.start(); const q = (await o.startRendering()).getChannelData(0); let z = 0; for (let i = from; i < q.length; i++) z += q[i] ** 2; out.push(DB(Math.sqrt(z / (q.length - from)))); } void N; void sum;
+  return { all: DB(Math.sqrt(e / (d.length - from))), peak: +peak.toFixed(2), bad, bands: out.join(' '), wave: d };
+}

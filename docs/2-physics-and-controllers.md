@@ -121,6 +121,8 @@ stick   = sign(v) · clamp((|v| − deadzone) / (0.97 − deadzone), 0, 1) ^ cur
 trigger = clamp((v − 0.04) / 0.92, 0, 1)
 ```
 
+**In the two car games** (`src/motor/hands.js`) the Car garage has three settings per player: *Stick feel* (Calm, Normal, Quick), *Gear buttons* (Cross and Square, or R1 and L1, which moves the pit call to Cross) and *Vibration*. The car never turns its front wheels much past the angle at which they grip best, because a stick cannot tell you when that is. Racing wheels skip all of this.
+
 **Rumble.** Each source asks for a low (left motor) and high (right motor) level. The loudest wins, sent as 90 ms effects every 45 ms because each new effect replaces the last.
 
 | Source | Low | High |

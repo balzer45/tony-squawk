@@ -34,7 +34,7 @@ export function createNight(ctx, net) {
     ctx.begin(ses, true); ctx.crew(P.crew); const B = BOARDS[G().board]; hide(); document.activeElement?.blur(); hud.msg = []; audio.still = false; hud.tune(null); audio.nextSong(BIOMES[B.biome].song, B.style); ctx.state('race');
   }
   function start() {
-    const us = net.people(), seed = randomSeedName(), level = LEVELS[P.level].off && us.length < 2 ? 1 : P.level, avg = us.reduce((s, e) => s + ctx.C.garageValue(e.up), 0) / us.length; const cup = { seed: `board/${seed}`, rules: { players: us.length, level, own: P.own }, games: ['shrimpStorm'], at: 0, budget: avg, field: ctx.C.makeField(`party/board/${seed}`, Math.max(0, FIELD - us.length), 2, { avoid: us.map((e) => e.name) }), points: {}, wins: {} };
+    const us = net.people(), seed = randomSeedName(), level = LEVELS[P.level].off && us.length < 2 ? 1 : P.level, avg = us.reduce((s, e) => s + ctx.C.garageValue(e.up), 0) / us.length; const cup = { seed: `board/${seed}`, rules: { players: us.length, level, own: P.own, stories: ctx.settings.stories !== false }, games: ['shrimpStorm'], at: 0, budget: avg, field: ctx.C.makeField(`party/board/${seed}`, Math.max(0, FIELD - us.length), 2, { avoid: us.map((e) => e.name) }), points: {}, wins: {} };
     T = newTable(ctx.save(), { choice: P.board, players: us.length, level, own: P.own, seed, us, lan: cup }); E = seated(ctx.save(), T, us); const was = structuredClone(G()), beats = act(G()); back(was, beats);
   }
   function back(was, beats) { tellAll((id) => ({ k: 'sit', E: forPeer(id), rules: T.cup.rules, was, G: G(), beats })); sit(was, beats); net.update(); }

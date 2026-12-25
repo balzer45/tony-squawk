@@ -24,8 +24,8 @@ export function armsFor(id, seed, want = null) {
 /** The game being played, as it will be called and scored this time. */
 export const gameOf = (cup) => { const id = cup.games[cup.at]; return GAMES[id]?.variant ? GAMES[id].variant(armsNow(cup)) : GAMES[id]; };
 export const armsNow = (cup) => ((cup.arms ??= {})[cup.at] ??= peopleOnly(cup, armsFor(cup.games[cup.at], `${cup.seed}/${cup.at}`, cup.rules.arms)));
-/** Humans only means no other drivers on the track either. */
-const peopleOnly = (cup, arms) => (arms?.car && LEVELS[cup.rules.level]?.off ? { ...arms, car: { ...arms.car, same: true } } : arms);
+/** Humans only means no other drivers on the track either. stories: the switch for storylines in the car races. */
+const peopleOnly = (cup, arms) => (arms?.car ? { ...arms, car: { ...arms.car, drama: cup.rules.stories !== false, ...(LEVELS[cup.rules.level]?.off ? { same: true } : {}) } } : arms);
 /** Every minigame: the ones that open with the campaign, then the short ones, which are always open. */
 export const ALL_IDS = [...GAME_IDS, ...MINI_IDS];
 export const LENGTHS = [3, 5, 8];

@@ -50,6 +50,8 @@ Seats: `human` 0 to 3 are at this screen, 4 and up at another computer, −1 is 
 
 A covered browser window stops sending; after half a second its birds let go of the controls. If a computer drops out, rivals take over its birds; in a humans-only race they retire.
 
+**Computer voices.** Before a car race with stories, the quickest computer that has the computer voices makes the lines with names in them, for everybody (`src/net/voiceShare.js`). Each computer says how fast it is when it joins. Clips travel finished, at 12 kHz with one byte a sample, about 12 KB for a second. If nobody can make them, or somebody presses Start now, the recorded lines without names are used. A computer that joined through the browser address cannot make voices, but it hears them.
+
 ## Checked
 
 `test/lan.test.mjs` joins a host and guest by a pretend cable, up to 40 ms late with jitter: the guest's bird moves about as evenly as the host's. `test/lan-campaign.test.mjs` covers the campaign: eight people in every event, leaving and coming back in a cup, every hangout over the same cable, and nonsense arriving. `test/lan-door.test.mjs` covers the door. `test/same-road.test.mjs` builds roads, islands and golf courses with maths that is off by the last digit and expects the same result; 84 roads also came out the same in the engines of Chrome, Safari and Firefox. In the browser, on one Mac: four against four split screen in a race and Beak Ops, all 14 minigames two against two, and eight computers' worth of connections with the host at 120 fps. The campaign was played in two windows with `test/camp-check.js`: scenes, hangout, shops, cup, party game, crib night, and eight players. Not yet tried between two real computers.
@@ -64,4 +66,4 @@ Basketball matches on a LAN have a bench on both sides, so substitutions and tim
 
 **Flamingo party.** Choose it under Play in the room: board, rounds, minigames, number of flamingos. Before each minigame every computer shows the rules, and the host picks Play or Practice first (`rules` and `match` in `net/party.js`). A practice round is an ordinary match with its own seed whose result nobody counts. Up to six people. The host's computer works out the board (`net/party.js`) and sends what happened; every computer shows it at its own pace and sends back only what its players choose. The minigames in between are ordinary LAN matches. If a computer leaves, computer birds play on for it. Whoever joins during a party watches until the next one. A LAN party cannot be put away for later.
 
-LAN rules version: 56. All computers need 0.70.0 or newer.
+LAN rules version: 57. All computers need 0.72.0 or newer.
