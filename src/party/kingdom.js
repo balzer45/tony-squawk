@@ -39,7 +39,7 @@ const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kin
 
 /** Which question of a subject comes next: more pins, harder questions; the last one of all is as hard as they come. */
 function choice(s, b, land, last, used = s.used, pins = pinsOf(b)) {
-  const L = decks(s.trip.set, s.trip.level)[land], top = Math.max(...L.map((q) => q.hard)), low = Math.min(...L.map((q) => q.hard)), want = last ? top : low + ((top - low) * (pins + 0.5)) / (s.need + 0.5);
+  const L = decks(s.trip.set, s.trip.level)[land], top = Math.max(...L.map((q) => q.hard)), low = Math.min(...L.map((q) => q.hard)), warm = s.trip.level === 'easy' ? 0.5 : 1.5, want = last ? top : low + ((top - low) * (pins + warm)) / (s.need + warm);   // only the friendly level begins with the very easiest
   const left = L.map((q, i) => i).filter((i) => !used.includes(land * 1000 + i)), free = left.length ? left : L.map((q, i) => i);
   const best = Math.min(...free.map((i) => Math.abs(L[i].hard - want))), near = free.filter((k) => Math.abs(L[k].hard - want) <= best + 0.6); return { L, again: !left.length, near };
 }

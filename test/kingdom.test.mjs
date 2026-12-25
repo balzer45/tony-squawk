@@ -16,14 +16,14 @@ test('the park: every path leads both ways, all six subjects are near every corn
   assert.equal(PLACES.filter((p) => p.kind === 'pin').length, 6); for (let l = 0; l < 6; l++) assert.ok(PLACES.filter((p) => p.land === l).length >= 5, `${l}`); assert.ok(reach(0, 6, true).has(HUB), 'the castle needs no exact roll'); assert.equal(PLACES.length, RING + 19);
 });
 test('every length and level comes to an end, nobody is asked the same thing twice, and the winner has the pins', () => {
-  for (const len of Object.keys(TRIPS)) for (const level of ['easy', 'hard', 'expert']) for (const set of ['park', 'all']) {
-    const asked = new Set(); let last = null; const g = run(game({ len, level, set }, 0, 4, `${len}${level}${set}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; assert.ok((len === 'long' && level === 'easy') || !asked.has(s.q.q), s.q.q);   // only the longest game on the friendly level can run out of a subject
+  for (const len of Object.keys(TRIPS)) for (const level of ['easy', 'hard', 'tough', 'expert']) for (const set of ['park', 'all']) {
+    const asked = new Set(); let last = null; const g = run(game({ len, level, set }, 0, 4, `${len}${level}${set}`), undefined, (s) => { if (s.q && s.q !== last && s.stage === 'ask') { last = s.q; assert.ok((len === 'long' && (level === 'easy' || level === 'tough')) || !asked.has(s.q.q), s.q.q);   // only the longest game on the friendly level can run out of a subject
        asked.add(s.q.q); } }); if (g.winner >= 0) { assert.ok(pinsOf(g.birds[g.winner]) >= TRIPS[len][2]); assert.equal(g.birds[g.winner].rank, 1); } else assert.ok(g.round >= TRIPS[len][4] || (len === 'dash' && g.time >= g.limit));
   }
 });
 test('more pins, harder questions', () => {
   const hard = [[], []]; for (let k = 0; k < 6; k++) { let last = null; run(game({ len: 'normal', level: 'hard' }, 0, 4, `H${k}`), undefined, (s) => { if (s.stage === 'ask' && s.q !== last) { last = s.q; hard[pinsOf(s.birds[s.turn]) > 3 ? 1 : 0].push(s.q.hard); } }); } const mean = (L) => L.reduce((a, b) => a + b, 0) / L.length; assert.ok(mean(hard[1]) > mean(hard[0]) + 1.5, `${mean(hard[0])} ${mean(hard[1])}`);
-  for (const l of ['easy', 'hard', 'expert']) for (const d of decks('park', l)) assert.ok(d.length >= 10); assert.equal(LANDS.park.length, 6); assert.equal(LANDS.all.length, 6);
+  for (const l of ['easy', 'hard', 'tough', 'expert']) for (const d of decks('park', l)) assert.ok(d.length >= 10); assert.equal(LANDS.park.length, 6); assert.equal(LANDS.all.length, 6);
 });
 test('one controller for everybody: only the bird whose turn it is moves, and the right answers win', () => {
   const g = run(game({ len: 'short', how: 'pass' }, 3, 3), (s) => { const on = s.span - s.left > 0.5 && Math.floor(s.time * 6) % 2 === 0; return [s.stage === 'ask' ? { ...REST, taps: on ? [s.turn === 1 ? s.q.ok : (s.q.ok + 1) % 4] : [] } : { ...REST, jump: on }, REST, REST]; }); assert.equal(g.winner, 1); assert.equal(g.birds[0].right, 0);

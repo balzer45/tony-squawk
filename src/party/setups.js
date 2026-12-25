@@ -46,7 +46,7 @@ export const SETUPS = {
   },
   kingdom: {
     start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', voice: 'people' }, rows: (o, crew = 1) => [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' ? [] : [['set', 'Subjects', SETS[o.set][0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : []), ['voice', 'Hosts', VOICES[o.voice][0]]],
-    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['expert', LEVELS.expert[0], LEVELS.expert[1]]] : Object.entries({ set: SETS, clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
+    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['tough', LEVELS.tough[0], LEVELS.tough[1]], ['expert', LEVELS.expert[0], LEVELS.expert[1]]] : Object.entries({ set: SETS, clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
     extra: (o) => ({ film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
   },
   hoops: {

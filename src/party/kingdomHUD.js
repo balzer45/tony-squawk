@@ -1,5 +1,5 @@
 // Mingo Kingdom on screen: whose turn it is, the die, where one can go, the question, and everybody's pins.
-import { box, clock, four, snug, words } from './quizHUD.js';
+import { box, clock, four, heading, snug, words } from './quizHUD.js';
 import { LANDS } from './quizPool.js';
 import { givesPin, nameOf } from './kingdom.js';
 
@@ -21,7 +21,7 @@ export function kingdomHUD(H, ses, w, h, u) {
   if (st === 'go' || st === 'walk') { die(g, X + 40 * u, 100 * u, 60 * u, s.die, 0); if (st === 'go' && s.opts[s.pick] !== undefined) { note(`${nameOf(s, s.opts[s.pick])}${givesPin(s, b, s.opts[s.pick]) ? ', for a pin' : ''}`, givesPin(s, b, s.opts[s.pick]) ? GOLD : CREAM); if (b.human >= 0) clock(g, w / 2 - 160 * u, cy - 80 * u, 320 * u, u, s); } return; }
   if (st === 'subject') { const cwid = (W - 40 * u) / 3, ch = B * 0.3; box(g, X, Y, W, ch * 2 + 44 * u, 24 * u, INK); L.forEach(([name, color], i) => { const x = X + 10 * u + (i % 3) * (cwid + 10 * u), y = Y + 14 * u + Math.floor(i / 3) * (ch + 14 * u), on = i === s.pick; box(g, x, y, cwid, ch, 18 * u, color, on ? '#ffffff' : null, 7 * u); words(g, name, x + cwid / 2, y + ch * 0.42, cwid - 30 * u, ch * 0.6, 32 * u, INK); words(g, b.pins[i] ? 'You have this pin' : 'For a pin', x + cwid / 2, y + ch * 0.85, cwid - 30 * u, ch * 0.2, 19 * u, INK); }); return; }
   const q = s.q; if (!q || !['ask', 'tell', 'won'].includes(st) || (st === 'won' && s.winner < 0)) return; const color = L[q.land][1], open = st === 'ask';
-  box(g, X, Y, W, B, 24 * u, 'rgba(42,13,63,.96)', q.last ? GOLD : color, 7 * u); g.fillStyle = color; g.beginPath(); g.arc(X + 34 * u, Y + 30 * u, 11 * u, 0, 7); g.fill(); T(q.cat, X + 54 * u, Y + 37 * u, 22 * u, { color: '#ffc9e3' }); T(q.last ? 'The last question' : q.pin ? 'For a pin' : 'To roll again', X + W - 24 * u, Y + 37 * u, 22 * u, { align: 'right', color: q.last || q.pin ? GOLD : CREAM });
-  words(g, q.q, w / 2, Y + B * 0.23, W - 80 * u, B * 0.27, 46 * u, CREAM); four(g, X + W * 0.05, Y + B * 0.4, W * 0.9, B * 0.52, u, q.four.map((t, k) => [t, open ? '' : k === q.ok ? 'right' : k === b.pick ? 'wrong' : 'shut']));
+  box(g, X, Y, W, B, 24 * u, 'rgba(42,13,63,.96)', q.last ? GOLD : color, 7 * u); heading(g, q.cat, w / 2, Y + 14 * u, W - 420 * u, 54 * u, u, color); T(q.last ? 'The last question' : q.pin ? 'For a pin' : 'To roll again', X + W - 24 * u, Y + 48 * u, 22 * u, { align: 'right', color: q.last || q.pin ? GOLD : CREAM });
+  words(g, q.q, w / 2, Y + B * 0.3, W - 80 * u, B * 0.27, 44 * u, CREAM); four(g, X + W * 0.05, Y + B * 0.455, W * 0.9, B * 0.48, u, q.four.map((t, k) => [t, open ? '' : k === q.ok ? 'right' : k === b.pick ? 'wrong' : 'shut']));
   if (!open && q.page) T(`Source: ${/yesterland/.test(q.page) ? q.page : `Wikipedia, ${q.page}`}`, w / 2, Y + B - 8 * u, 15 * u, { align: 'center', color: '#c9a9dc' }); else if (b.human >= 0 && s.span < 1000) clock(g, X, Y + B + 8 * u, W, u, s);
 }

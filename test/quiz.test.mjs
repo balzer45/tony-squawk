@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK } from '../src/party/quizBank.js';
 import { DEEP } from '../src/party/quizDeep.js';
+import { TOUGH } from '../src/party/quizTough.js';
+import { JOKES, REST as PAUSE, fresh, picker } from '../src/party/jokes.js';
 import { NEW } from '../src/party/quizNew.js';
-import { columns, landOf } from '../src/party/quizPool.js';
+import { columns, landOf, decks } from '../src/party/quizPool.js';
 import { HOW, SHOWS, TOPICS } from '../src/party/quiz.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { SETUPS, setupOf } from '../src/party/setups.js';
@@ -18,7 +20,7 @@ test('the hard clues about the parks are as sound as the easy ones, and no clue 
 });
 test('more points, harder clue: a column of the middle level starts easy and ends with the hard ones', () => {
   const easy = new Set([...BANK, ...NEW].flatMap((c) => c[2].map((r) => r[0]))), M = columns('hard', 'park'); let both = 0; for (const c of M) { const from = c[2].map((r) => +!easy.has(r[0])); assert.deepEqual(from, [...from].sort(), c[0]); if (from[0] !== from[4]) both++; } assert.ok(both >= 20, `${both}`);
-  assert.ok(columns('expert', 'film').every((c) => !easy.has(c[2][0][0]))); assert.ok(columns('easy').every((c) => easy.has(c[2][0][0]))); for (const l of ['easy', 'hard', 'expert']) for (const t of ['all', 'park', 'film']) { const L = columns(l, t); assert.ok(L.length >= 18); assert.equal(new Set(L.flatMap((c) => c[2].map((r) => r[0]))).size, L.length * 5, `${l} ${t}: a clue twice`); }
+  assert.ok(columns('expert', 'film').every((c) => !easy.has(c[2][0][0]))); assert.ok(columns('easy').every((c) => easy.has(c[2][0][0]))); for (const l of ['easy', 'hard', 'tough', 'expert']) for (const t of ['all', 'park', 'film']) { const L = columns(l, t); assert.ok(L.length >= 18); assert.equal(new Set(L.flatMap((c) => c[2].map((r) => r[0]))).size, L.length * 5, `${l} ${t}: a clue twice`); }
 });
 test('everybody answers: no buzzer, nobody loses points, and each bird chooses in turn', () => {
   const g = game({ len: 'short', how: 'each' }, 2, 3), turns = new Set(); let clues = 0, was = ''; until(g, () => false, (s) => { if (s.stage !== was) { was = s.stage; if (was === 'each') { clues++; turns.add(s.turn); } assert.ok(!['read', 'open', 'answer'].includes(was), was); } if (!s.last) assert.ok(s.birds.every((b) => b.score >= 0)); const on = s.span - s.left > 1 && Math.floor(s.time * 5) % 2 === 0; return s.stage === 'each' && on ? [{ ...REST, taps: [s.q.ok] }, { ...REST, taps: [(s.q.ok + 1) % 4] }] : []; });
@@ -61,4 +63,15 @@ test('the host is not cut off by his own next line, only by what matters', async
   let busy = false, cuts = 0; const said = [], s = { phase: 'countdown', stage: 'board', round: 1, no: 1, birds: [{ tried: true, pick: 0, when: 1 }], q: null }, talk = createTalk({ has: (id) => all.has(id), fetchLine() {}, hush() { cuts++; busy = false; }, talking: () => busy, say(id) { said.push(all.get(id)); busy = true; }, quiet() {} }, s);
   talk.tick(true); assert.ok(of('hello', said[0])); const c = cuts; s.phase = 'play'; talk.tick(true); assert.equal(cuts, c, 'the welcome goes on over the first board'); assert.equal(said.length, 1);
   s.no++; s.stage = 'no'; talk.tick(true); assert.ok(of('wrong', said[1])); s.no++; s.stage = 'open'; talk.tick(true); assert.equal(said.length, 2, 'waits its turn'); busy = false; talk.tick(true); assert.ok(of('again', said[2]));
+});
+
+test('the hard clues about films, songs and people are in order, and every subject of the board game has plenty of hard ones', () => {
+  const all = [...BANK, ...DEEP, ...TOUGH]; assert.equal(new Set(all.map((c) => c[0])).size, all.length); assert.equal(new Set(all.flatMap((c) => c[2].map((r) => r[0]))).size, all.flatMap((c) => c[2]).length); assert.ok(TOUGH.length >= 50);
+  for (const [name, group, list, of] of TOUGH) { assert.equal(list.length, 5, name); assert.ok(['film', 'pixar', 'live', 'music', 'people', 'world'].includes(group), name); assert.ok([...BANK, ...NEW].some((c) => c[0] === of), `${name}: ${of}`); for (const [q, a, w, page] of list) { assert.ok(q.length < 110 && a.length < 40 && page, q); assert.equal(new Set([a, ...w].map((t) => t.toLowerCase())).size, 4, q); } }
+  for (const l of ['hard', 'tough']) for (const d of decks('all', l)) assert.ok(d.filter((q) => q.hard >= 3).length >= 40, l); assert.ok(columns('tough', 'film').length >= 35 && columns('tough').every((c) => c[3] === 2));
+});
+test('no joke comes back before all the others have been told, and there is a rest after each', () => {
+  let n = 0.37; const rand = () => (n = (n * 7.13 + 0.211) % 1); for (const [k, L] of Object.entries(JOKES)) { assert.ok(L.length >= 2, k); assert.equal(new Set(L.map((l) => l[1])).size, L.length); const heard = L.map(() => fresh(`t/${k}`, L, rand)[1]); assert.equal(new Set(heard).size, L.length, k); assert.notEqual(fresh(`t/${k}`, L, rand)[1], heard.at(-1)); }
+  const host = { right: [['x-rex', 'Yes.'], ['x-rex', 'Correct.']], wrong: [['x-rex', 'No.'], ['x-rex', 'Sorry.']] }, pick = picker(host, { rand }); let gap = PAUSE, jokes = 0; for (let i = 0; i < 400; i++) { const [v] = pick(i % 3 ? 'right' : 'wrong'); if (v === 'x-rex') gap++; else { jokes++; assert.ok(gap >= PAUSE, `${gap}`); gap = 0; } }
+  assert.ok(jokes > 40 && jokes < 100, `${jokes}`); const mute = picker(host, { can: () => false, rand }); for (let i = 0; i < 50; i++) assert.equal(mute('right')[0], 'x-rex');
 });

@@ -402,11 +402,11 @@ Two games in `src/motor/`, with their own physics. They share nothing with how a
 
 ## Flamingenius
 
-A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the easier clues, `quizDeep.js` the hard ones about the parks, `quizPool.js` decides which are used, `quizSet.js` the studio and `quizHUD.js` the board, the clues and the scores.
+A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the easier clues, `quizDeep.js` the hard ones about the parks, `quizTough.js` the hard ones about films, songs, people and the parks elsewhere, `jokes.js` what the comic beside the host says (no joke twice before all are told, and a rest after each), `quizPool.js` decides which are used, `quizSet.js` the studio and `quizHUD.js` the board, the clues and the scores.
 
 **The show.** Whoever is in control picks a subject and an amount from 200 to 1,000. The clue is read, then the light comes on and any button buzzes; a press before the light locks that bird out for 0.6 seconds. Whoever buzzed first chooses one of four answers with the arrows or face buttons. Right adds the amount and gives control, wrong takes it away and lets the others try. One clue on the first board and two on the second are Double Flamingos: only the bird that found it plays, for its own wager. For the last clue everybody wagers and answers in secret.
 
-**How hard.** *For everybody* uses the easier bank. *Harder and harder*, the start setting, joins the two: 23 of its columns begin with two easier clues and end with three hard ones, and the other park subjects are hard from top to bottom. *Park experts* uses only the hard bank. A column always runs from easy to hard, so more points always mean a harder clue. The films, songs and people have no hard bank.
+**How hard.** *For everybody* uses the easier bank. *Hard all the way* has only hard ones, on every subject. *Harder and harder*, the start setting, joins the banks: 76 of its columns begin with two easier clues and end with three hard ones, and the other park subjects are hard from top to bottom. *Park experts* uses only the hard bank. A column always runs from easy to hard, so more points always mean a harder clue. The films, songs and people have no hard bank.
 
 **Without a buzzer.** With *Everybody answers* each bird picks an answer to every clue in secret, with 25 seconds after it has been read. Everybody who is right gets the amount, a wrong answer costs nothing, and the birds take turns choosing. Only the last clue is still a wager.
 
@@ -422,7 +422,9 @@ A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the easier cl
 
 **Babble.** A line without a recording is squawked letter by letter (`src/audio/babble.js`): vowels get their own shape, consonants are breath or a hum, digits are read out, and the tune goes up for a question. It is worked out on the spot from no recording at all. *Hosts* on the card makes everything babble.
 
-**Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`, or with `deep` behind it into the hard one. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
+The subject stands big in the middle of the card (`heading` in `quizHUD.js`) and on the phones.
+
+**Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`, or with `deep` or `tough` behind it into the hard one. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
 
 ## Mingo Kingdom
 
