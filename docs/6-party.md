@@ -316,6 +316,7 @@ American football by the 2026 college rulebook. Eleven or seven a side, quarters
 |---|---|
 | `flootRules.js` | The rulebook: downs, clock, scores, kicks, penalties, overtime. No birds in it |
 | `flootPlays.js` | Formations, routes, plays, coverages, and what a computer coach calls |
+| `flootPads.js` | The controls: stick flicks and holds, the menus at the line, play art, audibles, hot routes, the play cards |
 | `flootball.js` | The game on the grass: blocking, throwing, catching, tackling, kicking, and who steers which bird |
 | `flootSet.js`, `flootHUD.js` | The stadium; the score, the play cards and the buttons |
 
@@ -325,6 +326,10 @@ American football by the 2026 college rulebook. Eleven or seven a side, quarters
 
 **Overtime.** Each side gets a series from the 25. From the second round a touchdown has to be followed by a two-point try. From the third round it is only two-point tries.
 
-**Left out.** Coach's challenges and video review: the referee here sees everything. No substitutions by hand and no injuries.
+**Controls.** The layout is College Football 26 on a PlayStation 5 pad, from EA's own list. Receivers 1 to 5, from left to right, are Cross, Circle, Square, Triangle and R1. `readPad` turns a pad or keyboard into that layout, `sense` finds flicks, holds and rolls of the right stick, `atLine` does everything before the snap. On a keyboard T (or [) with a direction is the right stick, E (or .) is L2, Q (or ,) is R2. `test/flootpads.test.mjs` presses all of them.
+
+What EA does not publish is our own: the menus behind D-pad left, D-pad right, Triangle and R1 on defense, and the buttons on the play cards. There is no bench, so a substitution swaps two birds that are on the field.
+
+**Left out.** Coach's challenges and video review: the referee here sees everything. No injuries.
 
 **Clock in short quarters.** The last two minutes become the last 30% of a quarter, and the two-minute time-out needs quarters of three minutes or more.
