@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK } from '../src/party/quizBank.js';
 import { DEEP } from '../src/party/quizDeep.js';
+import { four as fourBoxes } from '../src/party/quizHUD.js';
 import { TOUGH } from '../src/party/quizTough.js';
 import { JOKES, REST as PAUSE, fresh, picker } from '../src/party/jokes.js';
 import { NEW } from '../src/party/quizNew.js';
@@ -74,4 +76,9 @@ test('no joke comes back before all the others have been told, and there is a re
   let n = 0.37; const rand = () => (n = (n * 7.13 + 0.211) % 1); for (const [k, L] of Object.entries(JOKES)) { assert.ok(L.length >= 2, k); assert.equal(new Set(L.map((l) => l[1])).size, L.length); const heard = L.map(() => fresh(`t/${k}`, L, rand)[1]); assert.equal(new Set(heard).size, L.length, k); assert.notEqual(fresh(`t/${k}`, L, rand)[1], heard.at(-1)); }
   const host = { right: [['x-rex', 'Yes.'], ['x-rex', 'Correct.']], wrong: [['x-rex', 'No.'], ['x-rex', 'Sorry.']] }, pick = picker(host, { rand }); let gap = PAUSE, jokes = 0; for (let i = 0; i < 400; i++) { const [v] = pick(i % 3 ? 'right' : 'wrong'); if (v === 'x-rex') gap++; else { jokes++; assert.ok(gap >= PAUSE, `${gap}`); gap = 0; } }
   assert.ok(jokes > 40 && jokes < 100, `${jokes}`); const mute = picker(host, { can: () => false, rand }); for (let i = 0; i < 50; i++) assert.equal(mute('right')[0], 'x-rex');
+});
+
+test('phones list the answers in the order they are read on the big screen', () => {
+  const at = [], g = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'fillText' ? (t, x, y) => at.push([t, x, y]) : () => {}), set: () => true }); fourBoxes(g, 0, 0, 1000, 240, 1, ['0', '1', '2', '3'].map((t) => [t, '']));
+  const read = at.sort((a, b) => (Math.abs(a[2] - b[2]) > 20 ? a[2] - b[2] : a[1] - b[1])).map((a) => +a[0]); assert.equal(read.length, 4); assert.deepEqual(JSON.parse(readFileSync(new URL('../phone.html', import.meta.url), 'utf8').match(/const READ = (\[[^\]]*\])/)[1]), read);
 });

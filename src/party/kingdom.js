@@ -33,6 +33,8 @@ export const colorOf = (s, id) => { const p = PLACES[id]; return p.kind === 'cas
 export const givesPin = (s, b, id) => { const p = PLACES[id]; return p.land >= 0 && !b.pins[p.land] && !ready(s, b) && (s.any || p.kind === 'pin'); };
 /** Where a bird stands on its space, so that six fit on one. */
 export const spotOf = (s, b, id = b.at) => { const p = PLACES[id], a = (b.id / s.birds.length) * Math.PI * 2, r = id === HUB ? 4.1 : s.birds.length > 1 ? 0.62 : 0; return { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; };
+/** The board for a phone, drawn the way the big screen shows it: [x, y, color, size] for every space. */
+const plans = {}, planOf = (s) => (plans[s.trip.set] ??= PLACES.map((p) => [-Math.round(p.x * 10), -Math.round(p.z * 10), colorOf(s, p.id), p.kind === 'castle' ? 26 : p.kind === 'pin' ? 14 : 10]));
 const steps = (() => { const D = PLACES.map(() => Infinity); D[HUB] = 0; const Q = [HUB]; while (Q.length) { const i = Q.shift(); for (const n of PLACES[i].next) if (D[n] === Infinity) { D[n] = D[i] + 1; Q.push(n); } } return D; })();
 /** How much a bird wants to stand on a space. */
 const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kind === 'castle' ? 100 : 20 - steps[id]; if (givesPin(s, b, id)) return p.kind === 'pin' ? 12 : 10; if (p.kind === 'again') return 6; if (p.kind === 'castle') return s.any ? 9 : 1; return 2 - (s.any ? 0 : Math.min(...b.pins.map((h, c) => (h ? 9 : Math.min(Math.abs(c * 6 - id), RING - Math.abs(c * 6 - id)))).slice(0, 6)) * 0.2); };
@@ -104,14 +106,14 @@ export const kingdom = {
   /** The next space in that direction on the screen, where right is minus x and up is plus z. */
   look(s, x, y) { const c = PLACES[s.opts[s.pick]]; let best = s.pick, bs = Infinity; s.opts.forEach((id, i) => { if (i === s.pick) return; const p = PLACES[id], dx = -(p.x - c.x), dz = p.z - c.z, on = dx * x + dz * y, off = Math.abs(dx * y) + Math.abs(dz * x); if (on > 0.3 && on + off * 1.6 < bs) { bs = on + off * 1.6; best = i; } }); return best !== s.pick ? best : (s.pick + ((x || -y) > 0 ? 1 : s.opts.length - 1)) % s.opts.length; },
   phone(s, b, p) {
-    if (p.n === b.heard) return; b.heard = p.n; if (p.k !== s.no || b.id !== s.turn) return; if (p.do === 'buzz') { if (s.stage === 'roll') roll(s); return; }
-    if (p.do === 'cell') { if (s.stage === 'go' && p.v < s.opts.length) { s.pick = p.v; walk(s); } else if (s.stage === 'subject' && p.v < 6) { s.pick = p.v; ask(s, p.v, false); } return; } if (p.do === 'tap' && s.stage === 'ask' && p.v < 4) given(s, b, p.v);
+    if (p.n === b.heard) return; b.heard = p.n; if (p.k !== s.no || b.id !== s.turn) return; if (p.do === 'buzz') { if (s.stage === 'roll') roll(s); else if (s.stage === 'go') walk(s); return; }
+    if (p.do === 'cell') { if (s.stage === 'go' && p.v < s.opts.length) { if (s.pick !== p.v) s.tell(b, 'click'); s.pick = p.v; } else if (s.stage === 'subject' && p.v < 6) { s.pick = p.v; ask(s, p.v, false); } return; } if (p.do === 'tap' && s.stage === 'ask' && p.v < 4) given(s, b, p.v);
   },
   /** What a phone shows to the bird that holds it. */
   view(s, b) {
     const st = s.stage, q = s.q, mine = b.id === s.turn, L = LANDS[s.trip.set], me = { k: s.no, st, name: b.name, color: b.color, say: s.line?.text ?? '', can: '', pins: L.map(([, c], i) => [c, b.pins[i]]) };
     if (s.phase === 'countdown') return { ...me, st: 'soon', say: 'Get ready!' }; if (s.phase === 'done') return { ...me, st: 'over', say: b.rank === 1 ? 'You win!' : `You finished number ${b.rank}` };
-    if (mine && st === 'roll') return { ...me, can: 'roll', say: 'Your turn' }; if (mine && st === 'go') return { ...me, can: 'list', say: `A ${s.die}! Where to?`, list: s.opts.map((id) => [`${nameOf(s, id)}${givesPin(s, b, id) ? ', for a pin' : ''}`, colorOf(s, id)]) }; if (mine && st === 'subject') return { ...me, can: 'list', say: 'Pick a subject', list: L.map(([n, c], i) => [`${n}${b.pins[i] ? '' : ', for a pin'}`, c]) };
+    if (mine && st === 'roll') return { ...me, can: 'roll', say: 'Your turn' }; if (mine && st === 'go') return { ...me, can: 'map', say: `A ${s.die}! Where to?`, plan: planOf(s), here: b.at, on: s.pick, list: s.ways.map(([id, way]) => [`${nameOf(s, id)}${givesPin(s, b, id) ? ', for a pin' : ''}`, colorOf(s, id), way]) }; if (mine && st === 'subject') return { ...me, can: 'list', say: 'Pick a subject', list: L.map(([n, c], i) => [`${n}${b.pins[i] ? '' : ', for a pin'}`, c]) };
     if (q && ['ask', 'tell', 'won'].includes(st)) return { ...me, q: q.q, cat: q.cat, can: mine && st === 'ask' ? 'tap' : '', four: q.four, shut: [], free: s.span >= EVER, ...(mine && st === 'ask' ? { say: 'Your answer?' } : {}), ok: st === 'ask' ? -1 : q.ok, ...(st === 'ask' ? {} : { hit: mine ? b.pick === q.ok : undefined }) }; return me;
   },
   step(s, dt) {

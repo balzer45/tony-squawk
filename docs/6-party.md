@@ -424,6 +424,8 @@ A trivia show about Disney. `quiz.js` has the rules, `quizBank.js` the easier cl
 
 The subject stands big in the middle of the card (`heading` in `quizHUD.js`) and on the phones.
 
+In Mingo Kingdom a phone shows the board (`board()` in `phone.html`): the spaces in reach carry the same numbers as on the big screen, tapping one shows the way there, and Go sets off.
+
 **Correcting or adding clues.** The lists behind `quizBank.js` are plain text, `clue | answer | three wrong answers | page | words on that page`, turned into the bank by `node tools/quiz.mjs <folder>`, or with `deep` or `tough` behind it into the hard one. A fact goes in only after it has been found in a source, and facts that change with the years stay out.
 
 ## Mingo Kingdom

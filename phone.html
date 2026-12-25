@@ -28,6 +28,8 @@ input{padding:10px 16px;background:var(--cream);color:var(--ink);font-size:22px;
 label{display:grid;gap:8px}.big{background:var(--gold);font-size:24px}
 @media (orientation:landscape) and (max-height:500px){.four{display:grid;grid-template-columns:1fr 1fr;gap:8px}#buzz{min-height:110px}}
 .four{display:grid;gap:8px}
+#map{align-self:center;width:min(100%,46vh);aspect-ratio:1;touch-action:manipulation;flex:0 0 auto}#map text{font-weight:bold;text-anchor:middle;dominant-baseline:central}.dots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.dots button{flex:0 1 46px;width:auto;min-width:44px;min-height:46px;padding:0;font-size:22px}.dots .on{outline-color:#fff;box-shadow:0 0 0 5px var(--gold)}
+@media (orientation:landscape) and (max-height:500px){main:has(#map){display:grid;grid-template-columns:auto 1fr;align-content:center}#map{width:62vh;grid-row:1/4}}
 #card{background:var(--cream);color:var(--ink);border-radius:18px;padding:12px 16px;text-align:center;min-height:112px;display:grid;align-content:center;gap:4px;font-size:clamp(17px,4.8vw,23px)}#card small{font-size:14px;opacity:.75}#card.over{background:var(--plum);color:var(--plum)}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums.two{grid-template-columns:1fr 1fr}.nums.ten{grid-template-columns:repeat(5,1fr)}.nums button{font-size:24px;padding:8px 6px}.nums.two button{font-size:19px;min-height:72px;border-width:6px}.on{background:var(--gold)}
 .list small{display:block;font-size:14px;opacity:.8}.list button span{flex:1}
@@ -65,15 +67,18 @@ function connect() {
   S.onclose = () => { if (ws !== S) return; ws = null; V = null; main.replaceChildren(); $('#bar').hidden = true; $('#say').textContent = 'Looking for the game…'; again = setTimeout(connect, 1200); };
 }
 addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+/** Answers stand in the order they are read on the big screen: top, left, right, bottom. */
+const READ = [2, 0, 3, 1];
 function draw() {
   document.documentElement.style.setProperty('--me', V.color || '#ff8ad0'); $('#name').textContent = V.name; $('#score').textContent = V.score === undefined ? '' : V.score.toLocaleString('en-US'); $('#say').textContent = V.say;
-  const at = `${V.k}/${V.can}/${V.hit ?? ''}`; if (V.k !== k) { k = V.k; lit = performance.now(); countIn(); } if (at !== felt) { felt = at; if (V.can === 'buzz') feel('light'); else if (['tap', 'pick', 'roll', 'list', 'num', 'write', 'draw', 'hold', 'got'].includes(V.can)) feel('turn'); else if (V.hit === true) feel('right'); else if (V.hit === false) feel('wrong'); }
+  const at = `${V.k}/${V.can}/${V.hit ?? ''}`; if (V.k !== k) { k = V.k; lit = performance.now(); countIn(); } if (at !== felt) { felt = at; if (V.can === 'buzz') feel('light'); else if (['tap', 'pick', 'roll', 'list', 'map', 'num', 'write', 'draw', 'hold', 'got'].includes(V.can)) feel('turn'); else if (V.hit === true) feel('right'); else if (V.hit === false) feel('wrong'); }
   $('#pins').hidden = !V.pins; if (V.pins) $('#pins').replaceChildren(...V.pins.map(([c, has]) => { const e = el('i'); e.style.borderColor = c; e.style.background = has ? c : 'transparent'; return e; })); end = performance.now() + (V.left || 0) * 1000; $('#bar').hidden = !V.span || V.free || ['wait', 'soon', 'over', 'tell', 'no', 'board', 'end'].includes(V.st);
   /* While somebody is writing or drawing, the page underneath stays as it is. */ if (['write', 'draw', 'hold'].includes(V.can) && held === V.k && main.dataset.k === `${V.k}`) return; main.dataset.k = `${V.k}`; held = ['write', 'draw', 'hold'].includes(V.can) ? V.k : -1;
   if (V.can === 'tap') mine = -1; const L = []; if (V.card) L.push(secret()); if (V.words) L.push(el('div', { className: 'words' }, ...V.words.map((t, i) => el('span', { textContent: t, className: i === V.on ? 'on' : '' })))); if (V.q && V.cat) L.push(el('div', { id: 'cat', textContent: V.cat })); if (V.q) L.push(el('div', { id: 'clue', textContent: V.q }));
   if (V.can === 'buzz' || V.can === 'early' || V.can === 'locked') L.push(press(el('button', { id: 'buzz', className: V.can === 'buzz' ? 'go' : 'dim', textContent: V.can === 'buzz' ? 'BUZZ' : V.can === 'early' ? 'Wait…' : 'Too early' }), () => { if (V.can === 'early') feel('early'); send('buzz'); }));
   if (V.can === 'early') L.push(el('div', { id: 'lamps' }, el('i'), el('i'), el('i')));
   if (V.can === 'roll') L.push(press(el('button', { id: 'buzz', className: 'die', textContent: 'ROLL' }), () => send('buzz')));
+  if (V.can === 'map') L.push(...board());
   if (V.can === 'list') L.push(el('div', { className: 'list' }, ...V.list.map(([t, c, more], i) => { const d = el('i'), w = el('span', { textContent: t }); d.style.background = c; if (more) w.append(el('small', { textContent: more })); return press(el('button', { className: V.stay && V.on === i ? 'on' : '' }, d, w), () => send('cell', V.ids ? V.ids[i] : i)); })));
   if (V.can === 'got') L.push(press(el('button', { className: 'big', textContent: 'Got it' }), () => send('buzz')));
   if (V.can === 'num') L.push(el('div', { className: `nums${V.two ? ' two' : V.nums.length > 6 ? ' ten' : ''}` }, ...V.nums.map(([t, v, c]) => { const b = press(el('button', { textContent: t }), () => send('num', v)); if (c) b.style.borderColor = c; return b; })));
@@ -81,9 +86,20 @@ function draw() {
   if (V.can === 'write') { const box = el('input', { maxLength: V.most, autocomplete: 'off', placeholder: V.most < 20 ? 'One word' : 'A few words', enterKeyHint: 'send' }), go = () => { const x = box.value.trim(); if (x) { send('text', 0, { x }); box.blur(); } }; box.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); const b = el('button', { className: 'big', textContent: 'Send', type: 'button' }); b.addEventListener('click', go); L.push(box, b); }
   if (V.can === 'draw') L.push(...easel());
   if (V.can === 'pick') L.push(...V.board.map(([t, list], c) => el('div', { className: 'row' }, el('span', { textContent: t }), ...list.map((v, r) => press(el('button', { textContent: v || '', disabled: !v }), () => v && send('cell', c * 10 + r))))));
-  if (V.four) L.push(el('div', { className: 'four' }, ...V.four.map((t, i) => { const off = V.can !== 'tap' || V.shut.includes(i); return press(el('button', { textContent: t, disabled: off, className: V.ok === i ? 'right' : V.ok >= 0 && mine === i ? 'wrong' : '' }), () => { if (!off) { mine = i; send('tap', i); } }); })));
+  if (V.four) L.push(el('div', { className: 'four' }, ...(V.cat ? READ : [0, 1, 2, 3]).filter((i) => i < V.four.length).map((i) => { const t = V.four[i], off = V.can !== 'tap' || V.shut.includes(i); return press(el('button', { textContent: t, disabled: off, className: V.ok === i ? 'right' : V.ok >= 0 && mine === i ? 'wrong' : '' }), () => { if (!off) { mine = i; send('tap', i); } }); })));
   if (V.st === 'wait' || V.st === 'over') L.push(press(el('button', { textContent: 'Change my name' }), () => { joined = false; const S = ws; ws = null; S?.close(); V = null; door(); }));
   if (!L.length) L.push(el('div', { id: 'clue', textContent: 'Look at the big screen' })); main.replaceChildren(...L);
+}
+/** The board as the big screen shows it. The spaces in reach have the same numbers there. Choosing shows the way; nobody walks before Go. */
+function board() {
+  const S = (tag, a, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const x in a) e.setAttribute(x, a[x]); if (text !== undefined) e.textContent = text; return e; }, P = V.plan, W = V.list, at = ([, , way]) => P[way.at(-1)], choose = (i) => { if (V.on === i) return; V.on = i; send('cell', i); draw(); };
+  const m = S('svg', { id: 'map', viewBox: '-200 -200 400 400', role: 'img', 'aria-label': 'The board' }), way = W[V.on][2]; m.append(S('circle', { r: 170, fill: '#3a7a4a', stroke: '#f3dfae', 'stroke-width': 26 })); for (let c = 0; c < 6; c++) m.append(S('line', { x2: P[c * 6][0], y2: P[c * 6][1], stroke: '#f3dfae', 'stroke-width': 24 }));
+  P.forEach(([x, y, c, r]) => m.append(S('circle', { cx: x, cy: y, r, fill: c, opacity: 0.5 }))); const me = P[V.here]; m.append(S('polyline', { points: [me, ...way.map((i) => P[i])].map((p) => `${p[0]},${p[1]}`).join(' '), fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  W.forEach((o, i) => { const [x, y, c] = at(o), on = i === V.on, r = on ? 25 : 19; m.append(S('circle', { cx: x, cy: y, r, fill: c, stroke: on ? '#fff' : '#2a0d3f', 'stroke-width': on ? 7 : 5 }), S('text', { x, y, 'font-size': on ? 32 : 25, fill: '#2a0d3f' }, i + 1)); });
+  m.append(S('circle', { cx: me[0], cy: me[1], r: 15, fill: V.color, stroke: '#fff', 'stroke-width': 5 }), S('text', { x: me[0], y: me[1] + (me[1] > 100 ? -29 : 31), 'font-size': 22, fill: '#fff', stroke: '#2a0d3f', 'stroke-width': 6, 'paint-order': 'stroke' }, 'You'));
+  m.addEventListener('pointerdown', (e) => { e.preventDefault(); const b = m.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 400 - 200, y = ((e.clientY - b.top) / b.height) * 400 - 200, d = W.map((o) => Math.hypot(at(o)[0] - x, at(o)[1] - y)), i = d.indexOf(Math.min(...d)); if (d[i] < 60) choose(i); });
+  const dots = el('div', { className: 'dots' }, ...W.map(([t, c], i) => { const b = press(el('button', { textContent: i + 1, className: V.on === i ? 'on' : '', ariaLabel: `${i + 1}: ${t}` }), () => choose(i)); b.style.background = c; return b; }));
+  const go = press(el('button', { className: 'big', textContent: `Go to ${V.on + 1}: ${W[V.on][0]}` }), () => send('buzz')); go.style.background = W[V.on][1]; return [m, dots, go];
 }
 /** The secret card. A finger on it covers it up, for nosy neighbors. The faker's looks exactly like everybody else's. */
 function secret() { const [t, w] = V.card, c = el('div', { id: 'card' }, el('small', { textContent: t }), el('div', { textContent: w })); c.addEventListener('pointerdown', () => c.classList.toggle('over')); return c; }
