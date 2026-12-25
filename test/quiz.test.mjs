@@ -5,6 +5,7 @@ import { BANK } from '../src/party/quizBank.js';
 import { DEEP } from '../src/party/quizDeep.js';
 import { four as fourBoxes } from '../src/party/quizHUD.js';
 import { MORE } from '../src/party/quizMore.js';
+import { HARDER } from '../src/party/quizHarder.js';
 import { TOUGH } from '../src/party/quizTough.js';
 import { JOKES, REST as PAUSE, fresh, picker } from '../src/party/jokes.js';
 import { NEW } from '../src/party/quizNew.js';
@@ -69,7 +70,8 @@ test('the host is not cut off by his own next line, only by what matters', async
 });
 
 test('the hard clues about films, songs and people are in order, and every subject of the board game has plenty of hard ones', () => {
-  const all = [...BANK, ...MORE, ...DEEP, ...TOUGH]; assert.equal(new Set(all.map((c) => c[0])).size, all.length); assert.equal(new Set(all.flatMap((c) => c[2].map((r) => r[0]))).size, all.flatMap((c) => c[2]).length); assert.ok(TOUGH.length >= 50);
+  const all = [...BANK, ...MORE, ...DEEP, ...TOUGH, ...HARDER]; assert.equal(new Set(all.map((c) => c[0])).size, all.length); assert.equal(new Set(all.flatMap((c) => c[2].map((r) => r[0]))).size, all.flatMap((c) => c[2]).length); assert.ok(TOUGH.length >= 50);
+  for (const [name, group, list, of] of HARDER) { assert.equal(list.length, 5, name); assert.ok(landOf('all', [name, group]) >= 0 && (!['park', 'anaheim', 'world'].includes(group) || landOf('park', [name, group]) >= 0), name); assert.ok([...BANK, ...MORE, ...NEW].some((c) => c[0] === of), `${name}: ${of}`); for (const [q, a, w, page] of list) { assert.ok(q.length < 110 && a.length < 40 && page, q); assert.equal(new Set([a, ...w].map((t) => t.toLowerCase())).size, 4, q); } }
   for (const [name, group, list, of] of TOUGH) { assert.equal(list.length, 5, name); assert.ok(['film', 'pixar', 'live', 'music', 'people', 'world'].includes(group), name); assert.ok([...BANK, ...NEW].some((c) => c[0] === of), `${name}: ${of}`); for (const [q, a, w, page] of list) { assert.ok(q.length < 110 && a.length < 40 && page, q); assert.equal(new Set([a, ...w].map((t) => t.toLowerCase())).size, 4, q); } }
   for (const l of ['hard', 'tough']) for (const d of decks('all', l)) assert.ok(d.filter((q) => q.hard >= 3).length >= 40, l); assert.ok(columns('tough', 'film').length >= 35 && columns('tough').every((c) => c[3] === 2));
 });
