@@ -117,7 +117,14 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 | Throw, change what to throw | R1, D-pad down | G |
 | Shoot while racing | L1, aims by itself | F |
 
-With a gun out you are on foot. Put it away to go on in race mode. Birds plead when aimed at and run when they hear a shot. Up to five wanted stars bring up to ten police, better armed with each star. At one star they only want to catch you. Stay out of sight and the stars go. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
+With a gun out you are on foot. Put it away to go on in race mode. Birds plead when aimed at and run when they hear a shot. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
+
+**The police** are in `hangout/police.js`.
+
+- **Witnesses.** A crime counts only if an officer sees it. Two or three walk a beat near every player and look ahead of them; the small map shows how far. They call it in first, which takes 1.4 seconds. Stop them in time, with a disco ball for instance, and nobody knows. Whoever only heard something comes to look and goes back to work.
+- **Stars.** One: they want to catch you and never shoot. Two: pistols, and some take other streets to come out ahead of you. Three: barriers across the road you are on, always with a way past. Four: the helicopter. Five: up to ten officers and the best runners.
+- **Working together.** All of them know only the last place where one of them saw you (`b.seen`). In a fight they spread out round you and hold their fire when a colleague is in the way. Put the gun away and stand still, and they arrest you instead.
+- **Getting away.** Out of sight for 2.5 seconds, they search, each a corner of their own, inside the circle on the map. Stay hidden for 12 to 42 seconds, the longer the more stars, and it is over. Leaving the circle halves the time.
 
 **Gas stations, far shops and secrets.** `hangout/citySpots.js` has all three. Nine Gulp & Go stations fill the boost of whoever is on the forecourt, in about a second, running or on foot. Five shops are each shaped like what they are about: a top hat downtown, a diving helmet in the Featherbones, a toadstool in the swamp, a boot in Sweetgrass and a kettle in Pine Hollow. Each sells four things that no other shop has (`map` in `data/cosmetics.json`, drawn by `render/hatsCity.js`). Both are on the map. Eight secrets are not: each is something to press or a place to dance, gives everybody in the crew something to wear and 150 SB, and all eight together give The Golden Goose and 1,000 SB more. The keepers of the far shops drop hints. The sixth shop, The Almanac, stands on the plaza and sells what the time of year brings; the tree on its roof and the light over the door change with the month. The same shelf is a tab in every garage and clothes shop.
 

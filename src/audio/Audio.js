@@ -179,6 +179,7 @@ export class GameAudio {
   war(i, what, g) {
     if (!this.ctx || g < 0.04) return; const o = this.voices[i].pan;
     if (what === 'boom') this.blast(i, 0.75 * g); else if (what === 'thud') this.blast(i, 0.22 * g); else if (what === 'guns') { this.hiss(o, { t: 0.05, f: 900, g: 0.22 * g }); this.tone(o, { f0: 150, f1: 60, t: 0.06, type: 'sine', g: 0.25 * g }); }
+    else if (what === 'chop') { this.hiss(o, { t: 0.055, f: 260, g: 0.34 * g }); this.tone(o, { f0: 62, f1: 44, t: 0.07, type: 'sine', g: 0.2 * g }); }
     else if (what === 'whistle') this.tone(o, { f0: 1500, f1: 430, t: 2.4, type: 'sine', g: 0.055 * g }); else if (what === 'flyby') { this.tone(o, { f0: 128, f1: 74, t: 2.2, type: 'sawtooth', g: 0.2 * g, lp: [900, 260] }); this.tone(o, { f0: 131, f1: 75, t: 2.2, type: 'sawtooth', g: 0.14 * g, lp: [700, 220] }); }
   }
   /** What a flamingo says last: a cracked, rising SKRA, then a long falling ARK. seed: every bird has its own voice. cut: it did not get to finish. */

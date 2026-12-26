@@ -1,4 +1,5 @@
 // The city from above, painted once. The little map in the corner and the big one both use it, so they can never disagree. North (plus z) is up, which puts plus x on the left.
+import { areaOf, hunted } from './police.js';
 import { BOWL, COLS, DECKS, HALF, PITCH, ROWS, RUNWAY, SAFE, X0, Z0, HILL, block, hillAt, sideStreet, theCity, upStreet, wetAt } from './city.js';
 import { rest } from './gps.js';
 import { doneAt, placesOf } from './mapPlaces.js';
@@ -28,5 +29,8 @@ export function paintCity(g, S, b, view, s, { near = null, guide = null, time = 
   const J = b.job && S.place.things[b.job.i], next = J?.path?.[b.job.n]; if (J?.path) line([[view.x, view.z], ...J.path.slice(b.job.n, b.job.n + 4).map((p) => [p[0], p[2]])], '#ffd21f', 4 * s);
   if (near) for (const R of S.map?.rooms ?? []) if (R.x !== undefined && Math.hypot(R.x - near[0], R.z - near[1]) < near[2] && (!big || s < 0.6)) { g.fillStyle = '#fff3d1'; g.fillRect(-R.x - 1.5 * s, -R.z - 1.5 * s, 3 * s, 3 * s); }   /* doors you can go in by */
   if (!big) for (const o of placesOf(S)) if (Math.hypot(o.x - view.x, o.z - view.z) < near[2]) dot(o.x, o.z, 3.6, doneAt(S, o) ? '#8a80a0' : o.ink); if (next) dot(next[0], next[2], 5, '#ffd21f');
+  if (S.cops && hunted(b) && b.seen) { const r = areaOf(b); g.fillStyle = 'rgba(92,140,255,0.2)'; g.strokeStyle = '#8fb8ff'; g.lineWidth = 2 * s; g.setLineDash([6 * s, 6 * s]); g.beginPath(); g.arc(-b.seen.x, -b.seen.z, r, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); }   /* where they are looking for you */
+  for (const c of S.cops ?? []) if (c.st === 'beat' || c.st === 'check' || (c.st === 'chase' && hunted(S.birds[c.to]))) { const a = Math.atan2(-Math.cos(c.a), -Math.sin(c.a)); g.fillStyle = 'rgba(143,184,255,0.3)'; g.beginPath(); g.moveTo(-c.x, -c.z); g.arc(-c.x, -c.z, 42, a - 1.1, a + 1.1); g.fill(); if (c.st !== 'chase') dot(c.x, c.z, big ? 4 : 3.4, '#8fb8ff'); }   /* what an officer can see */
+  for (const o of S.blocks ?? []) line(o.up ? [[o.x - 7, o.z], [o.x + 7, o.z]] : [[o.x, o.z - 7], [o.x, o.z + 7]], '#ff7a2a', 3.4 * s); if (S.sky) { dot(S.sky.x, S.sky.z, big ? 8 : 6, S.sky.see ? '#ff4f5f' : '#ffffff'); }
   for (const c of S.cops ?? []) if (c.st === 'chase') dot(c.x, c.z, big ? 5 : 4, Math.sin(time * 11 + c.id) > 0 ? '#ff4f5f' : '#4f8fff'); for (const o of S.birds) if (o !== b && !o.act) dot(o.x, o.z, big ? 6 : 4.4, o.color);
 }
