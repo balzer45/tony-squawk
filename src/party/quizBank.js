@@ -11,9 +11,9 @@ export const BANK = [
   ["The Matterhorn","park", [
     ["The Matterhorn Bobsleds are modeled after a real peak in this mountain range","The Alps",["The Andes","The Rockies","The Himalayas"],"Matterhorn Bobsleds"],
     ["The real mountain stands on the border of Italy and this country","Switzerland",["Austria","France","Germany"],"Matterhorn Bobsleds"],
-    ["It is the first known permanent roller coaster with this sort of track","Tubular steel",["Laminated wood","Magnetic rail","Hanging rail"],"Matterhorn Bobsleds"],
+    ["The Matterhorn is the first known permanent roller coaster with this sort of track","Tubular steel",["Laminated wood","Magnetic rail","Hanging rail"],"Matterhorn Bobsleds"],
     ["The year the Matterhorn Bobsleds opened","1959",["1955","1966","1977"],"Matterhorn Bobsleds"],
-    ["Walt Disney was in Switzerland for the filming of this movie when the mountain caught his eye","Third Man on the Mountain",["Swiss Family Robinson","The Sound of Music","Heidi"],"Matterhorn Bobsleds"],
+    ["Walt Disney was in Switzerland for the filming of this 1959 movie when the Matterhorn caught his eye","Third Man on the Mountain",["Swiss Family Robinson","The Sign of Zorro","Greyfriars Bobby"],"Matterhorn Bobsleds"],
   ]],
   ["Space Mountain","park", [
     ["Disneyland's Space Mountain stands in this land","Tomorrowland",["Frontierland","Fantasyland","Adventureland"],"Space Mountain (Disneyland)"],
@@ -25,7 +25,7 @@ export const BANK = [
   ["The Jungle Cruise","park", [
     ["The Jungle Cruise sails through this land","Adventureland",["Frontierland","Tomorrowland","New Orleans Square"],"Jungle Cruise"],
     ["Walt's first plan for the ride used these, until he learned they would sleep all day","Real animals",["Real crocodile hunters","Hot-air balloons","Live elephants only"],"Jungle Cruise"],
-    ["This 1951 Humphrey Bogart film was an inspiration for the ride","The African Queen",["Casablanca","Key Largo","Sahara"],"Jungle Cruise"],
+    ["This 1951 Humphrey Bogart film was an inspiration for the ride","The African Queen",["The Maltese Falcon","The Big Sleep","The Caine Mutiny"],"Jungle Cruise"],
     ["Skippers say the ride's big waterfall is named after this doctor","Dr. Albert Falls",["Dr. Livingstone","Dr. Jones","Dr. Rivers"],"Jungle Cruise"],
     ["The river water was first dyed this color to hide the boats' guide rail","Brown",["Purple","Black","Yellow"],"Jungle Cruise"],
   ]],
@@ -45,7 +45,7 @@ export const BANK = [
   ]],
   ["The Haunted Mansion","park", [
     ["Disneyland's Haunted Mansion stands in this land","New Orleans Square",["Frontierland","Fantasyland","Main Street, U.S.A."],"The Haunted Mansion"],
-    ["The spooky host who talks to you as you ride through the mansion","The Ghost Host",["The Hatbox Butler","The Phantom","The Undertaker"],"The Haunted Mansion"],
+    ["The voice that talks to you as you ride through the Haunted Mansion belongs to him","The Ghost Host",["The Hatbox Ghost","The Phantom","The Caretaker"],"The Haunted Mansion"],
     ["The number of happy haunts said to live there","999",["13","100","1,313"],"The Haunted Mansion"],
     ["The vehicles that carry you through the mansion have this gloomy name","Doom Buggies",["Coffin Cars","Ghost Coaches","Grim Gliders"],"The Haunted Mansion"],
     ["The head floating in the crystal ball is hers","Madame Leota",["Madame Mim","Madame Medusa","Madame Adelaide"],"The Haunted Mansion"],
@@ -54,7 +54,7 @@ export const BANK = [
     ["Pirates of the Caribbean opened at Disneyland in this year","1967",["1955","1977","2003"],"Pirates of the Caribbean (attraction)"],
     ["This captain from the films was added to the ride in 2006","Jack Sparrow",["Captain Hook","Long John Silver","Captain Nemo"],"Pirates of the Caribbean (attraction)"],
     ["The restaurant that looks out over the start of the Disneyland ride","The Blue Bayou",["The Golden Horseshoe","Cafe Orleans","The Plaza Inn"],"Pirates of the Caribbean (attraction)"],
-    ["The ride's song is \"Yo Ho\", and then this","A Pirate's Life for Me",["And a Bottle of Rum","Dead Men Tell No Tales","Sail Away with Me"],"Pirates of the Caribbean (attraction)"],
+    ["The ride's song is \"Yo Ho\", and then this","A Pirate's Life for Me",["A Bottle of Rum for Me","The Black Flag's for Me","A Sailor's Life for Me"],"Pirates of the Caribbean (attraction)"],
     ["The ride was first planned as this kind of attraction instead of a boat ride","A walk-through wax museum",["A roller coaster","A puppet theater","A carousel"],"Pirates of the Caribbean (attraction)"],
   ]],
   ["The Big Railroads","park", [
@@ -67,7 +67,7 @@ export const BANK = [
   ["On the Rails","park", [
     ["The Disneyland Railroad's engines run on this power","Steam",["Diesel","Horses","Magnets"],"Disneyland Railroad"],
     ["The Disneyland Railroad is this kind of railroad, by the width of its track","Narrow gauge",["Broad gauge","Standard gauge","Rack and pinion"],"Disneyland Railroad"],
-    ["The canyon you see painted along the railroad's route","The Grand Canyon",["Bryce Canyon","Zion Canyon","Copper Canyon"],"Disneyland Railroad"],
+    ["The canyon you see painted along the railroad's route","The Grand Canyon",["The Bryce Canyon","The Zion Canyon","The Copper Canyon"],"Disneyland Railroad"],
     ["This company's name was on the Disneyland Railroad when it opened","Santa Fe",["Union Pacific","Amtrak","Southern Pacific"],"Disneyland Railroad"],
     ["Disneyland's was the first in the United States to run every day: this train on a single rail","The monorail",["The bullet train","The cable car","The subway"],"Disneyland Monorail"],
   ]],
@@ -289,7 +289,7 @@ export const BANK = [
     ["Merida's mother is turned into this","A bear",["A deer","A swan","A wolf"],"Brave (2012 film)"],
   ]],
   ["Music and Monsters","pixar", [
-    ["The holiday on which Coco takes place","The Day of the Dead",["Christmas","Easter","Cinco de Mayo"],"Coco (2017 film)"],
+    ["The holiday on which Coco takes place","The Day of the Dead",["The Feast of the Three Kings","The Night of the Radishes","The Fifth of May"],"Coco (2017 film)"],
     ["The boy who wants to be a musician in Coco","Miguel",["Hector","Ernesto","Dante"],"Coco (2017 film)"],
     ["Joe in Soul teaches and plays this music","Jazz",["Rock","Opera","Country"],"Soul (2020 film)"],
     ["In Luca, sea monsters look human when they are this","Dry",["Asleep","Singing","Hungry"],"Luca (2021 film)"],
@@ -341,7 +341,7 @@ export const BANK = [
     ["The city where Walt Disney was born","Chicago",["Los Angeles","New York","Boston"],"Walt Disney"],
     ["Walt's wife","Lillian",["Diane","Sharon","Edna"],"Walt Disney"],
     ["Walt's older brother and business partner","Roy",["Raymond","Herbert","Elias"],"Walt Disney"],
-    ["Walt drove one of these for the Red Cross in France","An ambulance",["A locomotive","A tank","A bus"],"Walt Disney"],
+    ["Walt drove one of these for the Red Cross in France","An ambulance",["A motorcycle","A fire engine","A bus"],"Walt Disney"],
     ["Walt won more of these than anybody else","Academy Awards",["Grammys","Tonys","Nobel Prizes"],"Walt Disney"],
   ]],
   ["The Artists","people", [
@@ -349,7 +349,7 @@ export const BANK = [
     ["The number of \"Old Men\" among Walt's core animators","Nine",["Five","Seven","Twelve"],"Disney's Nine Old Men"],
     ["Her colorful style shaped It's a Small World","Mary Blair",["Alice Davis","Lillian Disney","Harriet Burns"],"Mary Blair"],
     ["Marc Davis animated this fur-loving villain","Cruella de Vil",["Shere Khan","Ursula","Captain Hook"],"Marc Davis (animator)"],
-    ["Disney's park designers are called this: imagination plus engineering","Imagineers",["Animagicians","Dreamfinders","Mouseketeers"],"Walt Disney Imagineering"],
+    ["Disney's park designers have this name of their own","Imagineers",["Animagicians","Dreamfinders","Mouseketeers"],"Walt Disney Imagineering"],
   ]],
   ["Mickey and Minnie","people", [
     ["The 1928 film that made Mickey famous","Steamboat Willie",["Plane Crazy","The Band Concert","Mickey's Orphans"],"Mickey Mouse"],
@@ -383,20 +383,20 @@ export const BANK = [
     ["The year Disney California Adventure opened","2001",["1991","1995","2012"],"Disney California Adventure"],
     ["It was built on what used to be Disneyland's","Parking lot",["Orange grove","Campground","Golf course"],"Disney California Adventure"],
     ["Cars Land opened in this year","2012",["2001","2006","2019"],"Cars Land"],
-    ["The big ride of Cars Land","Radiator Springs Racers",["Test Track","Autopia","Rocket Rods"],"Cars Land"],
+    ["The big ride of Cars Land","Radiator Springs Racers",["Radiator Springs Rally","Route 66 Road Race","Ornament Valley Speedway"],"Cars Land"],
     ["The coaster on Pixar Pier belongs to this family","The Incredibles",["The Robinsons","The Madrigals","The Darlings"],"Incredicoaster"],
   ]],
   ["Around the Bay","anaheim", [
     ["In Soarin' Over California, you feel you are flying this","A hang glider",["A hot-air balloon","A seaplane","A dragon"],"Soarin'"],
     ["Pixar Pal-A-Round is this kind of ride","A Ferris wheel",["A carousel","A log flume","A drop tower"],"Pixar Pal-A-Round"],
     ["World of Color is a show of light and this","Water",["Fire","Snow","Kites"],"World of Color"],
-    ["Mission: Breakout! stars this team","Guardians of the Galaxy",["The Avengers","The X-Men","The Eternals"],"Guardians of the Galaxy – Mission: Breakout!"],
-    ["Mission: Breakout! took the place of this ride","The Twilight Zone Tower of Terror",["Superstar Limo","Maliboomer","California Screamin'"],"Guardians of the Galaxy – Mission: Breakout!"],
+    ["Mission: Breakout! stars this team","Guardians of the Galaxy",["The Agents of S.H.I.E.L.D.","The Fantastic Four","The Avengers of Wakanda"],"Guardians of the Galaxy – Mission: Breakout!"],
+    ["Mission: Breakout! took the place of this ride","The Twilight Zone Tower of Terror",["Superstar Limo","Rock 'n' Roller Coaster","Monsters, Inc. Mike & Sulley to the Rescue!"],"Guardians of the Galaxy – Mission: Breakout!"],
   ]],
   ["Secrets of the Park","anaheim", [
     ["Disneyland's private club","Club 33",["Club 55","The 1955 Lounge","The Explorers Club"],"Club 33"],
     ["Club 33 is in this land","New Orleans Square",["Main Street, U.S.A.","Tomorrowland","Critter Country"],"Club 33"],
-    ["Three circles hidden in the scenery make one of these","A Hidden Mickey",["A Lucky Dime","A Magic Ring","A Fairy Circle"],"Hidden Mickey"],
+    ["Three circles in the scenery that look like a famous head are called this","A Hidden Mickey",["A Lucky Dime","A Magic Ring","A Fairy Circle"],"Hidden Mickey"],
     ["The barbershop quartet of Main Street","The Dapper Dans",["The Mellomen","The Main Street Four","The Clippers"],"Dapper Dans"],
     ["The letter on the ticket for Disneyland's newest and most popular rides","E",["A","D","X"],"E ticket"],
   ]],
@@ -418,7 +418,7 @@ export const BANK = [
     ["Milo goes looking for this sunken city","Atlantis",["El Dorado","Camelot","Avalon"],"Atlantis: The Lost Empire"],
     ["The young hunter Kenai is turned into this animal","A bear",["A wolf","A moose","An eagle"],"Brother Bear"],
     ["The Robert Louis Stevenson book behind Disney's 2002 trip into space","Treasure Island",["Kidnapped","The Black Arrow","Jekyll and Hyde"],"Treasure Planet"],
-    ["Oliver & Company is based on this Charles Dickens novel","Oliver Twist",["David Copperfield","Great Expectations","Hard Times"],"Oliver & Company"],
+    ["The novel by Charles Dickens that Disney turned into a story about a kitten in New York","Oliver Twist",["David Copperfield","Great Expectations","Hard Times"],"Oliver & Company"],
     ["The Black Cauldron comes from the books of this author","Lloyd Alexander",["T. H. White","C. S. Lewis","Roald Dahl"],"The Black Cauldron (film)"],
   ]],
   ["Bolt and Beyond","film", [
@@ -436,7 +436,7 @@ export const BANK = [
     ["He was the voice of Mufasa","James Earl Jones",["Morgan Freeman","Jeremy Irons","Christopher Lee"],"The Lion King"],
   ]],
   ["Animal Friends","film", [
-    ["Dumbo is this animal","An elephant",["A mouse","A donkey","A hippo"],"Dumbo"],
+    ["Dumbo is this animal","An elephant",["An ox","An otter","An aardvark"],"Dumbo"],
     ["Maximus in Tangled is one of these","A horse",["A dog","A duck","A frog"],"Tangled"],
     ["Nick Wilde in Zootopia is this animal","A fox",["A wolf","A weasel","A sloth"],"Zootopia"],
     ["The panther who watches over Mowgli","Bagheera",["Kaa","Akela","King Louie"],"The Jungle Book (1967 film)"],
@@ -465,10 +465,10 @@ export const BANK = [
   ]],
   ["Around the Resort","anaheim", [
     ["Avengers Campus is in this park","Disney California Adventure",["Disneyland","Knott's Berry Farm","Epcot"],"Avengers Campus"],
-    ["Bring a towel: the river rafting ride of Disney California Adventure","Grizzly River Run",["Kali Rapids","Bear Creek Falls","Splash Canyon"],"Grizzly River Run"],
-    ["The first street inside Disney California Adventure","Buena Vista Street",["Hollywood Avenue","Sunset Lane","Route 66"],"Buena Vista Street"],
-    ["The Carthay Circle Theatre first showed this Disney film in 1937","Snow White and the Seven Dwarfs",["Fantasia","Pinocchio","Bambi"],"Carthay Circle Theatre"],
-    ["In Toy Story Midway Mania! you wear these glasses","3-D glasses",["Sunglasses","Night goggles","Ski goggles"],"Toy Story Midway Mania!"],
+    ["Bring a towel: the river rafting ride of Disney California Adventure","Grizzly River Run",["Kali River Rapids","Bear Creek River Run","Yosemite River Rapids"],"Grizzly River Run"],
+    ["The first street inside Disney California Adventure","Buena Vista Street",["Hollywood Street","Sunset Street","Carthay Street"],"Buena Vista Street"],
+    ["The Carthay Circle Theatre first showed this Disney film in 1937","Snow White and the Seven Dwarfs",["The Adventures of Ichabod and Mr. Toad","Fantasia","Alice in Wonderland"],"Carthay Circle Theatre"],
+    ["In Toy Story Midway Mania! you wear these","3-D glasses",["Headphones","Night goggles","Plastic helmets"],"Toy Story Midway Mania!"],
   ]],
   ["Hotels and Shops","anaheim", [
     ["The first hotel to carry the Disney name","The Disneyland Hotel",["The Magic Kingdom Inn","The Mickey Hotel","The Castle Inn"],"Disneyland Hotel (California)"],
@@ -509,7 +509,7 @@ export const BANK = [
     ["The kids of The Mickey Mouse Club had this name","Mouseketeers",["Imagineers","Mousetronauts","Clubhousers"],"The Mickey Mouse Club"],
     ["The Mouseketeers wore these on their heads","Mouse ears",["Crowns","Top hats","Coonskin caps"],"The Mickey Mouse Club"],
     ["The city where DuckTales takes place","Duckburg",["St. Canard","Mouseton","Quackville"],"DuckTales (1987 TV series)"],
-    ["Launchpad McQuack later flew for this masked duck in another series","Darkwing Duck",["Super Goof","Gizmoduck","The Phantom Blot"],"DuckTales (1987 TV series)"],
+    ["Launchpad McQuack later flew for this masked hero in another series","Darkwing Duck",["Super Goof","Gizmoduck","The Phantom Blot"],"DuckTales (1987 TV series)"],
     ["High School Musical follows this basketball captain","Troy Bolton",["Chad Danforth","Ryan Evans","Zeke Baylor"],"High School Musical"],
   ]],
   ["Friends of Mickey","people", [
@@ -523,7 +523,7 @@ export const BANK = [
     ["\"Under the Sea\" is sung by him","Sebastian",["Flounder","Scuttle","Triton"],"Under the Sea"],
     ["\"A Whole New World\" is sung on this","A magic carpet",["A balcony","A boat","A dragon"],"A Whole New World"],
     ["Peabo Bryson sang the pop version of \"A Whole New World\" with her","Regina Belle",["Celine Dion","Whitney Houston","Mariah Carey"],"A Whole New World"],
-    ["\"Can You Feel the Love Tonight\" comes from this film","The Lion King",["Aladdin","Tarzan","Hercules"],"Can You Feel the Love Tonight"],
+    ["\"Can You Feel the Love Tonight\" comes from this film","The Lion King",["The Jungle Book","The Little Mermaid","The Aristocats"],"Can You Feel the Love Tonight"],
     ["The cricket who first sang \"When You Wish Upon a Star\" was voiced by him","Cliff Edwards",["Bing Crosby","Gene Autry","Rudy Vallee"],"When You Wish Upon a Star"],
   ]],
   ["Enchanted Evenings","live", [

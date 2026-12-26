@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { C, INK, HIDE, canvas, deck, disc, many, mesh, paint, put } from './setkit.js';
 import { merged } from '../render/gear.js';
 import { LANDS } from './quizPool.js';
-import { HUB, PLACES, colorOf, givesPin } from './kingdom.js';
+import { HUB, PLACES, colorOf, givesPin, TREES } from './kingdom.js';
 
 const PI = Math.PI, cyl = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), box = (a, b, c) => new THREE.BoxGeometry(a, b, c), cone = (r, h, n = 20) => new THREE.ConeGeometry(r, h, n), ball = (r) => new THREE.SphereGeometry(r, 24, 16);
 /** A corner scene for each side of the park: [[color, shape]], standing on y = 0. */
@@ -29,7 +29,7 @@ export function kingdomSet(s, scene) {
   const pins = PLACES.filter((p) => p.kind === 'pin').map((p) => { const a = Math.atan2(p.x, p.z), g = solid(SCENES[p.land]()); g.position.set(p.x * 1.235, 0, p.z * 1.235); g.scale.setScalar(0.78); g.castShadow = true; scene.add(g); const t = mesh(scene, new THREE.PlaneGeometry(7.6, 1.9), new THREE.MeshBasicMaterial({ map: label(L[p.land][2], L[p.land][1]), alphaTest: 0.5, side: THREE.DoubleSide }), p.x * 1.27 - (p.z > -9 ? 0 : 6.6), p.z > -9 ? 5.8 : 1.4, p.z * (p.z > -9 ? 1.27 : 1.15), false); t.rotation.set(-0.8, PI, 0, 'YXZ'); return { a, g }; });
   const castle = solid(CASTLE()); castle.castShadow = castle.receiveShadow = true; castle.scale.setScalar(0.92); scene.add(castle);
   const trees = many(scene, merged([['#7a4a2e', cyl(0.14, 0.2, 0.9, 8).translate(0, 0.45, 0)], ['#2f8f55', ball(0.75).translate(0, 1.5, 0)], ['#3aa565', ball(0.5).translate(0.35, 2, 0.1)]]), paint('#ffffff', { vertexColors: true }), 54); let k = 0;
-  for (let i = 0; i < 54; i++) { const c = i % 6, j = Math.floor(i / 6), a = (c / 6) * PI * 2 + PI / 6 + ((j % 3) - 1) * (j < 3 ? 0.42 : j < 6 ? 0.2 : 0.28), r = j < 3 ? 20.8 : j < 6 ? 11.6 : 8.2; if (j >= 6 && j % 3 !== 1) continue; put(trees, k++, Math.sin(a) * r, 0, -Math.cos(a) * r, 0.8 + ((i * 7) % 5) * 0.1, undefined, undefined, 0, i, 0); } for (; k < 54; k++) trees.setMatrixAt(k, HIDE);
+  for (const [x, z, size, i] of TREES) put(trees, k++, x, 0, z, size, undefined, undefined, 0, i, 0); for (; k < 54; k++) trees.setMatrixAt(k, HIDE);
   // Where the bird whose turn it is can go.
   const rings = many(scene, new THREE.TorusGeometry(1.45, 0.14, 10, 40).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 14, false), arrow = mesh(scene, cone(0.7, 1.5, 4).rotateX(PI), paint('#ffd21f', { emissive: '#ff9a00', emissiveIntensity: 0.5 }), 0, -50, 0, false), glow = mesh(scene, new THREE.TorusGeometry(1.05, 0.1, 8, 36).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0, -50, 0, false);
   return { update(dt, t, view) {

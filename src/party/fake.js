@@ -1,5 +1,6 @@
 // The Fibbing Parlor, the big version of Flamin-Who?: everybody gets the same secret task, except the faker, who only learns that they are the faker. All act at once, then the task is shown,
 // and the table talks it over and votes. Phones carry the secrets. Without phones the big screen shows three tasks and FAKER for every bird, and only you know which arrow is yours.
+import { cut } from './cut.js';
 import { FILM } from './film.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { bell, hit, mix } from './feet.js';
@@ -130,6 +131,7 @@ export function honours(s) {
   top('Finest Faker', (b) => b.fooled, (v) => `Got past the table ${many(v, 'time')}`); top('Sharpest Eye', (b) => b.hits, (v) => `${many(v, 'vote')} for a real faker`); top('Most Wrongly Accused', (b) => b.framed, (v) => `${many(v, 'vote')} against an honest bird`, 2); top('Clean Getaway', (b) => b.clean, (v) => `${many(v, 'case')} without being caught`); top('Swings and Misses', (b) => b.votes - b.hits, (v) => `${many(v, 'vote')} for the wrong bird`, 2); return L.slice(0, 4);
 }
 
+const THEN = { verdict: (s) => verdict(s), case: (s) => openCase(s), table: (s) => { say(s, 'The standings', '#ffd21f'); go(s, 'table', 5); } };
 export const fake = {
   mini: true, least: 3, name: 'Flamin-Who?', tag: 'Phones or controllers', blurb: 'The Fibbing Parlor. Everybody gets the same secret task, except the faker, who has to bluff. Act all together, look at each other, talk it over, and vote the faker out.', keys: ['fakeArrow', 'fakePress', 'fakeVote'], helps: [], unit: 'points', hidden: true, mindful: true, ghosts: true,
   camera: { y: 7.6, z: 21.5, fov: 37, look: 4.4, at: 2 }, biome: 'casino', style: 'poster', time: 21600, floor: () => 0, worth: (s, b) => b.score, card: (s, b) => `${b.score.toLocaleString('en-US')} points`,
@@ -185,9 +187,9 @@ export const fake = {
     if (st === 'hello') { if (out) openCase(s); } else if (st === 'case') { if (out) picks(s); } else if (st === 'choose') { if (out) chosen(s, s.offer[s.cur ?? 0]); } else if (st === 'brief') { if (out) nextTask(s); }
     else if (st === 'arrow') { if (all((b) => !padBird(b) || b.arrow >= 0)) s.left = Math.min(s.left, 0.8); if (out) cards(s); } else if (st === 'card') { if (all((b) => b.ok)) s.left = Math.min(s.left, 0.9); if (out) { for (const b of s.birds) if (!b.ok && b.human >= 0 && !bodily(s)) { if (s.kind === 'hold' && b.press > 0) b.ans = { v: Math.min(12, b.press) }; if ((s.kind === 'toes' || s.kind === 'beak') && b.taps) b.ans = { v: s.kind === 'toes' ? b.taps : b.taps - 1 }; } say(s, bodily(s) ? 'Ready? Hands down!' : 'Curtain up in…', '#ffd21f'); go(s, 'set', 3.2); } }
     else if (st === 'set') { const k = Math.ceil(s.left); if (k !== s.tick && k > 0) { s.tick = k; s.birds.forEach((b) => s.tell(b, 'count', { n: k })); } if (out) reveal(s); } else if (st === 'act') { if (out) tell(s); } else if (st === 'tell') { if (out) talk(s); }
-    else if (st === 'talk') { const ready = all((b) => b.vote >= 0) || agreed(s) >= 0; s.agree = ready ? s.agree + dt : 0; if (out || (s.agree > (agreed(s) >= 0 ? 4 : 7) && s.span - s.left > 8)) count(s); } else if (st === 'count') { if (out) verdict(s); } else if (st === 'verdict') { if (out) after(s); }
-    else if (st === 'steal') { const f = s.birds[s.pick]; if (f.human < 0 && s.span - s.left > 4) fake.steal(s, s.rng.int(0, 11)); else if (out) fake.steal(s, -1); } else if (st === 'stolen') { if (out) close(s); } else if (st === 'unmask') { if (out) { say(s, 'The standings', '#ffd21f'); go(s, 'table', 5); } }
-    else if (st === 'table') { if (out) { if (s.at >= s.o.cases) { s.prizes = honours(s); say(s, 'And now, the prizes', '#ffd21f'); go(s, 'prizes', 3 + s.prizes.length * 3); } else openCase(s); } } else if (st === 'prizes' && out) s.stop = true;
+    else if (st === 'talk') { const ready = all((b) => b.vote >= 0) || agreed(s) >= 0; s.agree = ready ? s.agree + dt : 0; if (out || (s.agree > (agreed(s) >= 0 ? 4 : 7) && s.span - s.left > 8)) count(s); } else if (st === 'count') { if (out && !(s.pick >= 0 && s.pick < s.birds.length && cut(s, 'accused', 'verdict', { who: s.pick }))) verdict(s); } else if (st === 'cut') { if (out) THEN[s.cut.then](s); } else if (st === 'verdict') { if (out) after(s); }
+    else if (st === 'steal') { const f = s.birds[s.pick]; if (f.human < 0 && s.span - s.left > 4) fake.steal(s, s.rng.int(0, 11)); else if (out) fake.steal(s, -1); } else if (st === 'stolen') { if (out) close(s); } else if (st === 'unmask') { if (out && !(s.loose.length && cut(s, 'away', 'table', { who: s.loose[0] }))) THEN.table(s); }
+    else if (st === 'table') { if (out) { if (s.at >= s.o.cases) { s.prizes = honours(s); say(s, 'And now, the prizes', '#ffd21f'); go(s, 'prizes', 3 + s.prizes.length * 3); } else if (!cut(s, 'open', 'case', { n: s.at + 1 })) openCase(s); } } else if (st === 'prizes' && out) s.stop = true;
     if (st === 'case' && s.span - s.left < dt * 1.5) { spread(s); s.birds.forEach((b) => { b.show = false; }); }
     for (const b of s.birds) { const dx = b.hx - b.x, dz = b.hz - b.z, d = Math.hypot(dx, dz), v = 7; if (d > 0.08) { const m = Math.min(d, v * dt); b.vx = (dx / d) * v; b.vz = (dz / d) * v; b.x += (dx / d) * m; b.z += (dz / d) * m; b.speed = v; b.stride += m / 2.1; b.psi += wrapAngle(Math.atan2(dx, dz) - b.psi) * Math.min(1, 12 * dt); } else { b.speed = b.vx = b.vz = 0; b.psi += wrapAngle(Math.PI - b.psi) * Math.min(1, 7 * dt); } }
   },

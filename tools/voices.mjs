@@ -43,7 +43,7 @@ export async function login() {
 export async function main(pass) {
   fs.mkdirSync(dir, { recursive: true }); const file = (l) => path.join(dir, `${l.id}.mp3`), have = (l) => fs.existsSync(file(l)) && fs.statSync(file(l)).size > 400;
   const list = () => { const ids = voiceLines().filter(have).map((l) => l.id).sort(); fs.writeFileSync(path.join(dir, 'list.json'), `${JSON.stringify(ids)}\n`); return ids.length; };
-  let todo = voiceLines().filter((l) => (only ? only.includes(l.voice) : !/^p\d$/.test(l.voice)) && (opt('redo') || !have(l)));
+  let todo = voiceLines().filter((l) => (only ? only.includes(l.voice) : !/^(p\d|x-quill|x-mortimer)$/.test(l.voice)) && (opt('redo') || !have(l)));
   const rank = (v) => FIRST.indexOf(v); todo.sort((a, b) => rank(a.voice) - rank(b.voice)); // in case the credits run out half way
   if (opt('sample')) { const seen = new Map(); for (const l of todo) { const b = seen.get(l.voice), good = (x) => Math.abs(x.text.length - 60); if (!b || good(l) < good(b)) seen.set(l.voice, l); } todo = [...seen.values()]; }
   const size = (L) => L.reduce((n, l) => n + l.text.length, 0), who = [...new Set(todo.map((l) => l.voice))]; console.log(`${todo.length} spoken lines to record for ${who.length} voices: about ${size(todo).toLocaleString('en-US')} credits.`); if (!todo.length) return console.log(`Nothing to do. ${list()} recordings are in place.`); if (opt('plan')) return;

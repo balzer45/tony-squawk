@@ -26,6 +26,7 @@ export const EXTRAS = {
   'x-static': ['Static', 'Pirate radio, broadcasts from a boat nobody can find'],
   'x-santa': ['Santa Flamingo', 'Flies past at Christmas, and hides in the hangouts when he should be working'],
   'x-moth': ['Moth', 'Pirate radio, repeats everything anybody tells her'],
+  'x-quill': ['Delphine Quill', 'Guest host of the quiz shows, keeps the new questions in her handbag'],
   'x-baroness': ['The Baroness', 'Owns the Fibbing Parlor, adores a good liar'], 'x-tuck': ['Tuck', 'Her stagehand, close to fainting'],
   'x-mitzi': ['Mitzi Marabou', 'Hosts the phone games from her lounge, and has seen it all'],
 };

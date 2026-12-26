@@ -19,7 +19,7 @@ const mixed = (() => { const free = new Map(EASY.map((c) => [c[0], c])), out = [
 const kept = {};
 export const columns = (level = 'hard', topic = 'all') => (kept[`${level}/${topic}`] ??= pickColumns(level, topic));
 /** How long a question has been in the game: 0 for the newest thousand, 1 for the ones shortly before, 2 for the old ones. Families who played before anything was tallied have heard the old ones most. */
-const AGE = new Map(); for (const [bank, one, none] of [[BANK, 1e9, 1e9], [DEEP, 1e9, 1e9], [TOUGH, 0, 1e9], [MORE, 0, 256], [HARDER, 0, 201], [NEW, 0, 0]]) bank.forEach((c, i) => { for (const [q] of c[2]) AGE.set(q, i >= none ? 0 : i >= one ? 1 : 2); });
+const AGE = new Map(); for (const [bank, one, none] of [[BANK, 1e9, 1e9], [DEEP, 1e9, 1e9], [TOUGH, 0, 1e9], [MORE, 256, 338], [HARDER, 201, 319], [NEW, 0, 0]]) bank.forEach((c, i) => { for (const [q] of c[2]) AGE.set(q, i >= none ? 0 : i >= one ? 1 : 2); });
 export const age = (q) => AGE.get(q) ?? 0;
 const pickColumns = (level, topic) => { const want = level === 'expert' ? null : TOPICS[topic]?.[2]; return (level === 'expert' || level === 'tough' ? (level === 'tough' ? HARD : PARKS).map((c) => [c[0], c[1], c[2], 2]) : level === 'easy' ? EASY.map((c) => [c[0], c[1], c[2], 0]) : mixed).filter((c) => (!want || want.includes(c[1])) && !c[2].some(([q]) => GONE.has(q))); };
 

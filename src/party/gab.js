@@ -2,6 +2,7 @@
 // A script yields steps: { st, secs, scene (what the big screen shows, gabHUD.js), say, cue (what the hostess says, gabTalk.js), ask(b) -> tasks for that bird's phone, crowd (what phones without a bird may vote on) }.
 // A step is over when the time is up or everybody has finished. What a bird answered is in b.got, one entry a task: { x } words, { d } drawing, { v } number, or null.
 import { short } from '../net/names.js';
+import { cut, passed } from './cut.js';
 import { FILM } from './film.js';
 import { bell, mix } from './feet.js';
 import { clamp, wrapAngle } from '../core/math.js';
@@ -195,12 +196,19 @@ const table = (s) => ({ st: 'table', secs: 5, scene: { k: 'table' }, say: 'The s
 const PRIZES = { sweeps: ['Crowd Pleaser', (n) => `Won ${many(n, 'vote')} without a single no`], fooled: ['Silver Tongue', (n) => `Fooled ${many(n, 'bird')}`], found: ['Truth Hound', (n) => `Found the truth ${many(n, 'time')}`], seen: ['Clear Picture', (n) => `${many(n, 'bird')} saw what it was`], stars: ['Star of the Evening', (n) => `${many(n, 'big win')}`], art: ['Best Artist', () => 'Drew the winning shirt'], wit: ['Best Words', () => 'Wrote the winning slogan'], exact: ['Mind Reader', (n) => `Guessed the flock exactly ${many(n, 'time')}`], flocked: ['One of Us', (n) => `Thought like the flock ${many(n, 'time')}`], firsts: ['Fastest Beak', (n) => `First ${many(n, 'time')}`] };
 export function prizes(s) { const had = new Set(), L = []; for (const [k, [name, why]] of Object.entries(PRIZES)) { const v = Math.max(...s.birds.map((b) => b[k])); if (v < 1) continue; const b = s.birds.find((o) => o[k] === v && !had.has(o.id)); if (b) { had.add(b.id); L.push({ name, by: b.id, why: why(v) }); } } return L.slice(0, 3); }
 
-function* evening(s, script) { yield { st: 'hello', secs: s.film ? FILM : 5, scene: { k: 'title', big: s.game.name, small: s.game.short }, say: s.game.name, cue: ['hello'] }; yield* script(s); s.prizes = prizes(s); if (s.prizes.length) yield { st: 'prizes', secs: s.prizes.length * 3, scene: { k: 'prizes' }, say: 'And the prizes go to…', cue: ['prizes'] }; }
+/** The script with short films in between: before a new round, after a big win, and when somebody else takes the lead. */
+function* staged(s, script) {
+  let round = 0; for (const o of script) {
+    if (o.st === 'title' && round++ && !s.scene?.cut) yield { cut: ['round', { n: round }] }; yield o; if (s.birds.length < 2) continue; const best = Math.max(...s.birds.map((b) => b.gain - (b.paid ?? 0))), top = s.birds.filter((b) => b.gain - (b.paid ?? 0) === best); if (o.st === 'show') { if (best >= 500 && top.length === 1 && s.no > 12) yield { cut: ['star', { who: top[0].id }] }; s.birds.forEach((b) => { b.paid = b.gain; }); }
+    if (o.st === 'table' && passed(s)) yield { cut: ['lead', { who: s.ahead }] };
+  }
+}
+function* evening(s, script) { yield { st: 'hello', secs: s.film ? FILM : 5, scene: { k: 'title', big: s.game.name, small: s.game.short }, say: s.game.name, cue: ['hello'] }; yield* staged(s, script(s)); s.prizes = prizes(s); if (s.prizes.length) yield { st: 'prizes', secs: s.prizes.length * 3, scene: { k: 'prizes' }, say: 'And the prizes go to…', cue: ['prizes'] }; }
 
 // ---------- the stage manager
 function next(s) {
-  const r = s.run.next(); if (r.done) { s.stop = true; return; } const o = r.value; Object.assign(s, { step1: o, stage: o.st, left: o.secs, span: o.secs, scene: { ...o.scene, ...(o.art ? { art: o.art } : {}), ...(o.cat ? { cat: o.cat } : {}) }, line: { text: o.say, color: o.st === 'show' ? MINT : GOLD }, star: o.star ?? -1, fan: o.crowd ?? null, no: s.no + 1 }); s.crowd.clear();
-  if (o.st === 'title') s.birds.forEach((b) => { b.gain = 0; }); for (const b of s.birds) { b.tasks = o.ask?.(b) ?? []; b.got = b.tasks.map(() => null); b.part = 0; b.ready = !b.tasks.length; b.note = ''; b.wait = s.rng.range(2, 6); if (o.st !== 'show') b.glad = 0; }
+  const r = s.run.next(); if (r.done) { s.stop = true; return; } const o = r.value; if (o.cut) { if (cut(s, o.cut[0], '', o.cut[1])) { Object.assign(s, { step1: { st: 'cut', cue: [] }, scene: { k: 'cut' }, star: -1, fan: null }); s.crowd.clear(); for (const b of s.birds) { b.tasks = []; b.got = []; b.part = 0; b.ready = true; b.note = ''; } } else next(s); return; } Object.assign(s, { step1: o, stage: o.st, left: o.secs, span: o.secs, scene: { ...o.scene, ...(o.art ? { art: o.art } : {}), ...(o.cat ? { cat: o.cat } : {}) }, line: { text: o.say, color: o.st === 'show' ? MINT : GOLD }, star: o.star ?? -1, fan: o.crowd ?? null, no: s.no + 1 }); s.crowd.clear();
+  if (o.st === 'title') s.birds.forEach((b) => { b.gain = b.paid = 0; }); for (const b of s.birds) { b.tasks = o.ask?.(b) ?? []; b.got = b.tasks.map(() => null); b.part = 0; b.ready = !b.tasks.length; b.note = ''; b.wait = s.rng.range(2, 6); if (o.st !== 'show') b.glad = 0; }
   s.mark('call', 0, 0, 0, { sound: { show: 'bell', vote: 'click', title: 'whistle', work: 'click' }[o.st] ?? 'click' });
 }
 function take(s, b, got) { b.got[b.part++] = got; b.note = ''; b.ready = b.part >= b.tasks.length; b.wait = s.rng.range(1.5, 4); s.tell(b, 'click'); }

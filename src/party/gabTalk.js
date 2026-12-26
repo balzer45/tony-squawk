@@ -29,7 +29,7 @@ export const gabLines = () => [...new Map([...Object.values(SAID).flat(), ...[..
 const picker = (rand = Math.random) => { const left = {}; return (k) => { const L = SAID[k]; if (!L) return null; const B = (left[k] ??= []); if (!B.length) B.push(...L.map((_, i) => i).sort(() => rand() - 0.5)); return L[B.pop()]; }; };
 /** What belongs to this moment. '~' is a player's own answer, always babbled. */
 export function cue(s, once) {
-  if (s.phase === 'countdown') return []; if (s.phase === 'done') return [once('bye')]; const L = [];
+  if (s.phase === 'countdown') return []; if (s.phase === 'done') return [once('bye')]; if (s.stage === 'cut') return []; const L = [];
   for (const c of s.step1.cue ?? []) { if (typeof c === 'string') { L.push(once(c)); if (c === 'hello') L.push(once(`h_${s.id}`)); } else if (c[0] === 'q') L.push(asked(c[1].replace(/^[A-Z](\. [A-Z])+\.  /, ''))); else if (c[0] === 'fact') L.push(clueLine(c[1])); else if (c[0] === '~') L.push(['~', c[1].toLowerCase()]); } return L.filter(Boolean);
 }
 export function gabTalk(audio, s) {

@@ -18,7 +18,7 @@ export const TOUGH = [
   ["Behind the Baton","film", [
     ["The demon who wakes on Bald Mountain in Fantasia","Chernabog",["Maleficent","Mozenrath","Lucifer"],"Fantasia (1940 film)"],
     ["The composer of The Rite of Spring, where dinosaurs walk in Fantasia","Igor Stravinsky",["Paul Dukas","Modest Mussorgsky","Amilcare Ponchielli"],"Fantasia (1940 film)"],
-    ["The stereo sound system that was made for Fantasia","Fantasound",["Sensurround","Cinerama","Vitaphone"],"Fantasia (1940 film)"],
+    ["The sound system with many speakers that was made for a 1940 Disney film","Fantasound",["Sensurround","Cinerama","Vitaphone"],"Fantasia (1940 film)"],
     ["The Chinese American artist whose paintings gave Bambi its misty forest","Tyrus Wong",["Eyvind Earle","Gustaf Tenggren","Kay Nielsen"],"Bambi"],
     ["The master of ceremonies who speaks between the pieces in Fantasia","Deems Taylor",["Milton Cross","Leonard Bernstein","Orson Welles"],"Fantasia (1940 film)"],
   ], "Fantasia and Bambi"],
@@ -83,7 +83,7 @@ export const TOUGH = [
     ["He won an Oscar for the score of The Lion King","Hans Zimmer",["Alan Menken","Jerry Goldsmith","James Horner"],"The Lion King"],
     ["Young Simba's speaking voice","Jonathan Taylor Thomas",["Macaulay Culkin","Haley Joel Osment","Jason Weaver"],"The Lion King"],
     ["The South African musician who sings the first call of the film","Lebo M",["Johnny Clegg","Hugh Masekela","Youssou N'Dour"],"Lebo M"],
-    ["The working title of The Lion King","King of the Jungle",["Simba's Pride","Lord of the Plains","Bamlet"],"The Lion King"],
+    ["The working title of The Lion King","King of the Jungle",["King of the Beasts","King of the Pride","King of the Plains"],"The Lion King"],
   ], "The Pride Lands"],
   ["Gods and Gargoyles","film", [
     ["Hades's two little helpers are Pain and this one","Panic",["Fear","Trouble","Misery"],"Hercules (1997 film)"],
@@ -255,7 +255,7 @@ export const TOUGH = [
   ], "Enchanted Evenings"],
   ["And the Oscar Goes To","music", [
     ["The song from Mary Poppins that won the Oscar","Chim Chim Cher-ee",["A Spoonful of Sugar","Feed the Birds","Let's Go Fly a Kite"],"Chim Chim Cher-ee"],
-    ["Robert Lopez wrote \"Let It Go\" with her","Kristen Anderson-Lopez",["Jennifer Lee","Idina Menzel","Sara Bareilles"],"Let It Go"],
+    ["She wrote \"Let It Go\" together with her husband","Kristen Anderson-Lopez",["Jennifer Lee","Cynthia Weil","Marilyn Bergman"],"Let It Go"],
     ["The song from Song of the South that won an Oscar","Zip-a-Dee-Doo-Dah",["Everybody's Got a Laughing Place","Uncle Remus Said","Sooner or Later"],"Zip-a-Dee-Doo-Dah"],
     ["The song that won Randy Newman an Oscar for Toy Story 3","We Belong Together",["You've Got a Friend in Me","If I Didn't Have You","I Will Go Sailing No More"],"We Belong Together (Randy Newman song)"],
     ["Leigh Harline wrote the tune of \"When You Wish Upon a Star\", and he the words","Ned Washington",["Larry Morey","Johnny Mercer","Sammy Cahn"],"When You Wish Upon a Star"],
@@ -290,7 +290,7 @@ export const TOUGH = [
   ], "The Artists"],
   ["The Mouse in Detail","people", [
     ["The first Mickey Mouse cartoon made, though not the first released with sound","Plane Crazy",["The Gallopin' Gaucho","The Barn Dance","The Opry House"],"Plane Crazy"],
-    ["The New York theater where Steamboat Willie was first shown","Colony Theatre",["Radio City Music Hall","The Roxy","The Strand"],"Steamboat Willie"],
+    ["The New York theater where Steamboat Willie was first shown","Colony Theatre",["Roxy Theatre","Strand Theatre","Rivoli Theatre"],"Steamboat Willie"],
     ["The sound effects man who was Mickey's voice after Walt","Jimmy MacDonald",["Wayne Allwine","Clarence Nash","Pinto Colvig"],"Mickey Mouse"],
     ["The voice of Minnie for over thirty years, and the wife of Mickey's voice","Russi Taylor",["June Foray","Janet Waldo","Marcellite Garner"],"Russi Taylor"],
     ["The 1929 cartoon in which Mickey first spoke","The Karnival Kid",["Plane Crazy","The Haunted House","Steamboat Willie"],"The Karnival Kid"],
@@ -306,7 +306,7 @@ export const TOUGH = [
     ["The sorceress who wants Scrooge's Number One Dime","Magica De Spell",["Madam Mim","Goldie O'Gilt","Webby Vanderquack"],"Scrooge McDuck"],
     ["Scrooge's rival from South Africa, nearly as rich","Flintheart Glomgold",["John D. Rockerduck","Gladstone Gander","Gyro Gearloose"],"Flintheart Glomgold"],
     ["The year Scrooge McDuck first appeared in a comic","1947",["1934","1955","1961"],"Scrooge McDuck"],
-    ["The Christmas story in which Scrooge first appeared","Christmas on Bear Mountain",["Only a Poor Old Man","Back to the Klondike","A Christmas for Shacktown"],"Christmas on Bear Mountain"],
+    ["The story of 1947 in which Scrooge first appeared","Christmas on Bear Mountain",["Only a Poor Old Man","Back to the Klondike","A Christmas for Shacktown"],"Christmas on Bear Mountain"],
     ["The artist who told The Life and Times of Scrooge McDuck","Don Rosa",["Carl Barks","Al Taliaferro","Floyd Gottfredson"],"Don Rosa"],
   ], "Ducks"],
   ["Silent and Silly","people", [
@@ -317,7 +317,7 @@ export const TOUGH = [
     ["The number of Silly Symphonies that were made","75",["24","50","120"],"Silly Symphony"],
   ], "Before the Features"],
   ["Behind the Studio Gate","people", [
-    ["The city where Walt ran his Laugh-O-Gram studio","Kansas City",["St. Louis","Chicago","Des Moines"],"Laugh-O-Gram Studio"],
+    ["The city where Walt ran his Laugh-O-Gram studio","Kansas City",["Oklahoma City","Iowa City","Salt Lake City"],"Laugh-O-Gram Studio"],
     ["He became head of the company in 1984 and led it for 21 years","Michael Eisner",["Roy E. Disney","Bob Iger","Ron Miller"],"Michael Eisner"],
     ["The year Disney's animators went on strike","1941",["1929","1937","1952"],"Disney animators' strike"],
     ["The producer who hired away Walt's animators and kept Oswald the Rabbit","Charles Mintz",["Pat Powers","Walter Lantz","Carl Laemmle"],"Charles Mintz"],
@@ -332,10 +332,10 @@ export const TOUGH = [
   ], "On Television"],
   ["Friends of Friends","people", [
     ["Minnie's little black and white cat came from this film","Pinocchio",["The Aristocats","Cinderella","Alice in Wonderland"],"Pinocchio (1940 film)"],
-    ["The 1943 cartoon in which two chipmunks, later Chip and Dale, first teased Pluto","Private Pluto",["Chip an' Dale","Squatter's Rights","Two Chips and a Miss"],"Chip 'n' Dale"],
+    ["The 1943 cartoon in which two chipmunks, later Chip and Dale, first appeared","Private Pluto",["Squatter's Rights","Two Chips and a Miss","Out of Scale"],"Chip 'n' Dale"],
     ["The 1932 cartoon in which Goofy first appeared","Mickey's Revue",["The Whoopee Party","Orphan's Benefit","Clock Cleaners"],"Goofy"],
     ["Black Pete is older than Mickey. He first appeared in this year","1925",["1928","1930","1934"],"Pete (Disney)"],
-    ["Mickey's horse friend with the bowler hat","Horace Horsecollar",["Clarabelle Cow","Gus Goose","Dippy Dawg"],"Horace Horsecollar"],
+    ["Mickey's friend with four horseshoes and a bowler hat","Horace Horsecollar",["Clarabelle Cow","Gus Goose","Dippy Dawg"],"Horace Horsecollar"],
   ], "Friends of Mickey"],
   ["The Florida Files","world", [
     ["The first water park at Walt Disney World, closed since 2001","River Country",["Typhoon Lagoon","Blizzard Beach","Discovery Island"],"Disney's River Country"],
@@ -356,7 +356,7 @@ export const TOUGH = [
     ["The year Florida's Space Mountain opened, before California's","1975",["1971","1977","1982"],"Space Mountain (Magic Kingdom)"],
     ["The nickname of the tunnels below Magic Kingdom","Utilidors",["Catacombs","Mole holes","Mouse ways"],"Disney utilidor system"],
     ["The coaster in the middle of New Fantasyland since 2014","Seven Dwarfs Mine Train",["Barnstormer","Big Thunder Mountain","Slinky Dog Dash"],"Seven Dwarfs Mine Train"],
-    ["The show with every American president on one stage","The Hall of Presidents",["The American Adventure","Great Moments","Carousel of Progress"],"The Hall of Presidents"],
+    ["The Liberty Square show with Washington, Lincoln and all who held their job","The Hall of Presidents",["The American Adventure","Great Moments with Mr. Lincoln","America Sings"],"The Hall of Presidents"],
   ], "Magic Kingdom"],
   ["Castles Round the World","world", [
     ["The name of the Paris resort when it opened in 1992","Euro Disney",["Disney Paris","Magic Europe","Disneyland France"],"Disneyland Paris"],

@@ -1,4 +1,5 @@
 // Party overlays: scores, clock, name tags, crosshair and the dance arrows. Draws with the race HUD's canvas and lettering.
+import { cutting } from './cut.js';
 import { filming, showHUD } from './film.js';
 import { parkHUD } from './parkHUD.js';
 import { Vector3 } from 'three';
@@ -32,7 +33,7 @@ export function drawParty(H, ses, ps, dt, quiet = false) {
   if (quiet) return ses.shared ? undefined : borders();
   if (s.id === 'hoops') { if (!(s.pause > 0) && s.phase !== 'countdown') { tags(H, ses, ps[0], 0, 0, w, h, u); if (s.phase === 'play') for (const b of ses.humans) { breath(H, b, ses.view[b.id], ps[0].camera, w, h, u); shotMeter(H, b, ses.view[b.id], ps[0].camera, 0, 0, w, h, u); } } hoopsHUD(H, ses, w, h, u, ps[0].camera); if (!(s.pause > 0)) called(H, s, w, h, u); message(H, ses, 0, 0, w, h, u, null, dt); return; }
   if (s.game.motor) { motorHUD(H, ses, ps, dt); borders(); return; }
-  if (filming(s)) return showHUD(H, s, w, h, u);
+  if (filming(s) || cutting(s)) return showHUD(H, s, w, h, u);
   if (s.game.view) { if (s.phase === 'countdown') tags(H, ses, ps[0], 0, 0, w, h, u); (s.game.web ? gabHUD : s.id === 'quiz' ? quizHUD : s.id === 'who' ? fakeHUD : kingdomHUD)(H, ses, w, h, u, ps[0].camera); if (s.phase !== 'play') message(H, ses, 0, 0, w, h, u, null, dt); return; }
   if (s.game.park) { parkHUD(H, ses, w, h, u, ps[0].camera); message(H, ses, 0, 0, w, h, u, null, dt); return; }
   if (s.id === 'flootball') { flootHUD(H, ses, w, h, u, ps[0].camera); message(H, ses, 0, 0, w, h, u, null, dt); return; }

@@ -1,10 +1,12 @@
 // Mingo Kingdom, the trivia board game: a walk round a park of thirty-six spaces, six subjects with a pin for each, and a castle in the middle for the last question.
 // One bird at a time, no buzzer and no hurry. No drawing here: kingdomSet.js has the park, kingdomHUD.js the dice, the questions and the pins.
 import { asked, rested, tallying } from './asked.js';
+import { cut } from './cut.js';
 import { FILM } from './film.js';
 import { wrapAngle } from '../core/math.js';
 import { hit, mix } from './feet.js';
 import { LANDS, LEVELS, age, akin, decks, echo, spare } from './quizPool.js';
+import { about } from './quizAbout.js';
 
 export { LEVELS };
 export const SETS = { park: ['Disney parks only', 'Main Street to Tomorrowland, the ghosts, the secrets and the parks elsewhere'], all: ['Parks, films and songs', 'Cartoons, Pixar, songs, people, Disneyland and the other parks'] };
@@ -54,15 +56,18 @@ function choice(s, b, land, last, pins = pinsOf(b)) {
 const subject = (s, l) => [...decks(s.trip.set, s.trip.level)[l], ...spare(s.trip.set, s.trip.level)[l]], entry = (s, n) => { const l = Math.floor(n / MANY), own = decks(s.trip.set, s.trip.level)[l], i = n % MANY; return own[i] ?? spare(s.trip.set, s.trip.level)[l][i - own.length]; };
 function draw(s, b, land, last) {
   const { x: { row: [q, a, wrong, page], cat, hard }, id } = s.rng.pick(choice(s, b, land, last)); s.used.push(id);
-  const four = mix(s.rng, [a, ...wrong]); return { q, cat, four, ok: four.indexOf(a), page, land, hard, last };
+  const four = mix(s.rng, [a, ...wrong]); return { q, cat, sub: about([q, a, wrong, page], cat), four, ok: four.indexOf(a), page, land, hard, last };
 }
 const knows = (b, q) => Math.min(0.95, 0.3 + b.skill * 0.68 - q.hard * (0.075 - b.skill * 0.035));
 
-function begin(s) {
-  s.turn = (s.turn + 1) % s.birds.length; if (s.turn === s.first && s.round++ >= s.rounds) { s.round = s.rounds; host(s, 'The park is closing. Most pins wins!'); go(s, 'won', 5); return; } const b = turnOf(s); s.tries = 0; s.q = null; s.opts = [];
+function begin(s, seen) {
+  if (!seen && s.round === s.rounds - 1 && s.rounds > 3 && (s.turn + 1) % s.birds.length === s.first && cut(s, 'closing', 'begin')) return; s.turn = (s.turn + 1) % s.birds.length; if (s.turn === s.first && s.round++ >= s.rounds) { s.round = s.rounds; host(s, 'The park is closing. Most pins wins!'); go(s, 'won', 5); return; } const b = turnOf(s); s.tries = 0; s.q = null; s.opts = [];
   if (s.pass && local(b) && s.birds.filter(local).length > 1) { host(s, `Pass the controller to ${b.name}`); go(s, 'hand', 60); } else start(s);
 }
-function start(s) { const b = turnOf(s); if (b.at === HUB && ready(s, b)) { host(s, `${b.name} tries the castle again`, b.color); ask(s, s.rng.int(0, 5), true); return; } host(s, `${b.name}, roll the die`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
+const finale = (s) => ask(s, s.rng.int(0, 5), true), THEN = { final: finale, land: (s) => landOn(s), on: (s) => told(s, true), begin: (s) => begin(s, true) };
+/** The question that wins it all. The first time a bird gets this far, everybody watches. */
+function last(s) { const b = turnOf(s), again = b.dared; b.dared = true; if (again || !cut(s, 'final', 'final', { who: b.id })) finale(s); }
+function start(s) { const b = turnOf(s); if (b.at === HUB && ready(s, b)) { host(s, `${b.name} tries the castle again`, b.color); last(s); return; } host(s, `${b.name}, roll the die`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
 function roll(s) { s.die = s.rng.int(1, 6); s.mark('call', 0, 0, 0, { sound: 'click' }); host(s, `${turnOf(s).name} rolls…`, turnOf(s).color); go(s, 'dice', 1.1); }
 function rolled(s) {
   const b = turnOf(s); s.ways = [...reach(b.at, s.die, ready(s, b)).entries()].sort((p, q) => PLACES[q[0]].x - PLACES[p[0]].x || PLACES[p[0]].z - PLACES[q[0]].z); s.opts = s.ways.map(([id]) => id); const W = s.opts.map((id) => wish(s, b, id)); s.pick = W.indexOf(Math.max(...W));
@@ -70,11 +75,16 @@ function rolled(s) {
 }
 function walk(s) { const b = turnOf(s); s.way = [...s.ways[s.pick][1]]; host(s, `To ${nameOf(s, s.opts[s.pick])}`, colorOf(s, s.opts[s.pick])); go(s, 'walk', 20); b.from = b.at; }
 function arrive(s) {
-  const b = turnOf(s), p = PLACES[b.at]; Object.assign(b, { vx: 0, vz: 0, speed: 0 }); s.opts = [];
+  const b = turnOf(s), pal = s.birds.find((o) => o !== b && o.at === b.at); Object.assign(b, { vx: 0, vz: 0, speed: 0 }); s.opts = []; if (pal && b.at !== HUB && cut(s, 'meet', 'land', { who: b.id, pal: pal.id })) return; landOn(s);
+}
+function landOn(s) {
+  const b = turnOf(s), p = PLACES[b.at];
   if (p.kind === 'again') { host(s, `${b.name} rolls again!`, b.color); go(s, 'roll', b.human < 0 ? 0.8 : s.wait); return; }
-  if (p.kind === 'castle') { if (ready(s, b)) { ask(s, s.rng.int(0, 5), true); return; } const want = [0, 1, 2, 3, 4, 5].filter((i) => !b.pins[i]); s.pick = s.rng.pick(want); host(s, `The castle! ${b.name} picks a subject`, b.color); go(s, 'subject', b.human < 0 ? 1.4 : s.wait); return; }
+  if (p.kind === 'castle') { if (ready(s, b)) { last(s); return; } const want = [0, 1, 2, 3, 4, 5].filter((i) => !b.pins[i]); s.pick = s.rng.pick(want); host(s, `The castle! ${b.name} picks a subject`, b.color); go(s, 'subject', b.human < 0 ? 1.4 : s.wait); return; }
   ask(s, p.land, false);
 }
+/** Two birds that meet turn to each other. */
+const facing = (s, o) => { const q = s.birds[o.id === s.cut.who ? s.cut.pal : s.cut.who]; return Math.atan2(q.x - o.x, q.z - o.z); };
 function ask(s, land, last) {
   const b = turnOf(s), t = CLOCKS[s.trip.clock][2]; s.q = draw(s, b, land, last); s.q.pin = !last && !b.pins[land] && !ready(s, b) && (s.any || PLACES[b.at].kind !== 'land'); b.pick = -1; b.tried = false; b.wait = secs(s.q.q) * 0.75 + s.rng.range(0.8, 2);
   host(s, last ? `${b.name}, for the whole kingdom!` : s.q.pin ? `${b.name}, for a pin` : `A question for ${b.name}`, last ? '#ffd21f' : b.color); s.mark('call', 0, 0, 0, { sound: last ? 'whistle' : 'click' }); go(s, 'ask', b.human < 0 ? 40 : t ? secs(s.q.q) + t : EVER);
@@ -86,12 +96,16 @@ function given(s, b, i) {
   s.tell(b, 'driftTier', { tier: q.pin || q.last ? 3 : 1 }); s.mark('ring', b.x, b.y + 1.5, b.z, { color: LANDS[s.trip.set][q.land][1] });
   if (q.last) { s.winner = b.id; b.score = 99; host(s, `${b.name} wins the kingdom!`); s.mark('call', 0, 0, 0, { sound: 'whistle' }); go(s, 'won', 6); return; } host(s, b.last ? (ready(s, b) ? `${b.name} has the pins! Now to the castle` : `${b.name} gets the pin!`) : `${b.name} is right!`, '#7ff5c0'); go(s, 'tell', 3);
 }
-function told(s) { const b = turnOf(s); if (b.pick !== s.q.ok || s.tries >= TRIES) { begin(s); return; } s.q = null; host(s, `Right, so ${b.name} rolls again`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
+function told(s, seen) {
+  const b = turnOf(s), n = pinsOf(b); if (!seen && b.last && b.pick === s.q.ok && (ready(s, b) ? cut(s, 'gate', 'on', { who: b.id }) : (n === 1 || (n > 1 && n === Math.ceil(s.need / 2))) && cut(s, 'pin', 'on', { who: b.id, n, of: s.need }))) return;
+  if (b.pick !== s.q.ok || s.tries >= TRIES) { begin(s); return; } s.q = null; host(s, `Right, so ${b.name} rolls again`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
 
 /** What a camera must not go through or look through: [x, z, radius, height] of the castle and the scenes at the corners. */
 const SOLIDS = [[0, 0, 3.4, 9.2], ...PLACES.filter((p) => p.kind === 'pin').map((p) => [p.x * 1.235, p.z * 1.235, 3, 6])];
+/** The trees round the paths: [x, z, size, which]. */
+export const TREES = Array.from({ length: 54 }, (_, i) => { const c = i % 6, j = Math.floor(i / 6), a = (c / 6) * Math.PI * 2 + Math.PI / 6 + ((j % 3) - 1) * (j < 3 ? 0.42 : j < 6 ? 0.2 : 0.28), r = j < 3 ? 20.8 : j < 6 ? 11.6 : 8.2; return j >= 6 && j % 3 !== 1 ? null : [Math.sin(a) * r, -Math.cos(a) * r, 0.8 + ((i * 7) % 5) * 0.1, i]; }).filter(Boolean);
 export const kingdom = {
-  solids: SOLIDS, bars: [66, 78],
+  solids: SOLIDS, leaves: TREES.map(([x, z, k]) => [x, z, 0.85 * k, 2.5 * k]), bars: [66, 78],
   name: 'Mingo Kingdom', blurb: 'The Disney parks as a board game. Walk round the park, answer for a pin in every land, then win it all at the castle. One bird at a time, with all the time you need.', keys: ['kingRoll', 'kingWay', 'quizAnswer'], helps: [], unit: 'pins', mindful: true, ghosts: true,
   camera: { y: 41, z: 28, fov: 42, at: -3.6 }, biome: 'boardwalk', style: 'popup', time: 21600, floor: () => 0, card: (s, b) => (s.winner === b.id ? 'The kingdom' : `${pinsOf(b)} pin${pinsOf(b) === 1 ? '' : 's'}`), worth: (s, b) => (s.winner === b.id ? 1000 : pinsOf(b) * 10 + b.right / (b.asked + 1)),
   init(s) {
@@ -124,7 +138,7 @@ export const kingdom = {
     const st = s.stage, q = s.q, mine = b.id === s.turn, L = LANDS[s.trip.set], me = { k: s.no, st, name: b.name, color: b.color, say: s.line?.text ?? '', can: '', pins: L.map(([, c], i) => [c, b.pins[i]]) };
     if (s.phase === 'countdown') return { ...me, st: 'soon', say: 'Get ready!' }; if (s.phase === 'done') return { ...me, st: 'over', say: b.rank === 1 ? 'You win!' : `You finished number ${b.rank}` };
     if (mine && st === 'roll') return { ...me, can: 'roll', say: 'Your turn' }; if (mine && st === 'go') return { ...me, can: 'map', say: `A ${s.die}! Where to?`, plan: planOf(s), here: b.at, on: s.pick, list: s.ways.map(([id, way]) => [`${nameOf(s, id)}${givesPin(s, b, id) ? ', for a pin' : id === HUB ? (ready(s, b) ? ', to win it all' : ', for any pin') : ''}`, colorOf(s, id), way]) }; if (mine && st === 'subject') return { ...me, can: 'list', say: 'Pick a subject', list: L.map(([n, c], i) => [`${n}${b.pins[i] ? '' : ', for a pin'}`, c]) };
-    if (q && ['ask', 'tell', 'won'].includes(st)) return { ...me, q: q.q, cat: q.cat, can: mine && st === 'ask' ? 'tap' : '', four: q.four, shut: [], free: s.span >= EVER, ...(mine && st === 'ask' ? { say: 'Your answer?' } : {}), ok: st === 'ask' ? -1 : q.ok, ...(st === 'ask' ? {} : { pick: turnOf(s).pick, hit: mine ? b.pick === q.ok : undefined }) }; return me;
+    if (q && ['ask', 'tell', 'won'].includes(st)) return { ...me, q: q.q, cat: q.cat, sub: q.sub, can: mine && st === 'ask' ? 'tap' : '', four: q.four, shut: [], free: s.span >= EVER, ...(mine && st === 'ask' ? { say: 'Your answer?' } : {}), ok: st === 'ask' ? -1 : q.ok, ...(st === 'ask' ? {} : { pick: turnOf(s).pick, hit: mine ? b.pick === q.ok : undefined }) }; return me;
   },
   step(s, dt) {
     s.left -= dt; const st = s.stage, out = s.left <= 0, b = turnOf(s);
@@ -134,8 +148,8 @@ export const kingdom = {
       if (d < v * dt * 1.2) { b.x = p.x; b.z = p.z; b.at = to; s.way.shift(); s.mark('spat', b.x, 0.2, b.z, { color: colorOf(s, to) }); if (!s.way.length) arrive(s); } else { b.vx = (dx / d) * v; b.vz = (dz / d) * v; b.x += b.vx * dt; b.z += b.vz * dt; b.speed = v; b.stride += (v * dt) / 2.1; b.psi += wrapAngle(Math.atan2(dx, dz) - b.psi) * Math.min(1, 12 * dt); if (Math.floor(was) !== Math.floor(b.stride)) s.tell(b, 'step', { gear: 1, rpm: 0.4 }); }
     }
     else if (st === 'ask') { if (b.human < 0 && !s.hosting && s.span - s.left > b.wait) given(s, b, s.rng.chance(knows(b, s.q)) ? s.q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== s.q.ok))); else if (out) given(s, b, -1); }
-    else if (st === 'tell') { if (out) told(s); } else if (st === 'won' && out) s.stop = true;
-    for (const o of s.birds) if (o !== b || s.stage !== 'walk') { o.psi += wrapAngle((o.at === HUB && (st === 'hello' || st === 'won') ? Math.atan2(o.x, o.z) : Math.PI) - o.psi) * Math.min(1, 6 * dt); o.speed = 0; o.vx = o.vz = 0; }
+    else if (st === 'tell') { if (out) told(s); } else if (st === 'cut') { if (out) THEN[s.cut.then](s); } else if (st === 'won' && out) s.stop = true;
+    for (const o of s.birds) if (o !== b || s.stage !== 'walk') { o.psi += wrapAngle((st === 'cut' && s.cut.pal >= 0 && (o.id === s.cut.who || o.id === s.cut.pal) ? facing(s, o) : o.at === HUB && (st === 'hello' || st === 'won') ? Math.atan2(o.x, o.z) : Math.PI) - o.psi) * Math.min(1, 6 * dt); o.speed = 0; o.vx = o.vz = 0; }
   },
   over: (s) => !!s.stop, bot: () => ({}),
 };

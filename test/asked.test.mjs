@@ -32,7 +32,7 @@ test('the bank read against itself: what is there twice is asked once, and heari
   const [a, b] = TWINS.find(([x, y]) => deck.has(x) && deck.has(y)); remember(box()); assert.equal(asked(b), 0); note(a); assert.ok(asked(b) > 0); assert.equal(times(b), 1); assert.match(tally([a, b, 'Else?']), /2 of 3$/); remember(null);
 });
 test('nobody heard it: that comes first, and what is newest in the game before what families may have heard long ago', () => {
-  for (const [id, extra] of [['kingdom', { trip: { len: 'short', set: 'all', level: 'hard' } }], ['quiz', { show: { len: 'short', topic: 'all', level: 'tough' } }]]) { remember(box()); const Q = play(id, 'first', extra); assert.ok(Q.filter((q) => age(q) === 0).length >= Q.length * 0.8, `${id}: ${Q.map(age)}`); remember(null); }
+  for (const [id, extra] of [['kingdom', { trip: { len: 'short', set: 'all', level: 'hard' } }], ['quiz', { show: { len: 'short', topic: 'all', level: 'tough' } }]]) { remember(box()); const Q = play(id, 'first', extra); assert.ok(Q.filter((q) => age(q) < 2).length >= Q.length * 0.8, `${id}: ${Q.map(age)}`); remember(null); }
   remember(box()); for (const q of ['A?', 'A?', 'B?', 'C?', 'C?', 'C?']) note(q); assert.deepEqual(rested(['C?', 'A?', 'B?']), ['B?'], 'then what was heard least often'); remember(null);
 });
 test('the tally is on disk too: another browser goes on from there, and nothing on disk is lost', async () => {
