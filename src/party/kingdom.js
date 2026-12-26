@@ -1,10 +1,10 @@
 // Mingo Kingdom, the trivia board game: a walk round a park of thirty-six spaces, six subjects with a pin for each, and a castle in the middle for the last question.
 // One bird at a time, no buzzer and no hurry. No drawing here: kingdomSet.js has the park, kingdomHUD.js the dice, the questions and the pins.
-import { asked, rested } from './asked.js';
+import { asked, rested, tallying } from './asked.js';
 import { FILM } from './film.js';
 import { wrapAngle } from '../core/math.js';
 import { hit, mix } from './feet.js';
-import { LANDS, LEVELS, akin, decks, spare } from './quizPool.js';
+import { LANDS, LEVELS, age, akin, decks, spare } from './quizPool.js';
 
 export { LEVELS };
 export const SETS = { park: ['Disney parks only', 'Main Street to Tomorrowland, the ghosts, the secrets and the parks elsewhere'], all: ['Parks, films and songs', 'Cartoons, Pixar, songs, people, Disneyland and the other parks'] };
@@ -48,8 +48,8 @@ function choice(s, b, land, last, pins = pinsOf(b)) {
   const used = new Set(s.used), all = L.map((x, i) => ({ x, id: land * MANY + i })), left = all.filter((o) => !used.has(o.id)), old = s.used.map((n) => entry(s, n).row), good = (A) => A.filter((o) => !old.some((r) => akin(r, o.x.row))), mine = good(left.filter((o) => o.id % MANY < own.length));
   const free = mine.length ? mine : [() => good(left), () => left, () => [0, 1, 2, 3, 4, 5].flatMap((l) => (l === land ? [] : subject(s, l).map((x, i) => ({ x, id: l * MANY + i })))).filter((o) => !used.has(o.id)), () => all].reduce((A, f) => (A.length ? A : f()), []);
   const best = Math.min(...free.map((o) => Math.abs(o.x.hard - want))); const near = (d) => free.filter((o) => Math.abs(o.x.hard - want) <= best + d), text = (o) => o.x.row[0];
-  /* One that was never asked on this computer, if need be a little easier or harder; then those that rested longest. */
-  for (const d of [0.6, 1.6]) { const N = near(d).filter((o) => !asked(text(o))); if (N.length) return N; } return rested(near(0.6), text);
+  /* One that was never asked on this computer, the newest in the game first, if need be easier or harder; then those heard least often. */
+  if (tallying()) for (const [d, old] of [[0.6, 0], [1.6, 0], [0.6, 1], [1.6, 1], [0.6, 2], [1.6, 2], [2.6, 2], [9, 2]]) { const N = near(d).filter((o) => age(text(o)) <= old && !asked(text(o))); if (N.length) return N; } return rested(near(0.6), text);
 }
 const subject = (s, l) => [...decks(s.trip.set, s.trip.level)[l], ...spare(s.trip.set, s.trip.level)[l]], entry = (s, n) => { const l = Math.floor(n / MANY), own = decks(s.trip.set, s.trip.level)[l], i = n % MANY; return own[i] ?? spare(s.trip.set, s.trip.level)[l][i - own.length]; };
 function draw(s, b, land, last) {

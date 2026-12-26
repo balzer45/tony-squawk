@@ -5,6 +5,7 @@ import { HARDER } from './quizHarder.js';
 import { MORE } from './quizMore.js';
 import { NEW } from './quizNew.js';
 import { TOUGH } from './quizTough.js';
+import { GONE } from './quizTwice.js';
 
 export const TOPICS = { all: ['Everything', 'Films, songs, people and all the parks', null], park: ['The parks', 'Disneyland in Anaheim above all, and its sisters round the world', ['park', 'anaheim', 'world']], film: ['The screen', 'Cartoons, Pixar, live action and songs', ['film', 'pixar', 'live', 'music']] };
 export const LEVELS = { easy: ['For everybody', 'The easier clues, about the films as much as the parks'], hard: ['Harder and harder', 'The first clue in a column is friendly, the last one is for people who live at the park'], tough: ['Hard all the way', 'No warming up. Hard ones about films, songs, people and every park'], expert: ['Park experts', 'Hundreds of hard ones about the parks alone. Yesterland, secrets and all'] };
@@ -16,7 +17,10 @@ const mixed = (() => { const free = new Map(EASY.map((c) => [c[0], c])), out = [
 /** [[name, group, five clues, how hard it is as a whole]] */
 const kept = {};
 export const columns = (level = 'hard', topic = 'all') => (kept[`${level}/${topic}`] ??= pickColumns(level, topic));
-const pickColumns = (level, topic) => { const want = level === 'expert' ? null : TOPICS[topic]?.[2]; return (level === 'expert' || level === 'tough' ? (level === 'tough' ? HARD : PARKS).map((c) => [c[0], c[1], c[2], 2]) : level === 'easy' ? EASY.map((c) => [c[0], c[1], c[2], 0]) : mixed).filter((c) => !want || want.includes(c[1])); };
+/** How long a question has been in the game: 0 for the newest thousand, 1 for the ones shortly before, 2 for the old ones. Families who played before anything was tallied have heard the old ones most. */
+const AGE = new Map(); for (const [bank, one, none] of [[BANK, 1e9, 1e9], [DEEP, 1e9, 1e9], [TOUGH, 0, 1e9], [MORE, 0, 256], [HARDER, 0, 201], [NEW, 0, 0]]) bank.forEach((c, i) => { for (const [q] of c[2]) AGE.set(q, i >= none ? 0 : i >= one ? 1 : 2); });
+export const age = (q) => AGE.get(q) ?? 0;
+const pickColumns = (level, topic) => { const want = level === 'expert' ? null : TOPICS[topic]?.[2]; return (level === 'expert' || level === 'tough' ? (level === 'tough' ? HARD : PARKS).map((c) => [c[0], c[1], c[2], 2]) : level === 'easy' ? EASY.map((c) => [c[0], c[1], c[2], 0]) : mixed).filter((c) => (!want || want.includes(c[1])) && !c[2].some(([q]) => GONE.has(q))); };
 
 /** The six subjects of the board game, two sets of them: [name, color, short name]. */
 export const LANDS = {
@@ -41,6 +45,6 @@ const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '')
 /** Are two clues much the same: one answer for both, or each gives the other away? years: may a year or a number be the answer twice? */
 export const akin = (x, y, years = false) => { const [p, a] = of(x), [q, b] = of(y); return (a === b && !(years && /^\d+( |$)/.test(a))) || (a.length > 3 && b.length > 3 && p.includes(b) && q.includes(a)); };
 function pickDecks(set, level) {
-  const out = Array.from({ length: 6 }, () => []), add = (bank, plus) => { for (const c of bank) { const i = landOf(set, c); if (i >= 0) c[2].forEach((row, k) => out[i].push({ row, cat: c[0], hard: k + plus })); } };
+  const out = Array.from({ length: 6 }, () => []), add = (bank, plus) => { for (const c of bank) { const i = landOf(set, c); if (i >= 0) c[2].forEach((row, k) => { if (!GONE.has(row[0])) out[i].push({ row, cat: c[0], hard: k + plus }); }); } };
   if (level === 'easy' || level === 'hard' || level === 'every') add(EASY, 0); add(level === 'easy' ? HARD.map((c) => [c[0], c[1], c[2].slice(0, 1)]) : level === 'expert' ? PARKS : HARD, 3); return out;
 }
