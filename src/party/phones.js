@@ -1,11 +1,11 @@
 // Phones as buzzers for Flamingenius, and as die and answer sheet for Mingo Kingdom. The host's page opens a small door of its own (server.mjs), phones load one light page from it (phone.html),
-// send what was pressed and are shown what they need. The show itself runs here only. Everything a phone sends is checked before use.
+// send what was pressed and are shown what they need. The phone games (gab.js) are played on them entirely, and there whoever has no bird votes from the audience. The show itself runs here only. Everything a phone sends is checked before use.
 import { REST } from '../net/wire.js';
 import { distinct, text } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
 
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
-const DO = ['buzz', 'tap', 'cell', 'num', 'text', 'draw'], INKS = 6, DOTS = 900, whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+const DO = ['buzz', 'tap', 'cell', 'num', 'text', 'draw', 'mark'], INKS = 6, DOTS = 900, whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 /** A drawing: strokes of [ink, x, y, x, y…], 0 to 255 across and down. Anything else is refused. */
 export function readDrawing(d) { if (!Array.isArray(d) || !d.length || d.length > 90) return null; let n = 0; for (const L of d) { if (!Array.isArray(L) || L.length < 3 || !(L.length % 2) || !whole(L[0], INKS - 1) || !L.every((v) => whole(v, 255)) || (n += (L.length - 1) / 2) > DOTS) return null; } return d; }
 /** How long a name on a phone may be. phone.html has the same number. */
@@ -14,8 +14,8 @@ export const NAME = 24;
 export function readPhone(raw) {
   let m; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
   if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: text(m.name, NAME).trim() || 'Guest' } : null;
-  if (m.t !== 'do' || !DO.includes(m.do) || !whole(m.n, 1e15) || !whole(m.k, 1e6) || !whole(m.v ?? 0, m.do === 'num' ? 120 : 59)) return null; const out = { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) };
-  if (m.do === 'text') { out.x = text(m.x, 40).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
+  if (m.t !== 'do' || !DO.includes(m.do) || !whole(m.n, 1e15) || !whole(m.k, 1e6) || !whole(m.v ?? 0, { num: 120, mark: 9999 }[m.do] ?? 59)) return null; const out = { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) };
+  if (m.do === 'text') { out.x = text(m.x, 80).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
 }
 /** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). */
 export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000 }) {
@@ -37,13 +37,14 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, now = ()
     },
     begin(sim) { show = sim; people.forEach((p) => { p.press = null; if (p.seat === null || p.seat === undefined) return; const b = sim.birds.find((o) => o.human === p.seat); p.bird = b?.id; p.show = b ? sim : null; }); },
     /** The controllers here, with the phones behind them. */
-    inputs(players, sim) { if (sim !== show) return players; const out = [...players]; while (out.length < 4) out.push({ ...REST, taps: [] }); for (const p of people) if (birdOf(p)) out[p.seat] = { ...REST, taps: [], phone: p.press }; for (let i = 4; i < out.length; i++) out[i] ??= { ...REST, taps: [] }; return out; },
+    inputs(players, sim) { if (sim !== show) return players; const out = [...players]; while (out.length < 4) out.push({ ...REST, taps: [] }); for (const p of people) if (birdOf(p)) out[p.seat] = { ...REST, taps: [], phone: p.press }; else if (p.press && sim.game.cheer) { sim.game.cheer(sim, p.key, p.press); p.press = null; } for (let i = 4; i < out.length; i++) out[i] ??= { ...REST, taps: [] }; return out; },
     /** Every frame: fresh pictures for the phones, and a computer for whoever has been away too long. on: 'play', 'paused', or anything else for the menus. */
     frame(sim, on) {
       if (sim !== show) show = sim && people.some((p) => p.show === sim) ? sim : null;
       for (const p of people) {
         const b = birdOf(p); if (b && p.id === null) { if (now() - p.left > AWAY && b.human >= 0) b.human = -1; continue; } if (p.id === null) continue;
         if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, sim.game.view(sim, b), { left: sim.left, span: sim.span });
+        else if (!b && sim?.game.audience && (on === 'play' || sim.phase === 'done') && sim.birds.some((o) => o.phone)) tell(p, { ...sim.game.audience(sim, p.key), name: p.name }, { left: sim.left, span: sim.span });
         else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! It starts soon' : on === 'play' ? 'This game has started. You are in the next one' : 'Connected. Look at the big screen' });
       }
     },

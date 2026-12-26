@@ -60,7 +60,7 @@ test('the vote: everybody but one is enough, the caught word-faker gets one gues
   const s2 = start(birds(3, (i) => ({ human: i })), 'nobody'); s2.step([]); assert.ok(!kindsFor(s2).some((k) => KINDS[k].phones)); assert.ok(on(s2, () => s2.phase === 'done'), 'an evening nobody plays still ends');
 });
 test('what a phone writes and draws is checked', () => {
-  const d = (x) => readPhone(JSON.stringify({ t: 'do', n: 1, k: 1, ...x })); assert.equal(d({ do: 'text', x: ' hello \u0007  there ' }).x, 'hello there'); assert.equal(d({ do: 'text', x: 'x'.repeat(99) }).x.length, 40); for (const x of ['', '   ', undefined]) assert.equal(d({ do: 'text', x }), null); assert.equal(d({ do: 'num', v: 120 }).v, 120); assert.equal(d({ do: 'num', v: 121 }), null);
+  const d = (x) => readPhone(JSON.stringify({ t: 'do', n: 1, k: 1, ...x })); assert.equal(d({ do: 'text', x: ' hello \u0007  there ' }).x, 'hello there'); assert.equal(d({ do: 'text', x: 'x'.repeat(99) }).x.length, 80); for (const x of ['', '   ', undefined]) assert.equal(d({ do: 'text', x }), null); assert.equal(d({ do: 'num', v: 120 }).v, 120); assert.equal(d({ do: 'num', v: 121 }), null);
   assert.ok(d({ do: 'draw', d: [[0, 1, 2, 3, 4]] })); for (const bad of [undefined, [], 'x', [[0]], [[0, 1]], [[9, 1, 1]], [[0, 1, 256]], [[0, 1.5, 2]], [[0, -1, 2]], [[0, 1, 2, 3]], Array(91).fill([0, 1, 1]), [[0, ...Array(1802).fill(5)]], [{ length: 3 }]]) assert.equal(readDrawing(bad), null, JSON.stringify(bad)?.slice(0, 40)); assert.ok(JSON.stringify([[0, ...Array(1800).fill(255)]]).length < 20000);
 });
 test('the menu: the parlor when somebody picks it, lamps and a fox in a party mix', () => {

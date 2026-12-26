@@ -9,6 +9,7 @@ import { ADAPT, FASTEST, paceWord } from '../motor/level.js';
 import { HOW, LEVELS, SHOWS, TOPICS } from './quiz.js';
 import { CASES, CHAT, HOW as FHOW } from './fake.js';
 import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
+import { BOTS, GAB, GAB_IDS, LONG, PACE } from './gab.js';
 import { HITTING, PITCHING, THROWING } from './park.js';
 import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
 
@@ -32,7 +33,13 @@ const starsOf = (n) => { const k = rollNow().stars[n] ?? 0; return k ? ` ${'★'
 /** Four ways to throw in Flootball. */
 const THROWS = { classic: ['Classic', 'Press and it goes where the receiver is running. The stick does nothing'], place: ['Placement', 'The left stick leads the receiver: in front, behind, high up the field'], aim: ['Placement and accuracy', 'The stick moves the target further. The closer to the receiver, the surer the throw'], meter: ['Power meter', 'Hold to fill: let go in the blue for a good throw, on the gold for a perfect one. Red sails away'] };
 export const VOICES = { people: ['Rex and Pip', 'Recorded voices. The newest questions have none yet, so those are babbled'], babble: ['Flamingo babble', 'Every word in little squawks. You still read along on the screen'] };
+/** The phone games all ask the same two things. */
+const gabSetup = (id) => ({
+  start: { len: 'normal', pace: 'normal', bots: 'need' }, rows: (o) => [...(GAB[id].people ? [] : [['bots', 'Computer birds', BOTS[o.bots][0]]]), ['len', 'How long', LONG[id][o.len]], ...(id === 'peck' ? [] : [['pace', 'Time to write and draw', PACE[o.pace][0]]])],
+  list: (o, k) => (k === 'len' ? Object.entries(LONG[id]).map(([i, n]) => [i, n]) : Object.entries(k === 'bots' ? BOTS : PACE).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; }, extra: (o) => ({ film: true, gab: { len: o.len, pace: o.pace } }), ok: (o) => Object.hasOwn(LONG[id], o.len) && Object.hasOwn(PACE, o.pace) && Object.hasOwn(BOTS, o.bots),
+});
 export const SETUPS = {
+  ...Object.fromEntries(GAB_IDS.map((id) => [id, gabSetup(id)])),
   flockcar: motorSetup('stock'), formula: motorSetup('grand'),
   quiz: {
     start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard', voice: 'people' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]]), ['voice', 'Hosts', VOICES[o.voice][0]]],

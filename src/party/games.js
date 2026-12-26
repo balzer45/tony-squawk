@@ -16,6 +16,7 @@ import { decathlon } from './decathlon.js';
 import { flockcar, formula } from '../motor/games.js';
 import { quiz } from './quiz.js';
 import { kingdom } from './kingdom.js';
+import { GAB } from './gab.js';
 import { TEAMS as TEAM_COLORS } from './teams.js';
 import { VOID, bell, go, inBox, inDisc, lined } from './feet.js';
 import { FEET } from './minis.js';
@@ -246,8 +247,10 @@ const danceOff = {
   step(s, dt) { const n = Math.floor((s.time / BEAT) * 2); if (n !== s.lastBeat) { s.lastBeat = n; s.mark('beat', 0, 0, 0, { n }); } }, bot: () => ({}),
 };
 
-export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, flockcar, formula, quiz, kingdom, baseball, flootball, kingNest, danceOff, ...FEET, ...NERVE, who };
+export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, hoops, golf, decathlon, flockcar, formula, quiz, kingdom, baseball, flootball, kingNest, danceOff, ...FEET, ...NERVE, who, ...GAB };
 /** The minigames of the party lobby, the hangouts and the LAN room. */
 export const GAME_IDS = Object.keys(GAMES).filter((id) => !GAMES[id].mini);
 /** The ones only Flamingo Party has. They are open from the start. */
-export const MINI_IDS = Object.keys(GAMES).filter((id) => GAMES[id].mini);
+export const MINI_IDS = Object.keys(GAMES).filter((id) => GAMES[id].mini && !GAMES[id].web);
+/** Played on phones alone. Open from the start too, but never part of a mix, a board game or a LAN evening: a whole evening each. */
+export const PHONE_IDS = Object.keys(GAMES).filter((id) => GAMES[id].web);

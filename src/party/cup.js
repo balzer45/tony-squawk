@@ -5,13 +5,14 @@ import { statKeys } from '../game/Save.js';
 import { PLACES } from '../hangout/places.js';
 import { LEAGUES, buildFor, catchUp, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
 import { FIELD } from './PartySim.js';
-import { GAMES, GAME_IDS, MINI_IDS } from './games.js';
+import { GAMES, GAME_IDS, MINI_IDS, PHONE_IDS } from './games.js';
 import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
 import { MAPS, MAP_IDS } from './opsMaps.js';
 import { sampler } from './decathlon.js';
 import { SETUPS, setupOf } from './setups.js';
 import { crewFor } from './opsCrew.js';
 import { shortRace } from '../motor/race.js';
+import { BOTS } from './gab.js';
 
 export const LEVELS = [{ name: 'Chill', skill: 0.1, pay: 0.8 }, { name: 'Groovy', skill: 0.5, pay: 1 }, { name: 'Wild', skill: 0.85, pay: 1.3 }, { name: 'Off, humans only', skill: 0.6, pay: 0.8, off: true }];
 /** How a round is set up. Beak Ops: want is { mode, map, twist }, each a name or 'any', and the seed settles whatever is left open. The sports bring their own choices, or play a short match inside a party. */
@@ -28,6 +29,8 @@ export const armsNow = (cup) => ((cup.arms ??= {})[cup.at] ??= peopleOnly(cup, a
 const peopleOnly = (cup, arms) => (arms?.car ? { ...arms, car: { ...arms.car, drama: cup.rules.stories !== false, ...(LEVELS[cup.rules.level]?.off ? { same: true } : {}) } } : arms);
 /** Every minigame: the ones that open with the campaign, then the short ones, which are always open. */
 export const ALL_IDS = [...GAME_IDS, ...MINI_IDS];
+/** And the ones for phones, where a single game is chosen at the computer that opens the door for them. */
+export const EVERY_ID = [...ALL_IDS, ...PHONE_IDS];
 export const LENGTHS = [3, 5, 8];
 export const POINTS = [10, 7, 5, 3, 2, 1], PAY = [300, 220, 160, 110, 80, 60], CUP_PAY = [600, 350, 200];
 
@@ -56,7 +59,7 @@ export const lengthsFor = (pool) => [...LENGTHS.filter((n) => n < pool.length), 
 /** rules: { players, level, own, rivals }. rivals: how many computers, if not a full table. own: everyone races their own garage; otherwise all six birds get the same one. */
 export function newCup(save, rules, games, seed) {
   const humans = Array.from({ length: rules.players }, (_, i) => save.players[i]), avg = humans.reduce((n, p) => n + garageValue(p.upgrades), 0) / humans.length;
-  const field = makeField(`party/${seed}`, LEVELS[rules.level].off ? 0 : Math.max(+!!GAMES[games[0]]?.squad, rivalsFor(rules.players, rules.level, rules.rivals)), 2, { avoid: humans.map((p) => p.name) });
+  const field = makeField(`party/${seed}`, LEVELS[rules.level].off || GAMES[games[0]]?.people ? 0 : Math.max(+!!GAMES[games[0]]?.squad, rivalsFor(rules.players, rules.level, rules.rivals)), 2, { avoid: humans.map((p) => p.name) });
   return { seed, rules, games, at: 0, budget: avg, field, points: {}, wins: {} };
 }
 /** A line-up with no repeats. */
@@ -72,6 +75,7 @@ export function lineup(save, cup, seated = null) {
   const us = folk.map((e) => (own ? e : { ...e, mods: even, court: null }));
   const them = cup.field.map((f, i) => { const e = toEntrant(f, 2, `${cup.seed}/${cup.at}`, cup.purse); const [first, last] = f.name.split(' '), name = taken.has(first) ? last : first; taken.add(name); return { ...e, name, key: f.key, mods: own ? e.mods : even, skill: LEVELS[level].skill + [0.08, 0, -0.08, 0.04, -0.04][i % 5] }; });
   if (web) them.length = Math.min(them.length, Math.max(0, FIELD - us.length));
+  const phoned = GAMES[cup.games[cup.at]]; if (phoned?.web) them.length = Math.min(them.length, Math.max(0, (BOTS[cup.rules.arms?.bots] ?? BOTS.need)[2] - us.length));
   // Beak Ops on its own lets you say how many computers there are, and which team everybody is on.
   const G = gameOf(cup), want = them.length && cup.games.length === 1 && cup.games[cup.at] === 'ops' ? cup.rules.arms?.crew : null, crew = want ? crewFor(want, us.length, G.squad, G.teams) : null; if (crew) them.length = Math.min(them.length, crew.n);
   // Big team games fill out both sides. These extras fight, but they are not in the party: no points, no podium.

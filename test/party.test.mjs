@@ -31,5 +31,5 @@ test('a party: points, pay, ties and newcomers', () => {
 
 test('every minigame is in exactly one group, and every group but the cars has something from the start', async () => {
   const { KINDS, KIND_IDS, grouped, kindOf } = await import('../src/party/kinds.js'), all = Object.values(KINDS).flatMap((k) => k[2]); assert.deepEqual([...all].sort(), Object.keys(GAMES).sort()); assert.equal(new Set(all).size, all.length);
-  assert.equal(grouped(all).length, KIND_IDS.length); assert.equal(grouped(all).flatMap((g) => g[2]).length, all.length); assert.equal(kindOf('hoops'), 'sports'); const open = Cup.gamesFor({ players: 2, level: 1 }, null); for (const [k, , ids] of grouped(all)) if (k !== 'wheels') assert.ok(ids.some((id) => open.includes(id)), k);
+  assert.equal(grouped(all).length, KIND_IDS.length); assert.equal(grouped(all).flatMap((g) => g[2]).length, all.length); assert.equal(kindOf('hoops'), 'sports'); const open = Cup.gamesFor({ players: 2, level: 1 }, null); for (const [k, , ids] of grouped(all)) if (k !== 'wheels') assert.ok(ids.some((id) => open.includes(id) || (GAMES[id].web && Cup.gameOpen(null, id))), k);
 });

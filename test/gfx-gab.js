@@ -1,0 +1,22 @@
+// Look at the phone games, stage by stage, with pretend phones at the table. In the browser console, with ?debug in the address, on the computer the game runs on:
+//   const G = await import('/test/gfx-gab.js'); await G.open('quip', 6); G.sheet(['title', 'work', 'vote', 'show']);
+import { phrase } from '../src/party/gab.js';
+import { TEES, TITLES } from '../src/party/gabBank.js';
+const g = () => window.__game, nap = (ms = 0) => new Promise((ok) => setTimeout(ok, ms)); let still = false, n = 0;
+const NAMES = ['Jo', 'Grandma Josephine', 'Max', 'Bartholomew the Third', 'Kim', 'Uncle Steve', 'Li', 'Annabelle-Marie', 'Pat', 'Chris'], WORDS = ['A very small horse', 'Soup', 'My neighbor, but with better hair and a trumpet', 'Forty dentists', 'Gravy', 'The sound of one shoe', 'Regret', 'Two raccoons in a trench coat'];
+const ring = (i, x, y, r, a = 1) => [i, ...Array.from({ length: 25 }, (_, k) => [Math.round(x + r * Math.cos((k / 24) * 6.283)), Math.round(y + a * r * Math.sin((k / 24) * 6.283))]).flat()];
+export const art = (k = 0) => [ring(k % 6, 128, 90, 44), ring(0, 112, 82, 6), ring(0, 146, 82, 6), ring((k + 2) % 6, 128, 185, 60, 0.7), [(k + 3) % 6, 60, 60, 128, 14, 196, 60], [0, 108, 108, 128, 118, 150, 106], [(k + 1) % 6, 70, 170, 20 + 9 * (k % 5), 120], [(k + 1) % 6, 186, 170, 236, 120 + 9 * (k % 5)]];
+export const sim = () => g().sim;
+export const run = (secs, dt = 1 / 60) => { for (let t = 0; t < secs; t += dt) g().tick(dt, performance.now() / 1000); };
+export async function open(id, count = 6, over = {}) {
+  if (!still) { still = true; window.requestAnimationFrame = () => 0; Object.defineProperty(document, 'hidden', { get: () => false, configurable: true }); await nap(60); } const P = g().party; P.rules.level = 1; P.rules[id] = { len: 'normal', pace: 'normal', ...over }; P.open(); if (!P.phones.on) { await P.phones.open(); await nap(400); } for (let i = 0; i < count; i++) P.phones.hear(500 + i, JSON.stringify({ t: 'hi', key: `pretend${i}x`, name: NAMES[i] })); P.begin([id]); run(0.05); return g().state;
+}
+export const play = () => { document.querySelector('[data-do=play]').click(); run(0.05); return g().state; };
+/** Everybody whose phone asks for something answers it. */
+export function answer(only) { const s = sim(); for (const b of s.birds) if (!b.ready && b.phone && (only === undefined || only.includes(b.id))) { const v = s.game.view(s, b), say = (what, x, more) => s.game.phone(s, b, { do: what, v: x, n: 1e6 + ++n, k: v.k, ...more }), r = n + b.id * 3; if (v.can === 'write') say('text', 0, { x: v.letters ? phrase(s, v.letters) : (v.most < 30 ? ['Nose Taxi', 'The Umbrellator', 'Snoozle'][r % 3] : (r % 2 ? WORDS : TITLES)[r % 8]).slice(0, v.most) }); else if (v.can === 'draw') say('draw', 0, { d: art(r) }); else if (v.can === 'list') say('cell', v.ids[r % v.ids.length]); else if (v.can === 'num') say('num', v.nums[r % v.nums.length][1]); else if (v.can === 'shirt') say('mark', (r % v.arts.length) + 10 * (r % v.texts.length) + 100 * (r % 8)); else if (v.can === 'peck') say('mark', 150 + ((r * 97) % 700)); else if (v.can === 'got') say('buzz', 0); } }
+/** On to the next time this stage comes up, and a moment into it. */
+export function until(stage, more = 1.2, skip = 0) { const s = sim(); let i = 0, no = s.no; while (!(s.stage === stage && s.no !== no && skip-- <= 0) && s.phase !== 'done' && i++ < 90000) { if (s.stage === stage) no = s.no; s.step([]); s.birds.forEach((b) => { b.events.length = 0; }); s.marks.length = 0; if (i % 20 === 0) answer(); } run(more); return `${s.stage}/${s.scene?.k}`; }
+export function sheet(list, cols = 2) {
+  const src = g().renderer.domElement, over = [...document.querySelectorAll('canvas')].find((c) => c !== src && c.id !== 'sheet'), w = Math.floor(innerWidth / cols), h = Math.floor((w * innerHeight) / innerWidth), cv = document.createElement('canvas'), c = cv.getContext('2d'), got = []; cv.width = w * cols * 2; cv.height = h * Math.ceil(list.length / cols) * 2; cv.id = 'sheet'; document.querySelector('#sheet')?.remove();
+  list.forEach((q, i) => { if (typeof q === 'function') q(); else got.push(until(...[].concat(q))); const X = (i % cols) * w * 2, Y = Math.floor(i / cols) * h * 2; c.drawImage(src, X, Y, w * 2, h * 2); if (over) c.drawImage(over, X, Y, w * 2, h * 2); }); cv.style.cssText = `position:fixed;left:0;top:0;width:${w * cols}px;z-index:9999`; document.body.append(cv); return got;
+}

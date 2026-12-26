@@ -34,7 +34,7 @@ const MOOD = {
 };
 /** The songs of every minigame, by what it feels like to play. Beak Ops and Flockdown have their own thrash, and Flamingo-Go and Sit-Flamin-Go need the band, which can stop on the beat. World on Fire keeps its opera to itself. */
 export const OWN = Object.fromEntries(Object.entries({
-  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail', silly: 'bumperNest herd bowl bounce stack draw', groove: 'paintPond kingNest', drift: 'rollOut longShot clock echo', sneak: 'cups path count who', beach: 'shrimpStorm fishing golf cargo snow', show: 'quiz kingdom',
+  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail peck', silly: 'bumperNest herd bowl bounce stack draw doodle chain', groove: 'paintPond kingNest tees flock', drift: 'rollOut longShot clock echo', sneak: 'cups path count who lies', beach: 'shrimpStorm fishing golf cargo snow', show: 'quiz kingdom quip nest acro',
   stadium: 'flamingoal hoops decathlon baseball flootball', smash: 'brawl', rock: 'flockcar', grand: 'formula',
 }).flatMap(([m, ids]) => ids.split(' ').map((id) => [id, MOOD[m]])));
 /** What else fits a race track: its own song comes first, these the next times. Opera has no relatives. */

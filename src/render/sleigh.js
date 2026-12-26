@@ -39,7 +39,7 @@ export function resting() {
   const m = new THREE.Mesh(merged(P.map(([c, g, l]) => [c, g.rotateY(-H), l])), felt()); m.castShadow = true; return m;
 }
 
-const SECS = 8.5, FIGHT = new Set(['ops', 'royale', 'brawl']), SPORT = new Set(['hoops', 'flootball', 'baseball', 'golf', 'decathlon']), QUIZ = new Set(['quiz', 'kingdom', 'fake']);
+const SECS = 8.5, FIGHT = new Set(['ops', 'royale', 'brawl']), SPORT = new Set(['hoops', 'flootball', 'baseball', 'golf', 'decathlon']), QUIZ = new Set(['quiz', 'kingdom', 'who', 'quip', 'lies', 'doodle', 'chain', 'tees', 'flock', 'nest', 'acro', 'peck']);
 /** What he may call out here. */
 export const kindOf = (ses) => { const id = ses?.id; if (ses?.ctx === 'hang') return 'any'; if (QUIZ.has(id)) return 'quiz'; if (FIGHT.has(id) || ses?.first) return 'fight'; if (SPORT.has(id)) return 'sport'; return ses?.party && !ses?.motor ? 'party' : 'race'; };
 export class SantaFlight {

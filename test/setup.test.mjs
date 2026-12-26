@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ABOUT, aboutHTML } from '../src/party/about.js';
 import { crewFor, crewWord } from '../src/party/opsCrew.js';
-import { ALL_IDS, LEVELS, lineup, newCup, nextGame } from '../src/party/cup.js';
+import { EVERY_ID, LEVELS, lineup, newCup, nextGame } from '../src/party/cup.js';
 import { GAMES } from '../src/party/games.js';
 import { PartySim, STEP } from '../src/party/PartySim.js';
 import { newSave } from '../src/game/Save.js';
@@ -11,7 +11,7 @@ import { RIVALS, rivalAt } from '../src/game/Campaign.js';
 import { RaceSim, makeField, trackFromCode } from './helpers.mjs';
 
 test('every minigame says what it is about, how it is played and how it is won', () => {
-  assert.deepEqual(Object.keys(ABOUT).sort(), [...ALL_IDS].sort()); for (const id of ALL_IDS) { const [goal, how, win] = ABOUT[id]; assert.ok(goal.length > 20 && how.length >= 3 && how.length <= 4 && win.length > 15, id); const h = aboutHTML(id); assert.ok(h.includes(GAMES[id].name) && !h.includes('undefined'), id); }
+  assert.deepEqual(Object.keys(ABOUT).sort(), [...EVERY_ID].sort()); for (const id of EVERY_ID) { const [goal, how, win] = ABOUT[id]; assert.ok(goal.length > 20 && how.length >= 3 && how.length <= 4 && win.length > 15, id); const h = aboutHTML(id); assert.ok(h.includes(GAMES[id].name) && !h.includes('undefined'), id); }
 });
 test('the computers of Beak Ops: as many as you like, on the side you like, and nobody without an enemy', () => {
   assert.deepEqual(crewFor(null, 1, 12), { n: 11, us: [0], ai: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] }); const all = crewFor({ n: 5, ai: [1, 1, 1, 1, 1] }, 1, 12); assert.deepEqual(all.ai, [1, 1, 1, 1, 1]); assert.equal(crewWord(all, true), '5 computers, 1 against 5');
