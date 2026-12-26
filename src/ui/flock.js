@@ -2,8 +2,8 @@
 import { MOST, made } from '../game/flock.js';
 
 export function createFlockMenu(ctx) {
-  const { show, btn, item, tab, esc, money, C, flock } = ctx, save = () => ctx.save(), LEAST = 100;   // SB somebody must be ahead by before catching up is worth a question
-  const parts = (p) => Object.values(p.upgrades).reduce((a, b) => a + b, 0), about = (p) => `Level ${C.playerLevel(p)}, ${parts(p)} upgrade${parts(p) === 1 ? '' : 's'}, ${money(p.bucks)} to spend`, full = () => ctx.toast(`${MOST} flamingos is the most there can be. Delete one first, under Your flamingos.`);
+  const { show, btn, item, tab, esc, money, glitter, C, flock } = ctx, save = () => ctx.save(), LEAST = 100;   // SB somebody must be ahead by before catching up is worth a question
+  const parts = (p) => Object.values(p.upgrades).reduce((a, b) => a + b, 0), about = (p) => `Level ${C.playerLevel(p)}, ${parts(p)} upgrade${parts(p) === 1 ? '' : 's'}, ${money(p.bucks)} and ${glitter(p.sequins)} to spend`, full = () => ctx.toast(`${MOST} flamingos is the most there can be. Delete one first, under Your flamingos.`);
   /** The bird under the highlight stands on the turntable. rows: a list of players, in the order of their data-see. */
   const look = (rows, first) => { ctx.state('garage'); const put = (i) => { const p = i === null ? first : rows[+i]; if (p) ctx.see(C.lookOfPlayer(p)); }; put(null); ctx.rows(put); };
   /**
@@ -23,7 +23,7 @@ export function createFlockMenu(ctx) {
     const p = save().players[seat], rich = ctx.party(seat, n).filter((q) => C.behind(p, q) >= LEAST).sort((a, b) => b.earned - a.earned); if (!rich.length) return then();
     show(() => [`<section class="card mid tall"><h2>Catch up, ${esc(p.name)}?</h2><p>The others have been at this for a while. Pick somebody to match, and you get the Shrimp Bucks to have earned as much as they have in their whole career, for upgrades of your own choice.</p><div class="stack">
       ${rich.map((q, i) => item(`Match ${esc(q.name)}`, `${money(q.earned)} earned so far. You go to level ${Math.max(C.playerLevel(p), C.playerLevel(q))}`, `+${money(C.behind(p, q))}`, 'take', i, { cls: i ? '' : 'go' })).join('')}${btn('No thanks, I start from here', 'no')}</div></section>`,
-    { take: (i) => { const got = C.lift(p, rich[+i]); ctx.persist(); ctx.audio.cheer?.(true); then(); ctx.toast(`${p.name} gets ${money(got)}. Spend it in the garage.`); }, no: then, back: then }], 'flock-catch');
+    { take: (i) => { const got = C.lift(p, rich[+i]); ctx.persist(); ctx.audio.cheer?.(true); then(); ctx.toast(`${p.name} gets ${money(got)}. And sequins to dress up with.`); }, no: then, back: then }], 'flock-catch');
   }
   /** Everybody at this computer, to change places or catch up. done(): back to where this came from. */
   function seats(n, done, poor = true) {

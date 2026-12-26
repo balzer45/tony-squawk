@@ -3,7 +3,6 @@ import { sleighTeam } from './sleigh.js';
 import * as THREE from 'three';
 import { FlamingoModel, resolveLook } from './FlamingoModel.js';
 import { Particles, disposeScene } from './World.js';
-import { VIEWS } from './gear.js';
 import { damp } from '../core/math.js';
 import { RainbowTrail, groundMaterial, propMaterial, makeSky, setLook } from './psychedelia.js';
 import { lookOf } from './styles.js';
@@ -31,7 +30,8 @@ export class Stage {
   dispose() { disposeScene(this.scene); }
 }
 
-/** Camera close-ups for cosmetics: [turn of the bird, height, zoom, distance forward]. Upgrades have their own in gear.js. */
+/** Camera close-ups: [turn of the bird, height, zoom, distance forward], for the five upgrades and for cosmetics. */
+const VIEWS = { engine: [0.8, 1.35, 1.6], grip: [2.4, 1.1, 1.7], aero: [2.1, 2.2, 1.45, -0.2], boost: [2.7, 2.1, 1.5, -0.3], balance: [0.45, 2.1, 1.5, 0.3] };
 /** A close-up made for a standard bird, [turn, height, zoom, forward], moved to where that part is on this one. */
 export function fitView([turn, y, zoom, ...more], m) {
   const { high, wide } = m.size, hip = 1.38 * m.long, head = Math.max(1, m.D('head', 0.72, 1.5) / 1.3), was = y;
@@ -53,7 +53,7 @@ export class GarageStage extends Stage {
     if (slot === 'trail') { this.trail = new RainbowTrail(resolveLook(look).trail.mode ?? 0); this.scene.add(this.trail.mesh); this.b.s.psi = -0.95; }
     this.focus = SLOT_VIEWS[slot] ? fitView(SLOT_VIEWS[slot], this.b.m) : null;
   }
-  /** fresh: the upgrade on show. The bird turns that part to the camera, which moves in. */
+  /** fresh: the upgrade on show. The bird turns the muscles that do that work to the camera, which moves in. */
   setLook(look, dance = false, fresh) { if (this.trail) { this.scene.remove(this.trail.mesh); disposeScene(this.trail.mesh); this.trail = null; } if (this.b) { this.scene.remove(this.b.m.root); disposeScene(this.b.m.root); this.birds.length = 0; } this.b = this.bird(look, { y: 0.5, psi: this.b?.s.psi ?? 0.6 }, dance ? 'cheer' : undefined); this.b.m.pose(this.b.s, 1 / 60, 0); this.focus = VIEWS[fresh] ? fitView(VIEWS[fresh], this.b.m) : null; this.rest = fitView([null, 1.95, 1], this.b.m); this.danceT = dance ? 3.5 : 0; }
   sparkle() { this.fx.burst(0, 2, 0, 70, [0xffd21f, 0xff4fd8, 0x5ff0df, 0xffffff], 9, 1.1, 7); }
   update(dt) { const F = this.focus, s = this.b.s, c = this.close; c.y = damp(c.y, F?.[1] ?? this.rest?.[1] ?? 1.95, 6, dt); c.zoom = damp(c.zoom, F?.[2] ?? this.rest?.[2] ?? 1, 6, dt); c.x = damp(c.x, (F?.[3] ?? 0) * Math.sin(s.psi), 6, dt);

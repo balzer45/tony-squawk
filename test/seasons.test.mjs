@@ -26,8 +26,8 @@ test('every day of the year has a piece of the month and a season, and everythin
   assert.deepEqual([...ids].filter((k) => !seen.has(k)), []); assert.ok(HOLIDAYS.every((h) => seen.has(h.id)));
 });
 test('a seasonal piece is sold in its season only, and whoever bought it keeps it', () => around(() => {
-  const s = newSave(), p = s.players[0]; p.bucks = 1e6; setSeason(false);
-  for (const d of [on(2027, 1, 20), on(2027, 4, 20), on(2027, 7, 1), on(2027, 10, 20)]) { setDay(d); const L = C.almanac(), k = new Set(L.map(([slot, c]) => `${slot}:${c.id}`)); assert.equal(k.size, L.length); assert.ok(L.length >= 5); for (const [slot, c] of all) { assert.equal(k.has(`${slot}:${c.id}`), inSeason(c.when, d), c.id); if (!inSeason(c.when, d) && !p.owned.includes(`${slot}:${c.id}`)) { const b = p.bucks; assert.equal(C.chooseCosmetic(p, slot, c.id), 'gone', c.id); assert.equal(p.bucks, b); assert.ok(!C.shelf(p, slot).some((o) => o.id === c.id)); } } }
+  const s = newSave(), p = s.players[0]; p.sequins = 1e6; setSeason(false);
+  for (const d of [on(2027, 1, 20), on(2027, 4, 20), on(2027, 7, 1), on(2027, 10, 20)]) { setDay(d); const L = C.almanac(), k = new Set(L.map(([slot, c]) => `${slot}:${c.id}`)); assert.equal(k.size, L.length); assert.ok(L.length >= 5); for (const [slot, c] of all) { assert.equal(k.has(`${slot}:${c.id}`), inSeason(c.when, d), c.id); if (!inSeason(c.when, d) && !p.owned.includes(`${slot}:${c.id}`)) { const b = p.sequins; assert.equal(C.chooseCosmetic(p, slot, c.id), 'gone', c.id); assert.equal(p.sequins, b); assert.ok(!C.shelf(p, slot).some((o) => o.id === c.id)); } } }
   setDay(on(2027, 10, 20)); assert.equal(C.chooseCosmetic(p, 'hat', 'jack'), 'bought'); setDay(on(2027, 3, 3)); const q = normalise(JSON.parse(JSON.stringify(s))).players[0]; assert.equal(q.look.hat, 'jack'); assert.equal(C.chooseCosmetic(q, 'hat', 'none'), 'equipped'); assert.ok(C.shelf(q, 'hat').some((c) => c.id === 'jack')); assert.equal(C.chooseCosmetic(q, 'hat', 'jack'), 'equipped');
 }));
 test('every seasonal hat is there, has its own shape and a sensible size; patterns are numbered without a gap', () => {

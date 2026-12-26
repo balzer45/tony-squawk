@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, DEG } from '../core/math.js';
 import { plumage } from './psychedelia.js';
 import { COSMETICS, wareOf } from '../core/data.js';
-import { gearKit, gearLevels, flames, merged, gearMaterial } from './gear.js';
+import { merged, gearMaterial } from './gear.js';
+import { buff } from '../core/parts.js';
 import { DANCES, Glide } from './dances.js';
 import { eyewearMesh, shoeParts } from './wardrobe.js';
 import { buildCoat, buildTail, buildFace, buildHair, buildWing, dial } from './features.js';
@@ -24,22 +25,33 @@ function bone(mesh, a, b, r) { // stretch a unit cylinder between two points
 }
 
 /** Muscle and lungs keep growing to the tenth tier, in smaller steps after the fifth. */
-const grown = (n, late = 0.3) => Math.min(n, 5) + Math.max(0, n - 5) * late;
 const pickItem = (slot, id) => (typeof id === 'number' ? COSMETICS.items[slot][id % COSMETICS.items[slot].length] : wareOf(slot, id)) ?? COSMETICS.items[slot][0];
-const aim = new THREE.Vector3();
+const aim = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), fore = new THREE.Vector3();
 const ax = new THREE.Vector3(), az = new THREE.Vector3(), basis = new THREE.Matrix4();
 /** Put a group at joint a with its +y axis pointing at joint b and its +z axis as near to forward as that allows. */
 function hang(g, a, b) { g.position.copy(a); aim.subVectors(b, a).normalize(); ax.set(aim.y, -aim.x, 0).normalize(); az.crossVectors(ax, aim); g.quaternion.setFromRotationMatrix(basis.makeBasis(ax, aim, az)); }
 /** Accepts a player's saved look or a rival's { color, eyewear, shoes } and returns the actual items. */
 export function resolveLook(look = {}) {
   const pal = pickItem('palette', look.palette), form = cleanForm(look.form);   // colours mixed in the creator go over the palette, which still lends its shine
-  return { form, body: form.cBody ?? look.color ?? pal.body, accent: form.cAccent ?? (look.color ? '#fff3d1' : pal.accent), tip: form.cTip ?? (look.color || form.cBody ? null : pal.tip ?? null), finish: look.color ? 0 : pal.finish ?? 0, eyewear: pickItem('eyewear', look.eyewear), shoes: pickItem('shoes', look.shoes), decal: pickItem('decal', look.decal), trail: pickItem('trail', look.trail), dance: pickItem('dance', look.dance), hat: look.hat && look.hat !== 'none' ? look.hat : null, gear: gearLevels(look.gear) };
+  return { form, body: form.cBody ?? look.color ?? pal.body, accent: form.cAccent ?? (look.color ? '#fff3d1' : pal.accent), tip: form.cTip ?? (look.color || form.cBody ? null : pal.tip ?? null), finish: look.color ? 0 : pal.finish ?? 0, eyewear: pickItem('eyewear', look.eyewear), shoes: pickItem('shoes', look.shoes), decal: pickItem('decal', look.decal), trail: pickItem('trail', look.trail), dance: pickItem('dance', look.dance), hat: look.hat && look.hat !== 'none' ? look.hat : null, buff: buff(look.gear) };
+}
+
+/** The muscles of a torso, for the right side: where they lie on the ball, how wide and how long they are, and how far they rise. Chest, shoulder, back, behind, and three of the six on the belly. */
+const MUSCLES = [[0.52, 0.3, 0.72, 0.4, 0.36, 0.1], [0.5, 0.75, 0.16, 0.36, 0.48, 0.085], [0.62, 0.52, -0.42, 0.34, 0.42, 0.075], [0.5, -0.12, -0.8, 0.42, 0.42, 0.09], [0.19, -1, 0.62, 0.17, 0.16, 0.035], [0.19, -1, 0.22, 0.17, 0.16, 0.035], [0.19, -1, -0.18, 0.17, 0.16, 0.035]];
+const bodies = new Map();
+/** A ball with those muscles on it, in twenty steps of training; every bird of a step shares it. */
+function trained(b) {
+  const step = Math.max(1, Math.round(b * 20)); if (bodies.has(step)) return bodies.get(step);
+  const g = new THREE.SphereGeometry(1, 64, 44), P = g.attributes.position, v = new THREE.Vector3(), k = 0.3 + 0.7 * (step / 20), M = MUSCLES.map(([x, y, z, w, h, up]) => { const c = new THREE.Vector3(x, y, z).normalize(), side = new THREE.Vector3(0, 0, 1).cross(c).normalize(); return [c, side, c.clone().cross(side), w, h, up * k]; });
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const sx = v.x < 0 ? -1 : 1; let up = 0; v.x *= sx; for (const [c, a, l, w, h, r] of M) { if (v.dot(c) < 0.5) continue; const q = (v.dot(a) / w) ** 2 + (v.dot(l) / h) ** 2; if (q < 1) up = Math.max(up, r * 1.5 * (1 - q) ** 0.45); } v.x *= sx; v.multiplyScalar(1 + up); P.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); const N = g.attributes.normal; for (let r = 0; r <= 44; r++) { const i = r * 65, j = i + 64; v.fromBufferAttribute(N, i).add(tmp.fromBufferAttribute(N, j)).normalize(); N.setXYZ(i, v.x, v.y, v.z); N.setXYZ(j, v.x, v.y, v.z); }   // no seam
+  g.userData.shared = true; bodies.set(step, g); return g;
 }
 
 export class FlamingoModel {
   /** npc: nobody plays this one, so it wears a santa hat at Christmas. simple: fewer parts for AI rivals. light: plainer gear meshes, for rivals and for three or four panes. tame: see tamed() in form.js. */
   constructor(look = {}, { simple = false, light = simple, tame = null, npc = false } = {}) {
-    const L = (this.look = resolveLook(look)); L.form = tamed(L.form, tame); const color = L.body, accent = L.accent, G = L.gear, kit = gearKit(G, !light, light), tip = L.tip ?? color;   // G: garage tier of each part
+    const L = (this.look = resolveLook(look)); L.form = tamed(L.form, tame); const color = L.body, accent = L.accent, B = L.buff, ripped = B > 0.02 && !simple, tip = L.tip ?? color;   // B: how trained the body is, from 0 to 1
     const D = (this.D = dial(L.form)), hue = L.form;
     const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, flatShading: false });
     const skin = { accent, finish: L.finish, tip: L.tip }, mode = L.decal.mode ?? 0, shade = L.tip ? new THREE.Color(L.tip) : new THREE.Color(color).multiplyScalar(0.55);
@@ -50,16 +62,13 @@ export class FlamingoModel {
 
     this.body = new THREE.Group(); this.lean.add(this.body); const hull = (this.hull = new THREE.Group()); this.body.add(hull);   // the hull stretches, and takes whatever is bolted to it along
     this.girth = D('chest', 0.76, 1.3); const tall = D('belly', 0.8, 1.3), far = D('length', 0.8, 1.22); hull.scale.set(this.girth, tall, far); this.gut = 0.46 * tall; this.front = 0.46 * Math.max(1, far / 1.22); this.back = Math.max(0, this.gut - 0.6) * 0.75;   // a very round bird carries its belly, and the root of its neck, higher
-    const torso = add(SPHERE, pink, hull); torso.castShadow = true; torso.scale.set(0.42 * (1 + 0.035 * grown(G.diet)), 0.44 * (1 + 0.02 * grown(G.diet)), 0.68);   // bigger lungs
+    const torso = add(SPHERE, pink, hull); torso.castShadow = true; torso.scale.set(0.42 * (1 + 0.05 * B), 0.44 * (1 + 0.03 * B), 0.68);
     const own = (c, m = 0) => plumage(c, m, { ...skin, tip: null }), tailM = hue.cTail ? [own(hue.cTail), own(new THREE.Color(hue.cTail).multiplyScalar(0.6))] : [pink, dark];
     buildTail(add, hull, L.form, D, ...tailM, white); if (hue.hips > 0) { const r = add(SPHERE, pink, hull); r.scale.set(0.42 + 0.1 * hue.hips, 0.3 + 0.06 * hue.hips, 0.42); r.position.set(0, -0.17, -0.14); } if (hue.hump) { const r = add(SPHERE, pink, hull); r.scale.set(0.3 + 0.04 * hue.hump, 0.24 + 0.1 * hue.hump, 0.5); r.position.set(0, 0.2 + 0.09 * hue.hump, -0.02); }
     const bib = add(SPHERE, white, hull), bibK = D('bib', 0.5, 1.35); bib.scale.set(0.3 * bibK, 0.27 * bibK, 0.05 + 0.03 * Math.max(0, bibK - 1)); bib.position.set(0, 0.02, 0.655);   // race number plate
 
     if (hue.coat && !simple) buildCoat(add, hull, hue.coat, mat(hue.cCoat ?? accent));
-    const onBody = kit('body'); if (onBody) hull.add(onBody);
-    this.rotor = kit('rotor'); if (this.rotor) { this.rotor.position.set(0, -0.1, -0.84); hull.add(this.rotor); }
-    this.gyro = kit('gyro'); if (this.gyro) { this.gyro.position.set(0, -0.56, 0.16); hull.add(this.gyro); }
-    this.flames = flames(G.diet); if (this.flames) hull.add(this.flames);
+    if (ripped) torso.geometry = trained(B);   // the muscles are part of the body, so whatever is painted on it runs over them
 
     const neckM = hue.cNeck ? own(hue.cNeck) : null, ringM = hue.neckKind ? own(hue.cNeckP ?? accent) : null, rainbow = hue.neckKind === 'fade' && !simple ? ['#ff3f97', '#ff8416', '#ffd21f', '#4fe07f', '#19b8ff', '#9a45ff'].map((c) => own(c)) : null, inRing = { ring: (i) => i === 5, rings: (i) => i === 3 || i === 5 || i === 7, stripes: (i) => i % 2 === 1, dipped: (i) => i > 5, collar: (i) => i < 2, fade: () => simple }[hue.neckKind] ?? (() => false),
       scruff = (t) => { const i = Math.min(8, Math.floor(t * 8.99)); return rainbow ? rainbow[Math.floor(i * 0.66)] : inRing(i) ? ringM : neckM ?? along(t); };
@@ -67,24 +76,20 @@ export class FlamingoModel {
     this.joints = simple ? [] : Array.from({ length: 10 }, (_, i) => add(SPHERE, scruff(i / 9)));
     this.crop = hue.crop && !simple ? add(SPHERE, scruff(0.5)) : null; this.ruff = null;
     if (hue.ruff) { const g = new THREE.TorusGeometry(0.17, 0.1, 8, 40).rotateX(Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.2 * hue.ruff * Math.cos(Math.atan2(p.getZ(i), p.getX(i)) * 9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * (0.7 + 0.5 * hue.ruff), p.getZ(i) * k); } g.computeVertexNormals(); this.ruff = new THREE.Group(); this.lean.add(this.ruff); add(g, hue.cTuft ? own(hue.cTuft) : white, this.ruff).position.y = 0.03; }
-    [this.cowl, this.throat, this.nape] = ['neck', 'throat', 'nape'].map((j) => { const g = kit(j); if (g) this.lean.add(g); return g; });
     this.head = new THREE.Group(); this.lean.add(this.head);
     buildFace(add, this.head, L.form, D, { simple, plain: hue.cHead ? own(hue.cHead) : plain, white: hue.cBeak ? mat(hue.cBeak) : white, black, nib: hue.cNib ? mat(hue.cNib) : black, mat }); buildHair(add, this.head, L.form, D, hue.cTuft ? plumage(hue.cTuft, 0, skin) : dark);
     const band = add(new THREE.TorusGeometry(0.175, 0.03, 6, 20), white, this.head); band.rotation.x = Math.PI / 2 - 0.2; band.position.y = 0.09; band.scale.set(D('skullW', 0.82, 1.25), D('skullL', 0.85, 1.25), 1); band.visible = !['afro', 'bun', 'fringe', 'mullet', 'quiff', 'pigtails', 'buns', 'beehive', 'bowl', 'flattop', 'locs', 'wave'].includes(hue.tuft);
 
     const W = D('skullW', 0.78, 1.32), H = D('skullH', 0.8, 1.4), Z = D('skullL', 0.8, 1.35), more = (v, end) => Math.max(1, v / end), big = more(D('eye', 0.6, 1.75), 1.75) ** 1.4;   // hats and glasses grow along with a head that outgrows them
     const specs = eyewearMesh(L.eyewear); if (specs) { specs.scale.multiply(tmp.set(more(W, 1.32) * big, big, more(Z, 1.35) * lerp(1, big, 0.4))); if (Math.abs(hue.eyeUp ?? 0) > 1) specs.position.y += D('eyeUp', -0.06, 0.07, 0); this.head.add(specs); }
-    const crest = kit('head'); if (crest) { crest.scale.set(more(W, 1.32), more(H, 1.4), more(Z, 1.35)); this.head.add(crest); }
     if (L.hat) this.head.add((this.hat = festiveHat(L.hat, hue.tuft, W, H, Z))); else if (npc && yule()) this.head.add((this.santa = santaHat(hue.tuft, W, H, Z)));
-    const shoe = L.shoes.color ? { upper: mat(L.shoes.color), sole: mat(L.shoes.sole) } : null; this.heel = L.shoes.lift ?? (L.shoes.tall ? 0.16 : shoe ? 0.05 : 0); this.lift = this.heel + [0, 0.02, 0.06, 0.06, 0.05, 0.1, 0.06, 0.09, 0.11, 0.05, 0.08][G.feet];
-    this.muscle = 1 + 0.13 * grown(G.legs, 0.06); this.long = D('leg', 0.72, 1.24); this.thick = D('legW', 0.7, 1.45); this.ham = this.thick * D('thigh', 0.8, 1.5); this.knob = D('knee', 0.75, 1.65); this.wide = D('stance', 0.55, 1.5); this.paw = D('foot', 0.72, 1.5); const metal = G.legs >= 3 ? mat([0x3a3648, 0x3a3648, 0xffc61a, 0x2b2630, 0x2b2630, 0x1c1a22, 0xf4f6ff, 0x5a2a1c][G.legs - 3]) : legM, webbing = 1 + 0.05 * grown(G.feet), kneeM = hue.cKnee ? mat(hue.cKnee) : legM, footM = hue.cFoot ? mat(hue.cFoot) : legM; this.calfW = D('shinW', 0.65, 1.6); this.webW = D('web', 0.65, 1.5); this.toeL = D('toes', 0.7, 1.45); this.toeOut = D('toeOut', -0.45, 0.6, 0);
+    const shoe = L.shoes.color ? { upper: mat(L.shoes.color), sole: mat(L.shoes.sole) } : null; this.heel = L.shoes.lift ?? (L.shoes.tall ? 0.16 : shoe ? 0.05 : 0); this.lift = this.heel;
+    this.buff = B; this.muscle = 1 + 0.17 * B; this.long = D('leg', 0.72, 1.24); this.thick = D('legW', 0.7, 1.45); this.ham = this.thick * D('thigh', 0.8, 1.5); this.knob = D('knee', 0.75, 1.65); this.wide = D('stance', 0.55, 1.5); this.paw = D('foot', 0.72, 1.5); const kneeM = hue.cKnee ? mat(hue.cKnee) : legM, footM = hue.cFoot ? mat(hue.cFoot) : legM; this.calfW = D('shinW', 0.65, 1.6); this.webW = D('web', 0.65, 1.5); this.toeL = D('toes', 0.7, 1.45); this.toeOut = D('toeOut', -0.45, 0.6, 0);
     const legP = hue.legKind ? mat(hue.cLegP ?? accent) : null, paintLeg = (part, side) => ({ stockings: part === 'shin', shorts: part === 'thigh', odd: side > 0, harlequin: (part === 'thigh') === side > 0 })[hue.legKind] ? legP : null;
     this.legs = [-1, 1].map((side) => ({
-      side, thigh: add(LIMB, paintLeg('thigh', side) ?? thighM), shin: add(LIMB, G.legs >= 3 ? metal : paintLeg('shin', side) ?? metal), bands: hue.legKind === 'bands' && !simple ? [0.3, 0.5, 0.7].map(() => add(LIMB, legP)) : null, knee: add(SPHERE, kneeM), bump: hue.ankle && !simple ? add(SPHERE, kneeM) : null, spur: hue.spur && !simple ? add(new THREE.ConeGeometry(0.03, 0.1 + 0.2 * hue.spur, 7).translate(0, 0.05 + 0.1 * hue.spur, 0), hue.cNib ? mat(hue.cNib) : black) : null,
-      foot: shoe ? null : add(new THREE.ConeGeometry(0.24 * webbing, 0.5 * webbing, 3), footM), shoe: null, calf: G.legs ? add(SPHERE, metal) : null,
-      thighGear: kit('thigh'), shinGear: kit('shin'), kneeGear: kit('knee'), footGear: kit('foot'),
+      side, thigh: add(LIMB, paintLeg('thigh', side) ?? thighM), shin: add(LIMB, paintLeg('shin', side) ?? legM), bands: hue.legKind === 'bands' && !simple ? [0.3, 0.5, 0.7].map(() => add(LIMB, legP)) : null, knee: add(SPHERE, kneeM), bump: hue.ankle && !simple ? add(SPHERE, kneeM) : null, spur: hue.spur && !simple ? add(new THREE.ConeGeometry(0.03, 0.1 + 0.2 * hue.spur, 7).translate(0, 0.05 + 0.1 * hue.spur, 0), hue.cNib ? mat(hue.cNib) : black) : null,
+      foot: shoe ? null : add(new THREE.ConeGeometry(0.24, 0.5, 3), footM), shoe: null, calf: B > 0.02 ? add(SPHERE, paintLeg('shin', side) ?? legM) : null, quad: ripped ? add(SPHERE, paintLeg('thigh', side) ?? thighM) : null, ham: ripped ? add(SPHERE, paintLeg('thigh', side) ?? thighM) : null,
     }));
-    for (const leg of this.legs) for (const g of [leg.thighGear, leg.shinGear, leg.kneeGear, leg.footGear]) if (g) this.lean.add(g);
     const extra = shoe && shoeParts(L.shoes), extraGeo = extra?.length ? merged(extra) : null, extraMat = extraGeo && gearMaterial();
     if (shoe) for (const leg of this.legs) {
       const g = (leg.shoe = new THREE.Group()); this.lean.add(g); g.scale.set(this.paw ** 0.8, 1, this.paw ** 0.8); const h = this.heel + 0.05;
@@ -99,7 +104,7 @@ export class FlamingoModel {
       const upper = add(SPHERE, wingM, arm); upper.scale.set(0.09, 0.24, 0.4); upper.position.set(0, -0.1, -0.25);
       const feathers = add(SPHERE, tipM, arm); feathers.scale.set(0.055, 0.15, 0.3); feathers.position.set(0, -0.16, -0.62);
       if (hue.wingKind && !simple) buildWing(add, arm, hue.wingKind, mat(hue.cWingP ?? accent), tipM, wingM);
-      const gear = kit('wing'); if (gear) { gear.scale.x = side; arm.add(gear); }
+      if (ripped) { const m = add(SPHERE, wingM, arm); m.scale.set(0.075 + 0.035 * B, 0.16, 0.2); m.position.set(side * 0.012, -0.03, -0.12); }   // shoulder
       return { side, g };
     });
     this.p = { spread: 0, tuck: 0, roll: 0, pitch: 0, slide: 0, crouch: 0, flap: 0 };
@@ -138,13 +143,12 @@ export class FlamingoModel {
         b0 * ay + b1 * (ay + 0.25) + b2 * (hy - 0.05 + 0.25 * (1 - P.tuck)) + b3 * hy,
         b0 * az + b1 * (az + 0.52 * bend) + b2 * (hz - 0.42 * bend) + b3 * hz);
       if (J?.neck) { const [x, y, z] = J.neck(t); this.v[i].x += x; this.v[i].y += y; this.v[i].z += z; }
-      const r = Math.min(0.5, lerp(0.17 * D('neckBase', 0.8, 1.5), 0.085, Math.sqrt(t)) * D('neckW', 0.68, 1.6) * lerp(1, D('neckTop', 0.72, 1.45), t));
+      const r = Math.min(0.5, lerp(0.17 * (1 + 0.16 * this.buff) * D('neckBase', 0.8, 1.5), 0.085, Math.sqrt(t)) * D('neckW', 0.68, 1.6) * lerp(1, D('neckTop', 0.72, 1.45), t));
       if (this.joints[i]) { this.joints[i].position.copy(this.v[i]); this.joints[i].scale.setScalar(r); }
       if (i) bone(this.neck[i - 1], this.v[i - 1], this.v[i], r * 1.02);
     }
     this.head.position.copy(this.v[9]); this.head.rotation.set(sulk * 0.7 - P.pitch * 0.3 - D('nod', -0.32, 0.32, 0) + (J?.head?.[0] ?? 0), sway * 1.2 + (J?.head?.[1] ?? 0), -P.roll * 0.55 + (J?.head?.[2] ?? 0));
-    if (this.cowl) hang(this.cowl, this.v[1], this.v[3]); if (this.throat) hang(this.throat, this.v[5], this.v[7]); if (this.nape) hang(this.nape, this.v[4], this.v[6]); { const w = D('neckW', 0.68, 1.6); for (const g of [this.cowl, this.throat, this.nape]) g?.scale.set(w, 1, w); if (this.ruff) { hang(this.ruff, this.v[2], this.v[4]); const k = w * D('neckBase', 0.8, 1.5) * (0.6 + 0.3 * this.look.form.ruff); this.ruff.scale.set(k, k, k); } if (this.crop) { const c = this.look.form.crop; this.crop.position.copy(this.v[5]).add(tmp.set(0, 0, 0.04 + 0.05 * c)); this.crop.scale.setScalar((0.07 + 0.06 * c) * w); } }
-    if (this.rotor) this.rotor.rotation.z = time * (2 + 3 * Math.min(run, 1)); if (this.gyro) this.gyro.rotation.y = time * 1.6;
+    { const w = D('neckW', 0.68, 1.6); if (this.ruff) { hang(this.ruff, this.v[2], this.v[4]); const k = w * D('neckBase', 0.8, 1.5) * (0.6 + 0.3 * this.look.form.ruff); this.ruff.scale.set(k, k, k); } if (this.crop) { const c = this.look.form.crop; this.crop.position.copy(this.v[5]).add(tmp.set(0, 0, 0.04 + 0.05 * c)); this.crop.scale.setScalar((0.07 + 0.06 * c) * w); } }
 
     // Legs: sprinter's cycle (high knee drive, heel tucked on recovery); planted sideways in a drift.
     const pins = f.pin ? (this.steps ??= new Steps()) : null; pins?.begin(this.lean); if (!pins && this.steps) this.steps = null;
@@ -162,11 +166,8 @@ export class FlamingoModel {
       this.ankle.set(L.side * splay, Math.max(0.06 + this.lift, this.kneeP.y - Math.cos(s) * 0.7 * K), this.kneeP.z + Math.sin(s) * 0.7 * K);
       if (pins) { const i = L.side > 0 ? 1 : 0, w = air || !f.grounded ? 0 : 1 - (J?.hip ? (J.hipShare ?? J.legs ?? 1) * (1 - (J.stand ?? 0)) : 0), psi = this.root.rotation.y, m = pins.place(i, f, psi, dt, K, splay); if (w > 0.02) { pins.bend(i, f, psi, this.lean, this.hip, this.kneeP, this.ankle, K, 0.06 + this.lift, w); s = lerp(s, m.on ? 0 : 0.5, w); } }
       bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW); L.bands?.forEach((m, i) => bone(m, this.from.lerpVectors(this.kneeP, this.ankle, 0.24 + i * 0.2), this.end.lerpVectors(this.kneeP, this.ankle, 0.3 + i * 0.2), 0.062 * this.muscle * this.thick * this.calfW));
-      if (L.calf) { L.calf.position.lerpVectors(this.kneeP, this.ankle, 0.28); L.calf.position.z -= 0.03; L.calf.scale.set(0.062 * this.muscle * this.thick, 0.15 * K, 0.075 * this.muscle * this.thick); }
-      if (L.thighGear) { hang(L.thighGear, this.hip, this.kneeP); const w = this.muscle * this.muscle * this.ham; L.thighGear.scale.set(w, K, w); }
-      if (L.shinGear) { hang(L.shinGear, this.kneeP, this.ankle); L.shinGear.scale.set(this.thick, K, this.thick); }
-      if (L.kneeGear) { hang(L.kneeGear, this.kneeP, this.ankle); const j = (this.look.gear.knees === 5 || this.look.gear.knees === 10) ? Math.sin(time * 9 + L.side) * 0.05 * (0.4 + amp) : 0; L.kneeGear.scale.set(1 + j, 1 - j, 1 + j).multiplyScalar(Math.max(1, (this.knob * Math.sqrt(this.thick)) / 1.98)); }
-      if (L.footGear) { L.footGear.position.copy(this.ankle).y -= 0.02; L.footGear.scale.setScalar(Math.max(1, this.paw / 1.5)); L.footGear.rotation.x = clamp(-s, -0.4, 0.9) * amp * 0.8; }
+      if (L.calf) { const k = this.muscle * this.thick * this.calfW * (0.72 + 0.28 * this.buff); L.calf.position.lerpVectors(this.kneeP, this.ankle, 0.27); L.calf.position.z -= 0.024 * this.thick; L.calf.scale.set(0.058 * k, 0.2 * K, 0.074 * k); }
+      if (L.quad) { const w = this.muscle * this.muscle * this.ham * (0.85 + 0.15 * this.buff); aim.subVectors(this.kneeP, this.hip).normalize(); fore.set(0, 0, 1).addScaledVector(aim, -aim.z).normalize(); for (const [m, t, o, r] of [[L.quad, 0.47, 0.026, 0.082], [L.ham, 0.42, -0.026, 0.08]]) { m.position.lerpVectors(this.hip, this.kneeP, t).addScaledVector(fore, o * w); m.scale.set(r * w, 0.3 * K, r * w); m.quaternion.setFromUnitVectors(DOWN, aim); } }
       L.knee.position.copy(this.kneeP); L.knee.scale.setScalar(0.085 * this.knob * Math.sqrt(this.thick));
       if (L.bump) { L.bump.position.copy(this.ankle).y += 0.03; L.bump.scale.setScalar((0.055 + 0.04 * this.look.form.ankle) * Math.sqrt(this.thick)); } if (L.spur) { L.spur.position.copy(this.ankle).add(tmp.set(0, 0.07, -0.03)); L.spur.rotation.x = -1.9; }
       const turn = L.side * this.toeOut * (1 - 0.6 * amp);
@@ -174,7 +175,6 @@ export class FlamingoModel {
       const toe = 0.14 + 0.25 * (this.toeL - 1) * this.paw; L.foot.position.copy(this.ankle).add(tmp.set(Math.sin(turn) * toe, -0.02, Math.cos(turn) * toe));
       L.foot.rotation.set(-Math.PI / 2 + clamp(-s, -0.4, 0.9) * amp * 0.8, 0, turn); L.foot.scale.set(this.paw * this.webW, this.paw * this.toeL, 0.16);
     }
-    if (this.flames) { this.flames.visible = f.boosting; this.flames.scale.set(1, 1, 0.9 + 0.12 * Math.sin(time * 9)); }
     P.flap += dt * (mood === 'cheer' ? 16 : 9);
     for (const w of this.wings) {
       const pump = Math.sin(phase + (w.side > 0 ? 0 : Math.PI)) * 0.85 * amp * (1 - P.spread);

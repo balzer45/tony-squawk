@@ -85,11 +85,15 @@ What a flamingo wears for them is made of the 25 pieces below, ten looks each: e
 
 Exact strengths are `perLevel` (levels 1 to 25, a fifth of it each) and `more` (26 to 50) under `pieces` in `data/upgrades.json`. A test checks that every level improves something, leaves nothing of its upgrade out and worsens nothing.
 
-Every level also changes the bird. `src/render/gear.js` mounts pieces on the matching joints, and no two of the 250 look alike. Rivals wear exactly the parts they have. With three or four panes, and on rivals, the same shapes are drawn with about 40% of the triangles. In Quick Race everyone's **stats** match the league, but players still wear their own gear.
+Upgrades never change what a flamingo wears. They only train its body: `buff()` in `src/core/parts.js` turns the levels into a number from 0 to 1, and `FlamingoModel` draws the muscles into the torso (`trained()`) and makes the thighs, calves and neck stronger. The same goes for rivals. In Quick Race everyone's **stats** match the league.
+
+## Two kinds of money
+
+Shrimp bucks (SB) pay for upgrades, sequins for everything you wear. `sequinsFor()` in `src/game/Campaign.js` says how many sequins come with a payment: half as many as bucks in races, just as many in party games and hangouts, none for selling fish. A save from before 0.105.0 starts with as many sequins as it had bucks, up to 20,000.
 
 ## Cosmetics
 
-160 items: 40 feather palettes, 30 eyewear, 20 pairs of shoes, 25 decals, 20 wing trails and 25 victory dances. Levels unlock them up to level 24. Buying all of them costs about 197,000 SB, so a campaign pays for the garage or the wardrobe, not both.
+160 items: 40 feather palettes, 30 eyewear, 20 pairs of shoes, 25 decals, 20 wing trails and 25 victory dances. Levels unlock them up to level 24. Buying all of them costs about 197,000 sequins, more than a campaign pays, so there is always something left to dress up for.
 
 ## Garage previews
 

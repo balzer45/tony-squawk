@@ -14,7 +14,7 @@ import { merged } from '../src/render/gear.js';
 import * as C from '../src/game/Campaign.js';
 import { newSave } from '../src/game/Save.js';
 
-const REST = { mx: 0, my: 0, ax: 0, ay: 0, taps: [] }, P = PLACES[9], saved = () => { const s = newSave(); s.players[0].bucks = 1e6; return s; };
+const REST = { mx: 0, my: 0, ax: 0, ay: 0, taps: [] }, P = PLACES[9], saved = () => { const s = newSave(); s.players[0].bucks = s.players[0].sequins = 1e6; return s; };
 const begin = (n = 1, save = null) => new PartySim('hang', Array.from({ length: n }, (_, i) => ({ key: `P${i + 1}`, name: `B${i}`, human: i })), { game: HANG, seed: 'SPOTS', extra: { place: P, folk: save ? folkOf(save, 9) : [], found: [], done: [], got: [], eggs: [], chat: save ? (m, b) => chatWith(save, 9, m, b.id) : () => ({ lines: ['x'] }) } });
 const run = (s, secs, inp) => { const out = []; for (let i = 0; i < Math.max(1, Math.round(secs * 60)); i++) { s.step(s.birds.map(() => ({ ...REST, ...inp }))); out.push(...s.marks); s.marks.length = 0; for (const b of s.birds) b.events.length = 0; } return out; };
 
@@ -37,7 +37,7 @@ test('every shop has a keeper you can walk up to, a shelf of its own and nothing
   for (const [slot, L] of Object.entries(COSMETICS.map)) for (const c of L) assert.ok(c.at ? STORES[c.at] : c.egg === 'all' || EGGS.some((E) => E.id === c.egg), `${slot}:${c.id}`);
 });
 test('what a far shop sells is not in the wardrobe until it is bought there, and stays yours', () => {
-  const p = saved().players[0], [slot, c] = storeWares('sunk')[0]; assert.ok(!C.shelf(p, slot).includes(c)); assert.equal(C.chooseCosmetic(p, slot, c.id), 'bought'); assert.equal(p.bucks, 1e6 - c.price); assert.ok(C.shelf(p, slot).includes(c)); assert.equal(p.look[slot], c.id);
+  const p = saved().players[0], [slot, c] = storeWares('sunk')[0]; assert.ok(!C.shelf(p, slot).includes(c)); assert.equal(C.chooseCosmetic(p, slot, c.id), 'bought'); assert.equal(p.sequins, 1e6 - c.price); assert.ok(C.shelf(p, slot).includes(c)); assert.equal(p.look[slot], c.id);
   const [gs, gi] = giftOf('phone').split(':'); assert.equal(C.chooseCosmetic(p, gs, gi), 'secret'); assert.notEqual(p.look[gs], gi); p.owned.push(`${gs}:${gi}`); assert.equal(C.chooseCosmetic(p, gs, gi), 'equipped'); assert.ok(farAway(gs, gi) && !farAway('hat', 'santa'));
 });
 test('every secret can be reached, found once, and gives something to wear', () => {

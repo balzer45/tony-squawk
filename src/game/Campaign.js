@@ -82,6 +82,10 @@ export function buyUpgrade(player, stat) {
 export const playerLevel = (p) => Math.min(CAMPAIGN.maxLevel, Math.floor(Math.sqrt(p.xp / CAMPAIGN.xpPerLevel)) + 1);
 export const cosmetic = (slot, id) => wareOf(slot, id) ?? wares(slot)[0];
 /** What the wardrobe shows: Christmas things only at Christmas, and what the open world alone has only once it is yours. Whoever has one keeps it. */
+/** Two kinds of money. Shrimp bucks pay for upgrades, sequins for everything you wear. What pays the one pays the other: races half as many sequins as bucks, party games and playing about just as many. Selling fish pays bucks only. */
+const SHARE = { race: 0.5, party: 1, fun: 1, trade: 0 };
+export const sequinsFor = (bucks, how) => Math.round((Math.max(0, bucks) * SHARE[how]) / 5) * 5;
+export function earn(p, bucks, sequins = 0) { p.bucks += bucks; p.earned += bucks; p.sequins = (p.sequins ?? 0) + sequins; }
 /** What the seasonal shop has today, holidays first: [slot, item]. At Christmas the Christmas things stand there too. */
 export const almanac = () => [...onNow().flatMap((o) => Object.entries(COSMETICS.year).flatMap(([slot, L]) => L.filter((c) => c.when === o.id).map((c) => [slot, c]))), ...(yule() ? Object.entries(COSMETICS.yule).flatMap(([slot, L]) => L.filter((c) => c.price).map((c) => [slot, c])) : [])];
 export const shelf = (player, slot) => wares(slot).filter((c) => (!seasonal(slot, c.id) && !farAway(slot, c.id) && !passing(slot, c.id)) || (seasonal(slot, c.id) && yule()) || player.owned.includes(`${slot}:${c.id}`));
@@ -90,8 +94,8 @@ export function chooseCosmetic(player, slot, id) {
   const c = cosmetic(slot, id), key = `${slot}:${id}`;
   if (farAway(slot, id)?.egg && !player.owned.includes(key)) return 'secret'; if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
   if ((seasonal(slot, id) && !yule()) || (passing(slot, id) && !inSeason(passing(slot, id).when))) return 'gone'; if (playerLevel(player) < c.level) return 'locked';
-  if (player.bucks < c.price) return 'poor';
-  player.bucks -= c.price; player.owned.push(key); player.look[slot] = id; return 'bought';
+  if (player.sequins < c.price) return 'poor';
+  player.sequins -= c.price; player.owned.push(key); player.look[slot] = id; return 'bought';
 }
 
 // ---------- progression
@@ -204,7 +208,7 @@ export function finishRace(save, sim) {
     }
   } else { rec.best = Math.min(rec.best ?? 99, ev.type === 'drift' ? (won ? 1 : 99) : top); if (rec.best === 99) rec.best = null; if (won) rec.won = true; }
 
-  for (const p of pay) { const pl = playerAt(save, p.racer.key); if (!pl) continue; const before = playerLevel(pl); pl.bucks += p.total; pl.earned += p.total; pl.xp += Math.round(p.total * 0.8) + 40; p.levelUp = playerLevel(pl) > before ? playerLevel(pl) : 0; }
+  for (const p of pay) { const pl = playerAt(save, p.racer.key); if (!pl) continue; const before = playerLevel(pl); p.sequins = sequinsFor(p.total, 'race'); earn(pl, p.total, p.sequins); pl.xp += Math.round(p.total * 0.8) + 40; p.levelUp = playerLevel(pl) > before ? playerLevel(pl) : 0; }
   const best = Math.min(...hs.map((r) => r.finishTime || Infinity)), chase = Math.min(...sim.racers.filter((r) => r.human < 0).map((r) => r.finishTime || Infinity));
   if (ev.type !== 'drift' && Number.isFinite(best) && Number.isFinite(chase) && adapts(save)) save.heat = heatAfter(heatOf(save), { rank: top, margin: sim.mode === 'elimination' ? 0.08 : ((chase - best) / best) * sim.laps, boss: ev.type === 'boss' });
   const code = sim.track.code, mine = Math.min(...hs.map((r) => bestLapOf(r) ?? Infinity));
@@ -220,7 +224,7 @@ export function finishRace(save, sim) {
 /** How much more one has earned in a whole career than p. */
 export const behind = (p, one) => Math.max(0, Math.round(one.earned - p.earned));
 /** Auto catch-up, for whoever asks for it: money to spend until p's career earnings match one's, and the level that goes with them, so the shops are as open. Asking twice gives nothing more. Returns what was given. */
-export function lift(p, one) { const grant = behind(p, one); if (!grant) return 0; p.bucks += grant; p.earned += grant; p.xp = Math.max(p.xp, one.xp); return grant; }
+export function lift(p, one) { const grant = behind(p, one); if (!grant) return 0; earn(p, grant, sequinsFor(grant, 'race')); p.xp = Math.max(p.xp, one.xp); return grant; }
 export function addPlayer(save) {
   if (save.crew >= MAX_PLAYERS) return false;
   save.players[save.crew++].joined = true;

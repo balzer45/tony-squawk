@@ -3,7 +3,7 @@ import { matching } from './hoopsCards.js';
 import { makeRng } from '../core/rng.js';
 import { statKeys } from '../game/Save.js';
 import { PLACES } from '../hangout/places.js';
-import { LEAGUES, buildFor, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
+import { LEAGUES, buildFor, earn, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, sequinsFor, toEntrant } from '../game/Campaign.js';
 import { FIELD } from './PartySim.js';
 import { GAMES, GAME_IDS, MINI_IDS, PHONE_IDS } from './games.js';
 import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
@@ -99,7 +99,7 @@ export function finishGame(save, cup, sim, entrants) {
   cup.at++; const done = cup.at >= cup.games.length, table = standings(cup, entrants), five = (n) => Math.round((n * K) / 5) * 5;
   for (const r of rows) if (here(r.human)) {
     r.paid = five(PAY[solo ? 3 : r.rank - 1] ?? 0); if (done && !solo && cup.games.length > 1) { const place = 1 + table.filter((t) => t.points > (cup.points[r.key] ?? 0)).length; r.bonus = five((CUP_PAY[place - 1] ?? 0) * cup.games.length / 5); r.paid += r.bonus; }
-    const p = save.players[r.human], was = playerLevel(p); p.bucks += r.paid; p.earned += r.paid; p.xp += Math.round(r.paid * 0.8) + 10; r.levelUp = playerLevel(p) > was ? playerLevel(p) : 0;
+    const p = save.players[r.human], was = playerLevel(p); r.sequins = sequinsFor(r.paid, 'party'); earn(p, r.paid, r.sequins); p.xp += Math.round(r.paid * 0.8) + 10; r.levelUp = playerLevel(p) > was ? playerLevel(p) : 0;
   }
   // Everyone for themselves, with extras in the field: the screen shows where people really came, though party points are only shared out inside the party.
   if (((sim.rule && !sim.rule.teams) || sim.game.motor) && party.length < sim.birds.length) return { rows: sim.ranked.map((b) => ({ ...(rows.find((r) => r.bird === b) ?? { key: b.key, name: b.name, human: -1, bird: b, points: 0, paid: 0, extra: true }), rank: b.rank })), table, done };

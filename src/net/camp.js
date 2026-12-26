@@ -70,7 +70,7 @@ export function createCamp(ctx, net) {
   // ---------- money, words and clothes
   /** Something for one player, on whichever computer they are. */
   function note(i, words, color, time, cheer) { const [p, s] = roster.owners[i] ?? [0, 0]; if (p) net.say(p, { t: 'note', seat: s, text: words, color, time, cheer }); else { hud.say(s, words, color, time); if (cheer) audio.cheer(true); } }
-  function paid(i, n) { const [p, s] = roster.owners[i] ?? [0, 0]; if (p) net.say(p, { t: 'pay', seat: s, n }); }
+  function paid(i, n, q = 0) { const [p, s] = roster.owners[i] ?? [0, 0]; if (p) net.say(p, { t: 'pay', seat: s, n, q }); }
   /** New clothes, parts or a name: everybody sees them, without anybody having to stop. */
   function changed() {
     const c = JSON.stringify(net.crew()); if (c === sent) return; sent = c; if (!host()) return net.tell({ t: 'crew', crew: net.crew() }); refresh();
@@ -93,13 +93,13 @@ export function createCamp(ctx, net) {
     else if (m.t === 'hang') { if (!PLACES[m.spec?.li]) return true; quiet(); place = 'hang'; net.looks(m.spec); if (!m.stay || !ctx.busy()) ctx.clear(); ctx.hang.visit(m.spec, !!m.stay); }
     else if (m.t === 'call') call = { text: text(m.text, 90), t: NOTICE };
     else if (m.t === 'note') { hud.say(Math.max(0, Math.min(3, +m.seat || 0)), text(m.text, 90), /^#[0-9a-f]{6}$/.test(m.color) ? m.color : undefined, Math.min(5, +m.time || 2)); if (m.cheer) audio.cheer(true); }
-    else if (m.t === 'pay') earn(+m.seat, Math.max(-40, Math.min(1e5, Math.floor(+m.n) || 0)));
+    else if (m.t === 'pay') earn(+m.seat, Math.max(-40, Math.min(1e5, Math.floor(+m.n) || 0)), Math.max(0, Math.min(1e5, Math.floor(+m.q) || 0)));
     else if (m.t === 'dress') { const i = Math.floor(+m.i), p = table.players[i], c = p && net.clean([m])[0]; if (c) { Object.assign(p, { name: c.name, look: c.look, upgrades: c.up }); ctx.hang.dress(i, c.name, c.look, c.up); } }
     else if (m.t === 'offer') { quiet(); place = 'offer'; ctx.clear(); ctx.crib.page(); }
-    else if (m.t === 'out') { const s = ctx.session(); out = s?.sim?.racers ? readOut(m.out, s.sim.racers, s.looks) : null; if (!out) return true; place = 'results'; const mine = ctx.mine(); for (const p of out.out.pay) { const me = p.racer.human >= 0 && p.racer.human < 4 && mine.players[p.racer.human]; if (!me) continue; const was = C.playerLevel(me); me.bucks += p.total; me.earned += p.total; me.xp += Math.round(p.total * 0.8) + 40; p.levelUp = C.playerLevel(me) > was ? C.playerLevel(me) : 0; } ctx.persist(); net.wire(null); ctx.shown(out); }
+    else if (m.t === 'out') { const s = ctx.session(); out = s?.sim?.racers ? readOut(m.out, s.sim.racers, s.looks) : null; if (!out) return true; place = 'results'; const mine = ctx.mine(); for (const p of out.out.pay) { const me = p.racer.human >= 0 && p.racer.human < 4 && mine.players[p.racer.human]; if (!me) continue; const was = C.playerLevel(me); p.sequins = C.sequinsFor(p.total, 'race'); C.earn(me, p.total, p.sequins); me.xp += Math.round(p.total * 0.8) + 40; p.levelUp = C.playerLevel(me) > was ? C.playerLevel(me) : 0; } ctx.persist(); net.wire(null); ctx.shown(out); }
     else return false; return true;
   }
-  function earn(i, n, words) { const p = ctx.mine().players[i]; if (!p || !n) return; p.bucks += n; p.earned += n; ctx.persist(); if (words) hud.say(i, words, '#ffd21f', 5); }
+  function earn(i, n, q, words) { const p = ctx.mine().players[i]; if (!p || !n) return; C.earn(p, n, q); ctx.persist(); if (words) hud.say(i, words, '#ffd21f', 5); }
   /** Everybody new here is asked once whether they want to catch up with somebody in the party. */
   function welcome() { sent = JSON.stringify(net.crew()); asks = Array.from({ length: net.prefs.crew }, (_, i) => i); }
   let asks = [];

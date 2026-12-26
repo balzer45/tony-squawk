@@ -15,7 +15,7 @@ import { shortFor } from '../board/short.js';
 import { text } from './crew.js';
 
 export function createNight(ctx, net) {
-  const { show, hide, btn, esc, money, audio, hud, kit, padText } = ctx, P = net.prefs, host = () => net.role() === 'host'; P.board = cleanChoice(P.board);
+  const { show, hide, btn, esc, money, glitter, audio, hud, kit, padText } = ctx, P = net.prefs, host = () => net.role() === 'host'; P.board = cleanChoice(P.board);
   let T = null, E = null, ses = null, spec = null, seen = new Set(), late = [], wait = 0, card = null;
   const mineAt = (i) => (E?.[i] && E[i].human >= 0 && E[i].human < 4 && T.G.people[i].human ? E[i].human : -1), G = () => T.G, all = (m) => net.say('*', { t: 'night', ...m });
   /** The birds as one other computer needs them: its own in seats 0 to 3. */
@@ -54,7 +54,7 @@ export function createNight(ctx, net) {
   function awards() { all({ k: 'end', G: G() }); end(); }
   function end() {
     const rows = payTable(ctx.save(), T, E), top = rows.filter((r) => r.place === 1), B = BOARDS[G().board]; ctx.persist(); if (host()) for (const r of top) net.won(E[r.i].owner); off(); ctx.state('results'); ctx.podium(rows, null, B); audio.cheer(top.some((r) => r.human >= 0 && r.human < 4)); net.update();
-    show(() => [`<section class="card mid tall"><h2>${endTitle(rows, esc)}</h2><div class="stack" style="margin-bottom:14px">${host() ? btn('Another party', 'again', undefined, 'main') : ''}${btn('Back to the room', 'room', undefined, host() ? 'alt' : 'main')}</div>${endTable(rows, esc, money)}</section>`, { again: start, room: net.lobby }], 'night-end');
+    show(() => [`<section class="card mid tall"><h2>${endTitle(rows, esc)}</h2><div class="stack" style="margin-bottom:14px">${host() ? btn('Another party', 'again', undefined, 'main') : ''}${btn('Back to the room', 'room', undefined, host() ? 'alt' : 'main')}</div>${endTable(rows, esc, money, glitter)}</section>`, { again: start, room: net.lobby }], 'night-end');
   }
   function off() { clearTimeout(wait); T = E = card = null; late = []; ses?.end(); ses = null; }
   const cleanRows = (L) => (Array.isArray(L) ? L : []).slice(0, 6).map((r) => ({ i: r.i | 0, name: text(r.name, 24), place: +r.place || 0, word: text(r.word, 40), won: +r.won || 0, mine: !!r.mine }));

@@ -1,5 +1,5 @@
 // Everything around the board that is not the board: who sits at the table, who plays the next minigame and with what, and what the evening pays. Pure functions over a save, like party/cup.js.
-import { playerLevel } from '../game/Campaign.js';
+import { earn, playerLevel, sequinsFor } from '../game/Campaign.js';
 import { GAMES, GAME_IDS, MINI_IDS } from '../party/games.js';
 import { LEVELS, armsFor, gameOpen, here, lineup, newCup } from '../party/cup.js';
 import { COLORS } from '../party/PartySim.js';
@@ -35,7 +35,7 @@ export function placesOf(T, field, sim) { const L = T.G.game.birds.map((i) => bi
 /** What the evening pays the people at this computer. E: the birds, with human the seat here. */
 export const PAY = [60, 42, 30, 22, 16, 12];
 export function payTable(save, T, E) {
-  const G = T.G, K = LEVELS[T.cup.rules.level].pay * G.rounds; return ranking(G).map((i) => { const p = G.people[i], e = E[i], r = { i, key: p.key, name: p.name, human: e.human, look: e.look, place: placeOf(G, i), eggs: p.eggs, shrimp: p.shrimp, games: p.n.games, paid: 0, levelUp: 0 }; if (!here(e.human)) return r; const q = save.players[e.human], was = playerLevel(q); r.paid = Math.round((PAY[r.place - 1] * K) / 5) * 5; q.bucks += r.paid; q.earned += r.paid; q.xp += Math.round(r.paid * 0.8) + 10; r.levelUp = playerLevel(q) > was ? playerLevel(q) : 0; return r; });
+  const G = T.G, K = LEVELS[T.cup.rules.level].pay * G.rounds; return ranking(G).map((i) => { const p = G.people[i], e = E[i], r = { i, key: p.key, name: p.name, human: e.human, look: e.look, place: placeOf(G, i), eggs: p.eggs, shrimp: p.shrimp, games: p.n.games, paid: 0, levelUp: 0 }; if (!here(e.human)) return r; const q = save.players[e.human], was = playerLevel(q); r.paid = Math.round((PAY[r.place - 1] * K) / 5) * 5; r.sequins = sequinsFor(r.paid, 'party'); earn(q, r.paid, r.sequins); q.xp += Math.round(r.paid * 0.8) + 10; r.levelUp = playerLevel(q) > was ? playerLevel(q) : 0; return r; });
 }
 /** A party that was put away, or null when it cannot go on. */
 export function reviveTable(q) {

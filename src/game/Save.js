@@ -19,7 +19,7 @@ export const statKeys = KINDS;
 const KEY = (n) => `flamingo-gp/save/${n}`, LEAGUE = (n) => `flamingo-gp/league/${n}`;
 
 export const STARTERS = ['pink', 'sky', 'tangerine', 'grape'];          // everyone starts in, and owns, a different colour
-export const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0, joined: i === 0,
+export const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, sequins: 0, earned: 0, xp: 0, joined: i === 0,
   upgrades: none(), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
   look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null), cars: cleanCars(null), tally: newTally(), pep: newPep() });
 
@@ -33,7 +33,9 @@ const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 /** One flamingo out of anything. i: the seat it had, for what is missing. */
 export function cleanPlayer(q, i = 0, p = newPlayer(i)) {
   if (!q) return p; if (typeof q.id === 'string' && /^[a-z0-9]{8,20}$/.test(q.id)) p.id = q.id;
-  p.name = String(q.name ?? p.name).slice(0, 14); p.bucks = num(q.bucks); p.earned = num(q.earned); p.xp = num(q.xp); p.joined = !!q.joined || i === 0;
+  p.name = String(q.name ?? p.name).slice(0, 14); p.bucks = num(q.bucks);
+  /* sequins pay for looks since 0.105.0. Whoever has none yet starts with as many as there are shrimp bucks in the purse, not counting what came back for old upgrades */ p.sequins = q.sequins === undefined ? Math.min(20000, Math.max(0, Math.round(num(q.bucks) - num(q.refund)))) : num(q.sequins);
+  p.earned = num(q.earned); p.xp = num(q.xp); p.joined = !!q.joined || i === 0;
   for (const k of statKeys) p.upgrades[k] = cap(q.upgrades?.[k]);
   /* 25 upgrades became five in 0.102.0: what the old ones cost goes back into the purse, once, because what is saved from here on has only the five */
   const back = oldWorth(q.upgrades); p.bucks += back; if (back || num(q.refund)) p.refund = num(q.refund) + back;

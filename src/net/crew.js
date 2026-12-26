@@ -35,7 +35,7 @@ export const numbered = (list) => { let n = 0; return list.map((e) => (e.owner?.
 /** Everybody in the house as one crew: the host's own players first, then each computer's. guests: [[id, { crew, birds }]]. Returns { players, owners }, owners being [computer, seat]. */
 export function rosterOf(save, guests) {
   const players = save.players.slice(0, save.crew), owners = players.map((_, i) => [0, i]);
-  for (const [id, q] of guests) q.crew.forEach((c, seat) => { const g = ((q.birds ??= [])[seat] ??= { bucks: 0, owned: [], joined: true }); Object.assign(g, { court: c.court ?? null, name: c.name, look: c.look, upgrades: c.up, kits: c.kits, cars: c.cars, xp: c.xp, earned: c.earned }); players.push(g); owners.push([id, seat]); });
+  for (const [id, q] of guests) q.crew.forEach((c, seat) => { const g = ((q.birds ??= [])[seat] ??= { bucks: 0, sequins: 0, owned: [], joined: true }); Object.assign(g, { court: c.court ?? null, name: c.name, look: c.look, upgrades: c.up, kits: c.kits, cars: c.cars, xp: c.xp, earned: c.earned }); players.push(g); owners.push([id, seat]); });
   const names = distinct(players.map((p) => ({ name: p.name }))), keys = new Set(players.map((p) => p.key).filter(Boolean));
   players.forEach((p, i) => { if (!owners[i][0]) return; p.name = names[i].name; if (!p.key) { let k = `G:${p.name}`; while (keys.has(k)) k += '+'; keys.add(k); p.key = k; } }); return { players, owners };
 }
@@ -46,7 +46,7 @@ export const viewOf = (t, keyOf) => ({ version: 1, layouts: 3, team: t.team, cha
 /** The same at a guest: a save of its own that is never stored, so a guest's own campaign stays as it was. */
 export function cleanTable(raw, slots) {
   const s = normalise({ ...raw, players: [] }), crew = cleanCrew(raw?.players, slots, 8); if (!s || !crew.length) return null;
-  s.players = crew.map((c, i) => ({ name: c.name, look: c.look, upgrades: c.up, kits: c.kits, cars: c.cars, xp: c.xp, earned: c.earned, bucks: 0, owned: [], joined: true, key: text(raw.players[i].key, 24) })); s.crew = crew.length;
+  s.players = crew.map((c, i) => ({ name: c.name, look: c.look, upgrades: c.up, kits: c.kits, cars: c.cars, xp: c.xp, earned: c.earned, bucks: 0, sequins: 0, owned: [], joined: true, key: text(raw.players[i].key, 24) })); s.crew = crew.length;
   s.events = Object.fromEntries(Object.entries(s.events).filter(([id, e]) => findEvent(id) && e && typeof e === 'object').map(([id, e]) => [id, { runs: num(e.runs), best: e.best ? num(e.best) : null, ...(e.won ? { won: true } : {}) }]));
   if (s.active) { const a = s.active; if (!findEvent(a.id)) s.active = null; else Object.assign(a, { run: num(a.run), race: num(a.race), budget: a.budget === undefined ? undefined : num(a.budget), points: Object.fromEntries(Object.entries(a.points ?? {}).map(([k, v]) => [text(k, 24), num(v)])) }); } return s;
 }

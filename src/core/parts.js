@@ -1,17 +1,14 @@
 // The five upgrades. Each has 50 levels, and every level lifts everything its upgrade is about a little.
-// What a flamingo wears for it is made of 25 pieces, five to an upgrade: every level fits one of them, or swaps one for the next better one.
+// Nothing is bolted to the bird for it: it runs better, and its body shows the work, see buff().
 import { UPGRADES } from './data.js';
 
 export const KINDS = Object.keys(UPGRADES.upgrades), LEVELS = UPGRADES.costs.length;
+/** What each upgrade is about: the names under `pieces` in upgrades.json, five to an upgrade, each with the attributes it lifts. */
 export const PIECES = Object.fromEntries(KINDS.map((g) => [g, Object.keys(UPGRADES.pieces).filter((k) => UPGRADES.pieces[k].group === g)]));
-/** How far along each piece is, 0 to 10. All five of an upgrade are always equally far, so no level is worth less than another. */
-export const TIER_OF = LEVELS / 5;
 export const cap = (n) => Math.min(LEVELS, Math.max(0, Math.floor(Number.isFinite(+n) ? +n : 0)));
 export const none = () => Object.fromEntries(KINDS.map((k) => [k, 0]));
-/** The piece a level fits: { piece, tier, name }, or null for level 0. */
-export function pieceAt(kind, level) { const n = cap(level); if (!n) return null; const piece = PIECES[kind][(n - 1) % 5], tier = Math.ceil(n / 5); return { piece, tier, name: UPGRADES.pieces[piece].tiers[tier], of: UPGRADES.pieces[piece].name }; }
-/** What is bolted to the bird at these levels: { legs: 3, heart: 2, ... }. */
-export function wornAt(levels = {}) { const o = {}; for (const g of KINDS) { const n = cap(levels?.[g]); PIECES[g].forEach((k, i) => { o[k] = Math.floor((n + 4 - i) / 5); }); } return o; }
+/** How trained a body looks at these levels, from 0 to 1. The first levels show the most. */
+export function buff(levels) { let n = 0; for (const k of KINDS) n += cap(levels?.[k]); return (n / (LEVELS * KINDS.length)) ** 0.7; }
 /** Until 0.101.0 the 25 pieces were 25 upgrades of their own. What somebody paid for them then, or 0. */
 export function oldWorth(up) {
   if (!up || typeof up !== 'object') return 0; let sum = 0;
