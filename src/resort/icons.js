@@ -5,12 +5,13 @@ import { yule } from '../core/season.js';
 import { Heap } from './houses.js';
 import { K } from './map.js';
 import { RIDES } from './rides.js';
+import { fronts } from './halls.js';
 const TAU = Math.PI * 2, { sin, cos, hypot: hyp } = Math;
 
 /** Houses of the map that something here replaces: x, z and reach in real metres, whether you can walk in, and the rock that hides it. */
 export const BARE = [[4, -78.5, 9, true], [106.5, -108, 14], [138.5, 125.5, 10], [110, -292, 9], [109.5, -283, 6], [193.5, 607, 12], [7, 522.5, 10], [4.5, 236, 6], [168.5, 0.5, 6], [86.8, -95.7, 3], [-293.5, 42, 4], [182, 599.6, 4], [196, 624, 6], [-132, -122, 14, false, 'red', 26], [-85, -103, 10, false, 'red', 20], [-6, 871.5, 14, false, 'sand', 30], [-84, 549.5, 12, false, 'pine', 34], ...RIDES.filter((R) => R.at).map((R) => [R.at[0], R.at[1], Math.min(7, R.r * 0.7)])];
 /** What is solid at the castle: two halves with a gate between them. */
-export function gates(M) { if (M.gated) return; M.gated = true; const x = 4 * K, z = -78.5 * K; for (const s of [-1, 1]) M.round([[x + s * 3.6, z - 9], [x + s * 30, z - 9], [x + s * 30, z + 11], [x + s * 3.6, z + 11]], 30); M.round([[-293.5 * K - 13, 42 * K - 9], [-293.5 * K + 13, 42 * K - 9], [-293.5 * K + 13, 42 * K + 9], [-293.5 * K - 13, 42 * K + 9]], 14); }
+export function gates(M) { if (M.gated) return; M.gated = true; fronts(M, RIDES, K); const x = 4 * K, z = -78.5 * K; for (const s of [-1, 1]) M.round([[x + s * 3.6, z - 9], [x + s * 30, z - 9], [x + s * 30, z + 11], [x + s * 3.6, z + 11]], 30); M.round([[-293.5 * K - 13, 42 * K - 9], [-293.5 * K + 13, 42 * K - 9], [-293.5 * K + 13, 42 * K + 9], [-293.5 * K - 13, 42 * K + 9]], 14); }
 
 /** A mountain: rings of points, rough and faceted. in: what it looks like from inside. */
 function mountain(H, x, z, rx, rz, h, { n = 34, m = 13, seed = 1, shape, color, lean = 0, rough = 0.16 }) {
@@ -59,9 +60,6 @@ export function buildIcons(scene, M, B) {
   }
   { // the bear, who has been looking at the hotel for years
     const x = X(-84), z = X(549.5), c = '#8a7868', d = '#786a5e'; put('rock', c, x, 38, z, 8, 9, 8).put('rock', d, x - 5, 42, z + 3, 5, 4, 4).put('rock', c, x - 9, 41, z + 4, 4, 2.2, 2.6).put('rock', d, x + 2, 48, z + 3.4, 2, 2.6, 2).put('rock', d, x + 2, 48, z - 3.4, 2, 2.6, 2).put('ball', '#2a1a22', x - 8, 44, z + 5.6, 0.7).put('ball', '#2a1a22', x - 12.6, 41.6, z + 4.6, 0.8);
-  }
-  { // sails and hulls on the river: the paddle boat at its dock
-    const x = X(-206), z = X(28), a = 0.5, s = sin(a), k = cos(a), at = (shape, c, u, y, v, ...r) => { const o = r.length > 3 && typeof r.at(-1) === 'object' ? r.pop() : {}; put(shape, c, x + u * k + v * s, y, z - u * s + v * k, ...r, { ry: a, ...o }); }; at('box', '#ffffff', 0, 0.9, 0, 9, 2, 32); at('box', '#c8383a', 0, 1.9, 0, 9.4, 0.4, 32.6); for (const [y, l] of [[4.4, 27], [8.6, 22]]) { at('box', '#fff4ea', 0, y, 0, 6, 4, l); at('box', '#ffffff', 0, y + 2.1, 0, 9.6, 0.3, l + 4); for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { at('tube', '#ffffff', e * 4.4, y, (i / 8 - 0.5) * (l + 3), 0.13, 4, 0.13); at('box', '#4a5a8a', e * 3.05, y, (i / 8 - 0.5) * (l - 3), 0.1, 2.2, 1.3); } } at('box', '#fff4ea', 0, 12.4, 4, 4, 3.2, 5); at('pyr', '#c8383a', 0, 14.8, 4, 5, 1.8, 6); for (const e of [-1, 1]) { at('tube', '#2a2a3a', e * 2, 14, 9, 0.7, 11, 0.7); at('tube', GOLD, e * 2, 19.6, 9, 1, 0.5, 1); } const w = new THREE.Group(); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(7, 0.3, 1.6).translate(0, 0, 3.2), paint('#e0343a')); m.rotation.x = (i / 10) * TAU; w.add(m); } const spin = new THREE.Group(); spin.position.set(x - 18 * s, 2.6, z - 18 * k); spin.rotation.y = a; spin.add(w); scene.add(spin); out.push((t) => { w.rotation.x = t * 0.5; });
   }
   const solid = H.done(scene, paint('#ffffff', { vertexColors: true, roughness: 0.8, flatShading: true, side: THREE.FrontSide }));
   // the inside of the white mountain, seen only by whoever rides through it

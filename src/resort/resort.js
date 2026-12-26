@@ -1,6 +1,7 @@
 // The rules of the resort: walk anywhere, wade in the water, hop the fences, get on anything that moves. Nothing to win and nothing to lose. No drawing here.
 import { clamp, wrapAngle } from '../core/math.js';
 import { BOX, K } from './map.js';
+import { aimAt, targetsOf } from './halls.js';
 import { RIDE, RIDES, boarding, carAt, layTracks, seatAt, seatsOf, turnOf, waitFor } from './rides.js';
 const hyp = Math.hypot, STEP = 0.7, BODY = 0.78, WADE = -0.75, S0 = {}, REACH = 5.5;
 /** Where you start, and where the map can take you: name, place in real metres, and which way you look. */
@@ -18,12 +19,12 @@ const free = (s, R, n) => !s.birds.some((o) => o.ride?.id === R.id && o.ride.n =
 export function sit(s, b, R, from, g = 0) {
   const L = seatsOf(R), mates = s.birds.filter((o) => o !== b && o.ride?.id === R.id).map((o) => L[o.ride.n][0]); let best = -1, bd = Infinity;
   L.forEach(([v, c], n) => { if ((from !== 'all' && !from.includes(v)) || !free(s, R, n)) return; seatAt(R, s.tracks, s.time, n, S0); const d = hyp(S0.x - b.x, S0.z - b.z) + (mates.includes(v) ? -60 : 0) + c * 0.01; if (d < bd) { bd = d; best = n; } });
-  if (best < 0) return false; b.ride = { id: R.id, n: best, t: s.time, g, off: false }; b.wait = null; b.near = null; b.finished = false; b.vx = b.vy = b.vz = 0; s.tell(b, 'board', { ride: R.id }); return true;
+  if (best < 0) return false; b.ride = { id: R.id, n: best, t: s.time, g, off: false, pts: 0 }; b.psi0 = R.front ? R.front[2] : null; b.wait = null; b.near = null; b.finished = false; if (R.hall) { seatAt(R, s.tracks, s.time, best, S0); b.view = b.psi = S0.psi; b.tilt = 0.2; } b.vx = b.vy = b.vz = 0; s.tell(b, 'board', { ride: R.id }); return true;
 }
 /** Back on your own feet: at the gate, or beside the ride when you hop off on the way. */
 export function leave(s, b, gate = true) {
   const R = RIDE[b.ride.id]; let x = b.x, z = b.z; if (gate) { const at = R.gates.map(([a, c]) => [a * K, c * K]).sort((p, q) => hyp(p[0] - b.x, p[1] - b.z) - hyp(q[0] - b.x, q[1] - b.z))[0]; const i = s.birds.indexOf(b); x = at[0] + ((i % 2) - 0.5) * 2; z = at[1] + (i > 1 ? 2 : 0); } else { x += Math.cos(b.psi) * 3; z -= Math.sin(b.psi) * 3; }
-  const view = b.view; b.ride = null; b.held.jump = b.held.dash = true; s.spawnAt(b, x, z, b.psi, 0); b.view = view; b.tilt = 0.24; b.grounded = true; for (let k = 0; k < 4; k++) s.map.push(b, BODY + 0.1, 0); b.rest = 0.5; s.tell(b, 'alight', { ride: R.id });
+  const view = R.hall ? b.psi0 ?? b.view : b.view, pts = b.ride.pts; b.ride = null; b.held.jump = b.held.dash = true; s.spawnAt(b, x, z, b.psi, 0); b.view = view; b.tilt = 0.24; b.grounded = true; for (let k = 0; k < 4; k++) s.map.push(b, BODY + 0.1, 0); b.rest = 0.5; s.tell(b, 'alight', { ride: R.id, pts });
 }
 /** The gate or the open carriage under your button. */
 function nearest(s, b) {
@@ -50,8 +51,8 @@ export const RESORT = {
     if (b.ride) {
       const R = RIDE[b.ride.id], was = b.psi; seatAt(R, s.tracks, s.time, b.ride.n, S0); const far = hyp(S0.x - b.x, S0.y - b.y, S0.z - b.z); b.fast = s.time - b.ride.t > 0.1 ? far / dt : 0; Object.assign(b, { x: S0.x, y: S0.y, z: S0.z, psi: S0.psi, pitch: S0.pitch, bank: S0.bank, vx: 0, vy: 0, vz: 0, speed: 0, grounded: true, gliding: false, sprint: false, near: null });
       b.view += (R.run === 'track' ? wrapAngle(b.psi - was) : 0) - (look ? (inp.ax ?? 0) * 2.7 * dt : 0); b.tilt = clamp(b.tilt - (inp.ay ?? 0) * 1.4 * dt, -0.5, 1); b.quiet = look ? 0 : (b.quiet ?? 0) + dt; if (R.run === 'track' && b.quiet > 1.6) { b.view += wrapAngle(b.psi - b.view) * Math.min(1, 1.8 * dt); b.tilt += (0.2 - b.tilt) * Math.min(1, 1.2 * dt); }
-      if (tri) b.pov = !b.pov; b.held.jump = !!inp.jump; b.held.dash = !!(inp.dash || inp.circle); const [v] = seatsOf(R)[b.ride.n], long = s.time - b.ride.t; if (off) b.ride.off = !b.ride.off;
-      if (R.run === 'track') { const at = boarding(R, s.tracks, s.time, 0) || R.gates.length > 1 ? R.gates.findIndex((_, g) => boarding(R, s.tracks, s.time, g)?.includes(v)) : -1; if (b.ride.off && R.free && b.y < 3) return leave(s, b, at >= 0); if (at >= 0 && ((R.coaster && long > s.tracks[R.id].lap * 0.5) || b.ride.off)) return leave(s, b); }
+      if (tri) b.pov = !b.pov; if (R.shoot) this.shoot(s, b, R, use, dt); b.held.jump = !!inp.jump; b.held.dash = !!(inp.dash || inp.circle); const [v] = seatsOf(R)[b.ride.n], long = s.time - b.ride.t; if (off) b.ride.off = !b.ride.off;
+      if (R.run === 'track') { const at = boarding(R, s.tracks, s.time, 0) || R.gates.length > 1 ? R.gates.findIndex((_, g) => boarding(R, s.tracks, s.time, g)?.includes(v)) : -1; if (b.ride.off && R.hall) return leave(s, b); if (b.ride.off && R.free && b.y < 3) return leave(s, b, at >= 0); if (at >= 0 && (((R.coaster || R.once) && long > s.tracks[R.id].lap * 0.5) || b.ride.off)) return leave(s, b); }
       else { const t = turnOf(R, s.time); if (b.ride.off && (!R.rest || t.rest > 0 || b.y < 3)) return leave(s, b); if (R.rest && t.rest > 0 && long > R.rest + 1) return leave(s, b); }
       return;
     }
@@ -62,8 +63,10 @@ export const RESORT = {
     if (tri) b.finished = !b.finished; if (hyp(inp.mx, inp.my) > 0.2 || inp.jump) b.finished = false;
     s.move(b, inp.wx, inp.wz, inp, dt, this.feel(s, b)); if (b.y < -0.3 && b.speed > 3 && (b.wet = (b.wet ?? 0) - dt) <= 0) { b.wet = 0.18; s.mark('drip', b.x, 0, b.z); }
   },
+  /** The blasters: hold the button. Every target comes back a few seconds after somebody hit it. */
+  shoot(s, b, R, use, dt) { const S = ((s.struck ??= {})[R.id] ??= targetsOf(R).map(() => -9)); b.cool = Math.max(0, (b.cool ?? 0) - dt); if (!use || b.cool > 0 || s.time - b.ride.t < 0.6) return; b.cool = 0.24; const up = 2.1, n = aimAt(R, b.x - Math.sin(b.bank) * up * Math.cos(b.psi), b.y + up * Math.cos(b.bank), b.z + Math.sin(b.bank) * up * Math.sin(b.psi), b.view, b.pitch + 0.2 - b.tilt, (k) => s.time - S[k] > 4); if (n >= 0) { S[n] = s.time; b.ride.pts = (b.ride.pts ?? 0) + targetsOf(R)[n].worth; } s.tell(b, 'zap', { n, ride: R.id }); },
   /** Whatever drives over the ground nudges you out of its way. */
-  step(s) { if (Math.floor(s.time * 20) % 2) return; for (const R of RIDES) { if (R.run !== 'track' || R.coaster || R.id === 'monorail' || R.boat) continue; for (let v = 0; v < R.trains; v++) for (let c = 0; c < R.cars; c++) { carAt(R, s.tracks, s.time, v, c, S0); if (S0.y > 2.5) continue; for (const b of s.birds) { if (b.ride || b.y > 3) continue; const dx = b.x - S0.x, dz = b.z - S0.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const sn = Math.sin(S0.psi), cs = Math.cos(S0.psi), along = dx * sn + dz * cs, side = dx * cs - dz * sn, long = R.id === 'cars' ? 1.9 : 3.8, wide = R.id === 'cars' ? 1.7 : 2; if (Math.abs(along) > long || Math.abs(side) > wide) continue; const k = (wide + 0.05 - Math.abs(side)) * (side < 0 ? -1 : 1); b.x += cs * k; b.z -= sn * k; } } } },
+  step(s) { if (Math.floor(s.time * 20) % 2) return; for (const R of RIDES) { if (R.run !== 'track' || R.coaster || R.id === 'monorail' || R.boat || R.hall) continue; for (let v = 0; v < R.trains; v++) for (let c = 0; c < R.cars; c++) { carAt(R, s.tracks, s.time, v, c, S0); if (S0.y > 2.5) continue; for (const b of s.birds) { if (b.ride || b.y > 3) continue; const dx = b.x - S0.x, dz = b.z - S0.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const sn = Math.sin(S0.psi), cs = Math.cos(S0.psi), along = dx * sn + dz * cs, side = dx * cs - dz * sn, long = R.id === 'cars' ? 1.9 : 3.8, wide = R.id === 'cars' ? 1.7 : 2; if (Math.abs(along) > long || Math.abs(side) > wide) continue; const k = (wide + 0.05 - Math.abs(side)) * (side < 0 ? -1 : 1); b.x += cs * k; b.z -= sn * k; } } } },
   worth: () => 0,
   /** What the display says about waiting: seconds until you can get on. */
   waitOf: (s, id, g) => waitFor(RIDE[id], s.tracks, s.time, g),

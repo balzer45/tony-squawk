@@ -1,7 +1,9 @@
 // The music of the resort: every ride and every land has a small tune of its own, written for this game and played by synthesised organs, music boxes and banjos. One tune at a time, whichever is nearest.
+import { SONGBOOK } from './songbook.js';
 /** bpm, how it sounds, chords (root, minor?) for each bar, and eight bars of melody in eighths: numbers are steps of the scale above the key, null is a rest. key: Hz. wide: beats in a bar. */
 const M = [0, 2, 4, 5, 7, 9, 11], N = [0, 2, 3, 5, 7, 8, 10], P5 = [0, 2, 4, 7, 9], _ = null;
 export const RIDE_TUNES = {
+  ...SONGBOOK,
   rail: { bpm: 112, by: 'banjo', key: 196, scale: M, wide: 4, chords: [0, 0, 3, 0, 4, 4, 0, 0], lead: [0, 2, 4, 2, 4, 5, 4, 2, 0, 2, 4, 7, 4, 2, 0, _, 3, 5, 7, 5, 7, 8, 7, 5, 4, 2, 0, 2, 4, _, 4, _, 4, 6, 8, 6, 8, 9, 8, 6, 4, 6, 8, 6, 4, _, 4, _, 7, 5, 4, 2, 0, 2, 4, 5, 2, 1, 0, _, 0, _, _, _] },
   mono: { bpm: 100, by: 'vibes', key: 233, scale: M, wide: 4, chords: [0, 5, 3, 4, 0, 5, 1, 4], lead: [4, _, 6, _, 7, _, 9, _, 8, _, 7, _, 5, _, _, _, 3, _, 5, _, 7, _, 8, _, 6, _, 4, _, _, _, _, _, 4, _, 6, _, 7, _, 9, _, 11, _, 9, _, 7, _, _, _, 8, _, 7, _, 5, _, 3, _, 4, _, 6, _, 7, _, _, _] },
   street: { bpm: 126, by: 'piano', key: 262, scale: M, wide: 4, chords: [0, 0, 1, 4, 1, 4, 0, 4], lead: [4, 3, 4, _, 7, _, 4, _, 2, 3, 4, _, 0, _, _, _, 5, 4, 5, _, 8, _, 5, _, 4, _, 3, _, 1, _, _, _, 5, 4, 5, _, 8, 7, 5, _, 6, 5, 6, _, 8, _, 6, _, 7, _, 4, 5, 6, _, 7, _, 0, _, 4, _, 0, _, _, _] },

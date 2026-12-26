@@ -15,4 +15,4 @@ function layer(n, box, big, near) {
   m.frustumCulled = false; m.renderOrder = 900; m.onBeforeRender = () => { const t = performance.now() / 1000; if (t !== last) { last = t; T.value = t % 3600; } }; return m;
 }
 /** n: how many flakes close by; a deeper box behind it makes snow show for cameras that stand far back. Nothing at all outside the season. */
-export function flurry(n = 900) { const G = new THREE.Group(); if (yule()) G.add(layer(n, 60, ['130.', '110.'], true), layer(Math.round(n * 2.4), 190, ['240.', '200.'], false)); return G; }
+export function flurry(n = 900) { const G = new THREE.Group(); G.name = 'flurry'; if (yule()) G.add(layer(n, 60, ['130.', '110.'], true), layer(Math.round(n * 2.4), 190, ['240.', '200.'], false)); return G; }

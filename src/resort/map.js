@@ -44,7 +44,7 @@ export function makeMap(D, bare = []) {
   const SQ = 8, grid = new Map(), segs = [], key = (i, j) => i * 4096 + j;
   M.block = (a, b, h, low = false) => { const n = segs.length, len = hyp(b[0] - a[0], b[1] - a[1]); if (len < 0.05) return; segs.push([a[0], a[1], b[0], b[1], h, low]); const seen = new Set(); for (let d = 0; d <= len + 2; d += 2) { const t = Math.min(1, d / len), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; for (const ox of [-1.5, 1.5]) for (const oz of [-1.5, 1.5]) { const k = key(Math.floor((x + ox - BOX.x0) / SQ), Math.floor((z + oz - BOX.z0) / SQ)); if (seen.has(k)) continue; seen.add(k); let G = grid.get(k); if (!G) grid.set(k, (G = [])); G.push(n); } } };
   const round = (L, h) => { for (let i = 0; i < L.length; i++) M.block(L[i], L[(i + 1) % L.length], h); };
-  M.round = round; M.segs = segs;
+  M.round = round; M.segs = segs; M.solid = (L, h) => { fill([L], tall, clamp(Math.round(h * 4), 1, 255)); round(L, h); };
   for (const H of M.houses) if (!H.canopy && !H.open && H.from < 3) for (const L of H.L) round(L, H.h);
   for (const R of M.rocks) if (R.h > 1.2) { fill([R.L], tall, clamp(Math.round(R.h * 4), 1, 255)); round(R.L, R.h); }
   for (const W of M.walls) if (W.h > 0.6) for (let i = 1; i < W.L.length; i++) M.block(W.L[i - 1], W.L[i], W.h, true);
