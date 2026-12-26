@@ -44,7 +44,7 @@ test('running through a hurdle is a disqualification, not turning up ends the co
   const s = start(['hurdles', 'long'], 2), b = s.birds[0]; while (b.mode === 'marks') { s.step([{ jump: s.stageT > s.gun + 0.2 }]); tidy(s); } let k = 0; while (b.mode === 'run') { s.step([{ jump: k++ % 8 < 4 }]); tidy(s); } assert.ok(b.dq); play(s, () => [{}]); assert.ok(b.retired, 'it never started the long jump'); assert.equal(b.rank, 2); for (const E of EVENTS) assert.deepEqual(listFor(E.id), [E.id]);
 });
 test('garage work and skill both pay', () => {
-  const full = modsFor(Object.fromEntries(statKeys.map((k) => [k, 10]))), list = ['dash', 'long', 'shot', 'high', 'hurdles', 'discus', 'vault', 'spear'], total = (o) => play(make(list, 4, 0, o)).birds.reduce((a, b) => a + b.score, 0); const low = total({ skill: 0.3 }), top = total({ skill: 0.95 }); assert.ok(top > low * 1.05); assert.ok(total({ skill: 0.95, mods: full }) > top * 1.1);
+  const full = modsFor(Object.fromEntries(statKeys.map((k) => [k, 50]))), list = ['dash', 'long', 'shot', 'high', 'hurdles', 'discus', 'vault', 'spear'], total = (o) => play(make(list, 4, 0, o)).birds.reduce((a, b) => a + b.score, 0); const low = total({ skill: 0.3 }), top = total({ skill: 0.95 }); assert.ok(top > low * 1.05); assert.ok(total({ skill: 0.95, mods: full }) > top * 1.1);
 });
 test('among party games it is a race, a jump and a throw; what a guest needs goes over the wire', async () => {
   for (let i = 0; i < 20; i++) { const L = sampler(makeRng(`s${i}`)); assert.deepEqual(['run', 'field'].map((k) => L.filter((id) => EV[id].kind === k).length), [1, 2]); }

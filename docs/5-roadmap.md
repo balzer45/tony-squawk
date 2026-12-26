@@ -83,6 +83,8 @@
 | 77. Sounds, films and a bigger Christmas | More than 400 recorded sound effects in menus, races, hangouts, minigames and sports; opening films, introductions and winner's shots for Flamingenius, Mingo Kingdom, the Fibbing Parlor and Flamingo Party; at Christmas ten story scenes, a sleigh over the starting grid and the podium, falling snow you can see in every mode, and a Christmas shelf in the shop with a headwear slot | Done: 0.80.0 |
 | 78. Hard questions and a new joke book | 265 hard clues about films, Pixar, songs, people and the parks elsewhere, each checked against its page; a level that is hard all the way; the comic hosts have six times the lines, speak up less and never repeat a joke before all are told; hosts' voices in front of music and effects | Done: 0.80.4 |
 | 79. Murder Most Fowl | A phone game in a haunted manor: questions for clues, ten dangerous rooms, ghosts that come back, an accusation at dawn and a run for the door; a butler with a voice of his own; music and effects composed for it |
+| 80. Five new worlds | Dawn Canyon, The Giant Garden, Crystal Deep, The Lantern Bazaar and The Gilded Heights, each with its own look, road, sights, song and giant moments; one look per world, and no pixel look any more | Every world and moment viewed; flicker check; rivals race every league on all five |
+| 81. Five upgrades | Engine, Grip, Aero, Boost and Balance, 50 levels each, with every attribute they lift written out; the 25 old ones are paid back | An old save opened, paid back and spent in the browser; tests that a refund comes once and that every level counts |
 
 ## Next
 

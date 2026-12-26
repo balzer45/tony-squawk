@@ -1,8 +1,14 @@
 {
-  "costs": [500, 1100, 2100, 3600, 6000, 8000, 10500, 13500, 17000, 21000],
-  "tuneCosts": [250, 550, 1000, 1700, 2800, 3800, 5000, 6500, 8200, 10000],
-  "groups": {"engine": "Engine", "grip": "Grip", "aero": "Aero", "boost": "Boost", "balance": "Balance"},
-  "stats": {
+  "costs": [170, 230, 300, 370, 430, 500, 580, 660, 740, 820, 980, 1100, 1220, 1340, 1460, 1710, 1890, 2080, 2270, 2450, 2930, 3180, 3440, 3700, 3950, 4120, 4380, 4640, 4900, 5160, 5470, 5780, 6100, 6420, 6730, 7130, 7510, 7900, 8290, 8670, 9100, 9530, 9960, 10390, 10820, 11300, 11750, 12200, 12650, 13100],
+  "upgrades": {
+    "engine": {"name": "Engine", "role": "Everything that makes you fast in a straight line"},
+    "grip": {"name": "Grip", "role": "Everything that keeps you on the road, in bends, in drifts and off the road"},
+    "aero": {"name": "Aero", "role": "Everything the wind does for you: braking, slipstream, long jumps"},
+    "boost": {"name": "Boost", "role": "Everything about nitro, drift boosts and boost pads"},
+    "balance": {"name": "Balance", "role": "Everything that takes bumps, landings and hills in stride"}
+  },
+  "refund": {"core": [500, 1100, 2100, 3600, 6000, 8000, 10500, 13500, 17000, 21000], "part": [250, 550, 1000, 1700, 2800, 3800, 5000, 6500, 8200, 10000]},
+  "pieces": {
     "legs": {"group": "engine", "core": true, "name": "Legs & Tendons", "role": "Top speed and acceleration", "tiers": ["Wading Legs", "Jogger's Calves", "Sprint Tendons", "Carbon Shins", "Piston Hocks", "Olympic Thunderlegs", "Locomotive Rods", "Cathedral Greaves", "Tesla Shins", "Rocket Greaves", "Meteor Legs"], "perLevel": {"vMax": {"mul": 0.032}, "accelMul": {"mul": 0.05}}, "more": {"vMax": {"mul": 0.016}, "accelMul": {"mul": 0.025}}},
     "thighs": {"group": "engine", "name": "Thighs", "role": "Harder launches", "tiers": ["Bare Drumsticks", "Warm-Up Bands", "Disco Leg Warmers", "Quad Plates", "Piston Quads", "Thunder Thighs", "Kettlebell Quads", "Steam Thighs", "Dynamo Hams", "Jet Chaps", "Quasar Quads"], "perLevel": {"accelMul": {"mul": 0.025}}, "more": {"accelMul": {"mul": 0.0125}}},
     "gears": {"group": "engine", "name": "Hip Gearbox", "role": "Quicker gear changes", "tiers": ["Loose Hips", "Brass Cog", "Twin Cogs", "Close-Ratio Hips", "Planetary Swivel", "Clockwork Hustle", "Tram Gearbox", "Bicycle Chain Hips", "Orrery Hips", "Turbine Transmission", "Perpetual Motion"], "perLevel": {"shiftTime": {"mul": -0.15}}, "more": {"shiftTime": {"mul": -0.12}, "accelMul": {"mul": 0.008}}, "plus": "and a little acceleration"},

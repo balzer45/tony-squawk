@@ -11,7 +11,7 @@ const print = (parts) => parts.map(([c, g, lit]) => { g.computeBoundingBox(); co
 
 test('all 250 upgrades change the bird, each in its own way', () => {
   const seen = new Set();
-  for (const k of STATS) { assert.ok(VIEWS[k], `${k} has a garage view`); assert.ok(jointsFor(k).length, k); assert.ok(UPGRADES.groups[UPGRADES.stats[k].group]);
+  for (const k of STATS) { assert.ok(VIEWS[k], `${k} has a garage view`); assert.ok(jointsFor(k).length, k); assert.ok(UPGRADES.upgrades[UPGRADES.pieces[k].group]);
     for (let t = 1; t <= TIERS; t++) { const p = jointsFor(k).flatMap((j) => partsOf(j, k, t)); assert.ok(p.length, `${k} ${t} shows nothing`); for (const [, g] of p) assert.ok(g.attributes.position.array.every(Number.isFinite)); const id = print(p); assert.ok(!seen.has(id), `${k} ${t} repeats a look`); seen.add(id); } }
   assert.equal(seen.size, 250);
 });

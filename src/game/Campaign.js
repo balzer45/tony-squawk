@@ -2,6 +2,7 @@
 import { PLACES } from '../hangout/places.js';
 import { formatCode, lapFor } from '../track/library.js';
 import { CAMPAIGN, UPGRADES, AI_DATA, seasonal, wareOf, wares } from '../core/data.js';
+import { PIECES } from '../core/parts.js';
 import { yule } from '../core/season.js';
 import { makeRng } from '../core/rng.js';
 import { clamp, lerp } from '../core/math.js';
@@ -16,24 +17,23 @@ export const bossOf = (li) => CAST[BOSS[LEAGUES[li].id]];
 export const findEvent = (id) => { for (const [li, league] of LEAGUES.entries()) for (const ev of league.events) if (ev.id === id) return { league, li, ev }; return null; };
 
 // ---------- upgrades and cosmetics
-/** Tiers 1 to 5 add up by `perLevel`. From tier 6 on the steps are the smaller ones in `more`, and anything being whittled down shrinks by a share of what is left, so it never reaches nothing. */
+/** An upgrade moves all five of its pieces along together, a fifth of a tier per level. Tiers 1 to 5 add up by `perLevel`. From tier 6 on the steps are the smaller ones in `more`, and anything being whittled down shrinks by a share of what is left, so it never reaches nothing. */
 export const TIERS = UPGRADES.costs.length, STEEP = 5;
 export function modsFor(levels) {
   const mods = {}, at = (stat) => (mods[stat] ??= { mul: 1, add: 0 }), late = {};
-  for (const k of statKeys) {
-    const n = levels[k] ?? 0, U = UPGRADES.stats[k]; for (const [stat, m] of Object.entries(U.perLevel)) { const x = at(stat), q = Math.min(n, STEEP); x.mul += (m.mul ?? 0) * q; x.add += (m.add ?? 0) * q; }   // several parts can help the same number
+  for (const g of statKeys) for (const k of PIECES[g]) {
+    const n = (levels[g] ?? 0) / 5, U = UPGRADES.pieces[k]; for (const [stat, m] of Object.entries(U.perLevel)) { const x = at(stat), q = Math.min(n, STEEP); x.mul += (m.mul ?? 0) * q; x.add += (m.add ?? 0) * q; }   // several parts can help the same number
     if (n > STEEP) for (const [stat, m] of Object.entries(U.more)) { const x = at(stat), q = n - STEEP; x.add += (m.add ?? 0) * q; if ((m.mul ?? 0) < 0) late[stat] = (late[stat] ?? 0) + m.mul * q; else x.mul += (m.mul ?? 0) * q; }
   }
   for (const [stat, v] of Object.entries(late)) mods[stat].mul *= Math.exp(v); return mods;
 }
-const costsOf = (stat) => (UPGRADES.stats[stat].core ? UPGRADES.costs : UPGRADES.tuneCosts);
-export const upgradeCost = (stat, level) => costsOf(stat)[level] ?? null;
-/** What a set of fitted parts cost. This is the yardstick rivals are matched to. */
-export const garageValue = (levels) => statKeys.reduce((n, k) => n + costsOf(k).slice(0, levels[k] ?? 0).reduce((a, b) => a + b, 0), 0);
+export const upgradeCost = (stat, level) => UPGRADES.costs[level] ?? null;
+/** What a flamingo's upgrades cost. This is the yardstick rivals are matched to. */
+export const garageValue = (levels) => statKeys.reduce((n, k) => n + UPGRADES.costs.slice(0, levels[k] ?? 0).reduce((a, b) => a + b, 0), 0);
 export const FULL_GARAGE = garageValue(Object.fromEntries(statKeys.map((k) => [k, TIERS])));
-/** Spend a budget the way a racer would: favourite parts first, nothing left far behind. Same shop, same prices as the player. */
+/** Spend a budget the way a racer would: favourite upgrades first, nothing left far behind. taste names single pieces; an upgrade is wanted as much as its pieces are on average. Same shop, same prices as the player. */
 export function buildFor(budget, taste = {}, rng = null) {
-  const levels = Object.fromEntries(statKeys.map((k) => [k, 0])), mood = Object.fromEntries(statKeys.map((k) => [k, (taste[k] ?? 1) * (rng ? rng.range(0.8, 1.2) : 1)])); let left = budget;
+  const levels = Object.fromEntries(statKeys.map((k) => [k, 0])), mood = Object.fromEntries(statKeys.map((k) => [k, (PIECES[k].reduce((n, q) => n + (taste[q] ?? 1), 0) / 5) * (rng ? rng.range(0.8, 1.2) : 1)])); let left = budget;
   for (;;) {
     let best = null, bs = Infinity;
     for (const k of statKeys) { const c = upgradeCost(k, levels[k]); if (c === null || c > left) continue; const s = c / mood[k]; if (s < bs) { bs = s; best = k; } }

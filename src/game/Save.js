@@ -1,6 +1,7 @@
 // Three save slots in localStorage, with validation, migration, and text export for backups.
 import { cleanRoll, newRoll } from '../party/rollLevels.js';
-import { UPGRADES, wareOf } from '../core/data.js';
+import { wareOf } from '../core/data.js';
+import { KINDS, cap, none, oldWorth } from '../core/parts.js';
 import { cleanForm } from '../core/form.js';
 import { cleanStory, newStory } from '../story/state.js';
 import { cleanRadio, newRadio } from '../story/pirate.js';
@@ -13,13 +14,13 @@ import { cleanPep, newPep } from './hints.js';
 import { formatCode, near, parseCode } from '../track/library.js';
 
 export const VERSION = 1, SLOTS = 3, MAX_PLAYERS = 4;
-export const statKeys = Object.keys(UPGRADES.stats);
+export const statKeys = KINDS;
 // The key keeps the game's first name so that older saves still load.
 const KEY = (n) => `flamingo-gp/save/${n}`, LEAGUE = (n) => `flamingo-gp/league/${n}`;
 
 export const STARTERS = ['pink', 'sky', 'tangerine', 'grape'];          // everyone starts in, and owns, a different colour
 export const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0, joined: i === 0,
-  upgrades: Object.fromEntries(statKeys.map((k) => [k, 0])), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
+  upgrades: none(), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
   look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null), cars: cleanCars(null), tally: newTally(), pep: newPep() });
 
 /** Laps became half as long again in layouts 3, so a best time from before no longer says anything about the same code. It is kept, under a name of its own. */
@@ -33,7 +34,9 @@ const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 export function cleanPlayer(q, i = 0, p = newPlayer(i)) {
   if (!q) return p; if (typeof q.id === 'string' && /^[a-z0-9]{8,20}$/.test(q.id)) p.id = q.id;
   p.name = String(q.name ?? p.name).slice(0, 14); p.bucks = num(q.bucks); p.earned = num(q.earned); p.xp = num(q.xp); p.joined = !!q.joined || i === 0;
-  for (const k of statKeys) p.upgrades[k] = Math.min(UPGRADES.costs.length, Math.floor(num(q.upgrades?.[k])));
+  for (const k of statKeys) p.upgrades[k] = cap(q.upgrades?.[k]);
+  /* 25 upgrades became five in 0.102.0: what the old ones cost goes back into the purse, once, because what is saved from here on has only the five */
+  const back = oldWorth(q.upgrades); p.bucks += back; if (back || num(q.refund)) p.refund = num(q.refund) + back;
   p.owned = Array.isArray(q.owned) ? q.owned.filter((x) => typeof x === 'string') : [];
   for (const k of Object.keys(p.look)) if (wareOf(k, q.look?.[k])) p.look[k] = q.look[k];
   if (wareOf('hat', q.look?.hat) && q.look.hat !== 'none') p.look.hat = q.look.hat;

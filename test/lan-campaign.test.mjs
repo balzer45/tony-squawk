@@ -48,8 +48,8 @@ test('the guest reads the same campaign and the same results, with its own birds
 });
 test('nonsense from another computer is thrown out or made harmless', () => {
   for (const bad of [null, 7, 'x', [], {}, { players: 4 }, { players: [] }]) assert.equal(cleanTable(bad, SLOTS), null);
-  const t = cleanTable({ version: 1, players: [{ name: 'A\u0000'.repeat(40), xp: 'lots', up: { legs: 1e9 }, look: { palette: 5, form: { neck: 1e9 } } }], events: { __proto__: { x: 1 }, nope: { runs: 4 }, 'pond-cup1': { runs: 'a', best: -3 } }, active: { id: 'nope' }, story: 5, hang: 'x' }, SLOTS);
-  assert.ok(t.players[0].name.length <= 14); assert.equal(t.players[0].xp, 0); assert.ok(t.players[0].upgrades.legs <= 99); assert.equal(t.active, null); assert.deepEqual(Object.keys(t.events), ['pond-cup1']); assert.equal(t.events['pond-cup1'].runs, 0);
+  const t = cleanTable({ version: 1, players: [{ name: 'A\u0000'.repeat(40), xp: 'lots', up: { engine: 1e9, grip: 'x' }, look: { palette: 5, form: { neck: 1e9 } } }], events: { __proto__: { x: 1 }, nope: { runs: 4 }, 'pond-cup1': { runs: 'a', best: -3 } }, active: { id: 'nope' }, story: 5, hang: 'x' }, SLOTS);
+  assert.ok(t.players[0].name.length <= 14); assert.equal(t.players[0].xp, 0); assert.deepEqual([t.players[0].upgrades.engine, t.players[0].upgrades.grip], [50, 0]); assert.equal(t.active, null); assert.deepEqual(Object.keys(t.events), ['pond-cup1']); assert.equal(t.events['pond-cup1'].runs, 0);
   const racers = [{ human: 0 }, { human: -1 }]; for (const bad of [null, 3, {}, { order: [] }, { order: 3, out: {} }, { order: [{ id: 99 }], out: { pay: [] } }]) assert.equal(readOut(bad, racers, []), null);
   const r = readOut({ order: [{ id: 0, name: 'x'.repeat(500), rank: 'z' }], out: { pay: [{ id: 0, total: 1e12, items: [{ label: '<b>', amount: 'q' }] }, { id: 50, items: [] }, 4], unlocked: 'no', standings: 4 } }, racers, []); assert.equal(r.out.pay.length, 1); assert.ok(r.out.pay[0].total <= 1e5); assert.equal(r.order[0].rank, 0); assert.deepEqual(r.out.unlocked, []); assert.equal(r.out.standings, null); assert.ok(r.order[0].name.length <= 90);
 });

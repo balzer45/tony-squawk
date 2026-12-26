@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/game/Campaign.js';
 import { CAMPAIGN, UPGRADES, BIOMES, COSMETICS, AI_DATA } from '../src/core/data.js';
+import { PIECES, oldWorth, pieceAt, wornAt } from '../src/core/parts.js';
+import { ATTRIBUTES, gains, percent } from '../src/game/attributes.js';
+import { createFlock } from '../src/game/flock.js';
 import { newSave, normalise, exportSave, importSave, SaveStore, toggleFavorite, statKeys } from '../src/game/Save.js';
 import { buildTuning } from '../src/sim/tuning.js';
 
@@ -12,7 +15,7 @@ test('data is consistent: 10 leagues, 10 tiers, cups of 3 to 5 races, valid biom
     for (const e of l.events) { assert.ok(!ids.has(e.id)); ids.add(e.id); for (const r of e.type === 'tour' ? [] : e.races ?? [e]) { assert.ok(BIOMES[r.biome], e.id); races++; } if (e.races) assert.ok(e.races.length >= 3 && e.races.length <= 5); if (e.rival) assert.ok(AI_DATA.archetypes[e.rival.arch]); if (e.type === 'drift') assert.ok(e.target > 0); }
   }
   console.log(`  ${races} campaign races`);
-  for (const k of statKeys) assert.equal(UPGRADES.stats[k].tiers.length, 11); assert.equal(statKeys.length * C.TIERS, 250);
+  for (const u of Object.values(UPGRADES.pieces)) assert.equal(u.tiers.length, 11); assert.deepEqual(statKeys, ['engine', 'grip', 'aero', 'boost', 'balance']); assert.equal(statKeys.length * C.TIERS, 250); assert.equal(C.FULL_GARAGE, 1212500, 'everything costs what it did when there were 25 upgrades'); assert.ok(UPGRADES.costs.every((c, i, L) => !i || c > L[i - 1]));
   assert.deepEqual(Object.values(COSMETICS.items).map((l) => l.length), [80, 60, 40, 50, 40, 50]); for (const l of Object.values(COSMETICS.items)) assert.equal(new Set(l.map((c) => c.id)).size, l.length);
 });
 
@@ -21,9 +24,9 @@ test('every upgrade tier improves the bird', () => {
   for (let n = 1; n <= C.TIERS; n++) { const a = at(n - 1), b = at(n); for (const k of ['vMax', 'accelMul', 'grip', 'driftGrip', 'offroad', 'downforce', 'wingDrag', 'tankMax', 'driftChargeRate', 'boostMul']) assert.ok(b[k] > a[k], k); for (const k of ['roughness', 'landingLoss', 'glideGravity']) assert.ok(b[k] < a[k], k); assert.ok(b.dragK > 0 && b.roughness > 0); }
 });
 
-test('shop: cannot overspend, exceed ten tiers, or wear locked gear', () => {
-  const s = newSave(), p = s.players[0]; assert.equal(C.buyUpgrade(p, 'legs'), false);
-  p.bucks = 1e6; for (let i = 0; i < 14; i++) C.buyUpgrade(p, 'legs'); assert.equal(p.upgrades.legs, 10); assert.equal(p.bucks, 1e6 - UPGRADES.costs.reduce((a, b) => a + b));
+test('shop: cannot overspend, exceed fifty levels, or wear locked gear', () => {
+  const s = newSave(), p = s.players[0]; assert.equal(C.buyUpgrade(p, 'engine'), false);
+  p.bucks = 1e6; for (let i = 0; i < 60; i++) C.buyUpgrade(p, 'engine'); assert.equal(p.upgrades.engine, 50); assert.equal(p.bucks, 1e6 - UPGRADES.costs.reduce((a, b) => a + b));
   assert.equal(C.chooseCosmetic(p, 'dance', 'wave'), 'locked'); p.xp = 1e6; assert.equal(C.chooseCosmetic(p, 'dance', 'wave'), 'bought'); const b = p.bucks; C.chooseCosmetic(p, 'dance', 'hop'); assert.equal(C.chooseCosmetic(p, 'dance', 'wave'), 'equipped'); assert.equal(p.bucks, b);
   for (const [slot, list] of Object.entries(COSMETICS.items)) assert.equal(list[0].price, 0, slot);
 });
@@ -59,32 +62,45 @@ test('saves survive storage, export, corruption and hostile input', () => {
   const m = new Map(), st = new SaveStore({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }), s = newSave();
   s.players[0].name = 'Zoë 🦩'; s.players[0].bucks = 77; C.startEvent(s, 'pond-cup1'); toggleFavorite(s, 'SALT/A'); assert.ok(st.write(0, s)); assert.deepEqual(st.load(0), s); assert.deepEqual(importSave(exportSave(s)), s);
   m.set('flamingo-gp/save/1', '{oops'); assert.equal(st.load(1), null); assert.equal(st.load(2), null); assert.equal(importSave('nonsense'), null); assert.equal(normalise({ version: 99, players: [] }), null);
-  const bad = normalise({ version: 1, players: [{ bucks: -5, xp: 'x', upgrades: { legs: 99 }, look: { palette: 'hax' } }] }); assert.equal(bad.players[0].bucks, 0); assert.equal(bad.players[0].upgrades.legs, 10); assert.equal(bad.players[0].look.palette, 'pink');
+  const bad = normalise({ version: 1, players: [{ bucks: -5, xp: 'x', upgrades: { engine: 99, grip: -3, aero: 'x' }, look: { palette: 'hax' } }] }); assert.equal(bad.players[0].bucks, 0); assert.deepEqual(bad.players[0].upgrades, { engine: 50, grip: 0, aero: 0, boost: 0, balance: 0 }); assert.equal(bad.players[0].look.palette, 'pink');
 });
 
-test('each of the 25 parts helps on its own, at every tier', () => {
+test('each upgrade helps on its own, at every level, and lifts everything its pieces stand for', () => {
   const base = { up: ['vMax', 'accelMul', 'grip', 'driftGrip', 'offroad', 'downforce', 'wingDrag', 'tankMax', 'driftChargeRate', 'boostMul', 'yawRate', 'slideRetain', 'brake', 'nitroMul', 'driftYawMax'], down: ['roughness', 'landingLoss', 'glideGravity', 'shiftTime', 'minRadius', 'driftMinSpeed', 'draftTime', 'draftDrag', 'nitroBurn', 'gravity'] };
-  for (const k of statKeys) for (let n = 1; n <= C.TIERS; n++) { const a = buildTuning(C.modsFor({ [k]: n - 1 })), b = buildTuning(C.modsFor({ [k]: n })); assert.ok(base.up.some((s) => b[s] > a[s]) || base.down.some((s) => b[s] < a[s]), k); assert.ok(base.up.every((s) => b[s] >= a[s]) && base.down.every((s) => b[s] <= a[s]), `${k} makes something worse`); }
+  for (const k of statKeys) for (let n = 1; n <= C.TIERS; n++) { const a = buildTuning(C.modsFor({ [k]: n - 1 })), b = buildTuning(C.modsFor({ [k]: n })); assert.ok(base.up.some((s) => b[s] > a[s]) || base.down.some((s) => b[s] < a[s]), k); for (const q of PIECES[k]) for (const s of Object.keys(UPGRADES.pieces[q].perLevel)) if (n <= 25) assert.notEqual(b[s], a[s], `${k} ${n} leaves out ${s}`); assert.ok(base.up.every((s) => b[s] >= a[s]) && base.down.every((s) => b[s] <= a[s]), `${k} makes something worse`); }
   const full = buildTuning(C.modsFor(Object.fromEntries(statKeys.map((k) => [k, C.TIERS])))); for (const [k, v] of Object.entries(full)) if (typeof v === 'number') assert.ok(Number.isFinite(v) && v >= -1e-9, k); assert.ok(full.slideRetain < 1 && full.vMax < 67);
 });
 
 test('rivals shop with a budget that follows the player, at the same prices', () => {
   const s = newSave(), p = s.players[0], full = Object.fromEntries(statKeys.map((k) => [k, C.TIERS]));
   for (const budget of [0, 900, 12000, 60000, 1e7]) for (const a of Object.values(AI_DATA.archetypes)) { const b = C.buildFor(budget, a.build); assert.ok(C.garageValue(b) <= budget); assert.ok(statKeys.every((k) => b[k] >= 0 && b[k] <= C.TIERS)); }
-  assert.deepEqual(C.buildFor(1e7), full); assert.equal(C.garageValue(full), C.FULL_GARAGE); assert.ok(C.buildFor(30000, AI_DATA.archetypes.demon.build).heart > C.buildFor(30000, AI_DATA.archetypes.drifter.build).heart);
+  assert.deepEqual(C.buildFor(1e7), full); assert.equal(C.garageValue(full), C.FULL_GARAGE); assert.ok(C.buildFor(30000, AI_DATA.archetypes.demon.build).engine > C.buildFor(30000, AI_DATA.archetypes.drifter.build).engine);
   for (let li = 0; li < C.LEAGUES.length; li++) { p.upgrades = C.buildFor(0); const low = C.rivalBudget(li, [p]); p.upgrades = { ...full }; const high = C.rivalBudget(li, [p]); assert.ok(high > low, `league ${li + 1}`); assert.ok(high < C.FULL_GARAGE, 'a full garage always stays ahead of the field'); if (li) assert.ok(high > C.rivalBudget(li - 1, [p])); }
   // Bought mid-cup: an edge until the next event, then the field answers.
   p.upgrades = C.buildFor(0); C.startEvent(s, 'world-cup1'); const worth = () => C.currentRace(s).entrants.filter((e) => e.human < 0).reduce((n, e) => n + C.garageValue(e.look.gear), 0), before = worth(); p.upgrades = { ...full }; assert.equal(worth(), before); C.startEvent(s, 'world-cup1'); assert.ok(worth() > before * 2);
   const e = C.currentRace(s).entrants[0]; assert.deepEqual(e.mods, C.modsFor(e.look.gear), 'the gear you see is the gear they have');
 });
 
-test('saves from the five-part garage keep their parts, cosmetics and half-finished cup', () => {
+test('whatever was paid for the 25 old upgrades comes back, once, and nothing else of the save changes', () => {
   const old = JSON.parse(JSON.stringify(newSave())); old.players[0].upgrades = { legs: 5, feet: 4, wings: 3, diet: 2, knees: 1 }; old.players[0].owned = ['eyewear:hearts', 'dance:wave']; old.players[0].look.eyewear = 'hearts';
   old.active = { id: 'marsh-cup1', run: 1, race: 1, field: Array.from({ length: 7 }, (_, i) => ({ key: `A${i}`, name: `R ${i}`, arch: 'demon', color: '#fff', corner: 0.7, pace: 0.9, level: 1.2, shoes: 2, eyewear: 4 })), points: { P1: 15 } };
-  const s = normalise(old), u = s.players[0].upgrades; assert.deepEqual([u.legs, u.feet, u.wings, u.diet, u.knees, u.heart], [5, 4, 3, 2, 1, 0]); assert.equal(s.players[0].look.eyewear, 'hearts'); assert.deepEqual(s.players[0].owned, ['eyewear:hearts', 'dance:wave']);
-  const T = buildTuning(C.modsFor(u)); assert.ok(Math.abs(T.vMax - 48 * 1.16) < 1e-9, 'the first five parts are exactly as strong as before'); const r = C.currentRace(s); assert.equal(r.entrants.length, 8); for (const x of r.entrants) buildTuning(x.mods);
+  old.players[0].bucks = 40; old.players[0].earned = 999; const s = normalise(old), p = s.players[0], owed = 13300 + 7300 + 3700 + 1600 + 500; assert.equal(oldWorth(old.players[0].upgrades), owed); assert.equal(p.bucks, 40 + owed); assert.equal(p.refund, owed); assert.equal(p.earned, 999, 'a refund is not a wage'); assert.ok(Object.values(p.upgrades).every((n) => n === 0));
+  C.buyUpgrade(p, 'grip'); const again = normalise(JSON.parse(JSON.stringify(s))); assert.equal(again.players[0].bucks, p.bucks, 'only once'); assert.equal(again.players[0].upgrades.grip, 1); assert.equal(s.players[1].refund, undefined); assert.equal(s.players[0].look.eyewear, 'hearts'); assert.deepEqual(s.players[0].owned, ['eyewear:hearts', 'dance:wave']);
+  const r = C.currentRace(s); assert.equal(r.entrants.length, 8); for (const x of r.entrants) buildTuning(x.mods);
 });
 
+test('a full old garage is worth a full new one, on the list of flamingos too', () => {
+  const full = Object.fromEntries(Object.keys(UPGRADES.pieces).map((k) => [k, 10])); assert.equal(oldWorth(full), C.FULL_GARAGE); assert.equal(oldWorth({ legs: 99, x: 3, heart: 'a' }), 83300); assert.equal(oldWorth(null), 0);
+  const m = new Map(), st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, bird = { ...JSON.parse(JSON.stringify(newSave().players[0])), id: 'abcdefgh1', name: 'Jeans', upgrades: full }; m.set('flamingo-gp/flock', JSON.stringify({ version: 1, birds: [{ at: 5, player: bird }] }));
+  const save = normalise({ ...JSON.parse(JSON.stringify(newSave())), updated: 9, players: [bird] }), F = createFlock(st); F.take(save); assert.equal(F.size, 1); assert.equal(F.get('abcdefgh1').bucks, C.FULL_GARAGE); assert.equal(save.players[0].bucks, C.FULL_GARAGE); for (let i = 0; i < 50; i++) assert.ok(C.buyUpgrade(save.players[0], 'aero')); F.keep(save); assert.equal(createFlock(st).get('abcdefgh1').bucks, C.FULL_GARAGE - 242500);
+});
+test('what a level gives is written out, and it is what the race gets', () => {
+  const levels = { engine: 12, grip: 0, aero: 30, boost: 49, balance: 50 }; for (const k of statKeys) { const L = gains(levels, k), top = levels[k] === 50; assert.ok(L.length >= 3, k); for (const a of L) { assert.ok(top ? a.next === a.now : a.next > a.now, `${k} ${a.name}`); assert.ok(a.full >= a.next - 1e-9 && a.now >= -1e-9); assert.match(percent(a.now), /^(0%|\+\d+\.\d%)$/); } }
+  const v = gains(levels, 'engine').find((a) => a.name === 'Top speed'); assert.ok(Math.abs(buildTuning(C.modsFor({ ...levels, engine: 13 })).vMax / 48 - 1 - v.next) < 1e-9); const seen = new Set(statKeys.flatMap((k) => gains({ ...levels, balance: 26 }, k).map((a) => a.name))); for (const [n] of ATTRIBUTES) assert.ok(seen.has(n), `${n} belongs to no upgrade`);
+});
+test('every level fits one more piece on the bird', () => {
+  for (const k of statKeys) { let was = wornAt({}); const names = new Set(); for (let n = 1; n <= 50; n++) { const now = wornAt({ [k]: n }), q = pieceAt(k, n); for (const x of Object.keys(now)) assert.equal(now[x], was[x] + (x === q.piece ? 1 : 0), `${k} ${n} ${x}`); assert.equal(now[q.piece], q.tier); names.add(q.name); was = now; } assert.equal(names.size, 50); assert.ok(PIECES[k].every((x) => was[x] === 10)); } assert.equal(pieceAt('engine', 0), null);
+});
 test('rivals sharpen when you win by a distance and ease off when you do not', () => {
   const up = C.heatAfter(0.4, { rank: 1, margin: 0.4 }); assert.ok(up > 0.5); assert.ok(C.heatAfter(0.4, { rank: 1, margin: 0.01 }) < up); assert.equal(C.heatAfter(0.4, { rank: 2, margin: -0.02 }), 0.4); assert.ok(C.heatAfter(0.4, { rank: 7, margin: -0.2 }) < 0.33); assert.equal(C.heatAfter(C.HARDEST - 0.03, { rank: 1, margin: 1 }), C.HARDEST); assert.equal(C.heatAfter(C.EASIEST + 0.05, { rank: 8, margin: -1 }), C.EASIEST);
   for (let li = 0; li < C.LEAGUES.length; li++) { const a = C.levelFor(li, 0), b = C.levelFor(li, 1); assert.ok(b.corner > a.corner && b.pace > a.pace && b.drift >= a.drift && b.reaction < a.reaction && b.wobble < a.wobble, `league ${li + 1}`); if (li) assert.ok(C.levelFor(li, 0.5).corner > C.levelFor(li - 1, 0.5).corner); }

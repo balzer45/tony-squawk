@@ -17,7 +17,7 @@ HTML5 + Three.js, plain ES modules, no build step. The one dependency is `three`
 | `src/game/Campaign.js`, `Save.js` | Rosters, points, unlocks, pay; save slots |
 | `src/game/Session.js` | One race on screen: sim + world + birds + cameras |
 | `src/render` | Track mesh and props, flamingo rig, cameras, garage and podium sets, art styles, shaders |
-| `src/render/gear.js`, `wardrobe.js`, `dances.js` | The 125 upgrade looks; eyewear and shoes; the 25 dances |
+| `src/render/gear.js`, `wardrobe.js`, `dances.js` | The 250 upgrade looks; eyewear and shoes; the 25 dances |
 | `src/party` | Party mode: rules, arenas, menus. See [6. Party mode](6-party.md) |
 | `src/input`, `src/audio`, `src/ui` | Controllers and rumble; synthesised sound; HUD |
 | `src/main.js` | Scene manager, menus, frame loop |

@@ -28,8 +28,8 @@ test('30 is the most, and with all places taken nobody is pushed out', () => {
   jeans(s); F.keep(s); assert.ok(!F.seat(s, 0, F.list()[4].id), 'Jeans has no place on the list, so stays seated'); assert.equal(s.players[0].name, 'Jeans'); F.remove(F.list()[0].id); F.keep(s); assert.ok(F.seat(s, 0, F.list()[4].id)); assert.ok(F.list().some((p) => p.name === 'Jeans')); assert.equal(createFlock(st).size, 30);
 });
 test('one flamingo in two slots is one flamingo', () => {
-  const back = later(), st = box(), store = new SaveStore(st), F = createFlock(st), a = jeans(); F.take(a); F.keep(a); store.write(0, a); const b = newSave(); F.seat(b, 0, a.players[0].id); b.players[0].earned = 9000; b.players[0].upgrades.legs = 2; F.keep(b); store.write(1, b);
-  const again = store.load(0), G = createFlock(st); G.take(again); assert.equal(again.players[0].earned, 9000); assert.equal(again.players[0].upgrades.legs, 2); assert.equal(G.size, 1); back();
+  const back = later(), st = box(), store = new SaveStore(st), F = createFlock(st), a = jeans(); F.take(a); F.keep(a); store.write(0, a); const b = newSave(); F.seat(b, 0, a.players[0].id); b.players[0].earned = 9000; b.players[0].upgrades.engine = 2; F.keep(b); store.write(1, b);
+  const again = store.load(0), G = createFlock(st); G.take(again); assert.equal(again.players[0].earned, 9000); assert.equal(again.players[0].upgrades.engine, 2); assert.equal(G.size, 1); back();
 });
 test('restoring an old backup never takes progress away', () => {
   const back = later(), st = box(), F = createFlock(st), a = jeans(); F.take(a); F.keep(a); const code = exportSave(a); a.players[0].earned = 7777; F.keep(a); const old = importSave(code); F.take(old, true); assert.equal(old.players[0].earned, 2000, 'the backup is as it was'); assert.equal(F.size, 2); assert.equal(F.get(a.players[0].id).earned, 7777);

@@ -51,7 +51,9 @@ An overtake counts once held for 0.6 s, so trading places side by side earns not
 
 ## Upgrades
 
-25 parts with 5 tiers each: 125 upgrades. The first part in each group is a core part and costs 500, 1,100, 2,100, 3,600 and 6,000. The other twenty are tuning parts at 250, 550, 1,000, 1,700 and 2,800. Everything together costs 192,500.
+Five upgrades with 50 levels each: Engine, Grip, Aero, Boost and Balance. Every level lifts everything its upgrade is about, and the garage lists each attribute with what it is now and what the next level makes of it (`src/game/attributes.js`, worked out from the physics). Level 1 costs 170, level 50 costs 13,100, one upgrade 242,500 and everything together 1,212,500.
+
+What a flamingo wears for them is made of the 25 pieces below, ten looks each: every level fits one more piece or swaps one for the next better (`src/core/parts.js`). Until 0.101.0 these pieces were upgrades of their own. `cleanPlayer` pays back what somebody spent on them, once, and `p.refund` says how much until they have been to the garage.
 
 | Group | Part | Improves |
 |---|---|---|
@@ -81,9 +83,9 @@ An overtake counts once held for 0.6 s, so trading places side by side earns not
 | Balance | Belly Gyro | Grip, and faster drift turns |
 | Balance | Counterweight Belt | Climbs hills faster |
 
-Exact strengths are `perLevel` in `data/upgrades.json`. Core parts do most of the work; tuning parts are small, and several can add to the same number. A test checks that every tier improves something and worsens nothing.
+Exact strengths are `perLevel` (levels 1 to 25, a fifth of it each) and `more` (26 to 50) under `pieces` in `data/upgrades.json`. A test checks that every level improves something, leaves nothing of its upgrade out and worsens nothing.
 
-Every tier also changes the bird. `src/render/gear.js` mounts parts on the matching joints, and no two of the 125 look alike. Rivals wear exactly the parts they have. With three or four panes, and on rivals, the same shapes are drawn with about 40% of the triangles. In Quick Race everyone's **stats** match the league, but players still wear their own gear.
+Every level also changes the bird. `src/render/gear.js` mounts pieces on the matching joints, and no two of the 250 look alike. Rivals wear exactly the parts they have. With three or four panes, and on rivals, the same shapes are drawn with about 40% of the triangles. In Quick Race everyone's **stats** match the league, but players still wear their own gear.
 
 ## Cosmetics
 
@@ -91,7 +93,7 @@ Every tier also changes the bird. `src/render/gear.js` mounts parts on the match
 
 ## Garage previews
 
-Highlighting an item puts it on the bird: cosmetics, trails, dances, and the next tier of an upgrade. This works for items that are locked or unaffordable too. Cosmetics take two presses to buy; moving away cancels. Nothing is spent or saved by looking.
+Highlighting an item puts it on the bird: cosmetics, trails, dances, and the piece the next level of an upgrade brings. This works for items that are locked or unaffordable too. Cosmetics take two presses to buy; moving away cancels. Nothing is spent or saved by looking.
 
 ## Rivals
 
@@ -118,7 +120,7 @@ Each rival thinks 8 to 55 times a second depending on league, then holds that de
 
 `budget = (league budget × (1 − follow) + average player garage value × follow) × (0.70 to 1.15, by heat)`
 
-Each rival gets up to 18% more or less, and each archetype buys its favourite parts first. Upgrades bought mid-cup are therefore an edge until the next event. A full garage always beats the field's.
+Each rival gets up to 18% more or less, and each archetype buys its favourite upgrades first. Upgrades bought mid-cup are therefore an edge until the next event. A full garage always beats the field's.
 
 **Difficulty.** `save.level` picks one of `LEVELS` in `Campaign.js`: Adaptive (the default, and what every older save goes on with), Mellow, Easygoing, Groovy, Wild and Far Out. Adaptive follows `save.heat`; the others pin the heat and the share of the usual parts rivals can pay for, and there a boss does not ease off after a loss. It is asked when a campaign begins and can be changed on the race board, in the hangout and in the pause menu, by the host on a LAN. It counts from the next race, also in the middle of a cup.
 
@@ -163,7 +165,7 @@ Flamingos have a list of their own, up to 30, shared by all slots (`src/game/flo
   "version": 1, "updated": 0, "crew": 1, "team": "versus", "champion": false,
   "players": [{
     "name": "Player 1", "bucks": 520, "earned": 520, "xp": 456, "joined": true,
-    "upgrades": { "legs": 1, "feet": 0, "heart": 2 },
+    "upgrades": { "engine": 3, "grip": 1, "aero": 0, "boost": 0, "balance": 0 },
     "owned": ["eyewear:hearts"],
     "look": { "palette": "pink", "eyewear": "hearts", "shoes": "none", "decal": "none", "trail": "rainbow", "dance": "hop", "form": { "neck": 0.4, "eyes": "cat", "cBody": "#3b5fa8" } }
   }],
@@ -178,17 +180,17 @@ Flamingos have a list of their own, up to 30, shared by all slots (`src/game/flo
 
 `look.form` is the created flamingo: sliders within the reach `rangeOf` gives each one (so every bird keeps long legs, a long neck and a hooked beak), patterns and other kinds by name, colours as hex. Only what differs from standard is stored, so older saves load unchanged. `src/core/form.js` lists every slider and drops anything it does not know. Shape never changes how a bird performs.
 
-`crew` is the number of players, 1 to 4; `players` always holds four. Older saves with `p2`, or with only the first five parts, still load at the same strength. `heat` is how hard rivals try. `active.budget` holds the rivals' budget for a running event. `upgrades` is shortened here; it lists all 25 parts. Storage keys and backup codes still say `flamingo-gp` and `FGP1`, the game's old name, so existing saves keep working.
+`crew` is the number of players, 1 to 4; `players` always holds four. Older saves with `p2`, or with the 25 old upgrades, still load; what those cost is paid back. `heat` is how hard rivals try. `active.budget` holds the rivals' budget for a running event. Storage keys and backup codes still say `flamingo-gp` and `FGP1`, the game's old name, so existing saves keep working.
 
 `normalise()` checks every load: bad numbers reset, unknown fields drop, and saves from a newer version are refused rather than damaged.
 
 ## Longer campaign, from 0.23.0
 
-Every part has ten upgrade tiers and there are ten leagues, each with its own hangout. The first five chapters are unchanged. Chapters 6 to 10 follow the road on from there. Old saves keep everything and carry on.
+There are ten leagues, each with its own hangout. The first five chapters are unchanged. Chapters 6 to 10 follow the road on from there. Old saves keep everything and carry on.
 
 ## Pep's hints
 
-`src/game/hints.js` watches the players of every flamingo race (`RaceWatch`) and keeps what stood out in their last ten races in the save (`p.pep`). `WATCH` lists what she looks for and which upgrades help, best first; `test/hints.test.mjs` checks against the physics that each named upgrade really changes that thing. A pattern in three of the last five races brings her out every other race at most; without one she waits four. The same hint rests for five races. Bought upgrades do not count in quick races, so there she talks about the driving. She appears only on the results, and only for a player who has lost (`lost`). Options has `pep` (on or off) and `pepVoice` (cards without the voice). Her words are in `src/story/pepTalk.js`, her card in `src/ui/pep.js`.
+`src/game/hints.js` watches the players of every flamingo race (`RaceWatch`) and keeps what stood out in their last ten races in the save (`p.pep`). `WATCH` lists what she looks for and which upgrades help, best first; `test/hints.test.mjs` checks against the physics that each named upgrade really changes that thing. A pattern in three of the last five races brings her out every third race at most; without one she waits six. The same hint rests for five races. Bought upgrades do not count in quick races, so there she talks about the driving. She appears only on the results, and only for a player who has lost (`lost`). Options has `pep` (on or off) and `pepVoice` (cards without the voice). Her words are in `src/story/pepTalk.js`, her card in `src/ui/pep.js`.
 
 ## The storyteller
 

@@ -3,6 +3,7 @@
 import { shine } from './finish.js';
 import * as THREE from 'three';
 import { UPGRADES } from '../core/data.js';
+import { wornAt } from '../core/parts.js';
 import { INK, seg, box, ball, rod, hoop, at, size, coil, plate, web, both, range, ring, cone, face, side, pipe, heart, cog, gem, polar, RAINBOW, straps, blade, blades, quill, fan, ridge, round, sash, setFine } from './gearShapes.js';
 import { HIGH } from './gearHigh.js';
 
@@ -237,9 +238,10 @@ export const gearMaterial = () => {
 /** Copies share triangles: parts are built once per tier and kept, then joined per bird. */
 const cache = new Map();
 export function partsOf(joint, stat, tier, light = false) { const key = `${joint}/${stat}/${tier}/${light}`; setFine(light ? 0.5 : 1); if (!cache.has(key)) cache.set(key, (TABLE[joint][stat]?.[tier]?.() ?? []).map(([c, g, lit]) => [c, g.index ? g.toNonIndexed() : g, lit])); return cache.get(key); }
-export const TIERS = UPGRADES.costs.length, STATS = Object.keys(UPGRADES.stats), JOINTS = Object.keys(TABLE);
+export const TIERS = 10, STATS = Object.keys(UPGRADES.pieces), JOINTS = Object.keys(TABLE);
 export const jointsFor = (stat) => JOINTS.filter((j) => TABLE[j][stat]);
-export const gearLevels = (g = {}) => Object.fromEntries(STATS.map((k) => [k, Math.min(TIERS, Math.max(0, Math.round(g?.[k] ?? 0)))]));
+/** The pieces to draw, from the levels of the five upgrades. */
+export const gearLevels = (g) => wornAt(g ?? {});
 
 /** One bird's gear. mesh(joint) returns everything bolted to that joint, or null; call it twice for a left and right pair. light: same shapes, about a third of the triangles. */
 export function gearKit(levels, shadow, light = false) {

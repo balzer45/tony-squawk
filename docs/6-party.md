@@ -227,7 +227,7 @@ A lone player gets the nine games that work without an opponent; games marked `v
 
 ## Upgrades
 
-Every one of the 25 racing parts raises at least one of 14 party stats, at every tier, and lowers none. A stock bird is 1.0 on all of them. A test checks this, and that a fully upgraded bird beats five stock birds more often than chance in every game.
+Every one of the five racing upgrades raises at least one of 14 party stats, at every level, and lowers none. A stock bird is 1.0 on all of them. A test checks this, and that a fully upgraded bird beats five stock birds more often than chance in every game.
 
 In the lobby, **Upgrades: Same for everyone** gives all six birds one identical garage instead.
 

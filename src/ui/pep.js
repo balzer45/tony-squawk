@@ -26,8 +26,7 @@ export function createPep(ctx) {
       const text = word(q.t); told(q.p, q.t); if (ctx.save()) ctx.persist(); wait = { text, t: 1.6, ok: here }; return { h: q.h, text, small: smallPrint(q.t, ctx.money), part: q.t.worked ? null : q.t.part, name: ses.watch.of.size > 1 ? q.p.name : '' };
     },
     /** The card for the results screen. btn: the button that opens the garage at the part. */
-    html(tip, btn) { return tip ? `<div class="pep"><img src="${FACE}" alt=""><div><b>${tip.name ? `Pep has a hint for ${ctx.esc(tip.name)}` : 'Pep has a hint'}</b><p>${ctx.esc(tip.text)}</p>${tip.small ? `<small>${ctx.esc(tip.small)}</small>` : ''}${tip.part ? btn(`Show me the ${UPGRADES.stats[tip.part].name}`, 'pep') : ''}</div></div>` : ''; },
-    groupOf: (part) => UPGRADES.stats[part].group,
+    html(tip, btn) { return tip ? `<div class="pep"><img src="${FACE}" alt=""><div><b>${tip.name ? `Pep has a hint for ${ctx.esc(tip.name)}` : 'Pep has a hint'}</b><p>${ctx.esc(tip.text)}</p>${tip.small ? `<small>${ctx.esc(tip.small)}</small>` : ''}${tip.part ? btn(`Show me ${UPGRADES.upgrades[tip.part].name}`, 'pep') : ''}</div></div>` : ''; },
   };
 }
 export { PEP, WATCH };

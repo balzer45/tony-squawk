@@ -12,10 +12,9 @@ const ASK = {
   short: ['Letting go of your drifts before they pay out?', 'So many lovely drifts, and hardly a boost out of them?'], dry: ['Always out of nitro?', 'Is your tank empty again? I know that feeling!'],
   pads: ['You find every single boost pad!', 'You and boost pads. What a love story!'], draft: ['You are so good at hiding in a slipstream!', 'Tucked in behind them, every time. So clever!'], air: ['Look at you, always in the air!', 'You jump like you were born for it!'],
 };
-const PLUG = [(n) => `Try upgrading your ${n}!`, (n) => `You want better ${n}. Trust me!`], BUILD = [(n) => `Upgrade your ${n} and make it even better!`, (n) => `Imagine that with better ${n}!`];
-/** Names that are only one thing are never "better ones". */
-const ONE = new Set(['gears', 'heart', 'rotor', 'crest', 'neck', 'glider', 'gullet', 'gyro', 'belt', 'diet']), spokenName = (part) => UPGRADES.stats[part].name.replace('&', 'and');
-const better = (part, f, g) => (ONE.has(part) ? g : f);
+const PLUG = [(n) => `Try upgrading your ${n}!`, (n, m) => `You want ${m}. Trust me!`], BUILD = [(n) => `Upgrade your ${n} and make it even better!`, (n, m) => `Imagine that with ${m}!`];
+/** The second way to say each upgrade. */
+const MORE = { engine: 'a stronger engine', grip: 'a lot more grip', aero: 'better aero', boost: 'more boost', balance: 'better balance' };
 /** What to do about it with the bird you have. */
 const SKILL = {
   driftWall: ['Drifting into walls? Start the drift a little earlier, and let go before the road straightens!', 'If a drift runs wide, steer deeper into the corner. It tightens right up!'], wide: ['Running wide? Lift off just before the corner, then push again on the way out!', 'Corners too quick? Hop into a drift! It turns much tighter than running does!'],
@@ -27,8 +26,8 @@ const SKILL = {
 };
 const WORKED = ['It worked! Did you feel that? I knew it!', 'Look at you now! That upgrade was made for you!', 'So much better! I am so proud, I could honk!', 'See? One little upgrade, and you run like a dream!'];
 /** All the ways to say a tip. */
-export const waysOf = (t) => { if (t.worked) return WORKED; if (!t.part) return SKILL[t.k]; const L = WATCH[t.k].good ? BUILD : PLUG, name = spokenName(t.part); return ASK[t.k].map((q, i) => `${q} ${better(t.part, L[i], L[0])(name)}`); };
+export const waysOf = (t) => { if (t.worked) return WORKED; if (!t.part) return SKILL[t.k]; const L = WATCH[t.k].good ? BUILD : PLUG; return ASK[t.k].map((q, i) => `${q} ${L[i](t.part, MORE[t.part])}`); };
 export const lineOf = (text) => clip(PEP, text);
 export const pepLines = () => [...new Set([...WORKED, ...Object.values(SKILL).flat(), ...Object.entries(WATCH).flatMap(([k, W]) => W.parts.flatMap((part) => waysOf({ k, part })))])].map((t) => [PEP, t]);
 /** The small print under her words: what she saw, and what it costs. */
-export function smallPrint(t, money) { if (t.worked) return `${UPGRADES.stats[t.part].name} did that.`; const seen = t.races > 1 ? `Noticed in ${t.races} of your last ${t.of} races.` : ''; if (!t.part) return seen; const u = UPGRADES.stats[t.part]; return `${seen}${seen ? ' ' : ''}${u.name}: ${u.role.charAt(0).toLowerCase()}${u.role.slice(1)}. Level ${t.level + 1} costs ${money(t.cost)}.`; }
+export function smallPrint(t, money) { if (t.worked) return `${UPGRADES.upgrades[t.part].name} did that.`; const seen = t.races > 1 ? `Noticed in ${t.races} of your last ${t.of} races.` : ''; if (!t.part) return seen; const u = UPGRADES.upgrades[t.part]; return `${seen}${seen ? ' ' : ''}${u.name}: ${u.role.charAt(0).toLowerCase()}${u.role.slice(1)}. Level ${t.level + 1} costs ${money(t.cost)}.`; }

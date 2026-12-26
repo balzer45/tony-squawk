@@ -4,15 +4,15 @@ import { UPGRADES } from '../core/data.js';
 import { SURFACES } from '../sim/tuning.js';
 
 /* Save.js reads this file and Campaign.js reads Save.js, so the prices are looked up here and not there */
-const TIERS = UPGRADES.costs.length, upgradeCost = (part, level) => (UPGRADES.stats[part].core ? UPGRADES.costs : UPGRADES.tuneCosts)[level] ?? null;
+const TIERS = UPGRADES.costs.length, upgradeCost = (part, level) => UPGRADES.costs[level] ?? null;
 const KEEP = 10, LOOK = 5;
-/** What she watches. at: how much of it in one race is worth a word. parts: what helps, best first. Measured against the physics, not guessed from the names: a drift at speed is held by grip alone, so a gyro would not keep anybody off a wall.
+/** What she watches. at: how much of it in one race is worth a word. parts: what helps, best first. Measured against the physics, not guessed from the names: a drift at speed is held by grip alone, so balance would not keep anybody off a wall.
  *  good: not a fault but a strength to build on. now: worth saying during the race, once it has happened this often. skill: something no upgrade can fix. */
 export const WATCH = {
-  driftWall: { at: 2, now: 3, parts: ['feet', 'skids'] }, wide: { at: 3, now: 4, parts: ['feet', 'wings'] }, crash: { at: 2, now: 3, parts: ['brakes', 'wings'] }, stumble: { at: 2, now: 3, parts: ['knees', 'ankles'] },
-  snow: { at: 5, now: 8, parts: ['mud', 'feet'] }, rough: { at: 14, parts: ['knees', 'spine'] }, hill: { at: 2, parts: ['belt', 'legs'] }, start: { at: 2, parts: ['thighs', 'legs'] }, straight: { at: 3, parts: ['legs', 'heart', 'neck'] },
-  short: { at: 4, now: 5, parts: ['sparks', 'diet'] }, dry: { at: 12, parts: ['gullet', 'diet'] }, hoard: { at: 25, now: 25, parts: [], skill: true }, nodrift: { at: 1, parts: [], skill: true },
-  pads: { at: 6, parts: ['scoop', 'diet'], good: true }, draft: { at: 4, parts: ['crest'], good: true }, air: { at: 12, parts: ['glider', 'wings'], good: true },
+  driftWall: { at: 2, now: 3, parts: ['grip'] }, wide: { at: 3, now: 4, parts: ['grip', 'aero'] }, crash: { at: 2, now: 3, parts: ['aero'] }, stumble: { at: 2, now: 3, parts: ['balance'] },
+  snow: { at: 5, now: 8, parts: ['grip'] }, rough: { at: 14, parts: ['balance'] }, hill: { at: 2, parts: ['balance', 'engine'] }, start: { at: 2, parts: ['engine'] }, straight: { at: 3, parts: ['engine', 'aero'] },
+  short: { at: 4, now: 5, parts: ['boost'] }, dry: { at: 12, parts: ['boost'] }, hoard: { at: 25, now: 25, parts: [], skill: true }, nodrift: { at: 1, parts: [], skill: true },
+  pads: { at: 6, parts: ['boost'], good: true }, draft: { at: 4, parts: ['aero'], good: true }, air: { at: 12, parts: ['aero'], good: true },
 };
 const KEYS = Object.keys(WATCH), TIMED = new Set(['snow', 'rough', 'dry', 'hoard', 'air']);
 export const newPep = () => ({ runs: [], said: {}, n: 0, last: -9, try: null });
@@ -62,7 +62,7 @@ const levelOf = (p, part) => p.upgrades?.[part] ?? 0, open = (p, part) => levelO
 /** The part to talk about: the first that helps and can be paid for now, else the first that helps. */
 export const partFor = (p, k) => { const L = WATCH[k].parts.filter((q) => open(p, q)); return L.find((q) => p.bucks >= (upgradeCost(q, levelOf(p, q)) ?? Infinity)) ?? L[0] ?? null; };
 /** Races between two tips: fewer when there is something clear to say. */
-export const GAP = { strong: 2, plain: 4, same: 5 };
+export const GAP = { strong: 3, plain: 6, same: 8 };
 const rested = (pep, key) => pep.n - (pep.said[key] ?? -99) >= GAP.same;
 /** Turns something noticed into a tip, or null. gear: do bought upgrades count in this kind of race? Everybody gets the same bird in a quick race, so there it is about the running. */
 export function tipFor(p, k, gear) { const pep = p.pep, part = gear ? partFor(p, k) : null, W = WATCH[k]; if (!part && W.good) return null; const key = `${k}/${part ?? 'skill'}`; return rested(pep, key) ? { k, part, key, races: often(pep.runs, k), of: Math.min(LOOK, pep.runs.length), cost: part ? upgradeCost(part, levelOf(p, part)) : null, level: part ? levelOf(p, part) : null } : null; }
