@@ -3,6 +3,7 @@
 import { zonePlace } from './hoopsZone.js';
 import { clamp } from '../core/math.js';
 import { FLOOR, note } from './hoops.js';
+import { likes } from './hoopsSliders.js';
 
 const { HX, CX, CZ, ARC } = FLOOR, hyp = Math.hypot;
 const mates = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), foes = (s, b) => s.birds.filter((q) => q.team !== b.team), flat = (b, h) => hyp(h.x - b.x, h.z - b.z);
@@ -42,7 +43,7 @@ export const CARD = { iso: 'iso', post: 'post', three: 'stagger', cut: 'back' };
 /** Gives everybody a part: the ball to hand, shooters and bigs to whom it suits, in the order the play needs them. */
 function cast(s, hand, id, star) {
   const parts = {}, L = mates(s, hand), C = SETS[id].cast, take = (b, part) => { parts[b.id] = part; L.splice(L.indexOf(b), 1); }; parts[hand.id] = 1; if (star && star !== hand) take(star, C[0]);
-  for (const part of C) { if (!L.length || Object.values(parts).includes(part)) continue; const f = part > 3 ? (q) => q.S.dash + q.S.steady + q.S.jump : (q) => q.S.steady + q.S.speed * 0.5; take([...L].sort((p, q) => f(q) - f(p) || p.id - q.id)[0], part); } return parts;
+  for (const part of C) { if (!L.length || Object.values(parts).includes(part)) continue; const wish = (q, k) => ((q.tend?.[k] ?? 50) - 50) / 70, f = part > 3 ? (q) => q.S.dash + q.S.steady + q.S.jump + (id === 'post' ? wish(q, 'post') : 0) : (q) => q.S.steady + q.S.speed * 0.5 + wish(q, 'three') * 0.7 + wish(q, 'shot') * 0.5; take([...L].sort((p, q) => f(q) - f(p) || p.id - q.id)[0], part); } return parts;
 }
 const partBird = (s, Q, n) => { for (const id in Q.parts) if (Q.parts[id] === n) return s.birds[id]; return null; };
 /** Line up for a play. fast: called by a player, so it starts from wherever everybody is. */
@@ -50,7 +51,7 @@ export function callSet(s, hand, id, { kind = 'set', star = null, fast = false }
   const parts = cast(s, hand, id, star), main = SETS[id].cast[0]; let side = Math.abs(hand.z) > 1.5 ? Math.sign(hand.z) : s.rng.chance(0.5) ? 1 : -1; if (id === 'stagger' && Math.abs(hand.z) > 5) side = -side;   /* the shooter comes out where there is room */ const Q = { kind, set: id, parts, hand: hand.id, by: hand.id, side, st: 'form', t: 0, fast, done: 0 }; Q.by = partBird(s, Q, main)?.id ?? hand.id; s.coach[hand.team].play = Q; return Q;
 }
 /** What a side feels like running now. */
-export const pickSet = (s, team, last) => { const off = s.coach[team].off, L = LIKES[off] ?? LIKES[0], n = s.birds.filter((b) => b.team === team).length; if (n > 2 && s.rng.chance([0.5, 0.5, 0.35, 0.45, 0.55][off] ?? 0.5)) return 'motion'; const ok = L.filter((id) => id !== last && (n > 2 || !['stagger', 'swing', 'horns', 'motion'].includes(id)) && (n > 1 || id === 'iso')); return s.rng.pick(ok.length ? ok : ['iso']); };
+export const pickSet = (s, team, last, hand = null) => { const off = s.coach[team].off, L = LIKES[off] ?? LIKES[0], n = s.birds.filter((b) => b.team === team).length; if (n > 2 && s.rng.chance([0.5, 0.5, 0.35, 0.45, 0.55][off] ?? 0.5)) return 'motion'; const ok = L.filter((id) => id !== last && (n > 2 || !['stagger', 'swing', 'horns', 'motion'].includes(id)) && (n > 1 || id === 'iso')); if (!ok.length) return 'iso'; if (!hand) return s.rng.pick(ok); const big = s.birds.filter((b) => b.team === team && b !== hand).sort((p, q) => (q.tend?.post ?? 50) - (p.tend?.post ?? 50))[0], W = ok.map((id) => (id === 'pick' || id === 'horns' ? likes(s, hand, 'pick') : id === 'iso' ? likes(s, hand, 'iso') : id === 'post' && big ? likes(s, big, 'post') : id === 'give' || id === 'swing' ? likes(s, hand, 'pass') : 1)); let x = s.rng.next() * W.reduce((a, v) => a + v, 0); for (let i = 0; i < ok.length; i++) if ((x -= W[i]) <= 0) return ok[i]; return ok.at(-1); };
 const spotOf = (Q, h, [out, z]) => [h.x - h.dx * out, h.z + Q.side * z];
 const legOf = (Q, part) => { const L = SETS[Q.set].run[part]; let at = null; for (const q of L ?? []) if (q[0] <= Q.t) at = q; return at; };
 
@@ -88,7 +89,7 @@ export function lead(s, b, h, foe, open) {
   } return { ...still, guard: cover };
 }
 /** Should this be a break instead? Only while the other side is still running back. */
-export const running = (s, b, h) => { const C = s.coach[b.team], ahead = foes(s, b).filter((f) => (f.x - b.x) * h.dx > -1).length, late = s.time - (s.wonAt ?? -9); return late < 5.5 && (ahead <= (C.off === 3 ? 2 : C.off === 4 ? 0 : 1)) && b.x * h.dx > -17; };
+export const running = (s, b, h) => { const C = s.coach[b.team], ahead = foes(s, b).filter((f) => (f.x - b.x) * h.dx > -1).length, late = s.time - (s.wonAt ?? -9); return late < 5.5 && (ahead <= (C.off === 3 ? 2 : C.off === 4 ? 0 : 1) + (b.human < 0 && likes(s, b, 'run') > 2 ? 1 : 0)) && b.x * h.dx > -17; };
 
 // ---------- getting set
 /** Who guards whom. Picked when the ball changes hands, from where everybody stands, and kept: the nearest pairs first. */
@@ -102,7 +103,7 @@ export function shell(s, b, holder, home) {
   const zone = zonePlace(s, b, holder, home); if (zone) return zone;
   const M = s.match ?? {}, C = s.coach[b.team], D = s.birds.filter((q) => q.team === b.team && q.stun <= 0), mine = s.birds[M[b.id]] ?? holder, own = D.find((q) => M[q.id] === holder.id), dh = flat(holder, home), beaten = !own || own.snag > 0.2 || flat(own, home) > dh + 0.7 || hyp(own.x - holder.x, own.z - holder.z) > (own.human >= 0 ? 5 : 6.5);
   // somebody has to stop the ball once its own defender is beaten: whoever stands closest to its way in
-  if (mine !== holder && beaten && dh < ARC + 3) { const px = holder.x + (home.x - holder.x) * Math.min(0.5, 3 / dh), pz = holder.z + (home.z - holder.z) * Math.min(0.5, 3 / dh), first = D.filter((q) => q !== own && q.human < 0).sort((p, q) => hyp(p.x - px, p.z - pz) - hyp(q.x - px, q.z - pz))[0]; if (first === b) return { m: holder, x: px, z: pz, on: true, help: true }; }
+  if (mine !== holder && beaten && dh < ARC + 3) { const px = holder.x + (home.x - holder.x) * Math.min(0.5, 3 / dh), pz = holder.z + (home.z - holder.z) * Math.min(0.5, 3 / dh), first = D.filter((q) => q !== own && q.human < 0).sort((p, q) => hyp(p.x - px, p.z - pz) - ((p.tend?.help ?? 50) - 50) * 0.03 - hyp(q.x - px, q.z - pz) + ((q.tend?.help ?? 50) - 50) * 0.03)[0]; if (first === b) return { m: holder, x: px, z: pz, on: true, help: true }; }
   const m = mine, d = flat(m, home) || 1, ux = (home.x - m.x) / d, uz = (home.z - m.z) / d, press = C.def === 2, tight = [1, 0.72, 1.35][C.tight];
   if (m === holder) { const wait = !press && d > ARC + 5.5; if (wait) return { m, x: home.x - home.dx * (ARC + 3.4), z: clamp(m.z, -9, 9) * 0.6, on: true, wait }; const gap = (d > ARC + 1 ? 2.2 : 1.8) * tight * (1.15 - 0.25 * b.skill), lead = 0.16 + 0.12 * b.skill; return { m, x: m.x + m.vx * lead + ux * gap, z: m.z + m.vz * lead + uz * gap, on: true }; }
   const away = hyp(m.x - holder.x, m.z - holder.z), weak = away > 14 || m.z * holder.z < -14, sag = press ? 0.12 : (weak ? 0.42 : 0.24) * tight * (C.def === 3 ? 1.35 : C.def === 4 && d > ARC - 1 ? 0.45 : 1); let x = m.x + (home.x - m.x) * sag, z = m.z + (home.z - m.z) * sag; if (weak && !press) z *= 0.8; else { x += (holder.x - m.x) * 0.1; z += (holder.z - m.z) * 0.1; }

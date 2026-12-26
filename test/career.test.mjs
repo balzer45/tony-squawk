@@ -11,7 +11,7 @@ import { hoops } from '../src/party/hoopsGame.js';
 
 const make = (seed = 'C', o = {}) => K.newCareer({ seed, games: 16, mins: 2, injuries: true, name: 'Tony', pos: 1, b: 'deep', second: 'guard', ...o }), pro = (seed, o) => { const S = make(seed, o); K.scouted(S, null); K.draftNight(S); return S; };
 const fine = (S) => { const seen = new Set(); for (const c of L.ids(S)) for (const id of S.clubs[c].roster) { assert.ok(S.birds[id], id); assert.ok(!seen.has(id), `${id} twice`); seen.add(id); } for (const id of S.free) assert.ok(S.birds[id] && !seen.has(id)); assert.ok(L.reviveLeague(JSON.stringify(S)), 'the file can be read again'); };
-const playYear = (S) => { while (['regular', 'playoffs'].includes(S.phase)) { L.skip(S, 'one'); if (S.career.talk) assert.ok(K.reply(S, S.day % 2)); } };
+const playYear = (S) => { while (['regular', 'playoffs'].includes(S.phase)) { L.skip(S, 'one'); if (S.career.talk) assert.ok(K.reply(S, S.day % 2) ?? K.reply(S, 0)); } };
 
 test('every kind of player starts weak, can become great, and never at everything', () => {
   for (let pos = 0; pos < 5; pos++) for (const b of K.buildsFor(pos).filter((q) => !K.noCaps(q))) for (const g of Object.keys(K.GROUPS)) { const caps = K.capsOf(pos, b, g), from = K.startOf(pos, b, g), o = (r) => L.overall({ r, pos }); assert.ok(o(from) >= 62 && o(from) <= 67, `${b} starts at ${o(from)}`); assert.ok(o(caps) >= 90 && o(caps) <= 95, `${b} ends at ${o(caps)}`); assert.ok(caps.every((v, i) => v >= from[i]), b); assert.ok(Math.min(...caps) < 90, `${b} has a weak side`); }

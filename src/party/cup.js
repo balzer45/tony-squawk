@@ -86,7 +86,7 @@ export function lineup(save, cup, seated = null) {
 export const nextGame = (cup) => ({ id: cup.games[cup.at], seed: `${cup.seed}/${cup.at}`, skill: LEVELS[cup.rules.level].skill, extra: cup.games[cup.at] === 'hoops' ? withBench(cup, armsNow(cup)) : armsNow(cup) });
 /** Two or three more birds for each side of a basketball match, to come on when somebody is tired or has fouled out. Humans only means nobody else at all. */
 function withBench(cup, arms) {
-  if (LEVELS[cup.rules.level].off) return arms; const n = (arms?.deal?.size ?? 3) > 3 ? 3 : 2, mods = modsFor(buildFor((cup.purse ?? cup.budget))), names = cup.field.map((f) => f.name), L = makeField(`bench/${cup.seed}/${cup.at}`, n * 2, 2, { avoid: names }), skill = LEVELS[cup.rules.level].skill;
+  if (LEVELS[cup.rules.level].off || arms?.deal?.bench) return arms; const n = (arms?.deal?.size ?? 3) > 3 ? 3 : 2, mods = modsFor(buildFor((cup.purse ?? cup.budget))), names = cup.field.map((f) => f.name), L = makeField(`bench/${cup.seed}/${cup.at}`, n * 2, 2, { avoid: names }), skill = LEVELS[cup.rules.level].skill;
   const row = (f, i) => ({ name: f.name.split(' ')[0], look: toEntrant(f, 2, `${cup.seed}/${cup.at}/bench`, (cup.purse ?? cup.budget)).look, mods, skill: Math.max(0.05, skill - 0.06 + (i % 3) * 0.03) }); return { ...arms, deal: { ...arms?.deal, bench: [L.slice(0, n).map(row), L.slice(n).map(row)] } };
 }
 export const standings = (cup, birds) => birds.filter((b) => !b.extra).map((b) => ({ key: b.key, name: b.name, human: b.human, look: b.look, points: cup.points[b.key] ?? 0, wins: cup.wins[b.key] ?? 0 })).sort((a, b) => b.points - a.points || b.wins - a.wins || (b.human >= 0) - (a.human >= 0));

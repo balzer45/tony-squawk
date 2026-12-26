@@ -8,6 +8,8 @@ import { rating } from './hoopsTeams.js';
 import { badgesOf, courtCard, giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
 import { rivalLook, rivalName } from '../game/rivals.js';
 import { settle } from './hoopsMoves.js';
+import { dial, tireOf } from './hoopsSliders.js';
+import { cleanTend, tendFrom } from './hoopsTend.js';
 import { liveBoard } from './hoopsBoard.js';
 import { flowStep } from './hoopsMotion.js';
 import { DEFENCE, pickDefence, setsFor, swapAll, zoneStep } from './hoopsZone.js';
@@ -30,7 +32,7 @@ export const TIERS = ['Frozen', 'Cold', 'Neutral', 'Warm', 'Hot', 'Takeover'], t
 /** How strong a badge is as bronze, silver, gold and hall of fame. */
 const TIERED = [0.5, 0.85, 1.2, 1.6];
 /** How much better than plain a bird is at one thing, from badges, takeover, and how well the ball is looked after. */
-export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) { const v = BADGES[id][1][what]; if (v) k *= 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1); } if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; return k; }
+export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) { const v = BADGES[id][1][what]; if (v) k *= 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1); } if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; return s.dials ? k * dial(s, b, what) : k; }
 /** Seven places to shoot from: at the rim, left, middle and right inside the arc, and the same beyond it. */
 export function zoneOf(b, h) { const f = (h.x - b.x) * h.dx, r = (b.z - h.z) * h.dx, d = hyp(f, r); return d < 4 ? 0 : (d > ARC ? 4 : 1) + (Math.abs(r) < d * 0.5 ? 1 : r > 0 ? 2 : 0); }
 export const ZONES = ['at the rim', 'left, inside', 'middle, inside', 'right, inside', 'left, deep', 'middle, deep', 'right, deep'];
@@ -45,7 +47,7 @@ export function wide(s, b, kind, h) {
   return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * (0.8 + 0.2 * clamp((b.energy ?? 1) / 0.6, 0, 1)) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? 1.26 * edge(s, b, 'deep') : z ? 0.74 * edge(s, b, 'mid') : 0.88 * edge(s, b, 'rim')) * late * touch * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
 }
 /** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. */
-export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
+export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
 export const legs = (b) => 0.86 + 0.14 * clamp((b.energy ?? 1) / 0.5, 0, 1);
 
 // ---------- who plays whom
@@ -67,13 +69,15 @@ export function nextBird(s, b) { if (locked(b)) return null; const o = s.ball, d
 
 // ---------- the bench
 /** Everything that belongs to a player rather than to a place on the court. */
-const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'onFloor'];
+const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'tend', 'onFloor'];
 export const LINE = { blocks: 0, reb: 0, ast: 0, stl: 0, tov: 0, fouls: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, plus: 0, pts: 0, best: 0, streak: 0, fire: 0, heat: 0, take: 'shoot', energy: 1 };
-const fresh = () => ({ ...LINE, card: null, gift: null, tiers: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
+const fresh = () => ({ ...LINE, card: null, gift: null, tend: null, tiers: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
 /** A bird from the season brings its own card: how good it is, what kind, and what it does well. */
-const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: c.badges ? c.badges.filter((id) => BADGES[id]) : badgesOf(c.type, c.ovr), tiers: c.tiers ?? null } : {});
+const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: c.badges ? c.badges.filter((id) => BADGES[id]) : badgesOf(c.type, c.ovr), tiers: c.tiers ?? null, tend: cleanTend(c.tend) } : {});
+/** Where somebody of that kind would play, for birds that have no place of their own. */
+const PLACE = { Sharpshooter: 1, Speedster: 0, 'Ball wizard': 0, 'High flyer': 3, Lockdown: 2, Powerhouse: 4 };
 /** Without a card, as in quick play, a bird's upgrades say what it can do: the same twelve skills, and badges with levels, as in a season. */
-const made = (S, R) => { const r = skillsOf(S, R.n), B = levelsFrom(R.type, r, R.n); return { gift: giftFrom(r), badges: Object.keys(B), tiers: Object.fromEntries(Object.entries(B).map(([id, v]) => [id, v - 1])) }; };
+const made = (S, R) => { const r = skillsOf(S, R.n), B = levelsFrom(R.type, r, R.n); return { gift: giftFrom(r), tend: tendFrom(r, PLACE[R.type] ?? 2), badges: Object.keys(B), tiers: Object.fromEntries(Object.entries(B).map(([id, v]) => [id, v - 1])) }; };
 /** s.people: everybody who can play, by number; what they look like and what they are made of never travels, both ends of a LAN build it from the same recipe. s.squad: the bench of each side. */
 export function signUp(s) {
   s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...(s.deal.cards?.[b.id] ? dealt(s.deal.cards[b.id]) : b.human >= 0 ? dealt(courtCard(b.court)) : made(b.S, rating(b))) }); }); s.squad = [[], []]; const D = s.deal.bench;

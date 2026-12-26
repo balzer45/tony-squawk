@@ -7,11 +7,11 @@ export const SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'], SPOT_NAMES = ['Point guard',
 export const LEAN = [[-3, 2, 5, 5, 10, 11, -12, 5, -14, 8, -10, 1], [-1, 5, 8, 6, 4, 1, -9, 4, -11, 6, -6, 1], [3, 3, 4, 2, 0, 0, 0, 3, -3, 3, 0, 1], [6, 0, -4, -3, -7, -5, 9, 0, 7, -3, 8, 1], [10, -5, -15, -9, -14, -8, 14, -5, 14, -8, 12, 0]];
 /** Kinds of birds: name, places they play, and what they do better or worse than others there. */
 export const BUILDS = {
-  general: ['Floor general', [0], { pass: 9, handle: 4, three: -3, rim: -4 }], creator: ['Shot creator', [0, 1], { mid: 7, handle: 6, three: 2, guard: -7, board: -2 }], slasher: ['Slasher', [0, 1, 2], { rim: 9, speed: 5, three: -8, mid: -2 }],
-  deep: ['Deep threat', [0, 1, 2], { three: 9, free: 5, rim: -7, guard: -3 }], stopper: ['Two-way guard', [0, 1], { guard: 9, motor: 3, handle: -4, mid: -5 }], wing: ['Three and defence', [1, 2], { three: 5, guard: 7, handle: -7, pass: -5 }],
+  general: ['Floor general', [0, 1], { pass: 9, handle: 4, three: -3, rim: -4 }], creator: ['Shot creator', [0, 1], { mid: 7, handle: 6, three: 2, guard: -7, board: -2 }], slasher: ['Slasher', [0, 1, 2, 3], { rim: 9, speed: 5, three: -8, mid: -2 }],
+  deep: ['Deep threat', [0, 1, 2], { three: 9, free: 5, rim: -7, guard: -3 }], stopper: ['Two-way guard', [0, 1], { guard: 9, motor: 3, handle: -4, mid: -5 }], wing: ['Three and defence', [1, 2, 3], { three: 5, guard: 7, handle: -7, pass: -5 }],
   forward: ['Point forward', [2, 3], { pass: 9, handle: 7, three: -4, protect: -4 }], scorer: ['Scoring forward', [2, 3], { mid: 7, rim: 4, guard: -6, pass: -3 }], stretch: ['Stretch four', [3], { three: 12, mid: 6, free: 4, power: -7, board: -5, rim: -4 }],
   bruiser: ['Bruiser', [3, 4], { power: 8, board: 6, rim: 3, three: -8, speed: -5 }], runner: ['Rim runner', [3, 4], { rim: 7, speed: 7, motor: 3, mid: -7, pass: -4 }], anchor: ['Rim protector', [3, 4], { protect: 9, board: 3, mid: -7, free: -5 }],
-  poster: ['Post scorer', [4], { rim: 6, mid: 7, pass: 3, speed: -5, protect: -5 }], glass: ['Glass cleaner', [4], { board: 10, power: 5, mid: -6, pass: -3 }],
+  poster: ['Post scorer', [4], { rim: 6, mid: 7, pass: 3, speed: -5, protect: -5 }], glass: ['Glass cleaner', [3, 4], { board: 10, power: 5, mid: -6, pass: -3 }],
   // no limit anywhere: only for a flamingo of your own in career mode
   allround: ['Do-it-all', [0, 1, 2, 3, 4], {}, 2],
   // the few that break the mould

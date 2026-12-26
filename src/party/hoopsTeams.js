@@ -1,26 +1,27 @@
 // The league: thirty-two clubs in two conferences, their colours, and what kind of player each bird is.
 import { clamp } from '../core/math.js';
+/** The short name of a club in the code is as old as the league and never changes, so every season and career ever saved still finds its club. The names on the shirts may. */
 export const CLUBS = {
-  stilts: { name: 'Lagoon City Stilts', nick: 'Stilts', short: 'LAG', color: '#ff3f97', trim: '#ffe27a' }, skaters: { name: 'Frostbeak Skaters', nick: 'Skaters', short: 'FRO', color: '#35c4ff', trim: '#ffffff' },
-  boilers: { name: 'Shrimp Bay Boilers', nick: 'Boilers', short: 'SHR', color: '#ff8a2e', trim: '#2a0d3f' }, croakers: { name: 'Marsh Croakers', nick: 'Croakers', short: 'MAR', color: '#3fcf6f', trim: '#fff3d1' },
-  cinders: { name: 'Ashfall Cinders', nick: 'Cinders', short: 'ASH', color: '#ff5a4a', trim: '#2a0d3f' }, mirages: { name: 'Saltflat Mirages', nick: 'Mirages', short: 'SAL', color: '#ffd21f', trim: '#5b2a7d' },
-  walkers: { name: 'Orbit Moonwalkers', nick: 'Moonwalkers', short: 'ORB', color: '#b98cff', trim: '#7ff5e6' }, pigeons: { name: 'Concrete Pigeons', nick: 'Pigeons', short: 'CON', color: '#c3d0de', trim: '#ff7a14' },
-  divers: { name: 'Kelp Cove Divers', nick: 'Divers', short: 'KEL', color: '#14b8a0', trim: '#fff3d1' }, crabbers: { name: 'Coral Key Crabbers', nick: 'Crabbers', short: 'COR', color: '#e8344e', trim: '#ffd9c0' },
-  drifters: { name: 'Driftwood Drifters', nick: 'Drifters', short: 'DRI', color: '#b8834a', trim: '#fff3d1' }, honkers: { name: 'Glacier Point Honkers', nick: 'Honkers', short: 'GLA', color: '#8fd8ff', trim: '#1d3f8a' },
-  nightjars: { name: 'Neon Harbor Nightjars', nick: 'Nightjars', short: 'NEO', color: '#5a6cff', trim: '#ffe14d' }, dodos: { name: 'Dustbowl Dodos', nick: 'Dodos', short: 'DUS', color: '#d8c48a', trim: '#5b2a7d' },
-  maulers: { name: 'Mangrove Maulers', nick: 'Maulers', short: 'MAN', color: '#a4d61e', trim: '#2a0d3f' }, strutters: { name: 'Sunset Strutters', nick: 'Strutters', short: 'SUN', color: '#ff7ad0', trim: '#5b2a7d' },
-  paddlers: { name: 'Pelican Bay Paddlers', nick: 'Paddlers', short: 'PEL', color: '#1f6fd6', trim: '#ffd21f' }, terns: { name: 'Tidewater Terns', nick: 'Terns', short: 'TID', color: '#5fd3c4', trim: '#1d3f8a' },
-  plumes: { name: 'Palmetto Plumes', nick: 'Plumes', short: 'PAL', color: '#c43fd6', trim: '#d9ff6a' }, bills: { name: 'Bayou Bills', nick: 'Bills', short: 'BAY', color: '#2f7d3f', trim: '#ffd21f' },
-  preeners: { name: 'Pearl City Preeners', nick: 'Preeners', short: 'PRL', color: '#f0dfe9', trim: '#c2185b' }, petrels: { name: 'Stormwatch Petrels', nick: 'Petrels', short: 'STO', color: '#51658c', trim: '#a8f0ff' },
-  herons: { name: 'Harborlight Herons', nick: 'Herons', short: 'HAR', color: '#8c1d3f', trim: '#ffe27a' }, stompers: { name: 'Cypress Swamp Stompers', nick: 'Stompers', short: 'CYP', color: '#7a8c1e', trim: '#fff3d1' },
-  quills: { name: 'Cactus Flats Quills', nick: 'Quills', short: 'CAC', color: '#0f9d58', trim: '#ffc9e3' }, rocs: { name: 'Thunder Mesa Rocs', nick: 'Rocs', short: 'THU', color: '#3b2a8c', trim: '#ffb347' },
-  condors: { name: 'Copper Canyon Condors', nick: 'Condors', short: 'COP', color: '#a8471f', trim: '#7ff5e6' }, vultures: { name: 'Velvet City Vultures', nick: 'Vultures', short: 'VEL', color: '#7a1fa8', trim: '#ff9ac9' },
-  runners: { name: 'Redrock Roadrunners', nick: 'Roadrunners', short: 'RED', color: '#ff9a6b', trim: '#1d3f8a' }, swifts: { name: 'Starfall Swifts', nick: 'Swifts', short: 'STA', color: '#2a3350', trim: '#ffd21f' },
-  grebes: { name: 'Granite Peak Grebes', nick: 'Grebes', short: 'GRA', color: '#8a8f98', trim: '#ff3f97' }, snipes: { name: 'Snowdrift Snipes', nick: 'Snipes', short: 'SNO', color: '#dff3ff', trim: '#d6202f' },
+  stilts: { name: 'Big Apple Stilts', nick: 'Stilts', short: 'BIG', color: '#1f6fd6', trim: '#ff8a2e', sys: 'balance' }, skaters: { name: 'Lone Star Mallards', nick: 'Mallards', short: 'LSM', color: '#0b5cab', trim: '#c3ced8', sys: 'motion' },
+  boilers: { name: 'Motor City Boilers', nick: 'Boilers', short: 'MOT', color: '#d11f3e', trim: '#1f4fb5', sys: 'grind' }, croakers: { name: 'Beantown Croakers', nick: 'Croakers', short: 'BEA', color: '#0f9d4a', trim: '#ffffff', sys: 'space' },
+  cinders: { name: 'Space City Rockhoppers', nick: 'Rockhoppers', short: 'SPC', color: '#d4202f', trim: '#c8ccd2', sys: 'grind' }, mirages: { name: 'Golden Gate Warblers', nick: 'Warblers', short: 'GGW', color: '#1f4fc4', trim: '#ffc72c', sys: 'space' },
+  walkers: { name: 'Mile High Nuthatches', nick: 'Nuthatches', short: 'MHN', color: '#16305e', trim: '#ffc72c', sys: 'motion' }, pigeons: { name: 'Brownstone Pigeons', nick: 'Pigeons', short: 'BRO', color: '#2b2f38', trim: '#ffffff', sys: 'balance' },
+  divers: { name: 'Orange Grove Magpies', nick: 'Magpies', short: 'ORA', color: '#1583d8', trim: '#d7dee6', sys: 'grind' }, crabbers: { name: 'Windy City Bullfinches', nick: 'Bullfinches', short: 'WIN', color: '#c8102e', trim: '#1c1a22', sys: 'run' },
+  drifters: { name: 'Forest City Cavalgulls', nick: 'Cavalgulls', short: 'FOR', color: '#7d1d3a', trim: '#ffb81c', sys: 'space' }, honkers: { name: 'Riverwalk Spurfowl', nick: 'Spurfowl', short: 'RIV', color: '#b4bcc6', trim: '#1c1a22', sys: 'balance' },
+  nightjars: { name: 'Twin Lakes Timberowls', nick: 'Timberowls', short: 'TWI', color: '#123a6b', trim: '#7ed321', sys: 'grind' }, dodos: { name: 'River City Kingfishers', nick: 'Kingfishers', short: 'RCK', color: '#6b35a5', trim: '#c3ced8', sys: 'run' },
+  maulers: { name: 'Queen City Hummers', nick: 'Hummers', short: 'QUE', color: '#13a3b5', trim: '#4b2a8c', sys: 'space' }, strutters: { name: 'Neon Strip Strutters', nick: 'Strutters', short: 'NEO', color: '#e0b040', trim: '#ff3f97', sys: 'run' },
+  paddlers: { name: 'Crossroads Prancers', nick: 'Prancers', short: 'CRO', color: '#ffc233', trim: '#12306b', sys: 'run' }, terns: { name: 'Cream City Ducks', nick: 'Ducks', short: 'CRE', color: '#1c6b3c', trim: '#efe3c2', sys: 'space' },
+  plumes: { name: 'South Beach Heatwings', nick: 'Heatwings', short: 'SOU', color: '#a8182f', trim: '#ff9a1f', sys: 'grind' }, bills: { name: 'Capital Bills', nick: 'Bills', short: 'CAP', color: '#16386e', trim: '#e03a4a', sys: 'run' },
+  preeners: { name: 'Liberty Bell Preeners', nick: 'Preeners', short: 'LIB', color: '#2468d8', trim: '#e8304a', sys: 'post' }, petrels: { name: 'Maple City Petrels', nick: 'Petrels', short: 'MAP', color: '#c2143c', trim: '#b9c0d4', sys: 'motion' },
+  herons: { name: 'Peachtree Herons', nick: 'Herons', short: 'PEA', color: '#e23a3a', trim: '#d6f24a', sys: 'run' }, stompers: { name: 'Emerald City Songbirds', nick: 'Songbirds', short: 'EME', color: '#0a7a4a', trim: '#ffd21f', sys: 'balance' },
+  quills: { name: 'Red Dirt Thunderbirds', nick: 'Thunderbirds', short: 'RED', color: '#1e8fe0', trim: '#ff6a2e', sys: 'grind' }, rocs: { name: 'Bluff City Rocs', nick: 'Rocs', short: 'BLU', color: '#5a7fb0', trim: '#12284a', sys: 'post' },
+  condors: { name: 'Crescent City Spoonbills', nick: 'Spoonbills', short: 'CRC', color: '#1a3a5e', trim: '#c9a45c', sys: 'post' }, vultures: { name: 'Tinseltown Drakes', nick: 'Drakes', short: 'TIN', color: '#6a2aa8', trim: '#ffc72c', sys: 'balance' },
+  runners: { name: 'Desert Valley Sunbirds', nick: 'Sunbirds', short: 'DES', color: '#ff7a1f', trim: '#3b1a6e', sys: 'grind' }, swifts: { name: 'Rose City Swifts', nick: 'Swifts', short: 'ROS', color: '#e0243a', trim: '#1c1a22', sys: 'run' },
+  grebes: { name: 'Salt Flats Jays', nick: 'Jays', short: 'SAL', color: '#3a1f78', trim: '#ffe23a', sys: 'space' }, snipes: { name: 'Surf City Snipes', nick: 'Snipes', short: 'SUR', color: '#1d4fa8', trim: '#e0243a', sys: 'balance' },
 };
 /** The two halves of the league. Playoffs start inside them. */
 export const WINGS = { tide: 'Tide Conference', dune: 'Dune Conference' };
-for (const id of ['stilts', 'boilers', 'croakers', 'divers', 'crabbers', 'drifters', 'maulers', 'nightjars', 'paddlers', 'terns', 'plumes', 'bills', 'preeners', 'petrels', 'herons', 'stompers']) CLUBS[id].wing = 'tide';
+for (const id of ['herons', 'croakers', 'pigeons', 'maulers', 'crabbers', 'drifters', 'boilers', 'paddlers', 'plumes', 'terns', 'stilts', 'divers', 'preeners', 'petrels', 'bills', 'nightjars']) CLUBS[id].wing = 'tide';
 for (const c of Object.values(CLUBS)) c.wing ??= 'dune';
 export const CLUB_IDS = Object.keys(CLUBS);
 /** Two teams of hopefuls for a showcase on the beach. They belong to no league. */
@@ -37,9 +38,8 @@ const lab = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slic
 /** Clubs by their name in the list, or as they are. */
 const paint = (c) => (typeof c === 'string' ? CLUBS[c] : c).color;
 export const apart = (a, b) => { const p = lab(paint(a)), q = lab(paint(b)); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], p[2] - q[2]); };
-/** Clubs whose colours are too close to tell apart on one court. */
-const ALIKE = [['stilts', 'cinders'], ['boilers', 'cinders'], ['skaters', 'pigeons'], ['skaters', 'walkers'], ['stilts', 'walkers'], ['boilers', 'mirages'], ['walkers', 'pigeons']];
-export const clash = (a, b) => a === b || ALIKE.some((p) => [a, b].every((c) => p.some((k) => k === c || CLUBS[k] === c))) || apart(a, b) < 44;
+/** Clubs whose colours are too close to tell apart on one court. The visitors wear white then. */
+export const clash = (a, b) => a === b || apart(a, b) < 44;
 /** The next club that can play against `foe`, going round. */
 export const nextClub = (id, foe) => { for (let i = CLUB_IDS.indexOf(id) + 1; ; i++) { const c = CLUB_IDS[i % CLUB_IDS.length]; if (!foe || !clash(c, foe)) return c; } };
 

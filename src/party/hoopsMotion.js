@@ -4,6 +4,7 @@
 import { clamp } from '../core/math.js';
 import { FLOOR } from './hoops.js';
 import { go, lane } from './hoopsPlays.js';
+import { likes } from './hoopsSliders.js';
 import { at, empty, places, seatOf } from './hoopsSpace.js';
 
 const { HX, CX, CZ, ARC } = FLOOR, hyp = Math.hypot, flat = (b, h) => hyp(h.x - b.x, h.z - b.z), hoopOf = (t) => ({ x: t ? -HX : HX, z: 0, dx: t ? -1 : 1 });
@@ -23,14 +24,14 @@ function begin(s, C, F, holder, L, h) {
   const R = s.rng, foes = foesOf(s, holder.team), free = L.filter((b) => !F.jobs[b.id] && b.stun <= 0 && !(b.key > 1)); if (!free.length) return ''; const job = (b, k, o = {}) => { F.jobs[b.id] = { k, t: 0, ...o }; };
   // somebody leans into the way of the pass: go behind them
   const over = free.find((b) => { const f = guardOf(s, b, foes); return f && flat(b, h) > 8 && dist(f, b) < 3.6 && lane(holder, b, [f]) < 1.5 && flat(f, h) > flat(b, h) - 2.2; }); if (over && R.chance(0.55)) { job(over, 'back', { long: 2.1 }); return 'back'; }
-  const list = [['away', 5], ['ball', C.off === 4 ? 3.4 : 2.6], ['cut', C.off === 3 ? 2.4 : 1.5], ['trade', 1]].filter(([k]) => k !== F.last || k === 'away'); let n = R.next() * list.reduce((a, q) => a + q[1], 0), what = list[0][0]; for (const [k, w] of list) if ((n -= w) <= 0) { what = k; break; }
+  const list = [['away', 5], ['ball', (C.off === 4 ? 3.4 : 2.6) * likes(s, holder, 'pick')], ['cut', C.off === 3 ? 2.4 : 1.5], ['trade', 1]].filter(([k]) => k !== F.last || k === 'away'); let n = R.next() * list.reduce((a, q) => a + q[1], 0), what = list[0][0]; for (const [k, w] of list) if ((n -= w) <= 0) { what = k; break; }
   if (what === 'away' && free.length > 1) {
     const S = [...free].sort((p, q) => big(q) - big(p) || p.id - q.id), pairs = []; for (const p of S.slice(0, 3)) for (const q of free) if (p !== q && dist(p, q) < 17) pairs.push([shooter(q) * 3 + big(p) - dist(p, q) * 0.14 + R.next() * 1.6, p, q]); pairs.sort((a, b) => b[0] - a[0]);
     if (pairs.length) { const [, p, q] = pairs[0]; job(p, 'screen', { on: q.id, long: 3.4 }); job(q, 'use', { off: p.id, st: 'wait', long: 4.4 }); return 'away'; }
   }
   if (what === 'ball') { const bait = (b) => 1.6 * holder.skill * gift(holder, guardOf(s, b, foes)).feet, p = [...free].sort((a, b) => big(b) + bait(b) - dist(b, holder) * 0.12 - big(a) - bait(a) + dist(a, holder) * 0.12 || a.id - b.id)[0];   /* bring the slowest defender into it */ if (dist(p, holder) < 13 && flat(holder, h) > 9) { C.play = { kind: 'pick', by: p.id, hand: holder.id, t: 0, st: 'go', roll: shooter(p) > big(p) * 0.95 && R.chance(0.5) ? 'fade' : 'roll', side: holder.z > 1 ? 1 : holder.z < -1 ? -1 : R.chance(0.5) ? 1 : -1 }; return 'ball'; } }
   if (what === 'trade' && free.length > 1) { const [p, q] = [...free].sort((a, b) => flat(b, h) - flat(a, h) || a.id - b.id); if (F.at[p.id] && F.at[q.id]) { [F.at[p.id], F.at[q.id]] = [F.at[q.id], F.at[p.id]]; return 'trade'; } }
-  const b = [...free].sort((p, q) => dist(q, holder) - dist(p, holder) || p.id - q.id)[0]; if (flat(b, h) < 6) return ''; job(b, 'cut', { long: 2.4 }); return 'cut';
+  const b = [...free].sort((p, q) => dist(q, holder) - dist(p, holder) + ((q.tend?.cut ?? 50) - (p.tend?.cut ?? 50)) * 0.12 || p.id - q.id)[0]; if (flat(b, h) < 6) return ''; job(b, 'cut', { long: 2.4 }); return 'cut';
 }
 /** Every tick, for a side with the ball. Starts by itself when the side is in front, and stops for a play, a player with the ball, a shot or a turnover. */
 export function flowStep(s, C, t, dt) {
@@ -64,13 +65,13 @@ export function inFlow(s, b, H, h) {
 }
 /** What the bird with the ball does meanwhile: finds whoever is free, takes its own chance, or keeps the ball safe. Null: play on alone. */
 export function flowLead(s, b, h, open) {
-  const F = s.coach[b.team].flow; if (!F) return null; const R = s.rng, k = b.skill, foes = foesOf(s, b.team), d = flat(b, h), still = { wx: 0, wz: 0 }, good = (m) => { const r = flat(m, h), room = gap(m, foes); return (r < 5 ? 3.4 : r < ARC - 1 ? 0.8 : r < ARC + 3 ? 1.9 : -1.4) + Math.min(5, room) * 0.95 + (m.wants > 0 ? 1.1 : 0) + (F.jobs[m.id] && F.jobs[m.id].k !== 'screen' ? 0.4 : 0) + (r < 9 ? 1.3 * k * gift(m, guardOf(s, m, foes)).size : 0); }, soft = gift(b, guardOf(s, b, foes));
+  const F = s.coach[b.team].flow; if (!F) return null; const R = s.rng, k = b.skill, foes = foesOf(s, b.team), d = flat(b, h), still = { wx: 0, wz: 0 }, good = (m) => { const r = flat(m, h), room = gap(m, foes); return (r < 5 ? 3.4 : r < ARC - 1 ? 0.8 : r < ARC + 3 ? 1.9 : -1.4) + Math.min(5, room) * 0.95 + (m.wants > 0 ? 1.1 : 0) + (F.jobs[m.id] && F.jobs[m.id].k !== 'screen' ? 0.4 : 0) + (r < 9 ? 1.3 * k * gift(m, guardOf(s, m, foes)).size : 0) + ((m.tend?.shot ?? 50) - 50) * 0.016 + (r > ARC ? ((m.tend?.three ?? 50) - 50) * 0.012 : 0); }, soft = gift(b, guardOf(s, b, foes));
   const mine = (d < ARC + 1.6 ? (d < 5 ? 3.4 : d > ARC ? 1.9 : 0.9) : -1.5) + Math.min(5, open) * 0.95, L = team(s, b.team).filter((m) => m !== b && m.stun <= 0 && !m.screen).map((m) => ({ m, v: good(m), way: lane(b, m, foes), r: flat(m, h), len: dist(b, m) })).filter((q) => q.way > 1.25 && q.len < 24 && q.len > 3).sort((p, q) => q.v - p.v || p.m.id - q.m.id), best = L[0], wait = clamp(F.held / 3.2, 0, 1), early = s.shot > 8 ? clamp(1 - F.t / 5, 0, 1) : 0;   // early: no need to settle yet
  
-  if (d < ARC + 1.5 && open > 3.3 + early * 1.5 - wait * 0.3 && R.chance((d > ARC ? 0.2 : 0.1) + 0.24 * k)) return { ...go(b, h.x, h.z), shoot: true };
-  if (best && F.held > 0.22) { const up = best.m.askUp > 0 && best.r < 6.5 && gap(best.m, foes) > 1.8; if (best.v > 5.9 + early * 0.6 - wait * 1.6 && best.v > mine + 0.3 && R.chance(0.45 + 0.4 * k)) return { ...go(b, best.m.x, best.m.z), ...(up && R.chance(0.4) ? { lob: true } : { pass: true, how: best.way < 1.9 ? 'bounce' : best.len > 17 ? 'skip' : 'chest' }) }; }
+  if (d < ARC + 1.5 && open > 3.3 + early * 1.5 - wait * 0.3 && R.chance(((d > ARC ? 0.2 : 0.1) + 0.24 * k) * likes(s, b, d > ARC ? 'three' : d < 5 ? 'drive' : 'mid') * likes(s, b, 'shot') ** 0.5)) return { ...go(b, h.x, h.z), shoot: true };
+  if (best && F.held > 0.22) { const up = best.m.askUp > 0 && best.r < 6.5 && gap(best.m, foes) > 1.8; if (best.v > 5.9 + early * 0.6 - wait * 1.6 && best.v > mine + 0.3 && R.chance((0.45 + 0.4 * k) * likes(s, b, 'pass') ** 0.5)) return { ...go(b, best.m.x, best.m.z), ...(up && R.chance(0.4) ? { lob: true } : { pass: true, how: best.way < 1.9 ? 'bounce' : best.len > 17 ? 'skip' : 'chest' }) }; }
   // the way to the hoop is open: take it
-  const blocked = foes.some((f) => { const u = ((f.x - b.x) * (h.x - b.x) + (f.z - b.z) * (h.z - b.z)) / (d * d || 1); return u > 0 && u < 0.75 && hyp(b.x + (h.x - b.x) * u - f.x, b.z + (h.z - b.z) * u - f.z) < 2.3; }); if (!blocked && d < 17 && (early < 0.45 || d < 8)) return null; if (soft.feet > 0.12 && !F.duel && F.held > 0.5 && d < 18 && s.shot > 5 && R.chance(0.5 * k)) { F.duel = true; s.duels = (s.duels ?? 0) + 1; } if (F.duel && F.held < 3) return null;   /* a defender who cannot keep up: go at them */ if (F.held > 4.2 + R.next() * 1.5 || s.shot < 6.5) return null;
+  const blocked = foes.some((f) => { const u = ((f.x - b.x) * (h.x - b.x) + (f.z - b.z) * (h.z - b.z)) / (d * d || 1); return u > 0 && u < 0.75 && hyp(b.x + (h.x - b.x) * u - f.x, b.z + (h.z - b.z) * u - f.z) < 2.3; }); if (!blocked && d < 17 && (early < 0.45 || d < 8)) return null; if (soft.feet > 0.12 && !F.duel && F.held > 0.5 && d < 18 && s.shot > 5 && R.chance(0.5 * k * likes(s, b, 'iso'))) { F.duel = true; s.duels = (s.duels ?? 0) + 1; } if (F.duel && F.held < 3) return null;   /* a defender who cannot keep up: go at them */ if (F.held > 4.2 + R.next() * 1.5 || s.shot < 6.5) return null;
   if (best && F.held > 1 && best.r > 7 && best.v > 2.8 && best.way > 1.8 && R.chance(0.22)) return { ...go(b, best.m.x, best.m.z), pass: true, how: 'chest' };   // keep it moving
   const c = at(h, d > 11 ? [14, clamp(b.z, -9, 9)] : [13, (Math.sign(b.z) || 1) * 7]), off = hyp(c.x - b.x, c.z - b.z), side = foes.length && R.chance(0.5) ? 1 : -1; return { ...(off > 2.4 ? go(b, c.x, c.z, 2, 0.6) : { wx: 0, wz: Math.sin(s.time * 1.7 + b.id) * 0.35 }), guard: open < 2.2, ...(open < 3.4 && b.deke <= 0 && !b.blown && R.chance(0.1 + 0.1 * k) ? { move: R.pick(['legs', 'cross', 'behind', 'hesi']), side } : {}) };
 }

@@ -85,10 +85,12 @@ export function reel(H, s, b, cam, X, Y, W, HH, k) {
   const r = b.rod, g = H.g; if (!r || (r.st !== 'fight' && !(r.bite > 0)) || s.phase === 'done') return; v3.set(r.x, 1.3, r.z).project(cam); if (v3.z > 1) return; const x = clamp(X + ((v3.x + 1) / 2) * W, X + 70 * k, X + W - 70 * k), y = clamp(Y + ((1 - v3.y) / 2) * HH, Y + 40 * k, Y + HH - 30 * k);
   if (r.bite > 0) { H.text('Bite!', x, y, 30 * k, { align: 'center', color: '#ffd21f' }); return; } const hot = r.ten > 0.7 || r.pull; bar(g, x - 60 * k, y, 120 * k, 12 * k, r.ten, r.ten > 0.7 ? '#ff6a5a' : r.ten > 0.45 ? '#ffd21f' : '#7ff5c0'); H.text(hot ? 'Let go' : 'Reel', x, y - 9 * k, 18 * k, { align: 'center', color: hot ? '#ff9a8a' : '#7ff5c0' });
 }
+/** A name has to be readable on any floor: dark colours are mixed with white. */
+const seenAs = new Map(), bright = (c) => { if (seenAs.has(c)) return seenAs.get(c); let out = c; const m = /^#([0-9a-f]{6})$/i.exec(c ?? ''); if (m) { const q = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)), l = q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11; if (l < 165) { const f = (165 - l) / (255 - l); out = `rgb(${q.map((v) => Math.round(v + (255 - v) * f)).join(',')})`; } } seenAs.set(c, out); return out; };
 function tags(H, ses, p, X, Y, W, HH, k, me = null) {
   const g = H.g, s = ses.sim; if (s.game.blind?.(s)) return; for (const v of ses.view) {
     const b = s.birds[v.id]; if (b === me || b.out || b.aim || b.slam || (s.phase === 'done' && ses.idle > 2.6)) continue; const d = v3.set(v.x, v.y + (s.id === 'rollOut' ? 4.5 : s.id === 'decathlon' ? 2.7 : 4), v.z).distanceTo(p.camera.position); if (me && (d > 70 || (s.id === 'decathlon' && d < 4.5) || (s.id === 'brawl' && b.id !== ses.foe && !(d < 34 && seen(s, me, b))))) continue;
-    v3.project(p.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.02 || Math.abs(v3.y) > 1.02) continue; const x = X + ((v3.x + 1) / 2) * W, y = Y + ((1 - v3.y) / 2) * HH, z = (b.human >= 0 ? 17 : 13) * k; g.globalAlpha = b.human >= 0 ? 1 : 0.85; H.text(b.name, x, y, z, { align: 'center', color: b.color }); if (s.id === 'brawl' && b.hp < 100) bar(g, x - 22 * k, y + 5 * k, 44 * k, 4 * k, b.hp / 100, '#7ff5c0'); g.globalAlpha = 1;
+    v3.project(p.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.02 || Math.abs(v3.y) > 1.02) continue; const x = X + ((v3.x + 1) / 2) * W, y = Y + ((1 - v3.y) / 2) * HH, z = (b.human >= 0 ? 17 : 13) * k; g.globalAlpha = b.human >= 0 ? 1 : 0.85; H.text(b.name, x, y, z, { align: 'center', color: bright(b.color) }); if (s.id === 'brawl' && b.hp < 100) bar(g, x - 22 * k, y + 5 * k, 44 * k, 4 * k, b.hp / 100, '#7ff5c0'); g.globalAlpha = 1;
   }
 }
 /** The plate at the top of a party special: what to do right now. */

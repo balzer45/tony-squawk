@@ -68,7 +68,7 @@ export class PartySim {
   think(b, dt) {
     const M = b.mind, slow = ease(b), fresh = (M.t -= dt) <= 0; if (fresh) { M.t = 0.26 - 0.19 * b.skill + 0.22 * slow; M.inp = { ...REST, wx: 0, wz: 0, ...this.game.bot(this, b) }; if (this.rng.chance((1 - b.skill) * 0.2)) { M.inp.wx *= 0.25; M.inp.wz *= 0.25; } const m = Math.hypot(M.inp.wx, M.inp.wz); if (m > 1) { M.inp.wx /= m; M.inp.wz /= m; } M.inp.wx *= 1 - 0.2 * slow; M.inp.wz *= 1 - 0.2 * slow; }
     if (slow && this.time > 0) { if ((M.idle = (M.idle ?? this.rng.range(1, 5)) - dt) < -0.35 - 0.6 * slow) M.idle = this.rng.range(2.5, 6.5); if (M.idle < 0) return { ...REST, wx: M.inp.wx * 0.25, wz: M.inp.wz * 0.25 }; }   // a beginner loses the plot now and then
-    const out = this.game.live && !fresh ? { ...M.inp, ...this.game.live(this, b, dt) } : M.inp; return this.game.sprint ? { ...out, run: Math.hypot(out.wx ?? 0, out.wz ?? 0) > 0.9 && this.keen(b) } : out;
+    const out = this.game.live && !fresh ? { ...M.inp, ...this.game.live(this, b, dt) } : M.inp; return this.game.sprint ? { ...out, run: Math.hypot(out.wx ?? 0, out.wz ?? 0) > 0.9 && (this.game.effort ? this.game.effort(this, b) : this.keen(b)) } : out;
   }
   /** Does a rival feel like sprinting? It runs down to its last breath and rests; better ones rest for less long. */
   keen(b) { const M = b.mind; if (b.blown || b.wind < 0.12) M.run = false; else if (b.wind > 0.95 - 0.5 * b.skill) M.run = true; return !!M.run; }
@@ -77,7 +77,7 @@ export class PartySim {
   pace(b, inp, want, dt, o = {}) {
     const G = this.game.sprint, S = b.S; if (inp.l3 && !b.held.l3) b.latch = !b.latch; b.held.l3 = !!inp.l3; if (want < 0.3) b.latch = false;
     b.sprint = !!(inp.run || b.latch) && want > 0.3 && b.stun <= 0 && !b.blown && o.run !== false;
-    if (b.sprint) { b.wind = Math.max(0, b.wind - dt / (G.secs * S.tank ** 0.5)); if (b.wind <= 0) { b.blown = true; b.latch = false; } } else { b.wind = Math.min(1, b.wind + (dt / 4.5) * S.recharge); if (b.wind > 0.3) b.blown = false; }
+    if (b.sprint) { b.wind = Math.max(0, b.wind - dt / (G.secs * (o.breath ?? 1) * S.tank ** 0.5)); if (b.wind <= 0) { b.blown = true; b.latch = false; } } else { b.wind = Math.min(1, b.wind + (dt / 4.5) * S.recharge); if (b.wind > 0.3) b.blown = false; }
     b.zip = clamp(b.zip + (b.sprint ? dt : -dt) * 5, 0, 1); return 1 + (o.more ?? G.more) * b.zip;
   }
 

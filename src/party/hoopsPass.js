@@ -48,7 +48,7 @@ export function pick(b, m, foes, iq, rng, hoop = null) {
 }
 /** Everybody a bird could throw to, the safest and best placed first. h: the hoop they attack. */
 export function options(s, b, mates, foes, h) {
-  return mates.filter((m) => m.stun <= 0 && !m.out).map((m) => { const w = wise(b, m, foes), f = foes.reduce((n, q) => (q.stun > 0 ? n : Math.min(n, hyp(q.x - m.x, q.z - m.z))), 9); return { m, ...w, room: f, v: Math.min(5, f) - hyp(m.x - h.x, m.z - h.z) * 0.12 - w.cost * 5 + (m.wants > 0 ? 1.5 : 0) }; }).sort((p, q) => q.v - p.v || p.m.id - q.m.id);
+  return mates.filter((m) => m.stun <= 0 && !m.out).map((m) => { const w = wise(b, m, foes), f = foes.reduce((n, q) => (q.stun > 0 ? n : Math.min(n, hyp(q.x - m.x, q.z - m.z))), 9); return { m, ...w, room: f, v: Math.min(5, f) - hyp(m.x - h.x, m.z - h.z) * 0.12 - w.cost * 5 + (m.wants > 0 ? 1.5 : 0) + ((m.tend?.shot ?? 50) - 50) * 0.016 }; }).sort((p, q) => q.v - p.v || p.m.id - q.m.id);
 }
 /** Puts the ball in the air. e: how far off the mark, in metres each way. Returns how long it flies. */
 export function launch(o, b, m, kind, { sure = 1, ex = 0, ez = 0, hoop = null, again = false } = {}) {

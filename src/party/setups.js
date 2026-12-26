@@ -11,7 +11,9 @@ import { CASES, CHAT, HOW as FHOW } from './fake.js';
 import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
 import { BOTS, GAB, GAB_IDS, LONG, PACE } from './gab.js';
 import { HITTING, PITCHING, THROWING } from './park.js';
-import { CLUBS, CLUB_IDS, clash, nextClub } from './hoopsTeams.js';
+import { CLUBS, CLUB_IDS, WINGS, nextClub } from './hoopsTeams.js';
+import { LEAGUE, shirt } from './hoopsLeague.js';
+import { GRADES, GRADE_IDS, cleanDials, gradeName } from './hoopsSliders.js';
 
 const FIBS = { parlor: ['The Fibbing Parlor', 'Secret tasks, and one faker who has to bluff. Best with phones'], lamps: ['The fox and the lamps', 'Light every lamp before the fox has everybody in the sack'] };
 const MILE = 1609.344, GROUPS = { super: 'Superspeedways', mid: 'Intermediate and mile ovals', short: 'Short tracks', road: 'Road and street courses' }, SHARES = [['laps5', 'A few laps', 'A sprint'], ['s10', '10 percent', 'With pit stops'], ['s25', '25 percent', 'Stages, strategy and tire wear'], ['s50', '50 percent', 'A long afternoon'], ['s100', 'The full distance', 'Exactly as far as the real race']], shareOf = { laps5: 0, s10: 0.1, s25: 0.25, s50: 0.5, s100: 1 };
@@ -38,6 +40,10 @@ const gabSetup = (id) => ({
   start: { len: 'normal', pace: 'normal', bots: 'need' }, rows: (o) => [...(GAB[id].people ? [] : [['bots', 'Computer birds', BOTS[o.bots][0]]]), ['len', 'How long', LONG[id][o.len]], ...(id === 'peck' ? [] : [['pace', 'Time to write and draw', PACE[o.pace][0]]])],
   list: (o, k) => (k === 'len' ? Object.entries(LONG[id]).map(([i, n]) => [i, n]) : Object.entries(k === 'bots' ? BOTS : PACE).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; }, extra: (o) => ({ film: true, gab: { len: o.len, pace: o.pace } }), ok: (o) => Object.hasOwn(LONG[id], o.len) && Object.hasOwn(PACE, o.pace) && Object.hasOwn(BOTS, o.bots),
 });
+/** Who is on the court in quick play. */
+export const CASTS = { league: ['You and the league', 'Your own flamingo plays with the birds of the club you pick'], stars: ['The league\'s stars', 'You play as the club\'s own birds'], crew: ['The campaign crowd', 'Your flamingo among rivals from the racing world'], none: ['Only the people here', 'No computers at all'] };
+/** The clubs, best first, with who plays there. */
+const clubRows = (o, not) => CLUB_IDS.map((id) => [id, o.cast === 'league' || o.cast === 'stars' ? LEAGUE[id].slice(0, 5).reduce((n, p) => n + p.ovr, 0) : 0]).sort((a, b) => b[1] - a[1]).map(([id, n]) => [id, CLUBS[id].name, n ? `${LEAGUE[id].slice(0, 3).map((p) => `${shirt(p.name)} ${p.ovr}`).join(', ')}` : '', { dot: CLUBS[id].color, group: WINGS[CLUBS[id].wing], off: id === not ? 'The home club' : '' }]).sort((a, b) => (a[3].group < b[3].group ? 1 : a[3].group > b[3].group ? -1 : 0));
 export const SETUPS = {
   ...Object.fromEntries(GAB_IDS.map((id) => [id, gabSetup(id)])),
   flockcar: motorSetup('stock'), formula: motorSetup('grand'),
@@ -57,16 +63,16 @@ export const SETUPS = {
     extra: (o) => ({ film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
   },
   hoops: {
-    start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'skaters', control: 'team', calls: 'full' },
-    rows: (o) => [['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ['home', 'Home club', CLUBS[o.home].name], ['away', 'Away club', CLUBS[o.away].name], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],
+    start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'croakers', control: 'team', calls: 'full', cast: 'league', level: 'pro' },
+    rows: (o) => [...(o.cast === 'none' ? [] : [['level', 'Difficulty', gradeName(cleanDials(o))]]), ['cast', 'Who plays', CASTS[o.cast][0]], ['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ['home', 'Home club', CLUBS[o.home].name], ['away', 'Away club', CLUBS[o.away].name], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],
     /** The bigger court needs longer quarters, and the old default of one minute was stored just by looking at the card. Once only. */
     renew(o) { if (o.mins === 1) o.mins = 2; },
     /** What each row of the card can be: [[value, name, note, extras]]. */
-    list: (o, k) => ({ size: [[3, '3 on 3'], [5, '5 on 5']], mins: [[1, '1 minute each', 'Over in a flash'], [2, '2 minutes each', 'Time to run some plays'], [3, '3 minutes each'], [5, '5 minutes each', 'The long night']], home: CLUB_IDS.map((id) => [id, CLUBS[id].name, '', { dot: CLUBS[id].color }]), away: CLUB_IDS.map((id) => [id, CLUBS[id].name, '', { dot: CLUBS[id].color, off: id === o.home ? 'The home club' : clash(id, o.home) ? 'Colours too close to the other club' : '' }]), calls: [['full', 'Calls everything'], ['street', 'Street rules']] })[k],
-    /** Choosing a home club moves the other side on if their colours would be too alike. */
-    put(o, k, v) { o[k] = v; if (k === 'home' && clash(o.home, o.away)) o.away = nextClub(o.away, o.home); },
-    extra: (o) => ({ deal: { size: o.size, secs: o.mins * 60, periods: 4, sides: o.sides, clubs: [o.home, o.away], control: o.control, calls: o.calls } }),
-    ok: (o) => [3, 5].includes(o.size) && [1, 2, 3, 5].includes(o.mins) && CLUB_IDS.includes(o.home) && CLUB_IDS.includes(o.away) && !clash(o.home, o.away) && ['team', 'bird'].includes(o.control) && ['full', 'street'].includes(o.calls),
+    list: (o, k, crew = 1) => ({ level: GRADE_IDS.map((g) => [g, GRADES[g][0], GRADES[g][1]]), cast: Object.entries(CASTS).map(([id, [n, w]]) => [id, n, w, { off: id === 'none' && crew < 2 ? 'Needs two players' : '' }]), size: [[3, '3 on 3'], [5, '5 on 5']], mins: [[1, '1 minute each', 'Over in a flash'], [2, '2 minutes each', 'Time to run some plays'], [3, '3 minutes each'], [5, '5 minutes each', 'The long night']], home: clubRows(o), away: clubRows(o, o.home), calls: [['full', 'Calls everything'], ['street', 'Street rules']] })[k],
+    /** Choosing a home club moves the other side on if it is the same one. Alike colours are fine: the visitors wear white then. */
+    put(o, k, v) { o[k] = v; if (k === 'level') delete o.dials; if (k === 'home' && o.home === o.away) o.away = nextClub(o.away); },
+    extra: (o) => ({ deal: { size: o.size, secs: o.mins * 60, periods: 4, sides: o.sides, clubs: [o.home, o.away], control: o.control, calls: o.calls, dials: cleanDials(o).dials } }),
+    ok: (o) => [3, 5].includes(o.size) && [1, 2, 3, 5].includes(o.mins) && CLUB_IDS.includes(o.home) && CLUB_IDS.includes(o.away) && o.home !== o.away && !!CASTS[o.cast] && (o.level === 'own' || !!GRADES[o.level]) && ['team', 'bird'].includes(o.control) && ['full', 'street'].includes(o.calls),
   },
   rollOut: {
     start: { play: 'levels', level: 0 }, rows: (o) => [['play', 'What to play', o.play === 'levels' ? 'The fifty levels' : 'A road by chance'], ...(o.play === 'levels' ? [['level', 'Level', `${o.level + 1}. ${levelOf(o.level).name}${starsOf(o.level)}`]] : [])],

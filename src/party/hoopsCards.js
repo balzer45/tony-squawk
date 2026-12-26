@@ -1,6 +1,7 @@
 // What a bird is good at on the court, in numbers: twelve skills, what each does for a shot, a pass or a steal, and badges with levels. Seasons, careers and quick play all use this. No rendering.
 import { clamp } from '../core/math.js';
 import { GROUPS, SKILLS } from './hoopsBuilds.js';
+import { tendFrom } from './hoopsTend.js';
 
 const SK = Object.keys(SKILLS), round = Math.round;
 /** Twelve skills out of a flamingo's upgrades. S: its party stats, ovr: its rating. */
@@ -24,6 +25,6 @@ const IDS = Object.values(GROUPS).flatMap((g) => g[2]), whole = (v, lo, hi) => (
 /** Checks a card, which may come from another computer. Anything odd is no card at all. */
 export function cleanCourt(o) { if (!o || !Array.isArray(o.r) || o.r.length !== SK.length) return null; return { r: o.r.map((v) => whole(v, 25, 99)), ovr: whole(o.ovr, 25, 99), type: FITS[o.type] ? o.type : PLAIN.type, bt: Object.fromEntries(IDS.filter((id) => whole(o.bt?.[id], 0, 4)).map((id) => [id, whole(o.bt[id], 0, 4)])) }; }
 /** The same as the court wants it. */
-export const courtCard = (o) => { const q = o ?? PLAIN, ids = Object.keys(q.bt); return { ovr: q.ovr, type: q.type, gift: giftFrom(q.r), badges: ids, tiers: Object.fromEntries(ids.map((id) => [id, q.bt[id] - 1])) }; };
+export const courtCard = (o) => { const q = o ?? PLAIN, ids = Object.keys(q.bt); return { ovr: q.ovr, type: q.type, gift: giftFrom(q.r), tend: tendFrom(q.r), badges: ids, tiers: Object.fromEntries(ids.map((id) => [id, q.bt[id] - 1])) }; };
 /** What rivals may spend on themselves so that they match these cards. A better career helps, but they come some of the way along. */
 export const matching = (cards) => { const o = cards.reduce((n, q) => n + (q ?? PLAIN).ovr, 0) / Math.max(1, cards.length); return cards.length ? 24000 * 2 ** (((o - 78) * 0.6) / 7) : 24000; };
