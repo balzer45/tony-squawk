@@ -12,6 +12,7 @@ import { LAND_TUNES, RIDE_TUNES, pitch } from '../src/resort/music.js';
 import { flood } from '../src/resort/reach.js';
 import { aimAt, roomOf, targetsOf } from '../src/resort/halls.js';
 import { FRONTS, ROOMS } from '../src/resort/scenes.js';
+import { STAGES } from '../src/resort/theatre.js';
 import { OUTSIDE, roomKit } from '../src/resort/hallSet.js';
 import { Cast, KINDS, shape } from '../src/resort/figures.js';
 import { GEO } from '../src/hangout/bricks.js';
@@ -42,7 +43,7 @@ test('every ride has a tune, every land has a name and a tune, and every tune fi
 
 test('every ride indoors has a front, a car and a set in every room, and nothing stands on the track', () => {
   for (const k in KINDS) assert.ok(shape(k).attributes.position.array.every(Number.isFinite), k); for (const k in FLOATS) assert.ok(FLOATS[k]().attributes.position.count > 100, k);
-  for (const R of RIDES) { if (!R.hall) continue; if (R.hall.shaft) { const E = new Cast(); for (const r of ROOMS[R.id]) { let n = 0; r.set((g, c, ...a) => { assert.ok(GEO[g], g); assert.ok(a.every(Number.isFinite), g); n++; }, (kind, x, y, z, o) => E.add(kind, x, y, z, o)); assert.ok(n > 8 || E.all > 3, `${R.id} ${r.y}`); } continue; } const F = FRONTS[R.id]; assert.ok(F && KINDS[F.pet], R.id); assert.ok([FLOAT_LOOK[R.id]].flat().every((k) => FLOATS[k]), R.id); assert.equal(ROOMS[R.id].length, R.hall.rooms, R.id); assert.ok(!R.shoot || F.targets.every((k) => KINDS[k]));
+  for (const R of RIDES) { if (!R.hall) continue; if (R.stage) { let n = 0; const C = new Cast(), bad = (g, c, ...a) => { assert.ok(GEO[g], g); assert.ok(a.slice(0, 6).every((v) => v === undefined || Number.isFinite(v)), `${R.id} ${g} ${a}`); n++; }, act = (k, x, y, z, o) => C.add(k, x, y, z, o), S = STAGES[R.stage]; S.set(bad, act, bad, { at() {}, put: bad, act }); assert.ok(n > 80 && C.all > 2, R.id); assert.ok(FRONTS[R.id] && KINDS[FRONTS[R.id].pet], R.id); S.lines.forEach((l, i) => assert.ok(l[0] < R.ride && (!i || l[0] >= S.lines[i - 1][0] + 2.6 + S.lines[i - 1][1].length * 0.05), `${R.id}: ${l[1]}`)); continue; } if (R.hall.shaft) { const E = new Cast(); for (const r of ROOMS[R.id]) { let n = 0; r.set((g, c, ...a) => { assert.ok(GEO[g], g); assert.ok(a.every(Number.isFinite), g); n++; }, (kind, x, y, z, o) => E.add(kind, x, y, z, o)); assert.ok(n > 8 || E.all > 3, `${R.id} ${r.y}`); } continue; } const F = FRONTS[R.id]; assert.ok(F && KINDS[F.pet], R.id); assert.ok([FLOAT_LOOK[R.id]].flat().every((k) => FLOATS[k]), R.id); assert.equal(ROOMS[R.id].length, R.hall.rooms, R.id); assert.ok(!R.shoot || F.targets.every((k) => KINDS[k]));
     ROOMS[R.id].forEach((r, i) => { let n = 0; const B = { put(s, c, ...a) { assert.ok(GEO[s], `${R.id} ${i}: ${s}`); assert.ok(a.slice(0, 6).every(Number.isFinite), `${R.id} ${i}: ${s} ${a}`); n++; return B; } }, C = new Cast(); r.set(roomKit(R, T[R.id], i, B, C)); assert.ok(n + C.all * 5 > 45, `${R.id} room ${i} is bare: ${n} and ${C.all}`); }); }
 });
 test('the beasts on the banks keep clear of the boats', () => { for (const [kind, ride, x, z] of OUTSIDE) { assert.ok(KINDS[kind], kind); const t = T[ride]; for (let k = 0; k < t.N; k++) assert.ok(hyp(t.X[k] - x * K, t.Z[k] - z * K) > (ride === 'river' ? 9 : 5), `${kind} at ${x}, ${z}`); } });

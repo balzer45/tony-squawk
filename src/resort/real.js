@@ -43,19 +43,22 @@ function stack() {
     const e = BUMP[k] * 1.6; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, q = (k * N * N + o) * 4, dx = (h[j * N + ((i + N - 1) % N)] - h[j * N + ((i + 1) % N)]) * e, dy = (h[((j + N - 1) % N) * N + i] - h[((j + 1) % N) * N + i]) * e; D[q] = clamp(s[o] * 0.6) * 255; D[q + 1] = clamp(dx * 0.5 + 0.5) * 255; D[q + 2] = clamp(dy * 0.5 + 0.5) * 255; D[q + 3] = g[o] * 255; } }
   tiles = new THREE.DataArrayTexture(D, N, N, LAYERS); Object.assign(tiles, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true }); return tiles;
 }
-const CLOCK = { value: 0 }, FROST = { value: 0 }; export const wind = (t) => { CLOCK.value = t; };
+const CLOCK = { value: 0 }, FROST = { value: 0 }; /** How dark it is, 0..1: windows light up by it. */ export const NIGHT = { value: 0 };
+/** The pictures of light on the castle during the fireworks. */
+export const CASTLE_LIGHT = { at: { value: new THREE.Vector3(4 * 1.6, -78.5 * 1.6, 46) }, on: { value: 0 }, t: { value: 0 }, a: { value: new THREE.Color('#4a8aff') }, b: { value: new THREE.Color('#ff5ab0') } };
+export const wind = (t) => { CLOCK.value = t; };
 /** Lays the tiles over a lit material. The geometry says what each part is made of: aKind, a number from KIND, per corner or per copy. kind: one for all instead. round: shapes with bent sides. */
 export function real(mat, { kind = null, round = false, frost = 1 } = {}) {
   const T = stack(); mat.customProgramCacheKey = () => `real/${kind}/${round}/${frost}`;
   mat.onBeforeCompile = (s) => {
-    s.uniforms.tTiles = { value: T }; s.uniforms.uSpan = { value: SPAN }; s.uniforms.uNow = CLOCK; FROST.value = yule() ? 1 : 0; s.uniforms.uFrost = FROST;
+    s.uniforms.tTiles = { value: T }; s.uniforms.uSpan = { value: SPAN }; s.uniforms.uNow = CLOCK; FROST.value = yule() ? 1 : 0; s.uniforms.uFrost = FROST; s.uniforms.uNight = NIGHT; s.uniforms.uCast = CASTLE_LIGHT.at; s.uniforms.uCastOn = CASTLE_LIGHT.on; s.uniforms.uCastT = CASTLE_LIGHT.t; s.uniforms.uCastA = CASTLE_LIGHT.a; s.uniforms.uCastB = CASTLE_LIGHT.b;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${kind === null ? 'attribute float aKind;' : ''} varying vec3 vAt, vUp; flat varying float vKind; uniform float uNow;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vKind=${kind === null ? 'aKind' : `${kind}.`}; { vec4 q=vec4(transformed,1.); vec3 n=normal;
         #ifdef USE_INSTANCING
           q=instanceMatrix*q; mat3 im=mat3(instanceMatrix); n/=vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2])); n=im*n;
         #endif
         vAt=(modelMatrix*q).xyz; vUp=normalize(mat3(modelMatrix)*n); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n precision highp sampler2DArray; uniform sampler2DArray tTiles; uniform float uSpan[16], uNow, uFrost; varying vec3 vAt, vUp; flat varying float vKind; vec3 rT, rB; vec4 rTile; float rGloss; int rK;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n precision highp sampler2DArray; uniform sampler2DArray tTiles; uniform float uSpan[16], uNow, uFrost, uNight, uCastOn, uCastT; uniform vec3 uCast, uCastA, uCastB; varying vec3 vAt, vUp; flat varying float vKind; vec3 rT, rB; vec4 rTile; float rGloss; int rK;
       float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float rn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+1.),f.x),f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         rK=int(vKind+.5); vec3 rN=normalize(vUp), rA=abs(rN); rTile=vec4(.6,.5,.5,.1); rT=vec3(1.,0.,0.); rB=vec3(0.,1.,0.);
@@ -71,6 +74,9 @@ export function real(mat, { kind = null, round = false, frost = 1 } = {}) {
           if(rK==16){ rGloss=.95; float cur=smoothstep(.35,.75,rn(floor(vAt.xz*.31)+floor(vAt.y*.2))); diffuseColor.rgb=mix(vec3(.018,.022,.028),vec3(.11,.095,.075),cur*.5); } else if(rK==18){ rGloss=.97; float dep=rn(vAt.xz*.06); diffuseColor.rgb*=.8+.4*dep; } else if(rK==17) rGloss=.72; else if(rK==0) rGloss=.42;
           float cold=uFrost*step(vAt.x,3000.)*${frost.toFixed(2)}*smoothstep(.55,.85,rN.y)*smoothstep(.40,.62,rn(vAt.xz*.55)*.55+rn(vAt.xz*2.3)*.3+rn(vAt.xz*9.)*.15); if(rK!=16&&rK!=17&&rK!=18&&rK!=8){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.88,.96),cold*.9); rGloss*=1.-cold*.6; }
         }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if(rK==16&&uNight>.01){ float w=rh(floor(vAt.xz*.4)+floor(vAt.y*.28)*7.3); totalEmissiveRadiance+=mix(vec3(1.,.62,.27),vec3(1.,.8,.52),rh(vec2(w,3.1)))*step(.4,w)*(.35+.4*w)*uNight*(.8+.2*rn(vAt.xy*3.+vAt.z)); }
+        if(uCastOn>.01&&abs(vUp.y)<.75){ float d=length(vAt.xz-uCast.xy); if(d<uCast.z&&vAt.y<45.){ vec2 q=vec2(atan(vAt.x-uCast.x,vAt.z-uCast.y)*9.,vAt.y*.34); float k=mod(floor(uCastT/9.),3.), f; if(k<.5) f=.5+.5*sin(q.y*2.+sin(q.x*.9+uCastT)*1.8-uCastT*2.4); else if(k<1.5) f=smoothstep(.35,.6,rn(q*1.1+vec2(uCastT*.5,-uCastT*.9))); else f=step(.5,fract(q.x*.28+q.y*.22-uCastT*.25)); totalEmissiveRadiance+=mix(uCastA,uCastB,f)*(.25+.75*f)*uCastOn*.55*(1.-smoothstep(uCast.z*.7,uCast.z,d))*(rTile.r*1.2); } }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(1.,.08,rGloss);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if(rK<16){ vec2 e=(rTile.gb-.5)*2.; vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(normalize(wn+rT*e.x+rB*e.y),0.)).xyz); }
         else if(rK==18){ vec2 p=vAt.xz, a=vec2(uNow*.5,uNow*.32), e=vec2(.09,0.); float fade=1./(1.+length(vViewPosition)*.02);
@@ -82,12 +88,14 @@ export const stuff = (o = {}, k) => real(shine(new THREE.MeshStandardMaterial({ 
 
 /** A clear winter afternoon: deep blue overhead, pale at the horizon, and a few high clouds that drift. */
 export function realSky(mesh) {
-  mesh.material.dispose(); mesh.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uNow: CLOCK, uSun: { value: SUN } },
+  mesh.material.dispose(); mesh.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uNow: CLOCK, uNight: NIGHT, uSun: { value: SUN } },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
-    fragmentShader: `varying vec3 vD; uniform float uNow; uniform vec3 uSun; float h(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y); }
+    fragmentShader: `varying vec3 vD; uniform float uNow, uNight; uniform vec3 uSun; float h(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y); }
       float f(vec2 p){ float s=0., a=.5; for(int i=0;i<6;i++){ s+=a*n(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return s; }
       void main(){ vec3 v=normalize(vD); float up=max(v.y,0.), s=max(dot(v,uSun),0.); vec3 c=mix(vec3(.50,.66,.84),vec3(.085,.235,.56),1.-exp(-up*3.4)); c=mix(c,vec3(.80,.83,.86),exp(-up*11.)*.62);
         c+=vec3(1.,.82,.58)*(pow(s,7.)*.10+pow(s,60.)*.28); 
         if(v.y>.015){ vec2 p=v.xz/(v.y+.16)*1.15+vec2(uNow*.0035,uNow*.0012); float d=f(p*vec2(1.,1.5)+f(p*.7)*1.1), k=smoothstep(.50,.78,d)*smoothstep(.015,.2,v.y), t=f(p*1.02+uSun.xz*.09); vec3 lit=mix(vec3(.60,.66,.75),vec3(1.12,1.08,1.02),clamp((d-t)*3.2+.62,0.,1.)); c=mix(c,lit+vec3(1.,.8,.55)*pow(s,10.)*.25,k*.82); }
-        c=mix(c,vec3(9.,8.,6.4),smoothstep(.99955,.99982,dot(v,uSun))); if(v.y<0.) c=mix(c,vec3(.52,.55,.56),smoothstep(0.,-.06,v.y)); gl_FragColor=vec4(c,1.); }` });
+        c=mix(c,vec3(9.,8.,6.4),smoothstep(.99955,.99982,dot(v,uSun))); if(v.y<0.) c=mix(c,vec3(.52,.55,.56),smoothstep(0.,-.06,v.y));
+        if(uNight>.004){ float low=exp(-up*5.); vec3 k=mix(vec3(.006,.010,.030),vec3(.050,.042,.075),low)+vec3(.09,.045,.02)*exp(-up*16.); vec2 g=v.y>.02?v.xz/(v.y+.35)*46.:vec2(0.); vec2 i=floor(g), f2=fract(g)-.5; float r=h(i), tw=.7+.3*sin(uNow*2.+r*60.); vec2 o=vec2(h(i+7.1),h(i+3.7))*.6-.3; k+=vec3(.9,.95,1.)*step(.86,r)*smoothstep(.11,.0,length(f2-o))*tw*(r-.8)*6.*smoothstep(.02,.25,v.y);
+          float m=dot(v,uSun); k+=vec3(.95,.97,1.)*1.5*smoothstep(.99935,.99955,m)*(.75+.25*n(v.xy*190.))+vec3(.12,.15,.22)*pow(max(m,0.),180.)*.8; float dusk=4.*uNight*(1.-uNight); c=mix(c,k,uNight)+vec3(.62,.23,.10)*dusk*.5*exp(-up*4.)*(.4+.6*pow(s,2.)); } gl_FragColor=vec4(c,1.); }` });
 }

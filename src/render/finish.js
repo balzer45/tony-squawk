@@ -99,6 +99,8 @@ THREE.ShaderChunk.lights_fragment_maps = THREE.ShaderChunk.lights_fragment_maps.
 const glossy = new Set(); let sheen = null;
 /** Marks a lit material as one that reflects. k: how strongly. */
 export function shine(mat, k = 0.6) { mat.defines = { ...mat.defines, GLOSS_ONLY: '' }; mat.envMapIntensity = k; mat.envMap = sheen; const ref = new WeakRef(mat); glossy.add(ref); mat.addEventListener('dispose', () => glossy.delete(ref)); return mat; }
+/** At night there is less to reflect. k: 1 by day. Only touches what is alive, and gives it all back. */
+export const dimGloss = (k) => { for (const ref of glossy) { const m = ref.deref(); if (m) m.envMapIntensity = (m.userData.gloss ??= m.envMapIntensity) * k; } };
 const hang = (tex) => { if (tex === sheen) return; sheen = tex; for (const ref of glossy) { const m = ref.deref(); if (!m) { glossy.delete(ref); continue; } if (!m.envMap !== !tex) m.needsUpdate = true; m.envMap = tex; } };
 /** One picture of the surroundings per place, taken when it is first drawn and again when its colours change. */
 export class Surroundings {
