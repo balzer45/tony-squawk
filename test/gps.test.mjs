@@ -12,7 +12,7 @@ const rng = makeRng('GPS'), spot = () => [rng.range(BOUNDS.x0 + 40, BOUNDS.x1 - 
 test('a route goes from anywhere to anywhere, on streets only, and is never silly', () => {
   for (let k = 0; k < 160; k++) { const [x, z] = spot(), to = spot(), R = route({ x, z }, to); assert.ok(R, `${x} ${z}`); let len = 0;
     for (let i = 1; i < R.pts.length; i++) { const [a, b] = R.pts[i - 1], [c, d] = R.pts[i], l = Math.hypot(c - a, d - b); len += l; assert.ok(a === c || b === d, 'along the grid'); for (let u = 0; u <= l; u += 6) assert.ok(onRoad(a + ((c - a) * u) / l, b + ((d - b) * u) / l), `off the street at ${a} ${b}`); }
-    const S = snap(x, z), T = snap(...to), air = Math.abs(S.x - T.x) + Math.abs(S.z - T.z); assert.ok(Math.abs(len - R.len) < 0.01); assert.ok(len < air + 340, `${len} for ${air}`); assert.ok(R.turns.every((t) => t.street), 'every turn has a street name'); }
+    const S = snap(x, z), T = snap(...to), air = Math.abs(S.x - T.x) + Math.abs(S.z - T.z); assert.ok(Math.abs(len - R.len) < 0.01); const town = [S, T].every((q) => q.x < 505 && q.z > -937); assert.ok(len < (town ? air + 340 : air * 1.5 + 1000), `${len} for ${air}`);   /* across the bay it has to be a bridge */ assert.ok(R.turns.every((t) => t.street), 'every turn has a street name'); }
 });
 test('left is left: the way a bird has to steer', () => {
   const s = (a, b, c, d) => route({ x: a, z: b }, [c, d]).turns.map((t) => t.way); assert.deepEqual(s(0, -180, 100, -144), ['left'], 'north, then east, is a left turn here'); assert.deepEqual(s(0, -180, -60, -144), ['right']);

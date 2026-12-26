@@ -52,6 +52,7 @@ import { PHONE, edges, firstGraphics, iconTip, settleIn } from './ui/phone.js';
 import { createHoopsPause } from './party/hoopsPause.js';
 import { createPicker, optRow } from './ui/picker.js';
 import { createPreviews } from './ui/previews.js';
+import { createPep } from './ui/pep.js';
 import { aboutHTML } from './party/about.js';
 import { SIZES, fitMenus, hudPixels, hudScale, hudSize } from './ui/scale.js';
 import { PLACES } from './hangout/places.js';
@@ -68,7 +69,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on' };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
@@ -143,7 +144,7 @@ const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   size: ['Text and menu size', SIZES, (v) => ({ 0.85: 'Small', 1: 'Fits the screen', 1.2: 'Large', 1.4: 'Very large' })[v]],
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
-  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], booth: ['Commentary in the ball games', ['on', 'words', 'off'], (v) => BOOTH[v] ?? BOOTH.on], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], gpsVoice: ['Spoken directions (open world)', [true, false], (v) => (v ? 'On' : 'Off')], pirates: ['Pirate radio (campaign)', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], booth: ['Commentary in the ball games', ['on', 'words', 'off'], (v) => BOOTH[v] ?? BOOTH.on], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], gpsVoice: ['Spoken directions (open world)', [true, false], (v) => (v ? 'On' : 'Off')], pep: ['Hints from Pep', ['on', 'after', 'off'], (v) => ({ on: 'During and after races', after: 'After races only', off: 'Off' })[v]], pirates: ['Pirate radio (campaign)', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */
@@ -466,7 +467,9 @@ function finish() {
     show(() => [`<section class="card"><h2>Race finished</h2><p>The results page could not be drawn, but the race counts.</p><div class="stack">${btn('Continue', 'on', undefined, 'main')}${L ? btn('Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></section>`, { on: () => (camp ? campaign('board') : ses?.party || L ? menu() : quickMenu()), quit: () => L.quit(), menu: () => menu() }]); }
 }
 /** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
+const pep = createPep({ save: () => save, settings, audio, hud, persist: () => side(persist), money, esc });
 function results(back = false, told = null) {
+  if (!back) side(() => pep.note(ses));
   const L = lan.camp.link, race = L && lan.camp.place !== 'game' && lan.spec?.camp === 'race'; if (race && !L.host && !back && !told) return;
   if (ses?.ctx === 'lan' && !race) return lan.finished();
   if (ses?.ctx === 'crib') return crib.finished();
@@ -480,6 +483,7 @@ function results(back = false, told = null) {
     const mine = resultInfo.order.filter((r) => r.human >= 0).some((r) => r.rank === 1); audio.cheer(sim.mode === 'drift' ? sim.won : mine);
   }
   if (told) audio.cheer(told.mode === 'drift' ? told.won : told.order.some((r) => r.human >= 0 && r.human < SEATS && r.rank === 1));
+  if (!back) { const R0 = resultInfo; side(() => { R0.tip = pep.pick(ses, () => state === 'results' && resultInfo === R0); }); }
   if (resultInfo.out?.unlocked?.length) audio.fx('unlock', { after: 1.6 });
   const R = resultInfo; setStage(new PodiumStage(R.order, parseCode(R.code).biome, R.style));
   const u = settings.metric ? [3.6, 'KPH'] : [2.237, 'MPH'], trial = R.mode === 'drift', us = R.order.filter((r) => r.human >= 0).sort((a, b) => a.human - b.human), lead = R.order[0], o = R.out;
@@ -489,11 +493,11 @@ function results(back = false, told = null) {
     return [`<section class="card mid tall"><h2>${title}</h2>
       ${o ? `<p>${esc(o.title)}${o.type === 'cup' ? `, race ${o.raceNo} of ${o.raceCount}` : ''}${o.type === 'cup' && o.eventDone ? `. Cup result: ${ord(o.place)}` : ''}${o.record ? '. New track record!' : ''}</p>${o.unlocked.map((x) => `<p class="good">${esc(x)}</p>`).join('')}` : ''}
       <div class="stack" style="margin-bottom:16px"><div class="row">${btn(next, 'next', undefined, 'main')}</div><div class="row">${L ? '' : btn('Replay seed', 'replay')}${save ? btn('Upgrade garage', 'garage', undefined, 'alt') : ''}</div><div class="row">${save ? btn(fav ? 'Remove favorite' : 'Save to favorites', 'fav') : ''}${L ? btn(L.host ? 'Close the LAN game' : 'Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></div>
-      <div class="scroll"><table><tr><th>Pos</th><th>Racer</th>${trial ? '<th>Score</th>' : `<th>Time</th>${R.mode === 'tour' ? '' : '<th>Best lap</th>'}`}<th>Top ${u[1]}</th><th>Drift</th></tr>${R.order.map((r) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td>${trial ? `<td>${r.score} / ${R.target}</td>` : `<td>${r.left ? 'Dropped out' : r.out ? 'Knocked out' : fmt(r.time)}${r.est ? ' est.' : ''}</td>${R.mode === 'tour' ? '' : `<td>${fmt(r.best)}</td>`}`}<td>${Math.round(r.top * u[0])}</td><td>${Math.round(r.drift)} m</td></tr>`).join('')}</table></div>
+      ${pep.html(R.tip, (l, a) => btn(l, a, undefined, 'alt'))}<div class="scroll"><table><tr><th>Pos</th><th>Racer</th>${trial ? '<th>Score</th>' : `<th>Time</th>${R.mode === 'tour' ? '' : '<th>Best lap</th>'}`}<th>Top ${u[1]}</th><th>Drift</th></tr>${R.order.map((r) => `<tr class="${r.human >= 0 ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td>${trial ? `<td>${r.score} / ${R.target}</td>` : `<td>${r.left ? 'Dropped out' : r.out ? 'Knocked out' : fmt(r.time)}${r.est ? ' est.' : ''}</td>${R.mode === 'tour' ? '' : `<td>${fmt(r.best)}</td>`}`}<td>${Math.round(r.top * u[0])}</td><td>${Math.round(r.drift)} m</td></tr>`).join('')}</table></div>
       ${o ? `<div class="pay">${[...o.pay].sort((a, b) => a.racer.human - b.racer.human).map((p) => `<div><h3>${esc(p.racer.name)} earned ${money(p.total)}</h3><table>${p.items.map((x) => `<tr><td>${esc(x.label)}</td><td>${x.amount}</td></tr>`).join('')}</table>${p.levelUp ? `<p class="good">Level ${p.levelUp} reached. New gear in the garage.</p>` : ''}</div>`).join('')}
       ${o.standings ? `<div><h3>Cup points</h3><table>${o.standings.map((s, i) => `<tr class="${s.human ? 'me' : ''}"><td>${i + 1}. ${esc(s.name)}</td><td>${s.points}</td></tr>`).join('')}</table></div>` : ''}</div>` : ''}
       <p style="margin:12px 0 0">Track code: ${esc(R.code)}. Scroll with the right stick.</p></section>`,
-    { quit: () => L.quit(), next: () => { if (L) return L.want('on'); if (!R.camp) { quick.seed = randomSeedName(); quick.tame = false; savePrefs(); return startQuick({ ...R.quickSpec, code: undefined, tame: false, seed: quick.seed }); } resultInfo = null; o.eventDone ? campaign('board') : launch(); },
+    { pep: () => { const { h, part } = R.tip; garageFor = L ? { crew: mates(), back: () => results(true) } : null; garage(h, pep.groupOf(part)); setTimeout(() => panel.querySelector(`[data-do=buy][data-arg="${part}"]`)?.focus(), 60); }, quit: () => L.quit(), next: () => { if (L) return L.want('on'); if (!R.camp) { quick.seed = randomSeedName(); quick.tame = false; savePrefs(); return startQuick({ ...R.quickSpec, code: undefined, tame: false, seed: quick.seed }); } resultInfo = null; o.eventDone ? campaign('board') : launch(); },
       replay: () => startQuick(R.quickSpec ?? { code: R.code, bots: true, style: 'map', players: us.length, league: R.li, laps: 3, mode: R.mode }), garage: () => { garageFor = L ? { crew: mates(), back: () => results(true) } : null; garage(0); }, fav: () => { toggleFavorite(save, R.code); persist(); redraw(); }, menu: () => { resultInfo = null; menu(); } }];
   });
 }
@@ -571,6 +575,7 @@ function tick(dt, time) {
     }
     if (live && ses.sim.phase === 'done' && ses.idle > 2.6) finish();
   }
+  pep.tick(dt, live && !stage && !ses.party && ses.ctx !== 'attract' ? ses : null);
   input.flushRumble(!live); if (triggers.on) triggers.frame(stage ? null : feelFor(ses, players, { live, gunOf }), pads()); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update();
 }
 /** Nobody touching anything: what a hangout hears from players who are busy in a menu. */

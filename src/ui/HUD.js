@@ -44,6 +44,15 @@ export class HUD {
     g.globalAlpha = clamp(c.t / 0.25, 0, 1) * clamp((3.4 - c.t) / 0.5, 0, 1); const x = X + W / 2, y = Y + H * 0.24;
     this.text(c.n, x, y - 34 * k, 18 * k, { align: 'center' }); this.text(c.big, x, y, 40 * k, { align: 'center', color: c.color }); this.text(c.small, x, y + 26 * k, 21 * k, { align: 'center' }); if (c.song) this.text(`Now playing: ${c.song}`, x, y + 48 * k, 14 * k, { align: 'center', color: '#ffc9e3' }); g.globalAlpha = 1;
   }
+  /** A word from Pep: a card at the left edge, between the position and the little map, so that it never covers the road. */
+  tip(i, X, Y, W, H, k, dt) {
+    const c = this.tips?.[i]; if (!c) return; const g = this.g; c.t += dt; if (c.t > c.time) { this.tips[i] = null; return; } const s = 14.5 * k, pic = 52 * k, w = Math.min(270 * k, W * 0.4), x0 = X + 14 * k, room = w - pic - 26 * k;
+    if (c.at !== k + room) { c.at = k + room; const wrap = (t, z) => { g.font = `${z}px ${FONT}`; const L = ['']; for (const q of t.split(' ')) { const n = L.at(-1) ? `${L.at(-1)} ${q}` : q; if (g.measureText(n).width > room && L.at(-1)) L.push(q); else L[L.length - 1] = n; } return L; }; c.big = wrap(c.text, s); c.low = c.small ? wrap(c.small, s * 0.76) : []; }
+    const h = Math.max(pic + 14 * k, (c.big.length * 1.2 + c.low.length * 0.95) * s + 18 * k), y0 = Y + clamp(H * 0.44 - h / 2, 98 * k, Math.max(98 * k, H - 140 * k - h)), a = clamp(c.t / 0.3, 0, 1), out = clamp((c.time - c.t) / 0.35, 0, 1), over = 1 + 0.12 * Math.sin(a * Math.PI), x = x0 - (1 - Math.min(a, out)) * (w + 30 * k);
+    g.save(); g.translate(x + pic / 2, y0 + h / 2); g.scale(over, over); g.translate(-x - pic / 2, -y0 - h / 2); g.globalAlpha = 0.92; g.fillStyle = INK; g.beginPath(); g.roundRect(x, y0, w, h, 16 * k); g.fill(); g.globalAlpha = 1; g.strokeStyle = '#ffd21f'; g.lineWidth = 3 * k; g.stroke();
+    if (c.face?.naturalWidth) { g.save(); g.beginPath(); g.arc(x + 8 * k + pic / 2, y0 + h / 2, pic / 2, 0, 7); g.fillStyle = '#12a89c'; g.fill(); g.clip(); g.drawImage(c.face, x + 8 * k, y0 + h / 2 - pic / 2 + Math.sin(c.t * 9) * 1.5 * k, pic, pic); g.restore(); }
+    let y = y0 + (h - (c.big.length * 1.2 + c.low.length * 0.95) * s) / 2 + s; g.textAlign = 'left'; g.font = `${s}px ${FONT}`; g.fillStyle = CREAM; for (const l of c.big) { g.fillText(l, x + pic + 16 * k, y); y += s * 1.2; } g.font = `${s * 0.76}px ${FONT}`; g.fillStyle = '#ffd21f'; for (const l of c.low) { g.fillText(l, x + pic + 16 * k, y - s * 0.08); y += s * 0.95; } g.restore();
+  }
   /** The lines between panes. With three players the spare quarter shows the whole track and the running order. */
   frame(n, split, sim, birds, colors) {
     const g = this.g, { w, h } = this; if (n < 2) return; g.fillStyle = INK;
@@ -90,7 +99,7 @@ export class HUD {
       if (sim.mode === 'elimination' && !f.out && !f.finished && sim.time > 0 && f.rank === alive && alive > 1) this.text('Last place: out at the line!', X + W / 2, Y + m + 24 * k, 20 * k, { align: 'center', color: '#ff7a7a' });
     }
     if (this.song && sim.time < 1.5 && i === 0) this.text(`Now playing: ${this.song}`, X + W / 2, Y + m + (this.route ? 40 : 24) * k, 20 * k, { align: 'center', color: '#ffc9e3' });
-    if (this.route) this.arrival(i, X, Y, W, H, k, dt);
+    if (this.route) this.arrival(i, X, Y, W, H, k, dt); this.tip(i, X, Y, W, H, k, dt);
     // speed dial
     const cx = R - 62 * k, cy = Y + H - m - 50 * k, r = 58 * k, a0 = Math.PI * 0.8, a1 = Math.PI * 2.2;
     const arc = (rad, from, to, col, lw) => { g.beginPath(); g.arc(cx, cy, rad, from, to); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.stroke(); };

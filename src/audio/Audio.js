@@ -65,7 +65,7 @@ export class GameAudio {
       osc.connect(f).connect(sq).connect(run); osc.start(); lfo.start();
       return { pan, run, call, vols, bp, top, wind, osc, sq };
     });
-    this.music = c.createGain(); this.music.gain.value = 0.32; this.music.connect(this.lanes.music); const deck = c.createGain(); deck.connect(this.lanes.music); this.box.plug(c, { menu: deck, race: deck }); this.foley.plug(c, (out, i) => (out === 'menu' ? this.lanes.menu : out === 'music' ? this.lanes.music : out === 'fx' && i >= 0 && i < 4 ? this.voices[i].pan : this.lanes.fx)); this.foley.warm(['uiMove', 'uiOk', 'uiBack', 'uiNo', 'uiFlip', 'uiOpen', 'uiStart', 'xMove', 'xOk', 'xBack', 'xOpen', 'xStart']); this.nextBeat = c.currentTime + 0.1; this.tempo = SONGS[this.song].bpm; this.newBand();
+    this.music = c.createGain(); this.music.gain.value = 0.32; this.music.connect(this.lanes.music); const deck = (this.deck = c.createGain()); deck.connect(this.lanes.music); this.box.plug(c, { menu: deck, race: deck }); this.foley.plug(c, (out, i) => (out === 'menu' ? this.lanes.menu : out === 'music' ? this.lanes.music : out === 'fx' && i >= 0 && i < 4 ? this.voices[i].pan : this.lanes.fx)); this.foley.warm(['uiMove', 'uiOk', 'uiBack', 'uiNo', 'uiFlip', 'uiOpen', 'uiStart', 'xMove', 'xOk', 'xBack', 'xOpen', 'xStart']); this.nextBeat = c.currentTime + 0.1; this.tempo = SONGS[this.song].bpm; this.newBand();
   }
   loud() { return this.enabled ? 0.55 * this.levels.main : 0; }
   setEnabled(on) { this.enabled = on; if (this.ctx) for (const m of [this.master, this.stage]) m.gain.setTargetAtTime(this.loud(), this.ctx.currentTime, 0.05); }
@@ -128,13 +128,16 @@ export class GameAudio {
   /** Says a line. who: one voice at a time for each of these. wire: over the radio. then(seconds) once it starts. Returns false if there is no recording. */
   say(id, { who = 'story', wire = false, then, after = false } = {}) {
     if (after && this.talking(who)) { if (!this.has(id)) return false; this.fetchLine(id); this.lips.get(who).next = [id, { who, wire, then }]; return true; }   // it waits for the line before it
+    if (who === 'story' && this.talking('pep')) { if (!this.has(id)) return false; this.fetchLine(id); this.lips.get('pep').next = [id, { who, wire, then }]; return true; }   // a tip in the air is finished before the story goes on
     this.hush(who); const c = this.fetchLine(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);
     c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = buf.level; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } to.connect(g).connect(this.lanes.speech); s.onended = () => { me.on = false; if (me.next && L.get(who) === me) this.say(...me.next); }; s.start(); then?.(buf.duration); }); return true;
   }
   /** Makes room for a voice, quickly, and comes back gently. Once a frame. */
   makeRoom() { const on = !!this.lips && [...this.lips.values()].some((l) => l.on && l.s); if (on === !!this.low) return; this.low = on; for (const k in this.dips) this.dips[k].gain.setTargetAtTime(on ? DIP[k] : 1, this.ctx.currentTime, on ? 0.07 : 0.45); }
-  hush(who = 'story') { const me = this.lips?.get(who); if (!me) return; this.lips.delete(who); me.on = false; try { me.s?.stop(); } catch { /* it was over */ } }
+  hush(who = 'story') { const pep = who === 'story' && this.lips?.get('pep'); if (pep) pep.next = null; const me = this.lips?.get(who); if (!me) return; this.lips.delete(who); me.on = false; try { me.s?.stop(); } catch { /* it was over */ } }
   talking(who = 'story') { return !!this.lips?.get(who)?.on; }
+  /** The song of the place steps aside for music of another kind, and comes back where it was. */
+  aside(on) { if (!this.ctx || !!this.asideNow === !!on) return; this.asideNow = !!on; const now = this.ctx.currentTime; this.deck.gain.setTargetAtTime(on ? 0 : 1, now, 0.35); this.music.gain.setTargetAtTime(on ? 0 : 0.32, now, 0.35); }
   quiet(on) { if (this.ctx) this.music.gain.setTargetAtTime(on ? 0.13 : 0.32, this.ctx.currentTime, 0.4); }
   /** One foot landing. u: 0 standing to 1 at top speed. Faster feet land a little louder, deeper and longer; no hiss. */
   stomp(o, u, gear, rpm, at = this.ctx.currentTime) {

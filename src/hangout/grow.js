@@ -35,7 +35,7 @@ const FROM = { pond: 3, marsh: 3, lagoon: 3, world: 3, apex: 4, motel: 4, front:
 export const PLAN = 6;
 /** What runs off when somebody leaves the gate open. */
 export const CRITTER = { pond: 'ducklings', marsh: 'frogs', lagoon: 'extras', world: 'penguins', apex: 'moon mice', motel: 'armadillos', front: 'pigeons', city: 'pigeons', light: 'crabs', edge: 'runaway ducklings' };
-import { theCity } from './city.js';
+import { hillAt, theCity } from './city.js';
 const rnd = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 
 /** What each template builds. e: the kit below. */
@@ -124,8 +124,12 @@ export function moved(P, li, what, list, plan = 0) {
 }
 /** What the city adds to its parks: rides down from the towers, warm air up to the roofs, shrimps, and races through the streets. */
 const RACES = [['Downtown Dash', [57, -66], [[72, -100], [72, -210], [130, -216], [144, -160], [144, -40], [100, 0], [80, -30], [72, -66]]], ['The Skyway Sprint', [-206, -279], [[-252, -288], [-180, -288, 9], [-60, -288, 9], [72, -288, 9], [180, -288, 9], [262, -288], [288, -240], [240, -216], [160, -216]]], ['Around the Bowl', [218, -132], [[249, -144], [288, -105], [327, -144], [288, -183], [249, -144], [288, -105], [327, -144], [288, -183], [249, -144]]], ['Beach Road Blast', [-436, 60], [[-432, 30], [-432, -100], [-432, -230], [-432, -360], [-432, -490], [-432, -620], [-432, -740]]], ['Runway Record', [-62, -853], [[-110, -864], [-200, -864], [-290, -864], [-380, -864], [-290, -864], [-200, -864], [-110, -864]]], ['The Grand Tour', [57, 82], [[72, 100], [144, 72], [288, 72], [432, 40], [432, -140], [432, -330], [430, -504], [330, -504], [216, -504], [144, -560], [40, -576], [-72, -576], [-144, -500], [-144, -400], [-144, -330], [-144, -160], [-100, -72], [-72, -20], [-72, 50], [-20, 72], [50, 72]]], ['Hay Corner Hop', [218, -780], [[216, -800], [260, -792], [360, -792], [430, -792], [432, -720], [380, -720], [300, -720], [216, -720], [216, -770]]], ['Dockside Dodge', [296, 10], [[320, 0], [420, 0], [432, -70], [470, -72], [504, -110], [504, -200], [470, -216], [432, -180], [432, -90], [360, -72], [360, -20]]]];
+/** And out in the country, added later: always after the ones above, so nobody's list of finished things shifts. */
+const FAR_RACES = [['Peach Shore Cruise', [638, -62], [[648, -30], [648, 60], [640, 144], [576, 130], [576, 30], [576, -100], [576, -190], [612, -216], [648, -180], [648, -120], [648, -30]]], ['The Long Way South', [10, -946], [[0, -990], [0, -1090], [40, -1152], [180, -1152], [330, -1152], [480, -1152], [630, -1152], [780, -1152], [864, -1130], [864, -1010], [864, -880]]], ['Swamp Thing', [874, -855], [[864, -890], [864, -1000], [864, -1100], [910, -1152], [1010, -1152], [1110, -1152]]], ['Sugar Rush', [874, -494], [[900, -504], [1000, -504], [1080, -470], [1080, -400], [1080, -340], [1010, -288], [950, -288], [936, -326], [900, -360], [864, -400], [864, -490]]], ['Once Round the Mountain', [874, -154], [[910, -144], [1040, -144], [1152, -120], [1152, 0], [1152, 120], [1040, 144], [900, 144], [864, 110], [864, 0], [864, -110]]]];
+const CLIMB = ['Up Mount Flockmore', [1000, -137], [[1002, -112], [1010, -85], [1020, -60], [1016, -35], [1008, -10], [1012, 8]]];
 function cityExtras(P) {
   const C = theCity(); for (const T of P.things) if (T.k === 'zip') T.to = [T.x + 19, T.z + 17]; P.vents.push(...C.vents); P.shrimps.push(...C.shrimps);
-  for (const [name, [x, z], path] of RACES) { const p3 = path.map(([a, b, y = 0]) => [a, y, b]); let len = 0, p = [x, 0, z]; for (const g of p3) { len += Math.hypot(g[0] - p[0], g[2] - p[2]); p = g; } P.things.push({ k: 'dash', label: `Race: ${name}`, name, x, z, y: 0, r: 2.6, wide: 8, i: P.things.length, d: -1, path: p3, secs: Math.ceil(len / 21 + 9), street: true }); }
+  const [top, foot, up] = CLIMB; for (const [name, [x, z], path] of [...RACES, ...FAR_RACES]) { const p3 = path.map(([a, b, y = 0]) => [a, y, b]); let len = 0, p = [x, 0, z]; for (const g of p3) { len += Math.hypot(g[0] - p[0], g[2] - p[2]); p = g; } P.things.push({ k: 'dash', label: `Race: ${name}`, name, x, z, y: 0, r: 2.6, wide: 8, i: P.things.length, d: -1, path: p3, secs: Math.ceil(len / 21 + 9), street: true }); }
+  P.things.push({ k: 'dash', label: `Race: ${top}`, name: top, x: foot[0], z: foot[1], y: 0, r: 2.6, wide: 8, i: P.things.length, d: -1, path: up.map(([x, z]) => [x, hillAt(x, z), z]), secs: 34 });
   return P;
 }

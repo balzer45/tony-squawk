@@ -181,3 +181,7 @@ Three slots in `localStorage`, saved after every race and purchase, with a text 
 ## Longer campaign, from 0.23.0
 
 Every part has ten upgrade tiers and there are ten leagues, each with its own hangout. The first five chapters are unchanged. Chapters 6 to 10 follow the road on from there. Old saves keep everything and carry on.
+
+## Pep's hints
+
+`src/game/hints.js` watches the players of every flamingo race (`RaceWatch`) and keeps what stood out in their last ten races in the save (`p.pep`). `WATCH` lists what she looks for and which upgrades help, best first; `test/hints.test.mjs` checks against the physics that each named upgrade really changes that thing. A pattern in three of the last five races brings her out every other race at most; without one she waits four. The same hint rests for five races. Bought upgrades do not count in quick races, so there she talks about the driving. Her words are in `src/story/pepTalk.js`, her card in `src/ui/pep.js`.

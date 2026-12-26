@@ -15,11 +15,14 @@ const run = (s, n, inp = {}, seen = {}) => { for (let i = 0; i < n; i++) { s.ste
 /** Next to a bird that stands still, facing it, gun out. */
 function meet(s) { const b = s.birds[0]; for (let i = 0; i < 900; i++) { const o = lifeOf(s, i, {}); if (o.v || Math.abs(o.x) < 70) continue; for (const a of [0, 1.57, 3.14, 4.71]) { s.spawnAt(b, o.x - Math.sin(a) * 6, o.z - Math.cos(a) * 6, a); b.view = a; b.tilt = 0.1; run(s, 1); if (Math.hypot(b.x - o.x, b.z - o.z) < 5.5) continue; b.arm.out = true; run(s, 25, { l2: true }); if (s.wild[i]?.st === 'plead') return [b, i]; s.wild = {}; } } throw new Error('nobody about'); }
 
+/** Puts the middle of the screen on somebody, as a player does. The eye looks past the shoulder, so facing them is not enough. */
+const target = (s, b, o) => { for (let k = 0; k < 4; k++) { const S = sight(s, b), dx = o.x - S.o.x, dz = o.z - S.o.z; b.view = Math.atan2(dx, dz); b.tilt = -Math.atan2((o.y ?? 0) + 1.9 - S.o.y, Math.hypot(dx, dz)); } };
+
 test('a gun comes out with the D-pad, and keeps you on foot in the street', () => {
   const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); run(s, 5); assert.ok(b.race); run(s, 2, { du: true }); assert.ok(b.arm.out); run(s, 5); assert.ok(!b.race, 'on foot'); run(s, 2, { du: true }); run(s, 5); assert.ok(b.race, 'racing again');
 });
 test('aiming makes a bird plead, shooting has everybody running and the police on the way', () => {
-  const s = begin(), [b, i] = meet(s); const seen = run(s, 60, { l2: true, r2: true }); assert.ok(seen.bang > 5 && seen.plume >= 1, JSON.stringify(seen)); assert.ok(['down', 'gone'].includes(s.wild[i].st)); assert.ok(starsOf(b) >= 1); run(s, 60 * 6); assert.ok(s.cops.length >= 1);
+  const s = begin(), [b, i] = meet(s); target(s, b, s.wild[i]); const seen = run(s, 60, { l2: true, r2: true }); assert.ok(seen.bang > 5 && seen.plume >= 1, JSON.stringify(seen)); assert.ok(['down', 'gone'].includes(s.wild[i].st)); assert.ok(starsOf(b) >= 1); run(s, 60 * 6); assert.ok(s.cops.length >= 1);
 });
 test('every gun and everything that is thrown goes off', () => {
   for (let g = 0; g < RACK.length; g++) { const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; Object.assign(b.arm, { out: true, i: g, ammo: GUNS[RACK[g]].mag }); const seen = run(s, 4, { r2: true }); run(s, 150, {}, seen); assert.ok(seen.bang >= 1, RACK[g]); assert.ok(GUNS[RACK[g]].rocket ? seen.blast === 1 : seen.trace >= 1, `${RACK[g]} ${JSON.stringify(seen)}`); }

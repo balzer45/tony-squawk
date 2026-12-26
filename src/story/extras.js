@@ -27,6 +27,7 @@ export const EXTRAS = {
   'x-santa': ['Santa Flamingo', 'Flies past at Christmas, and hides in the hangouts when he should be working'],
   'x-moth': ['Moth', 'Pirate radio, repeats everything anybody tells her'],
   'x-mortimer': ['Mortimer Crane', 'Butler of Feathermoor Manor, has buried four employers and polished all their silver'],
+  'x-pep': ['Pep Featherstone', 'Has read every parts catalogue there is, and cannot keep it to herself'],
   'x-wayward': ['Marguerite Wayward', 'The voice of the Flockfinder, has never been lost, only early'],
   'x-quill': ['Delphine Quill', 'Guest host of the quiz shows, keeps the new questions in her handbag'],
   'x-baroness': ['The Baroness', 'Owns the Fibbing Parlor, adores a good liar'], 'x-tuck': ['Tuck', 'Her stagehand, close to fainting'],
