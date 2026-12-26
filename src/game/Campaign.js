@@ -1,9 +1,9 @@
 // Campaign rules: events, rosters, points, unlocks, pay. Pure functions over a plain save object.
 import { PLACES } from '../hangout/places.js';
 import { formatCode, lapFor } from '../track/library.js';
-import { CAMPAIGN, UPGRADES, AI_DATA, seasonal, wareOf, wares } from '../core/data.js';
+import { CAMPAIGN, UPGRADES, AI_DATA, COSMETICS, seasonal, farAway, passing, wareOf, wares } from '../core/data.js';
 import { PIECES } from '../core/parts.js';
-import { yule } from '../core/season.js';
+import { inSeason, onNow, yule } from '../core/season.js';
 import { makeRng } from '../core/rng.js';
 import { clamp, lerp } from '../core/math.js';
 import { AIDriver } from '../sim/AIDriver.js';
@@ -81,13 +81,15 @@ export function buyUpgrade(player, stat) {
 }
 export const playerLevel = (p) => Math.min(CAMPAIGN.maxLevel, Math.floor(Math.sqrt(p.xp / CAMPAIGN.xpPerLevel)) + 1);
 export const cosmetic = (slot, id) => wareOf(slot, id) ?? wares(slot)[0];
-/** What the shop shows: Christmas things only at Christmas, but whoever has one keeps it. */
-export const shelf = (player, slot) => wares(slot).filter((c) => !seasonal(slot, c.id) || yule() || player.owned.includes(`${slot}:${c.id}`));
-/** Returns 'equipped' | 'bought' | 'locked' | 'poor' | 'gone' (Christmas is over). */
+/** What the wardrobe shows: Christmas things only at Christmas, and what the open world alone has only once it is yours. Whoever has one keeps it. */
+/** What the seasonal shop has today, holidays first: [slot, item]. At Christmas the Christmas things stand there too. */
+export const almanac = () => [...onNow().flatMap((o) => Object.entries(COSMETICS.year).flatMap(([slot, L]) => L.filter((c) => c.when === o.id).map((c) => [slot, c]))), ...(yule() ? Object.entries(COSMETICS.yule).flatMap(([slot, L]) => L.filter((c) => c.price).map((c) => [slot, c])) : [])];
+export const shelf = (player, slot) => wares(slot).filter((c) => (!seasonal(slot, c.id) && !farAway(slot, c.id) && !passing(slot, c.id)) || (seasonal(slot, c.id) && yule()) || player.owned.includes(`${slot}:${c.id}`));
+/** Returns 'equipped' | 'bought' | 'locked' | 'poor' | 'gone' (Christmas is over) | 'secret' (it has to be found). */
 export function chooseCosmetic(player, slot, id) {
   const c = cosmetic(slot, id), key = `${slot}:${id}`;
-  if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
-  if (seasonal(slot, id) && !yule()) return 'gone'; if (playerLevel(player) < c.level) return 'locked';
+  if (farAway(slot, id)?.egg && !player.owned.includes(key)) return 'secret'; if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
+  if ((seasonal(slot, id) && !yule()) || (passing(slot, id) && !inSeason(passing(slot, id).when))) return 'gone'; if (playerLevel(player) < c.level) return 'locked';
   if (player.bucks < c.price) return 'poor';
   player.bucks -= c.price; player.owned.push(key); player.look[slot] = id; return 'bought';
 }

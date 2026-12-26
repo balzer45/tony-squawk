@@ -3,6 +3,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { SURFACES } from '../sim/tuning.js';
 import { stepFlamingo } from '../sim/FlamingoPhysics.js';
 import { onRoad, paved } from './city.js';
+import { refuel } from './citySpots.js';
 
 const KEEP = ['gear', 'rpm', 'shiftT', 'cadence', 'drift', 'boost', 'tank', 'nitro', 'boosting', 'settleT', 'revT', 'pitch', 'slope', 'slip', 'steer', 'throttle', 'brake', 'surface'], BODY = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'psi', 'yawRate', 'stride', 'speed', 'grounded', 'airTime'];
 const FAR = 5e5, WAY = { x: 0, y: 0, z: 0, psi: 0, half: 1e6 };
@@ -25,7 +26,7 @@ export function drive(s, b, p, dt, g) {
   if (f.grounded && b.speed < 4 && Math.abs(inp.steer) > 0.3 && inp.throttle < 0.7) f.psi -= inp.steer * 2.6 * dt;   // turning on the spot, which a race never needs
   for (let i = 0; i < 2; i++) { feet = f.y; S = s; G = g; ox = f.x; oz = f.z; sn = Math.sin(f.psi); cs = Math.cos(f.psi); WAY.psi = f.psi; f.s = FAR; f.d = 0; stepFlamingo(f, inp, dt / 2, TRACK); hold(s, f, g); }
   if (f.y < -3) { f.y = 0; f.vy = 0; } for (const k of BODY) b[k] = f[k]; b.race = Object.assign({}, R, Object.fromEntries(KEEP.map((k) => [k, f[k]])), { fwd: f.fwd, back: inp.lookBack && !p.keys ? true : inp.lookBack });
-  for (const e of f.events) s.tell(b, e.type, e); b.gliding = !b.grounded && b.airTime > 0.15; b.finished = false; b.sprint = false; b.held.jump = !!p.jump; b.held.dash = !!p.dash; b.held.tri = !!p.tri; if (p.honk) s.mark('honk', b.x, b.y, b.z, { id: b.id, who: b.human });
+  refuel(s, b, dt); for (const e of f.events) s.tell(b, e.type, e); b.gliding = !b.grounded && b.airTime > 0.15; b.finished = false; b.sprint = false; b.held.jump = !!p.jump; b.held.dash = !!p.dash; b.held.tri = !!p.tri; if (p.honk) s.mark('honk', b.x, b.y, b.z, { id: b.id, who: b.human });
   const look = Math.abs(p.ax ?? 0) > 0.15, go = b.speed > 3 && f.fwd > 0 ? Math.atan2(b.vx, b.vz) : b.psi; b.view += look ? -(p.ax ?? 0) * 2.7 * dt : wrapAngle(go - b.view) * Math.min(1, 6 * dt); b.tilt += (0.2 - b.tilt) * Math.min(1, 4 * dt); return true;
 }
 /** Walls: a scrape costs a little, a head-on hit a lot. */

@@ -5,6 +5,7 @@ Everything that is said out loud was recorded beforehand with ElevenLabs and com
 - `test/voice-lines.js` collects every line of the game. `tools/cast.mjs` says who gets which voice.
 - `node tools/voices.mjs` records what is missing. Run it in a terminal; it asks for your key, keeps it only in memory, shows the cast and the cost, and starts after you type yes. `--plan` only counts.
 - It records in the order of `FIRST` in `tools/cast.mjs`, one character after the other, so that it can stop when the credits run out and go on another day. Lines that are there already are skipped.
+- Both narrators have one voice, so the storyteller's lines are recorded as `narrator`.
 - A line without a recording is only written. Names of players are never said.
 
 **Babble.** The hosts of the trivia shows babble questions that have no recording yet, or everything, if you choose **Hosts, Flamingo babble**. `src/audio/babble.js` strings together 70 recorded syllables for each of two voices, one for every beat of the sentence, a little higher and with the tune of a question or an exclamation. If the syllables are missing, it squawks them by itself.

@@ -377,5 +377,100 @@
       {"id": "nutcracker", "name": "The Nutcracker", "price": 1200, "level": 1},
       {"id": "snowangel", "name": "Snow Angel", "price": 1600, "level": 1}
     ]
-  }
+  },
+  "map": {
+    "hat": [
+      {"id": "skyscraper", "name": "The Skyscraper", "price": 5200, "level": 1, "at": "tall"},
+      {"id": "offduty", "name": "Off Duty", "price": 2800, "level": 1, "at": "tall"},
+      {"id": "roadworks", "name": "Road Works", "price": 1600, "level": 1, "at": "tall"},
+      {"id": "galleon", "name": "The Unsinkable", "price": 5600, "level": 1, "at": "sunk"},
+      {"id": "octopus", "name": "Uninvited Octopus", "price": 3400, "level": 1, "at": "sunk"},
+      {"id": "pearl", "name": "Pearl of the Bay", "price": 2600, "level": 1, "at": "sunk"},
+      {"id": "croc", "name": "See You Later", "price": 4400, "level": 1, "at": "bog"},
+      {"id": "fireflies", "name": "Night Light", "price": 3200, "level": 1, "at": "bog"},
+      {"id": "toadstool", "name": "Do Not Eat", "price": 1900, "level": 1, "at": "bog"},
+      {"id": "weathervane", "name": "Which Way's the Wind", "price": 4800, "level": 1, "at": "boot"},
+      {"id": "tengallon", "name": "Ten Gallons", "price": 3000, "level": 1, "at": "boot"},
+      {"id": "cactus", "name": "Free Hugs", "price": 2200, "level": 1, "at": "boot"},
+      {"id": "flockmore", "name": "Pocket Flockmore", "price": 5000, "level": 1, "at": "kettle"},
+      {"id": "campfire", "name": "Two Marshmallows", "price": 3800, "level": 1, "at": "kettle"},
+      {"id": "horned", "name": "The Longboat Captain", "price": 2900, "level": 1, "at": "kettle"},
+      {"id": "rubberduck", "name": "Bath Time", "price": 0, "level": 1, "egg": "duck"},
+      {"id": "phone", "name": "It Is for You", "price": 0, "level": 1, "egg": "phone"},
+      {"id": "saucer", "name": "Take Me to Your Feeder", "price": 0, "level": 1, "egg": "saucer"},
+      {"id": "redbutton", "name": "Do Not Press", "price": 0, "level": 1, "egg": "button"},
+      {"id": "gnome", "name": "The One Who Got Away", "price": 0, "level": 1, "egg": "gnome"},
+      {"id": "breakfast", "name": "Ruler of Breakfast", "price": 0, "level": 1, "egg": "crown"},
+      {"id": "toaster", "name": "Golden Brown", "price": 0, "level": 1, "egg": "toaster"},
+      {"id": "mirrorball", "name": "The Halftime Show", "price": 0, "level": 1, "egg": "mirror"}
+    ],
+    "palette": [
+      {"id": "aftermidnight", "name": "After Midnight", "price": 3600, "level": 1, "at": "tall", "body": "#1c1440", "accent": "#5ff0df", "tip": "#ff3f97", "finish": 1},
+      {"id": "insideshell", "name": "Inside of a Shell", "price": 4200, "level": 1, "at": "sunk", "body": "#e8e4f8", "accent": "#ff9ac8", "tip": "#8fe8e0", "finish": 2},
+      {"id": "bogstandard", "name": "Bog Standard", "price": 2400, "level": 1, "at": "bog", "body": "#5a7a3a", "accent": "#d8ff7a", "tip": "#2a3a20", "finish": 1},
+      {"id": "palomino", "name": "Palomino", "price": 2600, "level": 1, "at": "boot", "body": "#e0a858", "accent": "#fff6e0", "tip": "#7a3a1c", "finish": 1},
+      {"id": "highaurora", "name": "Top of the Mountain", "price": 4600, "level": 1, "at": "kettle", "body": "#1f3a6a", "accent": "#7dffcf", "tip": "#b06aff", "finish": 2},
+      {"id": "goldengoose", "name": "The Golden Goose", "price": 0, "level": 1, "egg": "all", "body": "#ffb800", "accent": "#fff6c0", "tip": "#c86a00", "finish": 2}
+    ]
+  },
+ "year": {
+  "hat": [
+   {"id": "snowglobe", "name": "Shaken, Not Stirred", "price": 4200, "level": 1, "when": "m1"},
+   {"id": "icepalace", "name": "The Ice Palace", "price": 4600, "level": 1, "when": "m2"},
+   {"id": "kiteweather", "name": "Kite Weather", "price": 3800, "level": 1, "when": "m3"},
+   {"id": "showers", "name": "April Showers", "price": 4400, "level": 1, "when": "m4"},
+   {"id": "maypole", "name": "Round the Maypole", "price": 4200, "level": 1, "when": "m5"},
+   {"id": "bees", "name": "Bee Season", "price": 4400, "level": 1, "when": "m6"},
+   {"id": "bigwheel", "name": "The Big Wheel", "price": 5200, "level": 1, "when": "m7"},
+   {"id": "stargazer", "name": "Stargazer", "price": 5600, "level": 1, "when": "m8"},
+   {"id": "worldtour", "name": "World Tour", "price": 4600, "level": 1, "when": "m9"},
+   {"id": "balloon", "name": "Up, Up and Away", "price": 4800, "level": 1, "when": "m10"},
+   {"id": "lastleaf", "name": "The Last Leaf", "price": 4000, "level": 1, "when": "m11"},
+   {"id": "nighttrain", "name": "The Night Train", "price": 5800, "level": 1, "when": "m12"},
+   {"id": "huddle", "name": "The Huddle", "price": 3400, "level": 1, "when": "winter"},
+   {"id": "cocoa", "name": "Extra Marshmallows", "price": 2800, "level": 1, "when": "winter"},
+   {"id": "nest", "name": "Feed Us", "price": 3200, "level": 1, "when": "spring"},
+   {"id": "bloom", "name": "Window Box", "price": 2600, "level": 1, "when": "spring"},
+   {"id": "sundae", "name": "Four Scoops", "price": 2800, "level": 1, "when": "summer"},
+   {"id": "castaway", "name": "Castaway", "price": 3600, "level": 1, "when": "summer"},
+   {"id": "nightowl", "name": "Night Owl", "price": 3200, "level": 1, "when": "autumn"},
+   {"id": "scarecrow", "name": "Not Scary Enough", "price": 2800, "level": 1, "when": "autumn"},
+   {"id": "countdown", "name": "Ten, Nine, Eight", "price": 5600, "level": 1, "when": "newyear"},
+   {"id": "popper", "name": "Party Popper", "price": 3400, "level": 1, "when": "newyear"},
+   {"id": "dragon", "name": "The Dragon Dance", "price": 6000, "level": 1, "when": "lunar"},
+   {"id": "aflutter", "name": "Box of Chocolates", "price": 4800, "level": 1, "when": "valentine"},
+   {"id": "cupid", "name": "Direct Hit", "price": 3800, "level": 1, "when": "valentine"},
+   {"id": "potofgold", "name": "End of the Rainbow", "price": 5000, "level": 1, "when": "patrick"},
+   {"id": "clovers", "name": "One With Four", "price": 3000, "level": 1, "when": "patrick"},
+   {"id": "basket", "name": "All Your Eggs", "price": 4600, "level": 1, "when": "easter"},
+   {"id": "bunny", "name": "All Ears", "price": 2600, "level": 1, "when": "easter"},
+   {"id": "finale", "name": "The Grand Finale", "price": 5800, "level": 1, "when": "fourth"},
+   {"id": "spangled", "name": "Stars and Stripes", "price": 3200, "level": 1, "when": "fourth"},
+   {"id": "haunted", "name": "Open House", "price": 5600, "level": 1, "when": "halloween"},
+   {"id": "jack", "name": "Jack", "price": 3600, "level": 1, "when": "halloween"},
+   {"id": "witching", "name": "The Witching Hour", "price": 5200, "level": 1, "when": "halloween"},
+   {"id": "pie", "name": "Second Helping", "price": 4200, "level": 1, "when": "thanks"},
+   {"id": "plenty", "name": "Horn of Plenty", "price": 3800, "level": 1, "when": "thanks"}
+  ],
+  "palette": [
+   {"id": "blackice", "name": "Black Ice", "price": 3800, "level": 1, "when": "winter", "body": "#141c34", "accent": "#bfe8ff", "tip": "#5fb8ff", "finish": 2},
+   {"id": "cherrymilk", "name": "Cherry Milk", "price": 3400, "level": 1, "when": "spring", "body": "#ffd4e4", "accent": "#ff5f96", "tip": "#fff4f8", "finish": 1},
+   {"id": "heatwave", "name": "Heat Wave", "price": 3800, "level": 1, "when": "summer", "body": "#ff7a2a", "accent": "#ffe14d", "tip": "#ff2f8a", "finish": 1},
+   {"id": "mapleroad", "name": "Maple Road", "price": 3400, "level": 1, "when": "autumn", "body": "#b8401c", "accent": "#ffc04a", "tip": "#5a1c12", "finish": 1},
+   {"id": "fizz", "name": "A Glass of Fizz", "price": 4400, "level": 1, "when": "newyear", "body": "#f0d890", "accent": "#ffffff", "tip": "#c89a30", "finish": 2},
+   {"id": "jadegold", "name": "Jade and Gold", "price": 4400, "level": 1, "when": "lunar", "body": "#0f8a68", "accent": "#ffd23a", "tip": "#c4182c", "finish": 2},
+   {"id": "loveletter", "name": "Love Letter", "price": 3800, "level": 1, "when": "valentine", "body": "#ff2f6a", "accent": "#ffe4ec", "tip": "#a8002f", "finish": 1},
+   {"id": "lucky", "name": "Lucky Feathers", "price": 3800, "level": 1, "when": "patrick", "body": "#1fa050", "accent": "#ffd23a", "tip": "#0a5a2a", "finish": 2},
+   {"id": "paintedegg", "name": "Painted Egg", "price": 3600, "level": 1, "when": "easter", "body": "#b8a8ff", "accent": "#fff08a", "tip": "#8fe8d0", "finish": 1},
+   {"id": "firecracker", "name": "Firecracker", "price": 4200, "level": 1, "when": "fourth", "body": "#e0243a", "accent": "#ffffff", "tip": "#2442b0", "finish": 2},
+   {"id": "bumpnight", "name": "Things That Go Bump", "price": 4400, "level": 1, "when": "halloween", "body": "#2a1444", "accent": "#ff8a1f", "tip": "#7dff4a", "finish": 1},
+   {"id": "harvest", "name": "Harvest Table", "price": 3600, "level": 1, "when": "thanks", "body": "#a85a1c", "accent": "#ffe0a0", "tip": "#6a1c2a", "finish": 1}
+  ],
+  "trail": [
+   {"id": "frostferns", "name": "Frost Ferns", "price": 3600, "level": 1, "when": "winter", "mode": 43},
+   {"id": "petalstorm", "name": "Petal Storm", "price": 3600, "level": 1, "when": "spring", "mode": 44},
+   {"id": "sunsetstrip", "name": "The Sunset Strip", "price": 3600, "level": 1, "when": "summer", "mode": 45},
+   {"id": "leaffall", "name": "Mind the Leaves", "price": 3600, "level": 1, "when": "autumn", "mode": 46}
+  ]
+ }
 }

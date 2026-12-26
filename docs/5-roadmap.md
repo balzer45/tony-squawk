@@ -85,6 +85,8 @@
 | 79. Murder Most Fowl | A phone game in a haunted manor: questions for clues, ten dangerous rooms, ghosts that come back, an accusation at dawn and a run for the door; a butler with a voice of his own; music and effects composed for it |
 | 80. Five new worlds | Dawn Canyon, The Giant Garden, Crystal Deep, The Lantern Bazaar and The Gilded Heights, each with its own look, road, sights, song and giant moments; one look per world, and no pixel look any more | Every world and moment viewed; flicker check; rivals race every league on all five |
 | 81. Five upgrades | Engine, Grip, Aero, Boost and Balance, 50 levels each, with every attribute they lift written out; the 25 old ones are paid back | An old save opened, paid back and spent in the browser; tests that a refund comes once and that every level counts |
+| 82. Reasons to wander | Nine gas stations that fill your boost, five shops with things of their own and eight secrets in the open world | A shop, a purchase and a secret played through in the browser; tests for the lanes, the tank, the shelves and every secret |
+| 83. A shop that follows the year | The Almanac: a new hat every month, a shelf for every season and eight holidays, 52 things in all, many of them moving; Halloween dress for every world, hangout and menu | Every hat, the shop, its house, races and hangouts viewed; tests for every day of a year, for buying only in season and for keeping what you bought |
 
 ## Next
 

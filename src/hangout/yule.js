@@ -2,8 +2,9 @@
 import { hidingPlace, resting } from '../render/sleigh.js';
 import { COURT_D, COURT_W } from './places.js';
 import { Bricks } from './bricks.js';
-import { yule } from '../core/season.js';
-import { garland } from '../render/yule.js';
+import { spook, yule } from '../core/season.js';
+import { EERIE_PLACES, HAUNTS, SCARES } from '../render/spook.js';
+import { garland, standAt } from '../render/yule.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2, SN = '#f6faff', L = (k = 1.2) => ({ glow: k }), ringOf = (n, f, o = 0) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU + o; f(Math.sin(a), Math.cos(a), i, a); } };
 /** tree: ten metres or so, in the middle of things. lamp: round a post that stands at 0, h high. bits: small things. lights: [colors, shape, size]. bank: what the snow is piled as. */
@@ -67,13 +68,23 @@ export function yuleSpots(P, solids, keep = []) {
   const many = P.city ? 12 : Math.round(9 + P.r / 9); for (let i = 0, n = 0; i < 600 && n < many; i++) { const u = (i * 0.618034) % 1, a = i * 2.399963, d = n < 9 ? 11 + u * 32 : 30 + u * (P.r - 34), x = Math.sin(a) * d, z = Math.cos(a) * d - (n < 9 ? 6 : 0); if (!free(P, all, x, z, 1.9)) continue; if (out.some((o) => o[4] !== 'tree' && Math.hypot(o[0] - x, o[1] - z) < 11)) continue; put(+x.toFixed(2), +z.toFixed(2), 1.35, 1.9, n % 2); n++; }
   return out;
 }
+/** Strings of lights from lamp to lamp. */
+function strings(sim, B, C, { shape = 'ball', size = 0.16 } = {}) {
+  const lamps = sim.solids.filter((o) => o.skin === 'lamp'), tied = new Set();
+  lamps.forEach((a, i) => { const near = lamps.map((b, j) => [Math.hypot(a.x - b.x, a.z - b.z), j]).filter(([d, j]) => j !== i && d < 24).sort((p, q) => p[0] - q[0]).slice(0, 2); for (const [d, j] of near) { const key = `${Math.min(i, j)}/${Math.max(i, j)}`; if (tied.has(key)) continue; tied.add(key); const b = lamps[j]; garland(B, [a.x, a.h - 0.3, a.z], [b.x, b.h - 0.3, b.z], C, { sag: d * 0.06, gap: 1.1, s: size, shape, line: '#2a2438' }); } }); return lamps;
+}
+/** The same places at Halloween: one big thing where the tree would be, small ones around, and lights in the colors of the night. */
+function haunt(S, B) {
+  const P = S.place, sim = S.sim, [C, small, tall] = EERIE_PLACES[P.id]; let n = 0;
+  for (const [x, z, r, h, k] of yuleSpots(P, sim.solids, sim.folk)) { const big = k === 'tree'; (big ? HAUNTS[tall] : SCARES[small[n++ % small.length]])(standAt(B, x, 0, z, Math.atan2(P.start[0] - x, P.start[1] - z), big ? 0.82 : 0.75), C); sim.solids.push({ skin: 'yule', x, z, hx: r, hz: 0, h, from: 0 }); }
+  for (const o of strings(sim, B, C)) for (let i = 0; i < 6; i++) B.put('ball', i % 2 ? '#ff7a14' : '#f06a0c', o.x + Math.sin(i * 1.047) * 0.2, 0.32, o.z + 0.5 + Math.cos(i * 1.047) * 0.2, 0.24, 0.32, 0.24);
+}
 /** Dresses the place. stand: the brush of the kit. The new things are as solid as they look. */
 export function dressPlace(S, stand, B) {
-  if (!yule()) return; const P = S.place, Y = YULE[P.id], sim = S.sim, spots = yuleSpots(P, sim.solids, sim.folk), [C, shape, size] = Y.lights;
+  if (spook()) return haunt(S, B); if (!yule()) return; const P = S.place, Y = YULE[P.id], sim = S.sim, spots = yuleSpots(P, sim.solids, sim.folk), [C, shape, size] = Y.lights;
   for (const [x, z, r, h, k] of spots) { const face = Math.atan2(P.start[0] - x, P.start[1] - z), p = stand(x, 0, z, face); if (k === 'tree') Y.tree(p); else Y.bits[k](p); p('dome', SN, 0, -0.02, 0, r * 1.75, 0.3, r * 1.75); sim.solids.push({ skin: 'yule', x, z, hx: r, hz: 0, h, from: 0 }); }
   const den = hidingPlace(P, sim.solids, free, sim.folk); if (den) { const m = resting(), [x, z] = den; m.position.set(x, 0, z); m.rotation.y = Math.atan2(P.start[0] - x, P.start[1] - z); S.scene.add(m); S.den = { m, x, z, rest: 0 }; sim.solids.push({ skin: 'yule', x, z, hx: 0.5, hz: 0, h: 2.6, from: 0 }); }
-  const lamps = sim.solids.filter((o) => o.skin === 'lamp'); lamps.forEach((o) => Y.lamp(stand(o.x, 0, o.z, Math.atan2(P.start[0] - o.x, P.start[1] - o.z)), o.h)); const tied = new Set();
-  lamps.forEach((a, i) => { const near = lamps.map((b, j) => [Math.hypot(a.x - b.x, a.z - b.z), j]).filter(([d, j]) => j !== i && d < 24).sort((p, q) => p[0] - q[0]).slice(0, 2); for (const [d, j] of near) { const key = `${Math.min(i, j)}/${Math.max(i, j)}`; if (tied.has(key)) continue; tied.add(key); const b = lamps[j]; garland(B, [a.x, a.h - 0.3, a.z], [b.x, b.h - 0.3, b.z], C, { sag: d * 0.06, gap: 1.1, s: size, shape, line: '#2a2438' }); } });
+  strings(sim, B, C, { shape, size }).forEach((o) => Y.lamp(stand(o.x, 0, o.z, Math.atan2(P.start[0] - o.x, P.start[1] - o.z)), o.h));
   for (const o of sim.solids) if ((o.skin === 'seat' || o.skin === 'box') && o.h < 4) B.put('dome', SN, o.x, o.h - 0.03, o.z, o.hx * 0.8, 0.16, (o.hz || o.hx) * 0.8);   /* a cap of snow */
   for (let i = 0; i < P.r * 1.5; i++) { const a = i * 2.399963 + 1, d = 12 + ((i * 0.618034) % 1) * (P.r - 16), x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(P, sim.solids, x, z, 1.6)) B.put('ball', SN, x, 0, z, 1.6 + (i % 5) * 0.5, 0.17, 1.3 + (i % 4) * 0.5, { ry: a }); }
 }

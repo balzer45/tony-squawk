@@ -7,7 +7,8 @@ import { AGAIN_PAY, JOB_PAY, SHRIMP_PAY } from './things.js';
 import { HangSession } from './HangSession.js';
 import { basketOf, chatWith, folkOf, grayOf, progress } from './people.js';
 import { PLACES, SPECIALS } from './places.js';
-import { BIOMES } from '../core/data.js';
+import { BIOMES, giftOf, wareOf } from '../core/data.js';
+import { ALL_EGGS, EGGS, EGG_PAY } from './citySpots.js';
 import * as S from '../story/story.js';
 import { SEATS } from '../input/InputManager.js';
 
@@ -18,11 +19,13 @@ export function createHang(ctx) {
   /** Money for player i of the crew, wherever they are sitting. */
   const pay = (i, n) => { const p = save().players[i]; if (!n) return; p.bucks += n; p.earned += n; link()?.paid(i, n); }, payAll = (n) => { for (let i = 0; i < save().crew; i++) pay(i, n); };
   const tell = (i, words, color, time, cheer) => { const L = link(); if (L) return L.note(i, words, color, time, cheer); hud.say(i, words, color, time); }, tellAll = (...a) => { for (let i = 0; i < save().crew; i++) tell(i, ...a); };
+  /** What the secrets of the open world gave goes to everybody in the crew, whoever joined later too. */
+  function gifts(fresh = -1) { const E = [...new Set([...(H().eggs ?? []), ...(fresh < 0 ? [] : [fresh])])], keys = E.map((i) => giftOf(EGGS[i].id)); if (E.length >= EGGS.length) keys.push(giftOf('all')); const L = link(); for (const p of new Set([...save().players.slice(0, save().crew), ...ctx.mine().players.slice(0, L ? L.here : save().crew)])) for (const k of keys) if (!p.owned.includes(k)) p.owned.push(k); }
   /** Everybody walks in. where: null for the entrance, 'board' for the race board, 'stay' for wherever they stood. guest: the recipe from the LAN host. */
   function enter(where = null, guest = null) {
-    const L = link(); if (L && !guest) L.sync(); const s = save(), id = P().id, p = progress(s, li), n = s.crew, still = where === 'stay' && !!L && ctx.busy(); if (!still) { ctx.crew(L ? L.here : n); hide(); document.activeElement?.blur(); hud.msg = []; hud.tune(null); } H().been[id] = 1; const found = (H().feathers[id] ??= []), done = ((H().done ??= {})[id] ??= []), got = ((H().shrimp ??= {})[id] ??= []);
+    const L = link(); if (L && !guest) L.sync(); const s = save(), id = P().id, p = progress(s, li), n = s.crew, still = where === 'stay' && !!L && ctx.busy(); if (!still) { ctx.crew(L ? L.here : n); hide(); document.activeElement?.blur(); hud.msg = []; hud.tune(null); } H().been[id] = 1; const found = (H().feathers[id] ??= []), done = ((H().done ??= {})[id] ??= []), got = ((H().shrimp ??= {})[id] ??= []), eggs = (H().eggs ??= []); gifts();
     const at = where ? byBoard(n).map((q, i) => (where === 'stay' && spots?.[C.keyOf(s, i)]) || q) : null, todo = S.nextStep(s), who = guest?.entrants ?? Array.from({ length: n }, (_, i) => ({ ...C.humanEntrant(s, i), kits: undefined, at: at?.[i] })), spec = guest ?? { li, seed: Math.floor(Math.random() * 1e6), entrants: (L ? L.seat(who) : who).map((e) => ({ ...e, boss: e.human })) };
-    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, done, got, chat: (m, b) => chatWith(s, li, m, b.id), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
+    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, done, got, eggs, chat: (m, b) => chatWith(s, li, m, b.id), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
     ses.keepSettings = ctx.savePrefs; ses.purse = (i) => money(ctx.mine().players[i].bucks); if (where) ses.hello = 0; ctx.setSession(ses, still); L?.hang(ses, spec, where === 'stay'); if (still) return; audio.quiet(true); if (!where) audio.nextSong(BIOMES[P().biome].song ?? null); ctx.state('race'); ctx.persist(); L?.greet();
   }
   /** The LAN host opened a hangout: the same one here. */
@@ -47,7 +50,7 @@ export function createHang(ctx) {
       const b = ses.sim.birds[m.id]; if (!b) continue; const i = m.id, mine = here(b.human);
       if (mine && m.type === 'talked' && m.shop) then = () => ctx.garage(b.human, L ? L.here : save().crew, L ? ctx.settle : () => enter('stay'), m.shop);
       if (mine && m.type === 'open') then = m.spot === 'game' ? () => { const go = (g) => { if (L) return L.want('game', { id: g }, b.human); audio.quiet(false); ctx.play(g, save().crew, P().name, back); }; return m.game === SPECIALS ? ctx.specials((g) => { if (L) ctx.resume(); go(g); }) : go(m.game); } : ctx.board;
-      if (!lead) continue;
+      if (!lead) { if (m.type === 'egg') { gifts(m.i); dirty = true; } continue; }
       if (m.type === 'landed') { const r = landFish(H(), m.kind, m.kg, basketOf(save(), i)); pay(i, r.pay); tell(i, `${FISH[m.kind].name}, ${kilos(m.kg)}. ${r.first ? `A new one! +${r.pay} SB. ` : r.best ? 'Your best yet! ' : ''}${r.room ? `Worth ${r.worth} SB` : 'Basket full: sell to Skipper Gill'}`, r.first ? '#ffd21f' : '#7ff5c0', 2.8); dirty = true; }
       else if (m.type === 'feather') { payAll(FEATHER_PAY); const all = ses.sim.found.length >= 5; if (all) payAll(ALL_FEATHERS); tellAll(all ? `All five feathers! +${FEATHER_PAY + ALL_FEATHERS} SB each` : `Lost feather, ${ses.sim.found.length} of 5. +${FEATHER_PAY} SB each`, '#ffd21f', 2.6, all); if (all) audio.cheer(true); dirty = true; }
       else if (m.type === 'talked') { if (m.key === 'ask') { H().favor[id] = 1; tell(i, `Favor: catch ${an(FISH[ses.sim.folk[m.n].src.favor.fish].name)} in this water`, '#7ff5c0', 3.4); } else if (m.key === 'sell') { const r = sellFish(H(), basketOf(save(), i)); pay(i, r.pay); tell(i, `Sold! +${r.pay} SB`, '#ffd21f', 2.4); if (mine) audio.party?.(b.human, [{ type: 'grab' }]); } else if (m.key === 'done') { H().favor[id] = 2; handOver(H(), ses.sim.folk[m.n].src.favor.fish, basketOf(save(), i)); payAll(FAVOR_PAY); tellAll(`Favor done! +${FAVOR_PAY} SB each`, '#ffd21f', 2.8, true); audio.cheer(true); } dirty = true; }
@@ -55,6 +58,7 @@ export function createHang(ctx) {
       else if (m.type === 'job') { if (m.first) { payAll(JOB_PAY); const all = P().things.length, n = ses.sim.done.length; tellAll(`${m.note ? `${m.note} ` : ''}${m.name}: done! +${JOB_PAY} SB each${n >= all ? '. That was the last thing to do here!' : ''}`, '#ffd21f', 2.8, n >= all); if (mine) audio.cheer(n >= all); } else { pay(i, AGAIN_PAY); tell(i, `${m.note ?? `${m.name}!`} +${AGAIN_PAY} SB`, '#7ff5c0', 2); } dirty = true; }
       else if (m.type === 'fine') { const p = save().players[i], n = Math.min(40, Math.floor((p?.bucks ?? 0) * 0.05)); if (n > 0) { p.bucks -= n; link()?.paid(i, -n); } tell(i, m.why === 'nab' ? `The police let you go${n ? ` for ${n} SB` : ''}` : `Patched up${n ? ` for ${n} SB` : ''}`, '#ffb09a', 3); dirty = true; }
       else if (m.type === 'shrimp') { pay(i, SHRIMP_PAY); const n = ses.sim.got.length, all = P().shrimps.length; tell(i, n >= all ? 'Every shrimp in the place!' : `Shrimp ${n} of ${all}. +${SHRIMP_PAY} SB`, '#ffb09a', 1.3); dirty = true; }
+      else if (m.type === 'egg') { gifts(); payAll(EGG_PAY); const n = ses.sim.eggs.length, all = n >= EGGS.length, G = giftOf(EGGS[m.i].id), c = wareOf(...G.split(':')); if (all) payAll(ALL_EGGS); tellAll(`Secret ${n} of ${EGGS.length}: ${EGGS[m.i].name}! "${c.name}" is yours to wear. +${EGG_PAY + (all ? ALL_EGGS : 0)} SB${all ? '. You found them all: The Golden Goose is yours too!' : ''}`, '#ffd21f', 5.5, true); audio.cheer(true); dirty = true; }
       else if (m.type === 'basket') { if (m.n > (H().hoops ?? 0)) { H().hoops = m.n; dirty = true; if (m.n > 2) tell(i, `New best: ${m.n} in a row!`, '#ff9a3d', 2); } }
     }
     if (dirty) { ctx.persist(); L?.fresh(); } if (then && !(L && ctx.busy())) { keep(); then(); }

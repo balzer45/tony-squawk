@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/game/Campaign.js';
-import { COSMETICS, seasonal, wares } from '../src/core/data.js';
+import { COSMETICS, farAway, seasonal, wares } from '../src/core/data.js';
 import { newSave, normalise } from '../src/game/Save.js';
 import { setSeason } from '../src/core/season.js';
 import { DANCES } from '../src/render/dances.js';
@@ -14,7 +14,7 @@ const still = { x: 0, y: 0, z: 0, psi: 0, speed: 0, fwd: 0, stride: 0, slope: 0,
 test('Christmas things are sold at Christmas only, and whoever bought one keeps it all year', () => {
   const s = newSave(), p = s.players[0]; p.bucks = 5000; try {
     setSeason(false); for (const k of Object.keys(COSMETICS.yule)) assert.ok(C.shelf(p, k).every((c) => !seasonal(k, c.id)), k); assert.equal(C.chooseCosmetic(p, 'hat', 'santa'), 'gone'); assert.equal(p.bucks, 5000);
-    setSeason(true); for (const k of Object.keys(COSMETICS.yule)) assert.equal(C.shelf(p, k).length, wares(k).length); assert.equal(C.chooseCosmetic(p, 'hat', 'santa'), 'bought'); assert.equal(C.chooseCosmetic(p, 'decal', 'sweater'), 'bought'); assert.equal(p.bucks, 5000 - 400 - 1200);
+    setSeason(true); for (const k of Object.keys(COSMETICS.yule)) assert.equal(C.shelf(p, k).length, wares(k).filter((c) => !c.when && !farAway(k, c.id)).length); assert.equal(C.chooseCosmetic(p, 'hat', 'santa'), 'bought'); assert.equal(C.chooseCosmetic(p, 'decal', 'sweater'), 'bought'); assert.equal(p.bucks, 5000 - 400 - 1200);
     setSeason(false); const q = normalise(JSON.parse(JSON.stringify(s))).players[0]; assert.equal(q.look.hat, 'santa'); assert.equal(q.look.decal, 'sweater'); assert.ok(C.shelf(q, 'hat').some((c) => c.id === 'santa')); assert.equal(C.chooseCosmetic(q, 'hat', 'none'), 'equipped'); assert.equal(C.chooseCosmetic(q, 'hat', 'santa'), 'equipped'); assert.ok(resolveLook(q.look).decal.mode === 52);
     assert.equal(normalise(JSON.parse(JSON.stringify(newSave()))).players[0].look.hat, undefined);
   } finally { setSeason(null); }

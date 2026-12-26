@@ -147,6 +147,10 @@ Each player is panned toward their side of the screen. With three or four, each 
 
 **The Christmas shelf.** Seasonal cosmetics stand under `yule` in `data/cosmetics.json`, apart from the rest, so rivals never draw them. `wares()` and `wareOf()` in `core/data.js` see both lists; `shelf()` in `game/Campaign.js` decides what the shop shows. What was bought stays.
 
+**The seasonal shop.** `year` in `data/cosmetics.json` holds what comes and goes; `when` says with what: a month (`m1` to `m12`), a season or a holiday of `core/season.js`, which also knows the holidays that move. `almanac()` in `game/Campaign.js` is what is in stock today, `render/hatsYear.js` draws the hats and `render/lively.js` moves their parts in the shader. `?day=07-04` in the address pretends it is that day.
+
+**Halloween** is from October 18 to 31 (`?season=spook`). `render/spook.js` has the pieces; they stand on the spots `render/yule.js` and `hangout/yule.js` found for Christmas, so nothing is ever in the way. The menus get lanterns and cobwebs from `ui/tinsel.js`.
+
 **Christmas** is in `src/core/season.js`: from December 24 up to and including January 1, by the clock of the computer (`?season=xmas` or `?season=off` in the address overrules it). Then every flamingo that is not a player's wears a hat (`render/santa.js`), a little snow falls and lies about (`render/flurry.js`, `uSnow`), tracks, hangouts and arenas are decorated (`render/yule.js`, `hangout/yule.js`, `party/yuleSet.js`), the menus wear a garland and snow (`ui/tinsel.js`) and play nothing but carols (`CAROLS` in `audio/tunes.js`), and the Santa Flamingo flies past in every mode and hides in every hangout (`render/sleigh.js`, words in `story/santa.js`). Only the looks change, never the rules. Six of the carols are recordings by bands of the United States Air Force, which are in the public domain: the Airmen of Note, the Diplomats, and Starlifter with Roots in Blue, from Wikimedia Commons.
 
 **Volume.** `LEVELS` in `Audio.js` lists the sliders. Each scales one of the engine's `lanes`.

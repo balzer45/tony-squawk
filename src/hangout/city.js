@@ -1,6 +1,7 @@
 // The Edge of the Map: a whole city around the last hangout. Where every street and building stands, and what a bird can stand on or bump into. No drawing.
 //   Streets run on a grid. One letter per block says what is there; blocks of the same capital-size place (plaza, park, stadium, airport, farm) have no street between them.
 import { countryMakers, landmarks } from './country.js';
+import { citySpots } from './citySpots.js';
 const hyp = Math.hypot;
 export const PITCH = 72, HALF = 7, SAFE = 65, X0 = -7, Z0 = -18, COLS = 23, ROWS = 20, WADE = -0.5, DECK = 9;
 // from the north end (z = 144) down to the far south (z = -1296); left is west (x = -504). The first fourteen columns and fifteen rows are the city, the rest is the country around it
@@ -126,7 +127,7 @@ export function theCity() {
   { const X = 360, Z = -864; for (let i = 0; i < 9; i++) d('box', i % 2 ? '#d8b040' : '#9ac050', X - 112 + i * 28, 0.05, Z + 38, 26, 0.08, 56); add('barn', X - 60, Z - 30, 12, 9, 9, { c: '#c0283a', seed: 2 }); d('wedge', '#8a5a4a', X - 60, 11.4, Z - 30, 25, 5, 19); door(X - 60, Z - 20.98, 0, 'workshop', 'The Big Red Barn'); for (let i = 0; i < 16; i++) { const x = X - 20 + (i % 8) * 14, z = Z - 14 - Math.floor(i / 8) * 26; add('bale', x, z, 1.7, 1.7, 1.5 + (i % 3) * 1.5, { c: '#e8c050' }); } add('mill', X + 60, Z - 50, 4.6, 0, 16, { hide: true }); d('taper', '#fff3d1', X + 60, 8, Z - 50, 4.8, 16, 4.8); d('cone', '#c4583a', X + 60, 18, Z - 50, 3.6, 4, 3.6); shrimps.push([X - 60, 14.8, Z - 30], [X + 60, 1, Z - 44]); }
   // the highways: what holds them up, and the low walls along the edges
   for (const D of DECKS) { const o = (u, v) => (D.x ? [u, D.at + v] : [D.at + v, u]); for (let u = D.a + RAMP + 9; u < D.b - RAMP; u += 24) { const near = Math.abs(u / PITCH - Math.round(u / PITCH)) * PITCH; if (near < HALF + 2) continue; for (const v of [-6, 6]) { const [x, z] = o(u, v); add('pier', x, z, 0.6, 0.6, DECK - 0.8, { hide: true }); d('box', '#c8b8e0', x, (DECK - 0.8) / 2, z, 1.2, DECK - 0.8, 1.2); } } }
-  { const H = { add, d, tree, shrimps, vents, door, pick, rnd, NEON }; lay(NEW, Z0, X0 + COLS, countryMakers(H)); landmarks(H); bridges(d); }
+  { const H = { add, d, tree, shrimps, vents, door, pick, rnd, NEON }; lay(NEW, Z0, X0 + COLS, countryMakers(H)); landmarks(H); citySpots(H); bridges(d); }
   solids.forEach((o, n) => { const hz = o.hz || o.hx, m = 1.6; for (let i = Math.floor((o.x - o.hx - m) / SIZE); i <= Math.floor((o.x + o.hx + m) / SIZE); i++) for (let j = Math.floor((o.z - hz - m) / SIZE); j <= Math.floor((o.z + hz + m) / SIZE); j++) { const k = key(i, j); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(solids[n]); } });
   const NONE = [], near = (x, z) => cells.get(key(Math.floor(x / SIZE), Math.floor(z / SIZE))) ?? NONE; made = { solids, deco, vents, shrimps, parks, trees, doors, near }; return made;
 }

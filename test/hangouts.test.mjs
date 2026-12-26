@@ -1,6 +1,8 @@
 import { PLAY } from '../src/hangout/fresh.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { cityWalls, theCity } from '../src/hangout/city.js';
+import { ALL_EGGS, EGGS, EGG_PAY } from '../src/hangout/citySpots.js';
 import { FUN } from '../src/hangout/fun.js';
 import { PLAN } from '../src/hangout/grow.js';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -24,7 +26,7 @@ const inside = (o, x, z, m) => (o.hz ? Math.abs(x - o.x) < o.hx + m && Math.abs(
 
 test('one hangout per league, and nobody stands in a wall or the water', () => {
   assert.deepEqual(PLACES.map((p) => p.id), LEAGUES.map((l) => l.id)); assert.equal(new Set(PLACES.map((p) => p.name)).size, 10);
-  PLACES.forEach((P, li) => { for (const save of [at(li), at(10)]) { const s = begin(save, li); assert.ok(s.folk.length >= 9, P.id); for (const n of s.folk) { assert.ok(!s.solids.some((o) => o.h > n.y + 0.7 && inside(o, n.x, n.z, 0.4)), `${n.name} in ${P.id}`); assert.ok(n.y >= 0, `${n.name} is wet`); assert.ok(Math.hypot(n.x, n.z) < P.r); } assert.equal(new Set(s.folk.map((n) => n.name)).size, s.folk.length); }
+  PLACES.forEach((P, li) => { for (const save of [at(li), at(10)]) { const s = begin(save, li); assert.ok(s.folk.length >= 9, P.id); for (const n of s.folk) { assert.ok(!s.solids.some((o) => o.h > n.y + 0.7 && inside(o, n.x, n.z, 0.4)), `${n.name} in ${P.id}`); assert.ok(n.y >= 0, `${n.name} is wet`); assert.ok(P.city ? theCity().near(n.x, n.z) && !cityWalls({ x: n.x, y: n.y, z: n.z }) : Math.hypot(n.x, n.z) < P.r, `${n.name} is in ${P.id}`); } assert.equal(new Set(s.folk.map((n) => n.name)).size, s.folk.length); }
     for (const [k, [x, z]] of Object.entries(P.spots)) assert.ok(!P.solids.map(solid).some((o) => inside(o, x, z, 0.6)), `${P.id} ${k} can be stood at`); assert.equal(P.feathers.length, 5); });
 });
 test('four birds wander for a minute without leaving, sinking or walking through anything', () => {
@@ -61,8 +63,8 @@ test('every water has fish of its own, and every fish can be caught there', () =
 });
 test('a hangout is a nice extra, not a way around racing', () => {
   const h = newHang(); let first = 0, n = 0; for (const k of FISH_IDS) { const r = landFish(h, k, 1); assert.ok(r.first); first += r.pay; const again = landFish(h, k, 0.5); assert.ok(!again.first && !again.best && again.pay === 0); if (h.basket && k !== FISH_IDS.at(-1) && FISH_IDS.indexOf(k) % 20 !== 19) continue; const sold = sellFish(h, 0); n += sold.n; first += sold.pay; } assert.equal(n, FISH_IDS.length * 2); assert.equal(h.fish.minnow[0], 2);
-  const all = first + PLACES.length * (5 * FEATHER_PAY + ALL_FEATHERS + FAVOR_PAY) + PLACES.reduce((n, P) => n + P.things.length * JOB_PAY + P.shrimps.length * SHRIMP_PAY, 0); assert.ok(all < FULL_GARAGE * 0.12, `${all} of ${FULL_GARAGE}`);
-  assert.deepEqual(cleanHang(JSON.parse(JSON.stringify(h)), PLACES.map((p) => p.id)), h); const junk = cleanHang({ been: 3, feathers: { pond: [1, 1, 9, 'x', 2] }, fish: { minnow: ['a', 1], gold: [2, 1.23] }, favor: { marsh: 7, pond: 2 }, heard: { a: -1, b: 2 } }, ['pond', 'marsh']); assert.deepEqual(junk, { been: {}, feathers: { pond: [1, 2] }, fish: { gold: [2, 1.2] }, favor: { pond: 2 }, heard: { b: 2 }, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, plan: PLAN }); assert.deepEqual(cleanHang(null, []), newHang());
+  const all = first + PLACES.length * (5 * FEATHER_PAY + ALL_FEATHERS + FAVOR_PAY) + PLACES.reduce((n, P) => n + P.things.length * JOB_PAY + P.shrimps.length * SHRIMP_PAY, 0) + EGGS.length * EGG_PAY + ALL_EGGS; assert.ok(all < FULL_GARAGE * 0.12, `${all} of ${FULL_GARAGE}`);
+  assert.deepEqual(cleanHang(JSON.parse(JSON.stringify(h)), PLACES.map((p) => p.id)), h); const junk = cleanHang({ been: 3, feathers: { pond: [1, 1, 9, 'x', 2] }, fish: { minnow: ['a', 1], gold: [2, 1.23] }, favor: { marsh: 7, pond: 2 }, heard: { a: -1, b: 2 } }, ['pond', 'marsh']); assert.deepEqual(junk, { been: {}, feathers: { pond: [1, 2] }, fish: { gold: [2, 1.2] }, favor: { pond: 2 }, heard: { b: 2 }, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, eggs: [], plan: PLAN }); assert.deepEqual(cleanHang(null, []), newHang());
 });
 test('a fish is worth more the rarer and the bigger it is, and Skipper Gill buys the basket of whoever talks to him', () => {
   for (const k of FISH_IDS) { const [a, z] = FISH[k].kg, lo = fishPrice(k, a), hi = fishPrice(k, z); assert.ok(lo > 0 && hi <= 100, `${k} ${lo} to ${hi}`); if (z > a) assert.ok(hi > lo * 2.5 && fishPrice(k, (a + z) / 2) > lo, k); } const mid = (k) => fishPrice(k, (FISH[k].kg[0] + FISH[k].kg[1]) / 2); assert.ok(mid('minnow') < mid('lilycarp') && mid('lilycarp') < mid('marlin') && mid('marlin') < mid('groove'));

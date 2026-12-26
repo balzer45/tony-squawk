@@ -11,6 +11,7 @@ import { coverStep, findCover, leave, modeHold } from './cover.js';
 import { armed, arms, outCold, troubleInit, troubleStep } from './trouble.js';
 import { folkInit, folkStep, greet, nearFolk } from './townsfolk.js';
 import { FAR } from './actKit.js';
+import { EGGS, danceEggs, nearEgg, pokeEgg, refuel } from './citySpots.js';
 import { ACTS, actOf, actOwn, actStep, join } from './acts.js';
 import { begin, nearThings, quit, riding, toysOf, toysStep, working } from './things.js';
 import { COURT_D, COURT_W, NAMES, PLACES } from './places.js';
@@ -37,7 +38,7 @@ export function nearest(s, b) {
   let best = null, bd = 1; const P = s.place, try1 = (kind, id, label, x, z, r) => { const d = hyp(b.x - x, b.z - z) / r; if (d < bd) { bd = d; best = { kind, id, label }; } };
   { const [x, z, r] = P.spots.board; try1('spot', 'board', NAMES.board, x, z, r); } for (const c of P.cabinets) try1('game', c.id, `Play ${cabinetName(c.id)}`, c.x + Math.sin(c.turn) * 1.6, c.z + Math.cos(c.turn) * 1.6, 1.7);
   s.folk.forEach((n, i) => { if (n.busy < 0 && Math.abs(n.y - b.y) < 1.5) try1('folk', i, `Talk to ${n.name}`, n.x, n.z, 2.9); });
-  nearThings(s, b, try1); const X = actOf(s); if (X) try1('act', P.id, X.call, X.at[0], X.at[1], X.at[2]); if (P.city) { nearFolk(s, b, try1); const D = s.map && b.grounded && !(b.rest > 0) ? doorNear(s, b) : null; if (D && D.d / 6 < bd) { bd = D.d / 6;   /* somebody walking past does not get between you and the handle */ best = { kind: 'door', id: D.door, label: `Go in: ${s.map.rooms[D.door].name}` }; } }
+  nearThings(s, b, try1); const X = actOf(s); if (X) try1('act', P.id, X.call, X.at[0], X.at[1], X.at[2]); if (P.city) { nearFolk(s, b, try1); nearEgg(s, b, try1); const D = s.map && b.grounded && !(b.rest > 0) ? doorNear(s, b) : null; if (D && D.d / 6 < bd) { bd = D.d / 6;   /* somebody walking past does not get between you and the handle */ best = { kind: 'door', id: D.door, label: `Go in: ${s.map.rooms[D.door].name}` }; } }
   if (!best && b.grounded && b.y > -0.2 && b.y < 1.2) { const d = hyp(b.x - s.pool.x, b.z - s.pool.z); if (d < s.pool.r + 2.4 && d > s.pool.r - 0.4) best = { kind: 'fish', id: 0, label: 'Go fishing' }; }
   return best;
 }
@@ -66,6 +67,7 @@ function lifted(s, b, dt) {
 }
 /** What happens to a bird by the way: trampolines, dripping, feathers. */
 function passing(s, b, dt) {
+  if (s.place.city) { if (!b.race) refuel(s, b, dt); danceEggs(s, b, dt); }
   const thrown = lifted(s, b, dt); if (thrown) s.mark('boing', thrown[0], thrown[3], thrown[1]);
   if (b.y < -0.2 && b.speed > 3 && (b.wet = (b.wet ?? 0) - dt) <= 0) { b.wet = 0.18; s.mark('drip', b.x, 0, b.z); }
   s.place.feathers.forEach(([x, y, z], i) => { if (!s.found.includes(i) && hyp(b.x - x, b.z - z) < 1.7 && Math.abs(b.y + 1.2 - y) < 2) { s.found.push(i); s.mark('feather', x, y, z, { id: b.id, who: b.human, i }); s.tell(b, 'driftTier', { tier: 3 }); } });
@@ -84,7 +86,7 @@ function meet(s, b, inp) {
   const N = b.near; b.finished = false; b.vx = b.vz = 0;
   if (N.kind === 'game') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: 'game', game: N.id }); return; }
   if (N.kind === 'spot') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: N.id }); return; }
-  if (N.kind === 'citizen') return greet(s, b, N.id); if (N.kind === 'door') { Object.assign(b, { race: null, cover: null }); if (b.arm) b.arm.out = false; return enter(s, b, N.id); }
+  if (N.kind === 'egg') return pokeEgg(s, b, N.id); if (N.kind === 'citizen') return greet(s, b, N.id); if (N.kind === 'door') { Object.assign(b, { race: null, cover: null }); if (b.arm) b.arm.out = false; return enter(s, b, N.id); }
   if (N.kind === 'thing') return begin(s, b, N.id); if (N.kind === 'act') { quit(s, b); return join(s, b); }
   if (N.kind === 'fish') { newRod(b); b.rod.x = b.x + (s.pool.x - b.x) * 0.45; b.rod.z = b.z + (s.pool.z - b.z) * 0.45; s.say(b, 'Aim, then press to cast', '#7ff5c0'); return; }
   const n = s.folk[N.id], c = s.chat(n, b); n.busy = b.id; n.mood = null; b.talk = { n: N.id, lines: c.lines, say: c.say ?? [], key: c.key ?? null, shop: c.shop ?? null, end: c.end ?? null, i: 0, t: 0 }; b.held.tri = !!inp.tri; s.tell(b, 'word', { n: N.id }); return;
@@ -154,14 +156,14 @@ export const HANG = {
 };
 
 // ---------- what a save remembers about the hangouts
-export const newHang = () => ({ been: {}, feathers: {}, fish: {}, favor: {}, heard: {}, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, plan: PLAN });
+export const newHang = () => ({ been: {}, feathers: {}, fish: {}, favor: {}, heard: {}, basket: {}, hoops: 0, fun: {}, done: {}, shrimp: {}, eggs: [], plan: PLAN });
 export function cleanHang(raw, ids) {
   const h = newHang(); if (!raw || typeof raw !== 'object') return h; const n = (x) => Number.isFinite(x) && x >= 0;
   for (const id of ids) { if (raw.been?.[id]) h.been[id] = 1; if (n(raw.fun?.[id])) h.fun[id] = Math.floor(raw.fun[id]); const f = raw.feathers?.[id]; if (Array.isArray(f)) h.feathers[id] = [...new Set(f.filter((i) => Number.isInteger(i) && i >= 0 && i < 5))]; if ([1, 2].includes(raw.favor?.[id])) h.favor[id] = raw.favor[id]; for (const k of ['done', 'shrimp']) { const L = raw[k]?.[id]; if (Array.isArray(L)) { const ok = [...new Set(L.filter((i) => Number.isInteger(i) && i >= 0 && i < 400))]; const P = PLACES.find((q) => q.id === id), list = k === 'done' ? 'things' : 'shrimps', now = (raw.plan >= PLAN ? ok : moved(P, ids.indexOf(id), list, ok, raw.plan ?? 0)).filter((i) => i < (P?.[list]?.length ?? 400)); if (now.length) h[k][id] = now; } } }
   for (const k of Object.keys(FISH)) { const f = raw.fish?.[k]; if (Array.isArray(f) && n(f[0]) && n(f[1])) h.fish[k] = [Math.floor(f[0]), +f[1].toFixed(1)]; }
   for (const [k, v] of Object.entries(raw.heard ?? {}).slice(0, 200)) if (n(v)) h.heard[String(k).slice(0, 40)] = Math.floor(v); 
   for (const i of [0, 1, 2, 3, ...Object.keys(raw.basket ?? {}).filter((k) => k.startsWith('G:') && k.length < 24).slice(0, 12)]) { const B = raw.basket?.[i]; if (Array.isArray(B)) { const ok = B.filter((q) => Array.isArray(q) && Object.hasOwn(FISH, q[0]) && n(q[1]) && q[1] <= FISH[q[0]].kg[1]).slice(0, BASKET).map(([k, kg]) => [k, +kg.toFixed(1)]); if (ok.length) h.basket[i] = ok; } }
-  if (n(raw.hoops)) h.hoops = Math.floor(raw.hoops); return h;
+  if (Array.isArray(raw.eggs)) h.eggs = [...new Set(raw.eggs.filter((i) => Number.isInteger(i) && i >= 0 && i < EGGS.length))]; if (n(raw.hoops)) h.hoops = Math.floor(raw.hoops); return h;
 }
 export const BASKET = 60;
 /** What the fisherman gives for one: rarer and harder kinds are worth more, and so is a big one of its kind, up to three times a small one. Pocket money, so racing stays the way to get rich. */

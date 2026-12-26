@@ -119,6 +119,8 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 
 With a gun out you are on foot. Put it away to go on in race mode. Birds plead when aimed at and run when they hear a shot. Up to five wanted stars bring up to ten police, better armed with each star. At one star they only want to catch you. Stay out of sight and the stars go. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
 
+**Gas stations, far shops and secrets.** `hangout/citySpots.js` has all three. Nine Gulp & Go stations fill the boost of whoever is on the forecourt, in about a second, running or on foot. Five shops are each shaped like what they are about: a top hat downtown, a diving helmet in the Featherbones, a toadstool in the swamp, a boot in Sweetgrass and a kettle in Pine Hollow. Each sells four things that no other shop has (`map` in `data/cosmetics.json`, drawn by `render/hatsCity.js`). Both are on the map. Eight secrets are not: each is something to press or a place to dance, gives everybody in the crew something to wear and 150 SB, and all eight together give The Golden Goose and 1,000 SB more. The keepers of the far shops drop hints. The sixth shop, The Almanac, stands on the plaza and sells what the time of year brings; the tree on its roof and the light over the door change with the month. The same shelf is a tab in every garage and clothes shop.
+
 ## A look of its own
 
 The things you can do are the same kinds everywhere, but no two hangouts share a drawing. Each kit draws its own lamps, seats, shops, trees, fences, stage, court, ball, net, arcade cabinets, balloons, bells, goals and so on, and a test compares all of them.

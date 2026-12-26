@@ -7,8 +7,8 @@ import { courtOf, handOut } from './party/career.js';
 import * as THREE from 'three';
 import { clamp } from './core/math.js';
 import { randomSeedName } from './core/rng.js';
-import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES, seasonal, wareOf } from './core/data.js';
-import { yule } from './core/season.js';
+import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES, seasonal, storeWares, wareOf } from './core/data.js';
+import { dateText, daysLeft, nextUp, onNow, yule } from './core/season.js';
 import { buildTuning } from './sim/tuning.js';
 import { AIDriver } from './sim/AIDriver.js';
 import { parseCode, planTour, formatCode, CLASSIC, LAPS, lapFor, anyBiome, near } from './track/library.js';
@@ -57,6 +57,7 @@ import { createPep } from './ui/pep.js';
 import { aboutHTML } from './party/about.js';
 import { SIZES, fitMenus, hudPixels, hudScale, hudSize } from './ui/scale.js';
 import { PLACES } from './hangout/places.js';
+import { STORES } from './hangout/citySpots.js';
 import { hangTinsel } from './ui/tinsel.js';
 import { SantaFlight } from './render/sleigh.js';
 import { createPirates } from './story/pirateShow.js';
@@ -399,29 +400,31 @@ panel.addEventListener('pointermove', (e) => { if (mouse) tryFrom(e.target, fals
 const watchFocus = () => { const el = document.activeElement; if (el !== lastFocus) { lastFocus?.classList.remove('lit'); lastFocus = el; if (panel.contains(el)) lastIn = el; tryFrom(el, true); } previews.update(post.dt || 1 / 60, el, mouse); el?.classList.toggle('lit', !mouse && panel.contains(el)); };
 /** The shelf of a slot, cheapest first; at Christmas the seasonal things stand in front. */
 const shelfOf = (P, k) => C.shelf(P, k).sort((a, b) => (a.price && b.price ? seasonal(k, b.id) - seasonal(k, a.id) : 0) || a.price - b.price || a.level - b.level);
-let garageFor = null;                                  // party mode and the hangouts borrow the garage: { crew, back, only: 'tune' | 'wear' }
+let garageFor = null;                                  // party mode and the hangouts borrow the garage: { crew, back, only: 'tune' | 'wear' | 'wear:' and a shop of the open world }
 /** One upgrade of a flamingo, written out: what it wears for it next, and every attribute it lifts, from what it is now to what one more level makes of it. */
 function gainsOf(levels, k) {
   const n = levels[k], top = n >= C.TIERS, next = top ? null : pieceAt(k, n + 1);
   return `${UPGRADES.upgrades[k].role}. ${top ? 'Every piece is fitted' : `Next on your flamingo: ${next.name}`}<i class="gains">${gains(levels, k).map((a) => `<i><u>${a.name}</u><em>${percent(a.now)}${top ? '' : ` <q>${percent(a.next)}</q>`}</em><s><s style="width:${Math.min(100, (a.next / a.full) * 100).toFixed(1)}%"></s><s style="width:${Math.min(100, (a.now / a.full) * 100).toFixed(1)}%"></s></s></i>`).join('')}</i>`;
 }
+/** What a stretch of the seasonal shelf is there for, and for how long. */
+const shelfHead = (id) => { const o = onNow().find((q) => q.id === id), n = o && daysLeft(o); return `<h3 class="when">${!o ? 'Christmas <small>until January 1</small>' : `${/^m\d/.test(id) ? `Piece of the month: ${o.name}` : o.name} <small>${n === 1 ? 'last day today' : n < 15 ? `${n} days left` : `until ${dateText(o.to)}`}</small>`}</h3>`; };
 /** Whoever was paid back for the 25 old upgrades and has not been to the garage since. */
 const owed = (P) => (P?.refund > 0 ? `Upgrades are simpler now: five instead of 25. Everything ${esc(P.name)} had paid for the old ones is back in the purse: ${money(P.refund)}.` : '');
 function garage(who, slotTab = 'up') {
   const crew = garageFor?.crew ?? save.crew, only = garageFor?.only;
-  const tuning = () => slotTab === 'up';
+  const store = only?.startsWith('wear:') ? only.slice(5) : null, tuning = () => slotTab === 'up', year = () => store === 'almanac' || ((!only || only === 'wear') && slotTab === 'now'), part = (id) => (store || year() ? id.split(':') : [slotTab, id]);   // a shop of the open world has one shelf for everything, so its rows say which slot they are for; so has the seasonal shop, which every garage and clothes shop has a door to
   let trying = null, armed = null;                       // item on show, item waiting for a second press
-  const costOf = (P, c) => { const lv = C.playerLevel(P); return c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`) ? { own: true } : lv < c.level ? { why: `Unlocks at level ${c.level}` } : P.bucks < c.price ? { why: `${money(c.price - P.bucks)} short` } : {}; };
+  const costOf = (P, c, slot = slotTab) => { const lv = C.playerLevel(P); return c.price === 0 || P.owned.includes(`${slot}:${c.id}`) ? { own: true } : lv < c.level ? { why: `Unlocks at level ${c.level}` } : P.bucks < c.price ? { why: `${money(c.price - P.bucks)} short` } : {}; };
   /** Highlighting an item puts it on the bird; leaving the list puts the real outfit back. Nothing is spent or saved. */
   const tryOn = (id) => {
     if (id === trying || !(stage instanceof GarageStage)) return; const P = p(); trying = id; if (armed !== id) armed = null;
-    const up = tuning() && id && UPGRADES.upgrades[id], c = !up && id && wareOf(slotTab, id), note = panel.querySelector('.note'); panel.querySelectorAll('.item.arm').forEach((b) => { b.classList.remove('arm'); b.querySelector('b').textContent = b.dataset.was; });
+    const up = tuning() && id && UPGRADES.upgrades[id], [slot, own] = id && !up ? part(id) : [slotTab, id], c = !up && id && wareOf(slot, own), note = panel.querySelector('.note'); panel.querySelectorAll('.item.arm').forEach((b) => { b.classList.remove('arm'); b.querySelector('b').textContent = b.dataset.was; });
     if (up) { // show the piece the next level fits
       const n = P.upgrades[id], look = C.lookOfPlayer(P), q = pieceAt(id, Math.min(C.TIERS, n + 1)); look.gear[id] = Math.min(C.TIERS, n + 1); stage.setLook(look, false, q.piece); if (note) note.textContent = n >= C.TIERS ? `${up.name}: fully upgraded.` : `Trying on ${q.name}, which comes with ${up.name} level ${n + 1}.`; return;
     }
     if (!c) { stage.setLook(C.lookOfPlayer(P)); if (note) note.textContent = ''; return; }
-    stage.preview({ ...C.lookOfPlayer(P), [slotTab]: id }, slotTab); const s = costOf(P, c);
-    if (note) note.textContent = P.look[slotTab] === id ? `Wearing ${c.name}.` : s.own ? `Trying on ${c.name}. You own it.` : `Trying on ${c.name}. ${money(c.price)}${s.why ? `, ${s.why.toLowerCase()}` : ''}.`;
+    stage.preview({ ...C.lookOfPlayer(P), [slot]: own }, slot); const s = costOf(P, c, slot);
+    if (note) note.textContent = P.look[slot] === own ? `Wearing ${c.name}.` : s.own ? `Trying on ${c.name}. You own it.` : `Trying on ${c.name}. ${money(c.price)}${s.why ? `, ${s.why.toLowerCase()}` : ''}.`;
   };
   state = 'garage'; const p = () => save.players[who]; if (parked) hud.msg = []; if (!(stage instanceof GarageStage)) setStage(new GarageStage(C.lookOfPlayer(p()))); else stage.setLook(C.lookOfPlayer(p()));
   garageTry = tryOn;
@@ -429,18 +432,18 @@ function garage(who, slotTab = 'up') {
     const P = p(), lv = C.playerLevel(P), S = COSMETICS.slots;
     const fitted = (keys) => keys.reduce((n, k) => n + P.upgrades[k], 0), owned = (k) => C.shelf(P, k).filter((c) => c.price === 0 || P.owned.includes(`${k}:${c.id}`)).length;
     const body = tuning() ? statKeys.map((k) => { const n = P.upgrades[k], cost = C.upgradeCost(k, n); return item(`${UPGRADES.upgrades[k].name} <span class="pips">Level ${n} of ${C.TIERS}</span>`, gainsOf(P.upgrades, k), cost === null ? 'Maxed' : money(cost), 'buy', k, { off: cost === null || P.bucks < cost, cls: 'up' }); }).join('')
-      : shelfOf(P, slotTab).map((c) => { const own = c.price === 0 || P.owned.includes(`${slotTab}:${c.id}`), on = (P.look[slotTab] ?? 'none') === c.id, low = lv < c.level; return item(`${c.body ? `<i class="dot" style="background:linear-gradient(120deg,${c.body} 45%,${c.tip ?? c.body} 55% 78%,${c.accent} 79%)"></i>` : ''}${esc(c.name)}`, own ? 'Owned' : low ? `Level ${c.level}` : seasonal(slotTab, c.id) ? 'Christmas only' : 'Available', on ? 'Wearing' : own ? 'Wear' : money(c.price), 'wear', c.id, { cls: on ? 'on' : !own && (low || P.bucks < c.price) ? 'dim' : '' }); }).join('');
-    return [`<section class="card mid tall"><h2>${only ? esc(PLACES[hang.at][only === 'tune' ? 'tuner' : 'shop']) : 'Garage'}</h2>${crew > 1 ? `<div class="tabs">${save.players.slice(0, crew).map((q, i) => tab(esc(q.name), 'who', i, i === who)).join('')}</div>` : ''}
+      : (year() ? C.almanac() : store ? storeWares(store) : shelfOf(P, slotTab).map((c) => [slotTab, c])).map(([slot, c], i, L) => { const own = c.price === 0 || P.owned.includes(`${slot}:${c.id}`), on = (P.look[slot] ?? 'none') === c.id, low = lv < c.level, mixed = store || year(), head = year() && (i === 0 || L[i - 1][1].when !== c.when) ? shelfHead(c.when) : ''; return head + item(`${c.body ? `<i class="dot" style="background:linear-gradient(120deg,${c.body} 45%,${c.tip ?? c.body} 55% 78%,${c.accent} 79%)"></i>` : ''}${esc(c.name)}`, `${mixed ? `${S[slot]}. ` : ''}${own ? 'Owned' : low ? `Level ${c.level}` : year() ? 'In season' : store ? 'Only sold here' : seasonal(slot, c.id) ? 'Christmas only' : 'Available'}`, on ? 'Wearing' : own ? 'Wear' : money(c.price), 'wear', mixed ? `${slot}:${c.id}` : c.id, { cls: on ? 'on' : !own && (low || P.bucks < c.price) ? 'dim' : '' }); }).join('');
+    return [`<section class="card mid tall"><h2>${store ? esc(STORES[store].name) : only ? esc(PLACES[hang.at][only === 'tune' ? 'tuner' : 'shop']) : 'Garage'}</h2>${crew > 1 ? `<div class="tabs">${save.players.slice(0, crew).map((q, i) => tab(esc(q.name), 'who', i, i === who)).join('')}</div>` : ''}
       <p class="purse"><b>${money(P.bucks)}</b><span>Level ${lv}</span><span>${fitted(statKeys)} of ${statKeys.length * C.TIERS} upgrades</span></p>
-      ${only === 'tune' ? '' : `<div class="stack">${btn('Create your flamingo: shape, face, colours', 'create', undefined, 'alt')}</div>`}${P.refund ? `<p class="aim"><b>${owed(P)}</b></p>` : ''}${only === 'tune' ? '' : `<h3>${only === 'wear' ? 'Style' : 'Upgrades and style'}</h3><div class="tabs">${only === 'wear' ? '' : tab('Upgrades', 'tab', 'up', slotTab === 'up')}${Object.entries(S).filter(([k]) => C.shelf(P, k).length > 1).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}</div>`}
-      <p style="margin-bottom:10px">${tuning() ? 'Each level lifts everything you see listed. Highlight to see what it adds to your flamingo, press to buy. Rivals spend more as you do, from the next event on.' : `Highlight to try on. Press twice to buy. You own ${owned(slotTab)} of ${C.shelf(P, slotTab).length}.${yule() ? ' Christmas things leave the shop after January 1, but what you buy is yours for good.' : ''}`}</p><div class="${tuning() ? 'stack' : 'wares'}">${body}</div><p class="note tryon" aria-live="polite"></p>
+      ${only === 'tune' || store ? '' : `<div class="stack">${btn('Create your flamingo: shape, face, colours', 'create', undefined, 'alt')}</div>`}${P.refund ? `<p class="aim"><b>${owed(P)}</b></p>` : ''}${only === 'tune' || store ? '' : `<h3>${only === 'wear' ? 'Style' : 'Upgrades and style'}</h3><div class="tabs">${only === 'wear' ? '' : tab('Upgrades', 'tab', 'up', slotTab === 'up')}${Object.entries(S).filter(([k]) => C.shelf(P, k).length > 1).map(([k, n]) => tab(n, 'tab', k, slotTab === k)).join('')}${tab('Seasonal shop', 'tab', 'now', slotTab === 'now')}</div>`}
+      <p style="margin-bottom:10px">${tuning() ? 'Each level lifts everything you see listed. Highlight to see what it adds to your flamingo, press to buy. Rivals spend more as you do, from the next event on.' : year() ? `Highlight to try on. Press twice to buy. What you buy is yours all year. Next: ${esc(nextUp().name)}, from ${dateText(nextUp().from)}.` : store ? 'Highlight to try on. Press twice to buy. No other shop has these. What you buy joins your wardrobe.' : `Highlight to try on. Press twice to buy. You own ${owned(slotTab)} of ${C.shelf(P, slotTab).length}.${yule() ? ' Christmas things leave the shop after January 1, but what you buy is yours for good.' : ''}`}</p><div class="${tuning() ? 'stack' : 'wares'}">${body}</div><p class="note tryon" aria-live="polite"></p>
       <label style="margin-top:14px">Name<input id="name" maxlength="14" value="${esc(P.name)}"></label><div class="stack" style="margin-top:14px">${btn('Done', 'back', undefined, 'main')}</div></section>`,
     { create: () => { rename(); garageTry = null; creator.open(who, { crew, back: () => { garage(who, slotTab); } }); }, who: (i) => { rename(); garage(+i, slotTab); }, tab: (k) => { rename(); tryOn(null); slotTab = k; redraw(); if (k === 'dance') stage.setLook(C.lookOfPlayer(p()), true); }, back: () => { rename(); save.players.slice(0, crew).forEach((q) => { delete q.refund; }); persist(); const g = garageFor; garageFor = null; g ? g.back() : resultInfo ? results(true) : campaign('board'); },
       buy: (k) => { if (C.buyUpgrade(P, k)) { audio.fx('uiBuy'); persist(); trying = k; const q = pieceAt(k, P.upgrades[k]); stage.setLook(C.lookOfPlayer(P), false, q.piece); stage.sparkle(); redraw(); toast(`${UPGRADES.upgrades[k].name} level ${P.upgrades[k]}. New on your flamingo: ${q.name}.`); } }, wear: (id, b) => {
-        const c = wareOf(slotTab, id), s = costOf(P, c); tryOn(id);
+        const [slot, own] = part(id), c = wareOf(slot, own), s = costOf(P, c, slot); tryOn(id);
         if (s.why) return toast(`${c.name}: ${s.why.toLowerCase()}. Preview only.`);
         if (!s.own && armed !== id) { armed = id; const t = b.querySelector('b'); b.dataset.was = t.textContent; b.classList.add('arm'); t.textContent = `Buy for ${money(c.price)}?`; return toast(`Press again to buy ${c.name}.`); }
-        armed = trying = null; const r = C.chooseCosmetic(P, slotTab, id); if (r === 'bought') { audio.fx('uiBuy'); stage.sparkle(); } persist(); stage.setLook(C.lookOfPlayer(P), slotTab === 'dance'); redraw(); } }];
+        armed = trying = null; const r = C.chooseCosmetic(P, slot, own); if (r === 'bought') { audio.fx('uiBuy'); stage.sparkle(); } persist(); stage.setLook(C.lookOfPlayer(P), slotTab === 'dance'); redraw(); } }];
   });
   const rename = () => { const v = $('#name')?.value.trim(); if (v) { p().name = v.slice(0, 14); persist(); } };
 }
@@ -629,7 +632,7 @@ const birds = createFlockMenu({
 const story = createStory({ link, show, hide, btn, esc, panel, audio, persist, setStage, save: T, state: (s) => { state = s; } });
 const crib = createCrib({ pickOne, link, mine, item, redraw: () => redraw(), stage: () => stage, setStage, show, hide, btn, esc, money, audio, hud, kit, padText, persist, resume, story, campaign: () => campaign('board'), seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: (s) => setSession(s, 'crib') });
 const busy = () => !!parked || (ses?.ctx === 'hang' && state !== 'race');
-const hang = createHang({ savePrefs, link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), specials: (one) => { settle(); state = 'paused'; party.choose({ title: 'Party specials', ids: [...MINI_IDS, ...PHONE_IDS], one, back: resume, state: 'specials' }); }, optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, birds, levelRow, levelMenu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only === 'wear' ? 'palette' : 'up'); } });
+const hang = createHang({ savePrefs, link, mine, busy, settle: () => { settle(); resume(); }, play: (id, crew, name, back) => party.visit(id, crew, name, back), specials: (one) => { settle(); state = 'paused'; party.choose({ title: 'Party specials', ids: [...MINI_IDS, ...PHONE_IDS], one, back: resume, state: 'specials' }); }, optionList, opt, show, hide, btn, item, esc, money, audio, hud, kit, C, padText, persist, resume, board: raceBoard, codec, menu, birds, levelRow, levelMenu, joiner: (n) => { n > save.crew ? C.addPlayer(save) : C.dropPlayer(save); setCrew(save.crew); persist(); }, seats: seatsMenu, crew: setCrew, save: T, state: (s) => { state = s; }, session: () => ses, setSession: setHang, garage: (i, crew, back, only) => { garageFor = { crew, back, only }; garage(i, only?.startsWith('wear') ? 'palette' : 'up'); } });
 const resort = createResort({ show, hide, btn, item, esc, audio, hud, kit, C, padText, pickOne, crewRows, optRow, opt, optionList, toast, resume, menu, seats: (back) => seatsMenu(back, input.crew), seat: (n) => { seatPlayers(save, n); persist(); }, crew: setCrew, save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, state: (s) => { state = s; }, stateIs: (s) => state === s, session: () => ses, setSession: (s) => setSession(s, 'resort') });
 const lan = createLan({ coach, cards, mine, S, story, crib, hang, campaign, launch, goNext, out: hang.out, busy, clear: clearAway, radio: () => radio(S.radioRaw(T())), shown: (info) => { clearAway(); results(false, info); }, birds, arcade: () => ({ level: LEVELS[party.rules.level].off && T().crew < 2 ? 1 : party.rules.level, rules: party.rules }), stage: () => stage, setStage,
   files, adopt: moveIn, grab, show, screen: () => (panel.hidden ? null : screen?.id), pickOne, listen, crewRows, lapRows, lapLengths, lapWord, leagueRows, biomeRows, modeNotes: MODE_NOTES, hide, btn, item, esc, money, C, quick, settings, savePrefs, hud, audio, kit, padText, optionList, opt, resume, persist, menu, fmt, toast, slots: COSMETICS.slots, modes: MODES, modesFor, codeOf: quickCode, standard: standardMods,

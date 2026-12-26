@@ -194,4 +194,4 @@ There are ten leagues, each with its own hangout. The first five chapters are un
 
 ## The storyteller
 
-Pemberton Plume (`src/ui/teller.js`, words in `BEFORE` and `AFTER` of `src/story/guide.js`) opens every scene and sums up the big ones. He sits beside the text box and looks out of the screen, and he speaks to the person playing: he says "your flamingo" and never uses a name the player chose, so one recording fits everybody. Nobody in a scene sees or hears him. His voice, `x-tale`, was made on a Mac like those of the guest hosts.
+Pemberton Plume (`src/ui/teller.js`, words in `BEFORE` and `AFTER` of `src/story/guide.js`) opens every scene and sums up the big ones. He sits beside the text box and looks out of the screen, and he speaks to the person playing: he says "your flamingo" and never uses a name the player chose, so one recording fits everybody. Nobody in a scene sees or hears him. He has the voice of the narrator, so his lines are recorded under `narrator`.
