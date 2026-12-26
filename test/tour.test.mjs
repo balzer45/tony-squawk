@@ -6,7 +6,7 @@ import { RaceSim, STEP } from '../src/sim/RaceSim.js';
 import { placeOnTrack } from '../src/sim/FlamingoPhysics.js';
 import { formatCode, lendRoad, packRoad, parseCode, planTour, roadMark, trackFromCode } from '../src/track/library.js';
 import { farOf, roadOf, takePortal, together, WARP } from '../src/track/tour.js';
-import { jumped, windowAt } from '../src/render/warp.js';
+import { jumped, short, windowAt } from '../src/render/warp.js';
 import { field, SEEDS } from './helpers.mjs';
 
 test('every seed is a tour of five to seven different worlds, each in its own style, and all of them turn up', () => {
@@ -56,5 +56,6 @@ test('the jump between worlds takes everybody the same time, keeps their speed a
   assert.equal(Object.keys(out).length, 3); for (const r of rs) assert.ok(Math.abs(out[r.id] - went[r.id] - WARP) < 2.5 * STEP, `${out[r.id] - went[r.id]} s`);
 });
 test('the window to the next world only ever comes closer, and is right in front when the jump ends', () => {
-  let was = Infinity; for (let w = WARP; w >= 0; w -= 0.01) { const z = windowAt(jumped(w)); assert.ok(z <= was + 1e-9); was = z; } assert.ok(windowAt(0) > 600 && windowAt(1) < 3);
+  let was = Infinity; for (let w = WARP; w >= 0; w -= 0.01) { const z = windowAt(jumped(w)); assert.ok(z <= was + 1e-9); was = z; } assert.ok(windowAt(0) > 600 && windowAt(1) < -10);
+  assert.equal(short(0, 48), 0); assert.ok(Math.abs((short(0.01, 48) - short(0, 48)) / 0.01 - 48) < 2, 'it comes out at the speed it runs on with');
 });

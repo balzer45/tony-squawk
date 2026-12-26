@@ -2,7 +2,7 @@
 import { yule } from '../core/season.js';
 import { BOSS, CAST } from './cast.js';
 import { CHAPTERS, RADIO, SCENES, WHY } from './script.js';
-import { AFTER, RECAP, before, roleOf } from './guide.js';
+import { AFTER, RECAP, TELLER, before, roleOf } from './guide.js';
 import { newStory } from './state.js';
 import { LEAGUES, cupsPassed, eventOpen, findEvent, leagueOpen, record } from '../game/Campaign.js';
 import { CAMPAIGN } from '../core/data.js';
@@ -93,8 +93,8 @@ export function nameOf(save, who) {
 /** The lines of a scene for this crew and these choices, in order. A question keeps its answers. */
 export const linesOf = (save, id) => SCENES[id].lines.filter((l) => { const o = Array.isArray(l) ? l[2] ?? {} : l; return (!o.crew || save.crew >= o.crew) && (!o.solo || save.crew === 1) && (!o.if || save.story?.picks[o.if[0]] === o.if[1]); });
 
-/** The same lines with a written word before and after: where you are and why, and what it meant. Nobody speaks those. */
-export const toldOf = (save, id) => { const b = before(id), a = AFTER[id]; return [...(b ? [['narrator', b[1], { cam: 'wide', as: b[0], card: true }]] : []), ...linesOf(save, id), ...(a ? [['narrator', a, { cam: 'wide', as: 'What this means', card: true }]] : [])]; };
+/** The same lines with a word from the storyteller before and after: where you are and why, and what it meant. He says it to the player. */
+export const toldOf = (save, id) => { const b = before(id), a = AFTER[id]; return [...(b ? [[TELLER, b[1], { cam: 'wide', as: b[0], card: true, hey: id === 'prologue' }]] : []), ...linesOf(save, id), ...(a ? [[TELLER, a, { cam: 'wide', as: 'What this means', card: true }]] : [])]; };
 /** Who that is, in a few words. */
 export const roleIn = (save, who) => roleOf((id) => seen(save, id), who);
 /** The story so far: every finished chapter, and what you are after now. */

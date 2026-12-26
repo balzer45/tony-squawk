@@ -51,14 +51,29 @@ export function rivalBudget(li, players = null) {
 export const bossBudget = (li, players, heat) => Math.min(FULL_GARAGE, Math.round(Math.max(rivalBudget(li, players), worthOf(players), AI_DATA.leagues[li].garage * 1.5) * AI_DATA.leagues[li].boss.edge * lerp(0.9, 1.35, heat)));
 
 // ---------- heat: how hard the rivals try, 0 to 1. Win by a distance and they sharpen up; have a bad day and they ease off.
-export const HEAT = 0.4, EASIEST = -0.45;   // after enough bad days the rivals go easy on you
-export const heatOf = (save) => save.heat ?? HEAT;
-/** A boss is sharper than the field, but every loss to him since you last won makes him a little surer of himself, and easier to catch. */
-export const bossHeat = (save, li) => { const r = save.events[LEAGUES[li].events.at(-1).id]; return clamp(heatOf(save) + AI_DATA.leagues[li].boss.sharp - (r?.won ? 0 : 0.2 * Math.min(7, r?.runs ?? 0)), -0.9, 1.4); };
+export const HEAT = 0.4, EASIEST = -0.65, HARDEST = 1.2;   // after enough bad days the rivals go easy on you
+/** Difficulty of the campaign, chosen by the player. 'adaptive' follows save.heat, which moves after every race; the others stay where they are. gear: how much of the usual parts rivals can pay for. */
+export const LEVELS = {
+  adaptive: { name: 'Adaptive', note: 'Follows how you are doing. Win big and rivals sharpen up, have a bad day and they ease off' },
+  mellow: { name: 'Mellow', note: 'For the story and the scenery. Rivals brake early and wander about', heat: -0.75, gear: 0.6 },
+  easy: { name: 'Easygoing', note: 'Rivals race, but forgive a mistake or two', heat: -0.25, gear: 0.85 },
+  groovy: { name: 'Groovy', note: 'A fair fight from start to finish', heat: 0.35, gear: 1 },
+  wild: { name: 'Wild', note: 'Rivals race to win and spend more in the garage', heat: 0.85, gear: 1.1 },
+  far: { name: 'Far Out', note: 'The best they have, every race. Bosses never go easy on you', heat: 1.3, gear: 1.2 },
+};
+export const levelOf = (save) => (LEVELS[save.level] ? save.level : 'adaptive');
+export const adapts = (save) => levelOf(save) === 'adaptive';
+export const heatOf = (save) => LEVELS[levelOf(save)].heat ?? save.heat ?? HEAT;
+/** What adaptive has settled on for now, in words. */
+export const moodOf = (save) => { const h = save.heat ?? HEAT; return h < -0.3 ? 'very gentle' : h < 0.1 ? 'gentle' : h < 0.55 ? 'a fair fight' : h < 0.9 ? 'sharp' : 'as good as they get'; };
+/** Change the difficulty. What Adaptive had learned is kept for when it is chosen again. It counts from the next race on, also in the middle of a cup. */
+export function setLevel(save, id) { if (!LEVELS[id] || id === levelOf(save)) return false; save.level = id; const a = save.active, f = a && findEvent(a.id); if (f) a.budget = budgetNow(save, f.ev, f.li); return true; }
+/** A boss is sharper than the field, but on Adaptive every loss to him since you last won makes him a little surer of himself, and easier to catch. */
+export const bossHeat = (save, li) => { const r = save.events[LEAGUES[li].events.at(-1).id]; return clamp(heatOf(save) + AI_DATA.leagues[li].boss.sharp - (r?.won || !adapts(save) ? 0 : 0.2 * Math.min(7, r?.runs ?? 0)), -0.9, 1.4); };
 /** Driving for a league at this heat. Same physics for everyone: only skill, nerve and attention change. */
 export function levelFor(li, heat = HEAT, form = 0) { const L = AI_DATA.leagues[li], t = clamp(heat, -0.9, 1.4); return { corner: lerp(L.corner, L.hot, t) * (1 + form), pace: lerp(L.pace, 1.02, t) + form * 0.3, drift: lerp(L.drift, 1, Math.min(1, t)), reaction: Math.max(0.03, lerp(L.reaction, 0.05, t)), wobble: Math.max(0.05, lerp(L.wobble, 0.15, t)) }; }
 /** After a race. margin: how far ahead of the best rival the best player was, in laps; negative when beaten. */
-export function heatAfter(heat, { rank, margin, boss = false }) { const d = rank === 1 ? (margin > 0.12 ? 0.14 : margin > 0.04 ? 0.07 : 0.02) : boss ? -0.04 : rank === 2 ? 0 : rank === 3 ? -0.03 : rank < 6 ? -0.1 : -0.16; return clamp(Math.round((heat + d) * 100) / 100, EASIEST, 1); }
+export function heatAfter(heat, { rank, margin, boss = false }) { const d = rank === 1 ? (margin > 0.12 ? 0.14 : margin > 0.04 ? 0.07 : 0.02) : boss ? -0.04 : rank === 2 ? 0 : rank === 3 ? -0.03 : rank < 6 ? -0.1 : -0.16; return clamp(Math.round((heat + d) * 100) / 100, EASIEST, HARDEST); }
 export function buyUpgrade(player, stat) {
   const cost = upgradeCost(stat, player.upgrades[stat]);
   if (cost === null || player.bucks < cost) return false;
@@ -111,7 +126,7 @@ export const playerAt = (save, key) => save.players.find((p) => p.key === key) ?
 const isPlayer = (key) => /^(P\d|G:.*)$/.test(key);
 export const humanEntrant = (save, i) => ({ court: save.players[i].court ?? null, key: keyOf(save, i), name: save.players[i].name, human: i, kits: save.players[i].kits, cars: save.players[i].cars, mods: modsFor(save.players[i].upgrades), look: lookOfPlayer(save.players[i]) });
 
-const budgetNow = (save, ev, li) => { const us = save.players.slice(0, save.crew); return ev.type === 'boss' ? bossBudget(li, us, bossHeat(save, li)) : Math.round(rivalBudget(li, us) * lerp(0.7, 1.15, heatOf(save))); };
+const budgetNow = (save, ev, li) => { const us = save.players.slice(0, save.crew); return ev.type === 'boss' ? bossBudget(li, us, bossHeat(save, li)) : Math.round(rivalBudget(li, us) * (LEVELS[levelOf(save)].gear ?? lerp(0.7, 1.15, heatOf(save)))); };
 /** Begin (or restart) an event. State lives in save.active so a cup survives closing the game. */
 export function startEvent(save, id) {
   const { league, li, ev } = findEvent(id), run = record(save, id).runs + 1;
@@ -189,7 +204,7 @@ export function finishRace(save, sim) {
 
   for (const p of pay) { const pl = playerAt(save, p.racer.key); if (!pl) continue; const before = playerLevel(pl); pl.bucks += p.total; pl.earned += p.total; pl.xp += Math.round(p.total * 0.8) + 40; p.levelUp = playerLevel(pl) > before ? playerLevel(pl) : 0; }
   const best = Math.min(...hs.map((r) => r.finishTime || Infinity)), chase = Math.min(...sim.racers.filter((r) => r.human < 0).map((r) => r.finishTime || Infinity));
-  if (ev.type !== 'drift' && Number.isFinite(best) && Number.isFinite(chase)) save.heat = heatAfter(heatOf(save), { rank: top, margin: sim.mode === 'elimination' ? 0.08 : ((chase - best) / best) * sim.laps, boss: ev.type === 'boss' });
+  if (ev.type !== 'drift' && Number.isFinite(best) && Number.isFinite(chase) && adapts(save)) save.heat = heatAfter(heatOf(save), { rank: top, margin: sim.mode === 'elimination' ? 0.08 : ((chase - best) / best) * sim.laps, boss: ev.type === 'boss' });
   const code = sim.track.code, mine = Math.min(...hs.map((r) => bestLapOf(r) ?? Infinity));
   if (Number.isFinite(mine) && mine < (save.records[code] ?? Infinity)) { save.records[code] = mine; out.record = true; }
   if (out.eventDone) { rec.runs = a.run; save.active = null; }

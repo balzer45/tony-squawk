@@ -167,7 +167,7 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 - The way through takes `WARP` seconds (2.3), the same for everybody. `startWarp()` holds the bird, `inWarp()` lets the time pass and then calls `takePortal()`. Nothing can touch it on the way, and birds in the jump keep the order in which they went in (`farOf`).
 - During the jump the pane shows `src/render/warp.js`: a tunnel of light that turns from the old world's colours into the new one's, with the next world growing at the far end. It has the same picture as the portal, so coming out is seamless. The sounds are `lightspeed()` and `burst()` in `Audio.js`. With calm visuals there is less zoom and no roll.
 - On screen every leg is a `World` of its own, all built before the start (about three seconds). Each split-screen pane draws the world its player is in, in that world's colours, so four players in four worlds cost no more than four in one.
-- A portal shows the next world: `lookInto()` in `src/render/portal.js` takes one wide picture from where you come out, and each pixel looks up the direction you see it in. Taking the picture also loads that world onto the graphics chip.
+- A portal shows the lightspeed tunnel behind it, drawn by the pane's own camera (`Session.peek`, `Warp.peek`), so running in changes nothing. The far end of the tunnel is a real hole: the next world is drawn first, from the exact place, direction and camera the race will go on with (`Warp.enter` asks `takePortal` for them), and the tunnel is laid over it (`Warp.over`). Nothing on the way is a picture, so nothing jumps.
 - Look at any spot with `test/tour-look.js`, and run `tour('SEED')` in `test/tour-strobe.js` for the strobe check at every portal.
 
 ## Adding a biome

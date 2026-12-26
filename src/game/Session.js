@@ -1,4 +1,5 @@
 // One race on screen: simulation + 3D world + birds + cameras. Knows nothing about menus or money.
+import * as THREE from 'three';
 import { Cues } from '../party/cues.js';
 import { yule } from '../core/season.js';
 import { lerp, lerpAngle, clamp } from '../core/math.js';
@@ -7,7 +8,7 @@ import { SURFACES } from '../sim/tuning.js';
 import { trackFromCode } from '../track/library.js';
 import { together } from '../track/tour.js';
 import { emblem } from '../render/styles.js';
-import { hangPortals } from '../render/portal.js';
+import { NEAR, hangPortals } from '../render/portal.js';
 import { Warp } from '../render/warp.js';
 import { BIOMES, STYLES } from '../core/data.js';
 import { curlCamera, shown } from '../render/moments.js';
@@ -25,9 +26,9 @@ const here = (h) => h >= 0 && h < SEATS;
 const e0 = (evs) => evs.some((e) => e.type === 'honk' && !e.heard && (e.heard = true));
 export class Session {
   constructor(race, { hud, audio, input, settings, post }) {
-    Object.assign(this, { race, hud, audio, input, settings, acc: 0, slow: 0, idle: 0 });
+    Object.assign(this, { race, hud, audio, input, settings, post, acc: 0, slow: 0, idle: 0 });
     this.track = trackFromCode(race.code); const { legs } = this.track;
-    this.worlds = legs ? legs.map((t) => new World(t, t.layout)) : [new World(this.track, race.style)]; this.world = this.worlds[0]; if (legs) this.portals = hangPortals(this.worlds, legs, post);
+    this.worlds = legs ? legs.map((t) => new World(t, t.layout)) : [new World(this.track, race.style)]; this.world = this.worlds[0]; if (legs) hangPortals(this.worlds, legs, post);
     this.sim = new RaceSim(this.track, race.entrants, race.opts); this.book = new RaceBook(this.sim); this.watch = new RaceWatch(this.sim); this.worlds.forEach((w, k) => { for (const o of [w.war, w.moments]) if (o) o.cue = (what, x, z) => this.hear(what, x, z, k); });
     this.looks = race.entrants.map((e) => e.look); this.models = []; this.trails = []; this.landed = race.entrants.map(() => 0);
     this.sim.racers.forEach((r, i) => this.dress(i));
@@ -67,7 +68,7 @@ export class Session {
   build(a) { this.view = this.sim.racers.map((r, i) => { const p = this.prev[i].leg === r.leg ? this.prev[i] : r; return { ...r, x: lerp(p.x, r.x, a), y: lerp(p.y, r.y, a), z: lerp(p.z, r.z, a), psi: lerpAngle(p.psi, r.psi, a), stride: lerp(p.stride, r.stride, a) }; }); }
 
   tick(dt, time, players, live) {
-    this.live = live; const { sim, hud, audio, wire } = this, evs = sim.racers.map(() => []), real = dt;
+    this.live = live; this.stepT = dt; const { sim, hud, audio, wire } = this, evs = sim.racers.map(() => []), real = dt;
     if (this.slow > 0) { this.slow -= dt; dt *= 0.3; }                               // slow-motion finish
     if (live) for (const r of sim.humans()) {
       const p = players[r.human]; if (!here(r.human)) { if (p?.honk && !r.out) { this.honk(r); evs[sim.racers.indexOf(r)].push({ type: 'honk' }); } continue; } const cam = this.camOf(r);
@@ -83,19 +84,22 @@ export class Session {
       const r = sim.racers[i], human = here(r.human) && live;
       const jump = v.warp > 0, at = jump ? eyes.indexOf(r) : -1; this.models[i].root.visible = !r.out && (!jump || at >= 0); if (this.track.legs) this.trails[i].mesh.visible = !jump;
       if (r.out) this.trails[i].mesh.visible = false;
-      const W = at >= 0 ? this.jump(at, v) : null, home = W ? W.scene : this.worldOf(v).scene;
-      if (this.track.legs && this.models[i].root.parent !== home) { home.add(this.models[i].root); this.worldOf(v).scene.add(this.trails[i].mesh); this.trails[i].pts.length = 0; if (here(r.human) && !jump && this.landed[i] !== v.leg) this.arrive(r, v.leg, live); this.landed[i] = v.leg; }
+      const W = at >= 0 ? this.jump(at, v) : null; if (W && !W.in) W.enter(r, this.track, this.camOf(r));
+      const pose = W ? W.update(v, dt, { steer: human ? players[r.human]?.steer : 0, calm: this.settings.trip !== 'full' }) : v, home = W ? (W.landed ? this.worlds[W.leg].scene : W.scene) : this.worldOf(v).scene;
+      if (this.track.legs && (this.models[i].root.parent !== home || (!jump && this.landed[i] !== v.leg))) { home.add(this.models[i].root); this.worldOf(v).scene.add(this.trails[i].mesh); this.trails[i].pts.length = 0; if (here(r.human) && !jump && this.landed[i] !== v.leg) this.arrive(r, v.leg, live); if (!jump) this.landed[i] = v.leg; }
       this.react(i, evs[i], live);
       if (r.out && !evs[i].length) return;
       if (this.models[i].bent) { this.models[i].root.rotation.set(0, 0, 0); this.models[i].bent = false; }
-      this.models[i].pose(W ? W.update(v, dt, { steer: human ? players[r.human]?.steer : 0, calm: this.settings.trip !== 'full' }) : v, dt, time, v.finished ? (v.rank <= 3 ? 'cheer' : 'sulk') : undefined);
+      this.models[i].pose(pose, dt, time, v.finished ? (v.rank <= 3 ? 'cheer' : 'sulk') : undefined);
       if (v.turn) { this.models[i].root.quaternion.premultiply(v.turn); this.models[i].bent = true; }
       if (!r.out && !jump) this.trails[i].update(v, dt);
       if (!jump && awake.has(v.leg ?? 0)) emitRunner(this.worldOf(v).particles, r.out ? { ...v, speed: 0 } : v, dt, evs[i]);
       if (human) { audio.events(r.human, evs[i], v.speed / 48); feedRumble(this.input.slots[r.human].rumble, v, SURFACES[v.surface].rough, evs[i]); }
     });
     if (sim.yetis) this.worlds.forEach((w, k) => { if (w.moments) w.moments.yetis = this.worlds.length > 1 ? sim.yetis.filter((e) => e.leg === k) : sim.yetis; });
-    for (const k of awake) this.worlds[k].update(dt, sim.time, this.track.legs ? eyes.filter((e) => e.leg === k) : eyes);
+    // A world you are about to come out in is already going, and knows where you will be.
+    const soon = this.track.legs ? eyes.map((e, k) => (e.warp > 0 && this.warps?.[k]?.open ? { ...this.warps[k].here, id: e.id, human: e.human } : null)).filter(Boolean) : []; for (const e of soon) awake.add(e.leg);
+    for (const k of awake) this.worlds[k].update(dt, sim.time, this.track.legs ? [...eyes, ...soon].filter((e) => e.leg === k && !(e.warp > 0)) : eyes);
     for (const e of eyes) { const m = this.worldOf(e).moments; if (m?.shook && here(e.human)) this.camOf(e).kick(m.shook * (this.settings.trip === 'full' ? 1 : 0.4)); } for (const w of this.worlds) if (w.moments) w.moments.shook = 0;
     if (sim.phase === 'done') this.idle += dt;
   }
@@ -139,7 +143,7 @@ export class Session {
   }
 
   /** The tunnel a pane is in, on the way to the next world. Made the first time it is needed. */
-  jump(k, v) { const W = ((this.warps ??= [])[k] ??= new Warp()), to = v.leg + 1; if (W.leg !== to) W.begin(to, this.worlds[v.leg].look, this.worlds[to].look, this.portals.views[to]); return W; }
+  jump(k, v) { const W = ((this.warps ??= [])[k] ??= new Warp()), to = v.leg + 1; if (W.leg !== to) W.begin(to, this.track.legs[v.leg], this.track.legs[to], this.worlds[v.leg].look, this.worlds[to].look); return W; }
 
   /** A player at this screen came out of a portal: say where they are, and give the place its music. */
   arrive(r, leg, live) {
@@ -166,8 +170,15 @@ export class Session {
   }
   /** Which world a pane looks at, in whose colours, and whether it has just jumped there. */
   through(cam, v, k, aspect) {
-    const at = v.leg + (v.warp > 0 ? 0.5 : 0), cut = cam.leg !== at, W = v.warp > 0 && this.warps?.[k]; cam.leg = at; if (W) return { scene: W.scene, look: W.look, cut: false, camera: W.aim(cam, aspect, aspect > 2.4), rush: 0, before: null };
-    const w = this.worldOf(v); return { scene: w.scene, look: w.look, cut };
+    const at = v.leg + (v.warp > 0 ? 0.5 : 0), cut = Math.abs((cam.leg ?? -9) - at) > 0.5, W = v.warp > 0 && this.warps?.[k], r = this.post.r; cam.leg = at;   // through a portal nothing jumps: it is one view all the way
+    if (W?.in) { const camera = W.aim(cam, aspect, aspect > 2.4), to = this.worlds[W.leg]; if (!W.open) return { scene: W.scene, look: this.worldOf(v).look, cut, camera, rush: 0, before: null }; return { scene: to.scene, look: to.look, cut, camera, rush: 0, before: () => to.focus(W.here, camera), after: () => W.over(r) }; }
+    const w = this.worldOf(v), far = this.track.legs[v.leg].goal - v.s; if (!w.door || far > NEAR || far < -30) return { scene: w.scene, look: w.look, cut };
+    const T = this.jump(k, v); return { scene: w.scene, look: w.look, cut, before: () => { w.focus(this.show?.[v.id] ?? v, cam.cam); this.peek(T, w.door, cam.cam, far); } };
   }
-  dispose() { this.worlds.forEach((w) => w.dispose()); this.portals?.dispose(); this.warps?.forEach((w) => disposeScene(w.scene)); }
+  /** Draw what this pane sees in the portal ahead, just before the world round it is drawn. */
+  peek(T, door, cam, far) {
+    const r = this.post.r, into = r.getRenderTarget(), q = into.viewport, w = Math.max(2, Math.round(q.z)), h = Math.max(2, Math.round(q.w)); T.shot ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); T.shot.setSize(w, h); r.setRenderTarget(T.shot); r.render(T.scene, T.peek(cam, this.stepT ?? 0)); r.setRenderTarget(into);
+    door.pane.tTun.value = T.shot.texture; door.pane.uRect.value.copy(q); door.pane.uNear.value = clamp((NEAR - far) / 90, 0, 1);
+  }
+  dispose() { this.worlds.forEach((w) => w.dispose()); this.warps?.forEach((w) => { disposeScene(w.scene); w.shot?.dispose(); }); }
 }

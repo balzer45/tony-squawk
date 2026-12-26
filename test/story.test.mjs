@@ -4,7 +4,7 @@ import * as C from '../src/game/Campaign.js';
 import * as S from '../src/story/story.js';
 import { CAST, BOSS } from '../src/story/cast.js';
 import { CHAPTERS, RADIO, SCENES, WHY } from '../src/story/script.js';
-import { AFTER, BEFORE, RECAP, ROLES, before } from '../src/story/guide.js';
+import { AFTER, BEFORE, RECAP, ROLES, TELLER, before, tellerLines } from '../src/story/guide.js';
 import { cribMatch } from '../src/story/crib.js';
 import { cleanForm } from '../src/core/form.js';
 import { COSMETICS } from '../src/core/data.js';
@@ -58,11 +58,11 @@ test('following the pointer plays the whole story once, in order', () => {
 });
 test('the game night is always the night before a big race, and never while Pickles is stuck at Joan\'s', () => { for (const sides of [false, true]) { const { log } = campaign(newSave(), { sides }), at = log.flatMap((x, i) => (/^crib\.(in|again)$/.test(x) ? [i] : [])); assert.deepEqual(at.map((i) => log.slice(i).find((x) => x.endsWith('.boss.pre'))), S.NIGHTS.map((li) => `${C.LEAGUES[li].id}.boss.pre`)); for (const i of at) assert.ok(!log.slice(0, i).includes(log.slice(i).find((x) => x.endsWith('.boss.pre'))) && log[i - 1].endsWith('.cup2')); } });
 test('every scene says where you are and why, who is talking, and gives nothing away', () => {
-  for (const id of Object.keys(SCENES)) { const b = before(id); assert.ok(b && b[0].length <= 45 && b[1].length >= 40 && b[1].length <= 240, id); assert.ok(!AFTER[id] || AFTER[id].length <= 260, id); } for (const id of [...Object.keys(BEFORE), ...Object.keys(AFTER)]) assert.ok(SCENES[id], id); assert.equal(RECAP.length, 10);
+  for (const id of Object.keys(SCENES)) { const b = before(id); assert.ok(b && b[0].length <= 45 && b[1].length >= 40 && b[1].length <= 245, id); assert.ok(!AFTER[id] || AFTER[id].length <= 260, id); } for (const id of [...Object.keys(BEFORE), ...Object.keys(AFTER)]) assert.ok(SCENES[id], id); assert.equal(RECAP.length, 10);
   for (const t of [...Object.values(BEFORE).flat(), ...Object.values(AFTER), ...RECAP, ...Object.values(ROLES).flat(2)]) { assert.doesNotMatch(t, /\u2014|\u2013/); for (const m of t.match(/\{\w+\}/g) ?? []) assert.ok(['{p1}', '{buddy}', '{rival}'].includes(m), m); } for (const list of Object.values(ROLES)) for (const [id, t] of list) { assert.ok(!id || SCENES[id], id); assert.ok(t.length <= 60); }
   const { log } = campaign(newSave(), { sides: true }), secrets = [[/Al .*(was|is) Tony|Tony.* alive/, 'world.boss.won'], [/Phoenix/, 'world.arrive'], [/\bmother\b/, 'motel.boss.pre'], [/\bMae\b/, 'city.boss.pre'], [/\bLou\b/, 'city.boss.pre'], [/Sunny/, 'epilogue'], [/Tony/, 'pond.boss.won']], at = (x) => log.indexOf(x);
   for (const id of log) if (!id.startsWith('crib')) for (const t of [BEFORE[id][1], AFTER[id] ?? '']) for (const [re, last] of secrets) if (re.test(t)) assert.ok(at(id) > at(last), `${id} gives away ${re}`);
-  const s = newSave(); s.players[0].name = 'Jeans'; const seen = []; for (const id of ['prologue', 'world.cup2']) seen.push(...S.toldOf(s, id)); assert.equal(seen[0][2].card, true); assert.match(S.fill(s, seen[0][1]), /You are Jeans/); assert.equal(S.roleIn(s, 'al'), 'The late-night radio host'); S.markSeen(s, 'world.radio'); assert.match(S.roleIn(s, 'al'), /coach/); assert.deepEqual(S.recap(s), []); const done = newSave(); campaign(done); assert.equal(S.recap(done).length, 10); assert.ok(S.recap(done).every((c) => !/\{/.test(c.text)));
+  const s = newSave(); s.players[0].name = 'Jeans'; const seen = []; for (const id of ['prologue', 'world.cup2']) seen.push(...S.toldOf(s, id)); assert.equal(seen[0][2].card, true); assert.match(S.fill(s, seen[0][1]), /^Oh! Hello there\. Yes, you, with the controller/); assert.equal(S.roleIn(s, 'al'), 'The late-night radio host'); S.markSeen(s, 'world.radio'); assert.match(S.roleIn(s, 'al'), /coach/); assert.deepEqual(S.recap(s), []); const done = newSave(); campaign(done); assert.equal(S.recap(done).length, 10); assert.ok(S.recap(done).every((c) => !/\{/.test(c.text)));
 });
 test('side events after the boss wait in the codec and interrupt nothing; losing a race never blocks anything', () => {
   const s = newSave(); campaign(s); finish(s, 'marsh-drift', 1); assert.deepEqual(S.due(s), []); assert.ok(S.isEarlier(s, 'marsh.drift')); assert.equal(S.tuckAway(s).length, 1); assert.ok(S.album(s)[1].scenes.some((x) => x.id === 'marsh.drift')); assert.deepEqual(S.tuckAway(s), []); assert.ok(!S.isEarlier(s, 'marsh.boss.won')); assert.equal(S.nextStep(s).act, 'done');
@@ -98,4 +98,9 @@ test('the codec holds every scene seen and says nothing about the rest', () => {
   }
   for (const id of all) S.markSeen(s, id); assert.equal(S.album(s).flatMap((p) => p.scenes).length, all.length); assert.equal(S.album(s)[0].scenes[0].id, 'prologue');
   const one = newSave(); S.markSeen(one, 'prologue'); const text = JSON.stringify(S.album(one)); for (const word of ['Greg wins', 'beaten', 'Marsh', 'Phoenix', 'not seen', 'Morning']) assert.ok(!text.includes(word), word);
+});
+
+test('the storyteller talks to the player, never to anybody in the scene', () => {
+  const L = tellerLines(); assert.equal(new Set(L.map((l) => l[1])).size, L.length); for (const [who, t] of L) { assert.equal(who, TELLER); assert.doesNotMatch(t, /\{|\byou are a\b|LittleBig/i, 'one recording has to fit everybody'); assert.ok(t.length < 260); }
+  const s = newSave(); for (const id of Object.keys(BEFORE)) assert.equal(S.toldOf(s, id)[0][0], TELLER, id); assert.ok(!Object.keys(CAST).includes(TELLER), 'he is not in the cast of any scene');
 });

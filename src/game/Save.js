@@ -26,7 +26,7 @@ export const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0,
 const short = (code) => `${code}|short`;
 /** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
 const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
-export const newSave = () => ({ version: VERSION, layouts: 3, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25 });
+export const newSave = () => ({ version: VERSION, layouts: 3, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25, level: 'adaptive' });
 
 const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 /** One flamingo out of anything. i: the seat it had, for what is missing. */
@@ -44,11 +44,11 @@ export function normalise(raw) {
   if (!raw || typeof raw !== 'object' || raw.version > VERSION || !Array.isArray(raw.players)) return null;
   const s = newSave();
   s.updated = num(raw.updated); s.crew = Math.min(MAX_PLAYERS, Math.max(1, Math.floor(num(raw.crew, raw.p2 ? 2 : 1))));   // p2: saves from before four-player
-  s.team = raw.team === 'coop' ? 'coop' : 'versus'; s.champion = !!raw.champion;
+  s.team = raw.team === 'coop' ? 'coop' : 'versus'; s.champion = !!raw.champion; if (['mellow', 'easy', 'groovy', 'wild', 'far'].includes(raw.level)) s.level = raw.level;
   s.players.forEach((p, i) => cleanPlayer(raw.players[i], i, p));
   for (const k of ['events', 'records']) if (raw[k] && typeof raw[k] === 'object') s[k] = raw[k];
   // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.
-  const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1, Math.max(-0.45, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
+  const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1.2, Math.max(-0.65, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
   s.hang = cleanHang(raw.hang, PLACES.map((p) => p.id));
   s.radio = cleanRadio(raw.radio); s.roll = cleanRoll(raw.roll); s.story = cleanStory(raw.story);   // null: from before there was a story
   s.active = raw.active?.id && Array.isArray(raw.active.field) ? raw.active : null;

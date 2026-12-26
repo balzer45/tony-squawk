@@ -8,6 +8,8 @@ import { BIOMES } from '../core/data.js';
 import * as S from './story.js';
 import { newStory } from './state.js';
 import { answer, clipOf } from './spoken.js';
+import { TELLER } from './guide.js';
+import { TELLER_NAME, tellerArt, tellerRole } from '../ui/teller.js';
 import { UI, boxOf } from '../ui/scale.js';
 
 /** Seconds to rest after these characters. Everything else goes by at reading pace. */
@@ -17,7 +19,7 @@ const REST = { '.': 0.24, ',': 0.1, '!': 0.2, '?': 0.24, ':': 0.14, ';': 0.12 };
 const HEARD = { burst: 'storyHit', color: 'colorBack', gray: 'grayOut', egg: 'eggHum' };
 export function createStory(ctx) {
   const { show, hide, btn, esc, audio, panel } = ctx; let run = null;
-  const voiceOf = (who) => (who === 'narrator' ? null : who === 'radio' ? CAST.al.look.form : (S.crewOf(run.save)[who]?.look ?? CAST[who]?.look)?.form ?? {});
+  const voiceOf = (who) => (who === 'narrator' || who === TELLER ? null : who === 'radio' ? CAST.al.look.form : (S.crewOf(run.save)[who]?.look ?? CAST[who]?.look)?.form ?? {});
 
   /** Play these scenes one after another, then go on. replay: from the codec, so nothing is remembered twice. */
   function play(ids, then, { replay = false, link = replay ? null : ctx.link?.() } = {}) {
@@ -36,7 +38,7 @@ export function createStory(ctx) {
     const l = run.queue?.shift() ?? run.lines[++run.at]; if (!run.queue?.length) run.queue = null; run.asking = null; audio.hush?.(); if (!l) { done(); return next(); }
     if (!Array.isArray(l)) return ask(l); const [who, text, o = {}] = l, D = SCENES[run.id];
     if (o.set && o.set !== run.stage.set) stageFor(o.set, o.stage ?? {}, 0); else if (o.back && run.stage.set !== D.set) stageFor(D.set, D.cast);
-    run.stage.line(who, o); if (o.fx === 'santa' && audio.fx?.('cueSanta', { out: 'music' })) audio.fx('xSleigh'); if (o.fx && HEARD[o.fx]) audio.fx?.(HEARD[o.fx]); if (who === 'radio' && run.who !== 'radio') audio.fx?.('codec'); look(o.show ?? (who === 'radio' ? 'radio' : null)); run.who = who; run.text = S.fill(run.save, text); run.n = 0; run.t = 0; run.voice = voiceOf(who); run.wire = who === 'radio' || !!o.voice; run.rate = 1; const id = clipOf(who, text, run.save.crew), me = run.text; run.told = !o.card && !!audio.say?.(id, { wire: run.wire, then: (s) => { if (!run || run.text !== me) return; if (!s) { run.told = false; return; } const T = [...me].reduce((n, c) => n + (REST[c] ?? 0.022), 0); run.rate = T / Math.max(0.3, s * 0.94); } }); const nx = run.queue?.[0] ?? run.lines[run.at + 1]; if (Array.isArray(nx)) audio.fetchLine?.(clipOf(nx[0], nx[1], run.save.crew)); draw(o.as ?? S.nameOf(run.save, who), who === 'narrator', o.as ? '' : S.roleIn(run.save, who));
+    run.stage.line(who, o); if (o.fx === 'santa' && audio.fx?.('cueSanta', { out: 'music' })) audio.fx('xSleigh'); if (o.fx && HEARD[o.fx]) audio.fx?.(HEARD[o.fx]); if (who === 'radio' && run.who !== 'radio') audio.fx?.('codec'); look(o.show ?? (who === 'radio' ? 'radio' : null)); run.who = who; run.text = S.fill(run.save, text); run.n = 0; run.t = 0; run.voice = voiceOf(who); run.wire = who === 'radio' || !!o.voice; run.rate = 1; const id = clipOf(who, text, run.save.crew), me = run.text; run.tale = who === TELLER; run.told = !!audio.say?.(id, { wire: run.wire, then: (s) => { if (!run || run.text !== me) return; if (!s) { run.told = false; return; } const T = [...me].reduce((n, c) => n + (REST[c] ?? 0.022), 0); run.rate = T / Math.max(0.3, s * 0.94); } }); const nx = run.queue?.[0] ?? run.lines[run.at + 1]; if (Array.isArray(nx)) audio.fetchLine?.(clipOf(nx[0], nx[1], run.save.crew)); if (run.tale) return drawTale(o.as, !!o.hey); draw(o.as ?? S.nameOf(run.save, who), who === 'narrator', o.as ? '' : S.roleIn(run.save, who));
   }
   /** What is being talked about goes in a frame beside the scene. The speaker, the name and the words stay where they always are. */
   const look = (id) => { run.held = !!id && run.stage.showing?.id === id; run.stage.thing(id || null); };
@@ -45,7 +47,13 @@ export function createStory(ctx) {
   const skip = () => { if (run.replay) return finish(); if (!run.armed) { run.armed = true; const b = panel.querySelector('[data-do=back]'); if (b) b.textContent = skipLabel(); return; } act('skip'); };
   const card = () => (run.cardT > 0 ? `<p class="chapter${run.stage.showing ? ' beside' : ''}">${esc(run.card)}</p>` : '');
   function draw(name, told, role = '') {
+    run.taleOn = false;
     show(() => [`${card()}${frame()}<section class="say${told ? ' told' : ''}">${name ? `<h2>${esc(name)}${run.wire ? '<span class="wire"><i></i><i></i><i></i><i></i></span>' : ''}${role ? `<small>${esc(role)}</small>` : ''}</h2>` : ''}<p class="line" aria-label="${esc(run.text)}"><span></span><i>${esc(run.text)}</i></p><div class="row">${btn('Next', 'next', undefined, 'main')}${btn(skipLabel(), 'back', undefined, 'fit')}</div></section>`, { next: press, back: skip }]);
+  }
+  /** The storyteller speaks to whoever is playing, so he sits by the words himself, in front of the scene. hey: he waves. */
+  function drawTale(place, hey) {
+    const still = run.taleOn; run.taleOn = true;
+    show(() => [`${card()}${frame()}<section class="say tale${hey ? ' hey' : ''}${still ? ' still' : ''}"><div class="who">${tellerArt()}</div><div><h2>${TELLER_NAME}<small>${tellerRole(run.save.crew)}</small></h2><h3>${esc(place)}</h3><p class="line" aria-label="${esc(run.text)}"><span></span><i>${esc(run.text)}</i></p><div class="row">${btn('Next', 'next', undefined, 'main')}${btn(skipLabel(), 'back', undefined, 'fit')}</div></div></section>`, { next: press, back: skip }]);
   }
   function ask(q) { run.asking = q; run.stage.speak(false); run.text = null; run.stage.line('p1', { cam: 'close' }); look(q.show);
     show(() => [`${card()}${frame()}<section class="say"><h2>${esc(S.fill(run.save, q.ask))}</h2><div class="stack">${['a', 'b'].map((k) => btn(esc(S.fill(run.save, q[k][0])), 'pick', k, k === 'a' ? 'main' : 'alt')).join('')}${run.replay ? btn(skipLabel(), 'back') : ''}</div></section>`, { pick: (k) => act('pick', k), back: () => { if (run.replay) finish(); } }]);
@@ -74,11 +82,14 @@ export function createStory(ctx) {
   };
   function reveal() { const p = panel.querySelector('.line'); if (!p) return; p.firstChild.textContent = run.text.slice(0, run.n); p.lastChild.textContent = run.text.slice(run.n); }
 
+  /** Whoever has the word moves the beak: somebody in the scene, or the storyteller beside it. */
+  function voiced(on) { run.stage.speak(on && run.who !== 'narrator' && !run.tale); if (run.tale) panel.querySelector('.tale')?.classList.toggle('on', on); }
+
   /** Once a frame while a scene is up. */
   function update(dt) {
     if (!run) return; fit(); if (run.cardT > 0 && (run.cardT -= dt) <= 0) panel.querySelector('.chapter')?.remove(); if (!run.text) return;
-    if (run.n >= run.text.length) return run.stage.speak(!!audio.talking?.() && run.who !== 'narrator');
-    run.t -= dt * (run.rate ?? 1); run.stage.speak(run.who !== 'narrator'); let moved = false;
+    if (run.n >= run.text.length) return voiced(!!audio.talking?.());
+    run.t -= dt * (run.rate ?? 1); voiced(true); let moved = false;
     while (run.t <= 0 && run.n < run.text.length) { const c = run.text[run.n++]; run.t += REST[c] ?? 0.022; moved = true; if (run.voice && !run.told && /[a-z0-9]/i.test(c) && run.n % 4 === 1) audio.chatter(run.voice, run.wire); }
     if (moved) reveal();
   }

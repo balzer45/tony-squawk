@@ -120,7 +120,9 @@ Each rival thinks 8 to 55 times a second depending on league, then holds that de
 
 Each rival gets up to 18% more or less, and each archetype buys its favourite parts first. Upgrades bought mid-cup are therefore an edge until the next event. A full garage always beats the field's.
 
-**Heat.** `save.heat`, -0.45 to 1, is how hard rivals try. It starts at 0.25. Winning by more than an eighth of a lap adds 0.14, a close win 0.02 to 0.07; third place takes a little off, and a bad result up to 0.16. Each value below slides from its cool end (0) to its hot end (1) with it, and goes on below the cool end after a run of bad days. Quick races and LAN races have three levels (`RIVALS` in `Campaign.js`): Chill at -0.65 with 40% of the usual parts, Groovy at 0.3, Wild at 1 with 15% more. A Chill winner needs about a quarter more time than a Groovy one. Saves from before heat start between 0.35 and 0.70, by the share of events won.
+**Difficulty.** `save.level` picks one of `LEVELS` in `Campaign.js`: Adaptive (the default, and what every older save goes on with), Mellow, Easygoing, Groovy, Wild and Far Out. Adaptive follows `save.heat`; the others pin the heat and the share of the usual parts rivals can pay for, and there a boss does not ease off after a loss. It is asked when a campaign begins and can be changed on the race board, in the hangout and in the pause menu, by the host on a LAN. It counts from the next race, also in the middle of a cup.
+
+**Heat.** `save.heat`, -0.65 to 1.2, is how hard rivals try on Adaptive. It starts at 0.25. Winning by more than an eighth of a lap adds 0.14, a close win 0.02 to 0.07; third place takes a little off, and a bad result up to 0.16. Each value below slides from its cool end (0) to its hot end (1) with it, and goes on below the cool end after a run of bad days. Quick races and LAN races have three levels (`RIVALS` in `Campaign.js`): Chill at -0.65 with 40% of the usual parts, Groovy at 0.3, Wild at 1 with 15% more. A Chill winner needs about a quarter more time than a Groovy one. Saves from before heat start between 0.35 and 0.70, by the share of events won.
 
 | League | Corner skill | Drift skill | Pace | Reaction | League budget | Follow |
 |---|---|---|---|---|---|---|
@@ -187,3 +189,7 @@ Every part has ten upgrade tiers and there are ten leagues, each with its own ha
 ## Pep's hints
 
 `src/game/hints.js` watches the players of every flamingo race (`RaceWatch`) and keeps what stood out in their last ten races in the save (`p.pep`). `WATCH` lists what she looks for and which upgrades help, best first; `test/hints.test.mjs` checks against the physics that each named upgrade really changes that thing. A pattern in three of the last five races brings her out every other race at most; without one she waits four. The same hint rests for five races. Bought upgrades do not count in quick races, so there she talks about the driving. She appears only on the results, and only for a player who has lost (`lost`). Options has `pep` (on or off) and `pepVoice` (cards without the voice). Her words are in `src/story/pepTalk.js`, her card in `src/ui/pep.js`.
+
+## The storyteller
+
+Pemberton Plume (`src/ui/teller.js`, words in `BEFORE` and `AFTER` of `src/story/guide.js`) opens every scene and sums up the big ones. He sits beside the text box and looks out of the screen, and he speaks to the person playing: he says "your flamingo" and never uses a name the player chose, so one recording fits everybody. Nobody in a scene sees or hears him. His voice, `x-tale`, was made on a Mac like those of the guest hosts.
