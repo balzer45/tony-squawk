@@ -1,6 +1,7 @@
 // The phone games: nine party games in which everybody holds a phone and the big screen is the show. One small stage manager runs all of them; each game is a script that says what happens next.
 // A script yields steps: { st, secs, scene (what the big screen shows, gabHUD.js), say, cue (what the hostess says, gabTalk.js), ask(b) -> tasks for that bird's phone, crowd (what phones without a bird may vote on) }.
 // A step is over when the time is up or everybody has finished. What a bird answered is in b.got, one entry a task: { x } words, { d } drawing, { v } number, or null.
+import { short } from '../net/names.js';
 import { FILM } from './film.js';
 import { bell, mix } from './feet.js';
 import { clamp, wrapAngle } from '../core/math.js';
@@ -71,7 +72,7 @@ function* oneLine(s, q, task, secs, each, bonus = 0) {
   const v = count(s, C), top = Math.max(...v); C.forEach((c, i) => { c.win = v[i] === top && top > 0; c.pts = 0; for (const b of c.by) c.pts = pay(s, b, v[i] * each); if (c.win && bonus) c.votes.forEach((b) => pay(s, b, bonus)); }); joy(s, C); yield { st: 'show', secs: 7, scene: { k: 'cards', q, cards: C, open: true }, say: top ? `${and(C.filter((c) => c.win).flatMap((c) => c.by.map((i) => N(s, i))))}!` : 'Not one vote', cue: [top ? 'win' : 'none'] };
 }
 /** What everybody wrote, mixed. The same words from two birds become one card. */
-function gather(s, f, extra = []) { const C = []; for (const [by, x] of [...s.birds.map((b) => [b.id, f(b)]), ...extra.map((x) => [-1, loud(x)])]) { if (!x) continue; const c = C.find((o) => bare(o.x) === bare(x)); if (c) { if (by >= 0) c.by.push(by); } else C.push({ x, by: by >= 0 ? [by] : [] }); } return mix(s.rng, C); }
+function gather(s, f, extra = []) { const C = []; for (const [by, x] of [...s.birds.map((b) => [b.id, f(b)]), ...extra.map((x) => [-1, loud(x)])]) { if (!x) continue; const key = (t) => bare(t) || t, c = C.find((o) => key(o.x) === key(x));   /* emoji alone have no letters to compare */ if (c) { if (by >= 0) c.by.push(by); } else C.push({ x, by: by >= 0 ? [by] : [] }); } return mix(s.rng, C); }
 const joy = (s, C) => { for (const c of C) for (const i of c.by) { if (c.win) s.tell(s.birds[i], 'driftTier', { tier: 3 }); s.birds[i].glad = c.win ? 1 : c.pts > 0 ? 0 : -1; } };
 
 /** The checked questions of the quiz shows, as long as the answer is something one can make up. */
@@ -219,7 +220,7 @@ const base = {
   phone(s, b, p) {
     if (s.stage === 'hello') return;
     if (p.n === b.heard) return; b.heard = p.n; if (b.ready || p.k !== tick(s, b)) return; const t = b.tasks[b.part], v = p.v;
-    if (t.can === 'write') { if (p.do !== 'text' || !p.x) return; const x = p.x.slice(0, t.most), no = t.check?.(x); if (no) { b.note = no; b.bad = (b.bad ?? 0) + 1; return; } take(s, b, { x }); } else if (t.can === 'draw') { if (p.do === 'draw') take(s, b, { d: p.d }); }
+    if (t.can === 'write') { if (p.do !== 'text' || !p.x) return; const x = short(p.x, t.most), no = t.check?.(x); if (no) { b.note = no; b.bad = (b.bad ?? 0) + 1; return; } take(s, b, { x }); } else if (t.can === 'draw') { if (p.do === 'draw') take(s, b, { d: p.d }); }
     else if (t.can === 'list') { if (p.do === 'cell' && t.ids.includes(v) && !(t.not !== undefined && b.got[t.not]?.v === v)) take(s, b, { v }); } else if (t.can === 'num') { if (p.do === 'num' && t.nums.some((q) => q[1] === v)) take(s, b, { v }); } else if (t.can === 'got') { if (p.do === 'buzz') take(s, b, { v: 1 }); } else if (p.do === 'mark') take(s, b, { v });
   },
   /** What a phone shows its bird. Everything needed to answer is on the phone itself. */

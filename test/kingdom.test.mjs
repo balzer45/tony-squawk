@@ -41,9 +41,9 @@ test('a whole game from two phones', () => {
 });
 test('its card offers only choices that make sense', () => { const S = SETUPS.kingdom, o = setupOf({}, 'kingdom'); assert.equal(S.rows(o, 1).length, 5); assert.equal(S.rows(o, 2).length, 6); assert.equal(S.rows({ ...o, level: 'expert' }, 1).length, 4); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });
 
-test('on the grand tour only the six big dots give pins, not even the castle does', () => {
+test('on the grand tour only the six big dots and the castle give pins', () => {
   const won = new Set(); let ends = 0; for (let n = 0; n < 4; n++) { let had = null; const g = run(game({ len: 'long' }, 0, 4, `BIG${n}`), undefined, (s) => { const now = s.birds.map(pinsOf); if (had) s.birds.forEach((b, i) => { if (now[i] > had[i]) won.add(PLACES[b.at].kind); }); had = now; }); if (g.birds.some((b) => pinsOf(b) === 6)) ends++; }
-  assert.deepEqual([...won], ['pin']); assert.ok(ends >= 3, `${ends} of 4 games got somebody all six`);
+  assert.ok(won.has('pin') && [...won].every((k) => k === 'pin' || k === 'castle'), [...won].join()); assert.ok(ends >= 3, `${ends} of 4 games got somebody all six`);
 });
 
 test('six birds on the longest walk never hear a question twice, and hardly ever the same answer', () => {
@@ -63,5 +63,11 @@ test('the whole park lies between the bars, at every size of the text', () => {
   for (const [w, h] of [[1200, 760], [1680, 945], [1024, 768], [2100, 900]]) for (const size of [0.85, 1, 1.2]) {
     const cam = new PerspectiveCamera(PARK.camera.fov, w / h, 0.1, 500), far = Math.max(1, 1.5 / (w / h)), bars = barsOf(w, h, size, PARK.bars); cam.position.set(0, PARK.camera.y * far, -PARK.camera.z * far); cam.lookAt(0, 0, PARK.camera.at); fitBetween(cam, bars); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); assert.ok(Math.abs(cam.projectionMatrix.elements[5] / cam.projectionMatrix.elements[0] - w / h) < 1e-6, 'nothing is stretched');
     for (const p of PLACES) for (const [dx, dz] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) { const v = new Vector3(p.x + dx, 0, p.z + dz).project(cam), y = (1 - v.y) / 2; assert.ok(Math.abs(v.x) < 1 && y > bars[0] && y < 1 - bars[1], `${w}x${h} at ${size}: space ${p.id} at ${y.toFixed(3)}`); }
+  }
+});
+test('the castle gives the pin of the subject you pick, on every kind of trip, and says so', () => {
+  for (const len of Object.keys(TRIPS)) for (let land = 0; land < 6; land++) {
+    const g = game({ len, clock: 'none' }, 1, 1, `C${len}${land}`), b = g.birds[0]; let n = 0; while (g.stage !== 'roll' && n++ < 20000) g.step([]); b.at = 36; const p = PLACES[36]; b.x = p.x; b.z = p.z; g.way = [37, 38, HUB]; g.stage = 'walk'; g.left = g.span = 20;
+    while (g.stage === 'walk' && n++ < 20000) g.step([]); assert.equal(g.stage, 'subject', len); assert.match(PARK.view(g, b).list[land][0], /for a pin/); PARK.phone(g, b, { n: 1, k: g.no, do: 'cell', v: land }); assert.equal(g.stage, 'ask'); assert.ok(g.q.pin, `${len}: the question counts for a pin`); PARK.phone(g, b, { n: 2, k: g.no, do: 'tap', v: g.q.ok }); assert.equal(b.pins[land], true, len); assert.equal(pinsOf(b), 1);
   }
 });

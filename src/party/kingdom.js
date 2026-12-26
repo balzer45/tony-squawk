@@ -1,5 +1,6 @@
 // Mingo Kingdom, the trivia board game: a walk round a park of thirty-six spaces, six subjects with a pin for each, and a castle in the middle for the last question.
 // One bird at a time, no buzzer and no hurry. No drawing here: kingdomSet.js has the park, kingdomHUD.js the dice, the questions and the pins.
+import { asked, rested } from './asked.js';
 import { FILM } from './film.js';
 import { wrapAngle } from '../core/math.js';
 import { hit, mix } from './feet.js';
@@ -8,7 +9,7 @@ import { LANDS, LEVELS, akin, decks, spare } from './quizPool.js';
 export { LEVELS };
 export const SETS = { park: ['Disney parks only', 'Main Street to Tomorrowland, the ghosts, the secrets and the parks elsewhere'], all: ['Parks, films and songs', 'Cartoons, Pixar, songs, people, Disneyland and the other parks'] };
 /** [name, note, pins to collect, does every space of a subject give its pin, rounds at most] */
-export const TRIPS = { short: ['A quick visit', 'Any three pins, then the castle. Every space can give you a pin', 3, true, 14], normal: ['A day at the park', 'All six pins, then the castle. Every space can give you a pin', 6, true, 30], long: ['The grand tour', 'Only the six big dots give pins. Win all six, then the castle', 6, false, 70], dash: ['A dash', 'One pin, then the castle', 1, true, 5] };
+export const TRIPS = { short: ['A quick visit', 'Any three pins, then the castle. Every space can give you a pin', 3, true, 14], normal: ['A day at the park', 'All six pins, then the castle. Every space can give you a pin', 6, true, 30], long: ['The grand tour', 'Only the six big dots and the castle give pins. Win all six, then the castle again to win', 6, false, 70], dash: ['A dash', 'One pin, then the castle', 1, true, 5] };
 export const CLOCKS = { half: ['Half a minute', 'For quick beaks', 30], full: ['One minute', 'Time to talk it over', 60], none: ['No clock', 'Take as long as you like', 0] };
 export const HANDS = { own: ['Everybody has their own', 'A phone, a controller or a side of the keyboard each'], pass: ['Pass the controller', 'One controller goes round'] };
 const TRIES = 3, EVER = 1200;   // right answers in one turn; seconds that count as "no clock"
@@ -37,17 +38,20 @@ export const spotOf = (s, b, id = b.at) => { const p = PLACES[id], n = s.birds.l
 const plans = {}, planOf = (s) => (plans[s.trip.set] ??= PLACES.map((p) => [-Math.round(p.x * 10), -Math.round(p.z * 10), colorOf(s, p.id), p.kind === 'castle' ? 26 : p.kind === 'pin' ? 14 : 10]));
 const steps = (() => { const D = PLACES.map(() => Infinity); D[HUB] = 0; const Q = [HUB]; while (Q.length) { const i = Q.shift(); for (const n of PLACES[i].next) if (D[n] === Infinity) { D[n] = D[i] + 1; Q.push(n); } } return D; })();
 /** How much a bird wants to stand on a space. */
-const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kind === 'castle' ? 100 : 20 - steps[id]; if (givesPin(s, b, id)) return p.kind === 'pin' ? 12 : 10; if (p.kind === 'again') return 6; if (p.kind === 'castle') return s.any ? 9 : 1; return 2 - (s.any ? 0 : Math.min(...b.pins.map((h, c) => (h ? 9 : Math.min(Math.abs(c * 6 - id), RING - Math.abs(c * 6 - id)))).slice(0, 6)) * 0.2); };
+const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kind === 'castle' ? 100 : 20 - steps[id]; if (givesPin(s, b, id)) return p.kind === 'pin' ? 12 : 10; if (p.kind === 'again') return 6; if (p.kind === 'castle') return 9; return 2 - (s.any ? 0 : Math.min(...b.pins.map((h, c) => (h ? 9 : Math.min(Math.abs(c * 6 - id), RING - Math.abs(c * 6 - id)))).slice(0, 6)) * 0.2); };
 
+const MANY = 100000;   // more than any subject has questions
 /** Which question of a subject comes next: more pins, harder questions; the last one of all is as hard as they come. */
 function choice(s, b, land, last, pins = pinsOf(b)) {
   const own = decks(s.trip.set, s.trip.level)[land], L = subject(s, land), top = Math.max(...own.map((q) => q.hard)), low = Math.min(...own.map((q) => q.hard)), warm = s.trip.level === 'easy' ? 0.5 : 1.5, want = last ? top : low + ((top - low) * (pins + warm)) / (s.need + warm);   // only the friendly level begins with the very easiest
   /* Nothing comes twice in a game, and nothing much like what was asked before while there is anything else. A subject that has run dry takes what the other levels have about it, and then what is left of the others. */
-  const used = new Set(s.used), all = L.map((x, i) => ({ x, id: land * 1000 + i })), left = all.filter((o) => !used.has(o.id)), old = s.used.map((n) => entry(s, n).row), good = (A) => A.filter((o) => !old.some((r) => akin(r, o.x.row))), mine = good(left.filter((o) => o.id % 1000 < own.length));
-  const free = mine.length ? mine : [() => good(left), () => left, () => [0, 1, 2, 3, 4, 5].flatMap((l) => (l === land ? [] : subject(s, l).map((x, i) => ({ x, id: l * 1000 + i })))).filter((o) => !used.has(o.id)), () => all].reduce((A, f) => (A.length ? A : f()), []);
-  const best = Math.min(...free.map((o) => Math.abs(o.x.hard - want))); return free.filter((o) => Math.abs(o.x.hard - want) <= best + 0.6);
+  const used = new Set(s.used), all = L.map((x, i) => ({ x, id: land * MANY + i })), left = all.filter((o) => !used.has(o.id)), old = s.used.map((n) => entry(s, n).row), good = (A) => A.filter((o) => !old.some((r) => akin(r, o.x.row))), mine = good(left.filter((o) => o.id % MANY < own.length));
+  const free = mine.length ? mine : [() => good(left), () => left, () => [0, 1, 2, 3, 4, 5].flatMap((l) => (l === land ? [] : subject(s, l).map((x, i) => ({ x, id: l * MANY + i })))).filter((o) => !used.has(o.id)), () => all].reduce((A, f) => (A.length ? A : f()), []);
+  const best = Math.min(...free.map((o) => Math.abs(o.x.hard - want))); const near = (d) => free.filter((o) => Math.abs(o.x.hard - want) <= best + d), text = (o) => o.x.row[0];
+  /* One that was never asked on this computer, if need be a little easier or harder; then those that rested longest. */
+  for (const d of [0.6, 1.6]) { const N = near(d).filter((o) => !asked(text(o))); if (N.length) return N; } return rested(near(0.6), text);
 }
-const subject = (s, l) => [...decks(s.trip.set, s.trip.level)[l], ...spare(s.trip.set, s.trip.level)[l]], entry = (s, n) => { const l = Math.floor(n / 1000), own = decks(s.trip.set, s.trip.level)[l], i = n % 1000; return own[i] ?? spare(s.trip.set, s.trip.level)[l][i - own.length]; };
+const subject = (s, l) => [...decks(s.trip.set, s.trip.level)[l], ...spare(s.trip.set, s.trip.level)[l]], entry = (s, n) => { const l = Math.floor(n / MANY), own = decks(s.trip.set, s.trip.level)[l], i = n % MANY; return own[i] ?? spare(s.trip.set, s.trip.level)[l][i - own.length]; };
 function draw(s, b, land, last) {
   const { x: { row: [q, a, wrong, page], cat, hard }, id } = s.rng.pick(choice(s, b, land, last)); s.used.push(id);
   const four = mix(s.rng, [a, ...wrong]); return { q, cat, four, ok: four.indexOf(a), page, land, hard, last };
@@ -72,7 +76,7 @@ function arrive(s) {
   ask(s, p.land, false);
 }
 function ask(s, land, last) {
-  const b = turnOf(s), t = CLOCKS[s.trip.clock][2]; s.q = draw(s, b, land, last); s.q.pin = !last && !b.pins[land] && !ready(s, b) && (s.any || PLACES[b.at].kind === 'pin'); b.pick = -1; b.tried = false; b.wait = secs(s.q.q) * 0.75 + s.rng.range(0.8, 2);
+  const b = turnOf(s), t = CLOCKS[s.trip.clock][2]; s.q = draw(s, b, land, last); s.q.pin = !last && !b.pins[land] && !ready(s, b) && (s.any || PLACES[b.at].kind !== 'land'); b.pick = -1; b.tried = false; b.wait = secs(s.q.q) * 0.75 + s.rng.range(0.8, 2);
   host(s, last ? `${b.name}, for the whole kingdom!` : s.q.pin ? `${b.name}, for a pin` : `A question for ${b.name}`, last ? '#ffd21f' : b.color); s.mark('call', 0, 0, 0, { sound: last ? 'whistle' : 'click' }); go(s, 'ask', b.human < 0 ? 40 : t ? secs(s.q.q) + t : EVER);
 }
 function given(s, b, i) {
@@ -119,7 +123,7 @@ export const kingdom = {
   view(s, b) {
     const st = s.stage, q = s.q, mine = b.id === s.turn, L = LANDS[s.trip.set], me = { k: s.no, st, name: b.name, color: b.color, say: s.line?.text ?? '', can: '', pins: L.map(([, c], i) => [c, b.pins[i]]) };
     if (s.phase === 'countdown') return { ...me, st: 'soon', say: 'Get ready!' }; if (s.phase === 'done') return { ...me, st: 'over', say: b.rank === 1 ? 'You win!' : `You finished number ${b.rank}` };
-    if (mine && st === 'roll') return { ...me, can: 'roll', say: 'Your turn' }; if (mine && st === 'go') return { ...me, can: 'map', say: `A ${s.die}! Where to?`, plan: planOf(s), here: b.at, on: s.pick, list: s.ways.map(([id, way]) => [`${nameOf(s, id)}${givesPin(s, b, id) ? ', for a pin' : ''}`, colorOf(s, id), way]) }; if (mine && st === 'subject') return { ...me, can: 'list', say: 'Pick a subject', list: L.map(([n, c], i) => [`${n}${b.pins[i] ? '' : ', for a pin'}`, c]) };
+    if (mine && st === 'roll') return { ...me, can: 'roll', say: 'Your turn' }; if (mine && st === 'go') return { ...me, can: 'map', say: `A ${s.die}! Where to?`, plan: planOf(s), here: b.at, on: s.pick, list: s.ways.map(([id, way]) => [`${nameOf(s, id)}${givesPin(s, b, id) ? ', for a pin' : id === HUB ? (ready(s, b) ? ', to win it all' : ', for any pin') : ''}`, colorOf(s, id), way]) }; if (mine && st === 'subject') return { ...me, can: 'list', say: 'Pick a subject', list: L.map(([n, c], i) => [`${n}${b.pins[i] ? '' : ', for a pin'}`, c]) };
     if (q && ['ask', 'tell', 'won'].includes(st)) return { ...me, q: q.q, cat: q.cat, can: mine && st === 'ask' ? 'tap' : '', four: q.four, shut: [], free: s.span >= EVER, ...(mine && st === 'ask' ? { say: 'Your answer?' } : {}), ok: st === 'ask' ? -1 : q.ok, ...(st === 'ask' ? {} : { pick: turnOf(s).pick, hit: mine ? b.pick === q.ok : undefined }) }; return me;
   },
   step(s, dt) {

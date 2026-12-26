@@ -1,4 +1,5 @@
 // Flamingenius on screen: the board, the clue, the four answers with their buttons, and who has how much.
+import { letters } from '../net/names.js';
 import { clamp } from '../core/math.js';
 import { TICKS, stakes } from './quiz.js';
 
@@ -9,8 +10,13 @@ const font = (g, z) => { g.font = `${z}px ${FONT}`; };
 export function fit(g, text, w, h, z, least = 0.4) {
   for (let s = z; ; s *= 0.93) { font(g, s); const L = ['']; for (const word of text.split(' ')) { const t = L.at(-1) ? `${L.at(-1)} ${word}` : word; if (g.measureText(t).width > w && L.at(-1)) L.push(word); else L[L.length - 1] = t; } if ((L.length * s * 1.2 <= h && L.every((l) => g.measureText(l).width <= w)) || s < z * least) return [L, s]; }
 }
-/** A name on one line: smaller when it is long, down to six tenths, and only then narrower. */
-export function snug(g, text, x, y, w, z, face = '"Arial Rounded MT Bold",system-ui') { g.font = `${z}px ${face}`; const wide = g.measureText(text).width; if (wide > w) g.font = `${z * Math.max(0.6, w / wide)}px ${face}`; g.fillText(text, x, y, w); }
+/** A long name in two halves: at the space nearest to the middle, or through the longest word when one half would still be far too long. Never through an emoji. */
+export function halves(t) { const L = letters(t), m = L.length / 2; let k = -1; L.forEach((c, i) => { if (c === ' ' && Math.abs(i - m) < Math.abs(k - m) && Math.abs(i - m) < L.length * 0.3) k = i; }); return k > 0 ? [L.slice(0, k).join(''), L.slice(k + 1).join('')] : [L.slice(0, Math.ceil(m)).join(''), L.slice(Math.ceil(m)).join('')]; }
+/** A name in its place: smaller when it is long, down to six tenths. If that is not enough it takes two small lines, and only then gets narrower. */
+export function snug(g, text, x, y, w, z, face = '"Arial Rounded MT Bold",system-ui') {
+  const put = (s) => { g.font = `${s}px ${face}`; }; put(z); const wide = g.measureText(text).width; if (wide * 0.6 <= w || letters(text).length < 12) { if (wide > w) put(z * Math.max(0.6, w / wide)); g.fillText(text, x, y, w); return; }
+  const L = halves(text), most = Math.max(...L.map((l) => g.measureText(l).width)), s = z * Math.max(0.42, Math.min(0.6, w / most)); put(s); L.forEach((l, i) => g.fillText(l, x, y - z * 0.35 + s * (0.35 + (i - 0.5) * 1.06), w));
+}
 export function words(g, text, x, y, w, h, z, color) { const [L, s] = fit(g, text, w, h, z); g.fillStyle = color; g.textAlign = 'center'; L.forEach((l, i) => g.fillText(l, x, y - ((L.length - 1) * s * 1.2) / 2 + i * s * 1.2 + s * 0.35, w)); }
 function arrow(g, x, y, r, k) { g.save(); g.translate(x, y); g.rotate(TURN[k]); g.fillStyle = INK; g.beginPath(); g.moveTo(r, 0); g.lineTo(0, -r); g.lineTo(0, -r * 0.42); g.lineTo(-r, -r * 0.42); g.lineTo(-r, r * 0.42); g.lineTo(0, r * 0.42); g.lineTo(0, r); g.fill(); g.restore(); }
 /** Four choices laid out like the buttons that pick them. list: [[text, state]]; state: '', 'shut', 'right', 'wrong'. */
@@ -33,7 +39,7 @@ export function quizHUD(H, ses, w, h, u) {
   });
   if (s.phase === 'done') return;
   const W = Math.min(w * 0.9, 1120 * u), X = (w - W) / 2, Y = 70 * u, B = Math.min(h * 0.5, 400 * u);
-  if (s.line?.text) { font(g, 32 * u); const L = g.measureText(s.line.text).width + 56 * u; box(g, w / 2 - L / 2, 10 * u, L, 50 * u, 25 * u, INK, s.line.color, 3 * u); T(s.line.text, w / 2, 46 * u, 32 * u, { align: 'center', color: s.line.color }); }
+  if (s.line?.text) { font(g, 32 * u); const L = Math.min(w - 20 * u, g.measureText(s.line.text).width + 56 * u); box(g, w / 2 - L / 2, 10 * u, L, 50 * u, 25 * u, INK, s.line.color, 3 * u); T(s.line.text, w / 2, 46 * u, 32 * u, { align: 'center', color: s.line.color, max: L - 30 * u }); }
   if (st === 'board' || st === 'pick') {
     const C = s.board.length, R = s.board[0].list.length, gap = 7 * u, bw = (W - gap * (C + 1)) / C, hh = B * 0.2, rh = (B - hh - gap * (R + 2)) / R, come = st === 'board' ? s.span - s.left : 9; box(g, X, Y, W, B, 20 * u, INK);
     s.board.forEach((c, i) => { const cx = X + gap + i * (bw + gap); box(g, cx, Y + gap, bw, hh, 12 * u, PLUM); words(g, c.name, cx + bw / 2, Y + gap + hh / 2, bw - 12 * u, hh - 8 * u, 25 * u, CREAM); c.list.forEach((q, j) => { const qy = Y + hh + gap * (j + 2) + j * rh, on = st === 'pick' && s.at[0] === i && s.at[1] === j, here = come > 0.4 + ((i * 7 + j * 5) % 11) * 0.12; box(g, cx, qy, bw, rh, 12 * u, q.done ? '#3a1755' : on ? GOLD : '#2747b8', on ? CREAM : null, 4 * u); if (!q.done && here) { font(g, Math.min(rh * 0.56, bw * 0.3)); g.textAlign = 'center'; g.fillStyle = on ? INK : GOLD; g.fillText(q.v, cx + bw / 2, qy + rh * 0.68, bw - 8 * u); } }); });

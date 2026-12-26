@@ -58,6 +58,7 @@ import { createPirates } from './story/pirateShow.js';
 import { noteRace } from './story/pirate.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
 import { padArt } from './ui/padArt.js';
+import { remember } from './party/asked.js';
 
 const $ = (s) => document.querySelector(s), panel = $('#panel'), rate = $('#rate');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), money = (n) => `${Math.round(n).toLocaleString('en-US')} SB`;
@@ -66,7 +67,7 @@ let storage; try { storage = localStorage; storage.getItem('x'); } catch { const
 
 const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
-cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
+remember(storage); cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const disk = diskSaves(), store = new SaveStore(storage, disk.copy);

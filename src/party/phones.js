@@ -1,7 +1,7 @@
 // Phones as buzzers for Flamingenius, and as die and answer sheet for Mingo Kingdom. The host's page opens a small door of its own (server.mjs), phones load one light page from it (phone.html),
 // send what was pressed and are shown what they need. The phone games (gab.js) are played on them entirely, and there whoever has no bird votes from the audience. The show itself runs here only. Everything a phone sends is checked before use.
 import { REST } from '../net/wire.js';
-import { distinct, text } from '../net/crew.js';
+import { distinct, short } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
 
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
@@ -9,13 +9,13 @@ const DO = ['buzz', 'tap', 'cell', 'num', 'text', 'draw', 'mark'], INKS = 6, DOT
 /** A drawing: strokes of [ink, x, y, x, y…], 0 to 255 across and down. Anything else is refused. */
 export function readDrawing(d) { if (!Array.isArray(d) || !d.length || d.length > 90) return null; let n = 0; for (const L of d) { if (!Array.isArray(L) || L.length < 3 || !(L.length % 2) || !whole(L[0], INKS - 1) || !L.every((v) => whole(v, 255)) || (n += (L.length - 1) / 2) > DOTS) return null; } return d; }
 /** How long a name on a phone may be. phone.html has the same number. */
-export const NAME = 24;
+export const NAME = 48;
 /** What a phone sent, or null when it makes no sense. */
 export function readPhone(raw) {
   let m; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
-  if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: text(m.name, NAME).trim() || 'Guest' } : null;
+  if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: short(m.name, NAME).trim() || 'Guest' } : null;
   if (m.t !== 'do' || !DO.includes(m.do) || !whole(m.n, 1e15) || !whole(m.k, 1e6) || !whole(m.v ?? 0, { num: 120, mark: 9999 }[m.do] ?? 59)) return null; const out = { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) };
-  if (m.do === 'text') { out.x = text(m.x, 80).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
+  if (m.do === 'text') { out.x = short(m.x, 80).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
 }
 /** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). */
 export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000 }) {

@@ -1,5 +1,6 @@
 // Flamingenius, the trivia show: a board of clues, a buzzer for everybody, two secret wagers and a last clue. Or one controller that goes round.
 // No drawing here: quizSet.js has the studio, quizHUD.js the board and the clues.
+import { worn } from './asked.js';
 import { FILM } from './film.js';
 import { LEVELS, TOPICS, columns, akin } from './quizPool.js';
 import { hit, line, mix } from './feet.js';
@@ -21,11 +22,12 @@ export const stakes = (b, least) => WAGER.map(([n, k]) => [n, Math.max(100, Math
 const clue = (r, [q, a, wrong], cat, v) => { const four = mix(r, [a, ...wrong]); return { q, cat, v, four, ok: four.indexOf(a), done: false }; };
 const bankOf = (s) => columns(s.show.level, s.show.topic);   // looked up, never kept in s: a LAN game sends everything that is in there
 function chooseCats(s, n) {
-  const all = mix(s.rng, bankOf(s).map((c, i) => i).filter((i) => !s.used.includes(i))), took = [], per = {};
+  const old = new Map(bankOf(s).map((c, i) => [i, worn(c[2])])), rest = (L) => L.sort((a, b) => old.get(a) - old.get(b));   // what was asked in earlier games on this computer waits its turn
+  const all = rest(mix(s.rng, bankOf(s).map((c, i) => i).filter((i) => !s.used.includes(i)))), took = [], per = {};
   const B = bankOf(s), like = (i) => [...s.used, ...took].some((k) => B[k][2].some((x) => B[i][2].some((y) => akin(x, y, true))));   // two columns with much the same clue in them never meet in one show, if there are others
   for (const [most, shy] of [[1, 1], [2, 1], [9, 1], [9, 0]]) for (const i of all) { const g = B[i][1]; if (took.length < n && !took.includes(i) && (per[g] ?? 0) < most && !(shy && like(i))) { took.push(i); per[g] = (per[g] ?? 0) + 1; } }
   // A small set of questions may run out of categories. Then the oldest ones come round again.
-  if (took.length < n) for (const i of mix(s.rng, bankOf(s).map((c, k) => k).filter((k) => !took.includes(k)))) if (took.length < n) took.push(i);
+  if (took.length < n) for (const i of rest(mix(s.rng, bankOf(s).map((c, k) => k).filter((k) => !took.includes(k))))) if (took.length < n) took.push(i);
   s.used.push(...took); return mix(s.rng, took);
 }
 function newBoard(s) {

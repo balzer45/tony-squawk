@@ -1,4 +1,5 @@
 // One minigame on screen: the party simulation, its set, the birds and the cameras. Same shape as game/Session.js, so main.js can run either.
+import { note } from './asked.js';
 import { Booth, booths } from './booth.js';
 import { countdown } from './hoopsClock.js';
 import { createTalk } from './quizTalk.js';
@@ -75,6 +76,7 @@ export class PartySession {
       this.snap(); sim.step(live ? players : []); this.reseat(); players.forEach((p, i) => { this.taps[i].length = 0; });
       sim.birds.forEach((b, i) => evs[i].push(...b.events.splice(0))); const m = sim.marks.splice(0); if (wire) told.push(...m); this.marks(m);
     }
+    if (sim.q !== this.lastQ && (this.id === 'quiz' || this.id === 'kingdom')) { const q = sim.q?.q; if (q && q !== this.lastQ?.q) note(q); this.lastQ = sim.q; }
     this.reseat(); if (this.id === 'hoops') { const c = countdown(sim, this.beeps); this.beeps = c.now; for (const k of c.say) audio.party(this.humans[0]?.human ?? 0, [{ type: k === 'shot' ? 'shotclock' : k }]); } wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done'; this.kcam?.step(dt, players); if (this.booth && (live || over)) { if (this.settings.booth === 'off') this.booth.stop(); else { this.booth.words = this.settings.booth === 'words'; this.booth.update(dt); } }
     this.view.forEach((v, i) => {
       const b = sim.birds[i], m = this.models[i]; if (sim.isle && !b.out && this.humans.length && !this.near(v)) { m.root.visible = this.discs[i].visible = this.shown[i] = false; this.react(b, evs[i]); return; } const ball = this.id === 'rollOut', gone = b.out && !(over && sim.game.survival && b.rank === 1) && !(this.first && this.gore && !b.gibbed); m.root.visible = !gone && (ball || v.y > -14) && !(b.mode === 'rest' && b.got === 0);

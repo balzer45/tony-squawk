@@ -5,7 +5,9 @@ import { normalise, statKeys } from '../game/Save.js';
 import { cleanCourt } from '../party/hoopsCards.js';
 import { cleanKits } from '../party/opsGuns.js';
 import { findEvent } from '../game/Campaign.js';
+import { letters, short } from './names.js';
 
+export { letters, short };
 export const text = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, n);
 const num = (v, max = 1e9) => { const x = +v; return Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0; };
 /** Whatever arrives from another computer is checked before use. */

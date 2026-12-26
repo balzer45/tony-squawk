@@ -22,7 +22,7 @@ const show = (names, { screen = true, len = 'short' } = {}) => {
 };
 test('nonsense from a phone is thrown away', () => {
   for (const m of ['', '{', 'null', '[]', '{"t":"hi"}', '{"t":"hi","key":"../../etc"}', '{"t":"do","do":"quit","n":1,"k":1}', '{"t":"do","do":"tap","n":1,"k":1,"v":-1}', '{"t":"do","do":"tap","n":1.5,"k":1,"v":0}', '{"t":"do","do":"cell","n":1,"k":1,"v":99}']) assert.equal(readPhone(m), null, m);
-  assert.equal(readPhone('{"t":"hi","key":"abcdefgh","name":"A\\u0000 very very very very long name"}').name, "A very very very very lo"); assert.ok(fs.readFileSync('phone.html', 'utf8').includes(`maxLength: ${NAME},`), 'the phone allows as many letters as the game keeps'); assert.equal(readPhone('{"t":"do","do":"buzz","n":1,"k":1,"ms":"x"}').ms, 0);
+  assert.equal(readPhone('{"t":"hi","key":"abcdefgh","name":"A\\u0000 very very very very very very very very very very long name"}').name, "A very very very very very very very very very v"); assert.ok(fs.readFileSync('phone.html', 'utf8').includes(`NAME = ${NAME},`), 'the phone allows as many letters as the game keeps'); assert.equal(readPhone('{"t":"do","do":"buzz","n":1,"k":1,"ms":"x"}').ms, 0);
 });
 test('phones take the seats after the controllers, six birds at most, names never double', () => {
   const S = show(['Jeans', 'Ann', 'Ann'], { screen: false }); assert.equal(S.field.length, 6); assert.deepEqual(S.field.slice(1, 4).map((e) => e.human), [4, 5, 6]); assert.equal(new Set(S.field.map((e) => e.name)).size, 6);
@@ -58,4 +58,9 @@ test('the phones\' door has one page and nothing else, and shuts behind the host
     assert.equal(await talk(`ws://${door}/join`, 'https://somewhere-else.example'), null); const phone = await talk(`ws://${door}/join`, `http://${door}`); assert.ok(phone); phone.send('hello'); await until(() => host.got.some((t) => /^\d+\|hello$/.test(t)));
     host.close(); await until(() => fetch(`http://${door}/`).then(() => false, () => true)); await until(() => phone.readyState >= 2);
   } finally { p.kill(); }
+});
+test('emoji: each counts as one letter, none is cut in two, and answers made of nothing else stay apart', async () => {
+  const { letters, short } = await import('../src/net/crew.js'), { halves } = await import('../src/party/quizHUD.js'), odd = ['👨‍👩‍👧‍👦', '🏳️‍🌈', '👩🏽‍🚀', '🇺🇸', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '1️⃣', '🦩'];
+  for (const e of odd) { assert.equal(letters(e).length, 1, e); const hi = readPhone(JSON.stringify({ t: 'hi', key: 'abcdefgh', name: e.repeat(60) })); assert.equal(hi.name, e.repeat(NAME)); assert.equal(halves(e.repeat(20)).join(''), e.repeat(20)); assert.equal(readPhone(JSON.stringify({ t: 'do', do: 'text', n: 1, k: 1, x: `So ${e}!` })).x, `So ${e}!`); }
+  assert.equal(short(`a${'\u0301'.repeat(500)}b`, 48), 'b', 'no towers of accents'); assert.deepEqual(halves('Grandma Rose of the Great Salt Lake'), ['Grandma Rose of the', 'Great Salt Lake']);
 });
