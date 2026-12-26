@@ -13,7 +13,8 @@ export function createPep(ctx) {
   const at = (h) => { const p = ctx.save()?.players?.[h] ?? (stray[h] ??= { name: `Player ${h + 1}`, upgrades: {}, bucks: 0 }); p.pep ??= cleanPep(null); return p; };
   /** The words take turns, so the same thing is never said the same way twice running. */
   const word = (t) => { const L = waysOf(t), k = t.worked ? 'worked' : `${t.k}/${t.part}`; turns[k] = (turns[k] ?? Math.floor(Math.random() * L.length)) + 1; return L[turns[k] % L.length]; };
-  const speak = (text, then) => { const id = lineOf(text); if (!ctx.audio.has?.(id) || !ctx.audio.say(id, { who: 'pep', then })) then?.(0); };
+  /** Without her voice the card still comes, and stays as long as it takes to read. */
+  const speak = (text, then) => { const id = lineOf(text); if (ctx.settings.pepVoice === false || !ctx.audio.has?.(id) || !ctx.audio.say(id, { who: 'pep', then })) then?.(0); };
   const face = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: FACE });
   return {
     on,

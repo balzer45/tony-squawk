@@ -49,3 +49,8 @@ test('she pops up in the race, waits for others to finish speaking, and says it 
   run(20); assert.equal(said.length, 0, 'somebody else is speaking'); audio.lips.clear(); run(400); assert.equal(said.length, 1); assert.match(hud.tips[0].text, /Webbed Feet|Drift Skids/); P.note(ses); assert.equal(save.players[0].pep.n, 1); P.note(ses); assert.equal(save.players[0].pep.n, 1); assert.equal(P.pick(ses, () => true), null, 'not again on the results');
   settings.pep = 'off'; for (let i = 0; i < 5; i++) record(save.players[0].pep, { wide: 9 }); assert.equal(P.pick(ses, () => true), null); settings.pep = 'after'; const tip = P.pick(ses, () => true); assert.ok(tip.part); assert.match(P.html(tip, (l) => l), /Webbed Feet|Wings/); P.tick(2, null); assert.equal(said.length, 2);
 });
+test('her voice can be switched off on its own: the cards still come, in the race and after it', () => {
+  const [r, W] = fake(), save = newSave(), said = [], audio = { lips: new Map(), has: () => true, say: (id) => { said.push(id); return true; } }, hud = {}, settings = { pep: 'on', pepVoice: false }, P = createPep({ save: () => save, settings, audio, hud, persist() {}, money, esc: (s) => s }), ses = { sim: W.sim, watch: W, ctx: 'campaign' };
+  const run = (n) => { for (let i = 0; i < n; i++) { W.frame([[]], 0.1); P.tick(0.1, ses); } }; run(300); for (let i = 0; i < 4; i++) { r.drift.mode = 'drift'; W.frame([[]], 0.1); r.drift.mode = 'none'; W.frame([[{ type: 'wall', force: 0.4 }]], 0.1); }
+  run(400); assert.ok(hud.tips[0].text); assert.ok(hud.tips[0].time >= 6); for (let i = 0; i < 5; i++) record(save.players[0].pep, { wide: 9 }); assert.ok(P.pick(ses, () => true).text); P.tick(2, null); assert.equal(said.length, 0);
+});
