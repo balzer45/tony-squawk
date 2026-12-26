@@ -29,13 +29,13 @@ test('friends of a player line up for a called play, and keep moving when none i
 });
 test('weight: full speed takes a moment to stop and to turn round, slow feet answer at once, and a dribble move beats both', () => {
   const run = (spots, script) => { const s = start(2, [0, 1]), b = s.birds[0]; lay(s, spots); hold(s, b); return script(s, b); }, far = { 1: { x: -18, z: 0 } };
-  const stop = run({ 0: { x: -4, z: 0, vx: 9, speed: 9 }, ...far }, (s, b) => { const x = b.x; for (let i = 0; i < 80; i++) s.step([{}]); return b.x - x; }); assert.ok(stop > 1.6 && stop < 4.5, `slides ${stop} m`);
-  const turn = run({ 0: { x: 6, z: 0, vx: 8, speed: 8 }, ...far }, (s, b) => { let n = 0; while (b.vx > 0 && n++ < 200) s.step([{ mx: 1 }]); return n / 60; }); assert.ok(turn > 0.2 && turn < 0.8, `${turn} s to turn round`);
+  const stop = run({ 0: { x: -4, z: 0, vx: 9, speed: 9 }, ...far }, (s, b) => { const x = b.x; for (let i = 0; i < 80; i++) s.step([{}]); return b.x - x; }); assert.ok(stop > 0.7 && stop < 2.4, `slides ${stop} m`);
+  const turn = run({ 0: { x: 6, z: 0, vx: 8, speed: 8 }, ...far }, (s, b) => { let n = 0; while (b.vx > 0 && n++ < 200) s.step([{ mx: 1 }]); return n / 60; }); assert.ok(turn > 0.15 && turn < 0.8, `${turn} s to turn round`);
   const slow = run({ 0: { x: 6, z: 0 }, ...far }, (s, b) => { for (let i = 0; i < 12; i++) s.step([{ mx: -1 }]); return b.vx; }); assert.ok(slow > 3.5, `off the mark: ${slow}`);
   const back = run({ 0: { x: 6, z: 0, vx: 8, speed: 8 }, ...far }, (s, b) => { let n = 0; while (b.vx > 0 && n++ < 200) s.step([{ mx: -1, ...(n < 6 ? { ax: 1 } : {}) }]); return n / 60; }); assert.ok(back < turn, `a step back: ${back} s against ${turn}`);
 });
 test('bodies: a set defender stops a drive, running into somebody costs speed, and friends brush past', () => {
-  const s = start(2, [0, 1]); lay(s, { 0: { x: 2, z: 0, vx: 9, speed: 9 }, 1: { x: 6, z: 0 } }); hold(s, s.birds[0]); s.deal.calls = 'street'; let least = 99, hit = false; for (let i = 0; i < 45; i++) { s.step([{ mx: -1, r2: true }, { l2: true }]); if (s.hits) { hit = true; least = Math.min(least, s.birds[0].speed); } } assert.ok(hit); assert.ok(least < 4, `down to ${least}`); assert.ok(s.marks.some((m) => m.sound === 'body'));
+  const s = start(2, [0, 1]); lay(s, { 0: { x: 2, z: 0, vx: 9, speed: 9 }, 1: { x: 6, z: 0 } }); hold(s, s.birds[0]); s.deal.calls = 'street'; let least = 99, hit = false; for (let i = 0; i < 45; i++) { s.step([{ mx: -1, r2: true }, { l2: true }]); if (s.hits || s.bodies) { hit = true; least = Math.min(least, s.birds[0].speed); } } assert.ok(hit); assert.ok(least < 4, `down to ${least}`); assert.ok(s.marks.some((m) => m.sound === 'body'));
   const f = start(4, [0, 1, 2, 3]); lay(f, { 0: { x: 2, z: 0, vx: 5, speed: 5 }, 2: { x: 4.4, z: 0.4 } }); hold(f, f.birds[0]); for (let i = 0; i < 40; i++) f.step([{ mx: -0.6 }, {}, {}, {}]); assert.ok(!f.hits, 'nobody is hurt by a friend at a jog');
 });
 test('the right stick is the way past: a move leaves a leaning defender behind more often than the left stick does', () => {

@@ -3,6 +3,7 @@
 //   More of K, used here: pilot(s,b,m) (control goes along with the ball), wide(s,b,kind) (how kind this spot is to this shooter), team(s,b,hit,T) (plays, screens, coaching), hack(s,b,v), icons(s,b)
 import { clamp, wrapAngle } from '../core/math.js';
 import { FLOOR, G as GB, RIM, aimAs, carries, leap, note, slamRange, swipe, SHOTS } from './hoops.js';
+import { boxing, sealed, swim } from './hoopsBody.js';
 import { handOf, launch, pick, wise } from './hoopsPass.js';
 
 const { HX } = FLOOR, hyp = Math.hypot, HOLD = 0.2, STEP = 1 / 60;
@@ -142,7 +143,7 @@ function fakePass(s, K, b) { if (b.deke > 0) return false; b.deke = 0.35; b.free
 export function pro(s, K, b, inp) {
   const P = hands(s, b), E = presses(P, inp), o = s.ball, h = K.hoops[K.hoop(s, b)], mine = carries(s, b), H = o.by >= 0 ? s.birds[o.by] : null, G = stick(P, b, inp, h), ours = mine || (H ? H.team === b.team : s.side === b.team), man = b.human >= 0;
   b.icons = man && iconMenu(s, b, inp, ours) && b.stun <= 0 && (mine || !K.locked?.(b)); b.guarding = !!inp.guard && b.stun <= 0; b.hands = 0; if (b.stun > 0) { b.planted = 0; b.screen = null; return false; } if (man && K.team?.(s, b, E, P)) return true;
-  if (!mine) { b.trip = b.picked = b.post = false; return ours ? away(s, K, b, inp, E, H, P) : defend(s, K, b, inp, E, G, H, P); }
+  if (!mine) { b.trip = b.picked = b.post = false; if (sealed(s, b) && (inp.swim || (G && Math.abs(G.r) > 0.35))) swim(s, b, inp.swim || Math.sign(G.r)); if (boxing(s, K, b, inp)) { b.guarding = false; b.screen = null; b.planted = 0; return true; } return ours ? away(s, K, b, inp, E, H, P) : defend(s, K, b, inp, E, G, H, P); }
   b.planted = 0; b.screen = null; o.hoop = K.hoop(s, b); if (b.slam) { if (man && (P.m ?? 0) > 0.5) inp.shoot = true; return false; } const w = hyp(inp.wx ?? 0, inp.wz ?? 0);
   if (P.touch && P.touch > s.time) { P.touch = 0; const m = target(s, K, b, inp.wx, inp.wz); if (m) { note(b, 'Touch pass', '#ffc9e3'); return send(s, K, b, m, 'auto'); } } P.touch = 0;
   if (!man) return rival(s, K, b, inp, E, h);
@@ -227,12 +228,12 @@ function defend(s, K, b, inp, E, G, H, P) {
 }
 /** Cutting somebody off. The long one is a lunge: it can knock the ball loose, and it can miss by a mile. */
 export function cutoff(s, K, b, x, z, lunge = false) {
-  const m = hyp(x, z) || 1, v = (lunge ? 16 : 10.5) * (0.6 + 0.4 * b.S.accel ** 0.5) * (K.edge?.(s, b, 'cut') ?? 1); x /= m; z /= m; b.deke = lunge ? 0.8 : 0.42; b.wind = Math.max(0, b.wind - (lunge ? 0.16 : 0.07)); s.tell(b, 'squeak'); if (lunge) { b.dashT = 0.2; b.dashX = x; b.dashZ = z; } else { b.vx = x * v; b.vz = z * v; }
+  b.hug = Math.max(b.hug ?? 0, 0.6); const m = hyp(x, z) || 1, v = (lunge ? 16 : 10.5) * (0.6 + 0.4 * b.S.accel ** 0.5) * (K.edge?.(s, b, 'cut') ?? 1); x /= m; z /= m; b.deke = lunge ? 0.8 : 0.42; b.wind = Math.max(0, b.wind - (lunge ? 0.16 : 0.07)); s.tell(b, 'squeak'); if (lunge) { b.dashT = 0.2; b.dashX = x; b.dashZ = z; } else { b.vx = x * v; b.vz = z * v; }
   const H = s.ball.by >= 0 ? s.birds[s.ball.by] : null; if (H && K.foes(s, b).includes(H) && hyp(H.x - b.x, H.z - b.z) < 3.4 && H.vx * x + H.vz * z > 1.5) { note(b, 'Cut off!', '#7ff5c0'); H.snag = 0.35; H.wind = Math.max(0, H.wind - 0.16); if (H.blown || H.wind <= 0) H.keep = 0.4; }
 }
 /** Rivals name what they want instead of wiggling a stick: move, shot, throw. */
 function rival(s, K, b, inp, E, h) {
   if (b.aim) return false; if (b.trip && hyp(inp.wx ?? 0, inp.wz ?? 0) > 0.4) b.trip = false; b.post = !!inp.guard && !b.picked && inPost(s, K, b, h);
   if (E.shoot.hit) { const k = inp.shot; if (k === 'pump') return pump(s, K, b); if (b.grounded && GATHERS[k]) return gather(s, K, b, h, k, inp.side ?? 0, {}); if (b.grounded && SHOTS[k] && flat(b, h) > slamRange(b)) return shootAs(s, K, b, k); if (b.post) return shootAs(s, K, b, flat(b, h) < 5 ? 'hook' : 'postfade'); return natural(s, K, b, h); }
-  if (E.pass.hit) { const m = target(s, K, b, inp.wx, inp.wz); if (!m) return false; const W = wise(b, m, K.foes(s, b)); if (W.risk > 0.62 && !b.picked && !b.aim && !(m.human >= 0) && s.shot > 1.5 && s.rng.chance(0.55 + 0.4 * b.skill)) { b.held.pro.used.pass = true; s.kept = (s.kept ?? 0) + 1; return false; } return send(s, K, b, m, inp.how === 'skip' && W.risk < 0.3 ? 'skip' : W.kind); } if (E.lob.hit) { const m = cutter(s, K, b, inp.wx, inp.wz); return m ? send(s, K, b, m, 'oop') : false; } if (inp.move && b.deke <= 0) return dribble(s, K, b, inp.move, inp.side ?? 0); return false;
+  if (E.pass.hit) { const m = target(s, K, b, inp.wx, inp.wz); if (!m) return false; const W = wise(b, m, K.foes(s, b)); if (W.risk > 0.36 && !b.picked && !b.aim && !(m.human >= 0) && s.shot > 1.5 && s.rng.chance(0.55 + 0.4 * b.skill)) { b.held.pro.used.pass = true; s.kept = (s.kept ?? 0) + 1; return false; } return send(s, K, b, m, inp.how === 'skip' && W.risk < 0.3 ? 'skip' : W.kind); } if (E.lob.hit) { const m = cutter(s, K, b, inp.wx, inp.wz); return m ? send(s, K, b, m, 'oop') : false; } if (inp.move && b.deke <= 0) return dribble(s, K, b, inp.move, inp.side ?? 0); return false;
 }

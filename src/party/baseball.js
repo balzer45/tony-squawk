@@ -1,5 +1,6 @@
 // Beaksball: two teams, two innings, three outs a side. Pitching and batting are a duel; everyone else fields for real.
 // Screen right is -x. `u` is a place across the plate in screen terms: -1 and 1 are the edges of the strike zone.
+import { stepOf } from './pace.js';
 import { clamp } from '../core/math.js';
 import { TEAMS, TEAM_NAMES } from './teams.js';
 import { park } from './park.js';
@@ -14,7 +15,7 @@ const arc = (o) => hyp(o.x, o.z - HOME), throwT = (d, by) => d / (24 * (by?.S.da
 
 export const baseball = {
   name: 'Beaksball', tag: 'Two teams', versus: true, teams: true, blurb: 'Two innings, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.',
-  keys: ['fieldMove', 'sprint', 'swing', 'pitch', 'throws', 'runOn'], sprint: { secs: 3.2, more: 0.3 }, helps: ['dash', 'steady', 'speed', 'reach', 'tank', 'recharge'], unit: 'runs', camera: { y: 27, z: 34, fov: 46 }, biome: 'salt', style: 'poster', time: 420, ghosts: true,
+  tread: true, pace: stepOf, keys: ['fieldMove', 'sprint', 'swing', 'pitch', 'throws', 'runOn'], sprint: { secs: 3.2, more: 0.3 }, helps: ['dash', 'steady', 'speed', 'reach', 'tank', 'recharge'], unit: 'runs', camera: { y: 27, z: 34, fov: 46 }, biome: 'salt', style: 'poster', time: 420, ghosts: true,
   variant: (x) => (x?.base ? { ...park, o: { innings: 3, hit: 'zone', pitch: 'meter', arm: 'aim', sides: 'mixed', ...x.base } } : x?.innings === 1 ? { ...baseball, innings: 1, time: 240, blurb: 'One inning, three outs a side. Pitch it past them, time your swing, then run the bases. In the field, throw with the button that matches the base.' } : baseball),
   card: (s, b) => `${b.hits} hit${b.hits === 1 ? '' : 's'}, ${b.runs} run${b.runs === 1 ? '' : 's'}`,
   /** Close behind the batter for the pitch, high above the diamond once the ball is in play. */

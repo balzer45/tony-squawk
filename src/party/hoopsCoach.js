@@ -5,6 +5,7 @@ import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
 import { FLOOR, note } from './hoops.js';
 import { rating } from './hoopsTeams.js';
+import { after, facing } from './hoopsScreen.js';
 import { badgesOf, courtCard, giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
 import { rivalLook, rivalName } from '../game/rivals.js';
 import { settle } from './hoopsMoves.js';
@@ -100,8 +101,8 @@ export function changes(s) {
 export function lastBow(s) { for (let i = 0; i < 40; i++) { const b = s.birds.find((q) => q.who !== q.id); if (!b) break; const p = s.squad.flat().find((q) => q.who === b.id); if (p) { for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; } else break; b.S = s.people[b.who].S; } for (const b of s.birds) { b.human = b.pilot = b.owner; } }
 
 // ---------- the coach
-export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'];
-export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, left: REST, subs: {}, play: null, flow: null, ran: '', freeAt: -9, stir: 0, zone: null, one: -1, list: 0, trap: -1, dbl: 0, dblBy: -1, menu: 0 });
+export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'], PICKS = ['Coach decides', 'Drop back', 'Switch', 'Hedge', 'Trap the ball', 'Force them wide'];
+export const newCoach = () => ({ off: 0, def: 0, boards: 0, tight: 0, pnr: 0, pick: null, burn: {}, left: REST, subs: {}, play: null, flow: null, ran: '', freeAt: -9, stir: 0, zone: null, one: -1, list: 0, trap: -1, dbl: 0, dblBy: -1, menu: 0 });
 /** The five plays on the call button, in the order of the buttons that pick them. */
 export const PLAYS = { pass: ['iso', 'Isolation'], bounce: ['post', 'Post up'], shoot: ['three', 'Three off a screen'], lob: ['cut', 'Backdoor lob'], call: ['pick', 'Pick and roll'] };
 export { DEFENCE };
@@ -110,7 +111,7 @@ const cycle = (C, k, L) => { C[k] = (C[k] + 1) % L.length; return L[C[k]]; }, te
 const best = (L, f) => [...L].sort((p, q) => f(q) - f(p) || p.id - q.id)[0];
 export function runPlay(s, b, kind, m = null) {
   const L = mates(s, b).filter((q) => q.stun <= 0); if (!L.length) return false; const S = (k) => (q) => q.S[k], who = m ?? (kind === 'post' ? best(L, (q) => q.S.dash + q.S.steady) : kind === 'three' ? best(L, S('steady')) : kind === 'cut' ? best(L, S('jump')) : kind === 'iso' ? null : [...L].sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]);
-  if (CARD[kind]) { callSet(s, b, CARD[kind], { kind, star: who, fast: true }); return true; } const side = Math.sign(b.z) || 1; s.coach[b.team].play = { kind, by: who.id, hand: b.id, t: 0, st: 'go', roll: 'roll', side }; return true;
+  if (CARD[kind]) { callSet(s, b, CARD[kind], { kind, star: who, fast: true }); return true; } const side = kind === 'pick' ? -Math.sign(who.z - b.z) || 1 : Math.sign(b.z) || 1; s.coach[b.team].play = { kind, by: who.id, hand: b.id, t: 0, st: 'go', roll: 'roll', side }; return true;
 }
 /** The next or the last way to attack or defend. */
 export function setPlan(s, b, ours, dir) { const C = s.coach[b.team], k = ours ? 'off' : 'def', L = plansFor(s, ours), i = L.indexOf(C[k]); C[k] = L[(i + dir + L.length) % L.length]; }
@@ -120,7 +121,7 @@ export function team(s, b, E, P) {
   const C = s.coach[b.team], ours = s.side === b.team, H = s.ball.by >= 0 ? s.birds[s.ball.by] : null, mine = H === b;
   if (liveBoard(s, b, E, P)) { /* the D-pad belongs to the board */ } else if (E.plan.tap) { if (C.list > s.time) setPlan(s, b, ours, 1); C.list = s.time + 3; } else if (E.tight.hit && C.list > s.time) { setPlan(s, b, ours, -1); C.list = s.time + 3; } else if (E.tight.hit) tell(s, b, ours ? cycle(C, 'boards', BOARDS) : cycle(C, 'tight', TIGHT)); if (E.rest.hit || (E.plan.hold && b.inp?.keys)) { P.used.plan = true; if (mine || (ours && !H)) timeout(s, b.team); }
   if (!ours) { if (E.call.hold) { C.dbl = 4; C.dblBy = -1; tell(s, b, 'Double the ball'); } if (E.call.tap) C.menu = s.time + 2; if (C.menu > s.time) { const k = ['pass', 'bounce', 'shoot', 'lob'].findIndex((q) => E[q].hit), m = icons(s, b)[k]; if (m) { C.menu = 0; for (const q of ['pass', 'bounce', 'shoot', 'lob', 'steal', 'swap', 'plant', 'up']) P.used[q] = true; C.dbl = 4; C.dblBy = m.id; tell(s, b, `${m.name} doubles the ball`); return true; } } return false; }
-  const Q = C.play; if (E.call.hold && mine) { runPlay(s, b, 'pick'); note(b, 'Screen!', '#ffd21f'); C.menu = 0; return false; }
+  const Q = C.play; if (E.call.hold && mine) { runPlay(s, b, 'pick'); if (C.play) C.play.l1 = true; note(b, 'Screen!', '#ffd21f'); C.menu = 0; return false; }
   if (Q?.kind === 'pick' && Q.hand === b.id && P.t.call !== undefined) { if (E.icon.hit) { Q.roll = Q.roll === 'roll' ? 'fade' : 'roll'; note(b, Q.roll === 'roll' ? 'Rolls to the hoop' : 'Pops out', '#ffd21f'); } if (E.l3.hit) { Q.side = -Q.side; if (Q.st === 'set') Q.st = 'go'; Q.t = 0; note(b, 'Other side', '#ffd21f'); } }
   if (Q?.kind === 'pick' && E.call.up && E.call.t >= 0.2) { if (Q.st === 'go') Q.st = 'slip'; else if (Q.st === 'set') Q.st = 'roll'; Q.t = 0; }
   if (E.call.tap && !mine && H?.human < 0) { runPlay(s, H, 'pick'); note(b, 'Set a screen!', '#ffd21f'); return false; }
@@ -153,9 +154,13 @@ export function inPlay(s, b, H, h) {
   const Q = s.coach[b.team].play; if (!Q) return null; if (Q.set) return inSet(s, b, H, h); const by = s.birds[Q.by], dir = h.dx;
   if (Q.kind === 'pick') {
     if (by !== b) return null; const f = foes(s, b).sort((p, q) => hyp(p.x - H.x, p.z - H.z) - hyp(q.x - H.x, q.z - H.z))[0];
+    const held = Q.l1 && H.human >= 0 && !!H.inp?.call; if (Q.l1 && !held && (Q.st === 'go' || Q.st === 'set')) { Q.st = 'roll'; Q.t = 0; Q.l1 = false; if (b.human < 0) note(b, Q.roll === 'fade' ? 'Pops out' : 'Rolls', '#ffe9a8'); }   /* the screen stands as long as the button is down */
+    if (held && Q.st === 'set' && Q.t > 0.8 && hyp(f.x - b.x, f.z - b.z) > 5 && hyp(f.x - H.x, f.z - H.z) < 6) { Q.st = 'go'; Q.t = 0; Q.side = f.z > b.z ? 1 : -1; }   /* the defender has gone past it: up again, and set another */
+    if (Q.st === 'go' && b.human < 0 && Q.t > 0.4 && hyp(f.x - b.x, f.z - b.z) < 3.4 && !held && !Q.asked) { Q.asked = true; if (['trap', 'hedge'].includes(facing(s, b.team)) && s.rng.chance(0.2 + 0.3 * b.skill)) { Q.st = 'slip'; Q.t = 0; note(b, 'Slips it', '#ffe9a8'); } }
     if (Q.st === 'go') { const x = f.x + (h.x - H.x > 0 ? 0.3 : -0.3), z = f.z - Q.side * 1.75, d = hyp(x - b.x, z - b.z); if ((d < 0.7 && b.speed < 6) || (d < 1.3 && Q.t > 1.6)) { Q.st = 'set'; Q.t = 0; } return go(b, x, z, 1); }
-    if (Q.st === 'set') { if (Q.t > (H.human >= 0 ? 4 : 1.1) || hyp(H.x - b.x, H.z - b.z) > 6) { Q.st = 'roll'; Q.t = 0; } return { wx: 0, wz: 0, screen: true }; }
-    if (Q.t > 2.2) { s.coach[b.team].play = null; return null; } return Q.roll === 'fade' ? go(b, h.x - dir * 8, h.z - Q.side * 8.4, 1) : go(b, h.x - dir * 1.8, h.z - Q.side * 0.8, 1);
+    if (held && Q.st === 'set') return { wx: 0, wz: 0, screen: true };
+    if (Q.st === 'set') { if ((Q.t > 0.15 && (b.z - H.z) * Q.side > 1.3) || Q.t > (H.human >= 0 ? 4 : 1.5) || hyp(H.x - b.x, H.z - b.z) > 6) { Q.st = 'roll'; Q.t = 0; } return { wx: 0, wz: 0, screen: true }; }
+    if (Q.t > 2.2) { s.coach[b.team].play = null; return null; } return after(s, b, H, h, Q, go);
   }
   return null;
 }

@@ -113,12 +113,12 @@ export class FlamingoModel {
     const P = this.p, run = clamp(f.speed / 48, 0, 1.3), drift = f.drift.mode === 'drift', air = !f.grounded && f.airTime > 0.15;
     const braking = f.brake > 0.1 && f.fwd > 2 ? f.brake : 0;
     const latG = clamp((-f.yawRate * f.fwd) / 27, -1, 1);       // + = cornering right
-    P.roll = damp(P.roll, drift ? f.drift.dir * 45 * DEG : latG * 24 * DEG, 9, dt);
-    P.pitch = damp(P.pitch, air ? -f.pitch : braking ? -0.42 * braking : 0.12 + 0.2 * run + (f.boosting ? 0.12 : 0) + f.throttle * 0.05 - f.slope, 9, dt);
+    P.roll = damp(P.roll, drift ? f.drift.dir * 45 * DEG : f.heave ? -f.heave.side * 21 * DEG : latG * 24 * DEG, f.heave ? 16 : 9, dt);
+    P.pitch = damp(P.pitch, air ? -f.pitch : braking ? -0.42 * braking : 0.12 + 0.2 * run + (f.boosting ? 0.12 : 0) + f.throttle * 0.05 - f.slope + (f.heave ? f.heave.fwd * (f.heave.fwd > 0 ? 0.4 : 0.5) : 0), f.heave ? 14 : 9, dt);
     P.spread = damp(P.spread, mood === 'cheer' ? 1 : air ? 1 : braking ? 0.95 : f.boosting ? 0.35 : drift ? 0.55 : 0, 10, dt);
     P.tuck = damp(P.tuck, f.draft.active ? 1 : f.boosting ? 0.75 : run * 0.4, 5, dt);
     P.slide = damp(P.slide, drift ? 1 : 0, 12, dt);
-    P.crouch = damp(P.crouch, drift ? 0.3 : f.draft.active ? 0.14 : f.low ?? 0, 10, dt);
+    P.crouch = damp(P.crouch, drift ? 0.3 : f.draft.active ? 0.14 : (f.low ?? 0) + (f.heave ? 0.16 * Math.min(1, Math.hypot(f.heave.fwd, f.heave.side)) : 0), 10, dt);
     const phase = f.stride * Math.PI, amp = clamp(f.speed / 14, 0, 1) * (1 - P.slide) * (air ? 0.25 : 1);
     const bob = Math.abs(Math.sin(phase)) * 0.14 * amp + Math.min(0, J?.up ?? 0) + (f.speed < 1 ? Math.sin(time * 2.2) * 0.02 : 0);
     const K = this.long, hipY = 0.04 + 1.38 * K - P.crouch * K + bob + this.lift, D = this.D;

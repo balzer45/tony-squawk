@@ -28,6 +28,12 @@ export const GRADE_IDS = Object.keys(GRADES);
 export function gradeOf(id) { const G = GRADES[id] ?? GRADES.pro, out = { you: {}, cpu: {}, all: {} }; for (const k of DIAL_IDS) for (const w of whoHas(k)) out[w][k] = (w === 'you' ? G[3][k] : w === 'cpu' ? (k === 'iq' ? G[2] : G[4][k]) : 50) ?? 50; return out; }
 /** Whatever was stored or came over the network, made whole: { level, dials }. level is 'own' once somebody has moved a slider. */
 export function cleanDials(o) { const base = GRADES[o?.level] ? o.level : GRADES[o?.base] ? o.base : 'pro', D = gradeOf(base); let own = false; if (o?.level === 'own') for (const w of Object.keys(D)) for (const k of Object.keys(D[w])) { const v = o.dials?.[w]?.[k]; if (Number.isFinite(v)) { const n = Math.round(clamp(v, 0, 100)); if (n !== D[w][k]) own = true; D[w][k] = n; } } return { level: own ? 'own' : base, base, dials: D }; }
+/** Which level a set of sliders is: the sliders of a match travel without their name. */
+export function levelOf(dials) { const same = GRADE_IDS.find((g) => { const D = gradeOf(g); return Object.keys(D).every((w) => Object.keys(D[w]).every((k) => D[w][k] === (dials?.[w]?.[k] ?? 50))); }); if (same) return cleanDials({ level: same }); const iq = dials?.cpu?.iq ?? 52, base = [...GRADE_IDS].sort((a, b) => Math.abs(GRADES[a][2] - iq) - Math.abs(GRADES[b][2] - iq))[0]; return cleanDials({ level: 'own', base, dials }); }
+/** Another difficulty in the middle of a match: the sliders count from the next moment on, and every computer bird, on the court or on the bench, gets as much cleverer or slower as the level says. */
+export function regrade(s, o) {
+  const N = cleanDials(o), was = s.dials ? brains(s.dials) : (s.skill ?? 0.52), by = brains(N.dials) - was; for (const b of [...s.birds, ...s.squad.flat()]) if (Number.isFinite(b.skill)) b.skill = clamp(b.skill + by, 0.03, 0.98); s.skill = brains(N.dials); s.dials = N.dials; s.dialAt = -1; if (s.deal) s.deal = { ...s.deal, dials: N.dials }; return N;
+}
 export const gradeName = (o) => (o.level === 'own' ? `Your own, from ${GRADES[o.base][0]}` : GRADES[o.level][0]);
 /** What a difficulty is worth among the three levels all the other minigames have. */
 export const worth = (o) => ({ rookie: 0, semi: 0, pro: 1, star: 1, super: 2, hof: 2 })[o.base] ?? 1;

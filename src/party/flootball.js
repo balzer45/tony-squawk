@@ -20,7 +20,7 @@ const FLOOT_KEYS = ['#Choosing a play', 'ffCards', 'ffTabs', 'ffFlip', '#At the 
 export const flootball = {
   name: 'Flootball', tag: 'Eleven a side', versus: true, teams: true, full: true, least: 1, squad: 22, unit: 'points', time: 7200, ghosts: true, biome: 'boardwalk', style: 'poster', camera: { y: 17, z: 24, fov: 46 },
   blurb: 'College football with the whole rulebook. Pick a play, snap it, then run, throw or hand it off. Four downs to make ten yards.',
-  pace: stepOf, keys: FLOOT_KEYS, sprint: { secs: 4.2, more: 0.2 }, helps: ['speed', 'accel', 'dash', 'steady', 'reach', 'tank'],
+  pace: stepOf, tread: true, keys: FLOOT_KEYS, sprint: { secs: 4.2, more: 0.2 }, helps: ['speed', 'accel', 'dash', 'steady', 'reach', 'tank'],
   variant: (x) => { const o = { size: 11, mins: 2, sides: 'mixed', only: '', throws: 'place', ...x?.floot }; return { ...flootball, o, squad: o.size * 2, ...(o.only === 'ot' ? { tag: 'Overtime', blurb: 'Overtime, college style: each side gets the ball 25 yards out. Score more than they do.' } : {}) }; },
   blind: () => true, card: (s, b) => lineOf(b), worth: (s, b) => s.goals[b.team], over: (s) => !!s.finished, floor: () => 0, own() {}, bot: () => ({}),
   walls(s, b) { b.x = clamp(b.x, -SIDE - 4, SIDE + 4); b.z = clamp(b.z, -END - 5, END + 5); },

@@ -1,4 +1,5 @@
 // The shared engine under every party minigame: running, jumping, gliding, dashing and shoving. Fixed step, seeded, no rendering.
+import { tread, treads } from './tread.js';
 import { hold } from './voice.js';
 import { skipFilm } from './film.js';
 import { clamp, wrapAngle } from '../core/math.js';
@@ -84,14 +85,15 @@ export class PartySim {
 
   /** On foot. o: { max: speed multiplier, ice: 0..1 of normal traction, dash: false to forbid, push and halt: how quickly the feet change speed and direction, and stop }. */
   move(b, wx, wz, inp, dt, o = this.game.feel?.(this, b) ?? {}) {
-    const S = b.S, ice = o.ice ?? 1; if (b.stun > 0) wx = wz = 0;
+    const S = b.S, ice = o.ice ?? 1; if (b.stun > 0) wx = wz = 0; wx ||= 0; wz ||= 0;
     const want = Math.hypot(wx, wz), top = RUN * S.speed * (o.max ?? 1) * (this.game.sprint ? this.pace(b, inp, want, dt, o) : 1), was = b.psi;
     if (inp.dash && !b.held.dash && b.charge >= 1 && b.stun <= 0 && o.dash !== false) {
       const k = want > 0.2 ? 1 / want : 0; b.dashX = k ? wx * k : Math.sin(b.psi); b.dashZ = k ? wz * k : Math.cos(b.psi); b.charge -= 1; b.dashT = 0.2; b.psi = o.face ?? Math.atan2(b.dashX, b.dashZ); this.tell(b, 'dash');
     }
     if (b.dashT > 0) { b.dashT -= dt; const v = DASH * (0.75 + 0.25 * S.dash) * (o.max ?? 1); b.vx = b.dashX * v; b.vz = b.dashZ * v; }
+    else if (this.game.tread && treads(b, o)) tread(b, wx, wz, top, dt, { push: o.push, halt: o.halt, build: o.push === undefined });
     else {
-      const tx = wx * top, tz = wz * top, dx = tx - b.vx, dz = tz - b.vz, d = Math.hypot(dx, dz), v = Math.hypot(b.vx, b.vz);
+      b.cutting = false; b.dig = b.kick = 0; const tx = wx * top, tz = wz * top, dx = tx - b.vx, dz = tz - b.vz, d = Math.hypot(dx, dz), v = Math.hypot(b.vx, b.vz);
       // Starting, stopping and turning are three different upgrades.
       const across = want > 0.1 && v > 1 ? Math.abs(b.vx * wz - b.vz * wx) / (v * want) : 0;
       let rate = want < 0.1 ? 34 * S.stop * (o.halt ?? 1) : 38 * (S.accel * (1 - across) + S.turn * across) * (o.push ?? 1); rate *= (b.grounded ? (ice < 1 ? ice * S.grip : 1) : 0.4 * S.air) * (b.stun > 0 ? 0.25 : 1);
@@ -120,11 +122,11 @@ export class PartySim {
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
       const a = A[i], b = A[j]; if (a.out || b.out || a.fly || b.fly || a.ghost || b.ghost || Math.abs(a.y - b.y) > 2.4) continue;
       let nx = b.x - a.x, nz = b.z - a.z, d = Math.hypot(nx, nz); if (d >= r * 2) continue; if (d < 1e-4) { nx = 1; nz = 0; d = 1; } nx /= d; nz /= d;
-      const gap = (r * 2 - d) / 2, meet = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; a.x -= nx * gap; a.z -= nz * gap; b.x += nx * gap; b.z += nz * gap;
+      const gap = (r * 2 - d) / 2, meet = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz, own = this.game.press; if (!own) { a.x -= nx * gap; a.z -= nz * gap; b.x += nx * gap; b.z += nz * gap; }
       const da = a.dashT > 0 && a.dashX * nx + a.dashZ * nz > 0.3, db = b.dashT > 0 && b.dashX * nx + b.dashZ * nz < -0.3;
       if (da && b.safe <= 0) this.shove(b, nx, nz, 15 * a.S.dash, 4.5, a); if (db && a.safe <= 0) this.shove(a, -nx, -nz, 15 * b.S.dash, 4.5, b);
       if (da) a.dashT = 0; if (db) b.dashT = 0;
-      if (!da && !db) { const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (rel > 0) { const k = rel * 0.6, w = b.S.steady / (a.S.steady + b.S.steady); a.vx -= nx * k * w * 2 * 0.8; a.vz -= nz * k * w * 2 * 0.8; b.vx += nx * k * (1 - w) * 2 * 0.8; b.vz += nz * k * (1 - w) * 2 * 0.8; if (rel > 3.5) { a.hitBy = b; b.hitBy = a; a.hitAt = b.hitAt = this.time; } if (rel > 5) { this.tell(a, 'bump', { force: 0.4 }); this.tell(b, 'bump', { force: 0.4 }); } } }
+      if (own) own.call(this.game, this, a, b, nx, nz, gap * 2, da, db); else if (!da && !db) { const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (rel > 0) { const k = rel * 0.6, w = b.S.steady / (a.S.steady + b.S.steady); a.vx -= nx * k * w * 2 * 0.8; a.vz -= nz * k * w * 2 * 0.8; b.vx += nx * k * (1 - w) * 2 * 0.8; b.vz += nz * k * (1 - w) * 2 * 0.8; if (rel > 3.5) { a.hitBy = b; b.hitBy = a; a.hitAt = b.hitAt = this.time; } if (rel > 5) { this.tell(a, 'bump', { force: 0.4 }); this.tell(b, 'bump', { force: 0.4 }); } } }
       this.game.touch?.(this, a, b, da, db, meet);
     }
   }

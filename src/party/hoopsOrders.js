@@ -1,7 +1,8 @@
 // What a player asks for from the pause menu: who comes on, how the side plays, a timeout, and which side they are on. Plain data in, a reason out when it cannot be, so a LAN
 // player's order goes through the same checks at the host as one made at the same computer. seat: the player's number at the host (b.pilot).
 import { note } from './hoops.js';
-import { BOARDS, OFFENCE, OUTS, TIGHT, locked, pilot, plansFor, takeOver, timeout } from './hoopsCoach.js';
+import { gradeName, regrade } from './hoopsSliders.js';
+import { BOARDS, OFFENCE, OUTS, PICKS, TIGHT, locked, pilot, plansFor, takeOver, timeout } from './hoopsCoach.js';
 
 export const birdOf = (s, seat) => (seat >= 0 ? s.birds.find((b) => b.pilot === seat) : undefined);
 /** The flamingo somebody brought, on the court or on the bench. */
@@ -13,15 +14,16 @@ export function landing(s, seat, side) {
   const b = birdOf(s, seat); if (b?.team === side) return b; const o = s.ball, L = s.birds.filter((q) => q.team === side && q.human < 0 && q.pilot < 0 && !q.out);
   return L.find((q) => q.owner === seat) ?? L.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z) || p.id - q.id)[0];
 }
-/** Returns an empty text when it is done, or why not. */
-export function order(s, seat, m) {
+/** Returns an empty text when it is done, or why not. boss: the order was given at the computer that runs the match. Only there can the difficulty change, because it counts for everybody. */
+export function order(s, seat, m, boss = false) {
   const b = birdOf(s, seat); if (!b || s.phase !== 'play' || s.over) return 'Not right now'; if (!m || typeof m !== 'object') return 'Not right now'; const C = s.coach[b.team], v = m.v;
   if (m.k === 'sub') {
     if (!s.birds.some((q) => q.team === b.team && q.who === m.out)) return 'Already off the court'; if (v === -1) { delete C.subs[m.out]; return ''; } const p = s.squad[b.team].find((q) => q.who === v); if (!p) return 'Already on the court'; if (p.fouls >= OUTS) return 'Fouled out';
     for (const k of Object.keys(C.subs)) if (C.subs[k] === v) delete C.subs[k]; C.subs[m.out] = v; return '';
   }
   if (m.k === 'off' || m.k === 'def') { if (!plansFor(s, m.k === 'off').includes(v)) return 'Not right now'; C[m.k] = v; return ''; }
-  if (m.k === 'boards' || m.k === 'tight') { if (!Number.isInteger(v) || !(m.k === 'boards' ? BOARDS : TIGHT)[v]) return 'Not right now'; C[m.k] = v; return ''; }
+  if (m.k === 'level') { if (!boss) return 'Whoever hosts the match sets the difficulty'; if (!v || typeof v !== 'object') return 'Not right now'; const N = regrade(s, v); s.news = { text: `Difficulty: ${gradeName(N)}`, team: b.team, until: s.time + 3 }; return ''; }
+  if (m.k === 'boards' || m.k === 'tight' || m.k === 'pnr') { if (!Number.isInteger(v) || !{ boards: BOARDS, tight: TIGHT, pnr: PICKS }[m.k][v]) return 'Not right now'; C[m.k] = v; return ''; }
   if (m.k === 'rest') { if (s.wantRest === b.team) return ''; const why = restWhy(s, b); return why || (timeout(s, b.team) ? '' : 'Not right now'); }
   if (m.k === 'side') {
     if (v !== 0 && v !== 1) return 'Not right now'; if (settled(s, seat)) return 'In a career you play your own flamingo'; if (!landing(s, seat, v)) return 'Friends play every flamingo on that side';
@@ -50,5 +52,6 @@ function shift(s, m) {
 export const NOTES = {
   off: ['Everybody reads the game: cuts, screens and passes', 'Wide apart, room to drive and shoot', 'The ball goes to a big bird near the hoop', 'Up the court before they are set', 'Use the clock and wait for a good shot'],
   def: ['Everybody guards their own bird', 'Two up front, three near the hoop', 'All over the court, tiring for both sides', 'Stay close to the hoop, leave long shots', 'Stay close to shooters, leave the lane', 'Trade birds whenever they cross', 'Get between your bird and the ball', 'Three up front against long shots', 'A long line down the middle', 'One bird follows their best scorer', 'One up front, strong on the wings'],
+  pnr: ['Your coach reads who is in it, and changes what keeps failing', 'The big bird waits in the lane, the other one chases over the top', 'Trade birds at the screen. Watch for a small bird on a big one', 'The big bird jumps out for a moment, then runs back', 'Two on the ball. Somebody else is open for a moment', 'Keep them on the side, away from the middle'],
   boards: ['More rebounds under their hoop', 'Safe against fast breaks'], tight: ['The usual distance', 'Close, harder to shoot, easier to pass by', 'Further off, harder to pass by, easier to shoot'],
 };

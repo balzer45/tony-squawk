@@ -18,7 +18,7 @@ const quiet = (s) => !s.show && !(s.pause > 0) && !s.tip && !s.over && s.phase =
 /** After a basket: is this one worth stopping for? */
 export function wow(s, b, foe, pts, how) {
   if (!people(s).length || s.due || s.show) return; const dunk = how === 'slam' || how === 'oop', late = s.period >= s.deal.periods && s.clock < 25 && Math.abs(s.goals[0] - s.goals[1]) <= 3, kind = dunk && b.over ? 'poster' : how === 'oop' ? 'oop' : late && s.clock > 0 ? 'clutch' : s.floored && s.time - s.floored.t < 5 && s.floored.by === b.id ? 'broke' : b.streak >= 4 ? 'fire' : dunk ? 'slam' : ''; if (!kind) return;
-  if (s.time < (s.calm ?? 12) || !luck(s).chance({ poster: 0.85, oop: 0.7, clutch: 0.9, broke: 0.9, fire: 0.6, slam: 0.22 }[kind])) return; const v = kind === 'broke' ? s.floored.on : foe?.id ?? -1; s.due = { at: s.time + 0.85, kind: 'hype', what: kind, a: b.id, b: v };
+  if (s.time < (s.calm ?? 12) || !luck(s).chance({ poster: 0.85, oop: 0.7, clutch: 0.9, broke: 0.9, fire: 0.6, slam: 0.4 }[kind])) return; const v = kind === 'broke' ? s.floored.on : foe?.id ?? -1; s.due = { at: s.time + 0.85, kind: 'hype', what: kind, a: b.id, b: v };
 }
 /** After a foul: tempers. Only between two birds when a player can be one of them, and never twice in a match. */
 export function temper(s, f, b, kind) {

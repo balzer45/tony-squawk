@@ -1,6 +1,7 @@
 // The half-court game: where a side lines up, the plays it runs from there, and how the other side gets set against them. No rendering.
 // Every play is a table. Places are metres out from the hoop and across the court; the whole picture is mirrored to either side.
 import { zonePlace } from './hoopsZone.js';
+import { coverPick } from './hoopsScreen.js';
 import { clamp } from '../core/math.js';
 import { FLOOR, note } from './hoops.js';
 import { likes } from './hoopsSliders.js';
@@ -100,11 +101,12 @@ export function matchUp(s, team) {
 export function trade(s, holder) { const M = s.match; if (!M || s.coach[1 - holder.team].zone) return; const D = s.birds.filter((q) => q.team !== holder.team), mine = D.find((q) => M[q.id] === holder.id); if (!mine || !(mine.snag > 0.15 || mine.stun > 0) || hyp(mine.x - holder.x, mine.z - holder.z) < 2.6) return; const other = D.filter((q) => q !== mine && q.stun <= 0 && hyp(q.x - holder.x, q.z - holder.z) < 3.4).sort((p, q) => hyp(p.x - holder.x, p.z - holder.z) - hyp(q.x - holder.x, q.z - holder.z))[0]; if (other) { [M[mine.id], M[other.id]] = [M[other.id], M[mine.id]]; if (other.human < 0) note(other, 'Switch!', '#ffe9a8'); } }
 /** A defender's place. m: who it guards, holder: who has the ball. Returns { x, z, near, on } where near means it plays the ball. */
 export function shell(s, b, holder, home) {
-  const zone = zonePlace(s, b, holder, home); if (zone) return zone;
+  const zone = zonePlace(s, b, holder, home); if (zone) return zone; const cover = coverPick(s, b, holder, home); if (cover) return cover;
   const M = s.match ?? {}, C = s.coach[b.team], D = s.birds.filter((q) => q.team === b.team && q.stun <= 0), mine = s.birds[M[b.id]] ?? holder, own = D.find((q) => M[q.id] === holder.id), dh = flat(holder, home), beaten = !own || own.snag > 0.2 || flat(own, home) > dh + 0.7 || hyp(own.x - holder.x, own.z - holder.z) > (own.human >= 0 ? 5 : 6.5);
   // somebody has to stop the ball once its own defender is beaten: whoever stands closest to its way in
   if (mine !== holder && beaten && dh < ARC + 3) { const px = holder.x + (home.x - holder.x) * Math.min(0.5, 3 / dh), pz = holder.z + (home.z - holder.z) * Math.min(0.5, 3 / dh), first = D.filter((q) => q !== own && q.human < 0).sort((p, q) => hyp(p.x - px, p.z - pz) - ((p.tend?.help ?? 50) - 50) * 0.03 - hyp(q.x - px, q.z - pz) + ((q.tend?.help ?? 50) - 50) * 0.03)[0]; if (first === b) return { m: holder, x: px, z: pz, on: true, help: true }; }
   const m = mine, d = flat(m, home) || 1, ux = (home.x - m.x) / d, uz = (home.z - m.z) / d, press = C.def === 2, tight = [1, 0.72, 1.35][C.tight];
+  if (m !== holder && dh < ARC + 9 && b.human < 0 && d > 6) { const big = (q) => q.S.jump * q.S.reach * q.S.dash ** 0.5 + clamp(1 - flat(q, home) / 30, 0, 1) * 0.25, off = D.filter((q) => q.human < 0 && M[q.id] !== holder.id && !(C.pick && C.pick.big === q.id)).sort((p, q) => big(q) - big(p) || p.id - q.id)[0]; if (off === b && !press) { const far = clamp((d - 6) / 8, 0, 1) * (d > ARC - 1 ? 0.5 : 0.42) + 0.16; return { m, x: m.x + (home.x - home.dx * 1.6 - m.x) * far, z: m.z + (home.z - m.z) * far * 1.1 }; } }   /* one big bird stays near the hoop */
   if (m === holder) { const wait = !press && d > ARC + 5.5; if (wait) return { m, x: home.x - home.dx * (ARC + 3.4), z: clamp(m.z, -9, 9) * 0.6, on: true, wait }; const gap = (d > ARC + 1 ? 2.2 : 1.8) * tight * (1.15 - 0.25 * b.skill), lead = 0.16 + 0.12 * b.skill; return { m, x: m.x + m.vx * lead + ux * gap, z: m.z + m.vz * lead + uz * gap, on: true }; }
   const away = hyp(m.x - holder.x, m.z - holder.z), weak = away > 14 || m.z * holder.z < -14, sag = press ? 0.12 : (weak ? 0.42 : 0.24) * tight * (C.def === 3 ? 1.35 : C.def === 4 && d > ARC - 1 ? 0.45 : 1); let x = m.x + (home.x - m.x) * sag, z = m.z + (home.z - m.z) * sag; if (weak && !press) z *= 0.8; else { x += (holder.x - m.x) * 0.1; z += (holder.z - m.z) * 0.1; }
   if (C.def === 6 && away > 3) { x = m.x + ((holder.x - m.x) / away) * 1.9 + (home.x - m.x) * 0.1; z = m.z + ((holder.z - m.z) / away) * 1.9 + (home.z - m.z) * 0.1; }   // in the way of the pass

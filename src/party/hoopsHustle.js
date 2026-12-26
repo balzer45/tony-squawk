@@ -11,10 +11,12 @@ export function urge(s, b, K) {
   const o = s.ball, T = b.team, h = K.hoops[T], home = K.hoops[1 - T], H = o.by >= 0 ? s.birds[o.by] : null, foes = K.foes(s, b), late = s.time - (s.wonAt ?? -9);
   if (s.pause > 0 || s.free || s.tip || s.over || b.aim || b.slam) return [0, ''];
   if (!H && o.mode === 'loose' && !s.inb) { const d = hyp(o.x - b.x, o.z - b.z), first = s.birds.filter((q) => q !== b && !q.out && hyp(q.x - o.x, q.z - o.z) < d).length; if (first < 3 && d < 16) return [0.95, 'loose']; }
+  if (o.mode === 'net' && o.last >= 0 && s.birds[o.last].team === T && !s.inb) return [flat(b, home) > 24 ? 0.85 : 0.2, 'home'];   // it went in: turn round and get back
   const theirs = s.side >= 0 && s.side !== T;
+  if (theirs && (o.mode === 'shot' || o.missed) && flat(b, home) > 5) return [0.9, 'loose'];
   if (theirs) {
     const mine = flat(b, home), ball = flat(H ?? o, home), man = s.birds[s.match?.[b.id]] ?? H, gap = man ? hyp(man.x - b.x, man.z - b.z) : 9;
-    if (s.inb) return [mine > 30 ? 0.62 : mine > 20 ? 0.4 : 0, 'home'];
+    if (s.inb) return [mine > 32 ? 0.9 : mine > 20 ? 0.6 : 0, 'home'];
     // the ball is between this bird and its own hoop: everything it has
     if (mine > ball - 1 && mine > 7 && gap > 3) return [ball < 34 ? 1 : 0.85, 'home'];
     if (man && man !== H && mine > flat(man, home) + 1.5 && mine > 9) return [0.9, 'home'];

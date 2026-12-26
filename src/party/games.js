@@ -1,6 +1,7 @@
 // The nineteen party minigames: rules and rival brains. The short ones only Flamingo Party has are in minis.js, minis2.js and who.js. Each one plugs into PartySim. No rendering here; PartyStage draws what these leave in `s`.
 //   init(s)  floor(s,x,z,b) -> height   step(s,dt)   bot(s,b) -> { wx, wz, jump, dash, fire }
 //   optional: feel, walls, touch, fell, over, end, own (replaces walking), live (runs every tick for rivals), worth, survival, ghosts, radius
+import { stepOf } from './pace.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { rollOut } from './rollout.js';
 import { longShot } from './longshot.js';
@@ -193,7 +194,7 @@ const kingNest = {
 // ---------- 8. Flamingoal: three a side
 const GX = 17, GZ = 10.5, GOAL = 4.8;
 const flamingoal = {
-  name: 'Flamingoal', versus: true, blurb: 'Two teams, one very large egg. Run into it to push, dash to shoot. First to five.', keys: ['move', 'sprint', 'dash', 'jump'], sprint: { secs: 3.2, more: 0.38 }, helps: ['dash', 'speed', 'steady', 'turn', 'tank', 'recharge'], unit: 'goals', teams: true,
+  name: 'Flamingoal', versus: true, tread: true, pace: stepOf, blurb: 'Two teams, one very large egg. Run into it to push, dash to shoot. First to five.', keys: ['move', 'sprint', 'dash', 'jump'], sprint: { secs: 3.2, more: 0.38 }, helps: ['dash', 'speed', 'steady', 'turn', 'tank', 'recharge'], unit: 'goals', teams: true,
   camera: { y: 27, z: 22, fov: 42 }, biome: 'concrete', style: 'poster', time: 90,
   init(s) { s.goals = [0, 0]; s.birds.forEach((b, i) => { b.team = i % 2; b.color = TEAM_COLORS[b.team]; b.goals = 0; }); flamingoal.kickOff(s); },
   kickOff(s) { s.ball = { x: 0, y: 1.3, z: 0, vx: 0, vy: 0, vz: 0, r: 1.3, roll: 0 }; s.hold = 0; [0, 1].forEach((t) => s.birds.filter((b) => b.team === t).forEach((b, i) => s.spawnAt(b, (t ? 1 : -1) * [6, 9, 14][i], [0, 4.5, -2][i] * (t ? -1 : 1), t ? -Math.PI / 2 : Math.PI / 2))); },

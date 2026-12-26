@@ -20,10 +20,10 @@ test('the clock stands still until somebody on the court touches the ball: after
 });
 
 test('every pose stays a pose: no broken numbers in a whole match, whatever a bird is up to', () => {
-  const s = match('F'), all = s.birds.map(() => new Flair()), kinds = new Set(); for (let i = 0; i < 60 * 400 && s.phase !== 'done'; i++) {
+  const kinds = new Set(); for (const seed of ['F', 'F2', 'F3']) { const s = match(seed), all = s.birds.map(() => new Flair()); for (let i = 0; i < 60 * 400 && s.phase !== 'done'; i++) {
     s.step([]); if (i % 2) continue; s.birds.forEach((b, k) => { const a = act(s, b), J = all[k].step(flairOf(a, s.time, 'spin', b.speed), 1 / 30); for (const n of ['slam', 'deke']) if (a[n] >= 0) kinds.add(n); if (a.aim) kinds.add('aim'); if (a.cheer) kinds.add(a.cheer); if (!J) return;
       const N = [J.up, J.dx, J.dz, J.roll, J.pitch, J.twist, J.yaw, J.flip, J.wheel, ...J.head, ...J.neck(0), ...J.neck(1), J.hip(1), J.knee(-1), ...J.wing(1), ...J.wing(-1), J.legs, J.arms, J.reach]; assert.ok(N.every(Number.isFinite), JSON.stringify(a)); assert.ok(Math.abs(J.up) < 3 && Math.abs(J.dx) < 1.3, 'the bird is drawn where it stands'); });
-  }
+  } }
   for (const k of ['slam', 'deke', 'aim', 'mate', 'loser']) assert.ok(kinds.has(k), k);
 });
 
