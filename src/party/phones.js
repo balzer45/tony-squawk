@@ -4,6 +4,7 @@ import { REST } from '../net/wire.js';
 import { distinct, short } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
 
+export const PATIENCE = 8;                                   // seconds a game waits at the start for a slow phone
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
 const DO = ['buzz', 'tap', 'cell', 'num', 'text', 'draw', 'mark'], INKS = 6, DOTS = 900, whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 /** A drawing: strokes of [ink, x, y, x, y…], 0 to 255 across and down. Anything else is refused. */
@@ -14,20 +15,27 @@ export const NAME = 48;
 export function readPhone(raw) {
   let m; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
   if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: short(m.name, NAME).trim() || 'Guest' } : null;
+  if (m.t === 'pong') return whole(m.n, 1e9) ? { t: 'pong', n: m.n } : null;
   if (m.t !== 'do' || !DO.includes(m.do) || !whole(m.n, 1e15) || !whole(m.k, 1e6) || !whole(m.v ?? 0, { num: 120, mark: 9999 }[m.do] ?? 59)) return null; const out = { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) };
   if (m.do === 'text') { out.x = short(m.x, 80).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
 }
 /** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). */
-export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000 }) {
-  const people = [], by = (id) => people.find((p) => p.id === id); let show = null;
+export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000, later = setTimeout }) {
+  let asks = 0, settling = false; const people = [], by = (id) => people.find((p) => p.id === id); let show = null;
   const here = () => people.filter((p) => p.id !== null), birdOf = (p) => (show && p.show === show ? show.birds[p.bird] : null);
   const tell = (p, v, more) => { const t = JSON.stringify(v); if (p.id === null || p.sent === t) return; p.sent = t; send(p.id, JSON.stringify({ ...v, ...more })); };
   return {
     people, here,
     hear(id, raw) {
       const m = readPhone(raw), p = by(id); if (!m) return;
-      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0 }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
+      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0, asked: 0 }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
+      if (m.t === 'pong') { if (p && m.n === p.asked) p.asked = 0; return; }
       if (p) p.press = m;
+    },
+    /** Before a game starts, every phone has to answer, and one that has just dropped out gets the chance to come back. slow(names) is told once it takes a while. Nobody waits longer than PATIENCE seconds. */
+    settle(then, slow = () => {}) {
+      if (settling) return; const from = now(); for (const p of here()) { p.asked = ++asks; send(p.id, JSON.stringify({ t: 'ping', n: p.asked })); } let told = false; settling = true;
+      const look = () => { const t = now() - from, late = people.filter((p) => (p.id === null ? now() - p.left < PATIENCE + t : p.asked)); if (late.length && t < PATIENCE) { if (t > 0.8 && !told) { told = true; slow(late.map((p) => p.name)); } return later(look, 60); } settling = false; then(); }; look();
     },
     gone(id) { const p = by(id); if (p) { p.id = null; p.left = now(); p.press = null; changed(); } },
     /** The birds for the next show. names: who already sits at this computer. */

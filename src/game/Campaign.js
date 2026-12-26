@@ -200,14 +200,13 @@ export function finishRace(save, sim) {
   return out;
 }
 
-/** A newcomer is brought up to 80% of what player 1 has earned. Asking twice gives nothing more. */
-export function catchUp(save, i) { if (i) lift(save.players[i], save.players[0]); }
-/** Returns what the newcomer was given. */
-export function lift(p, one) { const grant = Math.round((one.earned * 0.8 - p.earned) / 5) * 5; if (!(grant > 0)) return 0; p.bucks += grant; p.earned += grant; p.xp = Math.max(p.xp, Math.round(one.xp * 0.8)); return grant; }
+/** How much more one has earned in a whole career than p. */
+export const behind = (p, one) => Math.max(0, Math.round(one.earned - p.earned));
+/** Auto catch-up, for whoever asks for it: money to spend until p's career earnings match one's, and the level that goes with them, so the shops are as open. Asking twice gives nothing more. Returns what was given. */
+export function lift(p, one) { const grant = behind(p, one); if (!grant) return 0; p.bucks += grant; p.earned += grant; p.xp = Math.max(p.xp, one.xp); return grant; }
 export function addPlayer(save) {
   if (save.crew >= MAX_PLAYERS) return false;
-  const i = save.crew++, p = save.players[i];
-  if (!p.joined) { p.joined = true; catchUp(save, i); }
+  save.players[save.crew++].joined = true;
   return true;
 }
 /** The last player drops out. Their flamingo and money are kept. */

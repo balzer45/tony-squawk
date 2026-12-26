@@ -100,7 +100,7 @@ export class HangSession extends PartySession {
   }
   /** Beside the little map: what the held button does now, that this is safe ground, and how cover works. */
   mode(b, X, Y, W, HH, k) {
-    if (b.race) HH -= 46 * k; const H = this.hud, x = X + 176 * k, L = [], tri = this.key(b, 'Triangle', ['C', 'M']), r1 = this.key(b, 'R1', ['G', ']']); this.held ??= {}; const n = (this.held[b.id] = (this.held[b.id] ?? 0) + 1);
+    if (b.race) HH -= 72 * k; const H = this.hud, x = X + 176 * k, L = [], tri = this.key(b, 'Triangle', ['C', 'M']), r1 = this.key(b, 'R1', ['G', ']']); this.held ??= {}; const n = (this.held[b.id] = (this.held[b.id] ?? 0) + 1);
     if (!b.job && !b.arm?.out) L.push([`Hold ${tri}: ${b.walk ? 'race mode' : 'walking mode'}`, b.walk ? '#ffd21f' : '#7ff5c0']); if (n < 1500 && !b.arm?.out) L.push([`${this.key(b, 'Share', ['V', 'N'])}: map and GPS`, '#e2c4ff']);
     if (b.cover) L.push([b.arm.out ? `${this.key(b, 'L2', ['Q', ','])}: lean out   ${r1}: leave cover` : `${r1}: leave cover`, '#7ff5c0']); else if (!b.race && b.grounded && this.sim.time % 0.5 < 0.25 ? (b.byCover = !!findCover(this.sim, b)) : b.byCover && !b.race) L.push([`${r1}: take cover`, '#7ff5c0']);
     if (inSafe(b)) L.push([starsOf(b) ? 'Safe zone: they cannot touch you here' : 'Safe zone', '#7ff5c0']); if (b.triT > 0.12 && !b.triDone) { const g = H.g, w = 120 * k; g.fillStyle = INK; g.fillRect(x - 2, Y + HH - 30 * k - L.length * 19 * k - 2, w + 4, 8 * k + 4); g.fillStyle = '#ffd21f'; g.fillRect(x, Y + HH - 30 * k - L.length * 19 * k, w * Math.min(1, b.triT / HOLD), 8 * k); }

@@ -22,12 +22,12 @@ export function nearThings(s, b, try1) {
     if (T.k === 'dig') return T.spots.forEach(([x, z], n) => { if (!s.toys[i].dug.includes(n)) try1('thing', i, T.label, x, z, 1.7); }); try1('thing', i, T.label, T.x, T.z, T.r);
   });
 }
-export const quit = (s, b, words) => { const J = b.job; if (!J) return; const G = s.toys[J.i], T = s.place.things[J.i]; if (FUN[T.k]) { Object.assign(G, funToy(T)); if (b.ride?.k === 'own') { b.ride = null; [b.x, b.z] = [T.x, T.z]; b.y = Math.max(0, T.y ?? 0); b.vx = b.vy = b.vz = 0; b.grounded = true; } } else if (PLAY[s.place.things[J.i].k]) Object.assign(G, PLAY[s.place.things[J.i].k].toy()); if (G.on) G.on = 0; if (G.seq) { G.seq = []; G.lit = -1; } if (G.c) G.c = []; b.job = null; if (words) { s.say(b, words, '#ff9a8a'); s.tell(b, 'bump', { force: 0.2 }); } };
+export const quit = (s, b, words) => { const J = b.job; if (!J) return; const G = s.toys[J.i], T = s.place.things[J.i]; if (FUN[T.k]) { Object.assign(G, funToy(T)); if (b.ride?.k === 'own') { b.ride = null; [b.x, b.z] = [T.x, T.z]; b.y = Math.max(0, T.y ?? 0); b.vx = b.vy = b.vz = 0; b.grounded = true; } } else if (PLAY[s.place.things[J.i].k]) Object.assign(G, PLAY[s.place.things[J.i].k].toy()); if (G.on) G.on = 0; if (G.seq) { G.seq = []; G.lit = -1; } if (G.c) G.c = []; if (J.walk !== undefined) b.walk = J.walk; b.job = null; if (words) { s.say(b, words, '#ff9a8a'); s.tell(b, 'bump', { force: 0.2 }); } };
 function win(s, b, i, note) { const first = !s.done.includes(i); if (first) s.done.push(i); const T = s.place.things[i]; s.mark('job', b.x, b.y + 2, b.z, { id: b.id, who: b.human, i, first, name: T.name, note }); s.tell(b, 'driftTier', { tier: 3 }); quit(s, b); }
 
 /** You pressed the button at thing i. */
 export function begin(s, b, i) {
-  const T = s.place.things[i], G = s.toys[i], J = (o) => { quit(s, b); b.job = { i, t: 0, n: 0, ...o }; if (TOLD[T.k]) s.say(b, TOLD[T.k], '#7ff5c0'); };
+  const T = s.place.things[i], G = s.toys[i], J = (o) => { quit(s, b); b.job = { i, t: 0, n: 0, ...o }; if (T.street) { b.job.walk = b.walk; b.walk = false; } if (TOLD[T.k]) s.say(b, TOLD[T.k], '#7ff5c0'); };
   if (T.k === 'bell') { s.mark('ding', T.x, T.y + 2, T.z, { i }); return win(s, b, i); }
   if (T.k === 'zip') { b.ride = { k: 'zip', i, u: 0 }; b.job = null; return; } if (T.k === 'seat') { b.ride = { k: 'seat', i, u: 0 }; return; }
   if (T.k === 'snack') { b.zest = SNACK; s.say(b, 'Delicious! Fast feet for a while', '#7ff5c0'); s.tell(b, 'grab'); if (!s.done.includes(i)) win(s, b, i); return; }

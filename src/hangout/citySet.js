@@ -5,10 +5,10 @@ import { mesh, paint, put } from '../party/setkit.js';
 import { Bricks } from './bricks.js';
 import { crowdSet } from './crowdSet.js';
 import { troubleSet } from './troubleSet.js';
-import { BOUNDS, BOWL, COLS, DECK, DECKS, HALF, KICKS, PITCH, RAMP, ROWS, RUNWAY, WIDE, X0, Z0, HILL, block, hillAt, sideBridge, sideStreet, theCity, upBridge, upStreet } from './city.js';
+import { BOUNDS, BOWL, COLS, DECK, DECKS, HALF, KICKS, PITCH, RAMP, ROWS, RUNWAY, WIDE, X0, Z0, HILL, block, hillAt, sideBridge, sideStreet, theCity, upBridge, upStreet, PAVED } from './city.js';
 
 const GROUND = { t: '#8d86a6', m: '#a79cb4', o: '#c9b08c', v: '#7dbd68', b: '#f0dca0', h: '#8f8f9c', i: '#a08a84', q: '#e2cdb6', c: '#5fb05c', a: '#94b07c', s: '#8a7fa8', f: '#a8b85a', P: '#ecdcb0', k: '#8fc06a', g: '#7f7a90', e: '#f0d8d4', x: '#f8e8c0', y: '#f6e6bc', w: '#6f7a3c', n: '#a89a58', r: '#d0a884', l: '#c4b4a4', p: '#6f8a4a', M: '#7fa05a', '~': '#2f9fc4' }, CODES = Object.keys(GROUND);
-const PAVED = new Set(['t', 'm', 'q', 'h', 'i', 'g', 's', 'e', 'l']), LAND = CODES.indexOf('w') + 1, BAY = CODES.indexOf('~') + 1, BARE = CODES.indexOf('x') + 1, CLOCK = { value: 0 };
+const LAND = CODES.indexOf('w') + 1, BAY = CODES.indexOf('~') + 1, BARE = CODES.indexOf('x') + 1, CLOCK = { value: 0 };
 const BRICK = new Set(['hotel', 'tower', 'shop', 'house', 'ware', 'hangar', 'control', 'cab', 'barn']);
 
 /** Streets, pavements, crossings, the runway and the race track of the Bowl, worked out from where you look. */

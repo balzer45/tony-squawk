@@ -19,7 +19,7 @@ function meet(s) { const b = s.birds[0]; for (let i = 0; i < 900; i++) { const o
 const target = (s, b, o) => { for (let k = 0; k < 4; k++) { const S = sight(s, b), dx = o.x - S.o.x, dz = o.z - S.o.z; b.view = Math.atan2(dx, dz); b.tilt = -Math.atan2((o.y ?? 0) + 1.9 - S.o.y, Math.hypot(dx, dz)); } };
 
 test('a gun comes out with the D-pad, and keeps you on foot in the street', () => {
-  const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); run(s, 5); assert.ok(b.race); run(s, 2, { du: true }); assert.ok(b.arm.out); run(s, 5); assert.ok(!b.race, 'on foot'); run(s, 2, { du: true }); run(s, 5); assert.ok(b.race, 'racing again');
+  const s = begin(), b = s.birds[0]; b.walk = false; s.spawnAt(b, 0, -100, Math.PI); run(s, 5); assert.ok(b.race); run(s, 2, { du: true }); assert.ok(b.arm.out); run(s, 5); assert.ok(!b.race, 'on foot'); run(s, 2, { du: true }); run(s, 5); assert.ok(b.race, 'racing again');
 });
 test('aiming makes a bird plead, shooting has everybody running and the police on the way', () => {
   const s = begin(), [b, i] = meet(s); target(s, b, s.wild[i]); const seen = run(s, 60, { l2: true, r2: true }); assert.ok(seen.bang > 5 && seen.plume >= 1, JSON.stringify(seen)); assert.ok(['down', 'gone'].includes(s.wild[i].st)); assert.ok(starsOf(b) >= 1); run(s, 60 * 6); assert.ok(s.cops.length >= 1);

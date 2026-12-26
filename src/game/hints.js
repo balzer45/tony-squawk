@@ -75,3 +75,5 @@ export function choose(p, gear) {
 }
 /** She has said it. */
 export function told(p, tip) { const pep = p.pep; pep.last = pep.n; if (tip.key) pep.said[tip.key] = pep.n; if (tip.part && !tip.worked) pep.try = { k: tip.k, part: tip.part, was: trend(pep.runs, tip.k) || 1, n: pep.n, level: levelOf(p, tip.part) }; }
+/** Did the player at seat h lose? Not first, or short of the points in a drift trial. */
+export const lost = (sim, h) => { const r = sim.racers.find((q) => q.human === h); return !!r && (sim.mode === 'drift' ? !sim.won : r.rank !== 1); };

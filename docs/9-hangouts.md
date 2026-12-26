@@ -99,7 +99,7 @@ Around the old middle of each hangout lie districts, and each hangout is larger 
 
 The last hangout is a whole city, about one kilometre each way, around the old plaza: downtown, midtown, old town, the hills, a beach, the docks, a cannery, an airport, a stadium, a farm and a big park, with two raised highways.
 
-**On a street you race, off it you walk.** `hangout/drive.js` runs the real race model for a bird on a street, a highway, the runway or the track in the Bowl: gears, drift, boost and jumps, with the racing upgrades. Leave the street and slow down, and the bird walks and sprints as in the other hangouts. The dials appear only while racing.
+**Walking mode and race mode.** You arrive in walking mode, which walks and sprints as in the other hangouts, on streets too. Hold Triangle for race mode: `hangout/drive.js` then runs the real race model everywhere, on streets, grass, sand and up Mount Flockmore, with gears, drift, boost, jumps and the racing upgrades. Hold it again to walk. A street race switches to race mode and back by itself. Little jobs, the basketball court and a gun are always on foot.
 
 **Everybody has a day.** `hangout/townsfolk.js` gives 900 birds on foot a name, a home, a job, a place for lunch and somewhere to go afterwards, and 100 more run in the traffic. Where somebody is follows from the clock alone, so a LAN message carries only the birds that have been disturbed. Square stops somebody and asks what they are up to.
 
@@ -117,7 +117,7 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 | Throw, change what to throw | R1, D-pad down | G |
 | Shoot while racing | L1, aims by itself | F |
 
-With a gun out you are on foot, also on a street. Put it away to race. Birds plead when aimed at and run when they hear a shot. Up to five wanted stars bring up to ten police, better armed with each star. At one star they only want to catch you. Stay out of sight and the stars go. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
+With a gun out you are on foot. Put it away to go on in race mode. Birds plead when aimed at and run when they hear a shot. Up to five wanted stars bring up to ten police, better armed with each star. At one star they only want to catch you. Stay out of sight and the stars go. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
 
 ## A look of its own
 

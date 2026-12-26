@@ -24,7 +24,7 @@ export function createNight(ctx, net) {
   const hooks = {
     mine: mineAt, choose(v) { if (host()) pick(v); else net.tell({ t: 'pick', v, tick: G().tick }); },
     /** Everybody sees the turn to its end before the minigame starts, but nobody waits for a sleeping computer for ever. */
-    game() { if (!host()) return net.tell({ t: 'seen', tick: G().tick }); clearTimeout(wait); const from = performance.now(), go = () => { if (!T || G().phase !== 'game') return; if (!ctx.stateIs('race') || (performance.now() - from < 12000 && [...net.peers].some(([id, q]) => q.hello && !seen.has(id)))) { wait = setTimeout(go, 200); return; } rules(); }; go(); },
+    game() { if (!host()) return net.tell({ t: 'seen', tick: G().tick }); clearTimeout(wait); const from = performance.now(), go = () => { if (!T || G().phase !== 'game') return; if (!ctx.stateIs('race') || (performance.now() - from < 30000 && [...net.peers].some(([id, q]) => q.hello && !seen.has(id)))) { wait = setTimeout(go, 200); return; } rules(); }; go(); },
     over() { if (host()) awards(); else net.tell({ t: 'seen', tick: G().tick }); },
   };
   function pick(v) { const b = act(G(), v); if (!b) return; all({ k: 'more', G: G(), beats: b }); ses.push(b); }

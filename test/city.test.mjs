@@ -16,9 +16,9 @@ test('no building stands in a street', () => {
   const C = theCity(); assert.ok(C.solids.length > 1500);
   for (const o of C.solids) if (o.from < 2 && !o.hide && o.hz) assert.ok(!onRoad(o.x, o.z, 0) || o.kind === 'step', `${o.kind} at ${o.x} ${o.z}`);
 });
-test('a street means racing, and leaving it means walking', () => {
-  const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; run(s, 5, { throttle: 1 }); assert.ok(b.race, 'racing'); assert.ok(b.speed > 30, `${b.speed}`);
-  s.spawnAt(b, -250, -400, 0); b.race = null; b.view = 0; run(s, 2, { my: 1 }); assert.ok(!b.race, 'on foot'); assert.ok(b.speed < 16);
+test('race mode runs on the street and off it, walking mode walks on both, and nobody starts out racing', () => {
+  const s = begin(), b = s.birds[0]; assert.ok(b.walk); s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; run(s, 1, { throttle: 1, my: 1 }); assert.ok(!b.race && b.speed < 16); b.walk = false; s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; run(s, 5, { throttle: 1 }); assert.ok(b.race, 'racing'); assert.ok(b.speed > 30, `${b.speed}`);
+  s.spawnAt(b, -250, -400, 0); b.race = null; b.view = 0; run(s, 3, { throttle: 1 }); assert.ok(b.race, 'across the grass too'); assert.ok(b.speed > 25, `${b.speed}`);
   s.spawnAt(b, 72, -100, Math.PI); b.race = null; b.view = Math.PI; run(s, 1, { my: 1 }); assert.ok(b.race, 'the stick alone is enough on a street');
 });
 test('everybody has a day that never leads through a wall', () => {

@@ -9,9 +9,9 @@ const hex = ([h, s, l]) => { const a = (s / 100) * Math.min(l / 100, 1 - l / 100
 
 export function createCreator(ctx) {
   const { show, btn, tab, esc, panel, audio } = ctx; let me = null, dirty = false, drag = null;
-  const player = () => ctx.save().players[me.who], form = () => player().look.form ?? {}, look = () => ctx.look(player());
-  const put = (f) => { const c = cleanForm(f), p = player(); if (Object.keys(c).length) p.look.form = c; else delete p.look.form; dirty = true; ctx.persist(); };
-  const set = (k, v) => put({ ...form(), [k]: v }), rename = () => { const v = panel.querySelector('#name')?.value.trim(); if (v && me) { player().name = v.slice(0, 14); ctx.persist(); } };
+  const player = () => me.opts.bird ?? ctx.save().players[me.who], keep = () => (me.opts.keep ?? ctx.persist)(), form = () => player().look.form ?? {}, look = () => ctx.look(player());
+  const put = (f) => { const c = cleanForm(f), p = player(); if (Object.keys(c).length) p.look.form = c; else delete p.look.form; dirty = true; keep(); };
+  const set = (k, v) => put({ ...form(), [k]: v }), rename = () => { const v = panel.querySelector('#name')?.value.trim(); if (v && me) { player().name = v.slice(0, 14); keep(); } };
   const squawk = () => { audio.tune(0, form()); audio.honk(0); };
   /** The colour a part has now, whether mixed here or lent by the palette. */
   const colour = (k) => form()[k] ?? ctx.natural(player(), k);
@@ -21,13 +21,13 @@ export function createCreator(ctx) {
 
   function body() {
     const s = me.section; if (s === 'start') return `<p>Start from one of these, then change anything you like.</p><div class="tabs">${Object.entries(TEMPLATES).map(([k, [n]]) => tab(n, 'template', k, false)).join('')}</div><div class="row">${btn('Surprise me', 'random', undefined, 'alt')}${btn('Undo everything', 'undo')}</div>
-      <label style="margin-top:14px">Name<input id="name" maxlength="14" value="${esc(player().name)}"></label><div class="stack" style="margin-top:10px">${btn('Suggest a name', 'suggest')}${btn('Clothes, dances and upgrades', 'garage')}</div>`;
+      <label style="margin-top:14px">Name<input id="name" maxlength="14" value="${esc(player().name)}"></label><div class="stack" style="margin-top:10px">${btn('Suggest a name', 'suggest')}${me.opts.bird ? '' : btn('Clothes, dances and upgrades', 'garage')}</div>`;
     if (s === 'colour') return `<div class="tabs">${Object.entries(COLOURS).map(([k, n]) => tab(`<i class="dot" style="background:${colour(k)}"></i>${n}`, 'part', k, me.part === k)).join('')}</div><div class="dyes">${DYES.map((c) => `<button data-do="dye" data-arg="${c}" aria-label="${c}" aria-pressed="${colour(me.part) === c}" style="background:${c}"></button>`).join('')}</div>${mixer(me.part)}<div class="stack" style="margin-top:12px">${btn('Back to the natural colour', 'natural')}</div>`;
     return `${Object.keys(KINDS).filter((k) => KINDS[k].in === s).map(pick).join('')}${Object.entries(SLIDERS[s]).map(([k, d]) => slider(k, d)).join('')}<div class="row" style="margin-top:14px">${s === 'voice' ? btn('Squawk', 'squawk', undefined, 'alt') : btn(`Shuffle ${SECTIONS[s].toLowerCase()}`, 'shuffle', undefined, 'alt')}${btn(`Reset ${SECTIONS[s].toLowerCase()}`, 'reset')}</div>`;
   }
   function draw() {
-    const on = { who: (i) => { rename(); open(+i, me.opts); }, section: (k) => { rename(); me.section = k; aim(); ctx.redraw(); }, template: (k) => { put({ ...TEMPLATES[k][1] }); squawk(); ctx.redraw(); }, random: () => { put(randomForm()); squawk(); ctx.redraw(); }, undo: () => { put(me.was.form); player().name = me.was.name; ctx.persist(); ctx.redraw(); },
-      suggest: () => { const taken = ctx.save().players.map((p) => p.name), free = NAMES.filter((n) => !taken.includes(n)); player().name = free[Math.floor(Math.random() * free.length)]; ctx.persist(); ctx.redraw(); }, kind: (a) => { const [k, v] = a.split(':'); set(k, v); ctx.redraw(); }, part: (k) => { me.part = k; aim(); ctx.redraw(); }, dye: (c) => { set(me.part, c); ctx.redraw(); }, natural: () => { const f = { ...form() }; delete f[me.part]; put(f); ctx.redraw(); },
+    const on = { who: (i) => { rename(); open(+i, me.opts); }, section: (k) => { rename(); me.section = k; aim(); ctx.redraw(); }, template: (k) => { put({ ...TEMPLATES[k][1] }); squawk(); ctx.redraw(); }, random: () => { put(randomForm()); squawk(); ctx.redraw(); }, undo: () => { put(me.was.form); player().name = me.was.name; keep(); ctx.redraw(); },
+      suggest: () => { const taken = ctx.save().players.map((p) => p.name), free = NAMES.filter((n) => !taken.includes(n)); player().name = free[Math.floor(Math.random() * free.length)]; keep(); ctx.redraw(); }, kind: (a) => { const [k, v] = a.split(':'); set(k, v); ctx.redraw(); }, part: (k) => { me.part = k; aim(); ctx.redraw(); }, dye: (c) => { set(me.part, c); ctx.redraw(); }, natural: () => { const f = { ...form() }; delete f[me.part]; put(f); ctx.redraw(); },
       shuffle: () => { const r = randomForm(), f = { ...form() }; for (const k of keysIn(me.section)) { if (r[k] === undefined) delete f[k]; else f[k] = r[k]; } put(f); ctx.redraw(); }, reset: () => { const f = { ...form() }; for (const k of keysIn(me.section)) delete f[k]; put(f); ctx.redraw(); }, squawk, garage: () => { rename(); const { who, opts } = me; close(); ctx.garage(who, opts.crew, () => open(who, opts)); }, back: () => { rename(); const b = me.opts.back; close(); b(); } };
     return [`<section class="card mid tall creator"><h2>${esc(player().name)}</h2>${me.opts.crew > 1 ? `<div class="tabs">${ctx.save().players.slice(0, me.opts.crew).map((q, i) => tab(esc(q.name), 'who', i, i === me.who)).join('')}</div>` : ''}<div class="tabs">${tab('Start', 'section', 'start', me.section === 'start')}${Object.entries(SECTIONS).map(([k, n]) => tab(n, 'section', k, me.section === k)).join('')}</div>${body()}
       <p class="blurb">Right stick or drag to turn your flamingo. Shape never changes speed or how easy you are to hit; colours, patterns, hair and faces are where birds really differ.</p><div class="stack done">${btn(me.opts.done ?? 'Done', 'back', undefined, 'main')}</div></section>`, on];
@@ -35,7 +35,7 @@ export function createCreator(ctx) {
   /** Taller birds need the camera higher; the face is what most people came to change. */
   const aim = () => { const S = ctx.stage(), part = { cBeak: 'beak', cNib: 'beak', cEye: 'eyes', cLegs: 'legs', cTuft: 'head', cMark: 'eyes', cNeck: 'neck', cHead: 'head', cBrow: 'eyes', cLid: 'eyes', cKnee: 'legs', cFoot: 'legs', cLegP: 'legs', cNeckP: 'neck', cCoat: 'body', cWingP: 'body' }, v = [...CLOSE[me.section === 'colour' ? part[me.part] ?? 'colour' : me.section]]; S.focus = S.b ? fitView(v, S.b.m) : v; };
   const refresh = () => { const S = ctx.stage(), turn = S.turn; S.setLook(look()); S.turn = turn; aim(); };
-  function open(who = 0, opts = {}) { ctx.state('garage'); const S = ctx.ready(ctx.look, who); me = { who, opts: { crew: 1, ...opts }, section: 'start', part: 'cBody', was: { form: { ...(ctx.save().players[who].look.form ?? {}) }, name: ctx.save().players[who].name } }; S.setLook(look()); S.turn = 0; aim(); show(draw); }
+  function open(who = 0, opts = {}) { ctx.state('garage'); const S = ctx.ready(ctx.look, who); me = { who, opts: { crew: 1, ...opts }, section: 'start', part: 'cBody', was: null }; me.was = { form: { ...form() }, name: player().name }; S.setLook(look()); S.turn = 0; aim(); show(draw); }
   const close = () => { me = null; dirty = false; const S = ctx.stage(); if (S) S.turn = 0; };
 
   panel.addEventListener('input', (e) => {

@@ -46,3 +46,11 @@ test('a guest on the LAN sees who is in which room, and the rooms themselves nev
   const s = begin(2), far = begin(2), T = new Teller(s), L = new Listener(far), b = s.birds[1], q = OUT[5]; const first = JSON.stringify(T.diff()); assert.ok(!first.includes(OUT[40].name)); L.apply(JSON.parse(first)); s.spawnAt(b, q.x + Math.sin(q.a) * 1.7, q.z + Math.cos(q.a) * 1.7, q.a + Math.PI); b.rest = 0; b.walk = true; step(s, {}, 3); step(s, { sq: true }); step(s, {}, 20);
   L.apply(JSON.parse(JSON.stringify(T.diff()))); assert.equal(far.birds[1].room, q.i); assert.ok(inside(far.birds[1])); assert.ok(Math.abs(far.birds[1].x - b.x) < 0.1);
 });
+test('nobody falls through the mountain, however fast the bird and wherever it meets the slope', () => {
+  let seed = 7920, races = 0; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 24; k++) {   // birds as quick as a full garage makes them, sprinting, dashing and jumping all over it. Before 0.98.0 dozens of these fell
+    const s = begin(4); s.birds.forEach((b) => { const S = b.S; b.S = Object.create(S); for (const q of Object.keys(S)) if (typeof S[q] === 'number') b.S[q] = S[q] * 1.8; assert.ok(b.S.race); const x = 880 + rnd() * 256, z = -128 + rnd() * 256; b.walk = k % 4 > 0; s.spawnAt(b, x, z, 0); b.y = hillAt(x, z); b.view = b.psi = rnd() * 6.28; });
+    let inp = {}; for (let i = 0; i < 600; i++) { if (i % 40 === 0) inp = { my: 1, run: rnd() < 0.8, r2: rnd() < 0.8, throttle: 1, steer: rnd() - 0.5, jump: rnd() < 0.3, boost: rnd() < 0.3 }; step(s, { ...inp, dash: rnd() < 0.05 }); for (const b of s.birds) { if (b.race) races++; if (!b.act && b.z < FAR) assert.ok(b.y > (b.x > 864 && b.z > -144 ? hillAt(b.x, b.z) : -0.5) - 1.1, `under the ground at ${b.x} ${b.z}: ${b.y}`); } }
+  }
+  assert.ok(races > 3000, 'and up here you can race too');
+});

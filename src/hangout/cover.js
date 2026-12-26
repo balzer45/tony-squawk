@@ -1,5 +1,5 @@
-// On foot in the city: taking cover, and the button you hold to change between racing the streets and walking them. No drawing.
-//   b.walk: true while you keep to walking, streets or not. b.cover: null, or what you are behind: { x, z, hx, hz (0: round), h, ax (which way its face looks: 0 x, 1 z), s (+1 or -1), u (metres along the face), a (round: the angle), low, out (0 hidden, 1 leaning out), k (which end you lean round) }.
+// On foot in the city: taking cover, and the button you hold to change between race mode and walking mode. No drawing.
+//   b.walk: true in walking mode. Otherwise the bird runs as in a race wherever it goes, on the road or off it. b.cover: null, or what you are behind: { x, z, hx, hz (0: round), h, ax (which way its face looks: 0 x, 1 z), s (+1 or -1), u (metres along the face), a (round: the angle), low, out (0 hidden, 1 leaning out), k (which end you lean round) }.
 import { clamp, wrapAngle } from '../core/math.js';
 import { cityFloor, theCity } from './city.js';
 
@@ -7,7 +7,7 @@ const hyp = Math.hypot, GAP = 0.78, REACH = 1.7, LOW = 2.55, LEAN = 1.55, CREEP 
 export const HOLD = 0.45;
 /** Triangle held changes the mode; a tap does what it always did, when it is let go. Returns the buttons as the rest should see them. */
 export function modeHold(s, b, inp, dt) {
-  const down = !!inp.tri; let tap = false; if (down) { b.triT = (b.triT ?? 0) + dt; if (b.triT >= HOLD && !b.triDone) { b.triDone = true; b.walk = !b.walk; b.latch = false; s.tell(b, 'shift', { up: !b.walk }); s.say(b, b.walk ? 'Walking mode' : 'Race mode: any street is a track', b.walk ? '#7ff5c0' : '#ffd21f'); } } else { tap = b.triT > 0 && !b.triDone; b.triT = 0; b.triDone = false; }
+  const down = !!inp.tri; let tap = false; if (down) { b.triT = (b.triT ?? 0) + dt; if (b.triT >= HOLD && !b.triDone) { b.triDone = true; b.walk = !b.walk; b.latch = false; s.tell(b, 'shift', { up: !b.walk }); s.say(b, b.walk ? 'Walking mode' : 'Race mode: run like in a race, anywhere', b.walk ? '#7ff5c0' : '#ffd21f'); } } else { tap = b.triT > 0 && !b.triDone; b.triT = 0; b.triDone = false; }
   return { ...inp, tri: tap, honk: inp.keys ? inp.honk : tap };
 }
 

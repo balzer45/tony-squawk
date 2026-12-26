@@ -15,12 +15,22 @@ After an update, open the game from its launcher: it replaces the outdated serve
 Host: under **Play**, pick **Campaign**, then **Start**. It plays the campaign on the host's computer, from wherever that has got to.
 
 - **Everybody** walks about in the hangout, talks, fishes, shops and answers in the cutscenes. Anybody may pick a race, a party game or **Next**; a notice gives the others four seconds.
-- **Guests** bring their own flamingo, upgrades and money, and keep what they earn and buy. Their own campaign stays as it was. A newcomer with little is topped up to 80% of what the host's first player has earned.
+- **Guests** bring their own flamingo, upgrades and money, and keep what they earn and buy. Their own campaign stays as it was. Whoever has earned less than somebody else in the party is asked once whether they want to catch up, and with whom. It is also under **Who is playing** on the race board.
 - **Progress** (events, story, feathers, fish log) belongs to the host's save.
 - **Shops and menus** are one computer's business: the others play on. Pausing a race pauses it for everyone.
 - **Coming and going** is fine at any time. In a hangout you appear at once, otherwise at the next stop. Cup points wait for you.
 
 The warning appears because the hosting computer signs its own certificate. Controllers need it: browsers refuse them on a plain `http://` address. Both computers must be on the same network, and the host's firewall may ask to allow Node.
+
+## Waiting for each other
+
+Friends on phones, or in another house through Tailscale, have slower lines. The host asks every computer a question down the same line as the game itself (`src/net/pace.js`). The longer the answer takes, the more that computer still has to work through. Nothing new begins until everybody has answered quickly:
+
+- **A race or minigame** starts once every computer has built it and has caught up. Everybody sees who is being waited for. After 8 seconds the host may start without them, after a minute it does so by itself.
+- **Between two stops of the campaign** (results, hangouts, scenes) the host waits up to 20 seconds.
+- **Phone games** wait up to 8 seconds for every phone to answer, or to come back if it has just dropped out.
+
+A line that is always slow does not count as behind: each one is measured against its own usual delay.
 
 ## The door
 

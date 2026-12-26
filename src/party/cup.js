@@ -3,7 +3,7 @@ import { matching } from './hoopsCards.js';
 import { makeRng } from '../core/rng.js';
 import { statKeys } from '../game/Save.js';
 import { PLACES } from '../hangout/places.js';
-import { LEAGUES, buildFor, catchUp, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
+import { LEAGUES, buildFor, garageValue, humanEntrant, leagueOpen, makeField, modsFor, playerLevel, toEntrant } from '../game/Campaign.js';
 import { FIELD } from './PartySim.js';
 import { GAMES, GAME_IDS, MINI_IDS, PHONE_IDS } from './games.js';
 import { MODES, MODE_IDS, TWISTS, twistsFor } from './opsModes.js';
@@ -34,8 +34,8 @@ export const EVERY_ID = [...ALL_IDS, ...PHONE_IDS];
 export const LENGTHS = [3, 5, 8];
 export const POINTS = [10, 7, 5, 3, 2, 1], PAY = [300, 220, 160, 110, 80, 60], CUP_PAY = [600, 350, 200];
 
-/** Bring newcomers up to speed, exactly as dropping into the campaign would. */
-export function seatPlayers(save, n) { for (let i = 1; i < n; i++) if (!save.players[i].joined) { save.players[i].joined = true; catchUp(save, i); } }
+/** Whoever plays has joined. Catching up with the others is offered, never done unasked: see src/ui/flock.js. */
+export function seatPlayers(save, n) { for (let i = 1; i < n; i++) save.players[i].joined = true; }
 
 /** The chapter whose hangout first has this game in its arcade, 0 to 4. */
 export const chapterOf = (id) => PLACES.findIndex((p) => p.games.includes(id));

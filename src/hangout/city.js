@@ -136,6 +136,9 @@ export function cityFloor(x, z, y, up = 0.7) {
   let f = x > HILL.x0 && z > HILL.z0 ? hillAt(x, z) : wetAt(x, z) ? WADE : 0; for (const o of theCity().near(x, z)) if (o.h > f && o.h <= y + up && over(o, x, z, 0.15)) f = o.h;
   for (const D of DECKS) { const h = deckAt(D, x, z); if (h !== null && h > f && h <= y + up + 0.3) f = h; } for (const K of KICKS) if (Math.abs(x - K.x) < 12 && Math.abs(z - K.z) < 12) { const h = kickAt(K, x, z); if (h !== null && h > f && h <= y + up) f = h; } return f;
 }
+/** Blocks with stone or tarmac underfoot, and the pavements along every street. */
+export const PAVED = new Set(['t', 'm', 'q', 'h', 'i', 'g', 's', 'e', 'l']);
+export const paved = (x, z) => PAVED.has(block(Math.floor(x / PITCH), Math.floor(z / PITCH))) || roadGap(x, z) < 8.2;
 /** Is this a street, a highway or anything else you race on? */
 export function onRoad(x, z, y = 0) { if (y > 1.2) for (const D of DECKS) { const h = deckAt(D, x, z); if (h !== null && Math.abs(h - y) < 1.6) return true; } return y < 4 && flat(x, z); }
 /** Keeps a round body out of the buildings and inside the city. Returns the way it was pushed, or null. */

@@ -33,7 +33,7 @@ Players drop in or out from the race board or the pause menu, in order: 2, then 
 - **Versus:** separate championship points.
 - **Co-op:** players pool points as Flamingo Squad against rival teams of the same size.
 
-Each player has their own wallet, upgrades and look. On first joining, a player receives 80% of what player 1 has earned, once.
+Each player has their own wallet, upgrades and look. Whoever joins is asked which flamingo they are, and whether they want to catch up with somebody in the party: money until their career earnings match, and that player's level.
 
 ## Pay (Shrimp Bucks, before the league multiplier)
 
@@ -154,6 +154,8 @@ These are computer drivers. Heat is there because real players differ from them.
 
 Three slots in `localStorage`, saved after every race and purchase, with a text code for backups.
 
+Flamingos have a list of their own, up to 30, shared by all slots (`src/game/flock.js`, key `flamingo-gp/flock`, on disk `flamingos.json`). The four `players` of a slot are working copies with the same `id`. Every save copies them to the list; opening a slot takes the newer of the two. A backup that is restored never writes over a flamingo that has moved on since: it comes back as another one.
+
 ```json
 {
   "version": 1, "updated": 0, "crew": 1, "team": "versus", "champion": false,
@@ -184,4 +186,4 @@ Every part has ten upgrade tiers and there are ten leagues, each with its own ha
 
 ## Pep's hints
 
-`src/game/hints.js` watches the players of every flamingo race (`RaceWatch`) and keeps what stood out in their last ten races in the save (`p.pep`). `WATCH` lists what she looks for and which upgrades help, best first; `test/hints.test.mjs` checks against the physics that each named upgrade really changes that thing. A pattern in three of the last five races brings her out every other race at most; without one she waits four. The same hint rests for five races. Bought upgrades do not count in quick races, so there she talks about the driving. Options has `pep` (during and after races, after only, off) and `pepVoice` (cards without the voice). Her words are in `src/story/pepTalk.js`, her card in `src/ui/pep.js`.
+`src/game/hints.js` watches the players of every flamingo race (`RaceWatch`) and keeps what stood out in their last ten races in the save (`p.pep`). `WATCH` lists what she looks for and which upgrades help, best first; `test/hints.test.mjs` checks against the physics that each named upgrade really changes that thing. A pattern in three of the last five races brings her out every other race at most; without one she waits four. The same hint rests for five races. Bought upgrades do not count in quick races, so there she talks about the driving. She appears only on the results, and only for a player who has lost (`lost`). Options has `pep` (on or off) and `pepVoice` (cards without the voice). Her words are in `src/story/pepTalk.js`, her card in `src/ui/pep.js`.

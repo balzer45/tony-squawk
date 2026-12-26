@@ -35,7 +35,7 @@ test('unlock chain: boss needs two cup podiums, next league needs the boss', () 
 });
 
 test('co-op pools points for the squad; versus keeps them apart', () => {
-  const s = newSave(); s.players[0].earned = 1000; C.addPlayer(s); assert.equal(s.players[1].bucks, 800); C.dropPlayer(s); C.addPlayer(s); assert.equal(s.players[1].bucks, 800, 'grant is paid once');
+  const s = newSave(); s.players[0].earned = 1000; C.addPlayer(s); assert.equal(s.players[1].bucks, 0, 'never unasked'); s.players[0].xp = 5000; assert.equal(C.lift(s.players[1], s.players[0]), 1000); assert.equal(s.players[1].earned, 1000); assert.equal(C.playerLevel(s.players[1]), C.playerLevel(s.players[0])); assert.equal(C.lift(s.players[1], s.players[0]), 0, 'paid once'); assert.equal(s.players[1].bucks, 1000);
   C.startEvent(s, 'pond-cup1'); s.active.points = { P1: 10, P2: 8, A0: 15, A1: 1, A2: 12 };
   assert.deepEqual(C.standings(s).map((x) => x.key), ['A0', 'A2', 'P1', 'P2', 'A1']); s.team = 'coop'; const t = C.standings(s); assert.equal(t[0].name, 'Flamingo Squad'); assert.equal(t[0].points, 18); assert.equal(t.length, 3);
 });

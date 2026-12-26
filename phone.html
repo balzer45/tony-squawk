@@ -99,7 +99,7 @@ function door() {
 }
 function connect() {
   clearTimeout(again); if (!joined || ws?.readyState < 2) return; if (!V) { if (held < 0) main.replaceChildren(); $('#say').textContent = 'Connecting…'; } const S = (ws = new WebSocket(`ws://${location.host}/join`));
-  S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name })); S.onmessage = (e) => { V = JSON.parse(e.data); draw(); };
+  S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name })); S.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ping') return S.send(JSON.stringify({ t: 'pong', n: m.n })); V = m; draw(); };
   S.onclose = () => { if (ws !== S) return; ws = null; V = null; /* half a sentence or a drawing stays where it is */ if (held < 0) main.replaceChildren(); $('#bar').hidden = true; $('#say').textContent = 'Looking for the game…'; again = setTimeout(connect, 1200); };
 }
 addEventListener('visibilitychange', () => { if (ac) loud(); if (!document.hidden) connect(); });

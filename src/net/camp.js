@@ -7,12 +7,13 @@ import { FIELD } from '../party/PartySim.js';
 import { cribMatch } from '../story/crib.js';
 import { SCENES } from '../story/script.js';
 import { PLACES } from '../hangout/places.js';
+import { waitWord } from './pace.js';
 import { GuestWire, HostWire } from './wire.js';
 import { cleanTable, packOut, readOut, rosterOf, squads, tableOf, text, viewOf } from './crew.js';
 
 const NOTICE = 4;                                         // seconds between somebody picking something and everybody going there
 export function createCamp(ctx, net) {
-  const { C, S, hud, audio, show, btn, esc, money } = ctx; let on = false, table = null, roster = { players: [], owners: [] }, place = null, call = null, next = null, again = null, worn = [], sent = '', stale = 0, out = null;
+  const { C, S, hud, audio, show, btn, esc } = ctx; let on = false, table = null, roster = { players: [], owners: [] }, place = null, call = null, next = null, again = null, worn = [], sent = '', stale = 0, out = null, settling = false;
   const banner = document.body.appendChild(Object.assign(document.createElement('p'), { id: 'call', hidden: true })), host = () => net.role() === 'host', all = (m) => net.all(m), company = () => [...net.peers.values()].some((q) => q.hello);
   const wear = (p) => JSON.stringify([p.name, p.look, p.upgrades]), slots = net.slots;
 
@@ -36,14 +37,17 @@ export function createCamp(ctx, net) {
   };
   function want(act, m = {}, who = 0) { if (!host()) return net.tell({ t: 'want', act, who, ...m }); ask(act, m, 0, who); }
   function ask(act, m, peer, who) {
-    const plan = !call && Object.hasOwn(plans, act) && plans[act](m); if (!plan) return; const i = Math.max(0, roster.owners.findIndex(([p, s]) => p === peer && s === who)); if (plan.no) return note(i, plan.no, '#ff9a8a', 3); if (!company()) return plan.go();
+    const plan = !call && !settling && Object.hasOwn(plans, act) && plans[act](m); if (!plan) return; const i = Math.max(0, roster.owners.findIndex(([p, s]) => p === peer && s === who)); if (plan.no) return note(i, plan.no, '#ff9a8a', 3); if (!company()) return plan.go();
     call = { text: `${roster.players[i].name} ${plan.text}`, go: plan.go, t: NOTICE }; all({ t: 'call', text: call.text });
   }
   const quiet = () => { call = null; banner.hidden = true; };
   function tick(dt) {
-    if (!on) return; if (stale > 0 && (stale -= dt) <= 0) changed(); if (!call) return; call.t -= dt; if (call.t <= 0) { const { go } = call; quiet(); return go?.(); }
+    if (!on) return; if (stale > 0 && (stale -= dt) <= 0) changed(); if (!call) return; call.t -= dt; if (call.t <= 0) { const { go } = call; quiet(); if (!go) return; settling = true; return net.settle(() => { settling = false; slow([]); if (on) go(); }); }
     const line = `${call.text}. Off in ${Math.ceil(call.t)}`; if (banner.textContent !== line) banner.textContent = line; banner.hidden = false;
   }
+
+  /** The same line says who is still being waited for. */
+  const slow = (L) => { if (!on) return; if (L.length) { banner.textContent = `Waiting for ${waitWord(L)} to catch up…`; banner.hidden = false; } else if (!call) banner.hidden = true; };
 
   // ---------- the host leads
   /** Start the host's campaign for everybody in the room. */
@@ -96,15 +100,15 @@ export function createCamp(ctx, net) {
     else return false; return true;
   }
   function earn(i, n, words) { const p = ctx.mine().players[i]; if (!p || !n) return; p.bucks += n; p.earned += n; ctx.persist(); if (words) hud.say(i, words, '#ffd21f', 5); }
-  /** A newcomer with little in the garage is brought up to where dropping in on one computer would put them. */
-  function welcome() { sent = JSON.stringify(net.crew()); const one = table.players[0]; ctx.mine().players.slice(0, net.prefs.crew).forEach((p, i) => { const n = C.lift(p, one); if (n) gifts.push([i, n]); }); if (gifts.length) ctx.persist(); }
-  const gifts = [];
+  /** Everybody new here is asked once whether they want to catch up with somebody in the party. */
+  function welcome() { sent = JSON.stringify(net.crew()); asks = Array.from({ length: net.prefs.crew }, (_, i) => i); }
+  let asks = [];
   /** Between two stops. The card only shows if the wait is long enough to wonder about. */
   function wait() { ctx.state('waiting'); const at = place; setTimeout(() => { if (on && place === at && ctx.stateIs('waiting') && !net.playing()) show(() => [`<section class="card mid"><h2>One moment</h2><p>${esc(table.players[0].name)} is getting the next part ready.</p><div class="stack">${btn('Leave the LAN game', 'leave')}</div></section>`, { leave: net.quit }]); }, 900); }
-  /** Told once you are standing somewhere you can read it. */
-  const greet = () => { for (const [i, n] of gifts.splice(0)) hud.say(i, `Welcome aboard! ${money(n)} to catch up with the others`, '#ffd21f', 5); };
+  /** Once you are standing somewhere you can read it. The hangout goes on behind it. */
+  const greet = () => { if (!asks.length || host()) return; const next = () => { const i = asks.shift(); if (i === undefined) return ctx.resume(); ctx.birds.catchUp(i, next, net.prefs.crew); }; ctx.state('paused'); next(); };
 
-  function off() { if (!on) return; on = false; table = null; place = null; next = again = out = null; roster = { players: [], owners: [] }; gifts.length = 0; quiet(); ctx.story.drop(); ctx.hang.drop(); }
+  function off() { if (!on) return; on = false; table = null; place = null; next = again = out = null; settling = false; roster = { players: [], owners: [] }; asks = []; quiet(); ctx.story.drop(); ctx.hang.drop(); }
   const api = { get host() { return host(); }, get full() { return roster.players.length >= net.ROOM; }, get here() { return net.prefs.crew; }, seatOf, seat, sync, scene, hang, race, results, offer, want, note, paid, fresh, more, greet, all, tell: net.tell, quit: () => net.quit(), room: () => net.toRoom() };
-  return { start, off, tick, fromGuest, fromHost, crowd, changed: () => { if (on) stale = 0.5; }, get link() { return on ? api : null; }, get table() { return on ? table : null; }, get on() { return on; }, get place() { return place; }, set place(p) { place = p; quiet(); } };
+  return { start, off, tick, slow, fromGuest, fromHost, crowd, changed: () => { if (on) stale = 0.5; }, get link() { return on ? api : null; }, get table() { return on ? table : null; }, get on() { return on; }, get place() { return place; }, set place(p) { place = p; quiet(); } };
 }
