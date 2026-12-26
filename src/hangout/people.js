@@ -222,7 +222,7 @@ const LOCAL = {
 const localTalk = (q, i) => { const L = FUN[q.t]?.talk ?? LOCAL[q.t]; return [L[i % L.length], L[(i + 1) % L.length]].map((w) => w.map((t) => t.replaceAll('{it}', q.name))); };
 /** Everybody here today. rivals from the race you are in the middle of drop by too. */
 export function folkOf(save, li) {
-  const P = PLACES[li], p = progress(save, li), races = Object.values(save.events).reduce((n, e) => n + (e?.runs ?? e?.tries ?? 0), 0) + (save.story?.runs ?? 0) + (save.active?.race ?? 0), out = [];
+  const P = PLACES[li], p = progress(save, li), races = Object.values(save.events).reduce((n, e) => n + (e?.runs ?? e?.tries ?? 0), 0) + (save.active?.race ?? 0), out = [];
   for (const r of PEOPLE[P.id]) { if (r.late && p.now < r.late) continue; const c = r.who ? { name: nameOf(save, r.who), look: CAST[r.who].look } : { name: r.name, look: STRANGER(`folk/${r.seed}`, li).look }; if (r.small) c.look = { ...c.look, form: { ...c.look.form, length: -0.7, leg: -0.9, head: 0.9, neck: -0.8 } }; out.push({ ...c, voice: r.who ?? `x-${r.seed}`, key: r.who ?? r.seed, x: P.keep[r.shop]?.[0] ?? r.at[0], z: P.keep[r.shop]?.[1] ?? r.at[1], psi: P.keep[r.shop]?.[2] ?? r.face, roam: r.roam ?? 0, pace: r.pace, dances: r.dances, small: r.small, src: r }); }
   out.push({ name: GILL.name, look: STRANGER(`folk/${GILL.seed}`, 1).look, voice: 'gill', key: 'gill', x: P.fisher[0][0], z: P.fisher[0][1], psi: S, roam: 0, src: GILL });
   if (save.crew < 2) out.push({ name: CAST.pickles.name, look: CAST.pickles.look, voice: 'pickles', key: 'pickles', x: P.pal[0], z: P.pal[1], psi: S * 0.9, roam: 3, src: { talk: PICKLES } });

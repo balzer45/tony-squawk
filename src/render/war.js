@@ -52,7 +52,7 @@ class Mark {
 
 export class WarScene {
   constructor(track, particles) {
-    Object.assign(this, { track, particles, group: new THREE.Group(), was: new Map(), last: null, shells: [], tracers: [], blooms: [], cue: null, owed: 0, eggs: 0 }); const near = wonderMaterial(1), high = wonderMaterial(0.6), W = track.war, rng = makeRng(`${track.seed}/war/look`), add = (...o) => this.group.add(...o);
+    Object.assign(this, { track, particles, group: new THREE.Group(), was: new Map(), last: null, shells: [], tracers: [], blooms: [], cue: null, owed: 0, eggs: 0 }); const near = wonderMaterial(1), high = wonderMaterial(0.6, true), W = track.war, rng = makeRng(`${track.seed}/war/look`), add = (...o) => this.group.add(...o);
     this.P = (s, d, y) => { const c = track.sample(s); return [c.x - Math.cos(c.psi) * d, y, c.z + Math.sin(c.psi) * d]; };
     this.dig(near, rng); this.fighters = ARMY.map((a) => new Pool(fighter(new Sculpt(), a).geometry(), high, W.fighters.length + 3)); this.troops = ARMY.map((a) => new Pool(soldier(new Sculpt(), a).geometry(), near, 60)); this.bombs = new Pool(bombShape(new Sculpt()).geometry(), near, 30);
     const glow = (c) => new THREE.MeshBasicMaterial({ color: c }); this.shots = new Pool(new THREE.BoxGeometry(0.16, 0.16, 1), glow(0xffe9a0), 110); this.lanes = new Pool(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3b24, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 60);

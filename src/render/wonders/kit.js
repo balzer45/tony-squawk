@@ -7,8 +7,9 @@ import { SKIN_WONDER } from '../skins.js';
 /** What a surface is made of. The material below draws each one, then the art style has its say. */
 export const K = { plain: 0, bands: 1, glass: 2, water: 3, lava: 4, windows: 5, neon: 6, bone: 7, velvet: 8, ice: 9, gold: 10, wing: 11, checker: 12, rock: 13, dye: 14, lamp: 15, flesh: 16, crust: 17, mirror: 18, bob: 19, ring: 20 };
 
-export function wonderMaterial(haze = 0.5) {
-  const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), `wonder${haze}`, {
+/** haze: how much of the fog it takes. melt: it dissolves before the camera can touch it, for things that fly low over the road (true), or only right in front of it, for what stands on the road ('near'). */
+export function wonderMaterial(haze = 0.5, melt = false) {
+  const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), `wonder${haze}${melt ? `melt${melt}` : ''}`, {
     vertHead: 'attribute vec4 aW; varying vec4 vK; varying vec3 vW; uniform float uTime;',
     vert: /* glsl */`vK=aW; float ph=0.; vec3 org=vec3(0.);
       #ifdef USE_INSTANCING
@@ -25,7 +26,7 @@ export function wonderMaterial(haze = 0.5) {
       vW=(modelMatrix*wp).xyz;`,
     fragHead: `varying vec4 vK; varying vec3 vW; ${SKIN_WONDER}`,
     frag: /* glsl */`
-      float glow=vK.w; int k=int(vK.z+.5); vec2 q=vK.xy; vec3 t=diffuseColor.rgb, c=t; bool own=false;   // own: lights itself, so styles leave it alone
+      ${melt ? `if(smoothstep(${melt === 'near' ? '3.,6.' : '7.,15.'},length(vW-cameraPosition))<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;` : ''} float glow=vK.w; int k=int(vK.z+.5); vec2 q=vK.xy; vec3 t=diffuseColor.rgb, c=t; bool own=false;   // own: lights itself, so styles leave it alone
       float far=1.-smoothstep(140.,480.,length(vW-cameraPosition));
       if(k==1){ float b=q.x-uTime*.10; c=mix(ink(floor(b)*.2+.1),ink(floor(b)*.2+.3),.35*fract(b)); }
       else if(k==2){ vec3 p=pane(q); c=ink(p.y+q.x*.01)*(1.25-.6*p.z)*t; c=mix(c,vec3(.004,.003,.01),lead(p.x,.045)); own=true; }
@@ -67,10 +68,10 @@ export function wonderMaterial(haze = 0.5) {
 export function veil(mode, { hue = 0, power = 1 } = {}) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: mode === 2 ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { ...TRIP, uHue: { value: hue }, uPow: { value: power } },
-    vertexShader: 'varying vec2 vU; varying vec3 vN,vV; uniform float uTime; void main(){ vU=uv; vec3 p=position; ' + (mode === 1 ? 'p.xz+=vec2(sin(uv.x*9.+uTime*.22),cos(uv.x*7.-uTime*.18))*14.*(.4+uv.y); ' : mode === 3 ? 'float a=uTime*.5+p.y*.05; p.xz+=vec2(sin(a),cos(a*.8))*p.y*.10; ' : '') + 'vec4 w=modelMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `${GLSL} varying vec2 vU; varying vec3 vN,vV; uniform float uHue,uPow; void main(){ vec3 c=ink(uHue+uTime*.01); float a=1.; float f=abs(dot(normalize(vN),normalize(vV)));
+    vertexShader: 'varying vec2 vU; varying vec3 vN,vV; varying float vFar; uniform float uTime; void main(){ vU=uv; vec3 p=position; ' + (mode === 1 ? 'p.xz+=vec2(sin(uv.x*9.+uTime*.22),cos(uv.x*7.-uTime*.18))*14.*(.4+uv.y); ' : mode === 3 ? 'float a=uTime*.5+p.y*.05; p.xz+=vec2(sin(a),cos(a*.8))*p.y*.10; ' : '') + 'vec4 w=modelMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); vFar=length(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',   // vFar: a sheet the camera flies through thins out first, or it would wash over the whole picture for a blink
+    fragmentShader: `${GLSL} varying vec2 vU; varying vec3 vN,vV; varying float vFar; uniform float uHue,uPow; void main(){ vec3 c=ink(uHue+uTime*.01); float a=1.; float f=abs(dot(normalize(vN),normalize(vV)));
       ${['a=pow(1.-vU.y,1.4)*smoothstep(0.,.75,f)*.5;', 'float n=fbm(vec2(vU.x*13.,uTime*.05)), r=.55+.45*noise(vec2(vU.x*70.,uTime*.25)); a=smoothstep(0.,.12,vU.y)*pow(1.-vU.y,1.6)*smoothstep(.28,.62,n)*r*smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x)*.95; c=mix(ink(uHue+.05),ink(uHue+.45),smoothstep(.05,.7,vU.y+n*.2));', 'float r=pow(1.-f,2.4); c=mix(vec3(.80,.92,1.),ink(uHue+vU.y*.5),.35); a=.07+.75*r;', 'float n=fbm(vec2(vU.x*6.+vU.y*5.-uTime*.55,vU.y*4.-uTime*.35)); a=smoothstep(.36,.62,n)*smoothstep(0.,.05,vU.y)*smoothstep(1.,.55,vU.y)*smoothstep(.05,.8,f)*.75; c=blaze(.30+.62*n);', 'float n=noise(vec2(vU.x*9.,vU.y*5.+uTime*.8)); a=smoothstep(.25,.75,n)*pow(1.-vU.y,1.5)*smoothstep(.05,.9,f)*.6; c=mix(vec3(.8,.96,1.),ink(uHue+.5),.35);'][mode]}
-      if(uStyle==3) c=mix(c,vec3(dot(c,vec3(.33))),.8); gl_FragColor=vec4(c*uPow,clamp(a,0.,1.)); }`,
+      if(uStyle==3) c=mix(c,vec3(dot(c,vec3(.33))),.8); gl_FragColor=vec4(c*uPow,clamp(a,0.,1.)*smoothstep(3.,16.,vFar)); }`,
   });
 }
 

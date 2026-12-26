@@ -2,6 +2,7 @@
 import { yule } from '../core/season.js';
 import { BOSS, CAST } from './cast.js';
 import { CHAPTERS, RADIO, SCENES, WHY } from './script.js';
+import { AFTER, RECAP, before, roleOf } from './guide.js';
 import { newStory } from './state.js';
 import { LEAGUES, cupsPassed, eventOpen, findEvent, leagueOpen, record } from '../game/Campaign.js';
 import { CAMPAIGN } from '../core/data.js';
@@ -33,36 +34,38 @@ export const markSeen = (save, id) => { (save.story ??= newStory()).seen[id] = 1
 /** A save from before there was a story, with races already won. It gets asked whether to catch up. */
 export const needsCatchUp = (save) => !save.story && Object.values(save.events).some((e) => e?.best || e?.won);
 export const backlog = (save) => ALL.flatMap((list, li) => (leagueOpen(save, li) ? list.filter((x) => x.main && x.earned(save)).map((x) => x.id) : []));
-export function catchUp(save) { save.story = newStory(); ALL.forEach((list, li) => { for (const x of list) if (x.earned(save)) markSeen(save, x.id); if (beaten(save, li)) markSeen(save, `${LEAGUES[li].id}.boss.pre`); }); save.story.runs = 1; }
+export function catchUp(save) { save.story = newStory(); ALL.forEach((list, li) => { for (const x of list) if (x.earned(save)) markSeen(save, x.id); if (beaten(save, li)) markSeen(save, `${LEAGUES[li].id}.boss.pre`); }); }
 
 /** Scenes to play now, in order. The arrival in a new league waits until you travel there. */
 export function due(save) {
-  const out = []; for (const [li, list] of ALL.entries()) { if (!leagueOpen(save, li)) break; for (const x of list) if (!seen(save, x.id) && x.earned(save) && (!li || seen(save, arrival(li)))) out.push(x.id); }
+  const out = []; for (const [li, list] of ALL.entries()) { if (!leagueOpen(save, li)) break; for (const x of list) if (!seen(save, x.id) && x.earned(save) && (!li || seen(save, arrival(li))) && !(isEarlier(save, x.id) && !x.main)) out.push(x.id); }
   const p = save.story?.pending; if (p && Object.hasOwn(SCENES, p)) out.push(p); return out;
 }
-/** A side scene earned after its league's boss was beaten is shown as a look back, so nothing is said out of order. */
+/** Side scenes earned after their chapter was over. They would only interrupt the next one, so they go straight into the codec. Marks them and returns their names. */
+export function tuckAway(save) { const out = []; ALL.forEach((list, li) => { if (leagueOpen(save, li)) for (const x of list) if (!x.main && !seen(save, x.id) && x.earned(save) && isEarlier(save, x.id)) out.push(x); }); for (const x of out) markSeen(save, x.id); return out.map((x) => x.name); }
+/** Is this scene of a chapter whose boss has already been beaten? */
 export const isEarlier = (save, id) => { const [k, part] = id.split('.'), li = LEAGUES.findIndex((l) => l.id === k); return li >= 0 && !!part && part !== 'boss' && id !== REVEAL && id !== 'lagoon.nana' && part !== 'arrive' && beaten(save, li) && seen(save, `${k}.boss.won`); };
 /** What plays before the next race of the active event starts. */
 export function beforeRace(save) { const at = save.active && findEvent(save.active.id); if (!at) return []; const out = []; if (!seen(save, arrival(at.li))) out.push(arrival(at.li), ...(at.league.id === 'lagoon' ? ['lagoon.nana'] : [])); if (at.ev.type === 'boss' && !beaten(save, at.li)) out.push(`${at.league.id}.boss.pre`); return out.filter((x) => !seen(save, x)); }
 
-/** Call once an event's race has been written to the save. rnd picks the night your buddy comes over. */
-export function afterRace(save, id, out, rnd = Math.random) {
+/** Call once an event's race has been written to the save. */
+export function afterRace(save, id, out) {
   if (!out.eventDone) return; const st = (save.story ??= newStory()), { li, ev, league } = findEvent(id), lost = `${league.id}.boss.lost`;
-  if (ev.type === 'boss') { if (!out.won && !beaten(save, li) && !st.seen[lost]) st.pending = lost; return; }
-  if (!beaten(save, 0) || st.pending) return;
-  st.runs++; st.crib ??= st.runs + Math.floor(rnd() * 7);                       // some time in the next seven events, whichever league that is
-  if (st.runs >= st.crib) st.pending = 'crib';
+  if (ev.type === 'boss') { if (!out.won && !beaten(save, li) && !st.seen[lost]) st.pending = lost; }
 }
-/** At Christmas: the scene of a hangout you have reached, the newest one first, each once a year and never two in a row. Marks it as told. Returns its name, or null. */
-export const REST = 12 * 60000;
-export function noel(save, now = new Date()) {
-  if (!yule() || !save.story || save.active) return null; const y = now.getMonth() ? now.getFullYear() : now.getFullYear() - 1, st = save.story; if (st.noel?.y !== y) st.noel = { y, at: 0, told: [] }; const N = st.noel, t = now.getTime(); if (t >= N.at && t - N.at < REST) return null;
-  for (let li = LEAGUES.length - 1; li >= 0; li--) { const id = `xmas.${LEAGUES[li].id}`; if (N.told.includes(id) || !leagueOpen(save, li) || !seen(save, arrival(li)) || (li === LEAGUES.length - 1 && !beaten(save, li))) continue; N.told.push(id); N.at = t; return id; } return null;
+/** At Christmas: a little scene for every hangout you have reached, the newest first, each once a year. They wait on the race board as presents and never start by themselves. */
+export function presents(save, now = new Date()) {
+  if (!yule() || !save.story) return []; const y = now.getMonth() ? now.getFullYear() : now.getFullYear() - 1, N = save.story.noel, told = N?.y === y ? N.told : [];
+  return LEAGUES.map((L, li) => [`xmas.${L.id}`, li]).filter(([id, li]) => !told.includes(id) && leagueOpen(save, li) && seen(save, arrival(li)) && (li < LEAGUES.length - 1 || beaten(save, li))).map(([id]) => id).reverse();
 }
-export const cribWaiting = (save) => save.story?.pending === 'crib';
+/** Opens the next present. Returns its scene, or null. */
+export function unwrap(save, now = new Date()) { const id = presents(save, now)[0] ?? null, y = now.getMonth() ? now.getFullYear() : now.getFullYear() - 1; if (!id) return null; if (save.story.noel?.y !== y) save.story.noel = { y, told: [] }; save.story.noel.told.push(id); return id; }
+/** Your buddy comes over on the night before a big race, in these chapters. Not in the marsh, where Pickles is stuck in Joan's garage, and not while the world is gray. */
+export const NIGHTS = [2, 3, 5, 7];
+export function cribWaiting(save) { const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); return !!save.story && !save.active && NIGHTS.includes(li) && (save.story.night ?? -1) < li && seen(save, arrival(li)) && eventOpen(save, LEAGUES[li].events.at(-1).id); }
 export const cribScene = (save) => (seen(save, 'crib.in') ? 'crib.again' : 'crib.in');
-/** The match is over, or was turned down. Your buddy will be back, but not for a good while. Returns the scene that follows, if any. */
-export function cribDone(save, rnd = Math.random) { const st = save.story, first = !seen(save, 'crib.clue') && !seen(save, 'crib.known'); st.pending = null; st.crib = st.runs + 6 + Math.floor(rnd() * 6); return first ? (seen(save, REVEAL) ? 'crib.known' : 'crib.clue') : null; }
+/** The match is over, or was turned down. Your buddy will be back in a later chapter. Returns the scene that follows, if any. */
+export function cribDone(save) { const st = save.story, first = !seen(save, 'crib.clue') && !seen(save, 'crib.known'); st.night = LEAGUES.findIndex((_, i) => !beaten(save, i)); return first ? (seen(save, REVEAL) ? 'crib.known' : 'crib.clue') : null; }
 
 // ---------- what to do next
 /** The one thing the story wants from you now: { act: 'travel' | 'resume' | 'event' | 'done', id, title, why }. */
@@ -79,7 +82,7 @@ export function goalOf(save, li) { const n = Math.min(CAMPAIGN.unlock.cupsForBos
 // ---------- who is in it
 /** The buddy is player 2 whenever there is one. */
 export const crewOf = (save) => ({ p1: save.players[0], buddy: save.crew > 1 ? save.players[1] : { name: CAST.pickles.name, look: CAST.pickles.look }, p3: save.crew > 2 ? save.players[2] : null, p4: save.crew > 3 ? save.players[3] : null, ...Object.fromEntries(save.players.slice(4, save.crew).map((p, i) => [`p${i + 5}`, p])) });
-export const fill = (save, text) => { const c = crewOf(save); return text.replace(/\{(p1|buddy|p3|p4)\}/g, (_, k) => c[k]?.name ?? ''); };
+export const fill = (save, text) => { const c = crewOf(save); return text.replace(/\{rival\}/g, () => { const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); return li < 0 ? 'the best' : CAST[BOSS[LEAGUES[li].id]].name; }).replace(/\{(p1|buddy|p3|p4)\}/g, (_, k) => c[k]?.name ?? ''); };
 /** Name on the dialogue box. Once you know who Al is, everybody calls him Tony. */
 export function nameOf(save, who) {
   const c = crewOf(save); if (who in c) return c[who]?.name ?? ''; if (who === 'narrator') return ''; const known = seen(save, REVEAL);
@@ -87,6 +90,13 @@ export function nameOf(save, who) {
 }
 /** The lines of a scene for this crew and these choices, in order. A question keeps its answers. */
 export const linesOf = (save, id) => SCENES[id].lines.filter((l) => { const o = Array.isArray(l) ? l[2] ?? {} : l; return (!o.crew || save.crew >= o.crew) && (!o.solo || save.crew === 1) && (!o.if || save.story?.picks[o.if[0]] === o.if[1]); });
+
+/** The same lines with a written word before and after: where you are and why, and what it meant. Nobody speaks those. */
+export const toldOf = (save, id) => { const b = before(id), a = AFTER[id]; return [...(b ? [['narrator', b[1], { cam: 'wide', as: b[0], card: true }]] : []), ...linesOf(save, id), ...(a ? [['narrator', a, { cam: 'wide', as: 'What this means', card: true }]] : [])]; };
+/** Who that is, in a few words. */
+export const roleIn = (save, who) => roleOf((id) => seen(save, id), who);
+/** The story so far: every finished chapter, and what you are after now. */
+export const recap = (save) => LEAGUES.flatMap((_, li) => (beaten(save, li) ? [{ title: CHAPTERS[li].title, text: fill(save, RECAP[li]) }] : []));
 
 /** A word from the radio while the grid lines up. Never the same one twice running. */
 export function radioRaw(save) { const a = save.active; if (!a) return null; const { league, li } = findEvent(a.id), list = RADIO[league.id].filter((t) => li < 4 || seen(save, REVEAL) || !t.startsWith('Tony here')); const n = a.run * 5 + a.race + LEAGUES[li].events.findIndex((e) => e.id === a.id) * 3; return list[n % list.length]; }

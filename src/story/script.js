@@ -120,7 +120,7 @@ export const SCENES = {
     ['p1', 'What are the odds?'],
     ['joan', 'They\'re all betting on you. My own crew. I put down five bucks myself. Don\'t tell anyone.', { cam: 'close' }],
   ] },
-  'marsh.rally': { set: 'ice', cast: two, lines: [
+  'marsh.rally': { set: 'marsh', cast: two, lines: [
     ['buddy', 'I counted. Forty pumps, one pipe, all heading south to the National Lagoon.', { cam: 'two', show: 'pumps' }],
     ['p1', 'What\'s in the lagoon?'],
     ['buddy', 'Television.', { cam: 'close', show: 'tv' }],
@@ -364,7 +364,7 @@ export const SCENES = {
     ['radio', 'Knees high. Beak low. And every once in a while, go on. Look back.', { cam: 'wide', fx: 'burst' }],
   ] },
 
-  // ================================================================ The night {buddy} brought a video game. Turns up once, whenever it likes.
+  // ================================================================ The night {buddy} brought a video game. It always turns up on the night before a big race.
   'crib.in': { set: 'crib', title: 'Your place, late', cast: { p1: [-1.3, 0.2, 0.7], buddy: [1.4, 0.3, -0.7] }, lines: [
     ['buddy', 'Move over. I brought shrimp chips, and I brought THIS.', { cam: 'two', do: 'cheer', show: 'beakops' }],
     ['p1', 'Beak Ops? It isn\'t even out yet.', { cam: 'close', show: 'beakops' }],

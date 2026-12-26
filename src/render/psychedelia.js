@@ -108,8 +108,8 @@ export function trackMaterial() {
         else if(uStyle==7){ float row=floor(y*3.2); vec2 b=fract(vec2(s*.42+row*.5,y*3.2))-.5; float id=hash(vec2(floor(s*.42+row*.5),row)); c=mix(lin(vec3(.78,.62,.36)),lin(vec3(.95,.82,.54)),id*mix(.4,1.,far)); c=mix(c,PRESS,smoothstep(.40,.47,max(abs(b.x),abs(b.y)))*far*.85); glow=.16; }   // sandbags
         else if(uStyle==5){ float win=smoothstep(.30,.24,length((fract(vec2(s*.125,y*.9+.05))-.5)*vec2(2.2,1.))); c=mix(lin(vec3(.10,.09,.20)), ink(floor(s*.125)*.2), win*.9); glow=.12+win*.9; }
         if(vColor.r>.9 && vColor.g<.3) { c=mix(vec3(1.), lin(vec3(1.,.1,.2)), step(.5,fract(s*.05))); glow=.8; } // corner warning, same in every style
-      } else if(k==9){ float ch=fract((s - abs(d)*.7)*.22 - uTime*.5); c=mix(lin(vec3(.10,.05,.2)), lin(vec3(1.,.78,.05)), smoothstep(.45,.5,ch)); glow=.5;
-      } else if(k==11){ float ch=fract((s - abs(d)*.8)*.45 - uTime*1.6); c=mix(lin(vec3(.0,.25,.35)), lin(vec3(.35,1.,.95)), smoothstep(.42,.5,ch)); glow=1.1;   // boost pad
+      } else if(k==9){ float ch=fract((s + abs(d)*.7)*.13 - uTime*.5), nr=smoothstep(9.,24.,length(vW-cameraPosition)); c=mix(lin(vec3(.10,.05,.2)), lin(vec3(1.,.78,.05)), mix(.5+.09*sin(ch*6.2832), smoothstep(.45,.5,ch), nr)); glow=.5;   // bold from afar, calm underfoot: at full speed stripes this size would strobe
+      } else if(k==11){ float ch=fract((s + abs(d)*.8)*.45 - uTime*1.6), nr=smoothstep(8.,18.,length(vW-cameraPosition)); c=mix(lin(vec3(.0,.25,.35)), lin(vec3(.35,1.,.95)), mix(.6+.12*sin(ch*6.2832), smoothstep(.42,.5,ch), nr)); glow=1.1;   // boost pad
       } else if(k==12){ float r=length(vec2(s,d)); float rg=smoothstep(.2,.0,abs(fract(r*.8-uTime*.7)-.5)); c=mix(lin(vec3(.12,.03,.05)), lin(vec3(1.,.35,.02)), rg*step(r,2.9)); if(r>2.9) discard; glow=.9;   // geyser vent
       } else if(k==14){ // lava, the same in every style: glowing seams between dark crusts, sliding along
         float n=liquid(way*.16+vec2(0.,uTime*.10),uTime*.7); c=mix(lin(vec3(1.,.34,.02)), lin(vec3(1.,.72,.12)), smoothstep(.42,.30,n)); c=mix(c, lin(vec3(.20,.03,.02)), smoothstep(.52,.62,n)*.85); glow=.85;

@@ -63,3 +63,21 @@ export const DANCES = {
   nutcracker: (b) => { const n = b * 0.3, i = floor(n), k = ease(clamp01((n % 1) * 2.4)), a = i % 2 ? 1 : -1, turn = floor(i / 8), t8 = i % 8 === 7 ? k : 0; return { yaw: (turn + t8) * PI, up: 0.03 * hump(n % 1, 0, 0.3), hip: (s) => (s === a ? 1.25 * hump(n % 1, 0, 0.95) : 0), knee: () => 0.03, neck: () => [0, 0, 0], head: [0.32 * abs(sin(b * 0.6)), 0, 0], wing: (s) => (i % 8 > 3 && s > 0 ? [-0.9, s * -0.2, s * 1.2] : [0.7 * a * s * k, s * -0.05, s * 0.15]) }; },
   snowangel: (b) => { const c = cycle(b, PI * 9), down = ease(clamp01(min(c * 5, (1 - c) * 5))), w = 0.5 + 0.5 * sin(b * 0.6); return { up: -0.62 * down + 0.5 * hump(c, 0, 0.16), pitch: -1.35 * down, hip: (s) => 0.12 * down + 0.25 * s * w * down, knee: () => 0.06 + 0.4 * hump(c, 0, 0.16), neck: (t) => [0, -0.12 * t * down, 0], wing: (s) => [0, s * -1.2 * down, s * (0.1 + 1.25 * w) * down] }; },
 };
+
+/** Takes a body from one step of a dance to the next. A pose that is hit on the beat, a dance that starts over, and a dance that begins or ends would otherwise jump there within one picture. */
+const TURNS = ['yaw', 'flip', 'roll', 'wheel'], MOVES = ['up', 'dx', 'dz', 'pitch', 'twist'], NONE = {}, near = (d) => d - PI * 2 * Math.round(d / (PI * 2));
+export class Glide {
+  /** J: the step to be in, null for none. dt 0 or a first look goes there at once. */
+  to(J, dt) {
+    const first = !this.seen, S = this; this.seen = true; if (!J && !S.on) return null; const T = J ?? NONE, jump = first || !(dt > 0);
+    if (!S.on) { S.on = true; S.age = 0; S.v = {}; S.head = [0, 0, 0]; S.hips = [0, 0]; S.knees = [0, 0]; S.arms = [[0, 0, 0], [0, 0, 0]]; S.bend = Array.from({ length: 10 }, () => [0, 0, 0]); S.w = { hip: 0, knee: 0, wing: 0 }; } else if (!J !== S.off) S.age = 0; S.off = !J; S.age += dt || 0;
+    const k = jump ? 1 : 1 - Math.exp(-dt * min(34, 9 + S.age * 70)), v = S.v, w = S.w; let left = 0; const go = (a, b) => { const n = a + (b - a) * k; left = max(left, abs(n)); return n; };
+    for (const q of TURNS) { const a = v[q] ?? 0, n = a + near((T[q] ?? 0) - a) * k; v[q] = J ? n : near(n); left = max(left, abs(v[q])); } for (const q of MOVES) v[q] = go(v[q] ?? 0, T[q] ?? 0);
+    /* a limb the dance does not use goes back to what it does by itself: only its share fades */
+    const was = { ...w }; w.hip = go(w.hip, T.hip ? T.legs ?? 1 : 0); w.knee = go(w.knee, T.knee ? T.legs ?? 1 : 0); w.wing = go(w.wing, T.wing ? T.arms ?? 1 : 0);
+    for (const i of [0, 1]) { const s = i ? 1 : -1; if (T.hip) S.hips[i] += (T.hip(s) - S.hips[i]) * (was.hip ? k : 1); if (T.knee) S.knees[i] += (T.knee(s) - S.knees[i]) * (was.knee ? k : 1); if (T.wing) { const A = S.arms[i], B = T.wing(s); for (let j = 0; j < 3; j++) { A[j] += near(B[j] - A[j]) * (was.wing ? k : 1); if (!was.wing || w.wing > 0.999) A[j] = near(A[j]); } } }
+    for (let j = 0; j < 3; j++) S.head[j] = go(S.head[j], T.head?.[j] ?? 0); for (let i = 0; i < 10; i++) { const B = T.neck?.(i / 9), A = S.bend[i]; for (let j = 0; j < 3; j++) A[j] = go(A[j], B?.[j] ?? 0); }
+    if (!J && left < 0.004) { S.on = false; return null; }
+    const i = (s) => (s > 0 ? 1 : 0); return { ...v, head: S.head, neck: (t) => S.bend[Math.round(t * 9)], legs: 1, arms: w.wing, reach: T.reach, stand: T.stand, hipShare: w.hip, kneeShare: w.knee, hip: w.hip ? (s) => S.hips[i(s)] : undefined, knee: w.knee ? (s) => S.knees[i(s)] : undefined, wing: w.wing ? (s) => S.arms[i(s)] : undefined };
+  }
+}

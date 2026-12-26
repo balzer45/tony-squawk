@@ -4,6 +4,7 @@ import * as C from '../src/game/Campaign.js';
 import * as S from '../src/story/story.js';
 import { CAST, BOSS } from '../src/story/cast.js';
 import { CHAPTERS, RADIO, SCENES, WHY } from '../src/story/script.js';
+import { AFTER, BEFORE, RECAP, ROLES, before } from '../src/story/guide.js';
 import { cribMatch } from '../src/story/crib.js';
 import { cleanForm } from '../src/core/form.js';
 import { COSMETICS } from '../src/core/data.js';
@@ -13,13 +14,13 @@ import { readFileSync } from 'node:fs';
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
 /** Finish an event the way finishRace would write it down, then let the story react. */
-function finish(save, id, place, rnd = Math.random) { const { ev } = C.findEvent(id), r = (save.events[id] ??= { runs: 0, best: null }), won = place === 1; r.runs++; r.best = Math.min(r.best ?? 99, place); if (won && ev.type !== 'cup') r.won = true; save.active = null; S.afterRace(save, id, { eventDone: true, won }, rnd); }
+function finish(save, id, place) { const { ev } = C.findEvent(id), r = (save.events[id] ??= { runs: 0, best: null }), won = place === 1; r.runs++; r.best = Math.min(r.best ?? 99, place); if (won && ev.type !== 'cup') r.won = true; save.active = null; S.afterRace(save, id, { eventDone: true, won }); }
 const watch = (save, ids, log) => ids.forEach((id) => { log.push(id); S.markSeen(save, id); if (save.story.pending === id) save.story.pending = null; });
 /** Play the whole campaign by always doing what the screen says is next. sides: also run the side events. */
-function campaign(save, { sides = false, rnd = Math.random, lose = false } = {}) {
+function campaign(save, { sides = false, lose = false } = {}) {
   const log = []; let cribs = 0, n = 0;
-  const settle = () => { watch(save, S.due(save), log); if (S.cribWaiting(save)) { cribs++; watch(save, [S.cribScene(save)], log); const a = S.cribDone(save, rnd); if (a) watch(save, [a], log); } };
-  const race = (id, place) => { C.startEvent(save, id); watch(save, S.beforeRace(save), log); assert.ok(S.radioLine(save)?.length > 10); assert.doesNotMatch(S.radioLine(save), /\{/); finish(save, id, place, rnd); settle(); };
+  const settle = () => { watch(save, S.due(save), log); if (S.cribWaiting(save)) { cribs++; watch(save, [S.cribScene(save)], log); const a = S.cribDone(save); if (a) watch(save, [a], log); } };
+  const race = (id, place) => { C.startEvent(save, id); watch(save, S.beforeRace(save), log); assert.ok(S.radioLine(save)?.length > 10); assert.doesNotMatch(S.radioLine(save), /\{/); finish(save, id, place); settle(); };
   settle(); for (; n < 180; n++) {
     const t = S.nextStep(save); if (t.act === 'done') break; assert.ok(t.why && t.title); if (t.act === 'travel') { watch(save, [t.id, ...(t.li === 2 ? ['lagoon.nana'] : [])], log); settle(); if (sides) for (const e of C.LEAGUES[t.li].events) if (['drift', 'elimination', 'rally'].includes(e.type)) race(e.id, 1); continue; }
     if (sides && t.id === 'pond-cup1') for (const e of C.LEAGUES[0].events) if (['drift', 'elimination', 'rally'].includes(e.type)) race(e.id, 1);
@@ -50,19 +51,26 @@ test('rivals are generated: names and faces differ within a race and between rac
 });
 test('following the pointer plays the whole story once, in order', () => {
   for (const opts of [{}, { sides: true }, { lose: true }, { sides: true, lose: true }]) for (let k = 0; k < 40; k++) {
-    const save = newSave(); save.crew = 1 + (k % 4); const { log, cribs, n } = campaign(save, opts); assert.ok(n < 130); const once = log.filter((x) => x !== 'crib.again'); assert.equal(new Set(once).size, once.length, 'no scene twice'); assert.ok(cribs >= 1, 'the crib night always comes');
+    const save = newSave(); save.crew = 1 + (k % 4); const { log, cribs, n } = campaign(save, opts); assert.ok(n < 130); const once = log.filter((x) => x !== 'crib.again'); assert.equal(new Set(once).size, once.length, 'no scene twice'); assert.equal(cribs, S.NIGHTS.length, 'the game nights always come');
     const at = (x) => { const i = log.indexOf(x); assert.ok(i >= 0, x); return i; }; let last = -1; for (const x of ['prologue', 'pond.cup1', 'pond.cup2', 'pond.boss.pre', 'pond.boss.won', 'marsh.arrive', 'marsh.cup2', 'marsh.boss.won', 'lagoon.arrive', 'lagoon.nana', 'lagoon.boss.won', 'world.arrive', 'world.boss.won', 'world.radio', 'apex.arrive', 'apex.boss.pre', 'apex.boss.won', 'epilogue', 'ticket', 'motel.arrive', 'motel.boss.won', 'front.arrive', 'front.boss.won', 'city.arrive', 'city.boss.won', 'light.arrive', 'light.cup2', 'light.boss.won', 'edge.arrive', 'edge.boss.pre', 'edge.boss.won', 'finish', 'homecoming']) { assert.ok(at(x) > last, x); last = at(x); }
     assert.ok(at('crib.in') > at('pond.boss.won')); assert.equal(log.includes('crib.clue') ? 1 : 0, 1 - (log.includes('crib.known') ? 1 : 0)); if (log.includes('crib.clue')) assert.ok(at('crib.clue') < at('world.radio')); if (opts.lose) assert.ok(at('marsh.boss.lost') < at('marsh.boss.won')); if (opts.sides) assert.ok(at('marsh.drift') < at('marsh.boss.won'));
   }
 });
-test('the crib night falls in different places', () => { const when = new Set(); for (let k = 0; k < 120; k++) { const { log } = campaign(newSave()); when.add(log[log.indexOf('crib.in') - 1]); } assert.ok(when.size >= 5, [...when].join()); });
-test('side events after the boss are a look back; losing a race never blocks anything', () => {
-  const s = newSave(); campaign(s); finish(s, 'marsh-drift', 1); assert.deepEqual(S.due(s), ['marsh.drift']); assert.ok(S.isEarlier(s, 'marsh.drift')); assert.ok(!S.isEarlier(s, 'marsh.boss.won')); assert.equal(S.nextStep(s).act, 'done');
+test('the game night is always the night before a big race, and never while Pickles is stuck at Joan\'s', () => { for (const sides of [false, true]) { const { log } = campaign(newSave(), { sides }), at = log.flatMap((x, i) => (/^crib\.(in|again)$/.test(x) ? [i] : [])); assert.deepEqual(at.map((i) => log.slice(i).find((x) => x.endsWith('.boss.pre'))), S.NIGHTS.map((li) => `${C.LEAGUES[li].id}.boss.pre`)); for (const i of at) assert.ok(!log.slice(0, i).includes(log.slice(i).find((x) => x.endsWith('.boss.pre'))) && log[i - 1].endsWith('.cup2')); } });
+test('every scene says where you are and why, who is talking, and gives nothing away', () => {
+  for (const id of Object.keys(SCENES)) { const b = before(id); assert.ok(b && b[0].length <= 45 && b[1].length >= 40 && b[1].length <= 240, id); assert.ok(!AFTER[id] || AFTER[id].length <= 260, id); } for (const id of [...Object.keys(BEFORE), ...Object.keys(AFTER)]) assert.ok(SCENES[id], id); assert.equal(RECAP.length, 10);
+  for (const t of [...Object.values(BEFORE).flat(), ...Object.values(AFTER), ...RECAP, ...Object.values(ROLES).flat(2)]) { assert.doesNotMatch(t, /\u2014|\u2013/); for (const m of t.match(/\{\w+\}/g) ?? []) assert.ok(['{p1}', '{buddy}', '{rival}'].includes(m), m); } for (const list of Object.values(ROLES)) for (const [id, t] of list) { assert.ok(!id || SCENES[id], id); assert.ok(t.length <= 60); }
+  const { log } = campaign(newSave(), { sides: true }), secrets = [[/Al .*(was|is) Tony|Tony.* alive/, 'world.boss.won'], [/Phoenix/, 'world.arrive'], [/\bmother\b/, 'motel.boss.pre'], [/\bMae\b/, 'city.boss.pre'], [/\bLou\b/, 'city.boss.pre'], [/Sunny/, 'epilogue'], [/Tony/, 'pond.boss.won']], at = (x) => log.indexOf(x);
+  for (const id of log) if (!id.startsWith('crib')) for (const t of [BEFORE[id][1], AFTER[id] ?? '']) for (const [re, last] of secrets) if (re.test(t)) assert.ok(at(id) > at(last), `${id} gives away ${re}`);
+  const s = newSave(); s.players[0].name = 'Jeans'; const seen = []; for (const id of ['prologue', 'world.cup2']) seen.push(...S.toldOf(s, id)); assert.equal(seen[0][2].card, true); assert.match(S.fill(s, seen[0][1]), /You are Jeans/); assert.equal(S.roleIn(s, 'al'), 'The late-night radio host'); S.markSeen(s, 'world.radio'); assert.match(S.roleIn(s, 'al'), /coach/); assert.deepEqual(S.recap(s), []); const done = newSave(); campaign(done); assert.equal(S.recap(done).length, 10); assert.ok(S.recap(done).every((c) => !/\{/.test(c.text)));
+});
+test('side events after the boss wait in the codec and interrupt nothing; losing a race never blocks anything', () => {
+  const s = newSave(); campaign(s); finish(s, 'marsh-drift', 1); assert.deepEqual(S.due(s), []); assert.ok(S.isEarlier(s, 'marsh.drift')); assert.equal(S.tuckAway(s).length, 1); assert.ok(S.album(s)[1].scenes.some((x) => x.id === 'marsh.drift')); assert.deepEqual(S.tuckAway(s), []); assert.ok(!S.isEarlier(s, 'marsh.boss.won')); assert.equal(S.nextStep(s).act, 'done');
   const t = newSave(); S.markSeen(t, 'prologue'); for (let i = 0; i < 5; i++) { finish(t, 'pond-cup1', 7); assert.deepEqual(S.due(t), []); } assert.equal(S.nextStep(t).id, 'pond-cup1');
 });
 test('saves: progress survives, nonsense does not, and old saves are asked first', () => {
   const s = newSave(); campaign(s); s.story.picks.greg = 'a'; assert.deepEqual(normalise(copy(s)).story, s.story);
-  const bad = copy(s); bad.story = { seen: { nope: 1, prologue: 1 }, picks: { greg: 'zzz' }, runs: 'x', crib: -4, pending: '__proto__' }; assert.deepEqual(normalise(bad).story, { seen: { prologue: 1 }, picks: {}, runs: 0, crib: null, pending: null, noel: null });
+  const bad = copy(s); bad.story = { seen: { nope: 1, prologue: 1 }, picks: { greg: 'zzz' }, night: -4, pending: '__proto__' }; assert.deepEqual(normalise(bad).story, { seen: { prologue: 1 }, picks: {}, night: null, pending: null, noel: null });
   const old = copy(newSave()); delete old.story; const o = normalise(old); assert.equal(S.needsCatchUp(o), false); assert.deepEqual(S.due(o), ['prologue']);
   old.events = { 'pond-cup1': { runs: 1, best: 1 }, 'pond-cup2': { runs: 1, best: 3 }, 'pond-boss': { runs: 1, best: 1, won: true }, 'marsh-cup1': { runs: 1, best: 2 } }; const v = normalise(old); assert.ok(S.needsCatchUp(v)); assert.deepEqual(S.backlog(v), ['prologue', 'pond.cup2', 'pond.boss.won', 'marsh.arrive']); S.catchUp(v); assert.deepEqual(S.due(v), []); assert.equal(S.needsCatchUp(v), false); assert.equal(S.nextStep(v).id, 'marsh-cup2');
 });

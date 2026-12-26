@@ -1,7 +1,8 @@
 // The second giant of eleven worlds, drawn. Each belongs to one world (see home in src/track/moments.js) and is met nowhere else. m is the Moments it is drawn into, q the moment.
-// Same rules as everywhere: colours drift, nothing flashes, and nothing regular crosses overhead more often than every 20 metres. Nothing here touches a bird: it all stays beside or above the road.
+// Same rules as everywhere: colours drift, nothing flashes, and nothing regular crosses overhead more often than every 20 metres. Only the avalanche touches a bird (src/track/snow.js); everything else stays beside or above the road.
 import * as THREE from 'three';
 import { TAU, clamp, lerp, mod, smoothstep } from '../core/math.js';
+import { avalanche } from './avalanche.js';
 import { rails } from './moments.js';
 import { K, Sculpt, setAt } from './wonders/kit.js';
 
@@ -26,19 +27,8 @@ export const MORE = {
     const n = 46, T = new Sculpt().put(new THREE.IcosahedronGeometry(2.2, 0), K.lava, { su: 1, sv: 1, glow: 1 }), im = many(m, T, n), L = Array.from({ length: n }, (_, i) => ({ t: rng.range(0, 7), a: (i % 2 ? 1 : -1) * rng.range(0.5, 1) * PI / 2, r: rng.range(38, 96), up: rng.range(34, 74), k: rng.range(1.2, 3) })), c = m.P(mid, 0, 0), y0 = m.track.sample(mid).y, turn = psi(m, mid);
     m.ticks.push((time, dt, eyes) => { const near = Math.abs(m.gap(eyes, mid)) < 120; if (near && Math.sin(time * 0.9) > 0.6) m.shook = Math.max(m.shook ?? 0, 0.12); fire.forEach((v, i) => v.scale.set(1, 0.85 + 0.15 * Math.sin(time * 0.8 + i), 1)); L.forEach((e, i) => { const u = mod(time * 0.19 + e.t, 1), x = Math.cos(e.a) * e.r * u * 0.7, d = Math.sin(e.a) * (cut + e.r) * u, y = y0 + H - 6 + e.up * 4 * u * (1 - u) - (H + 4) * u ** 3; setAt(im, i, [c[0] + Math.sin(turn) * x - Math.cos(turn) * d, y, c[2] + Math.cos(turn) * x + Math.sin(turn) * d], i, e.k, time * 2 + i, time); }); im.instanceMatrix.needsUpdate = true; });
   },
-  /** Frozen: the whole mountainside comes down and races you. */
-  avalanche(m, q) {
-    const { S, rng } = m, k = q.side, len = q.s1 - q.s0, n = Math.ceil(len / 5), f = rng.range(0, 6), edge = (s) => m.wide(s) + 5, slope = (s, v) => [s, k * (edge(s) + 6 + v * 46), v * v * 26 + v * 46 + 2.5 * Math.sin(s * 0.09 + v * 6 + f) * v];
-    S.sheet(n, 12, (u, v) => { const e = smoothstep(0, 0.12, u) * smoothstep(1, 0.88, u), [s, d, h] = slope(lerp(q.s0, q.s1, u), v); return m.P(s, d, h * e - (v === 0 || v === 1 ? 3 : 0)); }, K.ice, { color: 0xf4faff, su: len / 14, sv: 6, glow: 0.3 }); S.sheet(n, 4, (u, v) => { const e = smoothstep(0, 0.12, u) * smoothstep(1, 0.88, u), [s, d, h] = slope(lerp(q.s0, q.s1, u), 1); return m.P(s, d + k * v * 5, lerp(h * e - 1, -m.track.sample(s).y - 5, v)); }, K.rock, { color: 0x9fb8d8, su: len / 12, sv: 6, glow: 0.2 });
-    for (let i = 0; i < 26; i++) { const s = lerp(q.s0, q.s1, rng.range(0.16, 0.84)), v = rng.range(0.55, 0.95), [a, d, h] = slope(s, v), z = rng.range(0.7, 1.3); S.cone(0, 3.2 * z, 9 * z, m.P(a, d, h + 5 * z), K.plain, { color: 0x2f7a5a, seg: 7, glow: 0.25 }); }
-    const W = new Sculpt(); for (let i = 0; i < 190; i++) { const u = i / 189, e = Math.sin(clamp(u * 0.96 + 0.02, 0, 1) * PI) ** 0.6, up = rng.next(), z = lerp(-48, 36, u), r = lerp(2.2, 5, rng.next() ** 1.5) * (0.45 + 0.55 * e); W.ball(r, [-30 + 30 * Math.sin(up * 2.2) - 4, up * 27 * e, z], i % 3 ? K.plain : K.ice, { color: [0xffffff, 0xdcecff, 0xb9d8ff][i % 3], seg: 9, rows: 6, glow: 0.4 }); }
-    const wave = piece(m, W), B = many(m, new Sculpt().ball(3, [0, 0, 0], K.plain, { color: 0xffffff, seg: 9, rows: 7, glow: 0.5 }).put(new THREE.IcosahedronGeometry(2.4, 0), K.ice, { at: [2.4, 1, 0.6], glow: 0.4 }), 70), L = Array.from({ length: 70 }, () => ({ a: rng.range(-56, 40), t: rng.range(0, 1), z: rng.range(0.5, 1.7), v: rng.range(0.22, 0.42) }));
-    m.ticks.push((time, dt, eyes) => {
-      const g = past(m, q, eyes), on = g > -30 && g < len + 40, s = clamp(g + 34, 24, len - 30) + q.s0, grow = on ? smoothstep(-30, 25, g) * smoothstep(len + 40, len - 10, g) : 0, p = m.P(s, k * (edge(s) + 15), 0); wave.visible = grow > 0.02; wave.position.set(...p); wave.rotation.y = psi(m, s); wave.scale.set(-k * 0.8, Math.max(0.02, grow) * (1 + 0.05 * Math.sin(time * 5)), 1);
-      L.forEach((e, i) => { const u = mod(e.t + time * e.v, 1), at = clamp(s + e.a, q.s0 + 14, q.s1 - 14), v = 1 - u, [a, d, h] = slope(at, v); if (grow < 0.05) { setAt(B, i, HIDE, 0, 0.01); return; } setAt(B, i, m.P(a, d - k * 2 * u, h + 3 + 5 * Math.abs(Math.sin(u * 14 + i))), i, e.z * grow, time * 5 + i, i); }); B.instanceMatrix.needsUpdate = true;
-      if (grow > 0.4) { m.shook = Math.max(m.shook ?? 0, 0.1); if (Math.random() < dt * 24) m.spray(m.P(s + (Math.random() - 0.5) * 50, k * (edge(s) + 4), 3), 5, 0xffffff, 12, 10); }
-    });
-  },
+  /** Frozen: the slope lets go, and the road goes with it. */
+  avalanche,
   /** World on Fire: the firebird wakes, passes low over your head, and lights the way. */
   phoenix(m, q) {
     const { S, rng } = m, len = q.s1 - q.s0, B = new Sculpt(), hot = 0xff7a1a, gold = 0xffd34a;

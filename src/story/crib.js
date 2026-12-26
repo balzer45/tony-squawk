@@ -11,7 +11,7 @@ import { finishGame, lineup, newCup, nextGame } from '../party/cup.js';
 
 /** Six against six. The sofa shares a team; a lone player gets Pickles beside them. Returns { cup, field }. */
 export function cribMatch(save) {
-  const cup = newCup(save, { players: save.crew, level: 1, own: true, arms: { mode: 'tdm', map: 'estate', twist: 'none' } }, ['ops'], `CRIB-${save.story.runs}-${save.story.crib}`), all = lineup(save, cup), us = all.filter((e) => e.human >= 0), them = all.filter((e) => e.human < 0);
+  const cup = newCup(save, { players: save.crew, level: 1, own: true, arms: { mode: 'tdm', map: 'estate', twist: 'none' } }, ['ops'], `CRIB-${save.story.night}-${Object.keys(save.story.seen).length}`), all = lineup(save, cup), us = all.filter((e) => e.human >= 0), them = all.filter((e) => e.human < 0);
   if (us.length > 6) return { cup, field: us.concat(them) };                    // too many for one sofa: a LAN splits them, computer by computer
   if (us.length === 1) us.push({ ...them.shift(), name: CAST.pickles.name, look: { ...CAST.pickles.look, gear: { ...us[0].look.gear } }, mods: us[0].mods, skill: 0.72, key: 'PICKLES' });
   const half = all.length / 2, home = [...us, ...them.splice(0, half - us.length)]; return { cup, field: home.flatMap((e, i) => [e, them[i]]) };

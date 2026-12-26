@@ -6,6 +6,7 @@ import { RaceSim, STEP } from '../sim/RaceSim.js';
 import { SURFACES } from '../sim/tuning.js';
 import { trackFromCode } from '../track/library.js';
 import { together } from '../track/tour.js';
+import { snowTop } from '../track/snow.js';
 import { emblem } from '../render/styles.js';
 import { hangPortals } from '../render/portal.js';
 import { Warp } from '../render/warp.js';
@@ -76,7 +77,7 @@ export class Session {
       this.snap(); sim.step(live ? players : []); for (const p of players) p.reset = false;
       sim.racers.forEach((r, i) => evs[i].push(...r.events.splice(0)));
     }
-    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => shown(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, v)); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
+    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => { const road = this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, top = sim.slides?.length && !(v.warp > 0) ? snowTop(road, sim.slides, v.leg ?? 0, v.s, v.d, sim.time) : 0; return shown(road, top > 0 ? { ...v, y: Math.max(v.y, road.heightAt(v.s, v.d) + top) } : v); }); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
     this.show.forEach((v, i) => {
       const r = sim.racers[i], human = here(r.human) && live;
       const jump = v.warp > 0, at = jump ? eyes.indexOf(r) : -1; this.models[i].root.visible = !r.out && (!jump || at >= 0); if (this.track.legs) this.trails[i].mesh.visible = !jump;
@@ -92,6 +93,7 @@ export class Session {
       if (!jump && awake.has(v.leg ?? 0)) emitRunner(this.worldOf(v).particles, r.out ? { ...v, speed: 0 } : v, dt, evs[i]);
       if (human) { audio.events(r.human, evs[i], v.speed / 48); feedRumble(this.input.slots[r.human].rumble, v, SURFACES[v.surface].rough, evs[i]); }
     });
+    if (sim.slides) this.worlds.forEach((w, k) => { if (w.moments) w.moments.slides = this.worlds.length > 1 ? sim.slides.filter((e) => e.leg === k) : sim.slides; });
     for (const k of awake) this.worlds[k].update(dt, sim.time, this.track.legs ? eyes.filter((e) => e.leg === k) : eyes);
     for (const e of eyes) { const m = this.worldOf(e).moments; if (m?.shook && here(e.human)) this.camOf(e).kick(m.shook * (this.settings.trip === 'full' ? 1 : 0.4)); } for (const w of this.worlds) if (w.moments) w.moments.shook = 0;
     if (sim.phase === 'done') this.idle += dt;
@@ -114,7 +116,7 @@ export class Session {
       if (e.type === 'reset') { if (here(h) || !live) cam.snap(); this.prev[i] = { x: r.x, y: r.y, z: r.z, psi: r.psi, stride: r.stride, leg: r.leg }; this.view[i] = { ...r }; }
       if (e.type === 'wall' && (here(h) || !live)) cam.kick(0.7 * e.force * (this.settings.trip === 'full' ? 1 : 0.4));
       if (!here(h)) continue;
-      if (e.type === 'moment' && e.name) hud.say(h, e.name, '#ffd21f', 2);
+      if (e.type === 'moment' && e.name) hud.say(h, e.kind === 'avalanche' ? 'Avalanche! Moving snow is fast' : e.name, '#ffd21f', 2);
       if (e.type === 'soar') cam.kick(0.9);
       if (e.type === 'land' && e.big) { cam.kick(1); hud.say(h, 'What a landing!', '#7ff5c0'); continue; }
       if (e.type === 'fling') { cam.kick(0.6); hud.say(h, e.say, '#5ff0df'); }
@@ -122,6 +124,8 @@ export class Session {
       if (e.type === 'bonk') hud.say(h, e.say, '#ff9a4d');
       if (e.type === 'bombed') { cam.kick(1); hud.say(h, 'Direct hit!', '#ff9a4d'); }
       if (e.type === 'strafed') { cam.kick(0.5); hud.say(h, 'Strafed!', '#ff7a7a'); }
+      if (e.type === 'surf') { cam.kick(0.5); hud.say(h, 'Riding the avalanche!', '#5ff0df'); }
+      if (e.type === 'deep') hud.say(h, 'Deep snow! Keep to the clear half', '#ffb0a0');
       if (e.type === 'geyser') { cam.kick(0.9); hud.say(h, 'Geyser!', '#ff9a4d'); }
       if (e.type === 'go') hud.say(h, 'Go!', '#7ff5c0');
       if (e.type === 'boost') hud.say(h, e.name, TIERS[e.tier] ?? '#5ff0df');

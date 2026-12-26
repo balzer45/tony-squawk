@@ -4,7 +4,7 @@ import { clamp, lerp, damp, DEG } from '../core/math.js';
 import { plumage } from './psychedelia.js';
 import { COSMETICS, wareOf } from '../core/data.js';
 import { gearKit, gearLevels, flames, merged, gearMaterial } from './gear.js';
-import { DANCES } from './dances.js';
+import { DANCES, Glide } from './dances.js';
 import { eyewearMesh, shoeParts } from './wardrobe.js';
 import { buildCoat, buildTail, buildFace, buildHair, buildWing, dial } from './features.js';
 import { Steps } from './steps.js';
@@ -109,7 +109,7 @@ export class FlamingoModel {
 
   /** f: interpolated physics state. mood: undefined | 'cheer' | 'sulk'. step: a pose worked out elsewhere, in the shape of a dance step; its legs, arms and reach say how much of it to take. */
   pose(f, dt, time, mood, step = null) {
-    const J = mood === 'cheer' ? (DANCES[this.look.dance.id] ?? DANCES.hop)(time * 7, time) : step;   // dance step, if any
+    const J = step && mood !== 'cheer' ? step : (this.glide ??= new Glide()).to(mood === 'cheer' ? (DANCES[this.look.dance.id] ?? DANCES.hop)(time * 7, time) : null, dt);   // dance step, if any
     const P = this.p, run = clamp(f.speed / 48, 0, 1.3), drift = f.drift.mode === 'drift', air = !f.grounded && f.airTime > 0.15;
     const braking = f.brake > 0.1 && f.fwd > 2 ? f.brake : 0;
     const latG = clamp((-f.yawRate * f.fwd) / 27, -1, 1);       // + = cornering right
@@ -154,13 +154,13 @@ export class FlamingoModel {
       if (braking && !drift) { hipA = lerp(hipA, 0.75, braking * 0.8); kneeA = lerp(kneeA, 0.12, braking * 0.8); }
       if (air) { hipA = 0.5 * L.side; kneeA = 0.9; }
       hipA = lerp(hipA, 0.12 * L.side, P.slide); kneeA = lerp(kneeA, 0.3, P.slide);
-      if (J?.hip) hipA = lerp(hipA, J.hip(L.side), J.legs ?? 1); if (J?.knee) kneeA = lerp(kneeA, J.knee(L.side), J.legs ?? 1);
+      if (J?.hip) hipA = lerp(hipA, J.hip(L.side), J.hipShare ?? J.legs ?? 1); if (J?.knee) kneeA = lerp(kneeA, J.knee(L.side), J.kneeShare ?? J.legs ?? 1);
       const splay = 0.17 * this.wide + P.slide * 0.34, hipX = 0.17 * lerp(1, this.wide, 0.5) * D('hips', 0.75, 1.3);
       this.hip.set(L.side * hipX, hipY, 0);
       this.kneeP.set(L.side * lerp(hipX, splay, 0.5), hipY - Math.cos(hipA) * 0.68 * K, Math.sin(hipA) * 0.68 * K);
       let s = hipA - kneeA;
       this.ankle.set(L.side * splay, Math.max(0.06 + this.lift, this.kneeP.y - Math.cos(s) * 0.7 * K), this.kneeP.z + Math.sin(s) * 0.7 * K);
-      if (pins) { const i = L.side > 0 ? 1 : 0, w = air || !f.grounded ? 0 : 1 - (J?.hip ? (J.legs ?? 1) * (1 - (J.stand ?? 0)) : 0), psi = this.root.rotation.y, m = pins.place(i, f, psi, dt, K, splay); if (w > 0.02) { pins.bend(i, f, psi, this.lean, this.hip, this.kneeP, this.ankle, K, 0.06 + this.lift, w); s = lerp(s, m.on ? 0 : 0.5, w); } }
+      if (pins) { const i = L.side > 0 ? 1 : 0, w = air || !f.grounded ? 0 : 1 - (J?.hip ? (J.hipShare ?? J.legs ?? 1) * (1 - (J.stand ?? 0)) : 0), psi = this.root.rotation.y, m = pins.place(i, f, psi, dt, K, splay); if (w > 0.02) { pins.bend(i, f, psi, this.lean, this.hip, this.kneeP, this.ankle, K, 0.06 + this.lift, w); s = lerp(s, m.on ? 0 : 0.5, w); } }
       bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW); L.bands?.forEach((m, i) => bone(m, this.from.lerpVectors(this.kneeP, this.ankle, 0.24 + i * 0.2), this.end.lerpVectors(this.kneeP, this.ankle, 0.3 + i * 0.2), 0.062 * this.muscle * this.thick * this.calfW));
       if (L.calf) { L.calf.position.lerpVectors(this.kneeP, this.ankle, 0.28); L.calf.position.z -= 0.03; L.calf.scale.set(0.062 * this.muscle * this.thick, 0.15 * K, 0.075 * this.muscle * this.thick); }
       if (L.thighGear) { hang(L.thighGear, this.hip, this.kneeP); const w = this.muscle * this.muscle * this.ham; L.thighGear.scale.set(w, K, w); }

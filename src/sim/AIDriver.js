@@ -5,6 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { geyserState } from './FlamingoPhysics.js';
 import { dodge } from '../track/wonders.js';
 import { takeCover } from '../track/war.js';
+import { snowLane } from '../track/snow.js';
 import { roadOf, together } from '../track/tour.js';
 
 export class AIDriver {
@@ -90,7 +91,7 @@ export class AIDriver {
     if (tow) d = tow.d;
     for (const g of track.geysers) { const gap = mod(g.s - f.s, track.L); if (gap < 40 && Math.abs(g.d - d) < 3.4 && geyserState(g, sim.time + gap / v) !== 'idle') d = g.d + (g.d > 0 ? -4 : 4); }
     for (const g of track.patches) { const gap = mod(g.s - f.s, track.L); if (gap < 45 && !q && Math.abs(g.d - d) < g.b + 0.6) d = g.d + (g.d > 0 ? -1 : 1) * (g.b + 1.2); }
-    if (!q) { d = clamp(d, -room, room); d = dodge(track, f.s, d, v, sim.time) ?? d; d = takeCover(track, f.s, d, v, sim.time, room) ?? d; }
+    if (!q) { d = clamp(d, -room, room); d = dodge(track, f.s, d, v, sim.time) ?? d; d = takeCover(track, f.s, d, v, sim.time, room) ?? d; if (sim.slides?.length) { const key = `snow/${f.leg ?? f.lap}`; if (!this.choice.has(key)) this.choice.set(key, this.rng.chance(0.35 + 0.5 * A.risk)); d = snowLane(track, sim.slides, f.leg ?? 0, f.s, d, v, sim.time, this.choice.get(key)) ?? d; } }
 
     // Aiming at a point on a curve cuts the chord; push the target out by the sagitta so the path, not the aim point, meets the apex.
     d += p.kappa * la * la * 0.125 * (inside ? 1 : 0.8);

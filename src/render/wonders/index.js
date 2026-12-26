@@ -75,7 +75,7 @@ export class Wonders {
     for (const k of track.fauna) { const [obj, tick] = FAUNA[k](mat, rng.fork(k), b, track, spot, fly); add(...obj); if (tick) this.ticks.push(tick); }
     this.plates = track.launchers.map((q) => { const S = new Sculpt(), c = track.sample(q.s), m = new THREE.Group(); LAUNCHERS[q.kind](S, q.w); m.add(S.mesh(near)); const v = new THREE.Mesh(new THREE.CylinderGeometry(q.w * 1.05, q.w * 0.95, 11, 24, 1, true).translate(0, 5.5, 0), veil(q.kind === 'geyser' || q.kind === 'pipe' ? 3 : 4, { power: 0.8 })); m.add(v); const x = c.x - Math.cos(c.psi) * q.d, z = c.z + Math.sin(c.psi) * q.d, y = track.heightAt(q.s, q.d), ahead = track.heightAt(q.s + 3, q.d), back = track.heightAt(q.s - 3, q.d); m.position.set(x, y + 0.05, z); m.rotation.order = 'YXZ'; m.rotation.set(-Math.atan2(ahead - back, 6), c.psi, 0); add(m); return { x, y, z }; });
     if (track.rings.length) { const S = new Sculpt(); S.ring(4.4, 0.34, [0, 0, 0], K.ring, { su: 0.4, glow: 1, rows: 40 }); this.rings = S.instanced(near, track.rings.length); this.pop = track.rings.map(() => 0); add(this.rings); }
-    if (track.movers.length) { const S = new Sculpt(); MOVERS[track.movers[0].kind](S); this.movers = S.instanced(near, track.movers.length); this.spin = new THREE.Object3D(); this.spin.rotation.order = 'YXZ'; add(this.movers); }
+    if (track.movers.length) { const S = new Sculpt(); MOVERS[track.movers[0].kind](S); this.movers = S.instanced(wonderMaterial(1, 'near'), track.movers.length); this.spin = new THREE.Object3D(); this.spin.rotation.order = 'YXZ'; add(this.movers); }
     this.update(0, 0);
   }
   /** A bird went through ring i: make it jump. */

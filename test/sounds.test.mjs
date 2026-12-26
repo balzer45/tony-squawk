@@ -11,7 +11,7 @@ import { filming, meeting, shotOf } from '../src/party/film.js';
 import { LEAGUES } from '../src/game/Campaign.js';
 import { SCENES } from '../src/story/script.js';
 import { newSave } from '../src/game/Save.js';
-import { noel, markSeen, REST } from '../src/story/story.js';
+import { presents, unwrap, due, markSeen } from '../src/story/story.js';
 import { setSeason } from '../src/core/season.js';
 
 test('every sound that is asked for exists, and every world, hangout, minigame and giant moment has its own', () => {
@@ -37,9 +37,9 @@ test('the quiz shows open with a film that shows everybody, and any fresh press 
     const q = make(); for (let i = 0; i < 20; i++) q.step([{ ...rest, jump: true }]); assert.ok(filming(q), 'the button that started the game does not end it'); for (let i = 0; i < 80; i++) q.step([rest]); q.step([{ ...rest, jump: true }]); q.step([rest]); assert.ok(!filming(q), id);
   }
 });
-test('Christmas scenes: one for every hangout you have reached, one at a time, once a year, and only in the season', () => {
+test('Christmas scenes: one for every hangout you have reached, once a year, only in the season, and never by themselves', () => {
   for (const L of LEAGUES) assert.ok(SCENES[`xmas.${L.id}`].yule && SCENES[`xmas.${L.id}`].lines.some((l) => l[2]?.fx === 'santa'), L.id); const s = newSave(), day = new Date(2026, 11, 25, 12); markSeen(s, 'prologue');
-  try { setSeason(false); assert.equal(noel(s, day), null); setSeason(true); assert.equal(noel(s, day), 'xmas.pond'); assert.equal(noel(s, day), null); assert.equal(noel(s, new Date(+day + REST + 1)), null, 'only the pond is open'); assert.equal(noel(s, new Date(2027, 0, 1)), null, 'New Year belongs to the same Christmas'); assert.equal(noel(s, new Date(2027, 11, 24)), 'xmas.pond'); } finally { setSeason(null); }
+  try { setSeason(false); assert.deepEqual(presents(s, day), []); assert.equal(unwrap(s, day), null); setSeason(true); assert.deepEqual(due(s), [], 'nothing starts by itself'); assert.deepEqual(presents(s, day), ['xmas.pond'], 'only the pond is open'); assert.equal(unwrap(s, day), 'xmas.pond'); assert.equal(unwrap(s, day), null); assert.deepEqual(presents(s, new Date(2027, 0, 1)), [], 'New Year belongs to the same Christmas'); assert.equal(unwrap(s, new Date(2027, 11, 24)), 'xmas.pond'); } finally { setSeason(null); }
 });
 test('voices come out in front: everything else steps back, and loud effects cannot press them down', async () => {
   const { DIP, FORWARD, LEVELS, GameAudio } = await import('../src/audio/Audio.js'); assert.deepEqual(Object.keys(DIP).sort(), Object.keys(LEVELS).filter((k) => k !== 'main' && k !== 'speech').sort()); assert.ok(FORWARD > 1 && Object.values(DIP).every((v) => v > 0.2 && v < 0.8) && DIP.music < 0.4 && DIP.fx < 0.5);

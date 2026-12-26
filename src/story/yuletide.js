@@ -1,4 +1,4 @@
-// Christmas on the road: one short scene for every hangout, told with whoever lives there. They play from December 24 to January 1, one at a time, and give nothing of the story away.
+// Christmas on the road: one short scene for every hangout, told with whoever lives there. From December 24 to January 1 they wait on the race board as presents, and never start by themselves. They give nothing of the story away.
 // yule: the set is dressed, snow falls, and Christmas music plays under it. fx 'santa': the sleigh goes over.
 const two = { p1: [-1.5, 0, 0.5], buddy: [-3.2, -0.6, 0.6] }, trio = (who) => ({ ...two, [who]: [1.9, 0, -0.6] });
 const scene = (set, title, who, lines) => ({ set, title, yule: true, cast: trio(who), lines });

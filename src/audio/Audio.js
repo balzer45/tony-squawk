@@ -147,7 +147,7 @@ export class GameAudio {
     if (!this.ctx) return; const o = this.voices[i].pan;
     for (const e of evs) {
       if (e.type !== 'step' && !(e.type === 'eliminated' && e.heard) && this.foley.event(i, e)) { if (e.tier >= 2 && e.type === 'boost') this.honk(i); continue; }
-      if (e.type === 'step') this.stomp(this.voices[i].run, clamp(pace, 0, 1.2), e.gear, e.rpm);
+      if (e.type === 'step') this.stomp(this.voices[i].run, clamp(pace || 0, 0, 1.2), e.gear ?? 0, e.rpm || 0);
       else if (e.type === 'shift' && e.up) this.tone(o, { f0: 420 + e.gear * 70, f1: 620 + e.gear * 90, t: 0.08, type: 'triangle', g: 0.13 });
       else if (e.type === 'driftTier') this.tone(o, { f0: 500 * 1.33 ** e.tier, f1: 760 * 1.33 ** e.tier, t: 0.18, g: 0.12 });
       else if (e.type === 'boost' || e.type === 'nitro') { this.tone(o, { f0: 170, f1: 38, t: 0.5, type: 'sine', g: 0.7 }); this.hiss(o, { t: 0.6, f: 900, g: 0.4 }); if (e.tier >= 2) this.honk(i); }

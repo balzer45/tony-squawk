@@ -111,7 +111,9 @@ export function shapeRoad(y, list, ds, open = false) {
   // Height gained so far, walking the lap from the first change; the start line may itself be up on the heights.
   let level = 0, low = 0; for (const q of steps) { level += q.H; low = Math.min(low, level); }
   for (let j = 0; j < N; j++) { const s = j * ds; let h = -low; for (const q of steps) h += q.hops ? (q.go > 0 ? (s >= q.hops[0].b ? q.H : 0) : s > q.hops[0].a ? q.H : 0) : q.H * smoothstep(q.s0 + 6, q.s1 - 6, s); up[j] = h; }
-  // What a lap gains in one place it gives back little by little over all the road that is not a giant, so that it closes. A stage may end higher or lower than it began.
+  // What a lap gains in one place it gives back little by little over all the road that is not a giant, so that it closes. A stage may end higher or lower than it began,
+  // but the bit of road before its start, where the grid stands, belongs to the start.
+  if (open) for (let j = Math.ceil(N - Math.min(125 / ds, N * 0.08)); j < N; j++) up[j] = up[0];
   if (Math.abs(level) > 1e-6 && !open) { const w = Array.from({ length: N }, (_, j) => list.reduce((m, q) => Math.min(m, Math.max(smoothstep(q.s0 - 12, q.s0 - 62, j * ds), smoothstep(q.s1 + 24, q.s1 + 74, j * ds))), 1)), sum = w.reduce((a, b) => a + b, 0); let done = 0; for (let j = 0; j < N; j++) { up[j] -= (level * done) / sum; done += w[j]; } }
   const floor = Math.min(0, ...up); return y.map((v, j) => v + up[j] - floor);
 }
