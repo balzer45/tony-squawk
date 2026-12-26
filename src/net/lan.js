@@ -36,7 +36,7 @@ import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
 import { CLUBS } from '../party/hoopsTeams.js';
 
-export const LAN_VERSION = 81, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 82, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {

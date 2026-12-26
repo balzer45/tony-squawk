@@ -2,6 +2,7 @@
 import { clamp } from '../core/math.js';
 import { K } from './map.js';
 import { hallTrack } from './halls.js';
+import { COURSES } from './courses.js';
 import { darkTrack, distAt, makeTrack, placeAt, standing, untilStop } from './tracks.js';
 const TAU = Math.PI * 2, { sin, cos, max, min, abs, floor } = Math;
 
@@ -42,11 +43,23 @@ export const RIDES = [
     { id: 'world', name: 'The Tiny Flock', what: 'Little birds of every country, all singing the same song', gates: [[101.9, -246.2, '']], face: 0.393, trains: 8, seats: [...BENCH, [-1, 0, 2.6], [1, 0, 2.6]], tune: 'tiny', boat: true, o: { speed: 4.4, stopWait: 7 }, hall: { rooms: 6, wide: 30 } },
     { id: 'bayou', name: 'Bayou Beak Plunge', what: 'A hollow log, a party up the river, and one way down', gates: [[-287.4, -1.9, '']], face: 1.178, trains: 7, seats: [0, 1, 2, 3].map((i) => [0, 0, 2.4 - i * 1.6]), tune: 'zydeco', boat: true, o: { drop: true, lift: 4.6, least: 4.6, most: 19, acc: 5, slow: 8, stopWait: 6 }, hall: { rooms: 6, high: 34, plunge: true } },
     { id: 'subs', name: 'The Deep Beak', what: 'A yellow submarine, a sunken town and something with a light on its head', gates: [[188.9, -59.6, '']], face: 0.393, trains: 5, seats: [...BENCH, [-1, 0, 2.7], [1, 0, 2.7], [-1, 0, -2.7], [1, 0, -2.7]], tune: 'deep', o: { speed: 4.6, stopWait: 8 }, hall: { rooms: 4, wide: 38, high: 22, fly: true } },
-  ].map(({ face, ...R }, i) => ({ front: [R.gates[0][0], R.gates[0][1], face], run: 'track', on: R.id, cars: 1, gap: 0, first: 0, once: true, ...R, hall: { wide: 28, long: 62, high: 14, wild: 1.5, ...R.hall, at: [6000, 2000 + i * 900] }, gates: [[R.gates[0][0] + (sin(face) * 4.4) / K, R.gates[0][1] + (cos(face) * 4.4) / K, '']] })),
+    // ---------- the second park
+    { id: 'soar', name: 'Flapping Over Everything', what: 'Over the ice, the desert, the wall and the bay, with your feet hanging down', gates: [[-103.3, 434.7, '']], face: 0, trains: 4, seats: [1, -1.1].flatMap((z) => [-3, -1, 1, 3].map((x) => [x, z > 0 ? 0 : 0.7, z])), tune: 'soar', o: { speed: 13, stopWait: 8, acc: 5, slow: 5, hills: 2.5, lean: true }, hall: { rooms: 4, wide: 64, long: 170, high: 46, wild: 10, fly: true } },
+    { id: 'monsters', name: 'Feathers, Inc.', what: 'The night shift: a taxi, ten thousand doors and one small visitor', gates: [[184.3, 430.1, '']], face: 3.142, trains: 7, seats: FOUR, tune: 'closet', o: { speed: 5.2, stopWait: 5 }, turn: 0.35, hall: { rooms: 4, wide: 32 } },
+    { id: 'merbird', name: 'The Little Merbird', what: 'Down in a shell, where everybody can dance', gates: [[-239.8, 664.8, '']], face: 5.498, trains: 8, seats: TWO, tune: 'coral', o: { speed: 5, stopWait: 5 }, turn: 0.4, hall: { rooms: 4, wide: 32, high: 17 } },
+    { id: 'webs', name: 'Silk Wingers', what: 'The little robots got out. All of them. Hold the button', gates: [[34.9, 621.5, '']], face: 3.534, trains: 8, seats: FOUR, tune: 'web', shoot: true, o: { speed: 5, stopWait: 5 }, hall: { rooms: 4, wide: 32, high: 16 } },
+    { id: 'midway', name: 'Peckway Mania', what: 'Every stall of the fair, and an endless supply of peas', gates: [[-240.8, 823.9, '']], face: 2.749, trains: 8, seats: FOUR, tune: 'booth', shoot: true, o: { speed: 5, stopWait: 5 }, hall: { rooms: 4, wide: 32, high: 15 } },
+    { id: 'drop', name: 'The Tower of Terrible Ideas', what: 'Up is easy. Then somebody turns the music on', gates: [[148, 600.4, '']], face: 3.534, run: 'spin', n: 3, r: 6, ride: 46, rest: 10, seats: [[0, 1.5], [0.75, -0.6]].flatMap(([y, z]) => [-3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.6].map((x) => [x, y, z])), tune: 'freefall', hall: { rooms: 5, shaft: true } },
+  ].map(({ face, ...R }, i) => ({ front: [R.gates[0][0], R.gates[0][1], face], run: 'track', on: R.id, cars: 1, gap: 0, first: 0, once: true, ...R, hall: { wide: 28, long: 62, high: 14, wild: 1.5, ...R.hall, at: [6000, 2000 + i * 900] }, ...(R.hall.shaft ? { at: [6000 / K, (2000 + i * 900) / K] } : {}), gates: [[R.gates[0][0] + (sin(face) * 4.4) / K, R.gates[0][1] + (cos(face) * 4.4) / K, '']] })),
   // ---------- on the water
   { id: 'river', roof: true, name: 'The Marsh Twain and the Columbird', what: 'A paddle steamer and a tall ship, taking turns round the island', run: 'track', on: 'river', trains: 2, cars: 1, gap: 0, seats: [-1.6, 1.6].flatMap((x) => [6, 3, 0, -3].map((z) => [x, 2.9, z])), first: 0, tune: 'river', boat: true, gates: [[-178, -4, '']], stop: [-172, -4], o: { speed: 6, base: -0.3, soft: 6, round: 5, stopWait: 16, acc: 1.2, slow: 1.2 } },
   { id: 'canoes', name: "Davy Croakett's Canoes", what: 'You paddle. The frog only shouts', run: 'track', on: 'paddles', trains: 2, late: 0.18, tie: 'river', cars: 1, gap: 0, seats: [3.4, 1.7, 0, -1.7].flatMap((z) => [[-0.5, 0, z], [0.5, 0, z]]), first: 0, free: true, tune: 'canoe', boat: true, gates: [[-280, -45, '']], stop: [-277, -46], o: { speed: 6.4, base: -0.3, soft: 6, round: 5, stopWait: 8, acc: 1.2, slow: 1.2 } },
   { id: 'jungle', roof: true, name: 'The Jungle Wade', what: 'A river trip with a captain and all of his jokes', run: 'track', on: 'jungle', trains: 5, cars: 1, gap: 0, seats: [...BENCH, [-1, 0, -2.4], [1, 0, -2.4]], first: 0, free: true, tune: 'wade', boat: true, gates: [[-80, 81, '']], stop: [-80, 84], o: { speed: 5.6, base: -0.3, soft: 4, round: 4, stopWait: 9 } },
+  { id: 'rapids', name: 'Grizzly Beak Rapids', what: 'Up the bear mountain in a round raft, and down the wet way', run: 'track', on: 'rapids', trains: 8, cars: 1, gap: 0, seats: Array.from({ length: 8 }, (_, i) => [sin((i / 8) * TAU) * 1.75, 0, cos((i / 8) * TAU) * 1.75]), first: 0, once: true, turn: 1, loud: 'rush', tune: 'rapids', gates: [[-161.4, 539.6, '']], stop: [-159, 542], o: { speed: 8, rush: 22, soft: 3, round: 3, steep: 0.62, stopWait: 6, acc: 4, slow: 4 } },
+  { id: 'racers', name: 'Road Strutter Racers', what: 'A Sunday drive through the red rocks, and then two cars, one line and no brakes', run: 'track', on: 'racers', trains: 6, race: true, cars: 1, gap: 0, seats: FOUR, first: 0, once: true, loud: 'rush', tune: 'highway', gates: [[-10, 816.1, '']], stop: [-10, 812], grid: [-30, 771.3, 4], o: { speed: 9.5, dash: 29, soft: 5, round: 3, steep: 0.4, stopWait: 7, acc: 11, slow: 10, lean: 0.17 } },
+  { id: 'jellies', name: "Jumpin' Jellybirds", what: 'Up in the kelp, down in the kelp, all day long', run: 'spin', at: [-341, 677], r: 6.5, n: 12, seats: TWO, loud: 'whirl', tune: 'jellyhop', gates: [[-341, 688, '']], ride: 44, rest: 9 },
+  { id: 'tractors', name: "Grandpa Rust's Tractor Swing", what: 'He sings, they swing. Nobody asked the tractors', run: 'spin', at: [-14, 624], r: 12, n: 16, seats: TWO, loud: 'whirl', tune: 'tractor', gates: [[-14, 634, '']], ride: 46, rest: 9 },
+  { id: 'roadsters', name: "Gino's Rollicking Roosters", what: 'Twelve tiny cars at a dance. Yours leads', run: 'spin', at: [72, 717], r: 13.5, n: 12, seats: TWO, loud: 'whirl', tune: 'rooster', gates: [[72, 733, '']], ride: 48, rest: 9 },
   { id: 'cups', name: 'The Mad Mingo Tea Party', what: 'Teacups on plates on a bigger plate', run: 'spin', at: [67, -152.5], r: 7.4, n: 18, seats: TWO, loud: 'whirl', tune: 'waltz', gates: [[55, -153, '']], ride: 48, rest: 10 },
   { id: 'horses', name: "King Flarthur's Carousel", what: 'Sixty painted ostriches, all of them jumpers', run: 'spin', at: [4, -142.5], r: 8.6, n: 40, seats: [[0, 0, 0]], loud: 'organ', tune: 'organ', gates: [[4, -129, '']], ride: 50, rest: 10 },
   { id: 'flyers', name: 'The Flying Eggs', what: 'Sixteen eggs that found out they could fly', run: 'spin', at: [9, -174], r: 8.5, n: 16, seats: TWO, loud: 'whirl', tune: 'circus', gates: [[21, -164, '']], ride: 46, rest: 10 },
@@ -62,8 +75,8 @@ export const RIDE = Object.fromEntries(RIDES.map((r, i) => [r.id, Object.assign(
 /** Lays the tracks. Returns id -> track. */
 export function layTracks(M) {
   const T = {}; for (const R of RIDES) if (R.run === 'track') {
-    const near = R.stop ? [R.stop] : R.gates, dark = R.hall ? hallTrack(R) : R.dark ? darkTrack(R.dark[0] * K, R.dark[1] * K, R.dark[2] * K, R.dark[3] * K) : null, raw = dark?.raw ?? M.tracks[R.on];
-    const lay = (w) => makeTrack(raw, { ...(R.hall ? { round: 3, soft: 4 } : {}), ...R.o, ...(dark ? { y: dark.y } : {}), stops: R.hall ? [{ x: dark.stop[0] / K, z: dark.stop[1] / K, wait: w }] : dark ? [{ x: raw.P[4][0] / K, z: raw.P[4][1] / K, wait: w }] : near.map(([x, z], g) => ({ x, z, wait: w, g })) }); let t = lay(R.o.stopWait); if (R.tie) t = lay(R.o.stopWait + T[R.tie].lap - t.lap); T[R.id] = t; t.stops.forEach((s) => { s.g ??= 0; }); t.each = t.lap / R.trains; t.late = (R.late ?? 0) * t.lap;
+    const near = R.stop ? [R.stop] : R.gates, dark = R.hall ? hallTrack(R) : COURSES[R.on] ? COURSES[R.on] : R.dark ? darkTrack(R.dark[0] * K, R.dark[1] * K, R.dark[2] * K, R.dark[3] * K) : null, raw = dark?.raw ?? M.tracks[R.on];
+    const lay = (w) => makeTrack(raw, { ...(R.hall ? { round: 3, soft: 4 } : {}), ...R.o, ...(dark ? { y: dark.y } : {}), stops: COURSES[R.on] ? [...near.map(([x, z], g) => ({ x, z, wait: w, g })), ...(R.grid ? [{ x: R.grid[0], z: R.grid[1], wait: R.grid[2], g: 9 }] : [])] : R.hall ? [{ x: dark.stop[0] / K, z: dark.stop[1] / K, wait: w }] : dark ? [{ x: raw.P[4][0] / K, z: raw.P[4][1] / K, wait: w }] : near.map(([x, z], g) => ({ x, z, wait: w, g })) }); let t = lay(R.o.stopWait); if (R.tie) t = lay(R.o.stopWait + T[R.tie].lap - t.lap); T[R.id] = t; t.stops.forEach((s) => { s.g ??= 0; }); t.each = t.lap / (R.race ? R.trains / 2 : R.trains); t.late = (R.late ?? 0) * t.lap;
   } return T;
 }
 /** Which part of its round a spinning ride is in: 0..1 for how fast it goes, the angle it has turned, and how long it still rests. */
@@ -73,11 +86,23 @@ export function turnOf(R, time) {
 }
 /** Cars that turn to look at things: never while they stand at the platform. */
 const turnAt = (s, len) => { s = ((s % len) + len) % len; return sin(s * 0.085) * clamp(min(s, len - s) / 14 - 0.4, 0, 1); };
+/** When vehicle v runs: racers go two by two. */
+const late = (R, t, v) => t.late + (R.race ? v >> 1 : v) * t.each, ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const FLAG = 0.9;
+/** The race of vehicle v: how far round it is (0..1 of the time), how many metres it leads, and whether it is going to win. The pair is decided afresh every lap. */
+export function raceAt(R, T, time, v) { const t = T[R.id], at = time + late(R, t, v), n = floor(at / t.lap), f = at / t.lap - n, h = Math.abs(sin((n * 7 + (v >> 1)) * 12.9898) * 43758.5453) % 1, side = v & 1 ? 1 : -1, win = h > 0.5 ? 1 : -1, g = t.stops.find((q) => q.g === 9).to / t.lap, on = ease(g + 0.02, g + 0.12, f) * (1 - ease(0.93, 0.99, f)); return { f, lead: side * on * (6 * sin(f * 38 + h * 40) * (1 - ease(FLAG - 0.1, FLAG - 0.02, f)) + win * 4 * ease(FLAG - 0.12, FLAG, f)), side, won: side === win }; }
+/** The lift in the tower: how high it is, u of the way through its time. */
+const LIFT = [[0, 0], [0.03, 0], [0.13, 36], [0.19, 36], [0.24, 12], [0.29, 12], [0.36, 48], [0.42, 48], [0.475, 5], [0.53, 30], [0.565, 24], [0.61, 42], [0.65, 18], [0.71, 49], [0.77, 49], [0.825, 3], [0.86, 14], [0.9, 7], [0.96, 0], [1, 0]];
+const liftAt = (u) => { let i = 0; while (i < LIFT.length - 2 && LIFT[i + 1][0] < u) i++; const [a, y] = LIFT[i], [b, z] = LIFT[i + 1]; return y + (z - y) * ease(a, b, u); };
 const P = {}, spun = (out, x, y, z, psi, pitch = 0, bank = 0) => Object.assign(out, { x, y, z, psi, pitch, bank });
 /** Where car c of vehicle v is. */
 export function carAt(R, T, time, v, c = 0, out = {}) {
-  if (R.run === 'track') { const t = T[R.id]; const s = distAt(t, time + t.late + v * t.each) - c * R.gap; placeAt(t, s, out); if (R.turn) out.psi += R.turn * turnAt(s, t.len); return out; }
-  const X = R.at[0] * K, Z = R.at[1] * K, r = R.r * K, { a, go } = turnOf(R, time), n = R.n, q = (v / n) * TAU;
+  if (R.run === 'track') { const t = T[R.id]; const s = distAt(t, time + late(R, t, v)) - c * R.gap; if (R.race) { const { lead, side } = raceAt(R, T, time, v); placeAt(t, s + lead, out); out.x += side * 2.2 * cos(out.psi); out.z -= side * 2.2 * sin(out.psi); return out; } placeAt(t, s, out); if (R.turn) out.psi += R.turn * turnAt(s, t.len); return out; }
+  const X = R.at[0] * K, Z = R.at[1] * K, r = R.r * K, { a, go, u } = turnOf(R, time), n = R.n, q = (v / n) * TAU;
+  if (R.id === 'drop') return spun(out, X + (v - 1) * 16, 0.4 + liftAt(u), Z, 0);
+  if (R.id === 'jellies') { const s = v < 6 ? -1 : 1, A = ((v % 6) / 6) * TAU; return spun(out, X + s * 6.2 + sin(A) * 3.6, 0.9 + go * (8.4 - 8.4 * cos(a * 0.34 + (s > 0 ? 2.4 : 0)) + 0.9 * abs(sin(a * 1.3 + s))), Z + cos(A) * 3.6, A); }
+  if (R.id === 'tractors') { const s = v < 8 ? -1 : 1, A = s * (((v % 8) / 8) * TAU + a * 0.42); return spun(out, X + s * 10.8 + sin(A) * 7.2, 0.35, Z + cos(A) * 7.2, A + s * (Math.PI / 2 + 0.62 * sin(a * 1.05 + v * 1.9) * go), 0, 0); }
+  if (R.id === 'roadsters') { const A = q + a * 0.24, e = v % 2 ? 1 : -1; return spun(out, X + sin(A) * r * (0.7 + 0.2 * e * go * sin(a * 0.31)), 0.3, Z + cos(A) * r * (0.7 + 0.2 * e * go * sin(a * 0.31)), A + Math.PI / 2 + go * 1.5 * sin(a * 0.42) * e); }
   if (R.id === 'cups') { const g = floor(v / 6), m = v % 6, A = -a * 0.35 + (g / 3) * TAU, B = a * 0.75 + (m / 6) * TAU, x = X + sin(A) * r * 0.5, z = Z + cos(A) * r * 0.5; return spun(out, x + sin(B) * r * 0.36, 0.5, z + cos(B) * r * 0.36, a * 2.1 + v); }
   if (R.id === 'horses' || R.id === 'critters') { const row = v % 4, ring = r * (0.93 - row * 0.16), A = (floor(v / 4) / (n / 4)) * TAU + row * 0.16 - a * 0.6; return spun(out, X + sin(A) * ring, 0.95 + go * 0.75 * (0.5 + 0.5 * sin(a * 3 + v * 2.4)), Z + cos(A) * ring, A - Math.PI / 2); }
   if (R.id === 'wheel') { const A = q + a, slide = v % 3 ? 1 + 0.0 : 1, inn = v % 3 ? r * (0.72 + 0.12 * sin(A * 2 + v)) : r * 0.97 * slide; return spun(out, X + sin(A) * inn, r + 6 - cos(A) * inn, Z, Math.PI / 2 * 0, 0, 0.1 * sin(time * 0.9 + v) * (v % 3 ? 1.6 : 0.6)); }
@@ -94,7 +119,7 @@ export function seatAt(R, T, time, n, out = {}) {
   out.x = P.x - side * k + along * s; out.z = P.z + side * s + along * k; out.y = P.y + high; out.psi = P.psi; out.pitch = P.pitch; out.bank = P.bank; return out;
 }
 /** Can you get on at gate g now? The vehicles that stand there, or all of them on a ride that rests. */
-export function boarding(R, T, time, g) { if (R.run === 'spin') { const t = turnOf(R, time); return !R.rest || t.rest > 0.4 ? 'all' : null; } const t = T[R.id], L = []; for (let v = 0; v < R.trains; v++) { const s = standing(t, time + t.late + v * t.each); if (s?.g === g) L.push(v); } return L.length ? L : null; }
+export function boarding(R, T, time, g) { if (R.run === 'spin') { const t = turnOf(R, time); return !R.rest || t.rest > 0.4 ? 'all' : null; } const t = T[R.id], L = []; for (let v = 0; v < R.trains; v++) { const s = standing(t, time + late(R, t, v)); if (s?.g === g) L.push(v); } return L.length ? L : null; }
 /** Seconds until something comes to gate g. */
-export function waitFor(R, T, time, g) { if (R.run === 'spin') { if (!R.rest || turnOf(R, time).rest > 0.4) return 0; const L = R.ride + R.rest; return L - (time % L); } const t = T[R.id], s = t.stops.find((q) => q.g === g); let w = Infinity; for (let v = 0; v < R.trains; v++) w = min(w, untilStop(t, time + t.late + v * t.each, s)); return w; }
+export function waitFor(R, T, time, g) { if (R.run === 'spin') { if (!R.rest || turnOf(R, time).rest > 0.4) return 0; const L = R.ride + R.rest; return L - (time % L); } const t = T[R.id], s = t.stops.find((q) => q.g === g); let w = Infinity; for (let v = 0; v < R.trains; v++) w = min(w, untilStop(t, time + late(R, t, v), s)); return w; }
 void max; void abs;

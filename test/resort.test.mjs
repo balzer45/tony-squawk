@@ -6,7 +6,7 @@ import { PartySim } from '../src/party/PartySim.js';
 import { K, makeMap } from '../src/resort/map.js';
 import { BARE, gates } from '../src/resort/icons.js';
 import { RESORT, SPOTS, clear, leave, sit } from '../src/resort/resort.js';
-import { RIDE, RIDES, boarding, carAt, layTracks, seatAt, seatsOf, waitFor } from '../src/resort/rides.js';
+import { FLAG, RIDE, RIDES, raceAt, boarding, carAt, layTracks, seatAt, seatsOf, waitFor } from '../src/resort/rides.js';
 import { LANDS } from '../src/resort/lands.js';
 import { LAND_TUNES, RIDE_TUNES, pitch } from '../src/resort/music.js';
 import { flood } from '../src/resort/reach.js';
@@ -42,11 +42,15 @@ test('every ride has a tune, every land has a name and a tune, and every tune fi
 
 test('every ride indoors has a front, a car and a set in every room, and nothing stands on the track', () => {
   for (const k in KINDS) assert.ok(shape(k).attributes.position.array.every(Number.isFinite), k); for (const k in FLOATS) assert.ok(FLOATS[k]().attributes.position.count > 100, k);
-  for (const R of RIDES) { if (!R.hall) continue; const F = FRONTS[R.id]; assert.ok(F && KINDS[F.pet], R.id); assert.ok([FLOAT_LOOK[R.id]].flat().every((k) => FLOATS[k]), R.id); assert.equal(ROOMS[R.id].length, R.hall.rooms, R.id); assert.ok(!R.shoot || F.targets.every((k) => KINDS[k]));
+  for (const R of RIDES) { if (!R.hall) continue; if (R.hall.shaft) { const E = new Cast(); for (const r of ROOMS[R.id]) { let n = 0; r.set((g, c, ...a) => { assert.ok(GEO[g], g); assert.ok(a.every(Number.isFinite), g); n++; }, (kind, x, y, z, o) => E.add(kind, x, y, z, o)); assert.ok(n > 8 || E.all > 3, `${R.id} ${r.y}`); } continue; } const F = FRONTS[R.id]; assert.ok(F && KINDS[F.pet], R.id); assert.ok([FLOAT_LOOK[R.id]].flat().every((k) => FLOATS[k]), R.id); assert.equal(ROOMS[R.id].length, R.hall.rooms, R.id); assert.ok(!R.shoot || F.targets.every((k) => KINDS[k]));
     ROOMS[R.id].forEach((r, i) => { let n = 0; const B = { put(s, c, ...a) { assert.ok(GEO[s], `${R.id} ${i}: ${s}`); assert.ok(a.slice(0, 6).every(Number.isFinite), `${R.id} ${i}: ${s} ${a}`); n++; return B; } }, C = new Cast(); r.set(roomKit(R, T[R.id], i, B, C)); assert.ok(n + C.all * 5 > 45, `${R.id} room ${i} is bare: ${n} and ${C.all}`); }); }
 });
 test('the beasts on the banks keep clear of the boats', () => { for (const [kind, ride, x, z] of OUTSIDE) { assert.ok(KINDS[kind], kind); const t = T[ride]; for (let k = 0; k < t.N; k++) assert.ok(hyp(t.X[k] - x * K, t.Z[k] - z * K) > (ride === 'river' ? 9 : 5), `${kind} at ${x}, ${z}`); } });
 test('the big boats and the canoes never meet', () => { const a = {}, b = {}; assert.ok(Math.abs(T.river.lap - T.canoes.lap) < 0.05); for (let t = 0; t < T.river.lap; t += 0.5) for (const v of [0, 1]) for (const w of [0, 1]) { carAt(RIDE.river, T, t, v, 0, a); carAt(RIDE.canoes, T, t, w, 0, b); assert.ok(hyp(a.x - b.x, a.z - b.z) > 21, `at ${t}`); } });
 test('blasters hit what you look at and count it', () => {
   for (const R of RIDES.filter((r) => r.shoot)) { const s = start(), b = s.birds[0]; assert.ok(sit(s, b, R, 'all')); for (let i = 0; i < 60 * 40; i++) { const L = targetsOf(R), S = s.struck?.[R.id]; let ax = 0, ay = 0; const room = roomOf(R.hall, b.x, b.z), up = 2.1; let best = null, bd = 1e9; if (room >= 0) L.forEach((t, n) => { if (t.i !== room || (S && s.time - S[n] < 4)) return; const yaw = Math.atan2(t.x - b.x, t.z - b.z), d = Math.abs(Math.atan2(Math.sin(yaw - b.view), Math.cos(yaw - b.view))) + hyp(t.x - b.x, t.z - b.z) * 0.02; if (d < bd) { bd = d; best = [t, yaw]; } }); if (best) { const [t, yaw] = best, dy = Math.atan2(Math.sin(yaw - b.view), Math.cos(yaw - b.view)), want = Math.atan2(t.y - b.y - up, hyp(t.x - b.x, t.z - b.z)), have = b.pitch + 0.2 - b.tilt; ax = Math.max(-1, Math.min(1, -dy * 6)); ay = Math.max(-1, Math.min(1, (want - have) * 6)); } s.step([{ ...idle, ax, ay, sq: true }]); if (!b.ride) break; } assert.ok(b.ride?.pts > 800, `${R.id}: ${b.ride?.pts} points`); const t = targetsOf(R)[3]; assert.equal(aimAt(R, t.x - 6, t.y, t.z, Math.PI / 2, 0, () => false), -1); }
+});
+test('two cars race side by side, never touch, and are level again at the platform', () => {
+  const R = RIDE.racers, t = T.racers, a = {}, b = {}, won = [0, 0]; for (let time = 0; time < t.lap * 40; time += 0.2) { carAt(R, T, time, 0, 0, a); carAt(R, T, time, 1, 0, b); assert.ok(hyp(a.x - b.x, a.z - b.z) > 3.2, `they touch at ${time}`); const A = raceAt(R, T, time, 0), B = raceAt(R, T, time, 1); assert.notEqual(A.won, B.won); if (A.f < 0.1) assert.ok(Math.abs(A.lead) < 1e-9); if (Math.abs(A.f - FLAG) < 0.003) { assert.equal(A.lead > B.lead, A.won); won[A.won ? 0 : 1]++; } } assert.ok(won[0] > 3 && won[1] > 3, String(won));
+  const s = start(), q = s.birds[0]; s.time = t.lap * 3 + 1; assert.ok(sit(s, q, R, [0])); let said = 0; for (let i = 0; i < 60 * t.lap * 1.2 && q.ride; i++) { q.events.length = 0; s.step([idle]); said += q.events.filter((e) => e.type === 'raced').length; } assert.equal(said, 1);
 });

@@ -6,12 +6,14 @@ import { Heap } from './houses.js';
 import { K } from './map.js';
 import { RIDES } from './rides.js';
 import { fronts } from './halls.js';
+import { CUTS, rocks } from './courses.js';
 const TAU = Math.PI * 2, { sin, cos, hypot: hyp } = Math;
 
 /** Houses of the map that something here replaces: x, z and reach in real metres, whether you can walk in, and the rock that hides it. */
-export const BARE = [[4, -78.5, 9, true], [106.5, -108, 14], [138.5, 125.5, 10], [110, -292, 9], [109.5, -283, 6], [193.5, 607, 12], [7, 522.5, 10], [4.5, 236, 6], [168.5, 0.5, 6], [86.8, -95.7, 3], [-293.5, 42, 4], [182, 599.6, 4], [196, 624, 6], [-132, -122, 14, false, 'red', 26], [-85, -103, 10, false, 'red', 20], [-6, 871.5, 14, false, 'sand', 30], [-84, 549.5, 12, false, 'pine', 34], ...RIDES.filter((R) => R.at).map((R) => [R.at[0], R.at[1], Math.min(7, R.r * 0.7)])];
+export const BARE = [[4, -78.5, 9, true], [106.5, -108, 14], [138.5, 125.5, 10], [110, -292, 9], [109.5, -283, 6], [193.5, 607, 12], [7, 522.5, 10], [4.5, 236, 6], [168.5, 0.5, 6], [86.8, -95.7, 3], [-293.5, 42, 4], [182, 599.6, 4], [196, 624, 6], [-132, -122, 14, false, 'red', 26], [-85, -103, 10, false, 'red', 20], [-6, 871.5, 14, false, 'sand', 30], [-84, 549.5, 12, false, 'pine', 34], [-345.9, 679.8, 3, true], [-337.1, 673.9, 3, true], [7.3, 809.5, 2.5, true], [-2.9, 809.7, 2.5, true], [9, 814.5, 2.5, true], [-163.2, 545.9, 3, true], [-152.4, 543.9, 0.15, true], [-182.3, 581.4, 3, true], [79.3, 786.9, 3, true], [-13.2, 811.4, 2, true], [-28.3, 811.3, 2, true], ...RIDES.filter((R) => R.at).map((R) => [R.at[0], R.at[1], Math.min(7, R.r * 0.7)])];
 /** What is solid at the castle: two halves with a gate between them. */
-export function gates(M) { if (M.gated) return; M.gated = true; fronts(M, RIDES, K); const x = 4 * K, z = -78.5 * K; for (const s of [-1, 1]) M.round([[x + s * 3.6, z - 9], [x + s * 30, z - 9], [x + s * 30, z + 11], [x + s * 3.6, z + 11]], 30); M.round([[-293.5 * K - 13, 42 * K - 9], [-293.5 * K + 13, 42 * K - 9], [-293.5 * K + 13, 42 * K + 9], [-293.5 * K - 13, 42 * K + 9]], 14); }
+BARE.cuts = CUTS;
+export function gates(M) { if (M.gated) return; M.gated = true; fronts(M, RIDES, K); rocks(M); const x = 4 * K, z = -78.5 * K; for (const s of [-1, 1]) M.round([[x + s * 3.6, z - 9], [x + s * 30, z - 9], [x + s * 30, z + 11], [x + s * 3.6, z + 11]], 30); M.round([[-293.5 * K - 13, 42 * K - 9], [-293.5 * K + 13, 42 * K - 9], [-293.5 * K + 13, 42 * K + 9], [-293.5 * K - 13, 42 * K + 9]], 14); }
 
 /** A mountain: rings of points, rough and faceted. in: what it looks like from inside. */
 function mountain(H, x, z, rx, rz, h, { n = 34, m = 13, seed = 1, shape, color, lean = 0, rough = 0.16 }) {
