@@ -20,6 +20,8 @@ export async function shareTally(ask = (o) => fetch('/saves/asked', { ...o, head
   send = () => { if (!due) due = setTimeout(() => { due = 0; const body = JSON.stringify({ text: text(list) }); ask({ method: 'POST', body }).catch(() => {}); }, wait); }; if (list.size) send(); return true;
 }
 const of = (q) => { const m = mark(q); return [m, ...(kin.get(m) ?? [])].map((k) => list.get(k)).filter(Boolean); };
+/** Do these two ask for the same fact, in other words or the other way round? */
+export const twins = (a, b) => a === b || !!kin.get(mark(a))?.includes(mark(b));
 /** Is anything remembered at all? */
 export const tallying = () => !!store;
 /** 0: never asked here, nor its twin. Otherwise the higher, the more recently. */
@@ -32,7 +34,7 @@ export function note(q) {
 }
 /** The ones never asked here; if there are none, a third of them: those asked least often, and of those the longest ago. */
 export function rested(L, q = (x) => x) { const N = L.filter((x) => !asked(q(x))); if (N.length || L.length < 2) return N.length ? N : L; return [...L].sort((a, b) => times(q(a)) - times(q(b)) || asked(q(a)) - asked(q(b))).slice(0, Math.max(1, Math.ceil(L.length / 3))); }
-/** How worn a column of questions is: first by how often its questions were asked here, then by how old they are in the game (old: a function), then by how recently. */
-export const worn = (rows, old = () => 0) => (store ? rows.reduce((n, [q]) => n + times(q) * 1e6, 0) + Math.max(...rows.map(([q]) => old(q))) * 1e5 + Math.max(0, ...rows.map(([q]) => asked(q))) : 0);
+/** How worn a column of questions is: first by how often its questions were asked here, then by how old they are in the game and how many of their answers were heard before (old and echo: functions), then by how recently. */
+export const worn = (rows, old = () => 0, echo = () => false) => (store ? rows.reduce((n, [q]) => n + times(q) * 1e6 + (echo(q) ? 6e4 : 0), 0) + Math.max(...rows.map(([q]) => old(q))) * 1e5 + Math.max(0, ...rows.map(([q]) => asked(q))) : 0);
 /** "You have heard 120 of these 1,650", or nothing when that is none. */
 export function tally(qs) { if (!store || !list.size) return ''; const n = qs.reduce((k, q) => k + (asked(q) ? 1 : 0), 0), s = (v) => v.toLocaleString('en-US'); return n ? `Heard here so far: ${s(n)} of ${s(qs.length)}` : ''; }

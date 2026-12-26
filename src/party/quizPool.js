@@ -5,6 +5,7 @@ import { HARDER } from './quizHarder.js';
 import { MORE } from './quizMore.js';
 import { NEW } from './quizNew.js';
 import { TOUGH } from './quizTough.js';
+import { asked, twins } from './asked.js';
 import { GONE } from './quizTwice.js';
 
 export const TOPICS = { all: ['Everything', 'Films, songs, people and all the parks', null], park: ['The parks', 'Disneyland in Anaheim above all, and its sisters round the world', ['park', 'anaheim', 'world']], film: ['The screen', 'Cartoons, Pixar, live action and songs', ['film', 'pixar', 'live', 'music']] };
@@ -42,8 +43,11 @@ export const decks = (set, level) => (kept[`deck/${set}/${level}`] ??= pickDecks
 /** What a subject falls back on once a game has used up its own: everything else there is about it, whatever the level. */
 export const spare = (set, level) => (kept[`spare/${set}/${level}`] ??= decks(set, 'every').map((L, i) => { const own = new Set(decks(set, level)[i].map((x) => x.row[0])); return L.filter((x) => !own.has(x.row[0])); }));
 const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/^(the|a|an) /, '').trim(), flat = new Map(), of = (row) => { let v = flat.get(row); if (!v) flat.set(row, (v = [plain(row[0]), plain(row[1])])); return v; };
+const ANSWER = new Map(), SAME = new Map(); for (const bank of [BANK, DEEP, TOUGH, MORE, HARDER, NEW]) for (const c of bank) for (const [q, a] of c[2]) { const p = plain(a); if (/^\d+( |$)/.test(p)) continue; ANSWER.set(q, p); SAME.set(p, [...(SAME.get(p) ?? []), q]); }
+/** Was the answer to this one heard on this computer already, with another question? Years and numbers do not count: many things happened in 1955. */
+export const echo = (q) => (SAME.get(ANSWER.get(q)) ?? []).some((o) => o !== q && asked(o));
 /** Are two clues much the same: one answer for both, or each gives the other away? years: may a year or a number be the answer twice? */
-export const akin = (x, y, years = false) => { const [p, a] = of(x), [q, b] = of(y); return (a === b && !(years && /^\d+( |$)/.test(a))) || (a.length > 3 && b.length > 3 && p.includes(b) && q.includes(a)); };
+export const akin = (x, y, years = false) => { if (twins(x[0], y[0])) return true; const [p, a] = of(x), [q, b] = of(y); return (a === b && !(years && /^\d+( |$)/.test(a))) || (a.length > 3 && b.length > 3 && p.includes(b) && q.includes(a)); };
 function pickDecks(set, level) {
   const out = Array.from({ length: 6 }, () => []), add = (bank, plus) => { for (const c of bank) { const i = landOf(set, c); if (i >= 0) c[2].forEach((row, k) => { if (!GONE.has(row[0])) out[i].push({ row, cat: c[0], hard: k + plus }); }); } };
   if (level === 'easy' || level === 'hard' || level === 'every') add(EASY, 0); add(level === 'easy' ? HARD.map((c) => [c[0], c[1], c[2].slice(0, 1)]) : level === 'expert' ? PARKS : HARD, 3); return out;

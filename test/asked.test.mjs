@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asked, note, remember, rested, shareTally, tally, times } from '../src/party/asked.js';
+import { asked, note, remember, rested, shareTally, tally, times, twins } from '../src/party/asked.js';
 import { PartySim } from '../src/party/PartySim.js';
-import { LEVELS, TOPICS, age, columns, decks } from '../src/party/quizPool.js';
+import { LEVELS, TOPICS, age, echo, columns, decks } from '../src/party/quizPool.js';
 import { GONE, TWINS } from '../src/party/quizTwice.js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -40,3 +40,9 @@ test('the tally is on disk too: another browser goes on from there, and nothing 
   remember(box()); assert.equal(await shareTally(ask, 5), true); note('One?'); note('One?'); note('Two?'); await rest(); remember(box()); assert.equal(asked('One?'), 0); await shareTally(ask, 5); assert.equal(times('One?'), 2); assert.ok(asked('Two?') > asked('One?'));
   note('Three?'); await rest(); saves.tally.put('zzz'); assert.equal(saves.tally.text().split(' ').length, 4); assert.equal(saves.tally.put('<x>'), false); remember(box()); assert.equal(await shareTally(async () => { throw new Error('no disk'); }), false); remember(null); fs.rmSync(dir, { recursive: true });
 });
+test('a repeated fact is a repeat: ten games in a row never ask one twice, in whatever words, and hardly ever want the same answer again', () => {
+  for (const [id, extra] of [['kingdom', { trip: { len: 'short', set: 'park', level: 'hard' } }], ['quiz', { show: { len: 'normal', topic: 'park', level: 'hard' } }]]) {
+    remember(box()); const all = []; let same = 0; for (let g = 0; g < 10; g++) for (const q of play(id, `facts-${g}`, extra)) { assert.ok(!all.some((o) => twins(o, q)), `${id}: ${q}`); all.push(q); same += echo(q); } assert.ok(same < all.length * 0.04, `${id}: ${same} of ${all.length}`); remember(null);
+  }
+});
+test('no category has the same fact in it twice', () => { for (const l of Object.keys(LEVELS)) for (const c of columns(l, 'all')) c[2].forEach((x, i) => c[2].slice(i + 1).forEach((y) => assert.ok(!twins(x[0], y[0]), `${c[0]}: ${x[0]} / ${y[0]}`))); });

@@ -2,7 +2,7 @@
 // No drawing here: quizSet.js has the studio, quizHUD.js the board and the clues.
 import { worn } from './asked.js';
 import { FILM } from './film.js';
-import { LEVELS, TOPICS, age, columns, akin } from './quizPool.js';
+import { LEVELS, TOPICS, age, columns, akin, echo } from './quizPool.js';
 import { hit, line, mix } from './feet.js';
 
 export { LEVELS, TOPICS };
@@ -22,7 +22,7 @@ export const stakes = (b, least) => WAGER.map(([n, k]) => [n, Math.max(100, Math
 const clue = (r, [q, a, wrong], cat, v) => { const four = mix(r, [a, ...wrong]); return { q, cat, v, four, ok: four.indexOf(a), done: false }; };
 const bankOf = (s) => columns(s.show.level, s.show.topic);   // looked up, never kept in s: a LAN game sends everything that is in there
 function chooseCats(s, n) {
-  const old = new Map(bankOf(s).map((c, i) => [i, worn(c[2], age)])), rest = (L) => L.sort((a, b) => old.get(a) - old.get(b));   // what was asked in earlier games on this computer waits its turn
+  const old = new Map(bankOf(s).map((c, i) => [i, worn(c[2], age, echo)])), rest = (L) => L.sort((a, b) => old.get(a) - old.get(b));   // what was asked in earlier games on this computer waits its turn
   const all = rest(mix(s.rng, bankOf(s).map((c, i) => i).filter((i) => !s.used.includes(i)))), took = [], per = {};
   const B = bankOf(s), like = (i) => [...s.used, ...took].some((k) => B[k][2].some((x) => B[i][2].some((y) => akin(x, y, true))));   // two columns with much the same clue in them never meet in one show, if there are others
   for (const [most, shy, heard] of [[1, 1, 0], [2, 1, 0], [9, 1, 0], [1, 1, 1], [2, 1, 1], [9, 1, 1], [9, 0, 1]]) for (const i of all) { const g = B[i][1]; if ((heard || old.get(i) < 1e6) && took.length < n && !took.includes(i) && (per[g] ?? 0) < most && !(shy && like(i))) { took.push(i); per[g] = (per[g] ?? 0) + 1; } }
