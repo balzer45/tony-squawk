@@ -7,6 +7,7 @@ import { FLY, curl, curlAt, overGap } from '../track/moments.js';
 import { clearOf, shownRoad } from '../track/space.js';
 import { GIANTS } from './giants.js';
 import { MORE } from './giants2.js';
+import { FRESH } from './giants3.js';
 import { K, Sculpt, setAt, statue, veil, wonderMaterial } from './wonders/kit.js';
 
 // ---------- birds and cameras on a curled road
@@ -30,13 +31,14 @@ const MOOD = {
   concrete: { rock: [K.windows, 0x9a93b8], flow: K.water, mist: 0xffffff }, frozen: { rock: [K.ice, 0xffffff], flow: K.water, mist: 0xffffff }, fire: { rock: [K.crust, 0x6a1c22], flow: K.lava, mist: 0xffb14d }, war: { rock: [K.rock, 0x9c8a62], flow: K.water, mist: 0xe8e0cc },
   temple: { rock: [K.rock, 0xa9a06e], flow: K.water, mist: 0xeaffdc }, casino: { rock: [K.windows, 0x8a4fb0], flow: K.neon, mist: 0xffd9a0 }, clouds: { rock: [K.plain, 0xf6f4ff], flow: K.water, mist: 0xffffff }, swamp: { rock: [K.bone, 0x5a5068], flow: K.water, mist: 0xc8ffc0 }, toys: { rock: [K.checker, 0xffc91a], flow: K.dye, mist: 0xffffff },
   blossom: { rock: [K.rock, 0xa9a494], flow: K.water, mist: 0xffe4ee }, sunken: { rock: [K.rock, 0x8fb8a8], flow: K.water, mist: 0xd8fffa }, moon: { rock: [K.rock, 0xa4a8b8], flow: K.ice, mist: 0xe8eeff }, works: { rock: [K.bone, 0xa8623c], flow: K.lava, mist: 0xffe0b0 }, candy: { rock: [K.bands, 0xffffff], flow: K.dye, mist: 0xffe0f0 },
+  dawn: { rock: [K.rock, 0xc9824c], flow: K.water, mist: 0xffe2b8 }, garden: { rock: [K.rock, 0x8a6a4c], flow: K.water, mist: 0xf4fff0 }, cavern: { rock: [K.ice, 0x5a3fb0], flow: K.water, mist: 0xd8c8ff }, bazaar: { rock: [K.rock, 0xe0a868], flow: K.water, mist: 0xffe6b8 }, metro: { rock: [K.windows, 0x1f3a3e], flow: K.gold, mist: 0xffe2a0 },
 };
 const PI = Math.PI;
 
 export class Moments {
   constructor(track, particles) {
     this.track = track; this.group = new THREE.Group(); this.ticks = []; this.particles = particles; this.mood = MOOD[track.biome] ?? MOOD.boardwalk; this.mat = wonderMaterial(0.6); this.near = wonderMaterial(1);
-    this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) (DRAW[q.kind] ?? GIANTS[q.kind] ?? MORE[q.kind])(this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
+    this.S = new Sculpt(); this.rng = makeRng(`${track.seed}/moments/look`); this.cliffs(); for (const q of track.moments) (DRAW[q.kind] ?? GIANTS[q.kind] ?? MORE[q.kind] ?? FRESH[q.kind])(this, q); for (const q of track.moments) if (q.hops) this.hoops(q);
     if (this.S.parts.length) { const m = this.S.mesh(this.mat); m.frustumCulled = false; this.group.add(m); } this.S = null;   // some roads have a moment that brings nothing of its own that stands still
   }
   /** Road frame: s along, d right, h up. */

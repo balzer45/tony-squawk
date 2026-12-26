@@ -41,9 +41,9 @@ The later ones are drawn in `src/render/giants.js` and `giants2.js`. One that fo
 - Ramps, zones, split routes, sights and bombs keep clear of a moment.
 - Look at any of them: `test/gfx-moments.js`.
 
-## Art styles shape the road
+## Every world has its own kind of road
 
-The biome sets the limits (length, slopes, surfaces, hazards). The art style draws the line inside them. Settings live under `layout` in `data/styles.json`; the outlines are in `OUTLINES` in `TrackGenerator.js`.
+The biome sets the limits (length, slopes, surfaces, hazards). Its art style draws the line inside them, and a biome has exactly one. Settings live under `layout` in `data/styles.json`; the outlines are in `OUTLINES` in `TrackGenerator.js`.
 
 | Style | Roads | Time spent bending | Tight bends (under 45 m) |
 |---|---|---|---|
@@ -56,17 +56,21 @@ The biome sets the limits (length, slopes, surfaces, hazards). The art style dra
 | Inferno | Wild, twisting tongues of flame | 54% | 8% |
 | War Comic | Zigzags, like a trench line | 48% | 16% |
 | Pop-Up Book | A folded star: long straights to needle points; hills like creased card | 40% | 27% |
-| Arcade Cabinet | Staircases of quick square corners, on flat terraces | 60% | 26% |
 | Great Wave | Swell after swell, one enormous curl, a long straight home | 71% | 29% |
 | Starry Oils | A spiral into the middle and back out beside yourself, in a bowl | 82% | 10% |
 | Mirror Ball | A speedway: two colossal banked ends, twice the usual width | 38% | 0% |
 | Deep Reef | A string of bubbles, bend into bend, with one long dive and climb | 60% | 4% |
 | Blueprint | A cogwheel, tooth after square tooth | 46% | 32% |
 | Woolly World | Fat loops on narrow necks | 89% | 30% |
+| Cave Painting | A river winding through a canyon, on flat terraces | 81% | 0% |
+| Watercolor | Round a leaf: soft lobes, over long swells | 52% | 3% |
+| Crystal | Around the cells of a honeycomb: short straights, sharp corners, one long dive | 33% | 19% |
+| Mosaic | Arcs that meet in points, over dunes | 28% | 1% |
+| Gilded Deco | One fan behind another, up and down | 43% | 1% |
 
 Measured on six Volcanic Lagoon seeds (bends under 200 m count as bending for the last eight); `npm test` prints the current figures.
 
-The last eight styles draw their outlines and hill profiles in `src/track/outlines.js`. Each also brings a section of road and a giant landmark of its own (`STYLE_WONDERS` in `src/track/wonders.js`, drawn by `src/render/wonders/styled.js`), roadside props (`src/render/styleProps.js`) and its own shaders (`src/render/skins.js`).
+Those from Pop-Up Book on draw their outlines and hill profiles in `src/track/outlines.js`. Their shaders are in `src/render/skins.js` and `skins2.js`, their roadside in `styleProps.js`, `landProps.js` and `freshProps.js`.
 
 **Original roads.** `/CLASSIC` gives exactly the road a seed made before styles had a say. Quick race offers it as Road shape: Original. Older saves have their best times and favorites moved to `/CLASSIC` codes once, marked by `layouts: 2`, so every time still belongs to the road it was set on.
 
@@ -160,7 +164,7 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 ## Grand Tour
 
-`TOUR/SEED/WORLDS` is five to seven rally stages in a row, dealt from all seventeen maps, with one giant moment in each. `/WILD` in its place deals from the first seven maps only, as tours did before 0.59.0, and `TOUR/SEED` is that without giant moments, as before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
+`TOUR/SEED/ALL` is five to seven rally stages in a row, dealt from all twenty-two maps, no two of which look alike (`/WORLDS` deals from the first seventeen), with one giant moment in each. `/WILD` in its place deals from the first seven maps only, as tours did before 0.59.0, and `TOUR/SEED` is that without giant moments, as before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
 
 - Each leg is an ordinary track with its own coordinates. A bird has a `leg`, and its `s`, `d` and position belong to that leg. Only `dist` runs on through the whole tour, so ranking and the finish work as in any race. Ask `roadOf(track, bird)` for the road a bird is on, and `together(a, b)` before two birds affect each other.
 - `takePortal()` moves a bird at the end of its leg to the start of the next: same share of the road's width, same height above it, same speed, turned to the new road.
@@ -172,11 +176,11 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 ## Adding a biome
 
-A bare seed such as `PINK-LAGOON-1` picks its own biome. World on Fire was added later and takes one seed in six; World War Two then took one in seven. Every other seed keeps the biome it always had. The ten maps of 0.59.0 never turn up from a bare seed; only `Any map` and `/WORLDS` deal them, so no old seed changed. Do the same for the next one, in `library.js`.
+A bare seed such as `PINK-LAGOON-1` picks its own biome. World on Fire was added later and takes one seed in six; World War Two then took one in seven. Every other seed keeps the biome it always had. The ten maps of 0.59.0 never turn up from a bare seed; only `Any map` and the tours deal them, so no old seed changed. Do the same for the next one, in `library.js`.
 
 Add a block to `data/biomes.json` with generator limits, five ink colours, lights, props, weather and a home `style` from `data/styles.json`. No code needed unless it uses a new prop. Its sights go into `WONDERS` in `src/track/wonders.js`; `test/gfx-lands.js` puts all of them on one page to look at.
 
-The ten of 0.59.0 have their sights in `src/render/wonders/lands.js` and `giants.js`, and their roadside in `src/render/landProps.js`. In its home style a map shows its own sights; in any other style it takes that style's.
+The ten of 0.59.0 have their sights in `src/render/wonders/lands.js` and `giants.js`, and their roadside in `src/render/landProps.js`. The five of 0.101.0 have theirs in `src/render/wonders/fresh.js`, `src/render/giants3.js` and `src/render/freshProps.js`; `test/gfx-worlds.js` shows worlds and giant moments side by side.
 
 | Map | Key | Home style | Giants |
 |---|---|---|---|
@@ -190,3 +194,8 @@ The ten of 0.59.0 have their sights in `src/render/wonders/lands.js` and `giants
 | Moon Base | `moon` | Outer space | Rocket, Earth, big dish |
 | The Clockwork Works | `works` | Blueprint | Clock tower, engine, cuckoo clock |
 | Candy Kingdom | `candy` | Liquid light | Cake, sundae, gumball machine |
+| Dawn Canyon | `dawn` | Cave painting | Mammoth, long necks, egg nest |
+| The Giant Garden | `garden` | Watercolor | Snail, daisies, watering can, mill |
+| Crystal Deep | `cavern` | Crystal | Split stone, gem wheel, crystal queen |
+| The Lantern Bazaar | `bazaar` | Mosaic | Camel, wishing lamp, blue domes |
+| The Gilded Heights | `metro` | Gilded deco | Sun tower, gramophone, bird with a globe |

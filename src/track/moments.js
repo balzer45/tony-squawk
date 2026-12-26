@@ -21,6 +21,11 @@ export const MOMENTS = {
   climb: { home: 'works', go: 1, need: 210, bend: 1 / 90 }, dive: { home: 'candy', go: -1, fly: 1, need: 0, bend: 1 / 170 },
   eruption: { home: 'volcano', go: 0, need: 165, bend: 1 / 300, room: 88 }, yeti: { home: 'frozen', go: 0, need: 255, bend: 1 / 300, seat: 1 }, phoenix: { home: 'fire', go: 0, need: 190, bend: 1 / 45, room: 34, hilly: 1 }, dam: { home: 'war', go: 0, need: 190, bend: 1 / 90, room: 80 },
   boulder: { home: 'temple', go: 0, need: 190, bend: 1 / 70, room: 36 }, rainbow: { home: 'clouds', go: 0, need: 230, bend: 1 / 300, room: 40, wide: 9 }, dominoes: { home: 'toys', go: 0, need: 175, bend: 1 / 90, room: 40 }, dragon: { home: 'blossom', go: 0, need: 190, bend: 1 / 60, room: 48, hilly: 1 },
+  longneck: { home: 'dawn', go: 0, need: 235, bend: 1 / 300, room: 58, wide: 8.5 }, stampede: { home: 'dawn', go: 0, need: 190, bend: 1 / 60, room: 46, hilly: 1 },
+  dandelion: { home: 'garden', go: 1, fly: 1, need: 0, bend: 1 / 170 }, bloom: { home: 'garden', go: 0, need: 190, bend: 1 / 70, room: 46, hilly: 1 },
+  geode: { home: 'cavern', go: 0, need: 175, bend: 1 / 90, room: 58, hilly: 1 }, prismway: { home: 'cavern', go: 0, need: 230, bend: 1 / 300, room: 64, wide: 9 },
+  carpet: { home: 'bazaar', go: 0, need: 230, bend: 1 / 300, room: 58, wide: 9 }, lamp: { home: 'bazaar', go: 0, need: 180, bend: 1 / 70, room: 56, hilly: 1 },
+  tower: { home: 'metro', go: 0, need: 225, bend: 1 / 400, room: 60, wide: 9 }, zeppelin: { home: 'metro', go: 0, need: 195, bend: 1 / 90, room: 44, hilly: 1 },
   gulp: { home: 'sunken', go: 0, need: 170, bend: 1 / 250, room: 60, wide: 9 }, hammers: { home: 'works', go: 0, need: 185, bend: 1 / 90, room: 58 }, doughnuts: { home: 'candy', go: 0, need: 190, bend: 1 / 170, room: 54, wide: 9 },
 };
 /** The giants of a world. */
@@ -37,6 +42,11 @@ const NAMES = {
   eruption: ['Through the Middle of It', 'The Split Mountain', 'She’s Going to Blow', 'Mind Your Feathers'], yeti: ['The Abominable Flamingo', 'The Cold Shoulder', 'Big Pink’s Bigger Brother', 'Snowball’s Chance'], phoenix: ['The Firebird', 'Follow That Bird', 'Hot Wings', 'Rise and Shine'], dam: ['The Dam Goes', 'High Water', 'One Finger Won’t Do', 'The Burst Main'],
   boulder: ['The Rolling Stone', 'Do Not Look Up', 'Heads!', 'The Old Marble'], rainbow: ['Over the Rainbow', 'Seven Colours High', 'The Pot at the End', 'The Long Way to the Gold'], dominoes: ['The Domino Effect', 'Who Pushed It?', 'One Leads to Another', 'The Long Topple'], dragon: ['The River Dragon', 'The Long Neighbour', 'Tail Wind', 'Scales and Gates'],
   gulp: ['Down the Hatch, Out the Back', 'Swallowed Whole', 'The Belly Road', 'Say Aah'], hammers: ['Hammer Time', 'The Night Shift', 'Rush Hour at the Works', 'Clocking On'], doughnuts: ['A Baker’s Dozen', 'The Hole Thing', 'Glazed and Amazed', 'Through the Doughnuts'],
+  longneck: ['Up the Tail and Down the Neck', 'She Has Not Noticed', 'The Long Way Over Lunch', 'Hold On to the Back'], stampede: ['The Great Migration', 'Everybody Out', 'Run With It', 'Late for the Ice Age'],
+  dandelion: ['Make a Wish', 'One Good Puff', 'Gone to Seed', 'The Dandelion Clock'], bloom: ['Everything Opens at Once', 'The First Warm Morning', 'Good Morning, Flowers', 'The Quick Spring'],
+  geode: ['Inside the Stone', 'The Heart of It', 'Cracked Open', 'The Purple Room'], prismway: ['The Bent Light', 'All the Colours in Order', 'The Bridge of Light', 'Through the Prism'],
+  carpet: ['The Flying Carpet', 'Hold the Fringe', 'Best Quality, No Refunds', 'The Magic Rug'], lamp: ['The Lady of the Lamp', 'One Wish Left', 'She Has Been in There a While', 'As You Command'],
+  tower: ['Straight Up the Front', 'Roof Access', 'The Fast Lift', 'One Hundred Floors, Both Ways'], zeppelin: ['The Queen of the Evening', 'Arrivals', 'The Silver Lady', 'Now Docking'],
   orbit: ['The Slingshot', 'Once Round the Planet', 'The Gravity Assist', 'A Small Step, Repeated'], assemble: ['Some Assembly Required', 'Under Construction', 'The Road Will Be With You Shortly', 'Trust the Engineers'],
 };
 /** One giant a lap, so that it stays special and the rest of the lap is racing. Only a lap of a minute and a half or more has room for a second. */
@@ -159,6 +169,10 @@ const RIDES = {
   rainbow: (q, u) => { const a = TAU * swing(u), e = hump(u, 0.46, 0.54); return [q.side * 8 * e * Math.sin(a), 42 * e, 0, -q.side * 0.12 * e * Math.sin(a)]; },
   ribbon: (q, u) => { const a = TAU * 1.5 * swing(u), e = hump(u, 0.3, 0.7); return [q.side * 20 * e * Math.sin(a), 30 * e + 5 * e * Math.sin(a * 2), 0, -q.side * 0.85 * e * Math.sin(a)]; },
   roulette: (q, u) => { const [x, z, a, p] = lapOf(u, q.s1 - q.s0, WHEEL, q.side), e = smoothstep(p * 0.55, p, u) * smoothstep(1 - p * 0.55, 1 - p, u); return [x, 20 * smoothstep(0.02, p, u) * (1 - smoothstep(0.16, 0.82, a)), z, -q.side * 0.5 * e]; },
+  longneck: (q, u) => { const e = hump(u, 0.3, 0.66); return [q.side * 5 * e * Math.sin(u * TAU * 1.5), 27 * e + 5 * smoothstep(0.38, 0.5, u) * smoothstep(0.66, 0.54, u), 0, -q.side * 0.1 * e * Math.sin(u * TAU * 1.5)]; },
+  prismway: (q, u) => { const e = hump(u, 0.3, 0.7), a = TAU * swing(u); return [q.side * 22 * e * Math.sin(a), 36 * e, 0, q.side * TAU * smoothstep(0.31, 0.69, u)]; },
+  carpet: (q, u) => { const e = hump(u, 0.24, 0.76), a = TAU * 2 * swing(u); return [q.side * 13 * e * Math.sin(a), 25 * e + 4.5 * e * Math.sin(u * TAU * 3), 0, -q.side * 0.5 * e * Math.sin(a)]; },
+  tower: (q, u) => [0, 62 * smoothstep(0.1, 0.36, u) * smoothstep(0.9, 0.64, u), 0, 0],
   overturn: (q, u) => [0, 34 * hump(u, 0.27, 0.73), 0, q.side * PI * (smoothstep(0.1, 0.36, u) + smoothstep(0.64, 0.9, u))],
   assemble: (q, u) => { const e = hump(u, 0.42, 0.58), a = TAU * swing(u); return [q.side * 13 * e * Math.sin(a), 32 * e, 0, -q.side * 0.4 * e * Math.sin(a)]; },
   beam: (q, u) => { const g = inGap(q, u), e = hump(g, 0.3, 0.7), a = TAU * swing(g); return [q.side * 9 * e * Math.sin(a), 0, 0, q.side * 0.55 * e * Math.sin(a * 1.5)]; },

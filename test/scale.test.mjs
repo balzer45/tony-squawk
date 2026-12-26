@@ -8,7 +8,7 @@ import { GAMES } from '../src/party/games.js';
 import { MAP_IDS } from '../src/party/opsMaps.js';
 import { opsRows } from '../src/party/menu.js';
 import { BOARD_IDS } from '../src/board/boards.js';
-import { BIOMES, STYLES } from '../src/core/data.js';
+import { BIOMES } from '../src/core/data.js';
 import { SETUPS } from '../src/party/setups.js';
 
 const root = new URL('../', import.meta.url), SCREENS = [[960, 540], [1280, 720], [1366, 768], [1470, 956], [1920, 1080], [2560, 1440], [3440, 1440], [3840, 2160], [390, 844]];
@@ -21,7 +21,7 @@ test('what is drawn over the game grows with the screen too', () => {
 });
 test('no menu size is measured in window units that ignore the scale', () => { const css = readFileSync(new URL('index.html', root), 'utf8').split('<style>')[1].split('</style>')[0]; assert.deepEqual(css.match(/\d v[wh]|[\d.]+v[wh]\b/g), ['1vw', '1vh']); });
 test('everything you can choose has its picture', () => {
-  const see = [...Object.keys(GAMES).map((k) => `game:${k}`), ...BOARD_IDS.map((k) => `board:${k}`), ...MAP_IDS.map((k) => `map:${k}`), ...Object.keys(BIOMES).map((k) => `biome:${k}`), ...Object.keys(STYLES).map((k) => `style:${k}`), ...['circuit', 'duel', 'elimination', 'drift', 'rally', 'tour'].map((k) => `mode:${k}`), 'court:play', 'court:side', ...SETUPS.golf.list().map((r) => r[3].see), ...SETUPS.decathlon.list().map((r) => r[3].see), ...opsRows('map', 'tdm').slice(1).map((r) => r[3].see)];
+  const see = [...Object.keys(GAMES).map((k) => `game:${k}`), ...BOARD_IDS.map((k) => `board:${k}`), ...MAP_IDS.map((k) => `map:${k}`), ...Object.keys(BIOMES).map((k) => `biome:${k}`), ...['circuit', 'duel', 'elimination', 'drift', 'rally', 'tour'].map((k) => `mode:${k}`), 'court:play', 'court:side', ...SETUPS.golf.list().map((r) => r[3].see), ...SETUPS.decathlon.list().map((r) => r[3].see), ...opsRows('map', 'tdm').slice(1).map((r) => r[3].see)];
   for (const s of see) { const f = new URL(fileOf(s), root); assert.ok(existsSync(f), `${s} has no picture. See test/gfx-previews.js`); const n = statSync(f).size; assert.ok(n > 3000 && n < 90000, `${s}: ${n} bytes`); }
   assert.equal(fileOf('song:shuffle'), null); assert.equal(fileOf('split:vertical'), null);
 });

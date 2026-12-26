@@ -1,5 +1,5 @@
-// Share codes: "TOUR/SEED/WORLDS" is a Grand Tour, with a giant moment in every world; "/WILD" is one from when there were seven worlds, and "TOUR/SEED" one from before there were giant moments. Everything else is "BIOME/SEED", then optionally "/RALLY" and "/STYLE". A bare seed picks its own biome.
-// The art style shapes the road. A style is only written into a code when it is not the map's own. "/CLASSIC" is the road the seed made before styles had a say.
+// Share codes: "TOUR/SEED/ALL" is a Grand Tour, with a giant moment in every world; "/WORLDS" is one from when there were seventeen worlds, "/WILD" one from when there were seven, and "TOUR/SEED" one from before there were giant moments. Everything else is "BIOME/SEED", then optionally "/RALLY". A bare seed picks its own biome.
+// Every world has one look, and that look shapes its road. Codes from when a map could wear another map's look still work: they lead to the same seed in the world's own look. "/CLASSIC" is the road the seed made before looks had a say.
 import { BIOMES, STYLES } from '../core/data.js';
 import { hashString, makeRng } from '../core/rng.js';
 import { Track, generateTrack } from './TrackGenerator.js';
@@ -7,15 +7,15 @@ import { planWonders } from './wonders.js';
 import { planWar } from './war.js';
 import { joinLegs } from './tour.js';
 
-const KEYS = Object.keys(BIOMES), FIRST = ['salt', 'boardwalk', 'volcano', 'concrete', 'frozen'], SEVEN = [...FIRST, 'fire', 'war'];   // the worlds there were when old tours were dealt
+const KEYS = Object.keys(BIOMES), FIRST = ['salt', 'boardwalk', 'volcano', 'concrete', 'frozen'], SEVEN = [...FIRST, 'fire', 'war'], SEVENTEEN = KEYS.slice(0, 17);   // the worlds there were when old tours were dealt
 export const CLASSIC = 'classic';
 /** A bare seed's biome. World War Two and World on Fire came later and take one seed in seven and one in six; every other seed keeps the biome it always had. */
 const biomeOf = (seed) => (hashString(seed + '/war') % 7 === 0 ? 'war' : hashString(seed + '/fire') % 6 === 0 ? 'fire' : FIRST[hashString(seed + '/biome') % FIRST.length]);
-const layoutIn = (words, biome) => [...Object.keys(STYLES), CLASSIC].find((k) => words.includes(k.toUpperCase())) ?? BIOMES[biome].style;
-/** The worlds a Grand Tour goes through, from its seed alone: five to seven biomes, no two alike, each in a different art style. */
+const layoutIn = (words, biome) => (words.includes('CLASSIC') ? CLASSIC : BIOMES[biome].style);
+/** The worlds a Grand Tour goes through, from its seed alone: five to seven biomes, no two alike, and no two that look alike. */
 export function planTour(seed, wild = 0) {
   const rng = makeRng(`${seed}/tour`), deal = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const n = 5 + Math.floor(rng.next() * 3), biomes = deal(wild === 2 ? KEYS : KEYS.filter((k) => SEVEN.includes(k))), looks = deal(Object.keys(STYLES)); return biomes.slice(0, n).map((biome, k) => ({ biome, seed: `${seed}-${k + 1}`, rally: true, layout: looks[k], ...(wild ? { lap: rng.pick([40, 45, 45, 50, 60]) } : {}) }));
+  const n = 5 + Math.floor(rng.next() * 3), worn = new Set(), biomes = deal(wild === 3 ? KEYS : wild === 2 ? SEVENTEEN : SEVEN).filter((k) => !worn.has(BIOMES[k].style) && worn.add(BIOMES[k].style)); return biomes.slice(0, n).map((biome, k) => ({ biome, seed: `${seed}-${k + 1}`, rally: true, layout: BIOMES[biome].style, ...(wild ? { lap: rng.pick([40, 45, 45, 50, 60]) } : {}) }));
 }
 /** How much longer every lap is than it was up to 0.91. */
 export const LONGER = 1.5;
@@ -28,16 +28,16 @@ export const anyBiome = (seed) => KEYS[hashString(`${seed}/anywhere`) % KEYS.len
 const lapIn = (words) => { const w = words.find((x) => /^\d{2,3}S$/.test(x));  return w ? near(parseInt(w, 10)) : 0; };
 export function parseCode(code) {
   const parts = String(code).trim().toUpperCase().replace(/[^A-Z0-9/_-]/g, '').split('/').filter(Boolean);
-  if (parts[0] === 'TOUR' && parts.length > 1) { const wild = parts.includes('WORLDS', 2) ? 2 : parts.includes('WILD', 2) ? 1 : 0, end = planTour(parts[1], wild).at(-1); return { tour: true, ...(wild ? { wild } : {}), seed: parts[1], rally: false, biome: end.biome, layout: end.layout }; }   // the biome and look it ends in
+  if (parts[0] === 'TOUR' && parts.length > 1) { const wild = parts.includes('ALL', 2) ? 3 : parts.includes('WORLDS', 2) ? 2 : parts.includes('WILD', 2) ? 1 : 0, end = planTour(parts[1], wild).at(-1); return { tour: true, ...(wild ? { wild } : {}), seed: parts[1], rally: false, biome: end.biome, layout: end.layout }; }   // the world it ends in
   const named = KEYS.find((k) => k.toUpperCase() === parts[0]), full = named && parts.length > 1, seed = (full ? parts[1] : parts[0]) || 'PINK-LAGOON-1', biome = full ? named : biomeOf(seed), words = parts.slice(full ? 2 : 1);
   const layout = layoutIn(words, biome), lap = layout === CLASSIC ? 0 : lapIn(words); return { biome, seed, rally: words.includes('RALLY'), layout, ...(lap ? { lap } : {}) };
 }
 export const near = (n) => LAPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
-export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild }) => tour ? `TOUR/${seed}${wild === 2 ? '/WORLDS' : wild ? '/WILD' : ''}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout && layout !== BIOMES[biome].style ? `/${layout.toUpperCase()}` : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}`;
+export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild }) => tour ? `TOUR/${seed}${['', '/WILD', '/WORLDS', '/ALL'][wild ?? 0]}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout === CLASSIC ? '/CLASSIC' : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}`;
 
 /** A longer lap has more corners, not just longer straights. */
 const more = (points) => points.map((n) => Math.round(n * 1.3));
-/** Generator settings: the biome sets the limits (surface, slopes, hazards), the art style draws the line within them. */
+/** Generator settings: the biome sets the limits (surface, slopes, hazards), its look draws the line within them. */
 export function genFor(biome, layout) {
   const g0 = BIOMES[biome].gen, g = { ...g0, ...(g0.points ? { points: more(g0.points) } : {}), lengthMin: g0.lengthMin * LONGER, lengthMax: g0.lengthMax * LONGER }, L = STYLES[layout]?.layout; if (!L) return g;
   const hills = L.hills ?? 1, [lengthMin, lengthMax] = L.length?.map((m) => m * LONGER) ?? [g.lengthMin, g.lengthMax].map((m) => m * (L.stretch ?? 1)), wide = L.wide ?? 0, had = { points: g.points, radii: g.radii };
@@ -53,7 +53,7 @@ export const roadMark = (track) => hashString(JSON.stringify(track, (k, v) => { 
 export function lendRoad(code, packed) { const q = JSON.parse(packed); return keep(formatCode(parseCode(code)), q.legs ? joinLegs(q.code, q.seed, q.legs.map((t) => new Track(t))) : new Track(q)); }
 function build(p, key) {
   const t = generateTrack(p.seed, { ...genFor(p.biome, p.layout), biome: p.biome, rally: p.rally, ...(p.lap ? { seconds: p.lap } : {}) });
-  t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC, layout: p.layout }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); return t;
+  t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); return t;
 }
 export function trackFromCode(code) {
   const p = parseCode(code), key = formatCode(p);

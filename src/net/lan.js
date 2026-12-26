@@ -6,7 +6,7 @@ import { GRADES, GRADE_IDS, brains, cleanDials, gradeName, worth } from '../part
 import { quickMatch } from '../party/season.js';
 import { armsOf, setupOf, setupPick, setupRows, sheetHTML } from '../party/setups.js';
 import { optRow } from '../ui/picker.js';
-import { AI_DATA, BIOMES, STYLES } from '../core/data.js';
+import { AI_DATA, BIOMES } from '../core/data.js';
 import { randomSeedName } from '../core/rng.js';
 import { cleanForm } from '../core/form.js';
 import { AIDriver } from '../sim/AIDriver.js';
@@ -39,7 +39,7 @@ import { CLUBS } from '../party/hoopsTeams.js';
 import { iconTip } from '../ui/phone.js';
 import { canFull } from '../ui/fullscreen.js';
 
-export const LAN_VERSION = 99, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 100, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -136,8 +136,8 @@ export function createLan(ctx) {
   }
   function raceMenu() {
     const turn = (k, title, rows) => () => tune({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; } }, raceMenu), modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
-    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${quick.mode === 'tour' ? `<p>${ctx.modeNotes.tour}. Every run has a new route.</p>` : `${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}${opt('Art style', quick.style === 'map' ? 'Match the map' : STYLES[quick.style].name, 'style')}`}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${quick.mode === 'tour' ? '' : `${opt('Laps', quick.laps, 'laps')}${quick.mode === 'drift' ? '' : opt('Lap length', ctx.lapWord({ ...quick, classic: false }), 'lap')}`}${btn('Done', 'back', undefined, 'main')}</div></section>`,
-      { mode: turn('mode', 'Event', () => modes.map((m) => [m, ctx.modes[m], ctx.modeNotes[m], { see: `mode:${m}` }])), biome: turn('biome', 'Biome', () => ctx.biomeRows('Surprise us', 'A different map every race')), style: turn('style', 'Art style', ctx.styleRows), league: turn('league', 'Rivals and upgrades', ctx.leagueRows), laps: turn('laps', 'Laps', ctx.lapRows), lap: turn('lap', 'Lap length', ctx.lapLengths), back: lobby }], 'lan-race');
+    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${quick.mode === 'tour' ? `<p>${ctx.modeNotes.tour}. Every run has a new route.</p>` : `${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}`}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${quick.mode === 'tour' ? '' : `${opt('Laps', quick.laps, 'laps')}${quick.mode === 'drift' ? '' : opt('Lap length', ctx.lapWord({ ...quick, classic: false }), 'lap')}`}${btn('Done', 'back', undefined, 'main')}</div></section>`,
+      { mode: turn('mode', 'Event', () => modes.map((m) => [m, ctx.modes[m], ctx.modeNotes[m], { see: `mode:${m}` }])), biome: turn('biome', 'Biome', () => ctx.biomeRows('Surprise us', 'A different map every race')), league: turn('league', 'Rivals and upgrades', ctx.leagueRows), laps: turn('laps', 'Laps', ctx.lapRows), lap: turn('lap', 'Lap length', ctx.lapLengths), back: lobby }], 'lan-race');
   }
 
   /** Whose campaign it is, and what everybody gets out of it. */
@@ -152,7 +152,7 @@ export function createLan(ctx) {
     if (P.play === 'race') {
       const q = { ...quick, seed, classic: false, tame: false, bots: !off, players: all.length }; if (!ctx.modesFor(q).includes(q.mode) || q.mode === 'duel') q.mode = 'circuit'; const code = ctx.codeOf(q), li = q.league, even = ctx.standard(li), trial = C.LEAGUES[li].events.find((e) => e.type === 'drift');
       const bots = off || q.mode === 'drift' ? 0 : Math.max(0, (q.mode === 'elimination' ? 6 : 8) - all.length), field = C.makeField(code, bots, li, { avoid: [...used] }).map((f) => C.rivalAt(P.level, f, li, code));
-      spec = { kind: 'race', code, style: q.style, title: parseCode(code).seed, li, humansOnly: off, opts: { laps: q.laps, mode: q.mode, timeLimit: trial.seconds, target: trial.target }, entrants: [...field, ...us.map((e) => (P.own ? e : { ...e, mods: even }))] };
+      spec = { kind: 'race', code, title: parseCode(code).seed, li, humansOnly: off, opts: { laps: q.laps, mode: q.mode, timeLimit: trial.seconds, target: trial.target }, entrants: [...field, ...us.map((e) => (P.own ? e : { ...e, mods: even }))] };
     } else if (P.play === 'hoops') return courtSides(seed); else spec = partySpec(P.play, us, { level: P.level, own: P.own, arms: armsOf(P, P.play), seed });
     run(spec);
   }

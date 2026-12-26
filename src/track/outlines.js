@@ -1,4 +1,4 @@
-// Road shapes of the second eight art styles, and the hills that go with them. Like the first eight in TrackGenerator.js, each outline returns a closed loop;
+// Road shapes of the later art styles, and the hills that go with them. Like the first eight in TrackGenerator.js, each outline returns a closed loop;
 // one that fails the checks later is simply redrawn. Nothing here touches a road made in another style, so old share codes keep their roads.
 import { TAU, clamp, lerp, mod, smoothstep } from '../core/math.js';
 import { Math } from '../core/steady.js';
@@ -11,12 +11,38 @@ export const moreOutlines = ({ rounded, scaled, placed, around }) => ({
     for (let i = 0; i < k * 2; i++) { const a = spin + ((i + rng.range(-0.12, 0.12)) / (k * 2)) * TAU, r = i % 2 ? deep * rng.range(0.9, 1.25) : rng.range(0.85, 1.2); pts.push({ x: Math.cos(a) * r * wide, z: Math.sin(a) * r }); }
     return rounded(scaled(placed(rng, pts), target * 1.12), o.minRadius * 1.25);
   },
-  /** Up one staircase and down the next: short straights and quick square corners, left right left right. */
-  stairs(rng, o, target) {
-    const R = o.minRadius * 1.12, step = Math.max(R * 2.15, o.clearance * 1.25), per = target / step, n = clamp(Math.round(per / 5.4), 2, 8), up = rng.int(Math.max(2, n - 2), n), pts = [], run = () => rng.range(1.2, 1.7); let x = 0, z = 0; const go = (dx, dz) => { x += dx * step; z += dz * step; pts.push({ x, z }); };
-    const w = Array.from({ length: up }, run), h = Array.from({ length: up }, run); for (let i = 0; i < up; i++) { go(w[i], 0); go(0, h[i]); }   // up the stairs
-    const flat = rng.range(1.5, 2.6); go(-flat, 0); const X = x / step, Z = z / step; let steps = Math.max(1, Math.min(up - 1, rng.int(2, 4))), left = X + rng.range(0, 1.4), down = Z + rng.range(0.4, 1.2);
-    for (let i = 0; i < steps; i++) { go(0, -down / (steps + 1)); go(-left / steps, 0); } go(0, -(z / step) - 0); return placed(rng, rounded(pts, R));
+  /** An old river: one fat oxbow after another, no two the same size, and always home again in the end. */
+  meander(rng, o, target) {
+    const R = o.minRadius * 1.2, most = clamp(Math.floor((target / (TAU * R) - 1) / 1.75), 2, 7), k = rng.int(Math.max(2, most - 2), most), A = Math.min(rng.range(1.5, 2.05), (target / (TAU * R) - 1) / k), a2 = rng.range(0, 0.45), p1 = rng.range(0, TAU), p2 = rng.range(0, TAU), n = 480, out = []; if (A < 0.7) return null;
+    let x = 0, z = 0; for (let i = 0; i < n; i++) { const f = i / n, h = f * TAU + A * Math.sin(k * f * TAU + p1) * (1 - a2 * 0.5 + a2 * 0.5 * Math.sin(f * TAU + p2)); out.push({ x, z }); x += (Math.sin(h) * target) / n; z += (Math.cos(h) * target) / n; }
+    return placed(rng, smooth(out.map((q, i) => ({ x: q.x - (x * i) / n, z: q.z - (z * i) / n })), 2));   // what is left open is spread over the whole lap
+  },
+  /** Round the edge of an oak leaf: lobes out, bays in, up one side of the rib, round the tip and down the other. */
+  leaf(rng, o, target) {
+    const lobes = target > 2300 ? rng.int(3, 4) : target > 1500 ? rng.int(2, 3) : 2, tall = rng.range(1.5, 1.95), bay = rng.range(0.42, 0.58), lean = rng.range(0.05, 0.16), pts = [{ x: 0, z: tall * 1.1 }], side = (k) => { const out = []; for (let i = 0; i < lobes; i++) { const f = (i + 0.5) / lobes, w = (0.5 + 0.5 * Math.sin(Math.PI * (0.25 + 0.6 * f))) * rng.range(0.88, 1.1), z = tall * (1 - f) * 0.94, half = (tall / lobes) * 0.2; out.push({ x: k * w, z: z + half + lean }, { x: k * w * 0.98, z: z - half + lean }); if (i < lobes - 1) out.push({ x: k * bay * w, z: tall * (1 - (i + 1) / lobes) * 0.94 }); } return out; };
+    const left = side(-1), right = side(1); return rounded(scaled(placed(rng, [...pts, ...right, { x: 0.22, z: -0.1 }, { x: -0.22, z: -0.1 }, ...left.reverse()]), target * 1.1), o.minRadius * 1.2);
+  },
+  /** Honeycomb: the rim of a handful of six-sided cells, so every corner is the same quick kink, one way or the other. */
+  honeycomb(rng, o, target) {
+    const least = Math.max(o.minRadius * 1.45, o.clearance * 0.72), most = Math.floor(target / least), cells = new Map([['0,0', [0, 0]]]), N6 = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], has = (a, b) => cells.has(`${a},${b}`), rim = () => { let n = 0; for (const [a, b] of cells.values()) for (const [c, d] of N6) if (!has(a + c, b + d)) n++; return n; };
+    const want = rng.int(3, 9); for (let guard = 0; cells.size < want && guard < 80; guard++) { const [a, b] = rng.pick([...cells.values()]), [c, d] = rng.pick(N6), k = `${a + c},${b + d}`; if (cells.has(k)) continue; cells.set(k, [a + c, b + d]); if (rim() > most) { cells.delete(k); break; } }
+    const at = (a, b, i) => { const g = ((i - 0.5) * Math.PI) / 3; return { x: Math.sqrt(3) * (a + b / 2) + Math.cos(g), z: 1.5 * b + Math.sin(g) }; }, key = (p) => `${Math.round(p.x * 50)},${Math.round(p.z * 50)}`, next = new Map();
+    for (const [a, b] of cells.values()) for (let i = 0; i < 6; i++) { if (has(a + N6[i][0], b + N6[i][1])) continue; next.set(key(at(a, b, i)), at(a, b, i + 1)); }
+    const p0 = next.values().next().value, pts = [p0]; for (let q = next.get(key(p0)); q && key(q) !== key(p0) && pts.length < 200; q = next.get(key(q))) pts.push(q); if (pts.length !== next.size) return null;   // a hole in the comb
+    const wide = rng.range(1, 1.18); return rounded(scaled(placed(rng, pts.map((q) => ({ x: q.x * wide, z: q.z }))), target * 1.04), o.minRadius * 1.3);
+  },
+  /** Arches in a ring: long bends that lean inwards, meeting in points where you turn on a sixpence. */
+  cusps(rng, o, target) {
+    const k = target > 2100 ? rng.int(4, 6) : target > 1300 ? rng.int(3, 5) : 3, S = rng.range(0.55, 1), T = S + TAU / k, r = o.minRadius * 1.2, R = (target / k - T * r) / S; if (R < o.minRadius * 1.3) return null;
+    const pair = k % 2 ? [1, 1] : [1, rng.range(0.62, 1)], flat = rng.range(1, 1.3), out = []; let x = 0, z = 0, h = 0; const arc = (q, turn) => { const n = Math.max(6, Math.ceil((Math.abs(turn) * q) / 6)); for (let i = 0; i < n; i++) { h += turn / n / 2; x += (Math.sin(h) * q * Math.abs(turn)) / n; z += (Math.cos(h) * q * Math.abs(turn)) / n; h += turn / n / 2; out.push({ x, z }); } };
+    for (let i = 0; i < k; i++) { arc(r, T); arc(R * pair[i % 2], -S); } return scaled(placed(rng, out.map((q) => ({ x: q.x * flat, z: q.z }))), target);
+  },
+  /** A stack of fans: sweep out along one arc, step square to the next, sweep back along it, and so on to the outermost. */
+  fans(rng, o, target) {
+    const gap = Math.max(o.clearance * 1.3, o.minRadius * 2.9) * rng.range(1, 1.2), draw = (rows, r0, A) => {   /* laid flat first, (metres along the middle arc, how far out), then bent */
+      const mid = r0 + (gap * (rows - 1)) / 2, W = A * mid, tab = gap * 1.05, q = [{ a: 0, r: 0 }]; for (let i = 0; i < rows; i++) { const far = i % 2 === 0, a = far ? W * cut[i] : i === rows - 1 ? 0 : tab; q.push({ a, r: i * gap }); if (i < rows - 1) q.push({ a, r: (i + 1) * gap }); }
+      const flat = rounded(q.map((e) => ({ x: e.a, z: e.r })), (o.minRadius * 1.25 * mid) / Math.min(mid, r0 + gap * 0.5)), out = []; flat.forEach((p, i) => { const e = flat[(i + 1) % flat.length], n = Math.max(1, Math.ceil(Math.hypot(e.x - p.x, e.z - p.z) / 6)); for (let j = 0; j < n; j++) { const s = lerp(p.x, e.x, j / n) / mid, r = r0 + lerp(p.z, e.z, j / n); out.push({ x: Math.cos(s) * r, z: Math.sin(s) * r }); } }); return out; };
+    const cut = [1, 0, rng.range(0.7, 1), 0, 1], rows = target > 2600 && rng.chance(0.6) ? 4 : 2, r0 = gap * rng.range(0.9, 1.8); let lo = 0.3, hi = rows === 2 ? 5.2 : 4.6; if (loop(draw(rows, r0, lo)) > target) return null; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (loop(draw(rows, r0, m)) < target) lo = m; else hi = m; } return scaled(placed(rng, draw(rows, r0, lo)), target);
   },
   /** Swell after swell along the shore, then one enormous curl, and home behind the beach. */
   wave(rng, o, target) {
@@ -64,8 +90,10 @@ function smooth(p, times = 3) { for (let t = 0; t < times; t++) p = p.flatMap((a
 export const HILLS = {
   /** Folded card: straight up, crease, straight down. */
   folds: (rng, L) => { const k = Math.max(2, Math.round(L / 420)), p = rng.next(); return (f) => 1 - 4 * Math.abs(mod(f * k + p, 1) - 0.5); },
-  /** Flat platforms with short climbs between them, like levels in an arcade game. */
+  /** Flat tables of rock with short climbs between them. */
   terraces: (rng, L) => { const k = Math.max(4, Math.round(L / 260)), h = Array.from({ length: k }, (_, i) => ((i % 2 ? 0.35 : -0.6) + rng.range(-0.4, 0.4))), p = rng.next(); return (f) => { const q = mod(f + p, 1) * k, i = Math.floor(q); return lerp(h[i], h[(i + 1) % k], smoothstep(0.62, 1, q - i)); }; },
+  /** Dunes: a long lazy climb up the windy side and a quick drop down the other. */
+  dunes: (rng, L) => { const k = Math.max(3, Math.round(L / 330)), p = rng.next(), lean = rng.range(0.64, 0.74), h = Array.from({ length: k }, () => rng.range(0.6, 1)); return (f) => { const q = mod(f + p, 1) * k, i = Math.floor(q), u = q - i; return (u < lean ? smoothstep(0, lean, u) : 1 - smoothstep(lean, 1, u)) * 2 * h[i] - 1; }; },
   /** Rolling swells all the way, growing towards one great one. */
   swells: (rng, L) => { const k = Math.max(5, Math.round(L / 170)), p = rng.next(); return (f) => Math.sin((f * k + p) * TAU) * (0.45 + 0.55 * (0.5 - 0.5 * Math.cos((f + p) * TAU))); },
   /** Down into the middle of the whirl and up again. */

@@ -89,7 +89,7 @@ Measured on the development Mac at 1536 × 1152, 8 birds: 7 ms a frame for one p
 
 ## The 1970s look
 
-All in `psychedelia.js`. Every shader shares one set of uniforms: time, intensity, a style number, and a five-colour ink wheel supplied by the biome. The style number switches live, with no recompiling, which is how the Quick Race menu previews styles.
+All in `psychedelia.js`. Every shader shares one set of uniforms: time, intensity, a style number, and a five-colour ink wheel supplied by the biome.
 
 | Style | Look | Home biome |
 |---|---|---|
@@ -100,9 +100,14 @@ All in `psychedelia.js`. Every shader shares one set of uniforms: time, intensit
 | Stained Glass | Leaded panes, lit from behind | Frozen Marsh |
 | Inferno | Airbrushed flame sky, eclipsed sun, glowing cracks, hot-rod flames along the road | World on Fire |
 | War Comic | Ink outlines, dot print, speed rays, clouds like cut paper | World War Two |
-| Outer Space | Stars, craters, nebulae; kept sharp to the edges, with no melt, echo or split colours | Any map, from Quick Race |
+| Outer Space | Stars, craters, nebulae; kept sharp to the edges, with no melt, echo or split colours | Moon Base |
+| Cave Painting | Ochre, soot and charcoal on rock, animals drawn on the sky | Dawn Canyon |
+| Watercolor | Wet washes with dark edges, paper showing at the rim | The Giant Garden |
+| Crystal | Facets that hold light, glowing seams | Crystal Deep |
+| Mosaic | Glazed tiles, eight-pointed stars, lantern light | The Lantern Bazaar |
+| Gilded Deco | Gold lines on dark green, sunbursts, lit windows | The Gilded Heights |
 
-`data/styles.json` holds each style's name, saturation, light and fog. Quick Race can put any style on any biome; the campaign uses the home style.
+`data/styles.json` holds each style's name, saturation, light and fog. A world is always drawn in its own style (`World.setLook`); there is nothing to choose and nothing to put in a share code. Only the arenas of the party games name a style themselves.
 
 Legibility rules: kerbs are the brightest thing on the ground, red and white barriers mark only the outside of real bends, screen warping fades to zero at the centre, surfaces keep their own hue, colours drift and never flash.
 
@@ -138,7 +143,7 @@ Footsteps, engines and wind are synthesised with Web Audio; music, voices and mo
 
 Each player is panned toward their side of the screen. With three or four, each one's sounds drop to 70%.
 
-**The recorded soundtrack** is in `data/music`: ten long instrumentals for the menus and one tune for each of the sixteen art styles, made with Suno, and one for each of the ten maps of 0.59.0, made with Google Gemini. All of it is AI-generated music. `tunes.js` names them and holds the `Jukebox`. Menus open with the theme, then play every piece once before any repeats, and pick up where they left off. A race plays the tune of its art style; World on Fire always gets its opera overture and World War Two its big band; a map with a tune under its own key, such as `temple`, plays that in its home style. The next time in the same world one of its two relatives comes on (`KIN`), then its own again. A piece may have several versions (`reef`, `reef-2`), which take turns. To add recordings, put the downloads in a folder and run `node tools/music.mjs <folder>`: it levels, trims and shrinks them and writes `list.json`. Anything without a recording is played by the band below. `SIDES` in the same file is the running order of the **soundtrack** album, 36 pieces on four sides; **Soundtrack** on the main menu lists them, and playing one makes the menus play on from there.
+**The recorded soundtrack** is in `data/music`: ten long instrumentals for the menus and one tune for each of the sixteen art styles, made with Suno, and one for each of the ten maps of 0.59.0, made with Google Gemini. Those are AI-generated music. The songs of the five maps of 0.101.0 are composed by `tools/worldmusic.py`. `tunes.js` names them and holds the `Jukebox`. Menus open with the theme, then play every piece once before any repeats, and pick up where they left off. A race plays the tune of its art style; World on Fire always gets its opera overture and World War Two its big band; a map with a tune under its own key, such as `temple`, plays that in its home style. The next time in the same world one of its two relatives comes on (`KIN`), then its own again. A piece may have several versions (`reef`, `reef-2`), which take turns. To add recordings, put the downloads in a folder and run `node tools/music.mjs <folder>`: it levels, trims and shrinks them and writes `list.json`. Anything without a recording is played by the band below. `SIDES` in the same file is the running order of the **soundtrack** album, 36 pieces on four sides; **Soundtrack** on the main menu lists them, and playing one makes the menus play on from there.
 
 **The Christmas shelf.** Seasonal cosmetics stand under `yule` in `data/cosmetics.json`, apart from the rest, so rivals never draw them. `wares()` and `wareOf()` in `core/data.js` see both lists; `shelf()` in `game/Campaign.js` decides what the shop shows. What was bought stays.
 

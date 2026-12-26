@@ -65,7 +65,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Controllers swapped?** Open Controllers from the main menu, the party lobby, quick race, campaign or the pause menu. Everyone presses L + R in turn, player 1 first, then player 1 confirms.
 
-**Look before you choose.** Rest on any map, art style, board, event or minigame in a list to see it, on a song to hear it, and on a gun to see it turn.
+**Look before you choose.** Rest on any map, board, event or minigame in a list to see it, on a song to hear it, and on a gun to see it turn.
 
 **Text too small or too big?** It follows the size of your screen. Options, then **Text and menu size**, makes it smaller or larger.
 

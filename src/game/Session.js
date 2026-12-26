@@ -10,7 +10,7 @@ import { together } from '../track/tour.js';
 import { emblem } from '../render/styles.js';
 import { NEAR, hangPortals } from '../render/portal.js';
 import { Warp } from '../render/warp.js';
-import { BIOMES, STYLES } from '../core/data.js';
+import { BIOMES } from '../core/data.js';
 import { curlCamera, shown } from '../render/moments.js';
 import { World, emitRunner, disposeScene } from '../render/World.js';
 import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
@@ -28,7 +28,7 @@ export class Session {
   constructor(race, { hud, audio, input, settings, post }) {
     Object.assign(this, { race, hud, audio, input, settings, post, acc: 0, slow: 0, idle: 0 });
     this.track = trackFromCode(race.code); const { legs } = this.track;
-    this.worlds = legs ? legs.map((t) => new World(t, t.layout)) : [new World(this.track, race.style)]; this.world = this.worlds[0]; if (legs) hangPortals(this.worlds, legs, post);
+    this.worlds = (legs ?? [this.track]).map((t) => new World(t)); this.world = this.worlds[0]; if (legs) hangPortals(this.worlds, legs, post);
     this.sim = new RaceSim(this.track, race.entrants, race.opts); this.book = new RaceBook(this.sim); this.watch = new RaceWatch(this.sim); this.worlds.forEach((w, k) => { for (const o of [w.war, w.moments]) if (o) o.cue = (what, x, z) => this.hear(what, x, z, k); });
     this.looks = race.entrants.map((e) => e.look); this.models = []; this.trails = []; this.landed = race.entrants.map(() => 0);
     this.sim.racers.forEach((r, i) => this.dress(i));
@@ -46,7 +46,7 @@ export class Session {
   /** The world a bird is in. Only a Grand Tour has more than one. */
   worldOf(r) { return this.worlds[r.leg ?? 0]; }
   /** The look the race ends in, for the podium. */
-  get finale() { return this.worlds.at(-1).style; }
+  get finale() { return this.worlds.at(-1).track.biome; }
   /** Birds that own a pane, in player order. With no humans (menu backdrop) the leader-ish first bird gets it. */
   seats() { const h = this.sim.locals().sort((a, b) => a.human - b.human); return h.length ? h : [this.sim.racers[0]]; }
   camOf(r) { return this.cams[here(r.human) ? r.human : 0]; }
@@ -148,8 +148,8 @@ export class Session {
   /** A player at this screen came out of a portal: say where they are, and give the place its music. */
   arrive(r, leg, live) {
     this.camOf(r).snap(); if (!live) return; const t = this.track.legs[leg], lead = this.seats()[0] === r;
-    const song = lead ? this.audio.nextSong(BIOMES[t.biome].song, t.layout, t.biome) : null;
-    this.hud.cards[r.human] = { n: `World ${leg + 1} of ${this.track.legs.length}`, big: BIOMES[t.biome].name, small: STYLES[t.layout].name, song: this.settings.sound && song, color: emblem(this.worlds[leg].look), veil: `#${this.worlds[leg].look.ink[2].getHexString()}`, t: 0 };
+    const song = lead ? this.audio.nextSong(BIOMES[t.biome].song, BIOMES[t.biome].style, t.biome) : null;
+    this.hud.cards[r.human] = { n: `World ${leg + 1} of ${this.track.legs.length}`, big: BIOMES[t.biome].name, small: BIOMES[t.biome].blurb, song: this.settings.sound && song, color: emblem(this.worlds[leg].look), veil: `#${this.worlds[leg].look.ink[2].getHexString()}`, t: 0 };
   }
 
   /** Build the panes for the post-processor and update cameras. */

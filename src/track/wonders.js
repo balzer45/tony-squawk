@@ -43,56 +43,81 @@ export const WONDERS = {
     landmarks: { biggun: ['Long-Necked Lola', 'Big Bertha Beak', 'The Loud Aunt'], wreck: ['The Pink Lady', 'Miss Fortune', 'The One That Got Down'], belfry: ['The Belfry of Saint-Bec', 'The Last Bell', 'Our Lady of the Potholes'] },
     launcher: { kind: 'ammo', say: 'Ammo dump!' }, mover: { kind: 'tank', r: 2.7, say: 'Tanked!' }, fauna: ['barrage', 'bombers'],
   },
-  // The ten that came later. Each has a look it was made for (home); there its own sights come before those of the art style.
+  // The ones that came later.
   temple: {
-    home: 'oils', passages: { coils: ['The Coils', 'Snake Alley', 'The Long Embrace'], idols: ['The Row of Faces', 'Aunties in Stone', 'The Disapproving Mile'] },
+    passages: { coils: ['The Coils', 'Snake Alley', 'The Long Embrace'], idols: ['The Row of Faces', 'Aunties in Stone', 'The Disapproving Mile'] },
     landmarks: { ziggurat: ['The Temple of the First Shrimp', 'Nine Hundred Steps', 'The House of Noon'], plumed: ['The Plumed Serpent', 'Old Feathers', 'She Who Naps'], stoneface: ['The Sleeping Face', 'The Forgotten King', 'Great-Grandfather'] },
     launcher: { kind: 'altar', say: 'The altar has spoken!' }, mover: { kind: 'rollstone', r: 2.6, say: 'Rolled flat!' }, fauna: ['macaws'],
   },
   casino: {
-    home: 'mirror', passages: { housecards: ['The House of Cards', 'A Full House', 'Don’t Breathe'], marquee: ['The Marquee Mile', 'Bulb Street', 'Ten Thousand Watts'] },
+    passages: { housecards: ['The House of Cards', 'A Full House', 'Don’t Breathe'], marquee: ['The Marquee Mile', 'Bulb Street', 'Ten Thousand Watts'], ballroom: ['The Hall of Mirrors', 'The Glitter Tunnel', 'Last Dance'] },
     landmarks: { roulette: ['The Big Wheel', 'Double Zero', 'The Widowmaker'], slots: ['The One-Armed Bandit', 'Three Shrimps in a Row', 'Lucky Lorraine'], dicetower: ['Snake Eyes', 'The Loaded Pair', 'Fate and Her Sister'] },
     launcher: { kind: 'jackpot', say: 'Jackpot!' }, mover: { kind: 'chip', r: 2.6, say: 'Cashed out!' }, fauna: ['cards'],
   },
   clouds: {
-    home: 'popup', passages: { puffs: ['The Puff Tunnel', 'Cumulus Row', 'Inside the Weather'], rainbows: ['Rainbow Row', 'The Seven Gates', 'Every Colour at Once'] },
-    landmarks: { skycastle: ['The Castle Upstairs', 'Fort Fluff', 'The Duke’s Other House'], skyship: ['The Good Ship Drizzle', 'The Flying Heron', 'The Unsinkable Betty'], moonswing: ['The Moon’s Swing', 'The Night Shift', 'The Crescent'] },
+    passages: { puffs: ['The Puff Tunnel', 'Cumulus Row', 'Inside the Weather'], rainbows: ['Rainbow Row', 'The Seven Gates', 'Every Colour at Once'], theatre: ['The Paper Theatre', 'Act Three, Scene One', 'The Folding Forest'] },
+    landmarks: { skycastle: ['The Castle Upstairs', 'Fort Fluff', 'The Duke’s Other House'], skyship: ['The Good Ship Drizzle', 'The Flying Heron', 'The Unsinkable Betty'], moonswing: ['The Moon’s Swing', 'The Night Shift', 'The Crescent'], popbook: ['Once Upon a Castle', 'The Big Book', 'Page Forty-Two'] },
     launcher: { kind: 'cloudpuff', say: 'Up, up!' }, mover: { kind: 'thunder', r: 2.5, say: 'Thunderstruck!' }, fauna: ['whales', 'balloons'],
   },
   swamp: {
-    home: 'blacklight', passages: { willows: ['The Weeping Row', 'Moss Tunnel', 'The Hanging Hair'], graves: ['Cemetery Gates', 'The Quiet Neighbours', 'Plot Forty-One'] },
+    passages: { willows: ['The Weeping Row', 'Moss Tunnel', 'The Hanging Hair'], graves: ['Cemetery Gates', 'The Quiet Neighbours', 'Plot Forty-One'] },
     landmarks: { mansion: ['Crooked Manor', 'The House That Watches', 'Aunt Mildew’s'], pumpkin: ['The Great Gourd', 'Old Grinner', 'Jack'], handtree: ['The Grabbing Tree', 'Five Fingers', 'The Reacher'] },
     launcher: { kind: 'hex', say: 'Bewitched!' }, mover: { kind: 'cauldron', r: 2.4, say: 'Stewed!' }, fauna: ['bats', 'ghosts'],
   },
   toys: {
-    home: 'woolly', passages: { bricks: ['Brick by Brick', 'The Plastic Pass', 'Mind Your Bare Feet'], spring: ['Inside the Spring', 'The Long Slinker', 'Coil Street'] },
-    landmarks: { robot: ['Tin Tommy', 'The Wind-Up Giant', 'Batteries Not Included'], rocker: ['The Rocking Flamingo', 'Old Paint', 'Giddy Aunt'], stacker: ['The Ring Tower', 'Biggest to Smallest', 'The Wobbler'] },
+    passages: { bricks: ['Brick by Brick', 'The Plastic Pass', 'Mind Your Bare Feet'], spring: ['Inside the Spring', 'The Long Slinker', 'Coil Street'], yarncoil: ['Inside the Jumper', 'The Long Sleeve', 'Knit One, Purl One'] },
+    landmarks: { robot: ['Tin Tommy', 'The Wind-Up Giant', 'Batteries Not Included'], rocker: ['The Rocking Flamingo', 'Old Paint', 'Giddy Aunt'], stacker: ['The Ring Tower', 'Biggest to Smallest', 'The Wobbler'], yarn: ['Grandma’s Unfinished Business', 'The Big Skein', 'The Ball of the Century'] },
     launcher: { kind: 'jackbox', say: 'Pop goes the bird!' }, mover: { kind: 'top', r: 2.4, say: 'Spun out!' }, fauna: ['paperplanes'],
   },
   blossom: {
-    home: 'woodblock', passages: { cherries: ['The Pink Mile', 'Petal Tunnel', 'Ten Thousand Cherries'], parasols: ['Parasol Lane', 'The Umbrella Makers', 'A Chance of Rain'] },
-    landmarks: { dragon: ['The Paper Dragon', 'Grandfather Ribbon', 'The New Year'], teapot: ['The Bottomless Pot', 'Auntie’s Teapot', 'The Pourer'], ninetier: ['The Nine-Tier Tower', 'Heaven’s Staircase', 'The Tall Quiet House'] },
+    passages: { cherries: ['The Pink Mile', 'Petal Tunnel', 'Ten Thousand Cherries'], parasols: ['Parasol Lane', 'The Umbrella Makers', 'A Chance of Rain'], torii: ['A Thousand Gates', 'The Vermilion Mile', 'Lantern Road'] },
+    landmarks: { dragon: ['The Paper Dragon', 'Grandfather Ribbon', 'The New Year'], teapot: ['The Bottomless Pot', 'Auntie’s Teapot', 'The Pourer'], ninetier: ['The Nine-Tier Tower', 'Heaven’s Staircase', 'The Tall Quiet House'], greatwave: ['The Great Wave', 'The Wave off Nowhere', 'The Claw'] },
     launcher: { kind: 'gong', say: 'Gong!' }, mover: { kind: 'daruma', r: 2.5, say: 'Bowled by luck!' }, fauna: ['cranes', 'koi'],
   },
   sunken: {
-    home: 'reef', passages: { aquarium: ['The Glass Tunnel', 'Under Glass', 'The Other Side of the Tank'], seacolumns: ['The Drowned Forum', 'Pillar Street', 'The Tide’s Library'] },
-    landmarks: { seapalace: ['The Palace of Bubbles', 'The Drowned Court', 'Low Tide Hall'], neptune: ['Neptuna', 'Her Wet Majesty', 'The Sea Aunt'], galleon: ['The Golden Shrimp', 'The Late Admiral', 'The Not-So-Merry Widow'] },
+    passages: { aquarium: ['The Glass Tunnel', 'Under Glass', 'The Other Side of the Tank'], seacolumns: ['The Drowned Forum', 'Pillar Street', 'The Tide’s Library'], coral: ['The Coral Arcade', 'Jellyfish Lane', 'The Antler Gardens'] },
+    landmarks: { seapalace: ['The Palace of Bubbles', 'The Drowned Court', 'Low Tide Hall'], neptune: ['Neptuna', 'Her Wet Majesty', 'The Sea Aunt'], galleon: ['The Golden Shrimp', 'The Late Admiral', 'The Not-So-Merry Widow'], jelly: ['Her Majesty', 'The Moon Jelly', 'Grandmother Bell'] },
     launcher: { kind: 'bubblevent', say: 'Bubbles!' }, mover: { kind: 'puffer', r: 2.6, say: 'Puffed!' }, fauna: ['turtles', 'fishschool'],
   },
   moon: {
-    home: 'space', passages: { airlock: ['Airlock Seven', 'The White Tube', 'Mind the Vacuum'], panels: ['Solar Alley', 'The Blue Wings', 'Watt Street'] },
+    passages: { airlock: ['Airlock Seven', 'The White Tube', 'Mind the Vacuum'], panels: ['Solar Alley', 'The Blue Wings', 'Watt Street'] },
     landmarks: { rocket: ['The Pink Rocket', 'Beak One', 'The Last Bus Home'], earthrise: ['Earthrise', 'Home', 'The Blue Marble'], bigdish: ['The Big Ear', 'The Listener', 'Hello, Anybody?'] },
     launcher: { kind: 'thruster', say: 'Ignition!' }, mover: { kind: 'rover', r: 2.6, say: 'Roved over!' }, fauna: ['satellites'],
   },
   works: {
-    home: 'blueprint', passages: { pipes: ['Pipe Alley', 'The Boiler Walk', 'Under Pressure'], pendulums: ['The Hall of Pendulums', 'Tick Street', 'Between the Seconds'] },
-    landmarks: { clocktower: ['The Tower of Quarter Past', 'Big Bill', 'The Late Shift'], engine: ['The Beam Engine', 'Hungry Harriet', 'The Great Flywheel'], cuckoo: ['The Cuckoo', 'The Two O’Clock Bird', 'On the Hour'] },
+    passages: { pipes: ['Pipe Alley', 'The Boiler Walk', 'Under Pressure'], pendulums: ['The Hall of Pendulums', 'Tick Street', 'Between the Seconds'], cogs: ['Through the Works', 'Figure 7', 'The Gear Train'] },
+    landmarks: { clocktower: ['The Tower of Quarter Past', 'Big Bill', 'The Late Shift'], engine: ['The Beam Engine', 'Hungry Harriet', 'The Great Flywheel'], cuckoo: ['The Cuckoo', 'The Two O’Clock Bird', 'On the Hour'], clockwork: ['The Prime Mover', 'Drawing No. 1', 'The Grand Escapement'] },
     launcher: { kind: 'steamvent', say: 'Steam!' }, mover: { kind: 'cogroll', r: 2.6, say: 'Geared down!' }, fauna: ['ornithopters'],
   },
   candy: {
-    home: 'liquid', passages: { canes: ['Candy Cane Lane', 'The Peppermint Mile', 'Hook Street'], donuts: ['The Doughnut Tunnel', 'Glazed Avenue', 'Hole in One'] },
+    passages: { canes: ['Candy Cane Lane', 'The Peppermint Mile', 'Hook Street'], donuts: ['The Doughnut Tunnel', 'Glazed Avenue', 'Hole in One'] },
     landmarks: { cake: ['The Birthday Cake', 'Seven Tiers', 'Somebody’s Hundredth'], sundae: ['Mount Sundae', 'The Brain Freeze', 'The Big Scoop'], gumball: ['The Gumball Machine', 'One Penny', 'The Great Dispenser'] },
     launcher: { kind: 'jelly', say: 'Wobble!' }, mover: { kind: 'jawbreaker', r: 2.6, say: 'Jawbroken!' }, fauna: ['butterflies'],
+  },
+  dawn: {
+    passages: { tusks: ['The Tusk Road', 'Old Ivory', 'Under the Elders'], handwall: ['The Wall of Hands', 'Everybody Was Here', 'The First Autographs'] },
+    landmarks: { longnecks: ['The Long Family', 'Breakfast in the Clouds', 'Mother and Child, Mostly Mother'], mammoth: ['Old Woolly', 'The Hairy Hill', 'Somebody’s Grandfather'], eggnest: ['The Nest', 'Three Minutes Exactly', 'Do Not Wake'] },
+    launcher: { kind: 'drum', say: 'Boom!' }, mover: { kind: 'dinoegg', r: 2.6, say: 'Scrambled!' }, fauna: ['pterosaurs'],
+  },
+  garden: {
+    passages: { blades: ['In the Long Grass', 'The Green Dark', 'Between the Blades'], arbor: ['The Sweet Pea Arch', 'Tendril Row', 'The Climbing Mile'], sunflowers: ['Sunflower Avenue', 'The Yellow Mile', 'The Nodding Giants'] },
+    landmarks: { daisytower: ['The Tallest Daisy', 'She Loves Me', 'The Lookout'], wateringcan: ['The Watering Can', 'Afternoon Showers', 'The Tin Cloud'], snail: ['The Commuter', 'Mind the Paint', 'Home, and Wherever It Goes'], windmill: ['The Seed Packet Mill', 'The Windmill on the Hill', 'Old Turner'] },
+    launcher: { kind: 'mushroom', say: 'Boing!' }, mover: { kind: 'ladybird', r: 2.6, say: 'Seven spots, all of them on you!' }, fauna: ['dragonflies', 'bees'],
+  },
+  cavern: {
+    passages: { shards: ['The Shard Gate', 'A Thousand Edges', 'Bright Teeth'], agates: ['Inside the Agate', 'Ring After Ring', 'The Banded Mile'] },
+    landmarks: { crystalcrown: ['The Crown Below', 'The Queen Who Stayed Down', 'Seven Points'], splitstone: ['The Split Stone', 'What Was in It', 'The Open Secret'], gemwheel: ['The Hanging Jewel', 'Forty Thousand Carats', 'The Slow Sparkle'] },
+    launcher: { kind: 'prismpad', say: 'Refracted!' }, mover: { kind: 'rollgem', r: 2.5, say: 'Cut and polished!' }, fauna: ['glowmoths'],
+  },
+  bazaar: {
+    passages: { awnings: ['Awning Alley', 'The Street of Shade', 'Two for One'], horseshoes: ['The Hundred Arches', 'Keyhole Lane', 'The Weavers’ Gate'] },
+    landmarks: { domes: ['The Blue Domes', 'The House of Tiles', 'The Sultana’s Second Home'], wishlamp: ['The Lamp', 'Three Wishes, Terms Apply', 'Do Not Rub'], caravan: ['The Late Caravan', 'Eleven Humps', 'The Long Delivery'] },
+    launcher: { kind: 'rugpad', say: 'Up, rug!' }, mover: { kind: 'urn', r: 2.5, say: 'You break it, you buy it!' }, fauna: ['carpets'],
+  },
+  metro: {
+    passages: { sungates: ['The Sunrise Gates', 'Opening Night', 'The Golden Mile'], finway: ['The Fin Walk', 'Chrome Street', 'Under the Eagles'] },
+    landmarks: { sunspire: ['The Sun Spire', 'One Hundred and One Floors', 'The Needle and Thread'], globebird: ['She Who Holds the World', 'The Lobby Goddess', 'The Heavy Evening'], gramophone: ['The Loud Speaker', 'The Bandstand', 'Side B'] },
+    launcher: { kind: 'lift', say: 'Going up!' }, mover: { kind: 'cab', r: 2.6, say: 'Taxi!' }, fauna: ['airships'],
   },
 };
 
@@ -102,20 +127,9 @@ const SIZES = [[14.5, 145, 1 / 170], [11, 112, 1 / 130], [11, 112, 1 / 85], [8.5
 export const RING = { r: 4.4, tank: 0.12 };
 const GLIDE = 12.4;                                            // average pull on a gliding bird, for placing rings on the arc it will fly
 
-/** Eight art styles bring a section and a giant of their own to whatever map they are put on. Theirs come first. */
-const STYLE_WONDERS = {
-  popup: { passages: { theatre: ['The Paper Theatre', 'Act Three, Scene One', 'The Folding Forest'] }, landmarks: { popbook: ['Once Upon a Castle', 'The Big Book', 'Page Forty-Two'] } },
-  arcade: { passages: { blocks: ['World 1-1', 'Bonus Stage', 'The Coin Run'] }, landmarks: { sprite: ['Player One', 'The High Scorer', 'Eight-Bit Barbara'] } },
-  woodblock: { passages: { torii: ['A Thousand Gates', 'The Vermilion Mile', 'Lantern Road'] }, landmarks: { greatwave: ['The Great Wave', 'The Wave off Nowhere', 'The Claw'] } },
-  oils: { passages: { sunflowers: ['Sunflower Avenue', 'The Yellow Mile', 'The Nodding Giants'] }, landmarks: { windmill: ['The Windmill on the Hill', 'The Night Mill', 'Old Turner'] } },
-  mirror: { passages: { ballroom: ['The Hall of Mirrors', 'The Glitter Tunnel', 'Last Dance'] }, landmarks: { discoball: ['The Mother Ball', 'Saturday Night', 'The Big Sparkle'] } },
-  reef: { passages: { coral: ['The Coral Arcade', 'Jellyfish Lane', 'The Antler Gardens'] }, landmarks: { jelly: ['Her Majesty', 'The Moon Jelly', 'Grandmother Bell'] } },
-  blueprint: { passages: { cogs: ['Through the Works', 'Figure 7', 'The Gear Train'] }, landmarks: { clockwork: ['The Prime Mover', 'Drawing No. 1', 'The Grand Escapement'] } },
-  woolly: { passages: { yarncoil: ['Inside the Jumper', 'The Long Sleeve', 'Knit One, Purl One'] }, landmarks: { yarn: ['Grandma’s Unfinished Business', 'The Big Skein', 'The Ball of the Century'] } },
-};
 /** Add the level's own parts to a track. Original roads keep their old times honest: they get the scenery, but nothing that touches a bird. */
-export function planWonders(track, biome, { play = true, goal = track.goal, layout } = {}) {
-  const W = WONDERS[biome], own = W.home === layout ? undefined : STYLE_WONDERS[layout], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
+export function planWonders(track, biome, { play = true, goal = track.goal } = {}) {
+  const W = WONDERS[biome], rng = makeRng(`${track.seed}/wonders/${biome}`), { N, ds, L } = track, at = (m) => Math.round(m / ds), end = goal ? goal - 60 : L - 70;
   const worst = (s, back, fwd) => { let m = 0; for (let j = -at(back); j <= at(fwd); j++) m = Math.max(m, Math.abs(track.kappa[mod(at(s) + j, N)])); return m; };
   const taken = track.ramps.map((r) => [r.s0 - 25, r.s1 + 105]).concat(track.splits.map((q) => [q.s0 - 45, q.s1 + 45])).concat((track.moments ?? []).map((q) => [q.s0 - 55, q.s1 + 40])), hits = (a, b, list) => list.some(([p, q]) => a < q && b > p);
   const lr = rng.fork('launch'), launchers = [], rings = [], flat = track.geysers.map((g) => [g.s - 12, g.s + 12]);
@@ -127,18 +141,18 @@ export function planWonders(track, biome, { play = true, goal = track.goal, layo
       rings.push({ i, s: mod(g, L), d: q.d, x: c.x - Math.cos(c.psi) * q.d, y: h + 1.2, z: c.z + Math.sin(c.psi) * q.d, psi: c.psi, r: RING.r, last: k === 5 }); q.rings.push(i);
     }
   }
-  const pr = rng.fork('passages'), passages = [], mix = { ...own?.passages, ...W.passages }, mine = pr.chance(0.5) ? Object.keys(W.passages) : Object.keys(W.passages).reverse(), order = own ? [Object.keys(own.passages)[0], ...mine] : mine, want = L > 4000 ? 4 : L > 2300 ? 3 : 2;
+  const pr = rng.fork('passages'), passages = [], names = Object.keys(W.passages), first = pr.int(0, names.length - 1), order = names.map((_, i) => names[(i + first) % names.length]), want = L > 4000 ? 4 : L > 2300 ? 3 : 2;
   for (let tries = 0; tries < 500 && passages.length < want; tries++) {
     const len = pr.range(100, 165) * (tries > 250 ? 0.6 : 1), s0 = pr.range(110, Math.max(111, end - len - 30)), s1 = s0 + len;
     if (hits(s0, s1, taken) || worst((s0 + s1) / 2, len / 2, len / 2) > 1 / 30) continue;
-    const kind = order[passages.length % order.length]; passages.push({ kind, name: pr.pick(mix[kind]), s0, s1, seed: `${track.seed}/${kind}/${passages.length}`, side: pr.chance(0.5) ? 1 : -1 }); taken.push([s0 - 35, s1 + 35]);
+    const kind = order[passages.length % order.length]; passages.push({ kind, name: pr.pick(W.passages[kind]), s0, s1, seed: `${track.seed}/${kind}/${passages.length}`, side: pr.chance(0.5) ? 1 : -1 }); taken.push([s0 - 35, s1 + 35]);
   }
   const mr = rng.fork('movers'), movers = [];
   for (let tries = 0; play && tries < 600 && movers.length < (L > 3200 ? 4 : L > 1900 ? 3 : 2); tries++) {
     const s = mr.range(170, end - 40); if (hits(s - 14, s + 14, taken) || movers.some((m) => Math.abs(m.s - s) < (tries < 300 ? 170 : 100)) || track.geysers.some((g) => Math.abs(g.s - s) < 30) || track.pads.some((g) => Math.abs(g.s - s) < 20) || worst(s, 20, 10) > (tries < 400 ? 1 / 50 : 1 / 30)) continue;
     movers.push({ s, amp: track.sample(s).half - 1.5, period: mr.range(6, 9), phase: mr.next(), kind: W.mover.kind, r: W.mover.r, say: W.mover.say });
   }
-  Object.assign(track, { passages, launchers, rings, movers, landmarks: placeLandmarks(track, own ? { landmarks: { ...own.landmarks, ...W.landmarks } } : W, rng.fork('landmarks'), own && Object.keys(own.landmarks)[0]), fauna: W.fauna, wonderSeed: `${track.seed}/wonders/${biome}` });
+  Object.assign(track, { passages, launchers, rings, movers, landmarks: placeLandmarks(track, W, rng.fork('landmarks')), fauna: W.fauna, wonderSeed: `${track.seed}/wonders/${biome}` });
   return track;
 }
 
@@ -146,9 +160,8 @@ export function planWonders(track, biome, { play = true, goal = track.goal, layo
 export const moverAt = (m, time) => m.amp * Math.sin((time / m.period + m.phase) * TAU);
 
 /** The giants need open ground. The first stands where the grid can see it; the others spread out around the course. */
-function placeLandmarks(track, W, rng, star) {
+function placeLandmarks(track, W, rng) {
   const b = track.bounds, kinds = Object.keys(W.landmarks).map((k) => [rng.next(), k]).sort((p, q) => p[0] - q[0]).map(([, k]) => k), out = [], spots = [];
-  if (star) kinds.sort((a, b) => (b === star) - (a === star));
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 5) m = Math.min(m, sq(x - track.x[i]) + sq(z - track.z[i])); m = Math.sqrt(m); if (track.moments && offView(track, x, z) < 130) return 0; return track.moments && m < 400 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; };   // the road as it is shown, too: a loop or a ride leaves the flat one
   for (let x = b.x0 - 220; x <= b.x1 + 220; x += 26) for (let z = b.z0 - 220; z <= b.z1 + 220; z += 26) { const n = near(x, z); if (n > 82 && n < 330) spots.push({ x: x + rng.range(-9, 9), z: z + rng.range(-9, 9), n }); }
   const o = track.sample(0);

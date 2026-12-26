@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Q } from './quality.js';
 
 /** How much of each effect an art style can take, in the order of styles.json: glow, contact shade, sun shafts, fine grain in the ground. Flat print stays flat. */
-const TASTE = [[0.5, 1, 0.8, 1], [0.8, 0.5, 0, 0.7], [0, 0.45, 0, 0], [0, 0.7, 0, 0], [0.4, 0.8, 0.5, 0.5], [0.6, 0.9, 0, 1], [0.6, 0.9, 0.5, 1], [0, 0.45, 0, 0], [0.18, 1, 0.4, 0.5], [0.8, 0.5, 0, 0], [0, 0.35, 0, 0], [0.25, 0.8, 0.5, 0.6], [0.6, 0.8, 0.4, 0.3], [0.5, 1, 0.9, 0.7], [0.25, 0.25, 0, 0], [0.2, 1, 0.4, 0]];
+const TASTE = [[0.5, 1, 0.8, 1], [0.8, 0.5, 0, 0.7], [0, 0.45, 0, 0], [0, 0.7, 0, 0], [0.4, 0.8, 0.5, 0.5], [0.6, 0.9, 0, 1], [0.6, 0.9, 0.5, 1], [0, 0.45, 0, 0], [0.18, 1, 0.4, 0.5], [0.35, 1, 0.8, 0.8], [0, 0.35, 0, 0], [0.25, 0.8, 0.5, 0.6], [0.6, 0.8, 0.4, 0.3], [0.5, 1, 0.9, 0.7], [0.25, 0.25, 0, 0], [0.2, 1, 0.4, 0], [0.2, 0.55, 0.5, 0.2], [0.85, 0.7, 0, 0.3], [0.45, 0.8, 0.4, 0.3], [0.55, 0.8, 0.2, 0]];
 export const tasteOf = (style) => TASTE[style] ?? TASTE[0];
 /** Where every painted sky has its sun. */
 export const SUN = new THREE.Vector3(0.45, 0.30, 0.84).normalize();

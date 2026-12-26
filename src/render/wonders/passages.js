@@ -8,6 +8,7 @@ import { K, Sculpt, flameShape, setAt } from './kit.js';
 import { ruinWall } from './warbirds.js';
 import { STYLE_PASSAGES } from './styled.js';
 import { LAND_PASSAGES } from './lands.js';
+import { FRESH_PASSAGES } from './fresh.js';
 
 const GAP = 22, PI = Math.PI;
 /** d across and h up at angle a over an arch: 0 is the right foot, PI the left. Under p = 1 the sides stand up straighter. */
@@ -134,4 +135,4 @@ const PASSAGES = {
 };
 const track_ = (P, s, k) => { const a = P(s, k * 10, 0), c = P(s, 0, 0); return Math.atan2(c[0] - a[0], c[2] - a[2]); };
 
-export function buildPassage(track, q, mat) { const b = build(track, q); b.mat = mat; (PASSAGES[q.kind] ?? STYLE_PASSAGES[q.kind] ?? LAND_PASSAGES[q.kind])(b, q); b.group.add(b.S.mesh(mat)); return b.group; }
+export function buildPassage(track, q, mat) { const b = build(track, q); b.mat = mat; (PASSAGES[q.kind] ?? STYLE_PASSAGES[q.kind] ?? LAND_PASSAGES[q.kind] ?? FRESH_PASSAGES[q.kind])(b, q); b.group.add(b.S.mesh(mat)); return b.group; }

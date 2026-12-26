@@ -12,8 +12,9 @@ import { makeRng } from '../core/rng.js';
 import { SURFACES } from '../sim/tuning.js';
 import { geyserState } from '../sim/FlamingoPhysics.js';
 import { BIOMES, STYLES } from '../core/data.js';
-import { PROPS_FOR, STYLE_PROPS } from './styleProps.js';
+import { STYLE_PROPS } from './styleProps.js';
 import { LAND_PROPS } from './landProps.js';
+import { FRESH_PROPS } from './freshProps.js';
 import { dressTrack } from './yule.js';
 import { flurry } from './flurry.js';
 import { KIND, trackMaterial, groundMaterial, propMaterial, flameMaterial, makeSky, setLook, Weather, PANE } from './psychedelia.js';
@@ -173,12 +174,12 @@ function gantry(track, s, label) {
   gate.position.set(c.x, c.y, c.z); gate.rotation.y = c.psi; return gate;
 }
 
-function scenery(track, biome, style) {
+function scenery(track, biome) {
   const group = new THREE.Group(), rng = makeRng(track.seed + '/props'), b = track.bounds;
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); return m; };
   const giant = (x, z) => (track.moments && offView(track, x, z) < 48) || (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
   const dug = (track.war?.trenches ?? []).flatMap((q) => { const out = []; for (let s = q.s0; s <= q.s1; s += 5) { const c = track.sample(s), d = trenchAt(track, q, s); out.push([c.x - Math.cos(c.psi) * d, c.z + Math.sin(c.psi) * d]); } return out; }), trench = (x, z, r) => dug.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
-  const kinds = [...new Set(PROPS_FOR[style] && style !== biome.style ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k])(), list: [] })), big = [], broad = Math.max(0, Math.max(...track.half) + track.shoulder - 15.5);   // the gaps were measured beside an ordinary road
+  const kinds = [...new Set(biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k] ?? FRESH_PROPS[k])(), list: [] })), big = [], broad = Math.max(0, Math.max(...track.half) + track.shoulder - 15.5);   // the gaps were measured beside an ordinary road
   for (let t = 0, n = 0; t < 2600 && n < 420; t++) {
     const x = rng.range(b.x0 - 170, b.x1 + 170), z = rng.range(b.z0 - 170, b.z1 + 170), k = rng.pick(kinds), scale = rng.range(0.75, 1.7);
     if (rng.next() > (k.rare ?? 1)) continue;
@@ -242,23 +243,22 @@ export class Particles {
 }
 
 export class World {
-  /** style: a key from data/styles.json, or 'map' for the biome's own. */
-  constructor(track, style) {
+  constructor(track) {
     const biome = BIOMES[track.biome]; this.track = track;
     this.scene = new THREE.Scene(); this.sky = makeSky(); this.scene.fog = new THREE.Fog(biome.fog, 190, 780);
     this.hemi = new THREE.HemisphereLight(biome.hemi[0], biome.hemi[1]); this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(biome.sun); this.sun.castShadow = true; this.setStyle(style);
+    this.sun = new THREE.DirectionalLight(biome.sun); this.sun.castShadow = true; this.setLook();
     this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 220 }); this.sun.shadow.bias = -0.002;
     this.scene.add(this.sun, this.sun.target);
     const b = track.bounds, size = Math.max(b.x1 - b.x0, b.z1 - b.z0) + 2400;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial());
     ground.renderOrder = 800; /* after the road and the scenery, so nothing is spent on ground behind them */ ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
     this.particles = new Particles(); this.weather = new Weather(STYLES[this.style]?.weather ?? biome.weather);
-    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome, this.style), this.particles.mesh, (this.dress = dressTrack(track, track.biome)), flurry()); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
+    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome), this.particles.mesh, (this.dress = dressTrack(track, track.biome)), flurry()); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
-  /** Repaint in another style; safe at any time. */
-  setStyle(style) { const l = lookOf(this.track.biome, style); this.style = l.key; this.look = l; setLook(l); this.scene.fog.color.copy(l.fog); this.hemi.intensity = 1.9 * l.light; this.sun.intensity = 2.4 * l.light; }
+  /** A world is always drawn the way that belongs to it. */
+  setLook() { const l = lookOf(this.track.biome); this.style = l.key; this.look = l; setLook(l); this.scene.fog.color.copy(l.fog); this.hemi.intensity = 1.9 * l.light; this.sun.intensity = 2.4 * l.light; }
   update(dt, time, eyes) {
     const r = () => Math.random() - 0.5;
     for (const v of this.vents) {

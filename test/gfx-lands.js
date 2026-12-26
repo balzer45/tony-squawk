@@ -1,10 +1,10 @@
 // Every sight of one map on one page. In the browser console, with ?debug in the address:
-//   const B = await import('/test/gfx-lands.js'); await B.sights('temple')          // or 'temple', 'SEED', 'oils'
+//   const B = await import('/test/gfx-lands.js'); await B.sights('temple')          // or 'temple', 'SEED'
 import * as THREE from 'three';
 import { open } from './gfx-moments.js';
 const g = () => window.__game;
-export async function sights(biome, seed = 'LOOK-1', style = '', cols = 3) {
-  const T0 = performance.now(); await open(`${biome.toUpperCase()}/${seed}${style ? `/${style.toUpperCase()}` : ''}/40S`); const { track: t, ses, renderer: R } = g(), W = ses.world, cam = new THREE.PerspectiveCamera(66, R.domElement.width / R.domElement.height, 0.3, 2600), list = [];
+export async function sights(biome, seed = 'LOOK-1', cols = 3) {
+  const T0 = performance.now(); await open(`${biome.toUpperCase()}/${seed}/40S`); const { track: t, ses, renderer: R } = g(), W = ses.world, cam = new THREE.PerspectiveCamera(66, R.domElement.width / R.domElement.height, 0.3, 2600), list = [];
   const road = (s, back, up, look, d = 0) => { const a = t.sample(((s - back) % t.L + t.L) % t.L), b = t.sample((s + look) % t.L); cam.position.set(a.x - Math.cos(a.psi) * d, a.y + up, a.z + Math.sin(a.psi) * d); cam.lookAt(b.x, b.y + 4, b.z); };
   list.push(['start', () => road(4, 14, 5, 60)]); const seen = new Set(); for (const p of t.passages) if (!seen.has(p.kind)) { seen.add(p.kind); list.push([`${p.name} (${p.kind})`, () => road(p.s0, 26, 4.4, 26)], [`inside ${p.kind}`, () => road((p.s0 + p.s1) / 2, 0, 3.6, 26)]); }
   for (const l of t.landmarks) list.push([`${l.name} (${l.kind}, ${Math.round(l.room)})`, () => { const far = Math.min(l.room, 95) * 1.25 + 62; cam.position.set(l.x + Math.sin(l.face + 0.35) * far, 26, l.z + Math.cos(l.face + 0.35) * far); cam.lookAt(l.x, 46, l.z); }]);

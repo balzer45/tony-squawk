@@ -26,7 +26,7 @@ export const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0,
 const short = (code) => `${code}|short`;
 /** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
 const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
-export const newSave = () => ({ version: VERSION, layouts: 3, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25, level: 'adaptive' });
+export const newSave = () => ({ version: VERSION, layouts: 4, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25, level: 'adaptive' });
 
 const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 /** One flamingo out of anything. i: the seat it had, for what is missing. */
@@ -55,6 +55,8 @@ export function normalise(raw) {
   s.favorites = Array.isArray(raw.favorites) ? raw.favorites.filter((x) => typeof x === 'string').slice(0, 50) : [];
   if (!(raw.layouts >= 2)) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [toOriginal(k), v])); s.favorites = s.favorites.map(toOriginal); }
   if (!(raw.layouts >= 3)) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [short(k), v])); s.favorites = [...new Set(s.favorites.map((c) => { const p = parseCode(c); return formatCode(p.lap ? { ...p, lap: near(+(/\/(\d{2,3})S\b/.exec(c.toUpperCase())?.[1] ?? p.lap) * 1.5) } : p); }))]; }
+  if (!(raw.layouts >= 4)) s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [/^TOUR\/[^|]*$/.test(k) ? `${k}|old` : k, v]));   // the same tour code runs through other worlds now
+  if (!(raw.layouts >= 4)) s.favorites = [...new Set(s.favorites.map((c) => formatCode(parseCode(c))))];   // every world has one look since 0.101.0, so a code no longer names one
   return s;
 }
 

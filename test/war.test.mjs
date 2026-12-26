@@ -36,7 +36,7 @@ test('rivals look up: they are hit far less often than a bird that does not', ()
 });
 
 test('trenches run on both sides and stay clear of every stretch of road', () => {
-  for (const c of [...CODES, 'WAR/T5/OPART', 'WAR/T6/GLASS']) { const t = trackFromCode(c), W = t.war; for (const side of [-1, 1]) assert.ok(W.trenches.some((q) => q.side === side), `${c}: no trench on side ${side}`); assert.ok(W.trenches.reduce((n, q) => n + q.s1 - q.s0, 0) > 500, c);
+  for (const c of [...CODES, 'WAR/T5', 'WAR/T6']) { const t = trackFromCode(c), W = t.war; for (const side of [-1, 1]) assert.ok(W.trenches.some((q) => q.side === side), `${c}: no trench on side ${side}`); assert.ok(W.trenches.reduce((n, q) => n + q.s1 - q.s0, 0) > 500, c);
     for (const q of W.trenches) for (let s = q.s0; s <= q.s1; s += 6) { const p = t.sample(s), d = trenchAt(t, q, s), x = p.x - Math.cos(p.psi) * d, z = p.z + Math.sin(p.psi) * d; for (let i = 0; i < t.N; i += 2) assert.ok(Math.hypot(x - t.x[i], z - t.z[i]) > p.half + t.shoulder + 5, `${c}: trench at ${s} meets the road`); } }
 });
 

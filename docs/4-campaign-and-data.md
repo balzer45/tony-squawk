@@ -20,7 +20,7 @@ World on Fire appears in the last cup of leagues 3, 4 and 5, the league 5 elimin
 |---|---|
 | Circuit | 3 laps |
 | Boss duel | You against the boss; any player can win it |
-| Drift trial | Reach the target score before time runs out. Three of the five name their own art style, because their map's own roads have too few bends to slide on |
+| Drift trial | Reach the target score before time runs out. |
 | Elimination | Last place is out each lap until one is left |
 | Rally | One run, start to finish |
 

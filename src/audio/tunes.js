@@ -6,6 +6,8 @@ export const TUNES = {
   theme: { name: 'Tony Squawk Theme', feel: 'Funk rock', menu: true }, lounge: { name: 'Pink Lagoon Lounge', feel: 'Exotica', menu: true }, boa: { name: 'Feather Boa Nights', feel: 'Disco', menu: true }, shuffle: { name: 'Shrimp Buck Shuffle', feel: 'Boogaloo', menu: true },
   migration: { name: 'Moonlit Migration', feel: 'Cosmic synths', menu: true }, boulevard: { name: 'Barefoot Boulevard', feel: 'Soul', menu: true }, waltz: { name: 'One-Legged Waltz', feel: 'Fairground waltz', menu: true }, cruise: { name: 'Sunday Beak Cruise', feel: 'Beach pop', menu: true },
   marmalade: { name: 'Marmalade Feathers', feel: 'Sitar psych', menu: true }, longway: { name: 'Long Way to the Lagoon', feel: 'Afrobeat', menu: true },
+  // The five newest worlds, composed for them by tools/worldmusic.py, by the key of the world.
+  dawn: { name: 'Breakfast Is Running Away', feel: 'Herd drums and low horns' }, garden: { name: 'Taller Than the Tulips', feel: 'Garden party' }, cavern: { name: 'Light Comes Out Sideways', feel: 'Crystal electro' }, bazaar: { name: 'Haggle at Full Speed', feel: 'Night market reel' }, metro: { name: 'Top Floor, Please', feel: 'Rooftop swing' },
   // One for each art style, by the key of the style.
   liquid: { name: 'Melting Point', feel: 'Psychedelic rock' }, blacklight: { name: 'Ultraviolet Getaway', feel: 'Electro funk' }, poster: { name: 'Front Row Eruption', feel: 'Fuzz rock' }, opart: { name: 'Zigzag Alley', feel: 'Spy jazz' },
   glass: { name: 'Cathedral Sprint', feel: 'Prog rock' }, space: { name: 'Rings of Shrimpsea', feel: 'Space rock' }, inferno: { name: 'Flamingötterdämmerung', feel: 'Opera overture' }, comic: { name: 'Dogfight Swing', feel: 'Big band' },
@@ -45,6 +47,7 @@ export const OWN = Object.fromEntries(Object.entries({
 export const KIN = {
   liquid: ['marmalade', 'orbit'], blacklight: ['boa', 'lights'], poster: ['knuckle', 'breakneck'], opart: ['ticktock', 'casino'], glass: ['apex', 'space'], space: ['orbit', 'moon'], comic: ['casino', 'buzzers'], popup: ['polka', 'toys'], arcade: ['lights', 'candy'], woodblock: ['blossom', 'temple'], oils: ['waltz', 'ticktock'], mirror: ['boa', 'elevator'],
   reef: ['orbit', 'sunken'], blueprint: ['works', 'lights'], woolly: ['claws', 'polka'], temple: ['longway', 'woodblock'], casino: ['buzzers', 'opart'], clouds: ['glass', 'orbit'], swamp: ['claws', 'knuckle'], toys: ['popup', 'polka'], blossom: ['woodblock', 'longway'], sunken: ['reef', 'orbit'], moon: ['space', 'migration'], works: ['blueprint', 'ticktock'], candy: ['arcade', 'breakneck'],
+  dawn: ['temple', 'longway'], garden: ['blossom', 'waltz'], cavern: ['glass', 'orbit'], bazaar: ['oils', 'marmalade'], metro: ['boulevard', 'casino'],
 };
 const bags = {}; let lately = [];
 /** The next song of a minigame: all of its songs once, in any order, before one comes back, and none that was on just now in another game. there: whether it is recorded. */
@@ -54,9 +57,9 @@ export function ownTune(id, there = () => true, rand = Math.random) {
 }
 /** The soundtrack album: every piece once, in the order it is meant to be heard. A day in five sides: up with the sun, into the race, through the night, once through a haunted house, and out to the stars. */
 export const SIDES = [
-  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'hammock', 'lounge', 'oval', 'polka']],
-  ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade', 'ticktock', 'draft', 'breakneck', 'claws', 'knuckle', 'fourth']],
-  ['One leg in the disco', ['boa', 'blacklight', 'casino', 'mirror', 'elevator', 'longway', 'woodblock', 'blossom', 'buzzers', 'blueprint', 'migration', 'lights']],
+  ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'garden', 'candy', 'boulevard', 'hammock', 'lounge', 'oval', 'polka']],
+  ['Both feet running', ['arcade', 'dawn', 'toys', 'works', 'opart', 'oils', 'bazaar', 'comic', 'swamp', 'poster', 'marmalade', 'ticktock', 'draft', 'breakneck', 'claws', 'knuckle', 'fourth']],
+  ['One leg in the disco', ['boa', 'blacklight', 'casino', 'metro', 'mirror', 'elevator', 'longway', 'woodblock', 'blossom', 'buzzers', 'cavern', 'blueprint', 'migration', 'lights']],
   ['A night at Feathermoor', ['manor', 'gallery', 'cellar', 'butler', 'seance', 'dawnrun']],
   ['To the stars and home', ['reef', 'sunken', 'clouds', 'glass', 'liquid', 'inferno', 'space', 'orbit', 'moon', 'apex', 'waltz']],
 ];
