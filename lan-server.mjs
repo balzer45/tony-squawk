@@ -8,8 +8,8 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 
 const MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11', MAX = 1 << 22, GUESTS = 7;
 const local = (h = '') => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(h);
-/** Private addresses other computers in the house can use, best guess first. */
-export const addresses = () => Object.entries(os.networkInterfaces()).flatMap(([name, list]) => list.filter((a) => a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(a.address)).map((a) => ({ a: a.address, rank: (a.address.startsWith('169.254') ? 9 : 0) + (/^(utun|tun|tap|docker|veth|bridge|vmnet|vEthernet)/i.test(name) ? 5 : 0) }))).sort((x, y) => x.rank - y.rank).map((x) => x.a);
+/** Private addresses other computers in the house can use, best guess first. 100.64 to 100.127: Tailscale, for friends in another house. */
+export const addresses = () => Object.entries(os.networkInterfaces()).flatMap(([name, list]) => list.filter((a) => a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(a.address)).map((a) => ({ a: a.address, rank: (a.address.startsWith('169.254') ? 9 : 0) + (/^(utun|tun|tap|docker|veth|bridge|vmnet|vEthernet)/i.test(name) ? 5 : 0) }))).sort((x, y) => x.rank - y.rank).map((x) => x.a);
 
 // ---------- a small WebSocket: text messages only
 export function accept(req, socket) {

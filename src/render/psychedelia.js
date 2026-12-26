@@ -2,6 +2,7 @@
 // Everything reads shared uniforms, so one switch calms the whole game and one number repaints it.
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
+import { widen } from './widen.js';
 import { yule } from '../core/season.js';
 import * as THREE from 'three';
 import { Q, samples, tune } from './quality.js';
@@ -584,7 +585,9 @@ export class TripPost {
     const M = (this.went ??= [])[i] ??= { p: new THREE.Vector3(), q: new THREE.Quaternion(), w: 1 }, c = p.camera, dt = Math.max(this.dt, 1e-3); if (!p.free) return 0;
     const go = clamp01((M.q.angleTo(c.quaternion) / dt - 0.05) / 0.2 + (M.p.distanceTo(c.position) / dt - 0.2) / 1.2); M.p.copy(c.position); M.q.copy(c.quaternion); return (M.w = Math.max(go, M.w - dt / 0.6));
   }
-  render(world, panes, keep = null) {   // keep: a part of the window that stays in color when the rest is drained
+  /** side: the shares of the screen left and right of where the views are laid out, on a phone with a notch. */
+  render(world, panes, keep = null) { const s = this.side; if (!s || s[0] + s[1] < 0.001) return this.paint(world, panes, keep); const W = widen(panes, s); try { this.paint(world, W.panes, keep); } finally { W.back(); } }
+  paint(world, panes, keep) {   // keep: a part of the window that stays in color when the rest is drained
     this.copy.uniforms.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
     this.smooth(samples()); tune(world); const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
     for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); if (p.look) setLook(p.look); const s = p.scene ?? world; if (p.scene) tune(s); p.before?.(); TRIP.uFine.value = Q.fine * tasteOf(TRIP.uStyle.value)[3]; s.userData.suns.forEach(settle); this.around.use(s, `${TRIP.uStyle.value}/${TRIP.uInk.value[0].toArray()}`); r.setRenderTarget(this.scene); r.render(s, p.camera); p.after?.(); }

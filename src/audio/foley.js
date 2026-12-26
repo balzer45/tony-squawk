@@ -39,7 +39,7 @@ export class Foley {
       Object.assign(c, measure(b.getChannelData(0), b.sampleRate)); if (!loop) { c.buf = b; return c; }
       const L = Array.from({ length: b.numberOfChannels }, (_, k) => seamless(b.getChannelData(k), Math.round(SEAM * b.sampleRate))); c.buf = this.ctx.createBuffer(L.length, L[0].length, b.sampleRate); L.forEach((d, k) => c.buf.getChannelData(k).set(d)); c.from = 0; return c;
     }).catch(() => { this.clips.delete(file); return null; });
-    this.clips.set(file, c); if (this.clips.size > KEPT) this.clips.delete(this.clips.keys().next().value); return c;
+    this.clips.set(file, c); if (this.clips.size > (this.keep ?? KEPT)) this.clips.delete(this.clips.keys().next().value); return c;
   }
   /** Has these ready, so that the first one is not late. */
   warm(names) { if (this.ctx) for (const n of new Set(names)) if (n && FX[n] && !FX[n][4]) for (let k = 1; k <= FX[n][2]; k++) { const f = k > 1 ? `${n}-${k}` : n; if (this.have.has(f)) this.fetch(f); } }

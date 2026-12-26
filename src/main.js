@@ -46,6 +46,7 @@ import { createCrib } from './story/crib.js';
 import { createHang } from './hangout/menu.js';
 import { createResort } from './resort/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
+import { PHONE, edges, firstGraphics, iconTip, settleIn } from './ui/phone.js';
 import { createHoopsPause } from './party/hoopsPause.js';
 import { createPicker, optRow } from './ui/picker.js';
 import { createPreviews } from './ui/previews.js';
@@ -67,7 +68,7 @@ let storage; try { storage = localStorage; storage.getItem('x'); } catch { const
 
 const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
-remember(storage); shareTally(); cleanQuality(settings); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
+remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const disk = diskSaves(), store = new SaveStore(storage, disk.copy);
@@ -78,10 +79,11 @@ const persist = () => { lan.camp.changed(); if (save && !store.write(slot, save)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance', depth: false, stencil: false }); renderer.shadowMap.enabled = true;
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
-audio.voicesFrom(); audio.box.load(); audio.foley.load();
+audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn(); if (PHONE) { audio.keep = 10; audio.foley.keep = 45; }   // a phone gives a page little memory
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
-function resize() { const w = innerWidth, h = innerHeight, dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); const z = hudScale(w, h); hud.resize(w / z, h / z, hudPixels(w, h, devicePixelRatio) * z); hud.size = hudSize(settings.size); fitMenus(w, h, settings.size); }
+let edge = { l: 0, r: 0 }; /** The part of the window that players' views and words are laid out in. */ const roomy = () => innerWidth - edge.l - edge.r;
+function resize() { edge = edges(); const w = innerWidth, h = innerHeight, sw = roomy(), dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); const z = hudScale(sw, h); hud.resize(sw / z, h / z, hudPixels(sw, h, devicePixelRatio) * z); hud.size = hudSize(settings.size); fitMenus(w, h, settings.size); }
 addEventListener('resize', resize); resize();
 /** Tidying up after a place must never keep anybody from the next one: a slip there is written down, and the game goes on. */
 const close1 = (s) => { try { s?.dispose(); } catch (e) { console.error(e); } };
@@ -139,7 +141,7 @@ const OPTIONS = {
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */
-const onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low', custom: 'Your own mix' }, GROUPS = {
+const onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low', mobile: 'Mobile', custom: 'Your own mix' }, GROUPS = {
   Picture: {
     res: ['Sharpness', CHOICES.res, (v) => `${Math.round(v * 100)}%`, 'How many points the picture is drawn with. The biggest saving there is for a slow computer.', 3], upscale: ['Sharp upscaling', CHOICES.upscale, onOff], sharpen: ['Crispness', CHOICES.sharpen, much('Off', 'Normal', 'Strong'), 'Brings out fine detail after everything is drawn.', 1],
     smooth: ['Smooth edges', CHOICES.smooth, (v) => ({ 8: 'Best (8x)', 4: 'Fine (4x)', 2: 'Good (2x)', 0: 'Off' })[v], 'Takes the stair steps off the edges of things.', 3], polish: ['Smooth patterns and lines', CHOICES.polish, onOff], aniso: ['Textures at a slant', CHOICES.aniso, (v) => ({ 16: 'Sharpest (16x)', 8: 'Sharp (8x)', 4: 'Normal (4x)', 1: 'Simple' })[v], 'Keeps signs and floors readable when you see them from the side.', 1],
@@ -166,8 +168,8 @@ function graphicsPage() {
 }
 /** Draws what is behind the menu with one preset after another, finest first, and keeps the first that leaves plenty of time to spare: a busy four-player race takes about twice as long as a menu. */
 function fitGraphics() {
-  const gl = renderer.getContext(), one = new Uint8Array(4), w = innerWidth, h = innerHeight, ps = stage ? [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }] : ses.panes(settings.split, 0, w, h, idle(), false), world = stage ? stage.scene : ses.world.scene, wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
-  auto = 1; let pick = 'low'; for (const q of Object.keys(PRESETS)) { setQuality(PRESETS[q]); resize(); for (let i = 0; i < 4; i++) post.render(world, ps); wait(); const t = performance.now(); for (let i = 0; i < 6; i++) post.render(world, ps); wait(); if ((performance.now() - t) / 6 < 7.5) { pick = q; break; } }
+  const gl = renderer.getContext(), one = new Uint8Array(4), w = roomy(), h = innerHeight, ps = stage ? [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }] : ses.panes(settings.split, 0, w, h, idle(), false), world = stage ? stage.scene : ses.world.scene, wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+  auto = 1; let pick = 'low'; for (const q of PHONE ? ['mobile', 'low'] : Object.keys(PRESETS).filter((k) => k !== 'mobile')) { setQuality(PRESETS[q]); resize(); for (let i = 0; i < 4; i++) post.render(world, ps); wait(); const t = performance.now(); for (let i = 0; i < 6; i++) post.render(world, ps); wait(); if ((performance.now() - t) / 6 < 7.5) { pick = q; break; } }
   post.cut(); Object.assign(settings, PRESETS[pick]); setOpt('gfx'); toast(`${NAMES[pick]} suits this computer best.`); redraw?.();
 }
 /** The adaptive triggers of a DualSense. The browser wants a real click before it lets a page near them, and forgets some controllers when they are unplugged. */
@@ -186,7 +188,7 @@ const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:1
 const full = keepFull(() => settings.full);
 const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
   else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v), '', { see: k === 'music' ? `song:${v}` : k === 'split' || k === 'court' ? `${k}:${v}` : '' }]), always: k === 'split' || k === 'court', now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
-const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser' };
+const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser', mobile: 'For phones and tablets. Sharp on a small screen, without the costly extras' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
 function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; audio.setEnabled(settings.sound); audio.setLevels(settings.levels); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
 applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
@@ -202,7 +204,7 @@ function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object
 function menu() {
   lookForNewer(); state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
-    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('Flockland Resort', 'resort', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Soundtrack', 'album')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('Flockland Resort', 'resort', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn('Create your flamingo', 'create', undefined, 'alt')}${btn('Soundtrack', 'album')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}${iconTip(canFull)}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
   { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save) return campaign(); save = newSave(); persist(); creator.open(0, { back: () => campaign(), done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); creator.open(0, { crew: SEATS, back: menu }); }, party: () => party.open(), resort: () => resort.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, album: albumMenu, quit: quitMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
 }
 // ---------- quitting: save, stop the little server behind the game, and close the window. Most browsers only let a page close itself if nothing else was open in it, so otherwise a last page says it is done
@@ -520,7 +522,7 @@ for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!gon
 const covered = () => state !== 'race' || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
 let wasLive = false, calm = 0;   // calm: until then a menu that came up by itself takes no yes or no, so nobody hammering a button picks something unseen
 function tick(dt, time) {
-  const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = innerWidth, h = innerHeight; full.pads(input.touched);
+  const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched);
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
   if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
@@ -531,10 +533,10 @@ function tick(dt, time) {
   if (parked) parked.tick(dt, time, lan.inputs(idle()), true);
   if (ses?.sim?.game?.view && ses.ctx === 'party' && !stage) party.phones.frame(ses.sim, state === 'race' ? 'play' : state); else party.phones.frame(null, 'menu');
   if (stage) {
-    stage.update(dt); stage.view(w / h); post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.foley.kit = null; audio.update([], { active: true, listeners: 0, menu: inMenu(), bed: stage.set ? WORLDS[stage.biome] : null });
+    stage.update(dt); stage.view(innerWidth / h); post.side = null; post.render(stage.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: stage.cam, rush: 0 }, ...(stage.insets?.() ?? [])], stage.keep); audio.foley.kit = null; audio.update([], { active: true, listeners: 0, menu: inMenu(), bed: stage.set ? WORLDS[stage.biome] : null });
   } else {
     if (moving) ses.tick(dt, time, party.phones.inputs(lan.inputs(live || !shared ? players : idle()), ses.sim), live || shared);
-    const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, santaFlight.fly(ses, ps, moving ? dt : 0, live));
+    post.side = [edge.l / innerWidth, edge.r / innerWidth]; const ps = ses.panes(settings.split, moving ? dt : 0, w, h, players, live); post.render(ses.world.scene, santaFlight.fly(ses, ps, moving ? dt : 0, live));
     audio.foley.kit = ses.party ? ses.foley ?? null : null;
     if (ses.party) { ses.draw(ps, moving ? dt : 0, state === 'menu' || state === 'results'); audio.update(live && ses.racing?.() || [], { menu: inMenu(), active: live, bed: live ? ses.foley?.bed ?? null : null, listeners: Math.max(1, ses.humans.length), finalLap: live && (ses.hurry || (ses.first && ses.sim.limit - ses.sim.time < 45)) }); }
     else {

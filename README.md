@@ -73,7 +73,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Make your own flamingo:** Create your flamingo, in the main menu or the garage. It is the bird you play as everywhere.
 
-**Phones:** the menus fit a phone screen held sideways and you would need a controller, but it is untested on a real one. Join it from the phone's browser through a LAN game.
+**Phones and tablets:** join from the phone's browser through a LAN game, held sideways, with a Bluetooth controller. The first time, a phone starts with the **Mobile** graphics preset. On an iPhone, tap Share, then **Add to Home Screen**, and open the game from its icon for full screen; the icon keeps saves of its own. A friend in another house can join through Tailscale: the LAN screen shows that address too. Tested at the size of a phone, not yet on a real one.
 
 | Doc | Covers |
 |---|---|

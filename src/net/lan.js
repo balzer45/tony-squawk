@@ -35,6 +35,8 @@ import { clip } from '../story/spoken.js';
 import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
 import { CLUBS } from '../party/hoopsTeams.js';
+import { iconTip } from '../ui/phone.js';
+import { canFull } from '../ui/fullscreen.js';
 
 export const LAN_VERSION = 86, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
@@ -58,9 +60,9 @@ export function createLan(ctx) {
   function front(msg = '') {
     ctx.state('menu'); ctx.crew(P.crew);
     show(() => [`<section class="card mid tall"><h2>LAN game</h2><p>Play with other computers in the same house. Each one gets its own full screen, and can bring up to four players of its own.</p>${msg ? `<p class="good">${esc(msg)}</p>` : ''}<div class="stack">
-      ${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${btn('Controllers', 'seats')}${local ? btn('Host a game', 'host', undefined, 'main') : btn('Join the game', 'here', undefined, 'main')}</div>
+      ${opt('Players at this computer', P.crew, 'crew')}<p class="pads">${padText()}</p>${iconTip(canFull)}${btn('Controllers', 'seats')}${local ? btn('Host a game', 'host', undefined, 'main') : btn('Join the game', 'here', undefined, 'main')}</div>
       ${local ? `<h3>Join a game</h3><label>Address shown on the host's screen<div class="row"><input id="address" value="${esc(P.address)}" maxlength="60" placeholder="192.168.1.20:5188" spellcheck="false" autocomplete="off">${btn('Join', 'join', undefined, 'fit alt')}</div></label>` : ''}<p class="note"></p><div class="stack" style="margin-top:14px">${btn('Back', 'back')}</div></section>`,
-    { crew: () => { P.address = document.querySelector('#address')?.value.trim() ?? P.address; crewPick(() => 4); }, seats: () => ctx.seats(front), host, here: () => join(location.host), join: () => { P.address = document.querySelector('#address').value.trim(); savePrefs(); join(P.address); }, back: ctx.menu }], 'lan-front');
+    { crew: () => { P.address = document.querySelector('#address')?.value.trim() ?? P.address; crewPick(() => 4); }, seats: () => ctx.seats(front), host, here: () => join(location.host, true), join: () => { P.address = document.querySelector('#address').value.trim(); savePrefs(); join(P.address); }, back: ctx.menu }], 'lan-front');
   }
   async function host() {
     try {
@@ -68,8 +70,9 @@ export function createLan(ctx) {
       door = d; peers.clear(); wins = new Map(); ws = new WebSocket(`ws://${location.host}/lan/host?${d.token}`); role = 'host'; me = 0; note = ''; const S = ws; S.onmessage = (e) => fromGuest(e.data); S.onclose = () => { if (ws === S) over('The LAN game has closed.'); }; S.onopen = lobby; S.onerror = () => {};
     } catch { ctx.toast('Could not host. Close the game, start it again and retry.'); }
   }
-  function join(address) {
-    const a = address.replace(/^\w+:\/\//, '').replace(/\/.*$/, ''); if (!a) return ctx.toast('Type the address from the host\'s screen first.'); const at = /:\d+$/.test(a) ? a : `${a}:5188`; let S;
+  /** exact: the page itself came from there, so the address is right as it is. */
+  function join(address, exact) {
+    const a = address.replace(/^\w+:\/\//, '').replace(/\/.*$/, ''); if (!a) return ctx.toast('Type the address from the host\'s screen first.'); const at = exact || /:\d+$/.test(a) ? a : `${a}:5188`; let S;
     try { S = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${at}/join`); } catch { return ctx.toast('That address does not look right.'); }
     ctx.toast('Looking for the game…'); let met = false; ws = S; S.onopen = () => { met = true; role = 'guest'; room = null; tell({ t: 'hi', v: LAN_VERSION, crew: crew() }); lobby(); };
     S.onmessage = (e) => { const L = window.__game?.lag; if (L) setTimeout(fromHost, L(), e.data); else fromHost(e.data); }; S.onclose = () => { if (ws !== S) return; if (met) over(note || 'The host has closed the game.'); else { ws = null; ctx.toast('No game found there. Check the address, and that both computers are on the same network.'); } };

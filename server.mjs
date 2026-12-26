@@ -8,7 +8,7 @@ import { createLan } from './lan-server.mjs';
 import { createSaves, serveSaves } from './saves.mjs';
 import { OFF } from './update.mjs';
 const root = import.meta.dirname, port = Number(process.env.PORT) || 5178;
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let seen = Date.now(); const idle = Number(process.env.QUIT_IDLE); if (idle > 0) setInterval(() => { if (!busy() && Date.now() - seen > idle * 36e5) process.exit(0); }, 60000).unref();
 /** guest: a visitor from the network, who gets the game itself and nothing else in the folder. */
 const files = (guest) => async (req, res) => {

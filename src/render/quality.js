@@ -9,6 +9,7 @@ export const PRESETS = {
   high: { res: 1, upscale: 1, sharpen: 1, smooth: 4, polish: 1, shadow: 1, contact: 1, shine: 1, bloom: 1, shafts: 1, fine: 1, aniso: 8 },
   medium: { res: 0.85, upscale: 1, sharpen: 1, smooth: 2, polish: 1, shadow: 0.5, contact: 0, shine: 1, bloom: 1, shafts: 0, fine: 0, aniso: 4 },
   low: { res: 0.7, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0, shafts: 0, fine: 0, aniso: 1 },
+  mobile: { res: 1, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0.5, shafts: 0, fine: 0, aniso: 4 },   // a small screen has few points, so it can afford all of them; the costly extras hardly show on it
 };
 export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [1, 0], sharpen: [2, 1, 0], smooth: [8, 4, 2, 0], polish: [1, 0], shadow: [2, 1, 0.5], contact: [2, 1, 0], shine: [2, 1, 0], bloom: [1, 0.5, 0], shafts: [1, 0], fine: [1, 0], aniso: [16, 8, 4, 1] };
 /** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. */
