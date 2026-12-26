@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, wrapAngle } from '../core/math.js';
 import { PANE } from '../render/psychedelia.js';
+import { ROAD } from '../audio/sounds.js';
 import { lookOf } from '../render/styles.js';
 import { PartySession, calm } from '../party/PartySession.js';
 import { familyOf, padWords } from '../input/pads.js';
@@ -23,7 +24,7 @@ import { SHOW, buildMouths, buildRails, buildRolling } from './railSet.js';
 import { buildFronts } from './hallSet.js';
 import { makeTrack } from './tracks.js';
 import { buildWalkers } from './walkers.js';
-import { LAND_TUNES, RideMusic } from './music.js';
+import { LittleSounds, OPEN, ParkRadio, bedOf, heardBy, landsAt, together } from './park.js';
 import { RideNoise, countdown, shakeOf, stepOf } from './feel.js';
 import { carve, gloomAt } from './caves.js';
 import { saying } from './theatre.js';
@@ -58,7 +59,7 @@ export class ResortSession extends PartySession {
   /** entrants: the players. world: { map, from, clock }. */
   constructor(entrants, world, kit) {
     super('resort', entrants, { game: RESORT, seed: 'FLOCKLAND', extra: { map: world.map, from: world.from ?? 0, clock: world.clock, hour: world.hour ?? 'auto', cue: world.cue ?? null }, look: { ...lookOf('boardwalk', 'liquid'), index: 90, horizon: new THREE.Color('#b9cbdc'), fog: new THREE.Color('#b9cbdc') }, set: (s, scene, ses) => ses.furnish(s, scene) }, kit);
-    this.land.visible = false; Object.assign(this.sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, far: 190 }); this.sun.shadow.camera.updateProjectionMatrix(); this.sun.shadow.normalBias = 0.05; this.where = this.sim.birds.map(() => ({ id: null, t: 0, since: 0 })); this.music = new RideMusic(this.audio); this.hello = 5; this.eyes.forEach((E, k) => { E.yaw = this.humans[k]?.view ?? 0; });
+    this.land.visible = false; Object.assign(this.sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, far: 190 }); this.sun.shadow.camera.updateProjectionMatrix(); this.sun.shadow.normalBias = 0.05; this.where = this.sim.birds.map(() => ({ id: null, t: 0, since: 0 })); this.radio = new ParkRadio(this.audio); this.radio.load(); this.bits = new LittleSounds(this.audio); this.hello = 5; this.eyes.forEach((E, k) => { E.yaw = this.humans[k]?.view ?? 0; });
   }
   furnish(s, scene) {
     const M = s.map, B = new Bricks(scene, { size: 260, real: realKit() }), T = { ...s.tracks }; { const t = (T[SHOW.id] = makeTrack(M.tracks[SHOW.on], SHOW.o)); t.each = t.lap / SHOW.trains; t.late = 0; } { /* no tree grows on a track */ const on = new Set(), key = (x, z) => `${Math.round(x / 3)}/${Math.round(z / 3)}`; for (const id in T) { const t = T[id]; for (let k = 0; k < t.N; k++) if (t.Y[k] < 16) for (const a of RIDE[id]?.race || id === 'rapids' ? [-6, -3, 0, 3, 6] : [-3, 0, 3]) for (const b of RIDE[id]?.race || id === 'rapids' ? [-6, -3, 0, 3, 6] : [-3, 0, 3]) on.add(key(t.X[k] + a, t.Z[k] + b)); } for (const R of RIDES) for (const [x, z] of R.gates) on.add(key(x * K, z * K)); for (const R of [...M.rooms, ...M.stands]) if (R.x !== undefined) for (const u of [-2, 0, 2]) for (const v of [0, 2, 4]) on.add(key(R.x + u * Math.cos(R.a) + v * Math.sin(R.a), R.z - u * Math.sin(R.a) + v * Math.cos(R.a))); for (const S of SITES) for (let a = -S.r - 2; a <= S.r + 2; a += 2) for (let c = -S.r - 2; c <= S.r + 2; c += 2) on.add(key(S.x * K + a, S.z * K + c)); for (const A of ACTS) for (let a = -7; a <= 7; a += 2) for (let c = -7; c <= 7; c += 2) on.add(key(A.x + a, A.z + c)); for (const A of ACTS) for (let u = -4; u <= 4; u += 2) for (let v = 6; v <= 18; v += 2) on.add(key(A.x + u * Math.cos(A.psi) + v * Math.sin(A.psi), A.z - u * Math.sin(A.psi) + v * Math.cos(A.psi))); for (const [x, z, r] of FLOORS) for (let a = -r; a <= r; a += 3) for (let c = -r; c <= r; c += 3) if (a * a + c * c < r * r) on.add(key(x + a, z + c)); for (const R of RIDES) if (R.front) { const [x, z, q] = R.front; for (let u = -10; u <= 10; u += 2) for (let v = -4; v <= 18; v += 2) on.add(key(x * K + Math.cos(q) * u + Math.sin(q) * v, z * K - Math.sin(q) * u + Math.cos(q) * v)); } M.nearTrack = (x, z) => on.has(key(x, z)); }
@@ -81,7 +82,7 @@ export class ResortSession extends PartySession {
       if (Q) { m.root.rotation.order = 'YXZ'; if (Q.lie) { m.root.position.set(Q.x + Math.sin(Q.a) * 2.1, Q.y + 0.72, Q.z + Math.cos(Q.a) * 2.1); m.root.rotation.set(-Math.PI / 2, Q.a, 0); } else { m.root.position.set(Q.x, Q.y - SIT, Q.z); m.root.rotation.set(0, Q.a, 0); } this.discs[i].visible = false; }
       else if (on) { const R = RIDE[b.ride.id]; seatAt(R, this.sim.tracks, at, b.ride.n, S0); const v = this.view[i], sit = R.id === 'horses' || R.id === 'critters' ? 0.35 : R.id === 'cars' || R.id === 'racers' ? 0.6 : SIT; Object.assign(v, { x: S0.x, y: S0.y, z: S0.z, psi: S0.psi }); m.root.rotation.order = 'YXZ'; m.root.position.set(S0.x - S0.ux * sit, S0.y - S0.uy * sit, S0.z - S0.uz * sit); m.root.rotation.set(-S0.pitch, S0.psi, S0.bank); this.discs[i].visible = false; }
       const W = this.where[i]; if ((W.since -= dt) <= 0) { W.since = 0.4; const id = inRoom(b) ? null : this.sim.map.land(b.x, b.z); if (id && id !== W.id) { W.id = id; W.t = 3.6; } } W.t = Math.max(0, W.t - dt); });
-    this.claps(live); this.bangs(live); this.sing(live); (this.noises ??= new RideNoise(this.audio, this.input)).tick(this.humans, this.sim.tracks, at, live);
+    this.claps(live); this.bangs(live); this.sing(live, dt); (this.noises ??= new RideNoise(this.audio, this.input)).tick(this.humans, this.sim.tracks, at, live);
   }
   /** What a bird wears and carries; what it is just looking at goes on at once. */
   wearing(b, m, i) { const w = b.pick && WARES[b.pick.list[b.pick.i]], want = { hat: b.hat ?? null, back: b.back ?? null, beak: b.hold?.id ?? null, left: b.hold?.all ? b.hold.left / b.hold.all : 1 }; if (w) { want[w.slot] = b.pick.list[b.pick.i]; if (w.slot === 'beak') want.left = 1; } const key = `${want.hat}/${want.back}/${want.beak}/${want.left}`, W = (this.worn2 ??= [])[i]; if (W?.m === m && W.key === key) return; this.worn2[i] = { m, key }; dressUp(m, want); }
@@ -97,9 +98,13 @@ export class ResortSession extends PartySession {
     else if (o.show.at0 && Math.floor(o.t / 15) !== Math.floor(was / 15) && o.t > 0) { const v = clamp(1 - this.farFrom(o, b) / o.show.hear, 0, 1); if (v > 0) A.hiss(out, { t: 1.8, f: 900, g: v * 0.2 }); }
     if (was < 0 && o.t >= 0 && this.farFrom(o, b) < o.show.hear) A.fx?.('cheer', { i: b.human }); if (was < o.show.len - 2 && o.t >= o.show.len - 2 && this.farFrom(o, b) < o.show.hear) A.fx?.('cheer', { i: b.human });
   }
-  /** One tune at a time: the ride somebody sits on, else the nearest one, else the land. */
-  sing(live) {
-    const on = live && this.settings.music !== 'off' && this.settings.sound !== false, L = this.humans, rider = L.find((b) => b.ride), b = rider ?? L[0]; if (!b) return; if (inRoom(b)) return this.music.play(roomTune(this.sim, roomOf(this.sim, b)), 0.62, on); { const o = showOn(this.sim); if (o && o.t >= 0 && !rider) { const d = this.farFrom(o, b), v = 1.2 - d / o.show.hear; if (v > 0.12) return this.music.play(o.show.tune, clamp(v, 0, 1), on); } } let key = LAND_TUNES[this.where[b.id].id] ?? null, vol = 0.55; if (rider) { key = RIDE[rider.ride.id].tune; vol = 1; } else { let d = 26; for (const R of RIDES) for (const [x, z] of [...R.gates, ...(R.at ? [R.at] : [])]) { const q = Math.hypot(b.x - x * K, b.z - z * K); if (q < d) { d = q; key = R.tune; vol = clamp(1.25 - q / 26, 0.35, 1); } } const n = nearestAct(this.sim, b.x, b.z, 34); if (n && n.t > 0 && n.t < LEN && n.d < d + 8) { key = n.A.tune; vol = clamp(1.3 - n.d / 34, 0.2, 1); } } this.music.play(key, vol, on);
+  /** The sound of the place under the music, for the frame in main.js. */
+  get foley() { return this.place ?? super.foley; }
+  /** Everything that plays round the birds on this screen: see park.js. Indoors only the music of the room. */
+  sing(live, dt = 0) {
+    const on = live && this.settings.music !== 'off' && this.settings.sound !== false, L = this.humans, R = this.radio; if (!L.length) return; const o = showOn(this.sim), show = o && o.t >= 0 ? o : null; if ((this.around ??= { t: 0 }).t <= 0) this.around = { t: 0.25, by: L.map((b) => landsAt(this.sim.map, b.x, b.z)) }; this.around.t -= dt;
+    const lists = L.map((b, i) => (inRoom(b) ? [{ id: 'room', key: roomTune(this.sim, roomOf(this.sim, b)), vol: 0.7, dull: 0 }] : heardBy(this.sim, b, { K, lands: this.around.by[i], show, far: show ? this.farFrom(show, b) : 0 }))); for (const q of lists.flat()) if (q.id === 'room') q.id = `room:${q.key}`;
+    R.frame(together(lists), on, L.length === 1 ? { x: L[0].x, z: L[0].z, view: this.eyes[0]?.yaw ?? L[0].psi } : {}); const all = live && this.settings.sound !== false, b = L[0], land = this.where[b.id].id; const bed = !all || inRoom(b) || (b.ride && !OPEN.has(b.ride.id)) ? null : bedOf(land, NIGHT.value); if (!this.place || this.place.bed !== bed) this.place = { ...ROAD, bed }; for (const q of L) if (!inRoom(q)) this.bits.tick(dt, q, this.where[q.id].id, K, all);
   }
   /** Inside the mountain the mountain itself is not drawn, only the cave. */
   cave(b) { return b.ride?.id === 'rapids' && caveAt(this.sim.map, b.x, b.y, b.z); }
@@ -159,7 +164,7 @@ export class ResortSession extends PartySession {
     const g = this.hud.g, r = 60 * k, cx = x + r, cy = y - r, out = b.ride && RIDE[b.ride.id].hall ? RIDE[b.ride.id].gates[0] : null, step = doorstep(this.sim, b), v = step ? { x: step[0], z: step[1], view: step[2] + Math.PI } : out ? { x: out[0] * K, z: out[1] * K, view: this.view[b.id].view } : this.view[b.id], span = 150, [mx, mz] = onMap(v.x, v.z), P = drawMap(this.sim.map), s = r / (span / CELL / 2), q = r / span; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = INK; g.fill(); g.clip(); g.drawImage(P, mx - r / s, mz - r / s, (r * 2) / s, (r * 2) / s, cx - r, cy - r, r * 2, r * 2); const dot = (px, pz, c, n) => { const dx = (px - v.x) * q, dz = (pz - v.z) * q; if (Math.hypot(dx, dz) > r) return; g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(cx + dx, cy + dz, n * k, 0, 7); g.fill(); g.stroke(); };
     for (const R of this.sim.map.rooms) if (R.x !== undefined && Math.abs(R.x - v.x) < span && Math.abs(R.z - v.z) < span) dot(R.x, R.z, '#fff3d1', 1.9); for (const R of RIDES) for (const [a, c] of R.gates) dot(a * K, c * K, '#ff3f97', 3.4); { const o = showOn(this.sim); if (o) dot(o.show.from[0] * K, o.show.from[1] * K, '#ffd21f', 4.6); } for (const A of ACTS) if (Math.abs(A.x - v.x) < span && Math.abs(A.z - v.z) < span && actOn(this.sim, A) !== null) dot(A.x, A.z, '#9ff0ff', 3.4); for (const o of this.view) if (o.id !== b.id) dot(o.x, o.z, this.sim.birds[o.id].color, 4); g.restore(); g.strokeStyle = '#ffc61a'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.save(); g.translate(cx, cy); g.rotate(Math.PI - v.view); g.fillStyle = b.color; g.strokeStyle = CREAM; g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(0, -7.5 * k); g.lineTo(5 * k, 6 * k); g.lineTo(-5 * k, 6 * k); g.closePath(); g.fill(); g.stroke(); g.restore();
   }
-  dispose() { this.models.forEach(undress); dimGloss(1); NIGHT.value = 0; this.music.stop(); this.noises?.on.forEach((_, i) => this.noises.stop(i)); super.dispose(); }
+  dispose() { this.models.forEach(undress); dimGloss(1); NIGHT.value = 0; this.radio.stop(); this.noises?.on.forEach((_, i) => this.noises.stop(i)); super.dispose(); }
 }
 /** A long line in two, at the space nearest the middle. */
 const halves = (s) => { const m = s.length / 2; let at = -1; for (let i = 0; i < s.length; i++) if (s[i] === ' ' && Math.abs(i - m) < Math.abs(at - m)) at = i; return at < 0 ? [s] : [s.slice(0, at), s.slice(at + 1)]; };

@@ -1,5 +1,6 @@
 // The street shows on stage: the cast flies in, plays in time with the tune and flies off again. Their boards and props stay.
 import * as THREE from 'three';
+import { thin } from './real.js';
 import { Cast, KINDS, figurePaint } from './figures.js';
 import './players.js';
 import { ACTS, LEN, actOn, castAt, placeOf } from './popups.js';
@@ -21,8 +22,8 @@ function boards(group) {
 export function buildPopups(scene, B) {
   const group = new THREE.Group(); scene.add(group); boards(group); const made = new Map(), props = new Map();
   for (const A of ACTS) { if (A.season && !yule()) continue; const { x, z } = placeOf(A, 5.3, 1.6, P), a = A.psi - 0.25; for (const e of [-0.78, 0.78]) { B.put('box', '#5a4028', x + cos(a) * e + sin(a) * 0.22, 1.25, z - sin(a) * e + cos(a) * 0.22, 0.09, 2.6, 0.09, { ry: a, rx: -0.22, order: 'YXZ' }).put('box', '#5a4028', x + cos(a) * e - sin(a) * 0.4, 1.2, z - sin(a) * e - cos(a) * 0.4, 0.08, 2.5, 0.08, { ry: a, rx: 0.28, order: 'YXZ' }); } }
-  const make = (A) => { const C = new Cast(), g = new THREE.Group(); A.cast.forEach(([kind, , , , s = 1], n) => { C.add(kind, A.x, 0, A.z, { s: kind === 'bubble' ? 0.8 : s, move: 'bob', c: '#ffffff' }); const L = C.by.get(kind), f = L[L.length - 1]; f.i = n; f.ry = A.psi; }); C.done(g, figurePaint()); for (const L of C.by.values()) for (const f of L) f.move = 'act'; for (const m of g.children) { m.frustumCulled = false; m.castShadow = true; } group.add(g); const beat = (RIDE_TUNES[A.tune]?.bpm ?? 120) / 60; return { C, g, beat }; };
-  const set = (A) => { const C = new Cast(), g = new THREE.Group(); for (const [kind, u, v] of A.props ?? []) { placeOf(A, u, v, P); C.add(kind, P.x, 0, P.z, { ry: A.psi, move: 'still', c: '#ffffff' }); } if (C.all) C.done(g, figurePaint()); for (const m of g.children) m.castShadow = true; group.add(g); return g; };
+  const make = (A) => { const C = new Cast(), g = new THREE.Group(); A.cast.forEach(([kind, , , , s = 1], n) => { C.add(kind, A.x, 0, A.z, { s: kind === 'bubble' ? 0.8 : s, move: 'bob', c: '#ffffff' }); const L = C.by.get(kind), f = L[L.length - 1]; f.i = n; f.ry = A.psi; }); C.done(g, thin(figurePaint())); for (const L of C.by.values()) for (const f of L) f.move = 'act'; for (const m of g.children) { m.frustumCulled = false; m.castShadow = true; } group.add(g); const beat = (RIDE_TUNES[A.tune]?.bpm ?? 120) / 60; return { C, g, beat }; };
+  const set = (A) => { const C = new Cast(), g = new THREE.Group(); for (const [kind, u, v] of A.props ?? []) { placeOf(A, u, v, P); C.add(kind, P.x, 0, P.z, { ry: A.psi, move: 'still', c: '#ffffff' }); } if (C.all) C.done(g, thin(figurePaint())); for (const m of g.children) m.castShadow = true; group.add(g); return g; };
   return { group, tick(s, time, eyes) { for (const A of ACTS) { if (A.season && !yule()) continue; const near = eyes.some((e) => abs(e.x - A.x) < 130 && abs(e.z - A.z) < 130); let q = props.get(A.id); if (near && !q) props.set(A.id, (q = set(A))); if (q) q.visible = near; const t = near ? actOn(s, A, time) : null; let a = made.get(A.id); if (near && t !== null && !a) made.set(A.id, (a = make(A))); if (!a) continue; a.g.visible = near && t !== null; if (!a.g.visible) continue; NOW.t = t; NOW.A = A; NOW.beat = a.beat; NOW.time = time; a.C.tick(time); } } };
 }
 const NOW = { t: 0, A: null, beat: 2, time: 0 };

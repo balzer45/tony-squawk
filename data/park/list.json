@@ -1,0 +1,1042 @@
+{
+"gate-1": [
+76.9,
+"Ticket in Your Beak",
+"land"
+],
+"gate-2": [
+71.9,
+"One Leg on the Turnstile",
+"land"
+],
+"gate-3": [
+69.4,
+"Good Morning, Feathers",
+"land"
+],
+"gate-4": [
+79.0,
+"All the Lawns Are Pink",
+"land"
+],
+"street-1": [
+74.6,
+"Main Strut Two-Step",
+"land"
+],
+"street-2": [
+74.6,
+"The Ostrich and the Omnibus",
+"land"
+],
+"street-3": [
+62.5,
+"Penny Farthing Feathers",
+"land"
+],
+"street-4": [
+54.3,
+"Under the Gaslight",
+"land"
+],
+"street-5": [
+67.1,
+"Strut of Dreams",
+"land"
+],
+"jungle-1": [
+80.7,
+"Bamboo After Rain",
+"land"
+],
+"jungle-2": [
+69.4,
+"Canopy Drums",
+"land"
+],
+"jungle-3": [
+65.0,
+"The Quiet Parrot",
+"land"
+],
+"jungle-4": [
+81.6,
+"Market by the River",
+"land"
+],
+"jungle-5": [
+74.6,
+"Lantern Moth",
+"land"
+],
+"orleans-1": [
+70.5,
+"Fritters at Midnight",
+"land"
+],
+"orleans-2": [
+84.1,
+"Balcony Weather",
+"land"
+],
+"orleans-3": [
+69.3,
+"Rue de la Plume",
+"land"
+],
+"orleans-4": [
+64.6,
+"Slow Boat, Fast Clarinet",
+"land"
+],
+"orleans-5": [
+72.3,
+"Shutters Half Closed",
+"land"
+],
+"bayou-1": [
+72.3,
+"Fireflies and Fiddles",
+"land"
+],
+"bayou-2": [
+66.7,
+"Mudbug Morning",
+"land"
+],
+"bayou-3": [
+60.3,
+"Cypress Knees",
+"land"
+],
+"bayou-4": [
+75.3,
+"Gumbo Parade",
+"land"
+],
+"frontier-1": [
+77.5,
+"Red Rock Sundown",
+"land"
+],
+"frontier-2": [
+79.0,
+"Four Hundred Miles of Dust",
+"land"
+],
+"frontier-3": [
+76.4,
+"Riverboat Fiddler",
+"land"
+],
+"frontier-4": [
+68.0,
+"Lonesome Heron",
+"land"
+],
+"frontier-5": [
+74.2,
+"Gold in Them Reeds",
+"land"
+],
+"island-1": [
+59.0,
+"Low Tide, High Legs",
+"land"
+],
+"island-2": [
+55.5,
+"Map with a Bite in It",
+"land"
+],
+"galaxy-1": [
+81.4,
+"Dust over the Outpost",
+"land"
+],
+"galaxy-2": [
+89.0,
+"Two Moons, No Shade",
+"land"
+],
+"galaxy-3": [
+67.1,
+"Radio from the Next Planet",
+"land"
+],
+"galaxy-4": [
+75.0,
+"Old Stones Listening",
+"land"
+],
+"fantasy-1": [
+59.9,
+"Once Upon a Feather",
+"land"
+],
+"fantasy-2": [
+65.0,
+"The Castle at Breakfast",
+"land"
+],
+"fantasy-3": [
+61.2,
+"Turret and Tower",
+"land"
+],
+"fantasy-4": [
+57.5,
+"Carousel of Eggs",
+"land"
+],
+"fantasy-5": [
+57.9,
+"Little Village Clock",
+"land"
+],
+"toon-1": [
+75.5,
+"Banana Peel Boogie",
+"land"
+],
+"toon-2": [
+69.3,
+"Everything Honks",
+"land"
+],
+"toon-3": [
+72.3,
+"Falling Up the Stairs",
+"land"
+],
+"toon-4": [
+79.0,
+"Rubber Mallet Morning",
+"land"
+],
+"tomorrow-1": [
+74.6,
+"Monorail to Yesterday",
+"land"
+],
+"tomorrow-2": [
+73.4,
+"Chrome and Clouds",
+"land"
+],
+"tomorrow-3": [
+64.8,
+"The House of 1986",
+"land"
+],
+"tomorrow-4": [
+60.7,
+"Orbit in Pastel",
+"land"
+],
+"tomorrow-5": [
+65.0,
+"People Mover",
+"land"
+],
+"vista-1": [
+81.6,
+"Red Car to the Sea",
+"land"
+],
+"vista-2": [
+74.4,
+"First Bird off the Train",
+"land"
+],
+"vista-3": [
+71.9,
+"Fountain Pen Foxtrot",
+"land"
+],
+"vista-4": [
+67.1,
+"Elysian Shuffle",
+"land"
+],
+"vista-5": [
+68.0,
+"Moon over the Trolley Wire",
+"land"
+],
+"holly-1": [
+67.8,
+"Almost Famous Feet",
+"land"
+],
+"holly-2": [
+76.5,
+"Take Forty-One",
+"land"
+],
+"holly-3": [
+84.1,
+"Klieg Light Serenade",
+"land"
+],
+"holly-4": [
+62.2,
+"Backlot Swing",
+"land"
+],
+"hero-1": [
+63.3,
+"Capes at the Door",
+"land"
+],
+"hero-2": [
+77.1,
+"The Engineers Upstairs",
+"land"
+],
+"hero-3": [
+72.8,
+"Rooftop Landing",
+"land"
+],
+"cars-1": [
+65.0,
+"Neon at the Cone Motel",
+"land"
+],
+"cars-2": [
+64.6,
+"Tail Fins and Taffy",
+"land"
+],
+"cars-3": [
+74.1,
+"Sixty-Six and a Half",
+"land"
+],
+"cars-4": [
+67.0,
+"Doo-Wop at the Drive-In",
+"land"
+],
+"cars-5": [
+72.0,
+"Last Gas for a Hundred Miles",
+"land"
+],
+"pier-1": [
+70.6,
+"Salt Water Sousaphone",
+"land"
+],
+"pier-2": [
+76.6,
+"Taffy Pull",
+"land"
+],
+"pier-3": [
+76.5,
+"Ukulele Undertow",
+"land"
+],
+"pier-4": [
+59.7,
+"Boardwalk Waltz",
+"land"
+],
+"pier-5": [
+62.5,
+"Longboard Feathers",
+"land"
+],
+"gardens-1": [
+60.6,
+"Lawns on the Water",
+"land"
+],
+"gardens-2": [
+61.2,
+"Parasol Waltz",
+"land"
+],
+"gardens-3": [
+67.0,
+"Evening Lanterns",
+"land"
+],
+"gardens-4": [
+64.5,
+"Picnic for Forty",
+"land"
+],
+"square-1": [
+60.0,
+"Fog on the Cable Line",
+"land"
+],
+"square-2": [
+75.9,
+"Noodles at Dusk",
+"land"
+],
+"square-3": [
+69.7,
+"Paper Dragon Kite",
+"land"
+],
+"square-4": [
+67.1,
+"Hill Street Bells",
+"land"
+],
+"grizzly-1": [
+73.0,
+"Pine Sap and Coffee",
+"land"
+],
+"grizzly-2": [
+70.7,
+"Over the Airfield",
+"land"
+],
+"grizzly-3": [
+71.9,
+"Canoe on the Porch",
+"land"
+],
+"grizzly-4": [
+65.0,
+"Bear Shaped Cloud",
+"land"
+],
+"grizzly-5": [
+73.9,
+"Trail Mix",
+"land"
+],
+"downtown-1": [
+71.7,
+"Sandals and Sunglasses",
+"land"
+],
+"downtown-2": [
+62.3,
+"Rooftop Guitar",
+"land"
+],
+"downtown-3": [
+80.7,
+"Late Checkout",
+"land"
+],
+"downtown-4": [
+69.7,
+"Window Shopping",
+"land"
+],
+"hotels-1": [
+71.3,
+"Lobby with a Fireplace",
+"land"
+],
+"hotels-2": [
+65.8,
+"Poolside Uke",
+"land"
+],
+"hotels-3": [
+66.6,
+"Redwood Beams",
+"land"
+],
+"rail": [
+40.6,
+"All Aboard the Long Way Round",
+"ride"
+],
+"mono": [
+44.3,
+"Over the Rooftops",
+"ride"
+],
+"mine": [
+49.4,
+"Wildest Ride in the Rocks",
+"ride"
+],
+"alps": [
+42.7,
+"Down the Ice",
+"ride"
+],
+"space": [
+47.5,
+"Lights Out",
+"ride"
+],
+"toon": [
+52.0,
+"The Gosling Coaster",
+"ride"
+],
+"pier": [
+43.8,
+"The Longest Coaster in the Resort",
+"ride"
+],
+"farm": [
+49.9,
+"Flying School",
+"ride"
+],
+"circus": [
+47.1,
+"Little Train That Thinks It Can",
+"ride"
+],
+"music_box": [
+46.9,
+"Villages the Size of Your Foot",
+"ride"
+],
+"motor": [
+52.6,
+"No Licence Needed",
+"ride"
+],
+"haunt": [
+49.0,
+"Happy Ghosts",
+"ride"
+],
+"shanty": [
+50.7,
+"A Town with Pirates in It",
+"ride"
+],
+"temple": [
+44.3,
+"The Forbidden Egg",
+"ride"
+],
+"pelican": [
+41.7,
+"Over the Rooftops at Night",
+"ride"
+],
+"jalopy": [
+44.6,
+"One Afternoon with the Car",
+"ride"
+],
+"wish": [
+41.5,
+"The Cottage in the Wood",
+"ride"
+],
+"puppet": [
+39.2,
+"A Real One",
+"ride"
+],
+"odd": [
+46.2,
+"Down the Hole",
+"ride"
+],
+"honey": [
+48.8,
+"A Very Sticky Dream",
+"ride"
+],
+"blast": [
+47.5,
+"Everything That Glows",
+"ride"
+],
+"galaxy": [
+43.3,
+"Flight to Somewhere",
+"ride"
+],
+"smuggle": [
+51.6,
+"You Pay for the Scratches",
+"ride"
+],
+"order": [
+46.6,
+"The Ship Came Down",
+"ride"
+],
+"flail": [
+51.6,
+"The Cartoon Started Without a Driver",
+"ride"
+],
+"cab": [
+47.0,
+"A Puddle of Something Slippery",
+"ride"
+],
+"tiny": [
+54.8,
+"Little Birds of Every Country",
+"ride"
+],
+"zydeco": [
+52.0,
+"Party up the River",
+"ride"
+],
+"deep": [
+58.0,
+"Something with a Light on Its Head",
+"ride"
+],
+"river": [
+45.7,
+"Paddle Steamer",
+"ride"
+],
+"canoe": [
+48.8,
+"You Paddle, the Frog Shouts",
+"ride"
+],
+"wade": [
+47.2,
+"All of His Jokes",
+"ride"
+],
+"soar": [
+54.9,
+"Your Feet Over the Ice",
+"ride"
+],
+"closet": [
+45.5,
+"The Night Shift",
+"ride"
+],
+"coral": [
+57.3,
+"Everybody Can Dance Down Here",
+"ride"
+],
+"web": [
+46.8,
+"All the Little Robots",
+"ride"
+],
+"booth": [
+43.5,
+"An Endless Supply of Peas",
+"ride"
+],
+"freefall": [
+41.8,
+"Then Somebody Turns the Music On",
+"ride"
+],
+"rapids": [
+39.6,
+"Up the Bear and Down the Wet Way",
+"ride"
+],
+"highway": [
+44.1,
+"Two Cars, One Line",
+"ride"
+],
+"jellyhop": [
+40.5,
+"Up in the Kelp",
+"ride"
+],
+"tractor": [
+48.4,
+"Nobody Asked the Tractors",
+"ride"
+],
+"rooster": [
+40.5,
+"Twelve Tiny Cars at a Dance",
+"ride"
+],
+"waltz": [
+38.3,
+"Teacups on Plates",
+"ride"
+],
+"organ": [
+38.3,
+"Sixty Painted Ostriches",
+"ride"
+],
+"perch": [
+45.7,
+"The Tune the Birds Wrote",
+"ride"
+],
+"anthem": [
+68.3,
+"He Stands Up",
+"ride"
+],
+"finale": [
+50.3,
+"The Fish Conducts",
+"ride"
+],
+"parade": [
+41.2,
+"Strut of Dreams, the Parade",
+"ride"
+],
+"glow": [
+49.6,
+"Electric Feathers",
+"ride"
+],
+"mist": [
+54.6,
+"Feathermagic",
+"ride"
+],
+"fountain": [
+47.2,
+"Water in Every Color",
+"ride"
+],
+"skylight": [
+50.6,
+"Wings over the Castle",
+"ride"
+],
+"quartet": [
+49.6,
+"Meet Me on Main Strut",
+"act"
+],
+"quartet-2": [
+49.6,
+"Four Birds, One Umbrella",
+"act"
+],
+"bandstand": [
+57.3,
+"Two-Leg March",
+"act"
+],
+"bandstand-2": [
+57.3,
+"Written for a Mule",
+"act"
+],
+"dixie": [
+55.0,
+"Older than the Tuba",
+"act"
+],
+"dixie-2": [
+55.0,
+"Hot Dog Corner Stomp",
+"act"
+],
+"ragtime": [
+47.4,
+"Sticky Feathers Rag",
+"act"
+],
+"ragtime-2": [
+47.4,
+"Paid by the Key",
+"act"
+],
+"orlegs": [
+43.9,
+"Gumbo Pot Blues",
+"act"
+],
+"orlegs-2": [
+48.8,
+"The Square Is Not Going Anywhere",
+"act"
+],
+"bootflap": [
+52.6,
+"The Captain Cannot Swim",
+"act"
+],
+"bootflap-2": [
+52.6,
+"Contact Lens Jig",
+"act"
+],
+"featherfront": [
+42.7,
+"A Law Against That Moustache",
+"act"
+],
+"featherfront-2": [
+42.8,
+"Swinging Doors",
+"act"
+],
+"hillbeak": [
+53.1,
+"All of Them Called Bill",
+"act"
+],
+"hillbeak-2": [
+53.1,
+"Hay in the Banjo",
+"act"
+],
+"pearly": [
+45.0,
+"Four Thousand Buttons",
+"act"
+],
+"pearly-2": [
+44.9,
+"Knees Up, Beaks Up",
+"act"
+],
+"fibbers": [
+62.9,
+"The Whole Tale in a Hundred Seconds",
+"act"
+],
+"fibbers-2": [
+62.9,
+"Exit, Pursued by a Goose",
+"act"
+],
+"bins": [
+48.8,
+"Nine Dustbins",
+"act"
+],
+"bins-2": [
+43.1,
+"Lids",
+"act"
+],
+"shove": [
+55.1,
+"He Knows What You Ate",
+"act"
+],
+"shove-2": [
+55.0,
+"Recycling Day",
+"act"
+],
+"toaster": [
+51.0,
+"Warning Light",
+"act"
+],
+"toaster-2": [
+55.6,
+"Crumbs in the Circuit",
+"act"
+],
+"squeakers": [
+48.5,
+"Honk Section",
+"act"
+],
+"squeakers-2": [
+53.8,
+"Squeak in C",
+"act"
+],
+"mariachi": [
+42.3,
+"Botones de Plata",
+"act"
+],
+"mariachi-2": [
+42.4,
+"Sombrero Grande",
+"act"
+],
+"papers": [
+46.9,
+"Extra! Extra!",
+"act"
+],
+"papers-2": [
+46.9,
+"Tap the Headline",
+"act"
+],
+"swing": [
+45.5,
+"A Very Long Dress",
+"act"
+],
+"swing-2": [
+45.6,
+"Nickel Hop",
+"act"
+],
+"squad": [
+59.0,
+"Fresh out of the Bucket",
+"act"
+],
+"squad-2": [
+59.0,
+"At Ease, Mostly",
+"act"
+],
+"oddly": [
+52.5,
+"A Door That Is Not There",
+"act"
+],
+"oddly-2": [
+52.5,
+"Old Magic, New Cape",
+"act"
+],
+"rangers": [
+56.0,
+"Songs About Bears",
+"act"
+],
+"rangers-2": [
+56.2,
+"Compass in the Porridge",
+"act"
+],
+"cruisers": [
+51.6,
+"Tail Lights",
+"act"
+],
+"cruisers-2": [
+51.5,
+"Hubcap Hop",
+"act"
+],
+"carol": [
+52.4,
+"Lanterns and Scarves",
+"act"
+],
+"carol-2": [
+56.1,
+"Snow on the Beak",
+"act"
+],
+"rail_b": [
+43.3,
+"Water Tower Stop",
+"ride"
+],
+"river_b": [
+48.4,
+"Mark on the Sounding Line",
+"ride"
+],
+"haunt_b": [
+40.6,
+"Room for One More",
+"ride"
+],
+"shanty_b": [
+53.5,
+"The Goat Has the Keys",
+"ride"
+],
+"tiny_b": [
+40.9,
+"Every Country, Second Verse",
+"ride"
+],
+"wade_b": [
+49.6,
+"The Back Side of Water",
+"ride"
+],
+"soar_b": [
+62.7,
+"Orange Trees Below",
+"ride"
+],
+"deep_b": [
+61.9,
+"A Town Under the Sea",
+"ride"
+],
+"temple_b": [
+46.8,
+"Do Not Look at It",
+"ride"
+],
+"perch_b": [
+48.4,
+"The Flower Basket",
+"ride"
+],
+"mono_b": [
+46.9,
+"Beam over the Gardens",
+"ride"
+],
+"parade_b": [
+55.3,
+"Ribbons down the Street",
+"ride"
+],
+"parade_c": [
+54.1,
+"Everybody Waves",
+"ride"
+],
+"glow_b": [
+52.7,
+"Half a Million Little Lamps",
+"ride"
+],
+"glow_c": [
+47.0,
+"The Dragon Has a Plug",
+"ride"
+],
+"mist_b": [
+58.0,
+"Pictures on the Water",
+"ride"
+],
+"mist_c": [
+47.9,
+"The Big One with the Fire",
+"ride"
+],
+"fountain_b": [
+45.8,
+"Twelve Hundred Jets",
+"ride"
+],
+"fountain_c": [
+41.4,
+"Lagoon Lullaby",
+"ride"
+],
+"skylight_b": [
+49.4,
+"Gold over the Towers",
+"ride"
+],
+"skylight_c": [
+48.4,
+"The Last Big One",
+"ride"
+]
+}

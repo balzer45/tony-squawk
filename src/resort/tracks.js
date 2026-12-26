@@ -2,7 +2,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { K } from './map.js';
 import { makeRng } from '../core/rng.js';
-const hyp = Math.hypot, STEP = 1.2, TICK = 0.05;
+const hyp = Math.hypot, STEP = 1.2, TICK = 0.05, UNDER = 6;
 
 /** A line of points this far apart, closed or there and back, with heights made gentle. o: { up: metres for a level, base, soft: how far a slope is spread, steep, hills, y: heights of your own } */
 function lay(T, o) {
@@ -16,6 +16,9 @@ function lay(T, o) {
   if (o.hills) for (let k = 0; k < N; k++) Y[k] += o.hills * (0.5 - 0.5 * Math.cos((k * STEP) / 9.5)) * (0.6 + 0.4 * Math.sin(k * 0.013));
   if (o.peak) { const lo = Math.min(...Y), k = (o.peak - lo) / (Math.max(...Y) - lo); for (let i = 0; i < N; i++) Y[i] = lo + (Y[i] - lo) * k; }
   { /* no steeper than this, however the levels fall */ const g = (o.steep ?? 0.85) * STEP; for (let r = 0; r < 40; r++) { let bad = false; for (let k = 0; k < N; k++) { const q = (k + 1) % N, d = Y[q] - Y[k]; if (Math.abs(d) > g) { const e = ((Math.abs(d) - g) / 2) * Math.sign(d) * 1.02; Y[q] -= e; Y[k] += e; bad = true; } } if (!bad) break; } }
+  if (T.over?.length) { /* A railroad on a bank is a wall to everybody on foot. Where a path meets it, it either lies level with the ground or runs high enough to walk under, and climbs gently in between */
+    const at = [...new Set(T.over.map(([x, z]) => { let b = 0, d = Infinity; for (let k = 0; k < N; k++) { const q = hyp(X[k] - x, Z[k] - z); if (q < d) { d = q; b = k; } } return b; }))], up = new Set();
+    for (let more = true; more; ) { more = false; for (const k of at) if (!up.has(k) && Y[k] > 1) { up.add(k); more = true; for (let j = -90; j <= 90; j++) { const q = (k + j + N) % N, y = UNDER - Math.max(0, Math.abs(j) * STEP - 6) * 0.09; if (Y[q] < y) Y[q] = y; } } } }
   const s0 = o.stops?.[0]; let k0 = 0; if (s0 && s0.x !== undefined) { let d = Infinity; for (let k = 0; k < N; k++) { const q = hyp(X[k] - s0.x * K, Z[k] - s0.z * K); if (q < d) { d = q; k0 = k; } } }
   for (const [a, b, y, soft] of o.flat ?? []) for (let k = 0; k < N; k++) { const f = ((k - k0 + N) % N) / N, e = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, w = Math.min(e((f - a) / soft + 1), e((b - f) / soft + 1)); Y[k] += (y - Y[k]) * w; }
   if (o.bump) for (const [a, m, b, up] of o.bump) { for (let k = 0; k < N; k++) { const f = ((k - k0 + N) % N) / N; if (f > a && f < b) { const t = f < m ? (f - a) / (m - a) : (b - f) / (b - m); Y[k] += up * t * t * (3 - 2 * t); } } }   /* hills of our own: from, top, to, how high */

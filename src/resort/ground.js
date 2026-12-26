@@ -1,7 +1,7 @@
 // The ground of the resort: paving, lawns, flower beds and water, exactly as they lie on the map. Flat sheets on top of each other, in the order of LAYERS.
 import * as THREE from 'three';
 import { KIND, stuff, wind } from './real.js';
-import { BOX, K, LAYERS } from './map.js';
+import { BOX, COURT, K, LAYERS } from './map.js';
 
 /** Paving of each land: its colour and what it is made of. */
 const { asphalt: ASPHALT, pavers: PAVERS, slabs: SLABS, dirt: DIRT, planks: PLANKS, grass: GRASS, rock: ROCK, water: WATER, brick: BRICK } = KIND;
@@ -18,9 +18,10 @@ function sheet(shapes, ways, dye) {
 }
 /** Everything flat. Returns (t) => void for the water and the clouds. */
 export function groundOf(scene, M) {
-  const tint = (L) => { const p = L[Math.floor(L.length / 2)]; return PAVE[M.land(p[0], p[1])] ?? LAID.path; }, w = BOX.x1 - BOX.x0, d = BOX.z1 - BOX.z0;
+  const tint = (L) => { const p = L[Math.floor(L.length / 2)]; return p[1] === COURT[2] * K ? PAVE.street : PAVE[M.land(p[0], p[1])] ?? LAID.path; }, w = BOX.x1 - BOX.x0, d = BOX.z1 - BOX.z0;
   const lay = (geo, n, color, kind, frost) => { const m = new THREE.Mesh(geo, stuff({ color, vertexColors: kind === null, polygonOffset: true, polygonOffsetFactor: -n * 0.5, polygonOffsetUnits: -n * 6 }, { kind, frost })); m.material.depthWrite = n === 0; m.renderOrder = -60 + n; m.receiveShadow = true; m.castShadow = false; m.frustumCulled = false; scene.add(m); return m; };
   lay(new THREE.PlaneGeometry(w + 1600, d + 1600).rotateX(-Math.PI / 2).translate((BOX.x0 + BOX.x1) / 2, 0, (BOX.z0 + BOX.z1) / 2), 0, '#a39a8c', SLABS, 0);
+  { const tone = new Map(M.lands.map((l) => [l.L, PAVE[l.id] ?? LAID.path])); lay(sheet([...M.lands].reverse().map((l) => [l.L]), [], (L) => tone.get(L)), 0.5, '#ffffff', null, 0); }   /* between the paths a land is paved like its paths */
   LAYERS.forEach((k, i) => { if (!M.ground[k] && !M.ways[k]) return; const soft = k === 'grass' || k === 'wood' || k === 'garden' || k === 'rock'; lay(sheet(M.ground[k], M.ways[k], k === 'path' ? tint : () => LAID[k]), i + 1, '#ffffff', null, soft ? 0.5 : 0); });
   /* the roadway of the Strut, darker than its brick pavements */ const x = 3.4 * K, n = LAYERS.length + 1, road = [[x, 28 * K], [x, 174 * K]];
   lay(sheet([], [{ w: 11.4, L: road }], () => ['#c4bcae', KIND.stone]), n, '#ffffff', null, 0); lay(sheet([], [{ w: 10.4, L: road }], () => LAID.road), n + 1, '#ffffff', null, 0);

@@ -47,9 +47,13 @@ const CLOCK = { value: 0 }, FROST = { value: 0 }; /** How dark it is, 0..1: wind
 /** The pictures of light on the castle during the fireworks. */
 export const CASTLE_LIGHT = { at: { value: new THREE.Vector3(4 * 1.6, -78.5 * 1.6, 46) }, on: { value: 0 }, t: { value: 0 }, a: { value: new THREE.Color('#4a8aff') }, b: { value: new THREE.Color('#ff5ab0') } };
 export const wind = (t) => { CLOCK.value = t; };
+/** Leaves right in front of the camera thin out, so no branch ever hides you or the path. */
+export const PART = 'if(length(vViewPosition)<6.5&&smoothstep(2.6,6.5,length(vViewPosition))<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;';
+/** The same for anything else that may come between you and the camera: guests, bands, carts, trunks. */
+export function thin(mat) { const was = mat.onBeforeCompile, key = mat.customProgramCacheKey?.bind(mat); mat.onBeforeCompile = (s, r) => { was?.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${PART}`); }; mat.customProgramCacheKey = () => `${key?.() ?? ''}/thin`; return mat; }
 /** Lays the tiles over a lit material. The geometry says what each part is made of: aKind, a number from KIND, per corner or per copy. kind: one for all instead. round: shapes with bent sides. */
-export function real(mat, { kind = null, round = false, frost = 1 } = {}) {
-  const T = stack(); mat.customProgramCacheKey = () => `real/${kind}/${round}/${frost}`;
+export function real(mat, { kind = null, round = false, frost = 1, part = false } = {}) {
+  const T = stack(); mat.customProgramCacheKey = () => `real/${kind}/${round}/${frost}/${part}`;
   mat.onBeforeCompile = (s) => {
     s.uniforms.tTiles = { value: T }; s.uniforms.uSpan = { value: SPAN }; s.uniforms.uNow = CLOCK; FROST.value = yule() ? 1 : 0; s.uniforms.uFrost = FROST; s.uniforms.uNight = NIGHT; s.uniforms.uCast = CASTLE_LIGHT.at; s.uniforms.uCastOn = CASTLE_LIGHT.on; s.uniforms.uCastT = CASTLE_LIGHT.t; s.uniforms.uCastA = CASTLE_LIGHT.a; s.uniforms.uCastB = CASTLE_LIGHT.b;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${kind === null ? 'attribute float aKind;' : ''} varying vec3 vAt, vUp; flat varying float vKind; uniform float uNow;`)
@@ -61,7 +65,7 @@ export function real(mat, { kind = null, round = false, frost = 1 } = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n precision highp sampler2DArray; uniform sampler2DArray tTiles; uniform float uSpan[16], uNow, uFrost, uNight, uCastOn, uCastT; uniform vec3 uCast, uCastA, uCastB; varying vec3 vAt, vUp; flat varying float vKind; vec3 rT, rB; vec4 rTile; float rGloss; int rK;
       float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float rn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+1.),f.x),f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        rK=int(vKind+.5); vec3 rN=normalize(vUp), rA=abs(rN); rTile=vec4(.6,.5,.5,.1); rT=vec3(1.,0.,0.); rB=vec3(0.,1.,0.);
+        rK=int(vKind+.5); ${part ? '' : 'if(rK==8)'}{ ${PART} } vec3 rN=normalize(vUp), rA=abs(rN); rTile=vec4(.6,.5,.5,.1); rT=vec3(1.,0.,0.); rB=vec3(0.,1.,0.);
         #ifdef FLAT_SHADED
           rN=normalize(cross(dFdx(vAt),dFdy(vAt))); rA=abs(rN);
         #endif

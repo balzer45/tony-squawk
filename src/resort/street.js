@@ -1,23 +1,24 @@
 // What stands about in a park, down to the last trash can: cans, benches, lamps, planters, carts, tables under umbrellas. Each land has its own. The places are worked out from the map alone, so the rules know them too.
 import { makeRng } from '../core/rng.js';
-import { K } from './map.js';
+import { K, PASSAGES } from './map.js';
 import { RIDES } from './rides.js';
 import { KIND } from './real.js';
 import { offRoute } from './shows.js';
 const hyp = Math.hypot, { sin, cos, PI } = Math;
 /** How far apart things of a kind stand, and how much room they take. */
-const SORT = { lamp: [21, 0.5], can: [19, 0.75], bench: [25, 1.2], pot: [30, 0.95], cart: [95, 1.7], table: [40, 1.5], post: [46, 0.4] };
+const SORT = { lamp: [21, 0.5], can: [19, 0.75], bench: [25, 1.45], pot: [30, 0.95], cart: [95, 1.7], table: [40, 1.5], post: [46, 0.4] };
 /** Finds the places: along the edges of the paths, off every track, clear of the doors of the rides and of where people walk. Kept in M.kit: [kind, x, z, facing, land]. */
 export function layStreet(M) {
   if (M.kit) return M.kit; const rng = makeRng('TRASHCAN'), busy = new Set(), key = (x, z) => Math.floor(x / 2) * 65536 + Math.floor(z / 2), mark = (x, z, r) => { for (let a = -r; a <= r; a += 1.5) for (let b = -r; b <= r; b += 1.5) busy.add(key(x + a, z + b)); };
   const along = (P, r, loop) => { for (let i = loop ? 0 : 1; i < P.length; i++) { const a = P[(i + P.length - 1) % P.length], b = P[i], n = Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / 2) || 1; for (let k = 0; k <= n; k++) mark(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, r); } };
   for (const t of Object.values(M.tracks)) along(t.P, 3, t.loop); for (const { w, L } of M.ways.path) along(L, Math.max(1.5, w * 0.34)); for (const R of RIDES) { for (const [x, z] of R.gates) mark(x * K, z * K, 7.5); if (R.at) mark(R.at[0] * K, R.at[1] * K, R.r * K + 3); if (R.front) { const [x, z, q] = R.front; for (let v = 0; v < 18; v += 3) for (let u = -9; u <= 9; u += 3) mark(x * K + cos(q) * u + sin(q) * v, z * K - sin(q) * u + cos(q) * v, 1.5); } }
+  for (const [w, a, b, c, d] of [...PASSAGES, [13, 4, 304, 4, 262], [7, -26, 262, 35, 262]]) along([[a * K, b * K], [c * K, d * K]], (w * K) / 2);   /* the gateway and the passages behind it stay open */
   const clear = (x, z) => { const o = offRoute(x, z); return !o || o.far > 4.6; }, open = (x, z) => { if (!clear(x, z)) return false; const c = M.code(x, z); return (c === 6 || c === 11) && !M.high(x, z); }, spots = [], out = [], near = new Map(), cell = (x, z) => `${Math.floor(x / 48)}/${Math.floor(z / 48)}`;
   for (let x = -450 * K; x < 320 * K; x += 2.2) for (let z = -400 * K; z < 915 * K; z += 2.2) { if (!open(x, z) || busy.has(key(x, z))) continue; for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2, u = sin(a), v = cos(a); if (!open(x - u * 1.7, z - v * 1.7) && open(x + u * 3, z + v * 3) && open(x + u * 5.5, z + v * 5.5)) { spots.push([x, z, a]); break; } } }
   for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)), q = spots[i]; spots[i] = spots[j]; spots[j] = q; }
   const kinds = Object.keys(SORT); for (const [x, z, a] of spots) { const id = M.land(x, z); if (!id || id === 'downtown') continue; const c = cell(x, z), G = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) G.push(...(near.get(cell(x + i * 48, z + j * 48)) ?? [])); let close = 99; const d = {}; for (const [k, X, Z] of G) { const e = hyp(X - x, Z - z); close = Math.min(close, e); d[k] = Math.min(d[k] ?? 99, e); } if (close < 3.6) continue; let best = null, need = 0; for (const k of kinds) { const q = (d[k] ?? 200) / SORT[k][0]; if (q > 1 && q > need) { need = q; best = k; } } if (!best || (best === 'cart' && !['street', 'esplanade', 'fantasy', 'vista', 'holly', 'pier', 'tomorrow', 'frontier', 'orleans', 'square'].includes(id))) continue; const it = [best, x, z, a, id]; out.push(it); const l = near.get(c); if (l) l.push(it); else near.set(c, [it]); }
-  for (const [x, z] of M.lamps) if (M.land(x, z) && clear(x, z)) out.push(['lamp', x, z, 0, M.land(x, z)]); for (const [x, z] of M.benches) if (M.land(x, z) && clear(x, z) && !busy.has(key(x, z))) out.push(['bench', x, z, 0, M.land(x, z)]);
-  for (const [k, x, z, a] of out) { const r = SORT[k][1], w = k === 'bench' ? 0.6 : r, c = cos(a), s = sin(a), P = [[-r, -w], [r, -w], [r, w], [-r, w]].map(([u, v]) => [x + c * u + s * v, z - s * u + c * v]); for (let i = 0; i < 4; i++) M.block(P[i], P[(i + 1) % 4], k === 'lamp' || k === 'post' || k === 'table' ? 7 : k === 'cart' ? 3 : 1.7, true); }
+  for (const [x, z] of M.lamps) if (M.land(x, z) && clear(x, z) && !busy.has(key(x, z))) out.push(['lamp', x, z, 0, M.land(x, z)]); for (const [x, z] of M.benches) if (M.land(x, z) && clear(x, z) && !busy.has(key(x, z))) out.push(['bench', x, z, 0, M.land(x, z)]);
+  for (const [k, x, z, a] of out) { const r = SORT[k][1], w = k === 'bench' ? 0.6 : r, c = cos(a), s = sin(a), P = [[-r, -w], [r, -w], [r, w], [-r, w]].map(([u, v]) => [x + c * u + s * v, z - s * u + c * v]); for (let i = 0; i < 4; i++) M.block(P[i], P[(i + 1) % 4], k === 'lamp' || k === 'post' || k === 'table' ? 7 : k === 'cart' ? 3 : 1.7, r < 1.5 && k !== 'lamp' && k !== 'post'); }
   return (M.kit = out);
 }
 const { boards: BOARDS, planks: PLANKS, metal: METAL, stone: STONE, dirt: DIRT } = KIND;
