@@ -7,7 +7,7 @@ import { kingdom } from '../src/party/kingdom.js';
 import { PartySim } from '../src/party/PartySim.js';
 
 const night = (id, n, extra = {}, seed = 'cut') => new PartySim(id, Array.from({ length: n }, (_, i) => ({ key: `B${i}`, name: `Bird ${i}`, human: -1, mods: {}, look: {}, skill: 0.6 })), { seed, extra: { film: true, ...extra } });
-const GAMES = [['quiz', { show: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard' } }], ['quiz', { show: { len: 'normal', how: 'each', topic: 'all', level: 'hard' } }], ['kingdom', { trip: { len: 'normal' } }], ['who', { parlor: { how: 'bird', cases: 3, chat: 45 } }], ['quip', {}], ['lies', {}], ['flock', {}], ['acro', {}], ['peck', {}]];
+const GAMES = [['quiz', { show: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard' } }], ['quiz', { show: { len: 'normal', how: 'each', topic: 'all', level: 'hard' } }], ['kingdom', { trip: { len: 'normal' } }], ['who', { parlor: { how: 'bird', cases: 3, chat: 45 } }], ['quip', {}], ['lies', {}], ['flock', {}], ['acro', {}], ['peck', {}], ['fowl', { gab: { len: 'long', pace: 'normal' } }]];
 /** Heads in the picture: does a bird stand between the camera and what it looks at? */
 const hidden = (s, c, who) => { for (let i = 1; i < 14; i++) { const k = i / 16, p = c.p.map((v, j) => v + (c.l[j] - v) * k); if (s.birds.some((o) => !who.includes(o.id) && p[1] < o.y + 3.2 && Math.hypot(p[0] - o.x, p[2] - o.z) < 0.8)) return true; } return false; };
 test('whole games: short films come up in all of them, never too often, are watched from a free place, and the game goes on after them', () => {

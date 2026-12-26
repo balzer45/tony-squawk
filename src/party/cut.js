@@ -16,6 +16,11 @@ export const CUTS = {
   accused: [3, 3.6, ['slow'], 'suspense', false, (c, N) => `Is it ${N(c.who)}?`, () => 'The table has made up its mind'],
   away: [2, 3.2, ['low', 'close'], 'laugh', true, (c, N) => N(c.who), () => 'Looked everybody in the eye, and lied'],
   open: [3, 3.2, ['crane'], 'gong', false, (c) => `Case number ${c.n}`, () => 'New secrets, same suspects'],
+  gone: [4, 3.2, ['slow'], 'fowlGhost', false, (c, N) => N(c.who), () => 'Is a ghost now. Do be kind'],
+  back: [3, 3, ['low', 'close'], 'fowlClue', true, (c, N) => N(c.who), () => 'Has found a candle, and a body'],
+  storm: [1, 3.8, ['crane', 'sweep'], 'fowlThunder', false, () => 'The middle of the night', () => 'The storm is right above the house'],
+  culprit: [1, 5, ['portrait'], 'fowlReveal', false, (c) => c.name, () => 'It was in the frame all along'],
+  dawn: [1, 3.6, ['crane'], 'fowlDawn', false, () => 'The sun is coming up', () => 'And the front door is open. Run'],
   star: [2, 3, ['close', 'low'], 'jackpot', true, (c, N) => N(c.who), () => 'The room loves it'],
 };
 /** Starts one, unless there have been enough. then: what the game goes on with. more: who, pal, n, of. */

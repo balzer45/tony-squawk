@@ -4,6 +4,7 @@ import { QUIPS, THEMES, TROUBLE, TRUTHS, WHICH } from './gabBank.js';
 import { PECKS } from './gab.js';
 import { clip } from '../story/spoken.js';
 import { clueLine } from './quizTalk.js';
+import { FOWL, fowlCue } from './fowlTalk.js';
 
 const M = 'x-mitzi', all = (L) => L.map((t) => [M, t]);
 export const SAID = {
@@ -26,9 +27,10 @@ const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`), asked = (t) => [M, tail
 /** Everything Mitzi can say, for recording: [[voice, text]], each once. */
 export const gabLines = () => [...new Map([...Object.values(SAID).flat(), ...[...QUIPS, ...TRUTHS].map((q) => asked(q.q)), ...[...THEMES, ...TROUBLE, ...WHICH].map(asked)].map((l) => [l[1], l])).values()];
 /** One of a kind, and none of them again before all the others had their turn. */
-const picker = (rand = Math.random) => { const left = {}; return (k) => { const L = SAID[k]; if (!L) return null; const B = (left[k] ??= []); if (!B.length) B.push(...L.map((_, i) => i).sort(() => rand() - 0.5)); return L[B.pop()]; }; };
+const picker = (rand = Math.random) => { const left = {}; return (k) => { const L = SAID[k] ?? FOWL[k]; if (!L) return null; const B = (left[k] ??= []); if (!B.length) B.push(...L.map((_, i) => i).sort(() => rand() - 0.5)); return L[B.pop()]; }; };
 /** What belongs to this moment. '~' is a player's own answer, always babbled. */
 export function cue(s, once) {
+  if (s.id === 'fowl') return fowlCue(s, once);
   if (s.phase === 'countdown') return []; if (s.phase === 'done') return [once('bye')]; if (s.stage === 'cut') return []; const L = [];
   for (const c of s.step1.cue ?? []) { if (typeof c === 'string') { L.push(once(c)); if (c === 'hello') L.push(once(`h_${s.id}`)); } else if (c[0] === 'q') L.push(asked(c[1].replace(/^[A-Z](\. [A-Z])+\.  /, ''))); else if (c[0] === 'fact') L.push(clueLine(c[1])); else if (c[0] === '~') L.push(['~', c[1].toLowerCase()]); } return L.filter(Boolean);
 }
@@ -37,7 +39,7 @@ export function gabTalk(audio, s) {
   return {
     get busy() { return V.busy; },
     tick(live) {
-      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const more = cue(s, once).map(id).filter((k) => audio.has?.(k)); if (more.length) { if (V.busy && ['page', 'table', 'title'].includes(s.stage)) V.add(more); else V.say(more); } }
+      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const more = cue(s, once).map(id).filter((k) => audio.has?.(k)); if (more.length) { if (V.busy && (s.id === 'fowl' || ['page', 'table', 'title'].includes(s.stage))) V.add(more); else V.say(more); } }
       V.tick(s.phase === 'done');
     },
     end() { V.end(); },

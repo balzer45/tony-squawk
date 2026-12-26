@@ -14,7 +14,7 @@ import { MORE } from './quizMore.js';
 /** How long each of them is, in its own words. */
 export const LONG = {
   quip: { short: 'One round and a finale', normal: 'Two rounds and a finale', long: 'Three rounds and a finale' }, lies: { short: 'Four questions', normal: 'Seven questions', long: 'Eleven questions' }, doodle: { normal: 'One drawing each', long: 'Two drawings each' }, chain: { short: 'Four pages', normal: 'Up to six pages', long: 'Up to eight pages, twice' }, tees: { short: 'One drawing each', normal: 'Two drawings each', long: 'Two fashion shows' },
-  flock: { short: 'Six questions', normal: 'Nine questions', long: 'Fifteen questions' }, nest: { short: 'Quick pitches', normal: 'One round', long: 'Two rounds' }, acro: { short: 'Three rounds', normal: 'Five rounds', long: 'Eight rounds' }, peck: { short: 'Six jobs', normal: 'Ten jobs', long: 'Eighteen jobs' },
+  flock: { short: 'Six questions', normal: 'Nine questions', long: 'Fifteen questions' }, fowl: { short: 'Until three in the morning', normal: 'The whole night', long: 'The longest night of the year' }, nest: { short: 'Quick pitches', normal: 'One round', long: 'Two rounds' }, acro: { short: 'Three rounds', normal: 'Five rounds', long: 'Eight rounds' }, peck: { short: 'Six jobs', normal: 'Ten jobs', long: 'Eighteen jobs' },
 };
 export const PACE = { quick: ['Quick', 'For fast thumbs', 0.7], normal: ['Normal', '', 1], calm: ['Plenty of time', 'For slow typers and careful artists', 1.7] };
 /** Computers in a phone game: how many birds the table is filled up to. */
@@ -33,11 +33,11 @@ export const same = (a, b) => { const p = bare(a), q = bare(b); return !!p && (p
 /** Do the words begin with these letters, in this order? */
 export const spells = (t, letters) => { const w = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9']+/).filter((x) => /[A-Z0-9]/.test(x)).map((x) => x.replace(/^'+/, '')); return w.length === letters.length && w.every((x, i) => x[0] === letters[i]); };
 /** One nobody has seen this evening. */
-function fresh(s, key, L) { const used = (s.used[key] ??= new Set()); if (used.size >= L.length) used.clear(); let i = s.rng.int(0, L.length - 1); while (used.has(i)) i = (i + 1) % L.length; used.add(i); return L[i]; }
-const others = (s, ...ids) => s.birds.filter((b) => !ids.includes(b.id)), pay = (s, i, n) => { const b = s.birds[i]; if (!b || !n) return 0; const v = Math.round(n * s.pay); b.gain += v; b.score += v; return v; };
+export function fresh(s, key, L) { const used = (s.used[key] ??= new Set()); if (used.size >= L.length) used.clear(); let i = s.rng.int(0, L.length - 1); while (used.has(i)) i = (i + 1) % L.length; used.add(i); return L[i]; }
+const others = (s, ...ids) => s.birds.filter((b) => !ids.includes(b.id)); export const pay = (s, i, n) => { const b = s.birds[i]; if (!b || !n) return 0; const v = Math.round(n * s.pay); b.gain += v; b.score += v; return v; };
 const said = (b, i = 0) => { const x = b.got[i]?.x; return x ? loud(x) : ''; };
 /** Tasks. bot: what a computer bird does, and nothing for the ones that only people can do. */
-const write = (q, most, more = {}) => ({ can: 'write', q, most, ...more }), draw = (q, more = {}) => ({ can: 'draw', q, ...more }), choose = (q, list, ids, more = {}) => ({ can: 'list', q, list, ids, bot: (s) => s.rng.int(0, list.length - 1), ...more });
+const write = (q, most, more = {}) => ({ can: 'write', q, most, ...more }), draw = (q, more = {}) => ({ can: 'draw', q, ...more }); export const choose = (q, list, ids, more = {}) => ({ can: 'list', q, list, ids, bot: (s) => s.rng.int(0, list.length - 1), ...more });
 /** Everybody else votes for one card. cards: [{ x, by: [ids] }]. Nobody can vote for their own, and in a duel the two who wrote it only watch. */
 const ballot = (cards, q, word = 'x') => (b) => { const L = cards.map((c, i) => [c, i]).filter(([c]) => !c.by.includes(b.id)); return L.length > 1 ? [choose(q, L.map(([c, i]) => [c[word] || `Number ${i + 1}`, HUE[i % HUE.length]]), L.map(([, i]) => i))] : []; };
 export const HUE = ['#ff8ad0', '#6fd3ff', '#ffd21f', '#7ff5a8', '#ffb067', '#c9a9ff', '#7ff5e6', '#ff9a9a', '#fff3d1'];
@@ -188,9 +188,9 @@ function* peck(s) {
   yield table(s);
 }
 
-const title = (s, big, small, cue) => ({ st: 'title', secs: 4.2, scene: { k: 'title', big, small }, say: s.game.name, cue: cue ? [cue] : [] });
+export const title = (s, big, small, cue) => ({ st: 'title', secs: 4.2, scene: { k: 'title', big, small }, say: s.game.name, cue: cue ? [cue] : [] });
 const work = (s, big, small, secs, ask, cue = ['work']) => ({ st: 'work', secs: secs * PACE[s.o.pace][2], scene: { k: 'title', big, small, busy: true }, say: 'Look at your phone', ask, cue });
-const table = (s) => ({ st: 'table', secs: 5, scene: { k: 'table' }, say: 'The standings', cue: ['table'] });
+export const table = (s) => ({ st: 'table', secs: 5, scene: { k: 'table' }, say: 'The standings', cue: ['table'] });
 
 /** Titles for the end, from what really happened. */
 const PRIZES = { sweeps: ['Crowd Pleaser', (n) => `Won ${many(n, 'vote')} without a single no`], fooled: ['Silver Tongue', (n) => `Fooled ${many(n, 'bird')}`], found: ['Truth Hound', (n) => `Found the truth ${many(n, 'time')}`], seen: ['Clear Picture', (n) => `${many(n, 'bird')} saw what it was`], stars: ['Star of the Evening', (n) => `${many(n, 'big win')}`], art: ['Best Artist', () => 'Drew the winning shirt'], wit: ['Best Words', () => 'Wrote the winning slogan'], exact: ['Mind Reader', (n) => `Guessed the flock exactly ${many(n, 'time')}`], flocked: ['One of Us', (n) => `Thought like the flock ${many(n, 'time')}`], firsts: ['Fastest Beak', (n) => `First ${many(n, 'time')}`] };
@@ -203,11 +203,11 @@ function* staged(s, script) {
     if (o.st === 'table' && passed(s)) yield { cut: ['lead', { who: s.ahead }] };
   }
 }
-function* evening(s, script) { yield { st: 'hello', secs: s.film ? FILM : 5, scene: { k: 'title', big: s.game.name, small: s.game.short }, say: s.game.name, cue: ['hello'] }; yield* staged(s, script(s)); s.prizes = prizes(s); if (s.prizes.length) yield { st: 'prizes', secs: s.prizes.length * 3, scene: { k: 'prizes' }, say: 'And the prizes go to…', cue: ['prizes'] }; }
+function* evening(s, script) { yield { st: 'hello', secs: s.film ? FILM : 5, scene: { k: 'title', big: s.game.name, small: s.game.short }, say: s.game.name, cue: ['hello'] }; yield* s.game.plain ? script(s) : staged(s, script(s)); s.prizes = (s.game.awards ?? prizes)(s); if (s.prizes.length) yield { st: 'prizes', secs: s.prizes.length * 3, scene: { k: 'prizes' }, say: 'And the prizes go to…', cue: ['prizes'] }; }
 
 // ---------- the stage manager
 function next(s) {
-  const r = s.run.next(); if (r.done) { s.stop = true; return; } const o = r.value; if (o.cut) { if (cut(s, o.cut[0], '', o.cut[1])) { Object.assign(s, { step1: { st: 'cut', cue: [] }, scene: { k: 'cut' }, star: -1, fan: null }); s.crowd.clear(); for (const b of s.birds) { b.tasks = []; b.got = []; b.part = 0; b.ready = true; b.note = ''; } } else next(s); return; } Object.assign(s, { step1: o, stage: o.st, left: o.secs, span: o.secs, scene: { ...o.scene, ...(o.art ? { art: o.art } : {}), ...(o.cat ? { cat: o.cat } : {}) }, line: { text: o.say, color: o.st === 'show' ? MINT : GOLD }, star: o.star ?? -1, fan: o.crowd ?? null, no: s.no + 1 }); s.crowd.clear();
+  const r = s.run.next(); if (r.done) { s.stop = true; return; } const o = r.value; if (o.cut) { if (cut(s, o.cut[0], '', o.cut[1])) { Object.assign(s, { step1: { st: 'cut', cue: o.cue ?? [] }, scene: { k: 'cut' }, star: -1, fan: null }); s.crowd.clear(); for (const b of s.birds) { b.tasks = []; b.got = []; b.part = 0; b.ready = true; b.note = ''; } } else next(s); return; } Object.assign(s, { step1: o, stage: o.st, left: o.secs, span: o.secs, scene: { ...o.scene, ...(o.art ? { art: o.art } : {}), ...(o.cat ? { cat: o.cat } : {}) }, line: { text: o.say, color: o.st === 'show' ? MINT : GOLD }, star: o.star ?? -1, fan: o.crowd ?? null, no: s.no + 1 }); s.crowd.clear();
   if (o.st === 'title') s.birds.forEach((b) => { b.gain = b.paid = 0; }); for (const b of s.birds) { b.tasks = o.ask?.(b) ?? []; b.got = b.tasks.map(() => null); b.part = 0; b.ready = !b.tasks.length; b.note = ''; b.wait = s.rng.range(2, 6); if (o.st !== 'show') b.glad = 0; }
   s.mark('call', 0, 0, 0, { sound: { show: 'bell', vote: 'click', title: 'whistle', work: 'click' }[o.st] ?? 'click' });
 }
@@ -215,7 +215,7 @@ function take(s, b, got) { b.got[b.part++] = got; b.note = ''; b.ready = b.part 
 /** Every part of a task has a number of its own, so a late press never lands on the next one. */
 const tick = (s, b) => s.no * 8 + Math.min(7, b.part);
 
-const base = {
+export const base = {
   mini: true, web: true, least: 3, joins: 1, tag: 'Phones', keys: ['gabPhone'], helps: [], unit: 'points', hidden: true, mindful: true, ghosts: true, seats: CROWD,
   camera: { y: 7.4, z: 21, fov: 37, look: 4.6, at: 2 }, biome: 'casino', style: 'popup', time: 21600, floor: () => 0, worth: (s, b) => b.score, card: (s, b) => `${b.score.toLocaleString('en-US')} points`,
   init(s) {
@@ -244,11 +244,11 @@ const base = {
   cheer(s, key, p) { if (s.fan && p.do === 'cell' && p.k === s.no * 8 && p.v < s.fan.list.length) s.crowd.set(key, p.v); },
   step(s, dt) {
     s.left = Math.max(0, s.left - dt); if (s.step1.ask && s.birds.some((b) => b.tasks.length) && s.birds.every((b) => b.ready)) s.left = Math.min(s.left, 0.9); if (s.left <= 0) { if (s.step1.ask) for (const b of s.birds) b.ready = true; next(s); }
-    for (const b of s.birds) { const hx = s.star === b.id ? -5.4 : b.hx, hz = s.star === b.id ? -4.2 : b.hz, dx = hx - b.x, dz = hz - b.z, d = Math.hypot(dx, dz), v = 7; if (d > 0.08) { const m = Math.min(d, v * dt); b.vx = (dx / d) * v; b.vz = (dz / d) * v; b.x += (dx / d) * m; b.z += (dz / d) * m; b.speed = v; b.stride += m / 2.1; b.psi += wrapAngle(Math.atan2(dx, dz) - b.psi) * Math.min(1, 12 * dt); } else { b.speed = b.vx = b.vz = 0; b.psi += wrapAngle(Math.PI - b.psi) * Math.min(1, 7 * dt); } }
+    for (const b of s.birds) { const hx = s.star === b.id ? -5.4 : b.hx, hz = s.star === b.id ? -4.2 : b.hz - (b.front ? 3.2 : 0), dx = hx - b.x, dz = hz - b.z, d = Math.hypot(dx, dz), v = 7; if (d > 0.08) { const m = Math.min(d, v * dt); b.vx = (dx / d) * v; b.vz = (dz / d) * v; b.x += (dx / d) * m; b.z += (dz / d) * m; b.speed = v; b.stride += m / 2.1; b.psi += wrapAngle(Math.atan2(dx, dz) - b.psi) * Math.min(1, 12 * dt); } else { b.speed = b.vx = b.vz = 0; b.psi += wrapAngle(Math.PI - b.psi) * Math.min(1, 7 * dt); } }
   },
   over: (s) => !!s.stop, bot: () => ({}), final: (s) => `${s.ranked[0].name} wins the evening!`,
 };
-const SCRIPT = { quip, lies, doodle, chain, tees, flock, nest, acro, peck };
+export const SCRIPT = { quip, lies, doodle, chain, tees, flock, nest, acro, peck };
 const make = (name, short, blurb, more = {}) => ({ ...base, name, short, blurb, ...more });
 /** people: only for real people, because computers cannot draw. */
 export const GAB = {

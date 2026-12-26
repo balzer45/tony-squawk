@@ -19,6 +19,8 @@ export const TUNES = {
   // More for the minigames, so that a night of them never sounds the same.
   buzzers: { name: 'Wings on Your Buzzers', feel: 'Game show funk' }, ticktock: { name: 'Tick, Tock, Flamingo', feel: 'Pizzicato' }, breakneck: { name: 'Breakneck Boardwalk', feel: 'Surf rock' }, polka: { name: 'Banana Peel Polka', feel: 'Polka ska' }, elevator: { name: 'Velvet Elevator', feel: 'Seventies soul' }, orbit: { name: 'Slow Orbit', feel: 'Ambient' },
   fourth: { name: 'Fourth and Feathers', feel: 'Marching funk' }, knuckle: { name: 'Knuckle Feathers', feel: 'Stoner rock' }, hammock: { name: 'Hammock Weather', feel: 'Rocksteady' }, claws: { name: 'Dirt Under the Claws', feel: 'Country rock' },
+  // the night at Feathermoor Manor, composed for it by tools/fowlmusic.py
+  manor: { name: 'The Last Waltz at Feathermoor', feel: 'Haunted waltz' }, cellar: { name: 'Something in the Cellar', feel: 'Tiptoe bassoon' }, seance: { name: 'Is Anybody There?', feel: 'Theremin and celesta' }, butler: { name: 'The Butler\'s Tango', feel: 'Tango' }, gallery: { name: 'Five Portraits', feel: 'Midnight swing' }, dawnrun: { name: 'Run for the Door', feel: 'Galop' },
 };
 /** Old carols in new clothes, for the menus at Christmas only: see core/season.js. */
 export const CAROLS = {
@@ -31,11 +33,13 @@ const MOOD = {
   rush: ['breakneck', 'arcade', 'candy', 'temple', 'poster', 'blacklight', 'woodblock', 'comic'], silly: ['polka', 'toys', 'popup', 'shuffle', 'woolly', 'oils', 'waltz', 'candy'], groove: ['elevator', 'boa', 'mirror', 'boulevard', 'longway', 'shuffle', 'casino', 'blossom'],
   drift: ['orbit', 'migration', 'moon', 'space', 'reef', 'liquid', 'glass', 'clouds'], sneak: ['ticktock', 'opart', 'casino', 'swamp', 'sunken', 'works', 'oils', 'marmalade'], beach: ['hammock', 'cruise', 'lounge', 'boulevard', 'clouds', 'waltz', 'reef', 'marmalade'],
   show: ['buzzers', 'ticktock', 'boulevard', 'cruise', 'casino', 'marmalade', 'opart'], stadium: ['fourth', 'longway', 'temple', 'poster', 'blossom', 'shuffle', 'boa', 'comic', 'swamp'], smash: ['knuckle', 'poster', 'swamp', 'woodblock', 'blacklight', 'temple', 'blueprint'], rock: ['claws', 'oval', 'draft', 'swamp', 'woolly', 'poster', 'temple'], grand: ['apex', 'lights', 'blueprint', 'glass', 'blacklight', 'space', 'mirror', 'arcade'],
+  fowl: ['manor', 'cellar', 'seance', 'butler', 'gallery', 'dawnrun'],
 };
 /** The songs of every minigame, by what it feels like to play. Beak Ops and Flockdown have their own thrash, and Flamingo-Go and Sit-Flamin-Go need the band, which can stop on the beat. World on Fire keeps its opera to itself. */
 export const OWN = Object.fromEntries(Object.entries({
   rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail peck', silly: 'bumperNest herd bowl bounce stack draw doodle chain', groove: 'paintPond kingNest tees flock', drift: 'rollOut longShot clock echo', sneak: 'cups path count who lies', beach: 'shrimpStorm fishing golf cargo snow', show: 'quiz kingdom quip nest acro',
   stadium: 'flamingoal hoops decathlon baseball flootball', smash: 'brawl', rock: 'flockcar', grand: 'formula',
+  fowl: 'fowl',
 }).flatMap(([m, ids]) => ids.split(' ').map((id) => [id, MOOD[m]])));
 /** What else fits a race track: its own song comes first, these the next times. Opera has no relatives. */
 export const KIN = {
@@ -48,11 +52,12 @@ export function ownTune(id, there = () => true, rand = Math.random) {
   const L = (OWN[id] ?? []).filter(there); if (!L.length) return null; const B = (bags[id] ??= []); if (!B.some((k) => L.includes(k))) { B.length = 0; B.push(...L); for (let i = B.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [B[i], B[j]] = [B[j], B[i]]; } }
   const fresh = B.findIndex((k) => L.includes(k) && !lately.includes(k)), at = fresh < 0 ? B.findIndex((k) => L.includes(k)) : fresh, [key] = B.splice(at, 1); lately = [key, ...lately].slice(0, 3); return key;
 }
-/** The soundtrack album: every piece once, in the order it is meant to be heard. A day in four sides: up with the sun, into the race, through the night, and out to the stars. */
+/** The soundtrack album: every piece once, in the order it is meant to be heard. A day in five sides: up with the sun, into the race, through the night, once through a haunted house, and out to the stars. */
 export const SIDES = [
   ['Up with the sun', ['theme', 'cruise', 'shuffle', 'temple', 'woolly', 'popup', 'candy', 'boulevard', 'hammock', 'lounge', 'oval', 'polka']],
   ['Both feet running', ['arcade', 'toys', 'works', 'opart', 'oils', 'comic', 'swamp', 'poster', 'marmalade', 'ticktock', 'draft', 'breakneck', 'claws', 'knuckle', 'fourth']],
   ['One leg in the disco', ['boa', 'blacklight', 'casino', 'mirror', 'elevator', 'longway', 'woodblock', 'blossom', 'buzzers', 'blueprint', 'migration', 'lights']],
+  ['A night at Feathermoor', ['manor', 'gallery', 'cellar', 'butler', 'seance', 'dawnrun']],
   ['To the stars and home', ['reef', 'sunken', 'clouds', 'glass', 'liquid', 'inferno', 'space', 'orbit', 'moon', 'apex', 'waltz']],
 ];
 export const ALBUM = SIDES.flatMap(([, L]) => L);

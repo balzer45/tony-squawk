@@ -33,7 +33,7 @@ export function party(g, id, arms) {
 }
 /** A phone game caught at its best moment: something to compare on the big screen. Pretend birds draw what computers cannot. */
 function phoned(s) {
-  const at = { quip: 'vote', lies: 'vote', doodle: 'vote', chain: 'page', tees: 'vote', flock: 'show', nest: 'pitch', acro: 'vote', peck: 'show' }[s.id]; let k = 0, n = 0; const words = { nest: ['Nose Taxi', 'Let your nose relax'], chain: ['A flamingo goes to space', 'The moon has a hat'], tees: ['Born to honk', 'Ask me about shrimp', 'One leg is enough'] }[s.id] ?? ['Monday', 'A very small horse', 'Uncle Steve'];
+  const at = { quip: 'vote', lies: 'vote', doodle: 'vote', chain: 'page', tees: 'vote', flock: 'show', nest: 'pitch', acro: 'vote', peck: 'show', fowl: 'title' }[s.id]; let k = 0, n = 0; const words = { nest: ['Nose Taxi', 'Let your nose relax'], chain: ['A flamingo goes to space', 'The moon has a hat'], tees: ['Born to honk', 'Ask me about shrimp', 'One leg is enough'] }[s.id] ?? ['Monday', 'A very small horse', 'Uncle Steve'];
   while (n++ < 60000 && !(s.stage === at && s.span - s.left > 1.2 && (s.id !== 'chain' || s.scene.at === 1))) { s.step([]); s.birds.forEach((b) => { b.events.length = 0; if (!b.ready && b.wait < 0.1) { const t = b.tasks[b.part]; if (!t.bot && s.stage !== 'pitch') s.game.phone(s, b, { n: 1e6 + ++k, k: s.no * 8 + Math.min(7, b.part), do: { write: 'text', draw: 'draw', shirt: 'mark' }[t.can] ?? 'cell', v: t.can === 'shirt' ? (b.id % 3) + 10 * (b.id % 3) + 100 * b.id : 0, x: words[(b.id + b.part) % words.length], d: art(b.id) }); } }); s.marks.length = 0; }
   s.step = () => {};   /* and there it stays, while the camera settles */
 }

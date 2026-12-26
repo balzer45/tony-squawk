@@ -6,6 +6,7 @@ export const CAST = {
   'x-velma': 'Ruby B', 'x-dibbs': 'Herbie', 'x-bolt': 'Dale | deadpan', 'x-gale': 'Wilshi Eckerslyke / Olive / Elinor / Rachel', 'x-chickling': 'Goofy | nasal', 'x-marge': 'Zibby', 'x-rigby': 'Chris | boston tough', 'x-dolores': 'Carol | grandma', 'x-ilse': 'Elowen', 'x-olaf': 'Wilf', 'x-pim': 'Molly Cool', 'x-axle': 'Wade', 'x-lorraine': 'Maisy', 'x-ninety': 'Eugene', 'x-dusty': 'Earl | rugged', 'x-rivet': 'Jacob L. | military', 'x-coot': 'Jerry B. | commander gruff', 'x-gunther': 'Wendell', 'x-tweet': 'Teddy Twinkle', 'x-ned': 'Poe', 'x-trixie volt': 'Lola', 'x-smokey': 'Rusty Malone', 'x-bess': 'Katherine | eccentric',
   'x-rex': 'Game Show | host announcer energetic / Showman | host / Announcer | classic television / Presenter | charismatic', 'x-pip2': 'Sassy | funny quirky / Cheeky | funny / Squeaky | cartoon / Sidekick',   // the trivia show
   // the Fibbing Parlor
+  'x-mortimer': 'Deep | #m / Mysterious | #m',   // made the same way as Quill
   'x-quill': 'Glamorous | #f / Velvety | #f',   // made on a Mac with Qwen3-TTS, not with ElevenLabs (tools/voices.mjs leaves them alone)
   'x-baroness': 'Baroness / Duchess | grand villain / Madame | theatrical dramatic / Countess / Victoria | dramatic #f', 'x-tuck': 'Nervous | #m / Jittery / Anxious / Squeaky | #m / Nerdy | #m',
   // the lounge of the phone games
@@ -24,6 +25,6 @@ export const CAST = {
   s0: 'Bubba Marshal', s1: 'Maya', s2: 'Boone', s3: 'Cera',
 };
 /** Who is recorded first, in case the credits do not reach for everybody. Whoever is not in here goes before all of them. */
-export const FIRST = ['x-quill', 'b-host', 'b-side', 'x-tuck', 'x-baroness', 'x-wrench', 'x-tower', 'x-scoop', 'x-gavel', 'x-horn', 'x-hank', 'x-birdie', 'x-ada', 'x-buck', 'x-static', 'x-moth', 'x-roz', 'x-duke', 'x-bea', 'x-cleo', 'x-abe', 'x-cyrus', 'n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'x-santa', 'x-mitzi'];
+export const FIRST = ['x-quill', 'x-mortimer', 'b-host', 'b-side', 'x-tuck', 'x-baroness', 'x-wrench', 'x-tower', 'x-scoop', 'x-gavel', 'x-horn', 'x-hank', 'x-birdie', 'x-ada', 'x-buck', 'x-static', 'x-moth', 'x-roz', 'x-duke', 'x-bea', 'x-cleo', 'x-abe', 'x-cyrus', 'n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'x-santa', 'x-mitzi'];
 /** Only the best will do: any voice of the library that takes credits, in finer sound, and it can be heard and chosen before it is recorded. */
 export const RICH = ['x-santa'];

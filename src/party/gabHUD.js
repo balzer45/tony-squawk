@@ -2,6 +2,7 @@
 import { box, clock, heading, snug, words } from './quizHUD.js';
 import { sketch } from './fakeHUD.js';
 import { CLOTH, HUE } from './gab.js';
+import { fowlScene, life } from './fowlHUD.js';
 
 const CREAM = '#fff3d1', INK = '#2a0d3f', GOLD = '#ffd21f', MINT = '#4fe07f', ROSE = '#ff7a6a', PLUM = '#5b2a7d', FONT = '"Arial Rounded MT Bold",system-ui', GLASS = 'rgba(42,13,63,.95)';
 const BODY = [[170, 30], [342, 30], [500, 120], [440, 220], [390, 185], [390, 500], [122, 500], [122, 185], [72, 220], [12, 120]];
@@ -16,11 +17,12 @@ export function gabHUD(H, ses, w, h, u) {
   // everybody's card: name, points, and whether the others are waiting for them
   const cw = Math.min(210 * u, (w - 24 * u) / n - 8 * u), x0 = w / 2 - ((cw + 8 * u) * n - 8 * u) / 2, cy = h - 70 * u, best = Math.max(...s.birds.map((b) => b.score));
   s.birds.forEach((b, i) => {
-    const X = x0 + i * (cw + 8 * u), task = b.tasks.length > 0 && s.phase !== 'done'; box(g, X, cy, cw, 62 * u, 16 * u, INK, s.star === i ? GOLD : b.color, 3 * u); g.textAlign = 'center'; g.fillStyle = b.color; snug(g, b.name, X + cw / 2, cy + 23 * u, cw - 16 * u, 18 * u); g.font = `${26 * u}px ${FONT}`; g.fillStyle = b.score === best && best > 0 ? GOLD : CREAM; g.fillText(b.score.toLocaleString('en-US'), X + cw / 2, cy + 52 * u, cw - 16 * u);
+    const X = x0 + i * (cw + 8 * u), task = b.tasks.length > 0 && s.phase !== 'done'; box(g, X, cy, cw, 62 * u, 16 * u, INK, s.star === i ? GOLD : b.color, 3 * u); g.textAlign = 'center'; g.fillStyle = b.color; snug(g, b.name, X + cw / 2, cy + 23 * u, cw - 16 * u, 18 * u); g.font = `${26 * u}px ${FONT}`; g.fillStyle = b.score === best && best > 0 ? GOLD : CREAM; if (s.id === 'fowl') { life(g, b, X + 10 * u, cy + 54 * u, u, s.time); g.fillStyle = CREAM; g.textAlign = 'right'; g.fillText(b.score.toLocaleString('en-US'), X + cw - 12 * u, cy + 52 * u, cw - 60 * u); } else g.fillText(b.score.toLocaleString('en-US'), X + cw / 2, cy + 52 * u, cw - 16 * u);
     const tag = !task ? (st === 'show' && b.gain && s.phase !== 'done' ? '' : '') : b.ready ? 'Ready' : b.human < 0 ? 'Thinking' : b.tasks.length > 1 ? `${b.part + 1} of ${b.tasks.length}` : { write: 'Writing', draw: 'Drawing', shirt: 'Sewing', peck: 'Pecking', got: 'On stage' }[b.tasks[b.part]?.can] ?? 'Choosing'; if (tag) T(tag, X + cw / 2, cy - 11 * u, 17 * u, { align: 'center', max: cw, color: b.ready ? MINT : CREAM });
   }); if (s.phase === 'done') return;
   if (s.line?.text) { let z = 32 * u; g.font = `${z}px ${FONT}`; let L = g.measureText(s.line.text).width; if (L > w * 0.72) { z *= (w * 0.72) / L; L = w * 0.72; } box(g, w / 2 - L / 2 - 28 * u, 10 * u, L + 56 * u, 50 * u, 25 * u, INK, s.line.color, 3 * u); T(s.line.text, w / 2, 46 * u, z, { align: 'center', color: s.line.color }); } if (s.pay > 1 && !['hello', 'prizes', 'table'].includes(st)) T(`Points times ${s.pay}`, w - 18 * u, 34 * u, 20 * u, { align: 'right', color: GOLD });
   const W = Math.min(w * 0.92, 1160 * u), X = (w - W) / 2, Y = 74 * u, end = cy - 40 * u, busy = s.birds.some((b) => b.tasks.length), timed = busy && ['work', 'vote', 'pitch'].includes(st); if (timed) clock(g, X, end + 4 * u, W, u, s); const low = end - 6 * u;
+  if (c.k === 'quest' || c.k === 'peril' || c.k === 'case') return fowlScene(H, ses, { w, u, X, Y, W, low });
   if (c.k === 'title') {
     if (c.art) { const z = Math.min(low - Y - 96 * u, W * 0.5); page(g, c.art, w / 2 - z / 2, Y, z, GOLD, 6 * u); box(g, X + W * 0.1, Y + z + 8 * u, W * 0.8, 84 * u, 22 * u, GLASS, PLUM, 3 * u); words(g, c.small, w / 2, Y + z + 50 * u, W * 0.76, 74 * u, 32 * u, CREAM); return; }
     const B = (c.busy ? 200 : 190) * u; if (c.cat) heading(g, c.cat, w / 2, Y, W * 0.8, 50 * u, u, '#ffc9e3'); const Z = Y + (c.cat ? 58 * u : 0); box(g, X, Z, W, B, 26 * u, GLASS, GOLD, 5 * u); words(g, c.big, w / 2, Z + B * (c.small ? 0.42 : 0.5), W - 60 * u, B * (c.small ? 0.66 : 0.86), (c.busy ? 44 : 60) * u, CREAM); if (c.small) words(g, c.small, w / 2, Z + B * 0.85, W - 60 * u, B * 0.22, 26 * u, '#ffc9e3'); return;

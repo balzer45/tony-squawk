@@ -444,6 +444,18 @@ A board game with the questions of Flamingenius: `kingdom.js` has the park and t
 
 **Who plays.** One bird at a time, so nobody needs to be quick: phones, controllers, halves of the keyboard, one controller passed round, and players on a LAN. A phone shows the roll button, the places to go, the answers and your pins.
 
+## Murder Most Fowl
+
+A phone game for one to eight: `fowl.js` has the rules, `fowlBank.js` the suspects, weapons and rooms, `fowlDeck.js` picks 800 fixed questions from the trivia banks (dark subjects first), `fowlSet.js` is the great hall, `fowlArt.js` paints the portraits, `fowlHUD.js` the big screen, and the notebook is drawn in `phone.html`.
+
+**An hour of the night.** Everybody answers the same question on their phone. Right pays 300 and a clue that clears a suspect, a weapon or a room; the quickest gets 100 more and a second clue. Whoever was wrong has to come through one of ten rooms, and the others bet on them. A failed room puts out one of three candles, two after the storm at half time. Without a candle a bird is a ghost, answers on, and two right answers bring it back.
+
+**The end.** Everybody names the murderer, the weapon and the room (600 each), every burning candle pays 200, and the run for the door pays 500 down to 30. A clue never clears the ones that are true, and a phone only ever shows its own notes.
+
+**The butler.** `fowlTalk.js` has what Mortimer Crane says. He reads every question himself, so whatever is added to the deck has to be recorded too.
+
+**Music and sounds.** `python3 tools/fowlmusic.py` composes and calculates all of it: six songs, the opening and sixteen effects. It needs numpy and ffmpeg.
+
 ## How many rivals
 
 Party mode has a row "How many rivals", none up to a full table of six (`rivalsFor` in `cup.js`). Team games and car races still fill up their sides.

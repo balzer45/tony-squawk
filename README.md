@@ -47,6 +47,8 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 
 **Mingo Kingdom:** the same questions as a board game. Roll, walk round the park, win a pin in every land and take the castle. One bird at a time, no buzzer. Phones, controllers or one controller for everybody.
 
+**Murder Most Fowl:** a phone game for one to eight. His Lordship is dead, and one of five portraits did it. Answer the butler's questions to earn secret clues in the notebook on your phone. Get one wrong, and you have to come through one of ten rooms, where a candle may go out. Without a candle you are a ghost and play on. At dawn everybody names the murderer, the weapon and the room, and runs for the door. Find it in the party lobby under Phone party.
+
 **The hosts:** Rex and Pip read the clues, and Delphine Quill comes in as a guest with the newest ones. A question without a recording is babbled while you read along. If you like that better, choose **Hosts, Flamingo babble** and he does it all evening.
 
 **Pirate radio:** come home from a campaign race and Radio Barnacle may be on the air, talking about how you did.

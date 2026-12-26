@@ -8,7 +8,8 @@ export const FILM = 11.5;
 const MEET = 2.8, LAST = 2.9, ease = (t) => t * t * (3 - 2 * t), between = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 /** The name in lights at the start. */
 export const NAMES = { quiz: 'Flamingenius', kingdom: 'Mingo Kingdom', who: 'The Fibbing Parlor' };
-const MUSIC = { quiz: 'cueShow', kingdom: 'cueKingdom', who: 'cueParlor' };
+const GALLERY = (i) => [(i - 2) * -6.1, 8.7, 9.5];   // where the portraits of the manor hang (fowlSet.js)
+const MUSIC = { fowl: 'cueFowl', quiz: 'cueShow', kingdom: 'cueKingdom', who: 'cueParlor' };
 /** The opening is on. */
 export const filming = (s) => !!s.film && s.phase === 'play' && s.stage === (s.id === 'quiz' ? 'film' : 'hello');
 /** Any fresh press ends it, whoever it comes from: the same on every computer, because it goes by the same buttons as the game. */
@@ -34,6 +35,7 @@ function shotOfCut(s, view) {
     return e ? { p: cam(e[0], u, e[1]), l, fov: 42, cut: start } : { p: between([v.x * 0.5 + 9 * c.d, 13, v.z - 17], [v.x * 0.5 + 6 * c.d, 11, v.z - 14], u), l, fov: 40, cut: start };
   }
   const X = s.birds.map((o) => at(o).x), lo = Math.min(...X), hi = Math.max(...X), wide = Math.max(4, (hi - lo) / 2), high = (v) => v.y + 2.5;
+  if (name === 'portrait') { const L = GALLERY(c.n); return { p: between([L[0] * 0.3 + c.d * 3, 9.6, -7], [L[0], 8.9, 2.6], ease(Math.min(1, u * 1.25))), l: between([0, 8.6, 9], L, ease(Math.min(1, u * 1.4))), fov: 42, cut: start }; }
   if (name === 'crane') return { p: between([-c.d * 9, 11, -25], [0, 6, -20], u), l: between([0, 6.5, 4], [0, 3.6, 0], u), fov: 48, cut: start };
   if (name === 'sweep' || !a) return { p: [lerp(-wide, wide, u) * c.d, high(at(s.birds[0])) + 0.7, -11], l: [lerp(-wide, wide, u) * c.d * 0.72, high(at(s.birds[0])) - 0.2, 0], fov: 46, cut: start };
   if (name === 'duo' && b) { const v = at(a), q = at(b), mx = (v.x + q.x) / 2, far = Math.max(9, Math.abs(v.x - q.x) * 1.15); return { p: [mx + c.d * (1.4 - u * 1.4), high(v) + 0.8, v.z - far + u * 0.8], l: [mx, high(v), (v.z + q.z) / 2], fov: 46, cut: start }; }

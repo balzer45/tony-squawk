@@ -4,7 +4,7 @@ import { SPECIALS } from '../hangout/places.js';
 
 /** [name, what they have in common, ids]. Every minigame is in exactly one. */
 export const KINDS = {
-  phones: ['Phone party', 'Everybody holds a phone: write, draw, lie and vote', ['quip', 'lies', 'doodle', 'chain', 'tees', 'flock', 'nest', 'acro', 'peck']],
+  phones: ['Phone party', 'Everybody holds a phone: write, draw, lie and vote', ['quip', 'lies', 'doodle', 'chain', 'tees', 'flock', 'nest', 'acro', 'peck', 'fowl']],
   sports: ['Sports', 'Balls, clubs, hurdles and rods', ['hoops', 'flootball', 'flamingoal', 'baseball', 'golf', 'decathlon', 'fishing', 'longShot']],
   wheels: ['Motor racing', 'Real cars, real tracks, real rules', ['flockcar', 'formula']],
   fights: ['Fights and shoving', 'Knock the others about, or out', ['ops', 'royale', 'brawl', 'bumperNest', 'kingNest', 'snow']],

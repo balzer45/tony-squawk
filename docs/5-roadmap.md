@@ -82,6 +82,7 @@
 | 76. Christmas and real voices | Hats, snow and decorations everywhere from Christmas Eve to New Year's Day, carols in the menus, a Santa Flamingo hidden in every mode; every voice recorded with ElevenLabs, the voice engine on the computer is gone; twelve new songs | Everybody in a hat but you, and no word chirped that should be spoken |
 | 77. Sounds, films and a bigger Christmas | More than 400 recorded sound effects in menus, races, hangouts, minigames and sports; opening films, introductions and winner's shots for Flamingenius, Mingo Kingdom, the Fibbing Parlor and Flamingo Party; at Christmas ten story scenes, a sleigh over the starting grid and the podium, falling snow you can see in every mode, and a Christmas shelf in the shop with a headwear slot | Done: 0.80.0 |
 | 78. Hard questions and a new joke book | 265 hard clues about films, Pixar, songs, people and the parks elsewhere, each checked against its page; a level that is hard all the way; the comic hosts have six times the lines, speak up less and never repeat a joke before all are told; hosts' voices in front of music and effects | Done: 0.80.4 |
+| 79. Murder Most Fowl | A phone game in a haunted manor: questions for clues, ten dangerous rooms, ghosts that come back, an accusation at dawn and a run for the door; a butler with a voice of his own; music and effects composed for it |
 
 ## Next
 

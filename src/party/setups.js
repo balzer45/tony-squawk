@@ -41,7 +41,7 @@ const THROWS = { classic: ['Classic', 'Press and it goes where the receiver is r
 export const VOICES = { people: ['Rex and Pip', 'Recorded voices. The newest questions have none yet, so those are babbled'], babble: ['Flamingo babble', 'Every word in little squawks. You still read along on the screen'] };
 /** The phone games all ask the same two things. */
 const gabSetup = (id) => ({
-  start: { len: 'normal', pace: 'normal', bots: 'need' }, rows: (o) => [...(GAB[id].people ? [] : [['bots', 'Computer birds', BOTS[o.bots][0]]]), ['len', 'How long', LONG[id][o.len]], ...(id === 'peck' ? [] : [['pace', 'Time to write and draw', PACE[o.pace][0]]])],
+  start: { len: 'normal', pace: 'normal', bots: 'need' }, rows: (o) => [...(GAB[id]?.people ? [] : [['bots', 'Computer birds', BOTS[o.bots][0]]]), ['len', 'How long', LONG[id][o.len]], ...(id === 'peck' ? [] : [['pace', 'Time to write and draw', PACE[o.pace][0]]])],
   list: (o, k) => (k === 'len' ? Object.entries(LONG[id]).map(([i, n]) => [i, n]) : Object.entries(k === 'bots' ? BOTS : PACE).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; }, extra: (o) => ({ film: true, gab: { len: o.len, pace: o.pace } }), ok: (o) => Object.hasOwn(LONG[id], o.len) && Object.hasOwn(PACE, o.pace) && Object.hasOwn(BOTS, o.bots),
 });
 /** Who is on the court in quick play. */
@@ -49,7 +49,7 @@ export const CASTS = { league: ['You and the league', 'Your own flamingo plays w
 /** The clubs, best first, with who plays there. */
 const clubRows = (o, not) => CLUB_IDS.map((id) => [id, o.cast === 'league' || o.cast === 'stars' ? LEAGUE[id].slice(0, 5).reduce((n, p) => n + p.ovr, 0) : 0]).sort((a, b) => b[1] - a[1]).map(([id, n]) => [id, CLUBS[id].name, n ? `${LEAGUE[id].slice(0, 3).map((p) => `${shirt(p.name)} ${p.ovr}`).join(', ')}` : '', { dot: CLUBS[id].color, group: WINGS[CLUBS[id].wing], off: id === not ? 'The home club' : '' }]).sort((a, b) => (a[3].group < b[3].group ? 1 : a[3].group > b[3].group ? -1 : 0));
 export const SETUPS = {
-  ...Object.fromEntries(GAB_IDS.map((id) => [id, gabSetup(id)])),
+  ...Object.fromEntries([...GAB_IDS, 'fowl'].map((id) => [id, gabSetup(id)])),
   flockcar: motorSetup('stock'), formula: motorSetup('grand'),
   quiz: {
     start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard', voice: 'people' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]]), ['voice', 'Hosts', VOICES[o.voice][0]]],
