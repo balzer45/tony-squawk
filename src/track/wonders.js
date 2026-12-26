@@ -2,6 +2,7 @@
 // This file only decides what goes where and what it does to a bird. It draws nothing, so races stay testable in Node. src/render/wonders draws it.
 // Everything comes from its own random stream, so the road a seed makes is the same with or without it.
 import { awayFrom } from './space.js';
+import { offView } from './yeti.js';
 import { TAU, clamp, mod } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { Math, sq } from '../core/steady.js';
@@ -148,7 +149,7 @@ export const moverAt = (m, time) => m.amp * Math.sin((time / m.period + m.phase)
 function placeLandmarks(track, W, rng, star) {
   const b = track.bounds, kinds = Object.keys(W.landmarks).map((k) => [rng.next(), k]).sort((p, q) => p[0] - q[0]).map(([, k]) => k), out = [], spots = [];
   if (star) kinds.sort((a, b) => (b === star) - (a === star));
-  const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 5) m = Math.min(m, sq(x - track.x[i]) + sq(z - track.z[i])); m = Math.sqrt(m); return track.moments && m < 400 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; };   // the road as it is shown, too: a loop or a ride leaves the flat one
+  const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 5) m = Math.min(m, sq(x - track.x[i]) + sq(z - track.z[i])); m = Math.sqrt(m); if (track.moments && offView(track, x, z) < 130) return 0; return track.moments && m < 400 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; };   // the road as it is shown, too: a loop or a ride leaves the flat one
   for (let x = b.x0 - 220; x <= b.x1 + 220; x += 26) for (let z = b.z0 - 220; z <= b.z1 + 220; z += 26) { const n = near(x, z); if (n > 82 && n < 330) spots.push({ x: x + rng.range(-9, 9), z: z + rng.range(-9, 9), n }); }
   const o = track.sample(0);
   for (const kind of kinds) {

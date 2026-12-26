@@ -4,6 +4,7 @@ import { TAU, lerp } from '../../core/math.js';
 import { makeRng } from '../../core/rng.js';
 import { moverAt } from '../../track/wonders.js';
 import { awayFrom, roadTop } from '../../track/space.js';
+import { offView } from '../../track/yeti.js';
 import { flameMaterial } from '../psychedelia.js';
 import { K, Sculpt, flameShape, setAt, veil, wonderMaterial } from './kit.js';
 import { buildPassage } from './passages.js';
@@ -70,7 +71,7 @@ export class Wonders {
     this.group = new THREE.Group(); this.track = track; this.ticks = []; const mat = this.mat = wonderMaterial(0.45), near = wonderMaterial(1), rng = makeRng(`${track.wonderSeed}/look`), add = (...o) => this.group.add(...o);
     for (const q of track.passages) add(buildPassage(track, q, near));
     for (const q of track.landmarks) { const { group, tick } = buildLandmark(q, mat); add(group); if (tick) this.ticks.push(tick); }
-    Wonders.road = track; const clear = (x, z) => { let m = 1e12; for (let i = 0; i < track.N; i += 5) m = Math.min(m, (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2); m = Math.sqrt(m); return track.moments && m < 160 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; }, b = track.bounds;
+    Wonders.road = track; const clear = (x, z) => { let m = 1e12; for (let i = 0; i < track.N; i += 5) m = Math.min(m, (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2); m = Math.sqrt(m); if (track.moments && offView(track, x, z) < 90) return 0; return track.moments && m < 160 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; }, b = track.bounds;
     const spot = (lo, hi) => { let best = { x: b.x1 + 150, z: b.z1 + 150 }; for (let i = 0; i < 160; i++) { const x = rng.range(b.x0 - 200, b.x1 + 200), z = rng.range(b.z0 - 200, b.z1 + 200), n = clear(x, z); if (n > lo && n < hi && track.landmarks.every((q) => Math.hypot(q.x - x, q.z - z) > q.room + 40)) { best = { x, z }; break; } } return best; };
     for (const k of track.fauna) { const [obj, tick] = FAUNA[k](mat, rng.fork(k), b, track, spot, fly); add(...obj); if (tick) this.ticks.push(tick); }
     this.plates = track.launchers.map((q) => { const S = new Sculpt(), c = track.sample(q.s), m = new THREE.Group(); LAUNCHERS[q.kind](S, q.w); m.add(S.mesh(near)); const v = new THREE.Mesh(new THREE.CylinderGeometry(q.w * 1.05, q.w * 0.95, 11, 24, 1, true).translate(0, 5.5, 0), veil(q.kind === 'geyser' || q.kind === 'pipe' ? 3 : 4, { power: 0.8 })); m.add(v); const x = c.x - Math.cos(c.psi) * q.d, z = c.z + Math.sin(c.psi) * q.d, y = track.heightAt(q.s, q.d), ahead = track.heightAt(q.s + 3, q.d), back = track.heightAt(q.s - 3, q.d); m.position.set(x, y + 0.05, z); m.rotation.order = 'YXZ'; m.rotation.set(-Math.atan2(ahead - back, 6), c.psi, 0); add(m); return { x, y, z }; });

@@ -1,8 +1,8 @@
 // The second giant of eleven worlds, drawn. Each belongs to one world (see home in src/track/moments.js) and is met nowhere else. m is the Moments it is drawn into, q the moment.
-// Same rules as everywhere: colours drift, nothing flashes, and nothing regular crosses overhead more often than every 20 metres. Only the avalanche touches a bird (src/track/snow.js); everything else stays beside or above the road.
+// Same rules as everywhere: colours drift, nothing flashes, and nothing regular crosses overhead more often than every 20 metres. Only the abominable flamingo touches a bird (src/track/yeti.js); everything else stays beside or above the road.
 import * as THREE from 'three';
 import { TAU, clamp, lerp, mod, smoothstep } from '../core/math.js';
-import { avalanche } from './avalanche.js';
+import { yeti } from './yeti.js';
 import { rails } from './moments.js';
 import { K, Sculpt, setAt } from './wonders/kit.js';
 
@@ -27,8 +27,8 @@ export const MORE = {
     const n = 46, T = new Sculpt().put(new THREE.IcosahedronGeometry(2.2, 0), K.lava, { su: 1, sv: 1, glow: 1 }), im = many(m, T, n), L = Array.from({ length: n }, (_, i) => ({ t: rng.range(0, 7), a: (i % 2 ? 1 : -1) * rng.range(0.5, 1) * PI / 2, r: rng.range(38, 96), up: rng.range(34, 74), k: rng.range(1.2, 3) })), c = m.P(mid, 0, 0), y0 = m.track.sample(mid).y, turn = psi(m, mid);
     m.ticks.push((time, dt, eyes) => { const near = Math.abs(m.gap(eyes, mid)) < 120; if (near && Math.sin(time * 0.9) > 0.6) m.shook = Math.max(m.shook ?? 0, 0.12); fire.forEach((v, i) => v.scale.set(1, 0.85 + 0.15 * Math.sin(time * 0.8 + i), 1)); L.forEach((e, i) => { const u = mod(time * 0.19 + e.t, 1), x = Math.cos(e.a) * e.r * u * 0.7, d = Math.sin(e.a) * (cut + e.r) * u, y = y0 + H - 6 + e.up * 4 * u * (1 - u) - (H + 4) * u ** 3; setAt(im, i, [c[0] + Math.sin(turn) * x - Math.cos(turn) * d, y, c[2] + Math.cos(turn) * x + Math.sin(turn) * d], i, e.k, time * 2 + i, time); }); im.instanceMatrix.needsUpdate = true; });
   },
-  /** Frozen: the slope lets go, and the road goes with it. */
-  avalanche,
+  /** Frozen: the abominable flamingo, at the end of the straight. */
+  yeti,
   /** World on Fire: the firebird wakes, passes low over your head, and lights the way. */
   phoenix(m, q) {
     const { S, rng } = m, len = q.s1 - q.s0, B = new Sculpt(), hot = 0xff7a1a, gold = 0xffd34a;

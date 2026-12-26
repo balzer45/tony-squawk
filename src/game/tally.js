@@ -12,7 +12,7 @@ export const top = (t, k, v) => { if (Number.isFinite(v) && v > (t[`hi.${k}`] ??
 /** Puts what a recorder has gathered into a player's tally. Records are compared, everything else is added up. Fractions are kept short, so a save never grows. */
 export function merge(t, more) { for (const [k, v] of Object.entries(more)) { if (!Number.isFinite(v)) continue; const n = k.startsWith('hi.') ? Math.max(t[k] ?? 0, v) : (t[k] ?? 0) + v; if (n) t[k] = Math.round(n * 100) / 100; } return t; }
 
-const ONCE = { hop: 'hops', driftStart: 'drifts', nitro: 'nitros', wall: 'walls', bump: 'bumps', reset: 'resets', geyser: 'geysers', ring: 'rings', surf: 'avalanches', soar: 'giants', step: 'steps', draft: 'drafts', portal: 'portals', lap: 'laps', shift: 'shifts', bombed: 'bombed', eliminated: 'knockedOut' };
+const ONCE = { hop: 'hops', driftStart: 'drifts', nitro: 'nitros', wall: 'walls', bump: 'bumps', reset: 'resets', geyser: 'geysers', ring: 'rings', snowed: 'snowballed', dodged: 'dodged', soar: 'giants', step: 'steps', draft: 'drafts', portal: 'portals', lap: 'laps', shift: 'shifts', bombed: 'bombed', eliminated: 'knockedOut' };
 const BOOST = { 'Boost pad': 'pads', Slingshot: 'slings', Launch: 'launches' }, FAST = 100 / 2.237;
 /** Watches the players of one race at this screen. of: Map from seat to what has been gathered and not yet put away. */
 export class RaceBook {

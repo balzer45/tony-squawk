@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { awayFrom } from '../track/space.js';
 import { MOMENTS, curl, curlAt, overGap } from '../track/moments.js';
 import { Moments } from './moments.js';
+import { offView } from '../track/yeti.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mod, clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
@@ -175,7 +176,7 @@ function gantry(track, s, label) {
 function scenery(track, biome, style) {
   const group = new THREE.Group(), rng = makeRng(track.seed + '/props'), b = track.bounds;
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); return m; };
-  const giant = (x, z) => (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
+  const giant = (x, z) => (track.moments && offView(track, x, z) < 48) || (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
   const dug = (track.war?.trenches ?? []).flatMap((q) => { const out = []; for (let s = q.s0; s <= q.s1; s += 5) { const c = track.sample(s), d = trenchAt(track, q, s); out.push([c.x - Math.cos(c.psi) * d, c.z + Math.sin(c.psi) * d]); } return out; }), trench = (x, z, r) => dug.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
   const kinds = [...new Set(PROPS_FOR[style] && style !== biome.style ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k])(), list: [] })), big = [], broad = Math.max(0, Math.max(...track.half) + track.shoulder - 15.5);   // the gaps were measured beside an ordinary road
   for (let t = 0, n = 0; t < 2600 && n < 420; t++) {

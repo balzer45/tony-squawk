@@ -3,11 +3,12 @@
 // a loop or a wall is a straight or a bend that is only shown curled up (see curl), so it can never throw anybody off.
 import { TAU, clamp, lerp, mod, smoothstep, wrapAngle } from '../core/math.js';
 import { Math, sq } from '../core/steady.js';
+import { findSeat } from './yeti.js';
 
 /** Flights: how fast a bird crosses (metres a second) and how hard it falls. The same for everybody, so nobody can miss the far side. */
 export const FLY = { v: 47, lo: 0.93, hi: 1.1, g: 14 };
 /** What a lap can hold. home: the one world it belongs to, so that no two worlds share a giant. need: metres of calm road; bend: the tightest it may curve; room: how far away the rest of the road must stay.
- *  go: +1 takes the road up, -1 brings it down. wide: half the width of the road there. hilly: leaves the hills as they are. bare: draws its own road. */
+ *  go: +1 takes the road up, -1 brings it down. wide: half the width of the road there. seat: something sits past its end and needs open ground. hilly: leaves the hills as they are. bare: draws its own road. */
 export const MOMENTS = {
   beam: { home: 'salt', go: 1, fly: 1, need: 0, bend: 1 / 170, room: 74 }, ribbon: { home: 'salt', go: 0, need: 225, bend: 1 / 300, room: 62, wide: 9 },
   loop: { home: 'boardwalk', go: 0, need: 190, bend: 1 / 400, room: 78, wide: 8 }, twister: { home: 'boardwalk', go: 1, fly: 1, need: 0, bend: 1 / 170, room: 74 },
@@ -18,7 +19,7 @@ export const MOMENTS = {
   striders: { home: 'toys', go: 0, need: 150, bend: 1 / 60, room: 70, hilly: 1 }, corkscrew: { home: 'blossom', go: 0, need: 230, bend: 1 / 300, room: 66, wide: 9 }, parting: { home: 'sunken', go: 0, need: 190, bend: 1 / 45, hilly: 1 },
   orbit: { home: 'moon', go: 0, fly: 1, need: 0, bend: 1 / 170, room: 80 }, assemble: { home: 'moon', go: 0, need: 220, bend: 1 / 300, room: 60, wide: 9, bare: 1 },
   climb: { home: 'works', go: 1, need: 210, bend: 1 / 90 }, dive: { home: 'candy', go: -1, fly: 1, need: 0, bend: 1 / 170 },
-  eruption: { home: 'volcano', go: 0, need: 165, bend: 1 / 300, room: 88 }, avalanche: { home: 'frozen', go: 0, need: 200, bend: 1 / 70, room: 84 }, phoenix: { home: 'fire', go: 0, need: 190, bend: 1 / 45, room: 34, hilly: 1 }, dam: { home: 'war', go: 0, need: 190, bend: 1 / 90, room: 80 },
+  eruption: { home: 'volcano', go: 0, need: 165, bend: 1 / 300, room: 88 }, yeti: { home: 'frozen', go: 0, need: 255, bend: 1 / 300, seat: 1 }, phoenix: { home: 'fire', go: 0, need: 190, bend: 1 / 45, room: 34, hilly: 1 }, dam: { home: 'war', go: 0, need: 190, bend: 1 / 90, room: 80 },
   boulder: { home: 'temple', go: 0, need: 190, bend: 1 / 70, room: 36 }, rainbow: { home: 'clouds', go: 0, need: 230, bend: 1 / 300, room: 40, wide: 9 }, dominoes: { home: 'toys', go: 0, need: 175, bend: 1 / 90, room: 40 }, dragon: { home: 'blossom', go: 0, need: 190, bend: 1 / 60, room: 48, hilly: 1 },
   gulp: { home: 'sunken', go: 0, need: 170, bend: 1 / 250, room: 60, wide: 9 }, hammers: { home: 'works', go: 0, need: 185, bend: 1 / 90, room: 58 }, doughnuts: { home: 'candy', go: 0, need: 190, bend: 1 / 170, room: 54, wide: 9 },
 };
@@ -33,7 +34,7 @@ const NAMES = {
   beam: ['Take Me to Your Feeder', 'Room for One More', 'The Night Shuttle', 'They Only Want to Talk'], ribbon: ['The Neon Ribbon', 'The Long Wobble', 'Heat Haze', 'A Road With Ideas'],
   roulette: ['All on Pink', 'Round and Round She Goes', 'No More Bets', 'The House Edge'], pinball: ['Extra Ball', 'Tilt!', 'The Silver Bird', 'Multiball'],
   hands: ['A Round of Applause', 'The Neighbours Are Up', 'High Five', 'Give Us a Hand'], overturn: ['The Upside-Down Graveyard', 'Six Feet Over', 'The Other Side', 'Bats See It This Way'],
-  eruption: ['Through the Middle of It', 'The Split Mountain', 'She’s Going to Blow', 'Mind Your Feathers'], avalanche: ['The Whole Hillside', 'Snow Joke', 'It’s Right Behind You', 'The White Express'], phoenix: ['The Firebird', 'Follow That Bird', 'Hot Wings', 'Rise and Shine'], dam: ['The Dam Goes', 'High Water', 'One Finger Won’t Do', 'The Burst Main'],
+  eruption: ['Through the Middle of It', 'The Split Mountain', 'She’s Going to Blow', 'Mind Your Feathers'], yeti: ['The Abominable Flamingo', 'The Cold Shoulder', 'Big Pink’s Bigger Brother', 'Snowball’s Chance'], phoenix: ['The Firebird', 'Follow That Bird', 'Hot Wings', 'Rise and Shine'], dam: ['The Dam Goes', 'High Water', 'One Finger Won’t Do', 'The Burst Main'],
   boulder: ['The Rolling Stone', 'Do Not Look Up', 'Heads!', 'The Old Marble'], rainbow: ['Over the Rainbow', 'Seven Colours High', 'The Pot at the End', 'The Long Way to the Gold'], dominoes: ['The Domino Effect', 'Who Pushed It?', 'One Leads to Another', 'The Long Topple'], dragon: ['The River Dragon', 'The Long Neighbour', 'Tail Wind', 'Scales and Gates'],
   gulp: ['Down the Hatch, Out the Back', 'Swallowed Whole', 'The Belly Road', 'Say Aah'], hammers: ['Hammer Time', 'The Night Shift', 'Rush Hour at the Works', 'Clocking On'], doughnuts: ['A Baker’s Dozen', 'The Hole Thing', 'Glazed and Amazed', 'Through the Doughnuts'],
   orbit: ['The Slingshot', 'Once Round the Planet', 'The Gravity Assist', 'A Small Step, Repeated'], assemble: ['Some Assembly Required', 'Under Construction', 'The Road Will Be With You Shortly', 'Trust the Engineers'],
@@ -82,15 +83,15 @@ export function planMoments(rng, p, kappa, ds, sec, rally, biome) {
       const s = rng.range(lo, hi); if (over(s - 30, s + q.len + 34)) continue; let score = rng.next() * 0.3;
       if (M.turn) { let t = 0, a = 0; for (let j = 0; j < at(q.len); j++) { const k0 = kappa[mod(at(s) + j, N)]; t += k0 * ds; a += Math.abs(k0) * ds; } if (Math.abs(t) < 1 || Math.abs(t) < a * 0.93 || worst(s, 0, q.len) < M.turn) continue; score += Math.abs(t); q.side = Math.sign(t); }
       else { const w = worst(s, 0, q.len); if (w > M.bend) continue; score -= w * 60; if (worst(s, q.len, q.len + 45) > 1 / 40) continue; }
-      if (score > top && (!M.room || roomy(s, q.len, M.room))) { top = score; best = { s, side: q.side }; }
+      if (score > top && (!M.room || roomy(s, q.len, M.room))) { const e = at(s + q.len), seat = M.seat ? findSeat(p, p[mod(e - at(40), N)], p[mod(e, N)]) : null; if (M.seat && !seat) continue; top = score; best = { s, side: q.side, seat }; }
     }
-    return best && Object.assign(q, { s0: best.s, side: best.side ?? (rng.chance(0.5) ? 1 : -1) });
+    return best && Object.assign(q, best.seat ? { seat: best.seat } : {}, { s0: best.s, side: best.side ?? (rng.chance(0.5) ? 1 : -1) });
   };
   const add = (q) => { out.push(q); taken.push([q.s0 - 30, q.s0 + q.len + 34]); };
   if (rally) { start = line(); if (start === null) return null; }
   const want = howMany(sec);
   // A world only ever shows its own. What fits less often is asked first a little more often. A second giant is well away from the first, and only one of them changes the height.
-  const shy = (k) => (MOMENTS[k].room ? 0.15 : 0), own = giantsOf(biome), deck = (own.length ? own : Object.keys(MOMENTS)).map((k) => [rng.next() - shy(k), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k), apart = L / 4;
+  const shy = (k) => (MOMENTS[k].room ? 0.15 : MOMENTS[k].seat ? 0.3 : 0), own = giantsOf(biome), deck = (own.length ? own : Object.keys(MOMENTS)).map((k) => [rng.next() - shy(k), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k), apart = L / 4;
   for (const kind of deck) { if (out.length >= want) break; if (MOMENTS[kind].go && out.some((q) => q.go)) continue; const q = put(shape(kind, rng.range(...high))); if (!q) continue; if (out.some((o) => { const d = mod(q.s0 - o.s0, L); return d < o.len + apart || L - d < q.len + apart; })) continue; add(q); }
   if (!rally) { start = line(); if (start === null) return null; }
   for (const q of out) { q.name = rng.pick(NAMES[q.kind]); q.s0 = Math.round(mod(q.s0 - start, L) / ds) * ds; q.s1 = q.s0 + q.len; for (const h of q.hops ?? []) { h.a = Math.round((q.s0 + h.a) / ds) * ds; h.b = Math.round((q.s0 + h.b) / ds) * ds; } }

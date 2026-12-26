@@ -20,7 +20,7 @@ Every moment belongs to one world (`home`), so what you meet in one world you me
 | Tropical Boardwalk | Loop, twister (a waterspout) |
 | Volcanic Lagoon | Leap over a crater, eruption (through the split mountain) |
 | Concrete Jungle | Wall (the road on its side), topple (a tower falls over it) |
-| Frozen Marsh | Slide down a flume of ice, avalanche (the hillside races you) |
+| Frozen Marsh | Slide down a flume of ice, the abominable flamingo (a giant at the end of a straight who hurls snowballs at you) |
 | World on Fire | Meteors, phoenix (it flies ahead and lights the way) |
 | World War Two | Cannon, dam (it bursts over your head) |
 | Lost Temple | Falls, over a waterfall; boulder (it rolls on a track above yours) |
@@ -34,7 +34,7 @@ Every moment belongs to one world (`home`), so what you meet in one world you me
 | The Clockwork Works | Climb, hammers |
 | Candy Kingdom | Dive, doughnuts (through the holes) |
 
-The later ones are drawn in `src/render/giants.js` and `giants2.js`. One that follows the player (avalanche, phoenix, boulder, dragon) follows the nearest player at that screen; it is only a picture and touches nobody. A new shape for the road is one line in `RIDES`: where its middle goes, and how it rolls.
+The later ones are drawn in `src/render/giants.js` and `giants2.js`. One that follows the player (phoenix, boulder, dragon) follows the nearest player at that screen; it is only a picture and touches nobody. The abominable flamingo is the exception: `src/track/yeti.js` holds his rules (who he aims at, where each ball lands, how rivals dodge), `src/render/yeti.js` draws him, and `test/gfx-yeti.js` films him. A new shape for the road is one line in `RIDES`: where its middle goes, and how it rolls.
 
 - **Flights are fair.** `overGap()` is the hole in the road. At the lip `touchMoments()` finds the hop and `soar()` launches the bird; gravity and forward pull are set so that everybody reaches the far side, however slow. Steering still works in the air. A reset over a gap puts you on the run-up.
 - **Curled roads are flat to the physics.** `curl()` bends the road, the birds and the camera only when they are drawn, so nobody falls off a loop, and rivals and LAN need to know nothing about it.

@@ -3,7 +3,7 @@ import { stepFlamingo, stepDraft, collide, createFlamingo, placeOnTrack, resetTo
 import { touchWonders } from '../track/wonders.js';
 import { touchMoments } from '../track/moments.js';
 import { touchWar } from '../track/war.js';
-import { slidesOf, touchSnow } from '../track/snow.js';
+import { stepYetis, touchYeti, yetisOf } from '../track/yeti.js';
 import { farOf, inWarp, roadOf, startWarp, together } from '../track/tour.js';
 
 export const STEP = 1 / 120;
@@ -20,7 +20,7 @@ export class RaceSim {
       f.dist = -back; if (track.legs) { f.leg = 0; f.warp = 0; f.legTimes = []; }
       return Object.assign(f, { key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
     });
-    this.ranked = [...this.racers]; this.slides = slidesOf(track);
+    this.ranked = [...this.racers]; this.yetis = yetisOf(track);
   }
 
   /** How long the others get once the first player is home. */
@@ -38,6 +38,7 @@ export class RaceSim {
       if (this.time < 0) return;
       this.phase = 'racing'; racers.forEach((r) => r.events.push({ type: 'go' }));
     }
+    if (this.yetis.length) stepYetis(track, this.yetis, racers, this.time);
     for (const r of racers) {
       if (r.out) continue; if (track.legs && inWarp(r, track, dt)) { if (!r.warp) { r.legTimes.push(this.time); r.events.push({ type: 'portal', leg: r.leg }); } continue; }
       const road = roadOf(track, r);
@@ -47,7 +48,7 @@ export class RaceSim {
       stepFlamingo(r, inp, dt, road);
       stepDraft(r, track.legs ? racers.filter((o) => together(o, r)) : racers, dt);
       touchWonders(r, road, this.time, dt, fling); touchWar(r, road, this.time, dt, erupt);
-      touchSnow(r, road, this.slides, this.time, dt, fling); const lip = touchMoments(r, road); if (lip) soar(r, lip.v0, road);
+      touchYeti(r, road, this.yetis, this.time, dt, erupt); const lip = touchMoments(r, road); if (lip) soar(r, lip.v0, road);
       if (r.erupted > 0) r.erupted -= dt;
       else if (r.grounded) for (const g of road.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
       if (startWarp(r, track)) r.events.push({ type: 'warp', leg: r.leg + 1 });

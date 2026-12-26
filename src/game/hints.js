@@ -35,7 +35,7 @@ export class RaceWatch {
       if (!(r.human >= 0 && r.human < 4)) continue; let W = this.of.get(r.human); if (!W) this.of.set(r.human, (W = { n: {}, t: 0, oops: -9, drift: false, rank: r.rank, drifts: 0 })); if (r.finished || r.out || r.warp > 0) { W.rank = r.rank; continue; }
       const L = evs[s.racers.indexOf(r)] ?? [], add = (k, v = 1) => { W.n[k] = (W.n[k] ?? 0) + v; }, was = W.drift; W.t += dt; let hit = false;
       for (const e of L) {
-        if (e.type === 'wall') { hit = true; W.oops = W.t; if (was) add('driftWall'); else if (e.force > 0.5) add('crash'); else add('wide'); } else if (e.type === 'land' && e.grade === 'stumble') { W.oops = W.t; add('stumble'); } else if (['reset', 'bump', 'bombed', 'fling', 'bonk', 'geyser', 'strafed'].includes(e.type)) W.oops = W.t;
+        if (e.type === 'wall') { hit = true; W.oops = W.t; if (was) add('driftWall'); else if (e.force > 0.5) add('crash'); else add('wide'); } else if (e.type === 'land' && e.grade === 'stumble') { W.oops = W.t; add('stumble'); } else if (['reset', 'bump', 'bombed', 'snowed', 'fling', 'bonk', 'geyser', 'strafed'].includes(e.type)) W.oops = W.t;
         else if (e.type === 'driftStart') W.drifts++; else if (e.type === 'boost' && e.name === 'Boost pad') add('pads'); else if (e.type === 'draft') add('draft');
       }
       for (const e of L) if (e.type === 'driftEnd' && e.tier === 0 && !hit) add('short');
