@@ -19,6 +19,7 @@ function pedals(b, p) {
 export function drive(s, b, p, dt) {
   let R = b.race; if (!R) { if (!b.grounded || !onRoad(b.x, b.z, b.y)) return false; R = b.race = { ...fresh(), tank: b.spare ?? 0.35 }; b.dashT = 0; b.latch = false; b.zip = 0; }
   const road = onRoad(b.x, b.z, b.y); R.off = road ? 0 : b.grounded ? R.off + dt : R.off; if (R.off > 0 && (b.speed < SLOW || R.off > GRACE)) { b.spare = R.tank; b.race = null; b.finished = false; return false; }
+  if (b.walk) p = { ...p, throttle: 0, brake: b.speed > 7 ? 1 : 0, my: 0, boost: false, drift: false };   // walking mode: it runs out and comes to its feet
   const inp = pedals(b, p), f = { ...R, drift: { ...R.drift }, boost: { ...R.boost }, T: b.S.race, draft: { t: 0, active: false, target: -1 }, padT: 0, stuckT: 0, wrongT: 0, s: b.z + FAR, d: -b.x, dist: 0, fwd: R.fwd, stats: { topSpeed: 0, driftDist: 0, driftScore: 0, airTime: 0, wallHits: 0, resets: 0 }, events: [] }; for (const k of BODY) f[k] = b[k];
   if (f.grounded && b.speed < 4 && Math.abs(inp.steer) > 0.3 && inp.throttle < 0.7) f.psi -= inp.steer * 2.6 * dt;   // turning on the spot, which a race never needs
   for (let i = 0; i < 2; i++) { feet = f.y; stepFlamingo(f, inp, dt / 2, TRACK); hold(f); }

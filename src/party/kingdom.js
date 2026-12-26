@@ -92,7 +92,7 @@ function ask(s, land, last) {
 function given(s, b, i) {
   const q = s.q, right = i === q.ok; b.pick = i; b.tried = true; b.when = s.time; b.last = 0; s.tries++; b.asked++; if (right) b.right++;
   if (right && q.pin) { b.pins[q.land] = true; b.last = 1; b.got = q.land; } b.score = pinsOf(b);
-  if (!right) { host(s, i < 0 ? `Time is up, ${b.name}` : `No, sorry, ${b.name}`, '#ff9a8a'); s.tell(b, 'bump', { force: 0.4 }); go(s, 'tell', 4.4); return; }
+  b[right ? 'gotQ' : 'missQ'] = (b[right ? 'gotQ' : 'missQ'] ?? 0) + 1; if (!right) { host(s, i < 0 ? `Time is up, ${b.name}` : `No, sorry, ${b.name}`, '#ff9a8a'); s.tell(b, 'bump', { force: 0.4 }); go(s, 'tell', 4.4); return; }
   s.tell(b, 'driftTier', { tier: q.pin || q.last ? 3 : 1 }); s.mark('ring', b.x, b.y + 1.5, b.z, { color: LANDS[s.trip.set][q.land][1] });
   if (q.last) { s.winner = b.id; b.score = 99; host(s, `${b.name} wins the kingdom!`); s.mark('call', 0, 0, 0, { sound: 'whistle' }); go(s, 'won', 6); return; } host(s, b.last ? (ready(s, b) ? `${b.name} has the pins! Now to the castle` : `${b.name} gets the pin!`) : `${b.name} is right!`, '#7ff5c0'); go(s, 'tell', 3);
 }

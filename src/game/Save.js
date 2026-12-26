@@ -8,6 +8,7 @@ import { cleanHang, newHang } from '../hangout/hang.js';
 import { PLACES } from '../hangout/places.js';
 import { cleanKits } from '../party/opsGuns.js';
 import { cleanCars } from '../motor/garage.js';
+import { cleanTally, newTally } from './tally.js';
 import { formatCode, near, parseCode } from '../track/library.js';
 
 export const VERSION = 1, SLOTS = 3, MAX_PLAYERS = 4;
@@ -18,7 +19,7 @@ const KEY = (n) => `flamingo-gp/save/${n}`, LEAGUE = (n) => `flamingo-gp/league/
 const STARTERS = ['pink', 'sky', 'tangerine', 'grape'];          // everyone starts in, and owns, a different colour
 const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0, joined: i === 0,
   upgrades: Object.fromEntries(statKeys.map((k) => [k, 0])), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
-  look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null), cars: cleanCars(null) });
+  look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null), cars: cleanCars(null), tally: newTally() });
 
 /** Laps became half as long again in layouts 3, so a best time from before no longer says anything about the same code. It is kept, under a name of its own. */
 const short = (code) => `${code}|short`;
@@ -40,7 +41,7 @@ export function normalise(raw) {
     p.owned = Array.isArray(q.owned) ? q.owned.filter((x) => typeof x === 'string') : [];
     for (const k of Object.keys(p.look)) if (wareOf(k, q.look?.[k])) p.look[k] = q.look[k];
     if (wareOf('hat', q.look?.hat) && q.look.hat !== 'none') p.look.hat = q.look.hat;
-    p.kits = cleanKits(q.kits); p.cars = cleanCars(q.cars); const form = cleanForm(q.look?.form); if (Object.keys(form).length) p.look.form = form;
+    p.kits = cleanKits(q.kits); p.cars = cleanCars(q.cars); p.tally = cleanTally(q.tally); const form = cleanForm(q.look?.form); if (Object.keys(form).length) p.look.form = form;
   });
   for (const k of ['events', 'records']) if (raw[k] && typeof raw[k] === 'object') s[k] = raw[k];
   // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.

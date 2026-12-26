@@ -13,7 +13,7 @@ const NAMES = {
 };
 export const HEADS = { sony: 'PlayStation', xbox: 'Xbox', nintendo: 'Nintendo', steam: 'Steam', plain: 'Controller' };
 /** Put a sentence written with PlayStation names into another controller's words. */
-export const padWords = (text, family = 'sony') => { const N = NAMES[family] ?? {}; return text.replace(/\b(Cross|Circle|Square|Triangle|L1|R1|L2|R2|L3|R3|Options|touchpad)\b/g, (w) => N[w] ?? w); };
+export const padWords = (text, family = 'sony') => { const N = NAMES[family] ?? {}; return text.replace(/\bShare\b/g, family === 'sony' ? 'Share / Create' : N.touchpad ?? 'Select').replace(/\b(Cross|Circle|Square|Triangle|L1|R1|L2|R2|L3|R3|Options|touchpad)\b/g, (w) => N[w] ?? w); };
 
 const vendor = (s, v) => new RegExp(`(vendor: ?|^|[^0-9a-f])0*${v.replace(/^0+/, '')}([^0-9a-f]|$)`).test(s);
 export function identifyPad(id) {

@@ -62,14 +62,14 @@ function show(s) {
 }
 function read(s) { const q = s.q; if (s.pass || q.twice) { s.who = s.turn; host(s, `For ${turnOf(s).name}`, turnOf(s).color); go(s, 'answer', secs(q.q) + 14); s.birds[s.who].wait = secs(q.q) * 0.7 + s.rng.range(0.6, 1.6); return; } if (s.show.how === 'each') { host(s, 'Everybody, pick your answer', '#7ff5c0'); s.birds.forEach((b) => { b.wait = secs(q.q) * 0.6 + s.rng.range(0.8, 5); }); go(s, 'each', secs(q.q) + 25); return; } host(s, 'Wait for the light…', '#ffc9e3'); go(s, 'read', secs(q.q)); }
 /** Everybody has answered: show who was right, and let the next bird choose. */
-function eachDone(s) { const q = s.q, won = s.birds.filter((b) => b.pick === q.ok); for (const b of s.birds) { const ok = b.pick === q.ok; b.tried = b.pick >= 0; b.last = ok ? q.v : 0; b.score += b.last; b.when = s.time; if (ok) { b.count = (b.count ?? 0) + 1; s.tell(b, 'driftTier', { tier: 1 }); } else s.tell(b, 'bump', { force: 0.3 }); } s.turn = (s.turn + 1) % s.birds.length; host(s, won.length === s.birds.length ? 'Everybody knew it!' : won.length ? `${won.map((b) => b.name).join(', ')} knew it` : 'Nobody knew', won.length ? '#7ff5c0' : '#ff9a8a'); tell(s, true); }
+function eachDone(s) { const q = s.q, won = s.birds.filter((b) => b.pick === q.ok); for (const b of s.birds) { const ok = b.pick === q.ok; b.tried = b.pick >= 0; b.last = ok ? q.v : 0; b.score += b.last; b.when = s.time; b[ok ? 'gotQ' : 'missQ'] = (b[ok ? 'gotQ' : 'missQ'] ?? 0) + 1; if (ok) { b.count = (b.count ?? 0) + 1; s.tell(b, 'driftTier', { tier: 1 }); } else s.tell(b, 'bump', { force: 0.3 }); } s.turn = (s.turn + 1) % s.birds.length; host(s, won.length === s.birds.length ? 'Everybody knew it!' : won.length ? `${won.map((b) => b.name).join(', ')} knew it` : 'Nobody knew', won.length ? '#7ff5c0' : '#ff9a8a'); tell(s, true); }
 function light(s, again) {
   host(s, again ? 'Anybody else?' : 'Buzz now!', '#7ff5c0'); go(s, 'open', again ? 5 : 8); s.from = s.time; s.grace = -1; s.birds.forEach((b) => { b.buzz = -1; if (b.human >= 0) return; const sure = b.sure = s.rng.chance(knows(s, b, s.q)); const rash = !sure && s.rng.chance(0.14); b.wait = sure || rash ? (rash ? 0.3 : 0.55) + (1.05 - b.skill) * (rash ? 2 : 3) + s.rng.range(0, 1.3) : 99; });
   s.birds.forEach((b) => { if (!b.tried) s.tell(b, 'light'); }); if (!again) s.mark('call', 0, 0, 0, { sound: 'whistle' });
 }
 function given(s, b, i) {
   const q = s.q, right = i === q.ok, v = q.twice ? b.stake : q.v; b.pick = i; b.tried = true; b.score += right ? v : s.pass && !q.twice ? 0 : -v; b.last = right ? v : s.pass && !q.twice ? 0 : -v; b.when = s.time; b.count = (b.count ?? 0) + (right ? 1 : 0);
-  if (right) { host(s, `${b.name} is right!`, '#7ff5c0'); s.tell(b, 'driftTier', { tier: 2 }); s.mark('ring', b.x, 1.5, b.z, { color: '#ffd21f' }); if (!s.pass) s.turn = b.id; tell(s); return; }
+  b[right ? 'gotQ' : 'missQ'] = (b[right ? 'gotQ' : 'missQ'] ?? 0) + 1; if (right) { host(s, `${b.name} is right!`, '#7ff5c0'); s.tell(b, 'driftTier', { tier: 2 }); s.mark('ring', b.x, 1.5, b.z, { color: '#ffd21f' }); if (!s.pass) s.turn = b.id; tell(s); return; }
   s.tell(b, 'bump', { force: 0.6 }); if (i >= 0) s.shut.push(i); const others = !s.pass && !q.twice && s.birds.some((o) => !o.tried); host(s, i < 0 ? `Time is up, ${b.name}` : `No, sorry, ${b.name}`, '#ff9a8a'); if (others && s.shut.length < 3) { s.who = -1; go(s, 'no', 1.8); } else tell(s, true);
 }
 function tell(s, keep) { if (!keep && s.line === null) host(s, ''); s.who = -1; go(s, 'tell', keep ? 4 : 3); }
@@ -85,7 +85,7 @@ function nextLast(s) {
 }
 const botStake = (s, b) => { b.stake = s.rng.pick(stakes(b, 500).slice(b.skill > 0.6 ? 1 : 0))[1]; }, botPick = (s, b, q) => { b.pick = s.rng.chance(knows(s, b, { v: 1000 * s.round })) ? q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== q.ok)); };
 function botLast(s, b) { botStake(s, b); botPick(s, b, s.finals[b.mine]); }
-function reveal(s) { s.birds.forEach((b) => { const ok = b.pick === s.finals[b.mine].ok; b.last = ok ? b.stake : -b.stake; b.score += b.last; b.when = s.time; if (ok) s.tell(b, 'driftTier', { tier: 2 }); else s.tell(b, 'bump', { force: 0.4 }); }); host(s, 'And the wagers were…'); go(s, 'end', 7); s.mark('call', 0, 0, 0, { sound: 'whistle' }); }
+function reveal(s) { s.birds.forEach((b) => { const ok = b.pick === s.finals[b.mine].ok; b.last = ok ? b.stake : -b.stake; b[ok ? 'gotQ' : 'missQ'] = (b[ok ? 'gotQ' : 'missQ'] ?? 0) + 1; b.score += b.last; b.when = s.time; if (ok) s.tell(b, 'driftTier', { tier: 2 }); else s.tell(b, 'bump', { force: 0.4 }); }); host(s, 'And the wagers were…'); go(s, 'end', 7); s.mark('call', 0, 0, 0, { sound: 'whistle' }); }
 const inLast = (s) => (s.pass ? [turnOf(s)] : s.birds);
 
 export const quiz = {

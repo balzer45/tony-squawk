@@ -8,8 +8,8 @@ import { buildTuning } from '../src/sim/tuning.js';
 test('data is consistent: 10 leagues, 10 tiers, cups of 3 to 5 races, valid biomes and archetypes', () => {
   assert.equal(CAMPAIGN.leagues.length, 10); const ids = new Set(); let races = 0;
   for (const l of CAMPAIGN.leagues) {
-    assert.deepEqual(l.events.map((e) => e.type), ['cup', 'cup', 'cup', 'drift', 'elimination', 'rally', 'boss']); assert.ok(l.field >= 8 && l.field <= 12);
-    for (const e of l.events) { assert.ok(!ids.has(e.id)); ids.add(e.id); for (const r of e.races ?? [e]) { assert.ok(BIOMES[r.biome], e.id); races++; } if (e.races) assert.ok(e.races.length >= 3 && e.races.length <= 5); if (e.rival) assert.ok(AI_DATA.archetypes[e.rival.arch]); if (e.type === 'drift') assert.ok(e.target > 0); }
+    assert.deepEqual(l.events.map((e) => e.type), ['cup', 'cup', 'cup', 'drift', 'elimination', 'rally', ...(C.LEAGUES.indexOf(l) > 4 ? ['tour'] : []), 'boss']); assert.ok(l.field >= 8 && l.field <= 12);
+    for (const e of l.events) { assert.ok(!ids.has(e.id)); ids.add(e.id); for (const r of e.type === 'tour' ? [] : e.races ?? [e]) { assert.ok(BIOMES[r.biome], e.id); races++; } if (e.races) assert.ok(e.races.length >= 3 && e.races.length <= 5); if (e.rival) assert.ok(AI_DATA.archetypes[e.rival.arch]); if (e.type === 'drift') assert.ok(e.target > 0); }
   }
   console.log(`  ${races} campaign races`);
   for (const k of statKeys) assert.equal(UPGRADES.stats[k].tiers.length, 11); assert.equal(statKeys.length * C.TIERS, 250);

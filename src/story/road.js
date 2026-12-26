@@ -91,6 +91,55 @@ export const ROAD = {
     ['rita', 'That first year she had a letter with her, for the pigeon post at the Old Front. Best get going, honey. She\'s not the stopping kind.', { cam: 'close', show: 'post' }],
   ] },
 
+  // ================================================================ The Grand Tours: one in every chapter of the road, all about the map itself. They hold at any time, before the end of the story and after it
+  'tour.meet': { set: 'motel', title: 'The bird with the map', cast: trio('wayward'), lines: [
+    ['wayward', 'Do not move! You are standing on my map.', { cam: 'wide' }],
+    ['p1', 'This is a road.', { cam: 'close' }],
+    ['wayward', 'Darling, it is both. Marguerite Wayward. I drew the Long Way Round. Every hill, every harbor, and every fold.', { cam: 'close', show: 'longway' }],
+    ['p1', 'What\'s a fold?', { cam: 'close' }],
+    ['wayward', 'Fold a map, and two faraway places touch! I folded this one in a terrible hurry in 1971, and it has never lain flat since.', { cam: 'close', show: 'longway' }],
+    ['wayward', 'So now there are doors in the road. In at the desert, out in the snow. How did you think anybody runs round the world in one summer?', { cam: 'two', show: 'runners' }],
+    ['p1', 'I did wonder about that.', { cam: 'close' }],
+    ['wayward', 'A run through the folds is called a Grand Tour. Come home on the podium, and I can draw that page again, properly.', { cam: 'close', do: 'cheer' }],
+  ] },
+  'motel.tour': { set: 'motel', cast: trio('wayward'), lines: [
+    ['wayward', 'The first page lies flat! I could kiss you. I shall not. You are very dusty.', { cam: 'close', do: 'cheer', show: 'longway' }],
+    ['p1', 'Somebody ran through ahead of us. There were footprints in every world.', { cam: 'close', show: 'prints' }],
+    ['wayward', 'Yes. One runner found all of my folds before I did. I never got a name. Only the feet.', { cam: 'close', show: 'prints' }],
+    ['p1', 'Where do they come out?', { cam: 'close' }],
+    ['wayward', 'That, darling, is four more pages.', { cam: 'two' }],
+  ] },
+  'front.tour': { set: 'front', cast: trio('wayward'), lines: [
+    ['wayward', 'Look what fell out of a fold. A whole sack of mail, and every letter of it addressed to the wrong world.', { cam: 'close', show: 'post' }],
+    ['p1', 'No wonder the post is late.', { cam: 'two' }],
+    ['p1', 'The same footprints again. In through the snow, out through the fire.', { cam: 'close', show: 'prints' }],
+    ['wayward', 'See how far apart they are? That is not somebody who is lost. I know lost. That is somebody looking for something.', { cam: 'close', show: 'prints' }],
+  ] },
+  'city.tour': { set: 'city', cast: trio('wayward'), lines: [
+    ['wayward', 'Up here you can see the folds, if you squint. Little seams in the dark.', { cam: 'wide' }],
+    ['p1', 'The footprints go through all of them. Round and round, every year.', { cam: 'close', show: 'prints' }],
+    ['wayward', 'All of them but one. There is one page that nobody runs. The page with the Apex on it.', { cam: 'close', show: 'longway' }],
+    ['p1', 'That\'s where the fire was.', { cam: 'close', show: 'apex71' }],
+    ['wayward', 'I left it blank, the day it burned. I could not bear to draw it. And I believe somebody else could not bear to run it.', { cam: 'close', do: 'sulk' }],
+  ] },
+  'light.tour': { set: 'light', cast: trio('wayward'), lines: [
+    ['p1', 'Why were you in such a hurry, when you folded it?', { cam: 'close', show: 'longway' }],
+    ['wayward', 'I was in the grandstand in 1971. I saw the smoke. I grabbed my map, I folded it all wrong, and I ran.', { cam: 'close', do: 'sulk', show: 'apex71' }],
+    ['p1', 'Everybody ran that night.', { cam: 'close' }],
+    ['wayward', 'Yes. But I am the only one who put a crease in the world.', { cam: 'close', do: 'sulk' }],
+    ['p1', 'I\'d never have got this far without your folds.', { cam: 'close' }],
+    ['wayward', 'Well! When you say it like that, it sounds almost deliberate.', { cam: 'two', do: 'cheer' }],
+  ] },
+  'edge.tour': { set: 'edge', cast: trio('wayward'), lines: [
+    ['wayward', 'That is all of them. The whole road, flat as a pancake. And look: every fold there is comes out here.', { cam: 'wide', show: 'edge' }],
+    ['p1', 'So everybody who runs them has to come past this rim.', { cam: 'close' }],
+    ['wayward', 'Sooner or later. Stand on this spot, and there is not a runner in the world who can miss you.', { cam: 'close' }],
+    ['p1', 'What about the last page? The Apex?', { cam: 'close', show: 'longway' }],
+    ['wayward', 'I drew it this morning, with a very steady wing. Where the fire was, I have written "Home".', { cam: 'close', do: 'cheer' }],
+    ['p1', 'What will you do now?', { cam: 'close' }],
+    ['wayward', 'Talk! I am putting my voice into a little box, so that nobody need ever be lost again. I call it the Flockfinder. I expect I shall be insufferable.', { cam: 'two', do: 'cheer' }],
+  ] },
+
   // ================================================================ 7. THE OLD FRONT: the letter that never arrived
   'front.arrive': { set: 'front', title: 'The Old Front', cast: trio('homer'), lines: [
     ['homer', 'Halt! Who goes there, and have they got a stamp?', { cam: 'close', do: 'cheer' }],
@@ -423,6 +472,7 @@ export const ROAD_CHAPTERS = [
   { title: 'Never look back', place: 'the Edge of the Map', hook: 'She does not stop. You will have to catch her.', done: 'Everybody is home. Supper is at seven.' },
 ];
 export const ROAD_WHY = {
+  'motel-tour': 'A Grand Tour: portals in the road, and five to seven worlds in one run. Somebody drew a map of them.', 'front-tour': 'Through the folds again. Something has been falling out of them.', 'city-tour': 'From the roofs, Marguerite can see where the next fold is.', 'light-tour': 'Two pages of the map are left. Marguerite has something to tell you.', 'edge-tour': 'The last page. Find out where all the folds come out.',
   'motel-cup1': 'Run with the runners, and hear what they know.', 'motel-cup2': 'Two podiums, and Rita puts the guest book on the line.', 'motel-cup3': 'The trophy is a shrimp. The way there goes past room twelve.', 'motel-drift': 'Rita has opinions about how one goes round her giant shrimp.', 'motel-elim': 'Forty rooms, all empty. Be the last one running.', 'motel-rally': 'The oldest stretch of the road. Look at the footprints.', 'motel-boss': 'Beat Rita and read who left an egg behind.',
   'front-cup1': 'Show the Major you can keep up with the post.', 'front-cup2': 'Two podiums, and the Major races you for the letter.', 'front-cup3': 'Help carry the runners\' post while you are at it.', 'front-drift': 'The troops have asked for something to look at.', 'front-elim': 'Last bird on the hill. The Major likes that sort of thing.', 'front-rally': 'From the top you can see the whole road, and who is on it.', 'front-boss': 'Beat the Major, and her letter is delivered at last.',
   'city-cup1': 'Win over the roofs, and the roofs start talking.', 'city-cup2': 'Two podiums make an official query.', 'city-cup3': 'It is going out on television, next to the clock.', 'city-drift': 'The Contessa is up late, and watching.', 'city-elim': 'The clock is running. It has never stopped yet.', 'city-rally': 'Over the roofs, alongside the string of lights.', 'city-boss': 'Beat the Owl, and he has to correct the ledger.',

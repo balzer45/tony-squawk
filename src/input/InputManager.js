@@ -140,7 +140,7 @@ export class InputManager {
         // party mode: walk, look, and one tap per arrow for the dance
         mx: (down('right') ? 1 : 0) - (down('left') ? 1 : 0), my: (down('throttle') ? 1 : 0) - (down('brake') ? 1 : 0), ax: 0, ay: 0, jump: down('drift'), dash: down('boost'), fire: down('honk'), keys: true,
         // held state of the other buttons; each game says what they do
-        circle: down('boost'), sq: down('reset'), tri: down('camera'), l2: down('lookBack'), r1: down('noseDown'), l1: down('extra'), r3: false, r2: false, l3: false, next: down('noseUp'), prev: false, du: false, dd: false, dl: false, dr: false, pad: false,
+        circle: down('boost'), sq: down('reset'), tri: down('camera'), l2: down('lookBack'), r1: down('noseDown'), l1: down('extra'), map: down('view'), r3: false, r2: false, l3: false, next: down('noseUp'), prev: false, du: false, dd: false, dl: false, dr: false, pad: false,
         taps: ['left', 'brake', 'throttle', 'right'].flatMap((k, n) => (hit(k) ? [n] : [])),
       };
       seats[i].any = Object.values(K).some((c) => this.keys.has(c)); const pick = (seats[i].pick = { left: tap('left'), right: tap('right'), ok: tap('drift'), alt: tap('extra'), back: false }); const pad = slot.index >= 0 ? pads[slot.index] : null;
@@ -157,7 +157,7 @@ export class InputManager {
         inp.honk ||= edge(BTN.TRIANGLE); inp.camera ||= edge(BTN.UP) || edge(BTN.TOUCH); inp.reset ||= edge(BTN.DOWN); inp.view ||= edge(BTN.UP);
         if (sx || sy) { inp.mx = sx; inp.my = -sy; } inp.ax = shapeAxis(pad.axes[2] ?? 0, this.settings); inp.ay = -shapeAxis(pad.axes[3] ?? 0, this.settings); if (Object.keys(K).every((k) => !down(k))) inp.keys = false;
         inp.jump ||= on(BTN.CROSS); inp.dash ||= on(BTN.CIRCLE) || on(BTN.R1); inp.fire ||= val(BTN.R2) > 0.3 || on(BTN.R2);
-        inp.circle ||= on(BTN.CIRCLE); inp.sq ||= on(BTN.SQUARE); inp.tri ||= on(BTN.TRIANGLE); inp.l2 ||= val(BTN.L2) > 0.3 || on(BTN.L2); inp.r1 ||= on(BTN.R1); inp.l1 ||= on(BTN.L1) || on(BTN.UP); inp.r3 = on(BTN.R3); inp.l3 = on(BTN.L3); inp.r2 = val(BTN.R2) > 0.3 || on(BTN.R2); inp.next ||= on(BTN.RIGHT); inp.prev = on(BTN.LEFT); inp.du = on(BTN.UP); inp.dd = on(BTN.DOWN); inp.dl = on(BTN.LEFT); inp.dr = on(BTN.RIGHT); inp.pad = on(BTN.TOUCH);
+        inp.circle ||= on(BTN.CIRCLE); inp.sq ||= on(BTN.SQUARE); inp.tri ||= on(BTN.TRIANGLE); inp.l2 ||= val(BTN.L2) > 0.3 || on(BTN.L2); inp.r1 ||= on(BTN.R1); inp.l1 ||= on(BTN.L1) || on(BTN.UP); inp.map ||= on(BTN.SHARE) || on(BTN.TOUCH); inp.r3 = on(BTN.R3); inp.l3 = on(BTN.L3); inp.r2 = val(BTN.R2) > 0.3 || on(BTN.R2); inp.next ||= on(BTN.RIGHT); inp.prev = on(BTN.LEFT); inp.du = on(BTN.UP); inp.dd = on(BTN.DOWN); inp.dl = on(BTN.LEFT); inp.dr = on(BTN.RIGHT); inp.pad = on(BTN.TOUCH);
         [[BTN.LEFT, BTN.SQUARE], [BTN.DOWN, BTN.CROSS], [BTN.UP, BTN.TRIANGLE], [BTN.RIGHT, BTN.CIRCLE]].forEach((bs, n) => { if (bs.some(edge)) inp.taps.push(n); });
         const M = this.only === null || this.only === i ? menu : spare; const my = pad.axes[1] ?? 0, mx = pad.axes[0] ?? 0;
         M.up ||= edge(BTN.UP) || (my < -0.6 && slot.stickY >= -0.6); M.down ||= edge(BTN.DOWN) || (my > 0.6 && slot.stickY <= 0.6);

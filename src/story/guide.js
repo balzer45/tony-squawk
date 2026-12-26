@@ -71,6 +71,12 @@ export const BEFORE = {
   'motel.boss.lost': ['The Halfway Motel, after the race', 'The guest book stays shut for now. Rita is happy to have you another night.'],
   'motel.boss.won': ['The motel reception, after the race', 'You beat Rita. She opens the guest book at the summer of the fire.'],
 
+  'tour.meet': ['On the Long Way Round', 'You signed up for a Grand Tour, a race through many worlds. Somebody has spread a very large sheet of paper right across the start line.'],
+  'motel.tour': ['The Halfway Motel, after the Grand Tour', 'You ran through the folds in Marguerite\'s map and came home on the podium. She has her pens out already.'],
+  'front.tour': ['The Old Front, after the Grand Tour', 'Your second run through the folds. This time, something came out behind you.'],
+  'city.tour': ['Low Town, after the Grand Tour', 'Three pages are drawn. Marguerite has climbed up to the roofs to look for the next one.'],
+  'light.tour': ['Lighthouse Point, after the Grand Tour', 'Marguerite is drawing by the light of the lamp. You still do not know why the map was folded so badly.'],
+  'edge.tour': ['The Edge of the Map, after the Grand Tour', 'You have run every fold there is. Marguerite can lay the whole map out flat for the first time since the fire.'],
   'front.arrive': ['The Old Front, an army post office', 'Your mother is alive. She signs with an M, and she has been running round the world since the fire. In that first year she sent a letter from here.'],
   'front.cup1': ['Behind the pigeon loft', 'The Major fought the geese here, long ago. {buddy} found out something about him.'],
   'front.cup2': ['The post office', 'Two podiums, so the Major will race you for the letter. He has carried it in his pocket for five years.'],
@@ -124,6 +130,9 @@ export const BEFORE = {
 };
 /** What a big moment means, said plainly once it has happened. */
 export const AFTER = {
+  'tour.meet': 'The portals are folds in Marguerite\'s map. There is a Grand Tour in every town on the road. Finish on the podium, and she learns more about where the runners go.',
+  'city.tour': 'Somebody runs through every fold there is, every year, but never through the one that leads back to the Apex.',
+  'edge.tour': 'All the folds come out at the edge of the map. That is where the runners of the Long Way Round can be found.',
   prologue: 'So that is the plan: reach two cup podiums, then beat Greg for the Pond Key. Without the key, Everglow cannot have your home.',
   'pond.cup1': 'Color comes out of the ground when birds run. Somebody is taking it away, and what is left is gray.',
   'pond.boss.won': 'The pond cannot be sold now, but its color is still being drained through Everglow\'s pipe. And Nana knows who your number seven belonged to. Both answers wait in the marsh.',
@@ -152,7 +161,7 @@ export const ROLES = {
   buddy: [['', 'Your best friend']], nana: [['', 'Raised you'], ['marsh.boss.won', 'Raised you. Used to be Tony Squawk\'s mechanic']],
   greg: [['', 'Champion of the Backyard Pond'], ['pond.boss.won', 'Former pond champion, now a friend']], joan: [['', 'Champion of the marsh, runs the pumps for Everglow'], ['marsh.boss.won', 'Mechanic, now a friend']],
   duke: [['', 'Champion of the lagoon, television star'], ['lagoon.boss.won', 'Television star, now a friend']], contessa: [['', 'Head of the World Federation'], ['world.boss.won', 'Head of the World Federation, now a friend']],
-  phoenix: [['', 'Owner of Everglow']], radio: [['', 'The late-night radio host'], ['world.radio', 'Your coach, on the radio']], al: [['', 'The late-night radio host'], ['world.radio', 'Saved you from the fire. Now your coach']], tony: [['', 'The racer everybody blamed, in 1971']],
+  phoenix: [['', 'Owner of Everglow']], wayward: [['', 'Drew the map of the Long Way Round']], radio: [['', 'The late-night radio host'], ['world.radio', 'Your coach, on the radio']], al: [['', 'The late-night radio host'], ['world.radio', 'Saved you from the fire. Now your coach']], tony: [['', 'The racer everybody blamed, in 1971']],
   chick: [['', 'Used to be Phoenix, hatched again']], rita: [['', 'Runs the Halfway Motel']], homer: [['', 'Runs the pigeon post']], owl: [['', 'Keeps the clock and the official book']],
   lou: [['', 'Keeps the lighthouse'], ['light.cup2', 'Your father']], mae: [['', 'Runner number forty-one, your mother']],
 };

@@ -1,7 +1,7 @@
 // The Edge of the Map: a whole city around the last hangout. Where every street and building stands, and what a bird can stand on or bump into. No drawing.
 //   Streets run on a grid. One letter per block says what is there; blocks of the same capital-size place (plaza, park, stadium, airport, farm) have no street between them.
 const hyp = Math.hypot;
-export const PITCH = 72, HALF = 7, X0 = -7, Z0 = -13, COLS = 14, ROWS = 15, DECK = 9;
+export const PITCH = 72, HALF = 7, SAFE = 65, X0 = -7, Z0 = -13, COLS = 14, ROWS = 15, DECK = 9;
 // from the north end (z = 144) down to the far south (z = -936); left is west (x = -504)
 const MAP = `
 bbvkomoqmokhhi
@@ -32,6 +32,10 @@ export const BOUNDS = { x0: X0 * PITCH - 46, x1: (X0 + COLS) * PITCH + 34, z0: Z
 /** The two raised highways. Each climbs from the street at both ends: from a to a + RAMP, flat, and down again to b. */
 export const RAMP = 54, DECKS = [{ x: true, at: -4 * PITCH, a: -4 * PITCH + 9, b: 4 * PITCH - 9 }, { x: false, at: 2 * PITCH, a: -9 * PITCH + 9, b: -1 * PITCH - 9 }], WIDE = 6.6;
 const deckAt = (D, x, z) => { const u = D.x ? x : z, v = Math.abs((D.x ? z : x) - D.at); return v > WIDE || u < D.a || u > D.b ? null : Math.min(DECK, ((u - D.a) / RAMP) * DECK, ((D.b - u) / RAMP) * DECK); };
+/** The highway under a bird at height y, or null on the street below it. */
+export const deckUnder = (x, z, y) => (y > 1.2 ? DECKS.find((D) => { const h = deckAt(D, x, z); return h !== null && Math.abs(h - y) < 1.6; }) ?? null : null);
+/** The plaza around the race board, the water and the shops: nobody shoots here and nobody gets arrested. */
+export const safeAt = (x, z) => Math.abs(x) < SAFE && Math.abs(z) < SAFE;
 /** Jumps in the middle of a street: x, z, the way it faces (0 north, 1 east, 2 south, 3 west), length, half width, height. */
 export const KICKS = [[0, -110, 2], [-72, -250, 2], [72, -470, 0], [-216, 30, 0], [216, -400, 2], [-288, -180, 0], [288, -330, 2], [360, -60, 0], [-360, -620, 0], [0, -610, 0], [-144, -700, 2], [432, -540, 0], [-432, -330, 2]].map(([x, z, d]) => ({ x, z, d, l: 10, w: 2.6, h: 2.7 }))
   .concat([[-250, -72, 1], [110, 72, 3], [-110, -216, 1], [250, -504, 3], [-330, -576, 1], [330, -648, 3], [-180, -792, 1], [180, -720, 1], [400, 0, 3], [-400, 72, 1]].map(([x, z, d]) => ({ x, z, d, l: 10, w: 2.6, h: 2.7 })), { x: -330, z: -864, d: 1, l: 22, w: 4, h: 6.5 });
@@ -110,6 +114,9 @@ export function cityWalls(b, r = 0.62, up = 0.7) {
 }
 /** Would this spot hide the bird from the camera? */
 export function cityBlocks(x, y, z) { for (const o of theCity().near(x, z)) if (o.h > y && o.from < y && o.kind !== 'trunk' && o.kind !== 'lamp' && over(o, x, z, 0.35)) return true; for (const D of DECKS) { const h = deckAt(D, x, z); if (h !== null && y < h + 0.3 && y > h - 1.2) return true; } return false; }
+export const ALL_STREETS = [...AVENUES, ...STREETS];
+/** The street at a spot in the middle of one, or null. */
+export const streetName = (x, z) => { const ix = Math.round(x / PITCH), iz = Math.round(z / PITCH); return Math.abs(x - ix * PITCH) < HALF ? AVENUES[ix - X0] ?? null : Math.abs(z - iz * PITCH) < HALF ? STREETS[iz - Z0] ?? null : null; };
 /** The name of where you are, for the corner of the screen. */
 export function whereAt(x, z) {
   const cx = Math.floor(x / PITCH), cz = Math.floor(z / PITCH), k = block(cx, cz) || (cx < X0 ? 'b' : ''), ix = Math.round(x / PITCH), iz = Math.round(z / PITCH), street = Math.abs(x - ix * PITCH) < HALF + 1 && upStreet(ix, cz) ? AVENUES[ix - X0] : Math.abs(z - iz * PITCH) < HALF + 1 && sideStreet(cx, iz) ? STREETS[iz - Z0] : null;

@@ -18,6 +18,7 @@ import { ChaseCamera, CAMERA_MODES } from '../render/ChaseCamera.js';
 import { RainbowTrail } from '../render/psychedelia.js';
 import { feedRumble, SEATS } from '../input/InputManager.js';
 import { TIERS, fmt } from '../ui/HUD.js';
+import { RaceBook } from './tally.js';
 
 const here = (h) => h >= 0 && h < SEATS;
 /** Somebody at another computer squawked. */
@@ -27,7 +28,7 @@ export class Session {
     Object.assign(this, { race, hud, audio, input, settings, acc: 0, slow: 0, idle: 0 });
     this.track = trackFromCode(race.code); const { legs } = this.track;
     this.worlds = legs ? legs.map((t) => new World(t, t.layout)) : [new World(this.track, race.style)]; this.world = this.worlds[0]; if (legs) this.portals = hangPortals(this.worlds, legs, post);
-    this.sim = new RaceSim(this.track, race.entrants, race.opts); this.worlds.forEach((w, k) => { if (w.war) w.war.cue = (what, x, z) => this.hear(what, x, z, k); });
+    this.sim = new RaceSim(this.track, race.entrants, race.opts); this.book = new RaceBook(this.sim); this.worlds.forEach((w, k) => { if (w.war) w.war.cue = (what, x, z) => this.hear(what, x, z, k); });
     this.looks = race.entrants.map((e) => e.look); this.models = []; this.trails = []; this.landed = race.entrants.map(() => 0);
     this.sim.racers.forEach((r, i) => this.dress(i));
     this.cams = Array.from({ length: SEATS }, () => new ChaseCamera()); this.snap(); this.build(1);
@@ -71,13 +72,13 @@ export class Session {
     if (live) for (const r of sim.humans()) {
       const p = players[r.human]; if (!here(r.human)) { if (p?.honk && !r.out) { this.honk(r); evs[sim.racers.indexOf(r)].push({ type: 'honk' }); } continue; } const cam = this.camOf(r);
       if (p.camera) { cam.mode = (cam.mode + 1) % CAMERA_MODES.length; hud.say(r.human, CAMERA_MODES[cam.mode]); }
-      if (p.honk && !r.out) { this.honk(r); if (wire && !wire.guest) evs[sim.racers.indexOf(r)].push({ type: 'honk' }); }
+      if (p.honk && !r.out) { this.honk(r); this.book.squawk(r); if (wire && !wire.guest) evs[sim.racers.indexOf(r)].push({ type: 'honk' }); }
     }
     if (wire?.guest) wire.pull(this, real, players, live, evs); else for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) {
       this.snap(); sim.step(live ? players : []); for (const p of players) p.reset = false;
       sim.racers.forEach((r, i) => evs[i].push(...r.events.splice(0)));
     }
-    wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => { const road = this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, top = sim.slides?.length && !(v.warp > 0) ? snowTop(road, sim.slides, v.leg ?? 0, v.s, v.d, sim.time) : 0; return shown(road, top > 0 ? { ...v, y: Math.max(v.y, road.heightAt(v.s, v.d) + top) } : v); }); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
+    if (live) this.book.frame(evs, dt); wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => { const road = this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, top = sim.slides?.length && !(v.warp > 0) ? snowTop(road, sim.slides, v.leg ?? 0, v.s, v.d, sim.time) : 0; return shown(road, top > 0 ? { ...v, y: Math.max(v.y, road.heightAt(v.s, v.d) + top) } : v); }); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
     this.show.forEach((v, i) => {
       const r = sim.racers[i], human = here(r.human) && live;
       const jump = v.warp > 0, at = jump ? eyes.indexOf(r) : -1; this.models[i].root.visible = !r.out && (!jump || at >= 0); if (this.track.legs) this.trails[i].mesh.visible = !jump;

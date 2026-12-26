@@ -23,7 +23,7 @@ test('aiming makes a bird plead, shooting has everybody running and the police o
 });
 test('every gun and everything that is thrown goes off', () => {
   for (let g = 0; g < RACK.length; g++) { const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; Object.assign(b.arm, { out: true, i: g, ammo: GUNS[RACK[g]].mag }); const seen = run(s, 4, { r2: true }); run(s, 150, {}, seen); assert.ok(seen.bang >= 1, RACK[g]); assert.ok(GUNS[RACK[g]].rocket ? seen.blast === 1 : seen.trace >= 1, `${RACK[g]} ${JSON.stringify(seen)}`); }
-  for (const [lob, what] of [[0, 'blast'], [1, 'blast'], [2, 'flash']]) { const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; b.arm.out = true; b.arm.lob = lob; const seen = run(s, 2, { r1: true }); run(s, 150, {}, seen); assert.equal(seen[what], 1, `${lob} ${JSON.stringify(seen)}`); assert.equal(s.shells.length, 0); }
+  for (const [lob, what] of [[0, 'blast'], [1, 'blast'], [2, 'flash']]) { const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); b.view = Math.PI; b.arm.out = true; b.arm.lob = lob; const seen = run(s, 2, { l1: true }); run(s, 150, {}, seen); assert.equal(seen[what], 1, `${lob} ${JSON.stringify(seen)}`); assert.equal(s.shells.length, 0); }
 });
 test('five stars end on the ground, and you get up elsewhere with a clean slate', () => {
   const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -100, Math.PI); b.heat = 5; const seen = {}; let most = 0, k = 0; for (; k < 60 * 90 && !seen.fine; k++) { run(s, 1, {}, seen); most = Math.max(most, s.cops.length); } assert.equal(seen.fine, 1, 'caught or knocked out'); assert.ok(most <= MOST && most >= 3); run(s, 60 * 4); assert.ok(!b.ko); assert.equal(b.hp, 100); assert.equal(starsOf(b), 0); run(s, 60 * 30); assert.equal(s.cops.length, 0, 'they go home');
@@ -34,7 +34,7 @@ test('hiding works, and players cannot shoot each other', () => {
   s.spawnAt(a, 0, -100, Math.PI); s.spawnAt(b, 0, -106, 0); a.view = Math.PI; a.arm.out = true; a.tilt = 0.1; run(s, 40, { r2: true }); assert.equal(b.hp, 100); const S = sight(s, a); assert.ok(Math.abs(Math.hypot(S.d.x, S.d.y, S.d.z) - 1) < 1e-9);
 });
 test('a shoot-out fits in a LAN message and arrives whole', () => {
-  const s = begin(2), far = begin(2), T = new Teller(s), L = new Listener(far); let most = 0; s.spawnAt(s.birds[0], 0, -100, Math.PI); for (const b of s.birds) b.heat = 5; for (let k = 0; k < 900; k++) { s.birds[0].hp = 100; run(s, 1, { l2: true, r2: k % 90 < 50, r1: k % 200 === 0, du: k === 2 }); if (k % 3 === 0) { const m = JSON.stringify(T.diff()); if (k) most = Math.max(most, m.length); L.apply(JSON.parse(m)); } } L.apply(JSON.parse(JSON.stringify(T.diff())));
+  const s = begin(2), far = begin(2), T = new Teller(s), L = new Listener(far); let most = 0; s.spawnAt(s.birds[0], 0, -100, Math.PI); for (const b of s.birds) b.heat = 5; for (let k = 0; k < 900; k++) { s.birds[0].hp = 100; run(s, 1, { l2: true, r2: k % 90 < 50, l1: k % 200 === 0, du: k === 2 }); if (k % 3 === 0) { const m = JSON.stringify(T.diff()); if (k) most = Math.max(most, m.length); L.apply(JSON.parse(m)); } } L.apply(JSON.parse(JSON.stringify(T.diff())));
   assert.ok(most < 9000, `${most}`); assert.equal(far.cops.length, s.cops.length); assert.deepEqual({ ...far.birds[0].arm, held: 0 }, { ...s.birds[0].arm, held: 0 }); assert.ok(crowdOf(far).x.length === ALL);
 });
 test('there are no guns in the other hangouts', () => { const s = begin(1, 3), b = s.birds[0]; run(s, 5, { du: true, l2: true, r2: true }); assert.ok(!b.arm && !s.cops); });

@@ -135,7 +135,7 @@ export function currentRace(save) {
   const ais = a.field.slice(0, room).map((x) => toEntrant(x, li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' ? bossHeat(save, li) : heatOf(save)));
   const us = humans.map((i) => humanEntrant(save, i));
   // Rivals start ahead; you earn the front. The boss lines up alongside.
-  return { code: formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', layout: spec.style, lap: ev.type === 'drift' ? 0 : ev.type === 'rally' ? 90 : Math.max(45, lapFor(seed)) }), style: spec.style, entrants: [...ais, ...us],
+  return { code: ev.type === 'tour' ? formatCode({ tour: true, seed, wild: 2 }) : formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', layout: spec.style, lap: ev.type === 'drift' ? 0 : ev.type === 'rally' ? 180 : Math.max(45, lapFor(seed)) }), style: spec.style, entrants: [...ais, ...us],
     opts: { laps: spec.laps ?? 3, mode: { cup: 'circuit', boss: 'duel' }[ev.type] ?? ev.type, timeLimit: ev.seconds ?? 0, target: ev.target ?? 0 },
     title: ev.name, sub: ev.type === 'cup' ? `Race ${a.race + 1} of ${ev.races.length}` : league.name, li };
 }
@@ -146,7 +146,7 @@ export function payFor(r, { fastest, mult, type, won }) {
   const P = CAMPAIGN.pay, items = [], add = (label, n) => { const v = Math.round((n * mult) / 5) * 5; if (v > 0) items.push({ label, amount: v }); };
   if (type === 'drift') { if (won) add('Target hit', P.driftTrial); }
   else {
-    add(`Finished ${r.rank}${['th', 'st', 'nd', 'rd'][r.rank] ?? 'th'}`, type === 'boss' ? (won ? P.boss : 100) : P.place[r.rank - 1] ?? 40);
+    add(`Finished ${r.rank}${['th', 'st', 'nd', 'rd'][r.rank] ?? 'th'}`, type === 'boss' ? (won ? P.boss : 100) : (P.place[r.rank - 1] ?? 40) * (type === 'tour' ? 1.75 : 1));   // a Grand Tour is a long way
     if (type !== 'boss' && P.podium[r.rank - 1]) add('Podium', P.podium[r.rank - 1]);
     if (fastest) add('Fastest lap', P.fastestLap);
     if (!r.stats.wallHits && !r.stats.resets) add('Clean run', P.clean);

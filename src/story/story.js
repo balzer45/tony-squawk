@@ -7,19 +7,19 @@ import { newStory } from './state.js';
 import { LEAGUES, cupsPassed, eventOpen, findEvent, leagueOpen, record } from '../game/Campaign.js';
 import { CAMPAIGN } from '../core/data.js';
 
-const TYPES = ['drift', 'elimination', 'rally'], REVEAL = 'world.radio';
+const TYPES = ['drift', 'elimination', 'rally', 'tour'], MEET = 'tour.meet', REVEAL = 'world.radio';
 export const arrival = (li) => (li ? `${LEAGUES[li].id}.arrive` : 'prologue');
 const beaten = (save, li) => !!record(save, LEAGUES[li].events.at(-1).id).won;
 const evOf = (li, type) => LEAGUES[li].events.find((e) => e.type === type);
-/** Did you do well enough in a side event for its scene? Knockouts and drift trials have to be won, a rally needs the podium. */
-const shone = (save, li, type) => { const r = record(save, evOf(li, type).id); return type === 'rally' ? !!r.best && r.best <= 3 : !!r.won; };
+/** Did you do well enough in a side event for its scene? Knockouts and drift trials have to be won, a rally or a Grand Tour needs the podium. */
+const shone = (save, li, type) => { const r = record(save, evOf(li, type).id); return type === 'rally' || type === 'tour' ? !!r.best && r.best <= 3 : !!r.won; };
 
 /** Every scene of a chapter in story order, with the test for whether the race results have earned it. main: the plot does not work without it. */
 export function chapterScenes(li) {
   const id = LEAGUES[li].id, out = [{ id: arrival(li), main: true, earned: (s) => leagueOpen(s, li), name: li ? 'Arrival' : 'How it starts' }];
   if (id === 'lagoon') out.push({ id: 'lagoon.nana', main: true, earned: (s) => leagueOpen(s, li), name: 'Nana tells' });
   out.push({ id: `${id}.cup1`, earned: (s) => cupsPassed(s, LEAGUES[li]) >= 1, name: 'First podium' }, { id: `${id}.cup2`, main: true, earned: (s) => cupsPassed(s, LEAGUES[li]) >= 2, name: 'Second podium' }, { id: `${id}.cup3`, earned: (s) => cupsPassed(s, LEAGUES[li]) >= 3, name: 'Third podium' });
-  for (const t of TYPES) out.push({ id: `${id}.${t}`, earned: (s) => shone(s, li, t), name: evOf(li, t).name });
+  for (const t of TYPES) if (evOf(li, t)) out.push({ id: `${id}.${t}`, earned: (s) => shone(s, li, t), name: evOf(li, t).name });
   out.push({ id: `${id}.boss.won`, main: true, earned: (s) => beaten(s, li), name: `${CAST[BOSS[id]].short}, beaten` });
   if (id === 'world') out.push({ id: REVEAL, main: true, earned: (s) => beaten(s, li), name: 'Reedmouth, 2 a.m.' });
   if (id === 'apex') out.push({ id: 'epilogue', main: true, earned: (s) => beaten(s, li), name: 'Morning' }, { id: 'ticket', main: true, earned: (s) => beaten(s, li), name: 'Lost property' });
@@ -44,9 +44,9 @@ export function due(save) {
 /** Side scenes earned after their chapter was over. They would only interrupt the next one, so they go straight into the codec. Marks them and returns their names. */
 export function tuckAway(save) { const out = []; ALL.forEach((list, li) => { if (leagueOpen(save, li)) for (const x of list) if (!x.main && !seen(save, x.id) && x.earned(save) && isEarlier(save, x.id)) out.push(x); }); for (const x of out) markSeen(save, x.id); return out.map((x) => x.name); }
 /** Is this scene of a chapter whose boss has already been beaten? */
-export const isEarlier = (save, id) => { const [k, part] = id.split('.'), li = LEAGUES.findIndex((l) => l.id === k); return li >= 0 && !!part && part !== 'boss' && id !== REVEAL && id !== 'lagoon.nana' && part !== 'arrive' && beaten(save, li) && seen(save, `${k}.boss.won`); };
+export const isEarlier = (save, id) => { const [k, part] = id.split('.'), li = LEAGUES.findIndex((l) => l.id === k); return li >= 0 && !!part && part !== 'boss' && part !== 'tour' && id !== REVEAL && id !== 'lagoon.nana' && part !== 'arrive' && beaten(save, li) && seen(save, `${k}.boss.won`); };
 /** What plays before the next race of the active event starts. */
-export function beforeRace(save) { const at = save.active && findEvent(save.active.id); if (!at) return []; const out = []; if (!seen(save, arrival(at.li))) out.push(arrival(at.li), ...(at.league.id === 'lagoon' ? ['lagoon.nana'] : [])); if (at.ev.type === 'boss' && !beaten(save, at.li)) out.push(`${at.league.id}.boss.pre`); return out.filter((x) => !seen(save, x)); }
+export function beforeRace(save) { const at = save.active && findEvent(save.active.id); if (!at) return []; const out = []; if (!seen(save, arrival(at.li))) out.push(arrival(at.li), ...(at.league.id === 'lagoon' ? ['lagoon.nana'] : [])); if (at.ev.type === 'tour') out.push(MEET); if (at.ev.type === 'boss' && !beaten(save, at.li)) out.push(`${at.league.id}.boss.pre`); return out.filter((x) => !seen(save, x)); }
 
 /** Call once an event's race has been written to the save. */
 export function afterRace(save, id, out) {
@@ -71,9 +71,11 @@ export function cribDone(save) { const st = save.story, first = !seen(save, 'cri
 /** The one thing the story wants from you now: { act: 'travel' | 'resume' | 'event' | 'done', id, title, why }. */
 export function nextStep(save) {
   if (save.active) { const { ev } = findEvent(save.active.id); return { act: 'resume', id: ev.id, title: ev.type === 'cup' ? `${ev.name}, race ${save.active.race + 1} of ${ev.races.length}` : ev.name, why: WHY[ev.id] }; }
-  const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); if (li < 0) return { act: 'done', title: 'Everybody is home', why: 'Every track is yours to run again, just for the joy of it.' };
+  const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); if (li < 0) { const more = LEAGUES.flatMap((q) => q.events).find((e) => e.type === 'tour' && !record(save, e.id).runs); if (more) return { act: 'event', id: more.id, title: more.name, why: WHY[more.id] }; }
+  if (li < 0) return { act: 'done', title: 'Everybody is home', why: 'Every track is yours to run again, just for the joy of it.' };
   const L = LEAGUES[li], boss = L.events.at(-1); if (li && !seen(save, arrival(li))) return { act: 'travel', li, id: arrival(li), title: `Travel to ${CHAPTERS[li].place}`, why: CHAPTERS[li].hook };
   if (eventOpen(save, boss.id)) return { act: 'event', id: boss.id, title: boss.name, why: WHY[boss.id] };
+  const tour = evOf(li, 'tour'); if (tour && cupsPassed(save, L) && !record(save, tour.id).runs) return { act: 'event', id: tour.id, title: tour.name, why: WHY[tour.id] };   // once in each of these chapters, and never in anybody's way
   const cup = L.events.find((e) => { const r = record(save, e.id); return e.type === 'cup' && !(r.best && r.best <= CAMPAIGN.unlock.cupPodium); }); return { act: 'event', id: cup.id, title: cup.name, why: WHY[cup.id] };
 }
 /** The chapter's goal and how far along it is. */
@@ -104,7 +106,7 @@ export const radioLine = (save) => { const t = radioRaw(save); return t && fill(
 
 /** The codec: every scene that has played, chapter by chapter in story order. What has not played is left out completely, with no gaps, names or totals to give anything away. */
 export function album(save) {
-  const pages = LEAGUES.map((L, li) => { const list = ALL[li].slice(), boss = CAST[BOSS[L.id]].short, at = list.findIndex((x) => x.id === `${L.id}.boss.won`); list.splice(at, 0, { id: `${L.id}.boss.pre`, name: 'On the start line' }, { id: `${L.id}.boss.lost`, name: `${boss} wins one` }); return { li, title: CHAPTERS[li].title, place: CHAPTERS[li].place, scenes: list }; });
+  const pages = LEAGUES.map((L, li) => { const list = ALL[li].slice(), boss = CAST[BOSS[L.id]].short, at = list.findIndex((x) => x.id === `${L.id}.boss.won`); list.splice(at, 0, { id: `${L.id}.boss.pre`, name: 'On the start line' }, { id: `${L.id}.boss.lost`, name: `${boss} wins one` }); if (L.id === 'motel') list.splice(1, 0, { id: MEET, name: 'The bird with the map' }); return { li, title: CHAPTERS[li].title, place: CHAPTERS[li].place, scenes: list }; });
   pages.push({ li: -1, title: 'Christmas', place: '', scenes: LEAGUES.map((L) => ({ id: `xmas.${L.id}`, name: SCENES[`xmas.${L.id}`].title })) });
   pages.push({ li: -1, title: 'Your place, late', place: '', scenes: [{ id: 'crib.in', name: 'A game in the post' }, { id: 'crib.clue', name: 'High scores' }, { id: 'crib.known', name: 'High scores' }, { id: 'crib.again', name: 'The rematch' }] });
   return pages.map((p) => ({ ...p, scenes: p.scenes.filter((x) => Object.hasOwn(SCENES, x.id) && seen(save, x.id)).map(({ id, name }) => ({ id, name })) })).filter((p) => p.scenes.length);

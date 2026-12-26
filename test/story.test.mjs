@@ -22,8 +22,8 @@ function campaign(save, { sides = false, lose = false } = {}) {
   const settle = () => { watch(save, S.due(save), log); if (S.cribWaiting(save)) { cribs++; watch(save, [S.cribScene(save)], log); const a = S.cribDone(save); if (a) watch(save, [a], log); } };
   const race = (id, place) => { C.startEvent(save, id); watch(save, S.beforeRace(save), log); assert.ok(S.radioLine(save)?.length > 10); assert.doesNotMatch(S.radioLine(save), /\{/); finish(save, id, place); settle(); };
   settle(); for (; n < 180; n++) {
-    const t = S.nextStep(save); if (t.act === 'done') break; assert.ok(t.why && t.title); if (t.act === 'travel') { watch(save, [t.id, ...(t.li === 2 ? ['lagoon.nana'] : [])], log); settle(); if (sides) for (const e of C.LEAGUES[t.li].events) if (['drift', 'elimination', 'rally'].includes(e.type)) race(e.id, 1); continue; }
-    if (sides && t.id === 'pond-cup1') for (const e of C.LEAGUES[0].events) if (['drift', 'elimination', 'rally'].includes(e.type)) race(e.id, 1);
+    const t = S.nextStep(save); if (t.act === 'done') break; assert.ok(t.why && t.title); if (t.act === 'travel') { watch(save, [t.id, ...(t.li === 2 ? ['lagoon.nana'] : [])], log); settle(); if (sides) for (const e of C.LEAGUES[t.li].events) if (['drift', 'elimination', 'rally', 'tour'].includes(e.type)) race(e.id, 1); continue; }
+    if (sides && t.id === 'pond-cup1') for (const e of C.LEAGUES[0].events) if (['drift', 'elimination', 'rally', 'tour'].includes(e.type)) race(e.id, 1);
     if (t.id.endsWith('-boss') && lose && !S.seen(save, `${t.id.split('-')[0]}.boss.lost`)) { race(t.id, 2); continue; } race(t.id, t.id.endsWith('-boss') ? 1 : 2);
   }
   return { log, cribs, n };
