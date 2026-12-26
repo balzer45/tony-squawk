@@ -23,6 +23,8 @@ export class RaceSim {
     this.ranked = [...this.racers]; this.slides = slidesOf(track);
   }
 
+  /** How long the others get once the first player is home. */
+  get homeWait() { return this.mode === 'tour' ? TOUR_WAIT : DNF_WAIT; }
   humans() { return this.racers.filter((r) => r.human >= 0); }
   /** Players at this screen hold seats 0 to 3. On a LAN, people at other computers count from 4. */
   locals() { return this.racers.filter((r) => r.human >= 0 && r.human < 4); }
@@ -100,7 +102,7 @@ export class RaceSim {
       if (score >= this.target || this.time >= this.timeLimit) { this.won = score >= this.target; for (const r of this.racers) { r.finished = true; r.finishTime = this.time; r.events.push({ type: 'finish' }); } this.phase = 'done'; }
       return;
     }
-    if (hs.length ? hs.every(done) || (this.firstHome && this.time > this.firstHome + (this.mode === 'tour' ? TOUR_WAIT : DNF_WAIT)) : this.racers.every(done)) { this.settle_(); this.phase = 'done'; }
+    if (hs.length ? hs.every(done) || (this.firstHome && this.time > this.firstHome + this.homeWait) : this.racers.every(done)) { this.settle_(); this.phase = 'done'; }
   }
 
   /** Give everyone still running an honest estimated time from their own average pace. Order never changes. */

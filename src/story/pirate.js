@@ -96,7 +96,7 @@ export function noteRace(save, { type, event, boss, won, order, stats = {}, race
   const old = R.fish ?? null, H = save.hang?.fish ?? {}, caught = Object.entries(H).map(([k, f]) => [k, f[1], f[0]]).sort((a, b) => b[1] - a[1])[0] ?? null; R.fish = caught ? caught.slice(0, 2) : null;
   R.run = won ? Math.max(0, R.run) + 1 : Math.min(0, R.run) - 1;
   for (const f of foes.slice(0, 12)) { const k = name(f.name).slice(0, 24), v = (R.vs[k] ??= [0, 0]); v[me.rank < f.rank ? 0 : 1]++; } const known = Object.entries(R.vs); if (known.length > 60) R.vs = Object.fromEntries(known.sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).slice(0, 40));
-  const near = [ahead, behind].filter((r) => r && r.human < 0).map((r) => name(r.name).slice(0, 24)).find((k) => R.vs[k][0] + R.vs[k][1] >= 4);
+  const near = [ahead, behind].filter((r) => r && r.human < 0).map((r) => name(r.name).slice(0, 24)).find((k) => (R.vs[k]?.[0] ?? 0) + (R.vs[k]?.[1] ?? 0) >= 4);
   R.last = { type, event: name(event), boss: !!boss, won: !!won, rank: me.rank, of: order.length, me: name(me.name), ahead: ahead ? name(ahead.name) : null, behind: behind ? name(behind.name) : null, margin: lead ?? 3, timed: lead !== null, walls: stats.walls ?? 0, resets: stats.resets ?? 0, passes: stats.passes ?? 0, lap: me.best && me.best === lap && lap < 500 ? Math.round(lap) : 0, mate: us[1] && order.indexOf(us[1]) - i <= 2 ? name(me.name) : null, cup: raceOf > 1 && raceNo < raceOf, raceNo, raceOf, feud: near ?? null, fish: caught && (!old || caught[1] > old[1]) ? caught.slice(0, 2) : null }; if (R.last.mate) { R.last.winner = R.last.me; R.last.other = name(us[1].name); }
   R.n++; R.fresh = true;
 }

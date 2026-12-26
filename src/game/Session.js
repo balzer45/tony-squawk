@@ -130,8 +130,8 @@ export class Session {
       if (e.type === 'go') hud.say(h, 'Go!', '#7ff5c0');
       if (e.type === 'boost') hud.say(h, e.name, TIERS[e.tier] ?? '#5ff0df');
       if (e.type === 'lap') hud.say(h, e.final ? 'Final lap!' : `Lap ${e.lap}: ${fmt(r.lapTimes.at(-1))}`, '#ffd21f', 2);
-      if (e.type === 'land' && e.grade === 'clean') hud.say(h, 'Clean landing!', '#7ff5c0');
       if (e.type === 'land' && e.grade === 'stumble') hud.say(h, 'Stumble!', '#ff7a7a');
+      if (e.type === 'land' && e.grade === 'clean') hud.say(h, 'Clean landing!', '#7ff5c0');
       if ((e.type === 'finish' || e.type === 'eliminated') && this.sim.humans().every((x) => x.finished || x.out) && !this.wire?.guest) this.slow = 1.5;
     }
   }

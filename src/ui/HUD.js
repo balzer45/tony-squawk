@@ -114,7 +114,7 @@ export class HUD {
     if (sim.phase === 'countdown' && sim.time > -3) { this.text(Math.ceil(-sim.time), X + W / 2, mid + 40 * k, 110 * k, { align: 'center', color: '#ffd21f' }); this.text(this.title, X + W / 2, mid - 62 * k, 24 * k, { align: 'center' }); }
     else if (f.out) this.text(`Out! You finished ${ord(f.rank)}`, X + W / 2, mid, 44 * k, { align: 'center', color: '#ff7a7a' });
     else if (f.finished && trial) this.text(sim.won ? 'Target hit!' : 'Time up', X + W / 2, mid, 54 * k, { align: 'center', color: sim.won ? '#7ff5c0' : '#ff7a7a' });
-    else if (f.finished) this.text(`Finished ${ord(f.rank)}!`, X + W / 2, mid, 54 * k, { align: 'center', color: '#ffd21f' });
+    else if (f.finished) { this.text(`Finished ${ord(f.rank)}!`, X + W / 2, mid, 54 * k, { align: 'center', color: '#ffd21f' }); const late = sim.phase === 'done' ? [] : sim.racers.filter((o) => o.human >= 0 && !o.finished && !o.out), left = Math.ceil((sim.firstHome || 0) + sim.homeWait - sim.time); if (late.length && sim.firstHome) this.text(`Waiting for ${late.map((o) => o.name).join(' and ')}: ${Math.max(0, left)} s at most`, X + W / 2, mid + 32 * k, 20 * k, { align: 'center' }); }
     else if (f.wrongT > 0.7) this.text('Wrong way!', X + W / 2, mid, 48 * k, { align: 'center', color: '#ff5a5a' });
     else if (M) { this.text(M.text, X + W / 2, mid - (1 - M.time / M.max) * 14 * k, 34 * k, { align: 'center', color: M.color }); M.time -= dt; if (M.time <= 0) this.msg[i] = null; }
     g.restore();

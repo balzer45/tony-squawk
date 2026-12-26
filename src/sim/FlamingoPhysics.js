@@ -31,7 +31,7 @@ export function placeOnTrack(f, track, s, d) {
   f.s = ((s % track.L) + track.L) % track.L; f.d = d; f.y = track.heightAt(f.s, d); f.psi = p.psi;
   f.vx = f.vz = f.vy = f.yawRate = f.pitch = 0;
   f.grounded = true; f.airTime = 0; f.stuckT = 0; f.wrongT = 0; f.surface = track.surfaceAt(f.s, d);
-  Object.assign(f.drift, { mode: 'none', dir: 0, charge: 0, tier: 0 });
+  Object.assign(f.drift, { mode: 'none', dir: 0, charge: 0, tier: 0, over: false });
   Object.assign(f.boost, { t: 0, mul: 1, tier: 0 });
 }
 
@@ -50,6 +50,10 @@ function startBoost(f, b, tier) {
   f.tank = Math.min(f.T.tankMax, f.tank + b.tank);
   f.events.push({ type: 'boost', tier, name: b.name });
 }
+
+/** How fast the road falls away under a bird moving as it is now: 0 on the flat and uphill, below 0 on the way down. */
+function groundRate(track, f) { const c = track.sample(f.s), g = (track.heightAt(f.s + 1.5, f.d) - track.heightAt(f.s - 1.5, f.d)) / 3; return clamp(g * (f.vx * Math.sin(c.psi) + f.vz * Math.cos(c.psi)), -FALL, 0); }
+const FALL = 30;
 
 const torque = (rpm) => 0.7 + 0.3 * Math.sin(Math.PI * clamp(rpm, 0, 1));
 
@@ -84,7 +88,7 @@ export function stepFlamingo(f, inp, dt, track) {
   // ---- drift state machine: NONE -> HOP -> DRIFT -> (burst) -> NONE
   if (D.mode === 'none' && driftPressed && f.grounded && u > 2) {
     D.mode = 'hop'; D.dir = Math.abs(steer) > 0.2 ? Math.sign(steer) : 0; D.charge = 0; D.tier = 0;
-    f.grounded = false; f.airTime = 0; f.vy = Math.max(f.vy, 0) + T.hopVel;
+    f.grounded = false; f.airTime = 0; f.vy = (f.vy > 0 ? f.vy : groundRate(track, f)) + T.hopVel;   // the same little hop on every slope: on a downhill it follows the road down
     f.events.push({ type: 'hop' });
   } else if (D.mode === 'hop') {
     if (!D.dir && Math.abs(steer) > 0.2) D.dir = Math.sign(steer);
@@ -93,12 +97,17 @@ export function stepFlamingo(f, inp, dt, track) {
       else D.mode = 'none';
     }
   } else if (D.mode === 'drift') {
-    const broken = v < T.driftMinSpeed * 0.8 || f.airTime > 0.35;
-    if (!inp.drift || broken) {
+    const slow = v < T.driftMinSpeed * 0.8, off = f.airTime > 0.35;
+    if (inp.drift && off && !slow) { D.mode = 'none'; D.over = true; }   // off the ground with the button down: the drift goes on where it was as soon as there is road again
+    else if (!inp.drift || slow) {
       if (D.tier > 0) startBoost(f, BURSTS[D.tier], D.tier);
       f.events.push({ type: 'driftEnd', tier: D.tier }); f.settleT = 0.2;
       D.mode = 'none'; D.charge = 0; D.tier = 0;
     }
+  }
+  if (D.over) {
+    if (!inp.drift || f.fly) { if (D.tier > 0 && !f.fly) startBoost(f, BURSTS[D.tier], D.tier); f.events.push({ type: 'driftEnd', tier: f.fly ? 0 : D.tier }); D.over = false; D.charge = 0; D.tier = 0; }
+    else if (f.grounded) { D.over = false; if (v > T.driftMinSpeed) D.mode = 'drift'; else { D.charge = 0; D.tier = 0; f.events.push({ type: 'driftEnd', tier: 0 }); } }
   }
   const drifting = D.mode === 'drift';
 
@@ -206,7 +215,7 @@ export function stepFlamingo(f, inp, dt, track) {
       f.vx *= keep; f.vz *= keep;
       if (out > 3) {
         f.stats.wallHits++; f.events.push({ type: 'wall', force: clamp(out / 25, 0.15, 1), side });
-        if (D.mode === 'drift') { D.mode = 'none'; D.charge = 0; D.tier = 0; f.events.push({ type: 'driftEnd', tier: 0 }); }
+        if (D.mode === 'drift') { D.mode = 'none'; D.over = false; D.charge = 0; D.tier = 0; f.events.push({ type: 'driftEnd', tier: 0 }); }
       } else f.events.push({ type: 'scrape', side });
       const along = Math.cos(f.psi - c.psi) >= 0 ? c.psi : c.psi + Math.PI;
       f.psi = dampAngle(f.psi, along, 6, dt);
@@ -238,7 +247,7 @@ export function stepFlamingo(f, inp, dt, track) {
       f.grounded = false; f.airTime = 0; f.pitch = f.slope; f.y = yb; f.vy -= T.gravity * dt;
       f.events.push({ type: 'launch' });
     } else {
-      f.vy = clamp((hG - f.y) / dt, -12, 12); f.y = hG;
+      f.vy = clamp((hG - f.y) / dt, -FALL, 12); f.y = hG;
       f.slope = Math.abs(slope) < (stuck ? 1.2 : 0.4) ? damp(f.slope, slope, 14, dt) : f.slope;
       f.pitch = f.slope;
     }
@@ -255,10 +264,10 @@ export function stepFlamingo(f, inp, dt, track) {
     f.vy -= (f.fly ? FLY.g : gliding ? T.glideGravity * (1 - 0.4 * f.pitch) : T.gravity) * dt;
     f.y += f.vy * dt;
     if (f.y <= hG) {
-      const impact = Math.max(0, -f.vy);
-      f.y = hG; f.vy = 0; f.grounded = true;
+      const fall = groundRate(track, f), impact = Math.max(0, fall - f.vy);   // on a downhill the ground is falling too: land on it, do not bounce off it
+      f.y = hG; f.vy = fall; f.grounded = true;
       if (f.fly) { f.fly = 0; f.pitch = slope; f.tank = Math.min(T.tankMax, f.tank + 0.1); startBoost(f, LAUNCH, 2); f.events.push({ type: 'land', grade: 'clean', force: 1, big: true }); }
-      else if (f.airTime > 0.35 && D.mode !== 'hop') {
+      else if (f.airTime > 0.35 && D.mode !== 'hop' && !D.over) {
         const err = Math.abs(f.pitch - slope);
         const grade = err < 12 * DEG ? 'clean' : err > 34 * DEG ? 'stumble' : 'ok';
         const heavy = clamp((impact - 9) * 0.012, 0, 0.12) * T.landingLoss;
@@ -282,13 +291,13 @@ export function stepFlamingo(f, inp, dt, track) {
 
 export function erupt(f, type = 'geyser') {
   f.grounded = false; f.airTime = 0.16; f.vy = 9.5; f.vx *= 0.88; f.vz *= 0.88; f.pitch = f.slope;
-  Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0 });
+  Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0, over: false });
   f.events.push({ type });
 }
 /** Thrown forward and up by a launcher: no speed lost, wings open at once. */
-export function fling(f, v) { f.grounded = false; f.airTime = 0.16; f.vy = v; f.pitch = f.slope + 0.2; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0 }); startBoost(f, LAUNCH, 2); }
+export function fling(f, v) { f.grounded = false; f.airTime = 0.16; f.vy = v; f.pitch = f.slope + 0.2; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0, over: false }); startBoost(f, LAUNCH, 2); }
 /** Off the lip of a giant moment: always hard enough to reach the far side, whatever speed the bird came at. */
-export function soar(f, v0, track) { const c = track.sample(f.s), v = Math.max(FLY.v * FLY.lo, Math.min(FLY.v * FLY.hi, f.speed)); f.grounded = false; f.airTime = 0.16; f.fly = 1; f.vy = v0; f.y = Math.max(f.y, c.y); f.vx = Math.sin(c.psi) * v; f.vz = Math.cos(c.psi) * v; f.speed = v; f.psi = c.psi; f.boost.t = 0; f.boost.mul = 1; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0 }); f.events.push({ type: 'soar' }); }
+export function soar(f, v0, track) { const c = track.sample(f.s), v = Math.max(FLY.v * FLY.lo, Math.min(FLY.v * FLY.hi, f.speed)); f.grounded = false; f.airTime = 0.16; f.fly = 1; f.vy = v0; f.y = Math.max(f.y, c.y); f.vx = Math.sin(c.psi) * v; f.vz = Math.cos(c.psi) * v; f.speed = v; f.psi = c.psi; f.boost.t = 0; f.boost.mul = 1; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0, over: false }); f.events.push({ type: 'soar' }); }
 export const geyserState = (g, time) => { const t = (((time + g.phase) % g.period) + g.period) % g.period; return t < 1.1 ? 'erupt' : t > g.period - 0.9 ? 'warn' : 'idle'; };
 
 /** Slipstream: sit in the wake for draftTime, then pull out for a slingshot. */

@@ -448,7 +448,13 @@ function resume() { hide(); state = 'race'; last = performance.now(); }
 
 // ---------- podium and results
 /** Write a campaign race into the save, then let the story take note. */
-const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim), top = sim.ranked.find((r) => r.human >= 0), clocked = !['drift', 'elimination'].includes(sim.mode); noteRace(save, { type: out.type, event: out.title, boss: out.type === 'boss', won: out.type === 'drift' ? out.won : top.rank === 1, raceNo: out.raceNo ?? 1, raceOf: out.raceCount ?? 1, stats: { walls: top.stats.wallHits, resets: top.stats.resets, passes: top.overtakes }, order: sim.ranked.map((r) => ({ name: r.name, human: r.human, rank: r.rank, time: clocked ? r.finishTime : 0, best: C.bestLapOf(r) })) }); S.afterRace(save, id, out); return out; };
+const side = (f) => { try { return f(); } catch (e) { console.error(e); return null; } };   // the radio and the story may trip, but never keep anybody from the results
+const close = (sim) => { const save = T(), id = save.active.id, out = C.finishRace(save, sim), top = sim.ranked.find((r) => r.human >= 0), clocked = !['drift', 'elimination'].includes(sim.mode); side(() => noteRace(save, { type: out.type, event: out.title, boss: out.type === 'boss', won: out.type === 'drift' ? out.won : top.rank === 1, raceNo: out.raceNo ?? 1, raceOf: out.raceCount ?? 1, stats: { walls: top.stats.wallHits, resets: top.stats.resets, passes: top.overtakes }, order: sim.ranked.map((r) => ({ name: r.name, human: r.human, rank: r.rank, time: clocked ? r.finishTime : 0, best: C.bestLapOf(r) })) })); side(() => S.afterRace(save, id, out)); return out; };
+/** The results, whatever happens: if something in them breaks, there is still a way on from the finished race. */
+function finish() {
+  try { results(); } catch (e) { console.error(e); state = 'results'; const camp = ses?.ctx === 'campaign', L = lan.camp.link; if (camp) side(persist); resultInfo = null;
+    show(() => [`<section class="card"><h2>Race finished</h2><p>The results page could not be drawn, but the race counts.</p><div class="stack">${btn('Continue', 'on', undefined, 'main')}${L ? btn('Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></section>`, { on: () => (camp ? campaign('board') : ses?.party || L ? menu() : quickMenu()), quit: () => L.quit(), menu: () => menu() }]); }
+}
 /** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
 function results(back = false, told = null) {
   const L = lan.camp.link, race = L && lan.camp.place !== 'game' && lan.spec?.camp === 'race'; if (race && !L.host && !back && !told) return;
@@ -553,7 +559,7 @@ function tick(dt, time) {
     const heard = []; if (live) ps.forEach((p) => { heard[p.seat.human] = ses.view[p.seat.id]; });
     audio.update(heard, { menu: inMenu(), active: live, bed: live ? WORLDS[ses.world.biome ?? ses.track.biome] : null, listeners: ps.length, finalLap: live && ses.sim.laps > 1 && ses.sim.mode !== 'drift' && ps.some((p) => p.seat.lap === ses.sim.laps) });
     }
-    if (live && ses.sim.phase === 'done' && ses.idle > 2.6) results();
+    if (live && ses.sim.phase === 'done' && ses.idle > 2.6) finish();
   }
   input.flushRumble(!live); if (triggers.on) triggers.frame(stage ? null : feelFor(ses, players, { live, gunOf }), pads()); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update();
 }
