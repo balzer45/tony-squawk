@@ -6,7 +6,7 @@
 // node tools/quiz.mjs <folder with the lists> deep     writes src/party/quizDeep.js, the hard ones about the parks. There a page is y:name (yesterland.com) or w:Title (Wikipedia), and a third part of the heading names the easy category it can share a column with
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 const [, , D, KIND] = process.argv, tough = KIND === 'tough', harder = KIND === 'harder', more = KIND === 'more', deep = KIND === 'deep' || tough || harder, out = []; let c = null;
-const title = (p) => { if (p[1] !== ':') return p; const n = p.slice(2); if (p[0] === 'y') return `yesterland.com/${n}.html`; const f = `${D}/../web/w/${n}.json`; return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')).query.pages[0].title : n.replaceAll('_', ' '); };
+const title = (p) => { if (p[1] !== ':') return p; const n = p.slice(2); if (p[0] === 'y') return `yesterland.com/${n}.html`; const f = `${D}/../web/w/${n}.json`; let t; try { t = JSON.parse(readFileSync(f, 'utf8')).query.pages[0].title; } catch { /* no copy of the page here */ } return t ?? n.replaceAll('_', ' '); };
 for (const f of readdirSync(D).filter((n) => /^[a-z]\.txt$/.test(n)).sort()) for (const l of readFileSync(`${D}/${f}`, 'utf8').split('\n')) {
   if (!l.trim()) continue; if (l.startsWith('## ')) { const [name, group, of] = l.slice(3).split(' | '); out.push((c = [name.trim(), group.trim(), [], of?.trim()])); continue; }
   const [q, a, w, p] = l.split(' | '); c[2].push([q.trim(), a.trim(), w.split(';').map((t) => t.trim()), title(p.trim())]);
