@@ -15,12 +15,14 @@ const layoutIn = (words, biome) => [...Object.keys(STYLES), CLASSIC].find((k) =>
 /** The worlds a Grand Tour goes through, from its seed alone: five to seven biomes, no two alike, each in a different art style. */
 export function planTour(seed, wild = 0) {
   const rng = makeRng(`${seed}/tour`), deal = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const n = 5 + Math.floor(rng.next() * 3), biomes = deal(wild === 2 ? KEYS : KEYS.filter((k) => SEVEN.includes(k))), looks = deal(Object.keys(STYLES)); return biomes.slice(0, n).map((biome, k) => ({ biome, seed: `${seed}-${k + 1}`, rally: true, layout: looks[k], ...(wild ? { lap: rng.pick([25, 30, 30, 35, 40]) } : {}) }));
+  const n = 5 + Math.floor(rng.next() * 3), biomes = deal(wild === 2 ? KEYS : KEYS.filter((k) => SEVEN.includes(k))), looks = deal(Object.keys(STYLES)); return biomes.slice(0, n).map((biome, k) => ({ biome, seed: `${seed}-${k + 1}`, rally: true, layout: looks[k], ...(wild ? { lap: rng.pick([40, 45, 45, 50, 60]) } : {}) }));
 }
-/** How long a lap can be, in seconds, and how often a road picks each by itself: about forty most of all. */
-export const LAPS = [20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 120];
-const OFTEN = [[20, 5], [25, 8], [30, 11], [35, 12], [40, 34], [45, 10], [50, 8], [60, 6], [75, 4], [90, 2]];
-export const lapFor = (seed) => { let n = hashString(`${seed}/length`) % 100; for (const [s, w] of OFTEN) if ((n -= w) < 0) return s; return 40; };
+/** How much longer every lap is than it was up to 0.91. */
+export const LONGER = 1.5;
+/** How long a lap can be, in seconds, and how often a road picks each by itself: about a minute most of all. */
+export const LAPS = [30, 40, 45, 50, 60, 70, 75, 90, 110, 135, 180];
+const OFTEN = [[30, 5], [40, 8], [45, 11], [50, 12], [60, 34], [70, 10], [75, 8], [90, 6], [110, 4], [135, 2]];
+export const lapFor = (seed) => { let n = hashString(`${seed}/length`) % 100; for (const [s, w] of OFTEN) if ((n -= w) < 0) return s; return 60; };
 /** The biome a seed picks among all there are. */
 export const anyBiome = (seed) => KEYS[hashString(`${seed}/anywhere`) % KEYS.length];
 const lapIn = (words) => { const w = words.find((x) => /^\d{2,3}S$/.test(x));  return w ? near(parseInt(w, 10)) : 0; };
@@ -30,14 +32,16 @@ export function parseCode(code) {
   const named = KEYS.find((k) => k.toUpperCase() === parts[0]), full = named && parts.length > 1, seed = (full ? parts[1] : parts[0]) || 'PINK-LAGOON-1', biome = full ? named : biomeOf(seed), words = parts.slice(full ? 2 : 1);
   const layout = layoutIn(words, biome), lap = layout === CLASSIC ? 0 : lapIn(words); return { biome, seed, rally: words.includes('RALLY'), layout, ...(lap ? { lap } : {}) };
 }
-const near = (n) => LAPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+export const near = (n) => LAPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
 export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild }) => tour ? `TOUR/${seed}${wild === 2 ? '/WORLDS' : wild ? '/WILD' : ''}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout && layout !== BIOMES[biome].style ? `/${layout.toUpperCase()}` : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}`;
 
+/** A longer lap has more corners, not just longer straights. */
+const more = (points) => points.map((n) => Math.round(n * 1.3));
 /** Generator settings: the biome sets the limits (surface, slopes, hazards), the art style draws the line within them. */
 export function genFor(biome, layout) {
-  const g = BIOMES[biome].gen, L = STYLES[layout]?.layout; if (!L) return g;
-  const hills = L.hills ?? 1, [lengthMin, lengthMax] = L.length ?? [g.lengthMin, g.lengthMax].map((m) => m * (L.stretch ?? 1)), wide = L.wide ?? 0, had = { points: g.points, radii: g.radii };
-  return { ...g, ...(L.points ? { points: L.points, radii: L.radii } : had.points ? had : {}), shape: L.shape, lengthMin, lengthMax, minRadius: Math.max(23, Math.min(L.maxRadius ?? 99, g.minRadius * (L.bend ?? 1))), halfBase: g.halfBase + wide, ampMin: g.ampMin * hills, ampMax: g.ampMax * hills, maxSlope: Math.min(0.18, g.maxSlope * hills), ramps: g.ramps + (L.ramps ?? 0), ...(L.more ?? {}) };
+  const g0 = BIOMES[biome].gen, g = { ...g0, ...(g0.points ? { points: more(g0.points) } : {}), lengthMin: g0.lengthMin * LONGER, lengthMax: g0.lengthMax * LONGER }, L = STYLES[layout]?.layout; if (!L) return g;
+  const hills = L.hills ?? 1, [lengthMin, lengthMax] = L.length?.map((m) => m * LONGER) ?? [g.lengthMin, g.lengthMax].map((m) => m * (L.stretch ?? 1)), wide = L.wide ?? 0, had = { points: g.points, radii: g.radii };
+  return { ...g, ...(L.points ? { points: more(L.points), radii: L.radii } : had.points ? had : {}), shape: L.shape, lengthMin, lengthMax, minRadius: Math.max(23, Math.min(L.maxRadius ?? 99, g.minRadius * (L.bend ?? 1))), halfBase: g.halfBase + wide, ampMin: g.ampMin * hills, ampMax: g.ampMax * hills, maxSlope: Math.min(0.18, g.maxSlope * hills), ramps: g.ramps + (L.ramps ?? 0), ...(L.more ?? {}) };
 }
 
 const cache = new Map(), keep = (key, t) => { if (!cache.has(key) && cache.size > 6) cache.delete(cache.keys().next().value); cache.set(key, t); return t; };

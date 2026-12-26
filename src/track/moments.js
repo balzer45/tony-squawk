@@ -18,7 +18,7 @@ export const MOMENTS = {
   striders: { home: 'toys', go: 0, need: 150, bend: 1 / 60, room: 70, hilly: 1 }, corkscrew: { home: 'blossom', go: 0, need: 230, bend: 1 / 300, room: 66, wide: 9 }, parting: { home: 'sunken', go: 0, need: 190, bend: 1 / 45, hilly: 1 },
   orbit: { home: 'moon', go: 0, fly: 1, need: 0, bend: 1 / 170, room: 80 }, assemble: { home: 'moon', go: 0, need: 220, bend: 1 / 300, room: 60, wide: 9, bare: 1 },
   climb: { home: 'works', go: 1, need: 210, bend: 1 / 90 }, dive: { home: 'candy', go: -1, fly: 1, need: 0, bend: 1 / 170 },
-  eruption: { home: 'volcano', go: 0, need: 165, bend: 1 / 300, room: 88 }, avalanche: { home: 'frozen', go: 0, need: 200, bend: 1 / 70, room: 66 }, phoenix: { home: 'fire', go: 0, need: 190, bend: 1 / 45, room: 34, hilly: 1 }, dam: { home: 'war', go: 0, need: 190, bend: 1 / 90, room: 66 },
+  eruption: { home: 'volcano', go: 0, need: 165, bend: 1 / 300, room: 88 }, avalanche: { home: 'frozen', go: 0, need: 200, bend: 1 / 70, room: 84 }, phoenix: { home: 'fire', go: 0, need: 190, bend: 1 / 45, room: 34, hilly: 1 }, dam: { home: 'war', go: 0, need: 190, bend: 1 / 90, room: 80 },
   boulder: { home: 'temple', go: 0, need: 190, bend: 1 / 70, room: 36 }, rainbow: { home: 'clouds', go: 0, need: 230, bend: 1 / 300, room: 40, wide: 9 }, dominoes: { home: 'toys', go: 0, need: 175, bend: 1 / 90, room: 40 }, dragon: { home: 'blossom', go: 0, need: 190, bend: 1 / 60, room: 48, hilly: 1 },
   gulp: { home: 'sunken', go: 0, need: 170, bend: 1 / 250, room: 60, wide: 9 }, hammers: { home: 'works', go: 0, need: 185, bend: 1 / 90, room: 58 }, doughnuts: { home: 'candy', go: 0, need: 190, bend: 1 / 170, room: 54, wide: 9 },
 };
@@ -135,8 +135,8 @@ export function touchMoments(r, track) {
 
 // ---------- shown curled: where a point of the flat road really appears
 const swing = (u) => u * u * (3 - 2 * u);
-/** Lay out a loop so that the way in passes beside the way out. */
-const LOOPS = new WeakMap(), loopOf = (q) => { if (LOOPS.has(q)) return LOOPS.get(q); const len = q.s1 - q.s0, R = 27, w = 15.6; let W = 0; for (let u = 0.12; u < 0.5; u += 0.005) { const a = TAU * swing(u), gap = (1 - 2 * u) * len - 2 * R * Math.sin(a); if (gap <= 0) { W = w / Math.sin(a); break; } } const o = { R, W: Math.min(W || 17, 30) }; LOOPS.set(q, o); return o; };
+/** A loop: straight on, once round a circle that stands up, and straight on. The way in swings to one side and the way out to the other, so the road passes beside itself and never through itself. */
+const LOOP = { R: 27, W: 17 };
 /** Move a point { x, y, z } of the flat world that is near s to where it is shown. Returns the curl it is in, or null (and leaves the point alone). up gets the direction that is up there. */
 export function curl(track, s, pt, up) {
   const q = curlAt(track, s); if (!q) return null;
@@ -155,7 +155,7 @@ const zigzag = (g) => { let i = 1; while (i < 4 && g > BOUNCE[i][0]) i++; const 
 const RIDES = {
   rainbow: (q, u) => { const a = TAU * swing(u), e = hump(u, 0.46, 0.54); return [q.side * 8 * e * Math.sin(a), 42 * e, 0, -q.side * 0.12 * e * Math.sin(a)]; },
   ribbon: (q, u) => { const a = TAU * 1.5 * swing(u), e = hump(u, 0.3, 0.7); return [q.side * 20 * e * Math.sin(a), 30 * e + 5 * e * Math.sin(a * 2), 0, -q.side * 0.85 * e * Math.sin(a)]; },
-  roulette: (q, u) => { const [x, z, a, p] = lapOf(u, q.s1 - q.s0, WHEEL, q.side), e = smoothstep(p * 0.55, p, u) * smoothstep(1 - p * 0.55, 1 - p, u); return [x, 18 * smoothstep(0.02, p, u) * (1 - smoothstep(0.1, 0.8, a)), z, -q.side * 0.5 * e]; },
+  roulette: (q, u) => { const [x, z, a, p] = lapOf(u, q.s1 - q.s0, WHEEL, q.side), e = smoothstep(p * 0.55, p, u) * smoothstep(1 - p * 0.55, 1 - p, u); return [x, 20 * smoothstep(0.02, p, u) * (1 - smoothstep(0.16, 0.82, a)), z, -q.side * 0.5 * e]; },
   overturn: (q, u) => [0, 34 * hump(u, 0.27, 0.73), 0, q.side * PI * (smoothstep(0.1, 0.36, u) + smoothstep(0.64, 0.9, u))],
   assemble: (q, u) => { const e = hump(u, 0.42, 0.58), a = TAU * swing(u); return [q.side * 13 * e * Math.sin(a), 32 * e, 0, -q.side * 0.4 * e * Math.sin(a)]; },
   beam: (q, u) => { const g = inGap(q, u), e = hump(g, 0.3, 0.7), a = TAU * swing(g); return [q.side * 9 * e * Math.sin(a), 0, 0, q.side * 0.55 * e * Math.sin(a * 1.5)]; },
@@ -174,6 +174,6 @@ function bend(q, u, d, h) {
   if (RIDES[q.kind]) return ride(q, u, d, h);
   if (q.kind === 'corkscrew') { const a = q.side * TAU * swing(u), A = 19, c = Math.cos(a), s = Math.sin(a); return [d * c - (h - A) * s - d, A + d * s + (h - A) * c, 0, -s, c, 0]; }
   if (q.kind === 'wall') { const a = q.side * 1.12 * smoothstep(0, 0.3, u) * smoothstep(1, 0.7, u), c = Math.cos(a), s = Math.sin(a); return [d * c - h * s - d, d * s + h * c + Math.abs(s) * 16, 0, -s, c, 0]; }
-  if (q.kind === 'twister') { const a = q.side * TAU * swing(clamp((u - 0.1) / 0.8, 0, 1)), R = 20 * smoothstep(0.08, 0.4, u) * smoothstep(0.94, 0.6, u), t = -q.side * 0.45 * smoothstep(0.08, 0.3, u) * smoothstep(0.94, 0.7, u); return [R * Math.sin(a), h, R * (1 - Math.cos(a)) - R, -Math.sin(t), Math.cos(t), 0]; }
-  const { R, W } = loopOf(q), a = TAU * swing(u), c = Math.cos(a), s = Math.sin(a); return [-q.side * W * s, R - (R - h) * c, (R - h) * s, 0, c, -s];
+  if (q.kind === 'twister') { const g = inGap(q, u), a = q.side * TAU * swing(g), R = 20 * smoothstep(0, 0.4, g) * smoothstep(1, 0.6, g), t = -q.side * 0.45 * smoothstep(0, 0.25, g) * smoothstep(1, 0.75, g); return [R * Math.sin(a), h, -R * Math.cos(a), -Math.sin(t), Math.cos(t), 0]; }
+  const { R, W } = LOOP, len = q.s1 - q.s0, all = len + TAU * R, p = len / 2 / all, go = u < p ? u * all : u > 1 - p ? len - (1 - u) * all : len / 2, a = TAU * clamp((u - p) / (1 - 2 * p), 0, 1), c = Math.cos(a), s = Math.sin(a), x = -W * smoothstep(0, p * 0.94, u) * smoothstep(1, 1 - p * 0.94, u) * (1 - a / PI); return [q.side * x, R - (R - h) * c, go - u * len + (R - h) * s, 0, c, -s];
 }

@@ -26,7 +26,7 @@ const LANDMARKS = {
     return (t) => wings.forEach((w) => { w.rotation.z = (w.scale.x > 0 ? 1 : -1) * (0.35 + 0.28 * Math.sin(t * 0.8)); });
   },
   orrery({ g, mat, rng, room }) {
-    const H = 78, S = new Sculpt(), R = Math.min(room, 110); S.lathe([[26, 0], [26, 3], [17, 5], [9, 12], [4, 30], [3, H - 18], [7, H - 14]], [0, 0, 0], K.gold, { su: 14, sv: 3, glow: 0.25 }).ball(15, [0, H, 0], K.lava, { su: 5, sv: 4, glow: 0.8, seg: 32, rows: 20 }); g.add(S.mesh(mat));
+    const H = 78, S = new Sculpt(), R = Math.min(room - 24, 86); S.lathe([[26, 0], [26, 3], [17, 5], [9, 12], [4, 30], [3, H - 18], [7, H - 14]], [0, 0, 0], K.gold, { su: 14, sv: 3, glow: 0.25 }).ball(15, [0, H, 0], K.lava, { su: 5, sv: 4, glow: 0.8, seg: 32, rows: 20 }); g.add(S.mesh(mat));
     const arms = Array.from({ length: rng.int(5, 7) }, (_, i, n = 6) => {
       const p = hang(g, [0, H, 0]), A = new Sculpt(), r = lerp(27, R, i / n), size = rng.range(3.5, 9) * (i > 2 ? 1.25 : 0.8), hue = rng.next(); p.rotation.set(rng.range(-0.3, 0.3), 0, rng.range(-0.3, 0.3));
       A.ring(r, 0.5, [0, 0, 0], K.gold, { rot: [PI / 2, 0, 0], su: 30, glow: 0.4, rows: 96, seg: 6 }); p.add(A.mesh(mat)); const s = hang(p), B = new Sculpt(); B.ball(size, [r, 0, 0], K.dye, { su: 0.2, sv: 3, u0: hue, glow: 0.35, seg: 24, rows: 16 });

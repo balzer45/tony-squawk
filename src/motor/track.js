@@ -35,7 +35,7 @@ const cache = new Map();
 export function trackOf(kind, id) { const key = `${kind}/${id}`; if (!cache.has(key)) { if (cache.size > 5) cache.delete(cache.keys().next().value); cache.set(key, build(kind, id)); } return cache.get(key); }
 
 function build(kind, id) {
-  const V = venueOf(kind, id); if (!V) throw new Error(`Unknown track: ${id}`); const oval = !V.outline && V.type !== 'road', L = V.len, n = Math.round(L / (L < 1200 ? 2 : 3)), ds = L / n;
+  const V = venueOf(kind, id); if (!V) throw new Error(`Unknown track: ${id}`); const oval = !V.outline && V.type !== 'road', L = V.len, n = Math.round(L / (L < 1800 ? 2 : 3)), ds = L / n;
   let raw, tilt = null; if (V.outline) raw = curve(OUTLINES[V.outline]); else { const T = turtle(V.shape); raw = T.P; tilt = T.bank; }
   let P = even(raw, n); const soft = oval ? Math.min(26, L * 0.012) : V.outline ? 5 : 3.5, X0 = smooth(P.map((p) => p[0]), soft, ds), Z0 = smooth(P.map((p) => p[1]), soft, ds); P = even([...X0].map((x, i) => [x, Z0[i]]), n);
   let total = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; total += hyp(b[0] - a[0], b[1] - a[1]); } const k = L / total, ox = P[0][0], oz = P[0][1], X = Float64Array.from(P, (p) => (p[0] - ox) * k), Z = Float64Array.from(P, (p) => (p[1] - oz) * k);

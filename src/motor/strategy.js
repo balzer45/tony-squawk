@@ -22,7 +22,7 @@ export function firstPlan(s, b, tire) {
   const grand = s.track.kind === 'grand', wet = s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : null, most = Math.min(MOST[grand ? 'grand' : 'stock'], Math.max(0, s.laps - 1)), B = { tire: grand ? wet ?? tire : b.tire, stops: 0, list: [], load: 'normal', yellow: 'ask', row: 0, ready: false, at: 0 };
   if (grand) { const other = wet ?? (B.tire === 'hard' ? 'medium' : 'hard'); let left = s.laps - lifeOf(s, B.tire); while (left > 0 && B.stops < most) { B.stops++; left -= lifeOf(s, other); } if (s.twoKinds) B.stops = Math.min(most, Math.max(1, B.stops)); B.list = Array.from({ length: MOST.grand }, () => ({ lap: 1, tire: other })); }
   else { B.stops = Math.min(most, Math.max(0, Math.ceil(s.laps / Math.min(tankOf(s) * 0.97, lifeOf(s))) - 1)); B.list = Array.from({ length: MOST.stock }, () => ({ lap: 1, tires: 4, fuel: 1 })); }
-  spread(s, B); return B;
+  spread(s, B); while (B.stops < most && /will not last/.test(flaw(s, B) ?? '')) { B.stops++; spread(s, B); } return B; /* whole laps do not always divide evenly: one stop more, then */
 }
 /** The lines of the screen: [key, number of the stop]. */
 export const linesOf = (kind, B) => { const L = Array.from({ length: B.stops }, (_, i) => [['lap', i], ['work', i]]).flat(); return kind === 'grand' ? [['tire'], ['stops'], ...L, ['load'], ['yellow']] : [['stops'], ...L, ['yellow']]; };

@@ -63,7 +63,7 @@ export function carFor(kind, T, tune = {}, S = null) {
   const c = { ...CARS[kind] }, k = cleanTune(kind, tune), V = T.V; c.bal = c.even; c.traction = 1; c.cool = 1; c.lockOn = 0.35; c.lockOff = 0.2; c.air = V.air ?? 1;
   if (kind === 'stock') {
     // Three rules packages: tapered engine and big spoiler for the superspeedways, 670 horsepower for the intermediates, 750 for short tracks and road courses.
-    if (V.type === 'super') Object.assign(c, { power: 510 * HP, cda: 1.0, cla: 2.75 }); else if (V.type === 'short' || V.type === 'road' || T.len < 2414) Object.assign(c, { power: 750 * HP, cda: 1.0, cla: 2.1 });
+    if (V.type === 'super') Object.assign(c, { power: 510 * HP, cda: 1.0, cla: 2.75 }); else if (V.type === 'short' || V.type === 'road' || V.own < 2414) Object.assign(c, { power: 750 * HP, cda: 1.0, cla: 2.1 });
     c.bal += -0.022 * k.wedge + 0.022 * k.bar - 0.012 * k.springs + 0.01 * k.rears; c.traction += -0.012 * k.rears; c.aeroFront += 0.006 * k.tape; c.cda *= 1 - 0.018 * k.tape; c.cool -= 0.22 * k.tape; c.rack = 1 + 0.25 * k.steer; c.turnIn = -0.25 * k.springs;
     if (T.oval) Object.assign(c, { lean: 0.018, stagger: 0.006, cross: 0.012 + 0.03 * k.wedge }); else c.cross = 0;
   } else {

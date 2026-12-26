@@ -9,7 +9,7 @@ import { BIOMES, UPGRADES, CAMPAIGN, COSMETICS, AI_DATA, STYLES, seasonal, wareO
 import { yule } from './core/season.js';
 import { buildTuning } from './sim/tuning.js';
 import { AIDriver } from './sim/AIDriver.js';
-import { parseCode, planTour, formatCode, CLASSIC, LAPS, lapFor, anyBiome } from './track/library.js';
+import { parseCode, planTour, formatCode, CLASSIC, LAPS, lapFor, anyBiome, near } from './track/library.js';
 import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
 import { Triggers } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
@@ -70,6 +70,7 @@ const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-r
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); } catch { /* corrupt settings: keep defaults */ }
 remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', style: 'map', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
+if (Number.isFinite(quick.lap) && !quick.long) quick.lap = near(quick.lap * 1.5); quick.long = true;   // laps became half as long again in 0.92.0
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const disk = diskSaves(), store = new SaveStore(storage, disk.copy);
 let slot = settings.slot, save = store.load(slot);
@@ -200,7 +201,7 @@ input.onLost = (i, model) => { if (state === 'race' && ses.sim.locals().some((r)
 const controls = () => { const F = input.families(); return `<div class="scroll"><table><tr><th></th>${F.map((f) => `<th>${HEADS[f]}</th>`).join('')}<th>WASD keys</th><th>Arrow keys</th></tr>${[['Sprint', 'R2', 'W', 'Up'], ['Brake, reverse', 'L2', 'S', 'Down'], ['Steer', 'Left stick', 'A D', 'Left Right'], ['Drift', 'R1 or Circle', 'Space', 'Right Shift'], ['Nitro', 'Cross', 'Left Shift', 'Enter'], ['Look behind', 'Square', 'Q', ','], ['Squawk', 'Triangle', 'E', '.'], ['Camera', 'D-pad up, touchpad', 'C', 'M'], ['Reset to track', 'D-pad down', 'R', 'Backspace'], ['Nose down / up', 'Stick forward / back', 'G / T', '] / ['], ['Pause', 'Options', 'Esc', 'Esc']].map((r) => `<tr>${[r[0], ...F.map((f) => padWords(r[1], f)), ...r.slice(2)].map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`; };
 
 // ---------- main menu
-function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object.keys(BIOMES).length)].toUpperCase()}/${randomSeedName()}/40S`, style = 'map') { const seed = parseCode(code).seed, field = C.makeField(seed, 6, 3); setSession({ code, style, title: '', entrants: field.map((f) => C.toEntrant(f, 3, seed)), opts: { laps: 99 } }, 'attract'); }
+function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object.keys(BIOMES).length)].toUpperCase()}/${randomSeedName()}/60S`, style = 'map') { const seed = parseCode(code).seed, field = C.makeField(seed, 6, 3); setSession({ code, style, title: '', entrants: field.map((f) => C.toEntrant(f, 3, seed)), opts: { laps: 99 } }, 'attract'); }
 function menu() {
   lookForNewer(); state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
   show(() => [`<section class="card"><h1>Tony Squawk</h1><div class="stack">
@@ -273,8 +274,8 @@ function slotsMenu() {
 // ---------- quick race
 /** Seconds a lap should take, or 0 for the roads as they were before laps had a length. A drift trial's target was set on those. */
 const lapOf = (q) => (q.classic || q.mode === 'drift' || q.lap === 'old' ? 0 : q.lap === 'mix' ? lapFor(q.seed) * (q.mode === 'rally' ? 1.5 : 1) : q.lap);
-const lapWord = (q) => (q.classic ? 'As the original road' : q.lap === 'mix' ? 'Surprise me' : q.lap === 'old' ? 'The old roads' : `About ${q.lap} seconds`);
-const lapLengths = () => [['mix', 'Surprise me', 'Every seed has its own length. Most laps take about 40 seconds'], ...LAPS.map((n) => [n, `About ${n} seconds`, { 20: 'A sprint around one giant moment', 30: 'Short, with one giant moment', 40: 'The usual, with one giant moment', 60: 'A proper trip, with one giant moment', 90: 'A long one, two giant moments', 120: 'An expedition, two giant moments' }[n] ?? '']), ['old', 'The old roads', 'As they were before: no cannons, waterfalls or loops']];
+const lapWord = (q) => (q.classic ? 'As the original road' : q.lap === 'mix' ? 'Surprise me' : q.lap === 'old' ? 'The plain roads' : `About ${q.lap} seconds`);
+const lapLengths = () => [['mix', 'Surprise me', 'Every seed has its own length. Most laps take about a minute'], ...LAPS.map((n) => [n, `About ${n} seconds`, { 30: 'A sprint around one giant moment', 45: 'Short, with one giant moment', 60: 'The usual, with one giant moment', 75: 'A proper trip, with one giant moment', 90: 'A long one, two giant moments', 135: 'An expedition, two giant moments', 180: 'Pack a lunch, two giant moments' }[n] ?? '']), ['old', 'The plain roads', 'No cannons, waterfalls or loops']];
 const quickCode = (q) => { const lap = lapOf(q), biome = q.biome === 'any' ? (lap ? anyBiome(q.seed) : parseCode(q.seed).biome) : q.biome; return formatCode({ lap, tour: q.mode === 'tour', wild: q.tame === 'seven' ? 1 : q.tame ? 0 : 2, biome, seed: q.seed, rally: q.mode === 'rally', layout: q.classic ? CLASSIC : styleFor(biome, q.style) }); };
 /** Events that make sense for this many birds. With rivals off there is no boss to duel, and nobody to knock out if you are alone. */
 const MODES = { circuit: 'Circuit race', duel: 'Rival duel', elimination: 'Elimination', drift: 'Drift trial', rally: 'Rally stage', tour: 'Grand Tour' };
@@ -518,11 +519,14 @@ const santaFlight = new SantaFlight(audio);
 hangTinsel(panel);
 const inMenu = () => ['menu', 'garage', 'results', 'loading'].includes(state);   // where the soundtrack plays
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!gone) audio.start(); });        // a browser stays silent until somebody presses something
+/* A controller counts as a press too, whatever is pressed on it; and where the browser has nothing against sound, it starts with the page. */
+const soundOn = () => { if (!gone && audio.ctx?.state !== 'running' && navigator.userActivation?.hasBeenActive !== false) audio.start(); };
+if (!new URLSearchParams(location.search).has('debug')) { const probe = new AudioContext(); setTimeout(() => { if (probe.state === 'running' && !gone) audio.start(); probe.close(); }, 400); }
 /** A menu is up: whatever is pressed belongs to it, and the game behind it feels nothing. */
 const covered = () => state !== 'race' || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
 let wasLive = false, calm = 0;   // calm: until then a menu that came up by itself takes no yes or no, so nobody hammering a button picks something unseen
 function tick(dt, time) {
-  const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched);
+  const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
   if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);

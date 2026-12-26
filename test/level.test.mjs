@@ -32,5 +32,5 @@ test('balanced driving: heavy feet spin the realistic car and not this one', () 
   for (const [id, venue] of [['formula', 'spielberg'], ['flockcar', 'sonoma']]) { const real = heavy(id, venue, 'real', 'legend'), sport = heavy(id, venue, 'sport', 'legend'); assert.ok(real.spins >= 3, `${venue} ${real.spins}`); assert.equal(sport.spins, 0, venue); assert.ok(sport.best > 0); }
 });
 test('a hatchling only holds the gas, gets round, and does not beat the best', () => {
-  for (const [id, venue, best] of [['formula', 'spielberg', 72], ['flockcar', 'bristol', 16.3]]) { const r = heavy(id, venue, 'sport', 'hatchling'); assert.equal(r.spins, 0); assert.ok(r.best > best && r.best < best * 1.25, `${venue} ${r.best}`); }
+  for (const [id, venue, best] of [['formula', 'spielberg', 93.5], ['flockcar', 'bristol', 20.7]]) { const r = heavy(id, venue, 'sport', 'hatchling'); assert.equal(r.spins, 0); assert.ok(r.best > best && r.best < best * 1.25, `${venue} ${r.best}`); }
 });

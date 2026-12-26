@@ -41,7 +41,7 @@ export function rosterOf(save, guests) {
 /** The host's campaign with everybody in it. Progress is read from and written to the host's own save; only the crew is different. */
 export const tableOf = (save, roster) => new Proxy(save, { get: (o, k) => (k === 'players' ? roster.players : k === 'crew' ? roster.players.length : o[k]), set: (o, k, v) => { if (k !== 'players' && k !== 'crew') o[k] = v; return true; } });
 /** What the other computers need to know about it. */
-export const viewOf = (t, keyOf) => ({ version: 1, layouts: 2, team: t.team, champion: t.champion, heat: t.heat, events: t.events, active: t.active, story: t.story, hang: t.hang, players: t.players.map((p, i) => ({ key: keyOf(t, i), name: p.name, look: p.look, up: p.upgrades, kits: p.kits, cars: p.cars, xp: p.xp, earned: p.earned })) });
+export const viewOf = (t, keyOf) => ({ version: 1, layouts: 3, team: t.team, champion: t.champion, heat: t.heat, events: t.events, active: t.active, story: t.story, hang: t.hang, players: t.players.map((p, i) => ({ key: keyOf(t, i), name: p.name, look: p.look, up: p.upgrades, kits: p.kits, cars: p.cars, xp: p.xp, earned: p.earned })) });
 /** The same at a guest: a save of its own that is never stored, so a guest's own campaign stays as it was. */
 export function cleanTable(raw, slots) {
   const s = normalise({ ...raw, players: [] }), crew = cleanCrew(raw?.players, slots, 8); if (!s || !crew.length) return null;

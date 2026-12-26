@@ -9,7 +9,7 @@ export function playRace(save, corner, arch = 'technical', extra = {}) {
   const race = C.currentRace(save), track = trackFromCode(race.code);
   const sim = new RaceSim(track, race.entrants, race.opts);
   const standIns = new Map(sim.humans().map((r) => [r.human, new AIDriver({ ...AI_DATA.archetypes[arch], ...extra }, { corner, pace: 1, reaction: 0.12, wobble: 0.5 }, `stand/${r.human}/${race.code}`)]));
-  while (sim.phase !== 'done' && sim.time < 500) { const inp = []; for (const r of sim.humans()) inp[r.human] = standIns.get(r.human).control(r, sim, 1 / 120); sim.step(inp); for (const r of sim.racers) r.events.length = 0; }
+  while (sim.phase !== 'done' && sim.time < 800) { const inp = []; for (const r of sim.humans()) inp[r.human] = standIns.get(r.human).control(r, sim, 1 / 120); sim.step(inp); for (const r of sim.racers) r.events.length = 0; }
   if (sim.phase !== 'done') throw new Error(`${race.code} never ended`);
   return { sim, out: C.finishRace(save, sim) };
 }

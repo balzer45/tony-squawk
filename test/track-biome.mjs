@@ -21,7 +21,7 @@ export const trackBiome = (id, layout = BIOMES[id].style, count = 60) => test(`$
         if (i === 0 && j === t.N - 1) continue;
         if (Math.abs(t.x[i] - t.x[j]) > 5 || Math.abs(t.z[i] - t.z[j]) > 5) continue;
         const b2 = (i + 1) % t.N, d = (j + 1) % t.N, X = t.x, Z = t.z;
-        const cross = side(X[i], Z[i], X[b2], Z[b2], X[j], Z[j]) * side(X[i], Z[i], X[b2], Z[b2], X[d], Z[d]) < 0 && side(X[j], Z[j], X[d], Z[d], X[i], Z[i]) * side(X[j], Z[j], X[d], Z[d], X[b2], Z[b2]) < 0;
+        const cross = side(X[i], Z[i], X[b2], Z[b2], X[j], Z[j]) * side(X[i], Z[i], X[b2], Z[b2], X[d], Z[d]) < -1e-9 && side(X[j], Z[j], X[d], Z[d], X[i], Z[i]) * side(X[j], Z[j], X[d], Z[d], X[b2], Z[b2]) < -1e-9; /* on a dead straight piece both are nought, give or take the last digit */
         assert.ok(!cross, `${id} ${seed}: crosses itself`);
       }
     }

@@ -17,10 +17,10 @@ import { newSave } from '../src/game/Save.js';
 import { makeRng } from '../src/core/rng.js';
 import { OWN, TUNES } from '../src/audio/tunes.js';
 
-test('every track closes, is as long as the real one, and never doubles back on itself', () => {
+test('every track closes, is half as long again as the real one, and never doubles back on itself', () => {
   assert.equal(GRAND_ORDER.length, 24); assert.ok(STOCK_ORDER.length >= 28);
   for (const [kind, order, V] of [['stock', STOCK_ORDER, STOCK], ['grand', GRAND_ORDER, GRAND]]) for (const id of order) {
-    const T = trackOf(kind, id), n = T.n; assert.ok(Math.abs(T.len - V[id].len) / V[id].len < 0.01, `${id} length`); assert.ok(V[id].laps > 0 && V[id].name && V[id].real && V[id].word, id);
+    const T = trackOf(kind, id), n = T.n; assert.ok(Math.abs(T.len - V[id].own * 1.5) / T.len < 0.01, `${id} length`); assert.ok(V[id].laps > 0 && V[id].name && V[id].real && V[id].word, id);
     const gap = Math.hypot(T.X[0] - T.X[n - 1], T.Z[0] - T.Z[n - 1]); assert.ok(gap < T.ds * 1.6, `${id} closes`); for (const L of [T.X, T.Z, T.H, T.K, T.B, T.wl, T.wr]) for (let i = 0; i < n; i += 7) assert.ok(Number.isFinite(L[i]), id);
     assert.ok(fs.existsSync(new URL(`../data/previews/${kind}-${id}.webp`, import.meta.url)), `a picture of ${id}`);
   }

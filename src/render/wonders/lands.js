@@ -26,7 +26,7 @@ export const LAND_PASSAGES = {
   /** Two stone serpents wound round the road, over and under. */
   coils(b, q) {
     const { S, P, W, len } = b;
-    for (const n of [0, 1]) { const pts = Array.from({ length: Math.ceil(len / 1.6) + 1 }, (_, i, a) => { const s = lerp(q.s0, q.s1, i / Math.ceil(len / 1.6)), f = ((s - q.s0) / 46) * TAU + n * PI + 0.2, y = Math.sin(f); return P(s, Math.cos(f) * (W(s) + 4), y > 0 ? y ** 0.8 * 14 : y * 7); });
+    for (const n of [0, 1]) { const pts = Array.from({ length: Math.ceil(len / 1.6) + 1 }, (_, i, a) => { const s = lerp(q.s0, q.s1, i / Math.ceil(len / 1.6)), f = ((s - q.s0) / 46) * TAU + n * PI + 0.2, y = Math.sin(f); return P(s, Math.cos(f) * (Math.max(W(s - 4), W(s), W(s + 4)) + 7 + 3 * Math.max(0, 1 - i / 7)), y > 0 ? y ** 0.8 * 14 : y * 7); });
       S.tube(pts, (t) => 2.1 * Math.min(1, (1 - t) * 7 + 0.1), K.bone, { color: n ? 0x6f9a5a : 0xb59b62, per: 2.4, sv: 5, seg: 12, glow: 0.16 }); S.tube(pts.map(([x, y, z]) => [x, y + 1.9, z]), (t) => 0.42 * Math.min(1, (1 - t) * 7), K.dye, { seg: 5, per: 14, glow: 0.4 });
       const [x, y, z] = pts[0], yaw = heading(P, q.s0) + PI; S.put(ball(3.4, 1, 0.72, 1.45, 16), K.bone, { at: [x, y + 1, z], rot: [0, yaw, 0], color: n ? 0x7fae66 : 0xc9ad70, su: 4, sv: 3 }); for (const e of [-1, 1]) S.put(ball(0.75).translate(e * 2, 1.7, 2.6), K.lamp, { at: [x, y + 1, z], rot: [0, yaw, 0], color: 0xffd23a, glow: 1 }); for (let i = 0; i < 9; i++) S.put(new THREE.ConeGeometry(0.7, 4.6, 5).translate(0, 4.4, 0).rotateZ((i - 4) * 0.3).translate(0, 0, -2), K.dye, { at: [x, y + 1, z], rot: [0, yaw, 0], u0: i * 0.12, su: 0, glow: 0.4 }); }
   },
@@ -37,10 +37,10 @@ export const LAND_PASSAGES = {
   /** Cards leaning on each other. Do not sneeze. */
   housecards(b, q) {
     const { S, P, W, posts } = b, put = stand(b);
-    posts.forEach((s, i) => { const w = W(s) + 3.2, H = 17, red = i % 2 === 0, ink = red ? 0xe01f3d : 0x17131f;
+    posts.forEach((s, i) => { const w = Math.max(W(s - 9), W(s), W(s + 9)) * 1.36 + 3.4, H = 22, red = i % 2 === 0, ink = red ? 0xe01f3d : 0x17131f;
       for (const k of [-1, 1]) { const at = (u, v, z = 0) => P(s + (v - 0.5) * 11, k * (lerp(w, -0.9, u) + z), lerp(-1, H, u) + z * 0.7); S.sheet(2, 2, (u, v) => at(u, v), K.plain, c(0xfffaf0, 0.6)); S.sheet(2, 2, (u, v) => at(u, v, 0.3), K.bands, { su: 5, sv: 1, glow: 0.35 });
-        for (const [u, v] of [[0.3, 0.3], [0.3, 0.7], [0.52, 0.5], [0.74, 0.3], [0.74, 0.7]]) for (const z of [-0.2, 0.5]) { const m = at(u, v, z); S.put(new THREE.OctahedronGeometry(1.15, 0), K.plain, { at: m, ...c(ink, red ? 0.4 : 0.05) }); } } 
-      if (i < posts.length - 1) for (const k of [-1, 1]) for (let j = 0; j < 3; j++) put(box(0.3, 7, 4.8).rotateX((j - 1) * 0.16).rotateZ(k * (j - 1) * 0.1), j % 2 ? K.bands : K.plain, s + 8 + j * 3, k * (w + 1 + j), 2.6, { su: 4, ...c(0xfffaf0, 0.3) }); });
+        for (const [u, v] of [[0.42, 0.3], [0.42, 0.7], [0.6, 0.5], [0.78, 0.3], [0.78, 0.7]]) for (const z of [-0.2, 0.5]) { const m = at(u, v, z); S.put(new THREE.OctahedronGeometry(1.15, 0), K.plain, { at: m, ...c(ink, red ? 0.4 : 0.05) }); } } 
+      if (i < posts.length - 1) for (const k of [-1, 1]) for (let j = 0; j < 3; j++) put(box(0.3, 7, 4.8).rotateX((j - 1) * 0.16).rotateZ(k * (j - 1) * 0.1), j % 2 ? K.bands : K.plain, s + 8 + j * 3, k * (W(s) + 4.2 + j), 2.6, { su: 4, ...c(0xfffaf0, 0.3) }); });
   },
   /** Bulbs, bulbs, bulbs. They glow steadily: this street is not allowed to flash. */
   marquee(b, q) {
@@ -120,7 +120,7 @@ export const LAND_PASSAGES = {
   },
   panels(b, q) {
     const { S, P, W, posts } = b, put = stand(b);
-    for (const k of [-1, 1]) posts.forEach((s, i) => { const w = W(s) + 3.6, z = s + (k > 0 ? 0 : 11); if (z > q.s1) return; put(cyl(0.8, 0.5, 17, 10), K.plain, z, k * w, -6, c(0xd4d9e6)); put(ball(1.2), K.gold, z, k * w, 11, { su: 6, glow: 0.4 }); const tilt = k * 0.62; put(box(13, 0.35, 8.6).translate(-k * -2.5, 0, 0).rotateZ(-tilt), K.windows, z, k * w, 11.6, { su: 7, sv: 5, color: 0x1f3f9a, glow: 0.45 }); put(box(13.6, 0.25, 9.2).translate(k * 2.5, -0.25, 0).rotateZ(-tilt), K.plain, z, k * w, 11.6, c(0xe9edf6)); });
+    for (const k of [-1, 1]) posts.forEach((s, i) => { const w = W(s) + 3.6, z = s + (k > 0 ? 0 : 11); if (z > q.s1) return; put(cyl(0.8, 0.5, 17, 10), K.plain, z, k * w, -6, c(0xd4d9e6)); put(ball(1.2), K.gold, z, k * w, 11, { su: 6, glow: 0.4 }); const tilt = -k * 0.62; put(box(13, 0.35, 8.6).translate(-k * -2.5, 0, 0).rotateZ(-tilt), K.windows, z, k * w, 11.6, { su: 7, sv: 5, color: 0x1f3f9a, glow: 0.45 }); put(box(13.6, 0.25, 9.2).translate(k * 2.5, -0.25, 0).rotateZ(-tilt), K.plain, z, k * w, 11.6, c(0xe9edf6)); });
     posts.forEach((s, i) => { if (i % 2) return; const w = W(s) + 6; S.tube(span(P, s, w, 21, 20, 0.9), 0.35, K.plain, c(0xd4d9e6, 0.2, { seg: 6 })).tube(span(P, s + 2, w, 21, 20, 0.9), 0.35, K.plain, c(0xd4d9e6, 0.2, { seg: 6 })); put(ball(1.3), K.lamp, s + 1, 0, 21, c(0xff7a1a, 1)); });
     for (const k of [-1, 1]) for (let s = q.s0 + 2; s < q.s1; s += 5.5) S.put(cyl(0.3, 0.3, 1.2, 7), K.plain, { at: P(s, k * (W(s) + 1.6), 0), ...c(0x9aa2b8) }).put(ball(0.42, 1, 0.7, 1, 8), K.lamp, { at: P(s, k * (W(s) + 1.6), 1.4), ...c(0x6fc8ff, 1) });
   },

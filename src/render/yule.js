@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { Bricks } from '../hangout/bricks.js';
 import { makeRng } from '../core/rng.js';
-import { overGap } from '../track/moments.js';
+import { curl, overGap } from '../track/moments.js';
+import { clearOf } from '../track/space.js';
 import { yule } from '../core/season.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2, SN = '#f6faff', F = new THREE.Matrix4(), hot = (k = 1.1) => ({ glow: k });
@@ -66,10 +67,10 @@ export function dressTrack(track, biome) {
   const G = new THREE.Group(); if (!yule() || !DRESS[biome]) return G; const B = new Bricks(G, { size: 150, shade: false, plain: true }), [C, small] = DRESS[biome], rng = makeRng(`${track.seed}/yule`), sh = track.shoulder;
   const ok = (s) => track.open(s) && !overGap(track, s) && track.heightAt(s, 0) > -20, near = (x, z, r) => { for (let i = 0; i < track.N; i += 2) if (Math.hypot(x - track.x[i], z - track.z[i]) < r) return true; return (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 5); };
   let side = 1, n = 0; for (let s = 24; s < track.L - 10; s += rng.range(11, 16)) {
-    side = -side; if (!ok(s)) continue; const c = track.sample(s), big = n % 5 < 2, d = c.half + sh + (big ? rng.range(8, 12) : rng.range(4, 6)), x = c.x - Math.cos(c.psi) * d * side, z = c.z + Math.sin(c.psi) * d * side; if (near(x, z, c.half + sh + (big ? 7 : 3.4))) continue;
+    side = -side; if (!ok(s)) continue; const c = track.sample(s), big = n % 5 < 2, d = c.half + sh + (big ? rng.range(8, 12) : rng.range(6, 8)), x = c.x - Math.cos(c.psi) * d * side, z = c.z + Math.sin(c.psi) * d * side; if (near(x, z, c.half + sh + (big ? 7 : 3.4)) || !clearOf(track, x, Math.max(0, c.y - 1), z, big ? 5.5 : 3.4, big ? 13 : 6)) continue;
     const y = Math.max(0, c.y - 1), k = big ? rng.range(1.35, 2.1) : rng.range(1.3, 1.7), p = standAt(B, x, y, z, c.psi + side * H * 0.8 + Math.PI, k); if (y > 0.5) B.put('taper', '#e8f1fc', x, y / 2, z, big ? 4.8 : 3.4, y, big ? 4.8 : 3.4); (big ? TREES[biome] : BITS[small[n % small.length]])(p, C); p('ball', SN, 0, 0, 0, big ? 4.4 : 2.6, 0.35, big ? 4.4 : 2.6); n++;
   }
-  for (let s = 3; s < track.L; s += 4.5) if (ok(s)) for (const k of [-1, 1]) { const c = track.sample(s), d = k * (c.half + sh + 0.2), i = Math.round(s / 4.5); B.put('gem', C[(i + (k > 0 ? 2 : 0)) % 4], c.x - Math.cos(c.psi) * d, c.y + d * Math.tan(c.bank) + 1.32, c.z + Math.sin(c.psi) * d, 0.2, 0.26, 0.2, { glow: 1.2 }); }
+  for (let s = 3; s < track.L; s += 4.5) if (ok(s)) for (const k of [-1, 1]) { const c = track.sample(s), d = k * (c.half + sh + 0.2), i = Math.round(s / 4.5); const o = { x: c.x - Math.cos(c.psi) * d, y: c.y + d * Math.tan(c.bank) + 1.32, z: c.z + Math.sin(c.psi) * d }; curl(track, s, o); B.put('gem', C[(i + (k > 0 ? 2 : 0)) % 4], o.x, o.y, o.z, 0.2, 0.26, 0.2, { glow: 1.2 }); }   // where a road curls, its lights curl with it
   const calm = (s) => ok(s) && !track.ramps.some((r) => s > r.s0 - 25 && s < r.s1 + 70) && !(track.moments ?? []).some((q) => s > q.s0 - 15 && s < q.s1 + 15) && !(track.tunnels ?? []).some((q) => s > q.s0 - 5 && s < q.s1 + 5);
   const strings = Math.max(2, Math.round(track.L / 150)); for (let i = 0; i < strings; i++) { let s = ((i + 0.5) / strings) * track.L; for (let k = 0; k < 12 && !calm(s); k++) s = (s + 17) % track.L; if (!calm(s)) continue; for (const q of [0, 9]) { const c = track.sample(s + q), w = c.half + sh + 0.9, e = (k, y) => [c.x - Math.cos(c.psi) * w * k, c.y + y, c.z + Math.sin(c.psi) * w * k]; for (const k of [-1, 1]) { const a = e(k, 0); for (let j = 0; j < 9; j++) B.put('tube', j % 2 ? '#ffffff' : C[0], a[0], a[1] + 0.5 + j, a[2], 0.24, 1, 0.24); B.put('ball', C[1], a[0], a[1] + 9.3, a[2], 0.5); } garland(B, e(-1, 9), e(1, 9), C, { sag: 1.1, gap: 0.8, s: 0.2 }); } }
   const c = track.sample(0), w = c.half + sh + 0.8, p = standAt(B, c.x, c.y, c.z, c.psi); for (const k of [-1, 1]) { p('donut', '#2f8a4a', k * w, 9.2, -0.9, 1.1, 1.1, 0.9)('ball', C[0], k * w, 8.1, -1.3, 0.34); for (let i = 0; i < 6; i++) p('ball', C[1], k * w + Math.sin(i * 1.047) * 1.1, 9.2 + Math.cos(i * 1.047) * 1.1, -1.25, 0.16, hot(1)); } p('box', SN, 0, 12.45, 0, w * 2 + 0.3, 0.36, 1);

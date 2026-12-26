@@ -2,6 +2,7 @@
 import { shine } from './finish.js';
 import { Wonders } from './wonders/index.js';
 import * as THREE from 'three';
+import { awayFrom } from '../track/space.js';
 import { MOMENTS, curl, curlAt, overGap } from '../track/moments.js';
 import { Moments } from './moments.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -176,12 +177,12 @@ function scenery(track, biome, style) {
   const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); return m; };
   const giant = (x, z) => (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
   const dug = (track.war?.trenches ?? []).flatMap((q) => { const out = []; for (let s = q.s0; s <= q.s1; s += 5) { const c = track.sample(s), d = trenchAt(track, q, s); out.push([c.x - Math.cos(c.psi) * d, c.z + Math.sin(c.psi) * d]); } return out; }), trench = (x, z, r) => dug.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
-  const kinds = [...new Set(PROPS_FOR[style] && style !== biome.style ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k])(), list: [] })), big = [];
+  const kinds = [...new Set(PROPS_FOR[style] && style !== biome.style ? [biome.props[0], ...PROPS_FOR[style]] : biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k])(), list: [] })), big = [], broad = Math.max(0, Math.max(...track.half) + track.shoulder - 15.5);   // the gaps were measured beside an ordinary road
   for (let t = 0, n = 0; t < 2600 && n < 420; t++) {
     const x = rng.range(b.x0 - 170, b.x1 + 170), z = rng.range(b.z0 - 170, b.z1 + 170), k = rng.pick(kinds), scale = rng.range(0.75, 1.7);
     if (rng.next() > (k.rare ?? 1)) continue;
-    const room = k.gap * (k.gap > 40 ? 0.55 + scale * 0.45 : 1), wide = k.gap > 40 ? 26 * scale : 0;
-    if (near(x, z) < room || giant(x, z) || trench(x, z, 6 + 5 * scale) || (wide && big.some((q) => Math.hypot(q.x - x, q.z - z) < wide))) continue;
+    const room = k.gap * (k.gap > 40 ? 0.55 + scale * 0.45 : 1) + broad + Math.max(0, scale - 1) * 6, wide = k.gap > 40 ? 26 * scale : 0;
+    if (near(x, z) < room || (track.moments && awayFrom(track, x, z, 0, 30 * scale) < room) || giant(x, z) || trench(x, z, 6 + 5 * scale) || (wide && big.some((q) => Math.hypot(q.x - x, q.z - z) < wide))) continue;
     if (wide) big.push({ x, z });
     k.list.push({ x, z, s: scale, r: k.tall ? 0 : rng.range(0, 6.3), h: k.tall ? rng.range(0.6, 1.7) : 1 }); n++;
   }

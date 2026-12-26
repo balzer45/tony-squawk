@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TAU, lerp } from '../../core/math.js';
 import { makeRng } from '../../core/rng.js';
 import { moverAt } from '../../track/wonders.js';
+import { awayFrom, roadTop } from '../../track/space.js';
 import { flameMaterial } from '../psychedelia.js';
 import { K, Sculpt, flameShape, setAt, veil, wonderMaterial } from './kit.js';
 import { buildPassage } from './passages.js';
@@ -36,11 +37,13 @@ const FAUNA = {
     return [[p, w], (t) => { const u = ((t + 4) % 11) / 5.5, k = Math.min(1, u), x = lerp(-28, 28, k); p.visible = u < 1; p.position.set(q.x + Math.sin(a) * x, -16 + 74 * Math.sin(k * PI), q.z + Math.cos(a) * x); p.rotation.set(-1.15 * Math.cos(k * PI), a, 0.35 * Math.sin(k * PI)); }];
   },
   aurora(mat, rng, b) { const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, out = []; for (let i = 0; i < 4; i++) { const R = rng.range(330, 520), a0 = rng.range(0, TAU), sweep = rng.range(1.1, 2), y = rng.range(120, 170), h = rng.range(120, 210), g = new THREE.PlaneGeometry(1, 1, 64, 10), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getX(j) + 0.5, v = p.getY(j) + 0.5, a = a0 + sweep * u, r = R + 40 * Math.sin(u * 11 + i); p.setXYZ(j, cx + Math.cos(a) * r, y + v * h, cz + Math.sin(a) * r); } g.computeVertexNormals(); const m = new THREE.Mesh(g, veil(1, { hue: rng.next(), power: 1.2 })); m.frustumCulled = false; out.push(m); } return [out, null]; },
-  twisters(mat, rng, b, track, spot) { const list = Array.from({ length: 3 }, () => { const q = spot(60, 230), h = rng.range(90, 150), m = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.26, 3.5, h, 28, 20, true).translate(0, h / 2, 0), veil(3, { power: 1.1 })); m.frustumCulled = false; return [m, q, rng.range(0, 6)]; }); return [list.map((x) => x[0]), (t) => list.forEach(([m, q, a]) => m.position.set(q.x + 14 * Math.sin(t * 0.13 + a), 0, q.z + 14 * Math.cos(t * 0.17 + a)))]; },
+  twisters(mat, rng, b, track, spot) { const list = Array.from({ length: 3 }, () => { const q = spot(74, 230), h = rng.range(90, 150), m = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.26, 3.5, h, 28, 20, true).translate(0, h / 2, 0), veil(3, { power: 1.1 })); m.frustumCulled = false; return [m, q, rng.range(0, 6)]; }); return [list.map((x) => x[0]), (t) => list.forEach(([m, q, a]) => m.position.set(q.x + 14 * Math.sin(t * 0.13 + a), 0, q.z + 14 * Math.cos(t * 0.17 + a)))]; },
 };
 /** A flock on wide, slow, looping paths over the whole course. */
-function fly(S, mat, rng, b, n, { lo, hi, speed, size, hover = 0, bank = 0 }) {
-  const im = S.instanced(mat, n), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, W = (b.x1 - b.x0) / 2 + 60, D = (b.z1 - b.z0) / 2 + 60, list = Array.from({ length: n }, () => ({ w: W * rng.range(0.3, 1), d: D * rng.range(0.3, 1), a: rng.range(0, TAU), y: rng.range(lo, hi), s: rng.range(...size), dir: rng.chance(0.5) ? 1 : -1, k: rng.range(0.8, 1.2) }));
+function fly(S, mat, rng, b, n, { track = Wonders.road, lo, hi, speed, size, hover = 0, bank = 0 }) {
+  const span = S.parts.reduce((m, g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) m = Math.max(m, Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); return m; }, 0), im = S.instanced(mat, n), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, W = (b.x1 - b.x0) / 2 + 60, D = (b.z1 - b.z0) / 2 + 60, list = Array.from({ length: n }, () => ({ w: W * rng.range(0.3, 1), d: D * rng.range(0.3, 1), a: rng.range(0, TAU), y: rng.range(lo, hi), s: rng.range(...size), dir: rng.chance(0.5) ? 1 : -1, k: rng.range(0.8, 1.2) }));
+  // nobody flies through the racers: each keeps well above the highest road on its way
+  if (track) for (const q of list) { let top = -1e9; for (let i = 0; i < 180; i++) { const a = (i / 180) * TAU; top = Math.max(top, roadTop(track, cx + Math.cos(a) * q.w, cz + Math.sin(a) * q.d, span * q.s + 12)); } q.y = Math.max(q.y, top + 6 + (hover || 6) + span * q.s); }
   return [[im], (t) => { list.forEach((q, i) => { const a = q.a + (q.dir * q.k * speed * t) / ((q.w + q.d) / 2), dx = -Math.sin(a) * q.w * q.dir, dz = Math.cos(a) * q.d * q.dir; setAt(im, i, [cx + Math.cos(a) * q.w, q.y + (hover || 6) * Math.sin(t * 0.35 + q.a * 3), cz + Math.sin(a) * q.d], Math.atan2(dx, dz), q.s, 0, bank * q.dir); }); im.instanceMatrix.needsUpdate = true; }];
 }
 
@@ -67,7 +70,7 @@ export class Wonders {
     this.group = new THREE.Group(); this.track = track; this.ticks = []; const mat = this.mat = wonderMaterial(0.45), near = wonderMaterial(1), rng = makeRng(`${track.wonderSeed}/look`), add = (...o) => this.group.add(...o);
     for (const q of track.passages) add(buildPassage(track, q, near));
     for (const q of track.landmarks) { const { group, tick } = buildLandmark(q, mat); add(group); if (tick) this.ticks.push(tick); }
-    const clear = (x, z) => { let m = 1e12; for (let i = 0; i < track.N; i += 5) m = Math.min(m, (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2); return Math.sqrt(m); }, b = track.bounds;
+    Wonders.road = track; const clear = (x, z) => { let m = 1e12; for (let i = 0; i < track.N; i += 5) m = Math.min(m, (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2); m = Math.sqrt(m); return track.moments && m < 160 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; }, b = track.bounds;
     const spot = (lo, hi) => { let best = { x: b.x1 + 150, z: b.z1 + 150 }; for (let i = 0; i < 160; i++) { const x = rng.range(b.x0 - 200, b.x1 + 200), z = rng.range(b.z0 - 200, b.z1 + 200), n = clear(x, z); if (n > lo && n < hi && track.landmarks.every((q) => Math.hypot(q.x - x, q.z - z) > q.room + 40)) { best = { x, z }; break; } } return best; };
     for (const k of track.fauna) { const [obj, tick] = FAUNA[k](mat, rng.fork(k), b, track, spot, fly); add(...obj); if (tick) this.ticks.push(tick); }
     this.plates = track.launchers.map((q) => { const S = new Sculpt(), c = track.sample(q.s), m = new THREE.Group(); LAUNCHERS[q.kind](S, q.w); m.add(S.mesh(near)); const v = new THREE.Mesh(new THREE.CylinderGeometry(q.w * 1.05, q.w * 0.95, 11, 24, 1, true).translate(0, 5.5, 0), veil(q.kind === 'geyser' || q.kind === 'pipe' ? 3 : 4, { power: 0.8 })); m.add(v); const x = c.x - Math.cos(c.psi) * q.d, z = c.z + Math.sin(c.psi) * q.d, y = track.heightAt(q.s, q.d), ahead = track.heightAt(q.s + 3, q.d), back = track.heightAt(q.s - 3, q.d); m.position.set(x, y + 0.05, z); m.rotation.order = 'YXZ'; m.rotation.set(-Math.atan2(ahead - back, 6), c.psi, 0); add(m); return { x, y, z }; });

@@ -8,6 +8,7 @@ import { cleanHang, newHang } from '../hangout/hang.js';
 import { PLACES } from '../hangout/places.js';
 import { cleanKits } from '../party/opsGuns.js';
 import { cleanCars } from '../motor/garage.js';
+import { formatCode, near, parseCode } from '../track/library.js';
 
 export const VERSION = 1, SLOTS = 3, MAX_PLAYERS = 4;
 export const statKeys = Object.keys(UPGRADES.stats);
@@ -19,9 +20,11 @@ const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, earned: 0, xp: 0,
   upgrades: Object.fromEntries(statKeys.map((k) => [k, 0])), owned: i > 1 ? [`palette:${STARTERS[i]}`] : [],
   look: { palette: STARTERS[i], eyewear: 'none', shoes: 'none', decal: 'none', trail: 'rainbow', dance: 'hop' }, kits: cleanKits(null), cars: cleanCars(null) });
 
+/** Laps became half as long again in layouts 3, so a best time from before no longer says anything about the same code. It is kept, under a name of its own. */
+const short = (code) => `${code}|short`;
 /** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
 const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
-export const newSave = () => ({ version: VERSION, layouts: 2, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25 });
+export const newSave = () => ({ version: VERSION, layouts: 3, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25 });
 
 const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 /** Accepts anything, returns a usable save or null. Unknown fields are dropped; bad numbers are reset. */
@@ -46,7 +49,8 @@ export function normalise(raw) {
   s.radio = cleanRadio(raw.radio); s.roll = cleanRoll(raw.roll); s.story = cleanStory(raw.story);   // null: from before there was a story
   s.active = raw.active?.id && Array.isArray(raw.active.field) ? raw.active : null;
   s.favorites = Array.isArray(raw.favorites) ? raw.favorites.filter((x) => typeof x === 'string').slice(0, 50) : [];
-  if (raw.layouts !== 2) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [toOriginal(k), v])); s.favorites = s.favorites.map(toOriginal); }
+  if (!(raw.layouts >= 2)) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [toOriginal(k), v])); s.favorites = s.favorites.map(toOriginal); }
+  if (!(raw.layouts >= 3)) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [short(k), v])); s.favorites = [...new Set(s.favorites.map((c) => { const p = parseCode(c); return formatCode(p.lap ? { ...p, lap: near(+(/\/(\d{2,3})S\b/.exec(c.toUpperCase())?.[1] ?? p.lap) * 1.5) } : p); }))]; }
   return s;
 }
 

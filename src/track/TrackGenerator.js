@@ -208,7 +208,7 @@ export function generateTrack(seed, opts = {}) {
     const rng = makeRng(`${seed}#${attempt}`), shape = rng.fork('shape');
     let dense = [], target;
     if (o.shape === 'grid') {
-      dense = gridLoop(shape, o.minRadius);
+      dense = gridLoop(shape, o.minRadius, shape.int(6, 12));
       if (!dense) continue;
       target = loopLength(dense);
       if (target < o.lengthMin || target > o.lengthMax) continue;

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TAU, clamp, lerp, mod, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
+import { shownRoad } from '../track/space.js';
 import { BOMB, STRAFE, bombs, laneAt, strafes, trenchAt } from '../track/war.js';
 import { K, Sculpt, wonderMaterial } from './wonders/kit.js';
 import { ARMY, bombShape, fighter, soldier } from './wonders/warbirds.js';
@@ -64,6 +65,8 @@ export class WarScene {
   }
 
   // ---- trenches: a bank of earth each side of a zigzag floor, sandbags on the lip, wire in front, birds inside
+  /** How high a plane must stay at a spot so that it clears the racers; it comes down again gently beside the road. */
+  lift(x, z) { let m = 0; for (const p of shownRoad(this.track)) { const d = Math.hypot(p.x - x, p.z - z); if (d < 60) m = Math.max(m, (p.y + 14) * smoothstep(60, 22, d)); } return m; }
   dig(mat, rng) {
     const { track, P } = this, side = [[-4.4, -0.3], [-2.9, 1.5], [-1.9, 1.7], [-1.45, 0.15], [1.45, 0.15], [1.9, 1.25], [2.8, 1.15], [4.6, -0.3]]; this.men = []; const bag = new THREE.SphereGeometry(0.62, 7, 5).scale(1.05, 0.55, 0.72); for (const k of ['uv']) bag.deleteAttribute(k); const cloth = new THREE.MeshStandardMaterial({ color: 0xd9bd84, roughness: 1 }), wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 1 });
     track.war.trenches.forEach((q, n) => {
@@ -98,7 +101,7 @@ export class WarScene {
     for (const id of this.was.keys()) if (!ids.has(id)) this.was.delete(id);
     // ---- fighters working the road
     const last = STRAFE.len / STRAFE.v; for (const q of strafes(track, time)) {
-      const fly = (u) => { const s = q.s + q.dir * STRAFE.v * (u - q.u) - q.dir * 44, mid = [0, 0, 0]; for (const k of [-24, -8, 8, 24]) { const c = track.sample(s + k), l = laneAt(q, 0) * 0.8; mid[0] += (c.x - Math.cos(c.psi) * l) / 4; mid[1] += c.y / 4; mid[2] += (c.z + Math.sin(c.psi) * l) / 4; } mid[1] += 15 + 34 * Math.max(0, -u / STRAFE.warn) ** 1.5 + 11 * Math.max(0, u - last + 0.4) ** 2; return mid; };
+      const fly = (u) => { const s = q.s + q.dir * STRAFE.v * (u - q.u) - q.dir * 44, mid = [0, 0, 0]; for (const k of [-24, -8, 8, 24]) { const c = track.sample(s + k), l = laneAt(q, 0) * 0.8; mid[0] += (c.x - Math.cos(c.psi) * l) / 4; mid[1] += c.y / 4; mid[2] += (c.z + Math.sin(c.psi) * l) / 4; } mid[1] = Math.max(mid[1], track.sample(s - 12).y - 5, track.sample(s + 12).y - 5) + 15 + 34 * Math.max(0, -u / STRAFE.warn) ** 1.5 + 11 * Math.max(0, u - last + 0.4) ** 2; return mid; };
       const a = fly(q.u), b = fly(q.u + 0.06), c = fly(q.u + 0.3), h = Math.atan2(b[0] - a[0], b[2] - a[2]), h2 = Math.atan2(c[0] - b[0], c[2] - b[2]), flat = Math.hypot(b[0] - a[0], b[2] - a[2]), army = (q.i + q.k) & 1; this.fighters[army].put(...a, 1.25, h, -Math.atan2(b[1] - a[1], flat), clamp(-Math.atan2(Math.sin(h2 - h), Math.cos(h2 - h)) * 4, -1.1, 1.1));
       if (q.u > last) continue; const ends = q.firing ? 0 : (1 + q.u / STRAFE.warn) ** 2;
       for (let i = 0; i < 9; i++) { const on = 8 + i * 9 - mod(q.u * STRAFE.v, 9); if (on < 2 || (q.u + on / STRAFE.v) > last || (!q.firing && i / 9 > ends * 1.2)) continue; const s = q.s + q.dir * on, d = laneAt(q, on), e = track.sample(s), g = P(s, d, track.heightAt(s, d) + 0.14), g2 = track.heightAt(s + 1, d); this.lanes.put(...g, [STRAFE.w * 1.5, 1, 3.4 * (1 - i / 14)], e.psi, -Math.atan2(g2 - g[1] + 0.14, 1), Math.atan(Math.tan(e.bank)) ); }
@@ -109,7 +112,7 @@ export class WarScene {
     // ---- dogfights: a chaser three quarters of a second behind, and after a while the one in front goes down
     this.duels.forEach((q, i) => {
       const t = time + q.phase, k = Math.floor(t / q.period), u = t - k * q.period, left = q.period - u, dive = 5.2, end = q.ends[mod(k, 5)], army = k & 1;
-      const path = (v) => { const a = q.a + q.dir * (k * q.period + v) * 0.42, x = q.x + Math.sin(a) * q.w, z = q.z + Math.sin(a * 2 + 0.6) * q.d, y = q.y + 13 * Math.sin(a * 1.7 + i) + 90 * smoothstep(4, 0, v), f = smoothstep(q.period - dive, q.period, v); return [lerp(x, end.x, f), lerp(y, 0, f ** 1.6), lerp(z, end.z, f)]; }, plane = (v, pool, spin = 0) => { const a = path(v), b = path(v + 0.05), c = path(v + 0.4), h = Math.atan2(b[0] - a[0], b[2] - a[2]), h2 = Math.atan2(c[0] - b[0], c[2] - b[2]); pool.put(...a, 1.45, h, -Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), clamp(-Math.atan2(Math.sin(h2 - h), Math.cos(h2 - h)) * 2.6, -1.25, 1.25) + spin); return a; };
+      const path = (v) => { const a = q.a + q.dir * (k * q.period + v) * 0.42, x = q.x + Math.sin(a) * q.w, z = q.z + Math.sin(a * 2 + 0.6) * q.d, y = q.y + 13 * Math.sin(a * 1.7 + i) + 90 * smoothstep(4, 0, v), f = smoothstep(q.period - dive, q.period, v); const px = lerp(x, end.x, f), pz = lerp(z, end.z, f); return [px, Math.max(lerp(y, 0, f ** 1.6), this.lift(px, pz) * smoothstep(1, 0.92, f)), pz]; }, plane = (v, pool, spin = 0) => { const a = path(v), b = path(v + 0.05), c = path(v + 0.4), h = Math.atan2(b[0] - a[0], b[2] - a[2]), h2 = Math.atan2(c[0] - b[0], c[2] - b[2]); pool.put(...a, 1.45, h, -Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), clamp(-Math.atan2(Math.sin(h2 - h), Math.cos(h2 - h)) * 2.6, -1.25, 1.25) + spin); return a; };
       const hurt = left < dive + 3.5, a = plane(u, this.fighters[army], left < dive ? (dive - left) ** 2 * 0.5 : 0), chase = Math.min(u - 0.8, q.period - dive - 0.8), b = left > dive - 0.8 ? plane(chase, this.fighters[1 - army]) : (() => { const e = path(chase), f = path(chase + 0.05), v = dive - 0.8 - left, h = Math.atan2(f[0] - e[0], f[2] - e[2]); const o = [e[0] + (f[0] - e[0]) * 20 * v, e[1] + v * v * 6, e[2] + (f[2] - e[2]) * 20 * v]; this.fighters[1 - army].put(...o, 1.45, h, -0.35, v * 1.6); return null; })();
       if (hurt) for (let j = 1; j < 15; j++) { const v = u - j * 0.16; if (v < q.period - dive - 3.5) break; const s = path(v); puffs.put(s[0] + noise(j, k) - 0.5, s[1] + j * 0.12, s[2], (0.5 + j * 0.17) * smoothstep(15, 9, j), j, j, 0, j < 3 && left < dive ? 0xffa02e : 0x4a4048); }
       if (b && !hurt || (b && left > dive)) if (u % 3.4 < 1.5) for (let j = 0; j < 4; j++) { const f = (u * 2.6 + j / 4) % 1, dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], miss = (noise(k, Math.floor(u * 2.6 + j / 4)) - 0.5) * 6 * f; shots.put(b[0] + dx * f * 1.3 + miss, b[1] + dy * f * 1.3 + miss * 0.5, b[2] + dz * f * 1.3, [1.5, 1.5, 4.5], Math.atan2(dx, dz), -Math.atan2(dy, Math.hypot(dx, dz))); }

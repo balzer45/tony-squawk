@@ -1,6 +1,7 @@
 // What makes each level type its own place: sections you race through, launchers with rings to fly through, moving hazards, colossal landmarks and creatures.
 // This file only decides what goes where and what it does to a bird. It draws nothing, so races stay testable in Node. src/render/wonders draws it.
 // Everything comes from its own random stream, so the road a seed makes is the same with or without it.
+import { awayFrom } from './space.js';
 import { TAU, clamp, mod } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { Math, sq } from '../core/steady.js';
@@ -117,7 +118,7 @@ export function planWonders(track, biome, { play = true, goal = track.goal, layo
   const worst = (s, back, fwd) => { let m = 0; for (let j = -at(back); j <= at(fwd); j++) m = Math.max(m, Math.abs(track.kappa[mod(at(s) + j, N)])); return m; };
   const taken = track.ramps.map((r) => [r.s0 - 25, r.s1 + 105]).concat(track.splits.map((q) => [q.s0 - 45, q.s1 + 45])).concat((track.moments ?? []).map((q) => [q.s0 - 55, q.s1 + 40])), hits = (a, b, list) => list.some(([p, q]) => a < q && b > p);
   const lr = rng.fork('launch'), launchers = [], rings = [], flat = track.geysers.map((g) => [g.s - 12, g.s + 12]);
-  for (let tries = 0; play && tries < 1200 && launchers.length < (L > 1900 ? 2 : 1); tries++) {
+  for (let tries = 0; play && tries < 1200 && launchers.length < (L > 3800 ? 3 : L > 1900 ? 2 : 1); tries++) {
     const [v, need, bend] = SIZES[Math.floor(tries / 200)], s = lr.range(130, end - need - 40); if (worst(s, 20, need) > bend || hits(s - 25, s + need + 12, taken) || hits(s - 8, s + 8, flat)) continue;
     const q = { s, v, d: lr.range(-0.3, 0.3) * track.sample(s).half, w: FLING.reach, kind: W.launcher.kind, say: W.launcher.say, rings: [] }, base = track.heightAt(s, q.d); launchers.push(q); taken.push([s - 30, s + need + 20]);
     for (let k = 1; k <= 5; k++) {                                // on the arc, but never lower than a bird can reach on a road that climbs to meet it
@@ -125,14 +126,14 @@ export function planWonders(track, biome, { play = true, goal = track.goal, layo
       rings.push({ i, s: mod(g, L), d: q.d, x: c.x - Math.cos(c.psi) * q.d, y: h + 1.2, z: c.z + Math.sin(c.psi) * q.d, psi: c.psi, r: RING.r, last: k === 5 }); q.rings.push(i);
     }
   }
-  const pr = rng.fork('passages'), passages = [], mix = { ...own?.passages, ...W.passages }, mine = pr.chance(0.5) ? Object.keys(W.passages) : Object.keys(W.passages).reverse(), order = own ? [Object.keys(own.passages)[0], ...mine] : mine, want = L > 2300 ? 3 : 2;
+  const pr = rng.fork('passages'), passages = [], mix = { ...own?.passages, ...W.passages }, mine = pr.chance(0.5) ? Object.keys(W.passages) : Object.keys(W.passages).reverse(), order = own ? [Object.keys(own.passages)[0], ...mine] : mine, want = L > 4000 ? 4 : L > 2300 ? 3 : 2;
   for (let tries = 0; tries < 500 && passages.length < want; tries++) {
     const len = pr.range(100, 165) * (tries > 250 ? 0.6 : 1), s0 = pr.range(110, Math.max(111, end - len - 30)), s1 = s0 + len;
     if (hits(s0, s1, taken) || worst((s0 + s1) / 2, len / 2, len / 2) > 1 / 30) continue;
     const kind = order[passages.length % order.length]; passages.push({ kind, name: pr.pick(mix[kind]), s0, s1, seed: `${track.seed}/${kind}/${passages.length}`, side: pr.chance(0.5) ? 1 : -1 }); taken.push([s0 - 35, s1 + 35]);
   }
   const mr = rng.fork('movers'), movers = [];
-  for (let tries = 0; play && tries < 600 && movers.length < (L > 1900 ? 3 : 2); tries++) {
+  for (let tries = 0; play && tries < 600 && movers.length < (L > 3200 ? 4 : L > 1900 ? 3 : 2); tries++) {
     const s = mr.range(170, end - 40); if (hits(s - 14, s + 14, taken) || movers.some((m) => Math.abs(m.s - s) < (tries < 300 ? 170 : 100)) || track.geysers.some((g) => Math.abs(g.s - s) < 30) || track.pads.some((g) => Math.abs(g.s - s) < 20) || worst(s, 20, 10) > (tries < 400 ? 1 / 50 : 1 / 30)) continue;
     movers.push({ s, amp: track.sample(s).half - 1.5, period: mr.range(6, 9), phase: mr.next(), kind: W.mover.kind, r: W.mover.r, say: W.mover.say });
   }
@@ -147,7 +148,7 @@ export const moverAt = (m, time) => m.amp * Math.sin((time / m.period + m.phase)
 function placeLandmarks(track, W, rng, star) {
   const b = track.bounds, kinds = Object.keys(W.landmarks).map((k) => [rng.next(), k]).sort((p, q) => p[0] - q[0]).map(([, k]) => k), out = [], spots = [];
   if (star) kinds.sort((a, b) => (b === star) - (a === star));
-  const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 5) m = Math.min(m, sq(x - track.x[i]) + sq(z - track.z[i])); return Math.sqrt(m); };
+  const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 5) m = Math.min(m, sq(x - track.x[i]) + sq(z - track.z[i])); m = Math.sqrt(m); return track.moments && m < 400 ? Math.min(m, awayFrom(track, x, z, 0, 1e9)) : m; };   // the road as it is shown, too: a loop or a ride leaves the flat one
   for (let x = b.x0 - 220; x <= b.x1 + 220; x += 26) for (let z = b.z0 - 220; z <= b.z1 + 220; z += 26) { const n = near(x, z); if (n > 82 && n < 330) spots.push({ x: x + rng.range(-9, 9), z: z + rng.range(-9, 9), n }); }
   const o = track.sample(0);
   for (const kind of kinds) {

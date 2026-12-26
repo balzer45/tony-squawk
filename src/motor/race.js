@@ -22,9 +22,9 @@ const REST = { throttle: 0, brake: 0, steer: 0 };
 export const lapsFor = (kind, id, share) => (share >= 1 || typeof share !== 'number' ? venueOf(kind, id).laps : share > 0.0 ? Math.max(kind === 'grand' ? 5 : 8, Math.round(venueOf(kind, id).laps * share)) : 3);
 
 /** One race among many, at a party: three laps, on a track that is over quickly. */
-export const shortRace = (id, r) => (id === 'formula' ? { venue: r.pick(['spielberg', 'monza', 'montreal', 'zandvoort', 'interlagos'].filter((v) => GRAND[v])), laps: 3, field: 12 } : { venue: r.pick(['bristol', 'martinsville', 'dover', 'richmond', 'phoenix', 'daytona'].filter((v) => STOCK[v])), laps: 5, field: 14 });
+export const shortRace = (id, r) => (id === 'formula' ? { venue: r.pick(['spielberg', 'monza', 'montreal', 'zandvoort', 'interlagos'].filter((v) => GRAND[v])), laps: 2, field: 12 } : { venue: r.pick(['bristol', 'martinsville', 'dover', 'richmond', 'phoenix', 'daytona'].filter((v) => STOCK[v])), laps: 3, field: 14 });
 /** The same as one round of a flamingo party: over in about two minutes, and only the flamingos of the board take part, as themselves. */
-export const boardRace = (id, r) => ({ car: { same: true, grid: 'middle', ...(id === 'formula' ? { venue: 'spielberg', laps: 1 } : r.pick([{ venue: 'bristol', laps: 5 }, { venue: 'martinsville', laps: 4 }])) } });
+export const boardRace = (id, r) => ({ car: { same: true, grid: 'middle', ...(id === 'formula' ? { venue: 'spielberg', laps: 1 } : r.pick([{ venue: 'bristol', laps: 4 }, { venue: 'martinsville', laps: 3 }])) } });
 export function motorGame(kind, info) {
   const grand = kind === 'grand', V0 = grand ? GRAND : STOCK, first = grand ? 'spielberg' : 'bristol';
   const G = {

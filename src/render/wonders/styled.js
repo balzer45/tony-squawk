@@ -20,7 +20,7 @@ export const STYLE_PASSAGES = {
   /** A paper theatre: one cut-out scene behind another, each with a scalloped edge. */
   theatre({ S, W, P, posts, len }, q) {
     posts.forEach((s, i) => { const w = W(s) + 2.6, top = 13 + (i % 3) * 1.6, edge = 7 + (i % 2) * 3; for (const t of [0, 0.5]) S.sheet(96, 2, (u, v) => { const a = u * PI, [d, h] = over(a, w, top), grow = 1 + (v * (edge + 1.1 * Math.abs(Math.sin(a * 9 + i))) + t * (1 - v) * 0.7) / 14; return P(s + t, d * grow, h * grow - (h < 0.5 ? 6 : 0)); }, K.dye, { u0: i * 0.17, su: 0, sv: 1, glow: 0.3 });
-      for (let k = 0; k < 5; k++) { const a = PI * (0.18 + 0.16 * k), [d, h] = over(a, w - 0.4, top - 1.4 - (k % 2) * 1.6), at = P(s - 0.3, d, h); S.tube([at, P(s - 0.3, d, h + 4)], 0.06, K.plain, { color: 0xfff3df, seg: 4 }); S.put(new THREE.CircleGeometry(1.05, k % 2 ? 5 : 20), K.dye, { at, rot: [0, heading(P, s), 0], u0: k * 0.2 + i * 0.1, su: 0, glow: 0.45 }); } });
+      for (let k = 0; k < 5; k++) { const a = PI * (0.26 + 0.12 * k), [d, h] = over(a, w - 0.4, top - 1.4 - (k % 2) * 1.6), at = P(s - 0.3, d, h); S.tube([at, P(s - 0.3, d, h + 4)], 0.06, K.plain, { color: 0xfff3df, seg: 4 }); S.put(new THREE.CircleGeometry(1.05, k % 2 ? 5 : 20), K.dye, { at, rot: [0, heading(P, s), 0], u0: k * 0.2 + i * 0.1, su: 0, glow: 0.45 }); } });
     for (const k of [-1, 1]) for (let r = 0; r < 3; r++) S.sheet(Math.ceil(len / 2), 1, (u, v) => { const s = lerp(q.s0, q.s1, u); return P(s, k * (W(s) + 1.6 + r * 2.4), v ? 1.6 + r * 2.6 + (1.1 + r * 0.5) * Math.abs(Math.sin(s * (0.13 - r * 0.02) + r)) : -7); }, K.dye, { u0: 0.4 + r * 0.2, su: 0, sv: 1, glow: 0.25 });
   },
   /** Blocks hanging in the air for no reason, and coins you will want. */
@@ -65,7 +65,7 @@ export const STYLE_PASSAGES = {
   yarncoil({ S, W, P, len, steps, posts }, q) {
     for (const [off, hue] of [[0, 0.02], [0.5, 0.22]]) { const turns = len / 44, n = Math.ceil(turns * 40); S.tube(Array.from({ length: n + 1 }, (_, i) => { const u = i / n, s = lerp(q.s0, q.s1, u), a = (u * turns + off) * TAU, R = W(s) + 4; return P(s, Math.cos(a) * R, Math.max(-7, Math.sin(a) * (R + 1.5) + 2)); }), 1.5, K.dye, { u0: hue, su: 0.02, sv: 3, per: 6, seg: 10, glow: 0.25 }); }
     for (const k of [-1, 1]) for (let r = 0; r < 3; r++) S.tube(Array.from({ length: steps * 2 + 1 }, (_, i) => { const s = lerp(q.s0, q.s1, i / (steps * 2)); return P(s, k * (W(s) + 2 + r * 0.5 + 0.5 * Math.sin(s * 0.5)), 1 + r * 1.9); }), 1.05, K.dye, { u0: 0.45 + r * 0.2, su: 0.02, sv: 3, per: 5, seg: 9, glow: 0.2 });
-    for (const s of [q.s0, q.s1]) for (const k of [-1, 1]) S.tube([P(s, k * (W(s) + 8), -6), P(s, -k * 6, 27)], 0.8, K.plain, { color: 0xe9c79a, seg: 10, per: 6, glow: 0.2 }).ball(2, P(s, -k * 6, 27), K.dye, { su: 0, u0: k > 0 ? 0.05 : 0.45, glow: 0.3 });
+    for (const s of [q.s0, q.s1]) for (const k of [-1, 1]) S.tube([P(s, k * (W(s) + 17), -6), P(s, -k * 6, 27)], 0.8, K.plain, { color: 0xe9c79a, seg: 10, per: 6, glow: 0.2 }).ball(2, P(s, -k * 6, 27), K.dye, { su: 0, u0: k > 0 ? 0.05 : 0.45, glow: 0.3 });
     posts.forEach((s, i) => { for (const k of [-1, 1]) S.put(new THREE.CylinderGeometry(1.7, 1.7, 0.5, 22).rotateZ(PI / 2), K.dye, { at: P(s, k * (W(s) + 1), 4.6), rot: [0, heading(P, s), 0], u0: i * 0.2, su: 0, glow: 0.3 }); });
   },
 };
