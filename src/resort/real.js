@@ -69,7 +69,7 @@ export function real(mat, { kind = null, round = false, frost = 1 } = {}) {
           float big=rn(vAt.xz*.11+vAt.y*.07)*.6+rn(vAt.xz*.43+vAt.y*.31)*.4; diffuseColor.rgb*=.9+.2*big;   // sun, rain and years
           if(rA.y<.6&&rK!=8&&rK!=16) diffuseColor.rgb*=mix(.74,1.,smoothstep(0.,1.5,vAt.y+big*.5));
           if(rK==16){ rGloss=.95; float cur=smoothstep(.35,.75,rn(floor(vAt.xz*.31)+floor(vAt.y*.2))); diffuseColor.rgb=mix(vec3(.018,.022,.028),vec3(.11,.095,.075),cur*.5); } else if(rK==18){ rGloss=.97; float dep=rn(vAt.xz*.06); diffuseColor.rgb*=.8+.4*dep; } else if(rK==17) rGloss=.72; else if(rK==0) rGloss=.42;
-          float cold=uFrost*${frost.toFixed(2)}*smoothstep(.55,.85,rN.y)*smoothstep(.40,.62,rn(vAt.xz*.55)*.55+rn(vAt.xz*2.3)*.3+rn(vAt.xz*9.)*.15); if(rK!=16&&rK!=18&&rK!=8){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.88,.96),cold*.9); rGloss*=1.-cold*.6; }
+          float cold=uFrost*step(vAt.x,3000.)*${frost.toFixed(2)}*smoothstep(.55,.85,rN.y)*smoothstep(.40,.62,rn(vAt.xz*.55)*.55+rn(vAt.xz*2.3)*.3+rn(vAt.xz*9.)*.15); if(rK!=16&&rK!=17&&rK!=18&&rK!=8){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.88,.96),cold*.9); rGloss*=1.-cold*.6; }
         }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(1.,.08,rGloss);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if(rK<16){ vec2 e=(rTile.gb-.5)*2.; vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(normalize(wn+rT*e.x+rB*e.y),0.)).xyz); }

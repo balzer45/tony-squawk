@@ -1,4 +1,5 @@
 // The shared engine under every party minigame: running, jumping, gliding, dashing and shoving. Fixed step, seeded, no rendering.
+import { hold } from './voice.js';
 import { skipFilm } from './film.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
@@ -52,7 +53,7 @@ export class PartySim {
       if (this.game.own) this.game.own(this, b, inp, dt); else this.move(b, inp.wx, inp.wz, inp, dt);
     }
     if (!this.game.ghosts) this.bump();
-    this.game.step(this, dt); this.rank();
+    if (this.hosting) hold(this, dt); this.game.step(this, dt); this.rank();
     if (this.time >= this.limit || this.game.over?.(this)) { this.game.end?.(this); this.rank(); this.phase = 'done'; this.birds.forEach((b) => this.tell(b, 'finish')); }
   }
 

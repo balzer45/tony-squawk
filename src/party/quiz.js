@@ -134,7 +134,7 @@ export const quiz = {
       if (s.grace >= 0) { if ((s.grace -= dt) <= 0) { const b = s.birds.filter((q) => q.buzz >= 0).sort((p, q) => p.buzz - q.buzz)[0]; s.who = b.id; host(s, `${b.name}?`, b.color); s.tell(b, 'driftTier', { tier: 0 }); s.mark('ring', b.x, 1.5, b.z, { color: b.color }); b.wait = s.rng.range(1.1, 2.4); go(s, 'answer', b.human < 0 ? 5 : 10); } }
       else if (out || !s.birds.some((b) => !b.tried && (b.human >= 0 || b.wait < 90))) { host(s, 'Nobody knew'); tell(s, true); }
     }
-    else if (st === 'answer') { const b = s.birds[s.who]; if (b.human < 0 && s.span - s.left >= b.wait) { const q = s.q, sure = s.pass || q.twice ? s.rng.chance(knows(s, b, q)) : b.sure; given(s, b, sure ? q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== q.ok && !s.shut.includes(i)))); } else if (out) given(s, b, -1); }
+    else if (st === 'answer') { const b = s.birds[s.who]; if (b.human < 0 && !s.hosting && s.span - s.left >= b.wait) { const q = s.q, sure = s.pass || q.twice ? s.rng.chance(knows(s, b, q)) : b.sure; given(s, b, sure ? q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== q.ok && !s.shut.includes(i)))); } else if (out) given(s, b, -1); }
     else if (st === 'each') { for (const b of s.birds) if (b.human < 0 && b.pick < 0 && s.span - s.left > b.wait) b.pick = s.rng.chance(knows(s, b, s.q)) ? s.q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== s.q.ok)); if (out || s.birds.every((b) => b.pick >= 0)) eachDone(s); }
     else if (st === 'no') { if (out) light(s, true); }
     else if (st === 'wager') { const b = s.birds[s.who]; if (b.human < 0 ? s.span - s.left > 1.8 : out) { b.stake = b.human < 0 ? s.rng.pick(s.menu.slice(1))[1] : s.menu[0][1]; read(s); } }
@@ -143,5 +143,5 @@ export const quiz = {
     else if (st === 'last') { for (const b of inLast(s)) if (b.human < 0 && b.pick < 0 && s.span - s.left > b.wait) botPick(s, b, s.q); if (out || inLast(s).every((b) => b.pick >= 0)) { if (s.pass) nextLast(s); else reveal(s); } }
     else if (st === 'end' && out) s.stop = true;
   },
-  over: (s) => !!s.stop, bot: () => ({}),
+  over: (s) => !!s.stop, bot: () => ({}), waits: (s) => (s.stage === 'read' ? 1.82 : 0.02),   // the lights count down after the clue has been read
 };

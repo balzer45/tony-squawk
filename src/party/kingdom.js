@@ -133,7 +133,7 @@ export const kingdom = {
       const to = s.way[0], p = s.way.length > 1 ? PLACES[to] : spotOf(s, b, to), dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), v = 8.5, was = b.stride;
       if (d < v * dt * 1.2) { b.x = p.x; b.z = p.z; b.at = to; s.way.shift(); s.mark('spat', b.x, 0.2, b.z, { color: colorOf(s, to) }); if (!s.way.length) arrive(s); } else { b.vx = (dx / d) * v; b.vz = (dz / d) * v; b.x += b.vx * dt; b.z += b.vz * dt; b.speed = v; b.stride += (v * dt) / 2.1; b.psi += wrapAngle(Math.atan2(dx, dz) - b.psi) * Math.min(1, 12 * dt); if (Math.floor(was) !== Math.floor(b.stride)) s.tell(b, 'step', { gear: 1, rpm: 0.4 }); }
     }
-    else if (st === 'ask') { if (b.human < 0 && s.span - s.left > b.wait) given(s, b, s.rng.chance(knows(b, s.q)) ? s.q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== s.q.ok))); else if (out) given(s, b, -1); }
+    else if (st === 'ask') { if (b.human < 0 && !s.hosting && s.span - s.left > b.wait) given(s, b, s.rng.chance(knows(b, s.q)) ? s.q.ok : s.rng.pick([0, 1, 2, 3].filter((i) => i !== s.q.ok))); else if (out) given(s, b, -1); }
     else if (st === 'tell') { if (out) told(s); } else if (st === 'won' && out) s.stop = true;
     for (const o of s.birds) if (o !== b || s.stage !== 'walk') { o.psi += wrapAngle((o.at === HUB && (st === 'hello' || st === 'won') ? Math.atan2(o.x, o.z) : Math.PI) - o.psi) * Math.min(1, 6 * dt); o.speed = 0; o.vx = o.vz = 0; }
   },

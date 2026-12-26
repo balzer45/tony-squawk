@@ -1,4 +1,5 @@
 // What is said out loud in the phone games. Mitzi Marabou runs all nine from her lounge, and reads the lines that have to be finished; Rex reads the questions of Flamin' Liars, which he knows from his own show. Without a recording a line is babbled. Players name their own birds, so nobody is ever called by name.
+import { createVoice } from './voice.js';
 import { QUIPS, THEMES, TROUBLE, TRUTHS, WHICH } from './gabBank.js';
 import { PECKS } from './gab.js';
 import { clip } from '../story/spoken.js';
@@ -32,12 +33,13 @@ export function cue(s, once) {
   for (const c of s.step1.cue ?? []) { if (typeof c === 'string') { L.push(once(c)); if (c === 'hello') L.push(once(`h_${s.id}`)); } else if (c[0] === 'q') L.push(asked(c[1].replace(/^[A-Z](\. [A-Z])+\.  /, ''))); else if (c[0] === 'fact') L.push(clueLine(c[1])); else if (c[0] === '~') L.push(['~', c[1].toLowerCase()]); } return L.filter(Boolean);
 }
 export function gabTalk(audio, s) {
-  let at = '', queue = [], quiet = false; const once = picker(), hush = (on) => { if (on !== quiet) { quiet = on; audio.quiet?.(on); } }, id = ([v, t]) => { const k = clip(v === '~' ? 'x-crowd' : v, t); return v !== '~' && audio.has?.(k) ? k : audio.mumble?.(k, v === '~' ? 'x-side' : v, t) ?? k; };
+  let at = ''; const V = createVoice(audio), once = picker(), id = ([v, t]) => { const k = clip(v === '~' ? 'x-crowd' : v, t); return v !== '~' && audio.has?.(k) ? k : audio.mumble?.(k, v === '~' ? 'x-side' : v, t) ?? k; };
   return {
+    get busy() { return V.busy; },
     tick(live) {
-      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const more = cue(s, once).map(id).filter((k) => audio.has?.(k)); more.forEach((k) => audio.fetchLine(k)); if (more.length) { const chat = ['page', 'table', 'title'].includes(s.stage) && (queue.length || audio.talking('quiz')); if (chat) queue = [...queue, ...more].slice(-2); else { audio.hush?.('quiz'); queue = more; } } }
-      if (queue.length && !audio.talking('quiz')) audio.say(queue.shift(), { who: 'quiz' }); hush(s.phase !== 'done' && (queue.length > 0 || audio.talking('quiz')));
+      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const more = cue(s, once).map(id).filter((k) => audio.has?.(k)); if (more.length) { if (V.busy && ['page', 'table', 'title'].includes(s.stage)) V.add(more); else V.say(more); } }
+      V.tick(s.phase === 'done');
     },
-    end() { queue = []; audio.hush?.('quiz'); hush(false); },
+    end() { V.end(); },
   };
 }

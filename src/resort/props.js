@@ -30,7 +30,7 @@ export function helpers(S) {
     barrel(u, v, c = '#8a5a34', y = 0) { p('tube', c, u, y + 0.75, v, 0.6, 1.5, 0.6); for (const k of [0.35, 1.15]) p('tube', '#4a4450', u, y + k, v, 0.64, 0.14, 0.64); return S; },
     cloud(u, y, v, s = 1.6, c = '#ffffff', glow = 0) { for (const [a, b, q] of [[0, 0, 1], [0.9, -0.15, 0.7], [-0.9, -0.2, 0.75], [0.3, 0.4, 0.65]]) p('ball', c, u, y + b * s, v + a * s, s * q * 0.8, s * q * 0.62, s * q, { glow }); return S; },
     hill(u, v, r0, h, c) { p('dome', c, u, -0.1, v, r0, h, r0); return S; },
-    fire(u, v, s = 1, y = 0) { for (const [a, b, h, c] of [[0, 0, 1.5, '#ff5a2a'], [0.25, 0.2, 1.1, '#ff9a2a'], [-0.25, 0.1, 1.2, '#ffc04a'], [0, 0, 0.8, '#fff0a0']]) p('cone', c, u + a * s, y + (h * s) / 2, v + b * s, 0.42 * s, h * s, 0.42 * s, { glow: 1 }); return S; },
+    fire(u, v, s = 1, y = 0) { S.act('flame', u, y, v, { s, move: 'still', ry: u * 3 + v }); for (let i = 0; i < 4; i++) p('tube', '#3a2a22', u + Math.sin(i * 1.6) * 0.24 * s, y + 0.1 * s, v + Math.cos(i * 1.6) * 0.24 * s, 0.09 * s, 1 * s, 0.09 * s, { rz: 1.4, ry: i * 1.6 }); return S; },
     weed(u, v, h = 3, c = '#3ac08a') { for (let k = 0; k < 3; k++) for (let q = 0; q < 4; q++) p('ball', q % 2 ? c : '#2a9a7a', u + (k - 1) * 0.5 + sin(q + k) * 0.24, (q + 0.5) * (h / 4), v + sin(k * 2) * 0.4, 0.2, h / 7, 0.3); return S; },
     coral(u, v, h = 2.4, c = '#ff6a8a') { for (let k = 0; k < 6; k++) { const a = k * 1.05; p('taper', c, u + sin(a) * h * 0.2, h * 0.42, v + cos(a) * h * 0.2, h * 0.09, h * 0.86, h * 0.09, { rx: cos(a) * 0.4, rz: -sin(a) * 0.4 }); p('ball', c, u + sin(a) * h * 0.38, h * 0.82, v + cos(a) * h * 0.38, h * 0.12, h * 0.12, h * 0.12); } return S; },
     /** A machine with a lit panel. */

@@ -1,4 +1,5 @@
 // What is said out loud in the Fibbing Parlor: the Baroness leads the evening and reads every task, Tuck the stagehand whispers from behind the curtain. Players name their own birds, so nobody is ever called by name.
+import { createVoice } from './voice.js';
 import { BANK } from './fakeBank.js';
 import { KINDS } from './fake.js';
 import { clip } from '../story/spoken.js';
@@ -37,14 +38,15 @@ export function cue(s, once) {
   }
 }
 export function fakeTalk(audio, s) {
-  let at = '', queue = [], quiet = false; const once = picker(SAID, { can: ([v, t]) => v === 'x-tuck' && !!audio.has?.(clip(v, t)), joke: (k) => (k === 'bye' ? 'kBye' : k) }), hush = (on) => { if (on !== quiet) { quiet = on; audio.quiet?.(on); } };
+  let at = ''; const V = createVoice(audio), once = picker(SAID, { can: ([v, t]) => v === 'x-tuck' && !!audio.has?.(clip(v, t)), joke: (k) => (k === 'bye' ? 'kBye' : k) });
   return {
+    get busy() { return V.busy; },
     tick(live) {
       const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) {
-        at = now; const L = cue(s, once), cut = ['act', 'verdict', 'tell'].includes(s.stage) || s.phase === 'done'; if (L) { const more = L.map(([v, t]) => clip(v, t)).filter((k) => audio.has?.(k)); more.forEach((k) => audio.fetchLine(k)); if (cut) { audio.hush?.('quiz'); queue = more; } else queue = [...queue, ...more].slice(-2); } /* the task itself is read a moment later, so have it ready */ if (s.stage === 'act' && s.q && s.kind !== 'word') { const k = clip(...readOut(s.kind, s.q.text)); if (audio.has?.(k)) audio.fetchLine(k); }
+        at = now; const L = cue(s, once); if (L) { const more = L.map(([v, t]) => clip(v, t)).filter((k) => audio.has?.(k)); if (['act', 'verdict', 'tell'].includes(s.stage) || s.phase === 'done') V.say(more); else V.add(more); } /* the task itself is read a moment later, so have it ready */ if (s.stage === 'act' && s.q && s.kind !== 'word') { const k = clip(...readOut(s.kind, s.q.text)); if (audio.has?.(k)) audio.fetchLine(k); }
       }
-      if (queue.length && !audio.talking('quiz')) audio.say(queue.shift(), { who: 'quiz' }); hush(s.phase !== 'done' && (queue.length > 0 || audio.talking('quiz')));
+      V.tick(s.phase === 'done');
     },
-    end() { queue = []; audio.hush?.('quiz'); hush(false); },
+    end() { V.end(); },
   };
 }

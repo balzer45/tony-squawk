@@ -70,7 +70,7 @@ export class PartySession {
   /** Another bird takes this place on the court. */
   wear(i, look) { const old = this.models[i]; this.scene.remove(old.root); disposeScene(old.root); this.looks[i] = look; this.models[i] = new FlamingoModel(look, { tame: this.tame, simple: true, npc: !this.played[this.sim.birds[i].who ?? i], light: true }); this.scene.add(this.models[i].root); this.set.dress?.(i); }
   tick(dt, time, players, live) {
-    this.talk?.tick(live); (this.cues ??= new Cues(this.audio)).tick(this, live); if (this.sim.film) (this.filmSound ??= new FilmSound(this.audio)).tick(this, live);
+    if (this.talk) { this.talk.tick(live); this.sim.hosting = this.talk.busy; } (this.cues ??= new Cues(this.audio)).tick(this, live); if (this.sim.film) (this.filmSound ??= new FilmSound(this.audio)).tick(this, live);
     const { sim, audio, wire } = this, evs = sim.birds.map(() => []), told = []; this.time += dt; players.forEach((p, i) => { (this.taps[i] ??= []).push(...(p.taps ?? [])); p.taps = this.taps[i]; }); players = this.set.sticks?.(players, dt) ?? players;   // a fast screen has frames with no step in them
     if (wire?.guest) { wire.pull(this, dt, players, live, evs); players.forEach((p, i) => { this.taps[i].length = 0; }); } else if (live || sim.phase === 'done') for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) {
       this.snap(); sim.step(live ? players : []); this.reseat(); players.forEach((p, i) => { this.taps[i].length = 0; });

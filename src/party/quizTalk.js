@@ -9,6 +9,7 @@ import { clip } from '../story/spoken.js';
 import { yule } from '../core/season.js';
 import { filming } from './film.js';
 import { JOKES, picker } from './jokes.js';
+import { createVoice } from './voice.js';
 
 const HOST = 'x-rex';
 /** By occasion: [who, what]. */
@@ -58,16 +59,17 @@ export function cue(s, once) {
   if (st === 'tell') { const hit = s.birds.some((b) => b.tried && b.pick === q.ok), was = answerLine(q.four[q.ok]); return hit ? [once(q.twice ? 'bigWin' : s.show?.how === 'each' ? 'kRight' : 'right')] : !last ? [once('nobody'), was] : [once(q.twice ? 'bigLoss' : 'was'), was]; }
   return null;
 }
-/** Speaks for one show. Lines follow each other; a new moment cuts off whatever is left of the old one. Whatever has no recording, as the newest clues do, is babbled; and everything is, for those who chose that. */
+/** Speaks for one show. Whatever has no recording, as the newest clues do, is babbled; and everything is, for those who chose that. */
 export function createTalk(audio, s) {
-  let at = '', queue = [], quiet = false; const all = (s.show ?? s.trip)?.voice === 'babble', once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
-  const id = ([v, t]) => { const k = clip(v, t); return !all && audio.has?.(k) ? k : audio.mumble?.(k, v, t) ?? k; }, hush = (on) => { if (on !== quiet) { quiet = on; audio.quiet?.(on); } };
+  let at = ''; const V = createVoice(audio), all = (s.show ?? s.trip)?.voice === 'babble', once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
+  const id = ([v, t]) => { const k = clip(v, t); return !all && audio.has?.(k) ? k : audio.mumble?.(k, v, t) ?? k; };
   return {
+    get busy() { return V.busy; },
     tick(live) {
       // The welcome runs on over the first board, and "anybody else?" waits for "no, I am sorry".
-      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = queue.length > 0 || audio.talking('quiz'); if (L && !(busy && s.stage === 'board' && s.round < 2 && s.phase === 'play')) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') queue.push(...more); else { audio.hush?.('quiz'); queue = more; } more.forEach((k) => audio.fetchLine(k)); if (queue.length) hush(s.phase !== 'done'); } }
-      if (queue.length && !audio.talking('quiz')) audio.say(queue.shift(), { who: 'quiz' }); if (s.phase === 'done') hush(false);
+      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = V.busy; if (L && !(busy && s.stage === 'board' && s.round < 2 && s.phase === 'play')) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') V.add(more); else V.say(more); } }
+      V.tick(s.phase === 'done');
     },
-    end() { queue = []; audio.hush?.('quiz'); hush(false); },
+    end() { V.end(); },
   };
 }

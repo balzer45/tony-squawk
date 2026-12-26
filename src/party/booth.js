@@ -3,7 +3,7 @@
 import { clip } from '../story/spoken.js';
 import { makeRng } from '../core/rng.js';
 import { ANY, BANKS, CREWS, HALL, REPLY, TOP, bit, greet, word } from './boothTalk.js';
-const LASTS = [6, 4, 2.4, 6, 5], bare = (t) => t.replace(/\[[a-z ]+\]\s*/g, ''), KEEP = 'tony-squawk-booth';
+const LASTS = [9, 7, 2.4, 6, 5], bare = (t) => t.replace(/\[[a-z ]+\]\s*/g, ''), KEEP = 'tony-squawk-booth';
 export const booths = (s) => (s.game.park ? 'baseball' : s.id !== 'baseball' && BANKS[s.id] ? s.id : null);
 /** The name that is called out: the first word for a computer bird, everything for a player. Digits are said as words. */
 export const nameOf = (b) => (b ? (b.owner >= 0 || b.pilot >= 0 || b.human >= 0 ? b.name : b.name.split(' ')[0].replace(/\d+/g, '')).replace(/\d+/g, (n) => (+n > 0 && +n < 100 ? word(+n) : '')).replace(/\s+/g, ' ').trim() : '');
@@ -15,7 +15,7 @@ const memory = () => { if (heard) return heard; heard = new Map(); try { for (co
 
 export class Booth {
   constructor({ audio, sim, box = globalThis.document?.querySelector('#radio'), words = false, rng = Math.random }) {
-    Object.assign(this, { audio, s: sim, box, words, rng, kind: booths(sim), crew: crewOf(sim), list: [], now: null, t: 0, rest: 0.6, quiet: 0, last: sim.taped ?? 0, thread: null, m: { runs: {}, k: {}, picks: [0, 0], lead: -1, low: 0, said: {}, pts: {} } }); this.bank = BANKS[this.kind]; this.voice = { ...CREWS[this.crew], ...HALL };
+    Object.assign(this, { audio, s: sim, box, words, rng, kind: booths(sim), crew: crewOf(sim), list: [], now: null, t: 0, rest: 0.6, quiet: 0, last: sim.taped ?? 0, m: { runs: {}, k: {}, picks: [0, 0], lead: -1, low: 0, said: {}, pts: {} } }); this.bank = BANKS[this.kind]; this.voice = { ...CREWS[this.crew], ...HALL };
     this.idle = 9; this.fresh = !this.last || this.last < 3;
   }
   open() { const s = this.s, short = (s.deal ? s.deal.secs * s.deal.periods : s.g ? s.g.secs * 4 : 999) <= 150; if (short) return this.put(1, [['P', this.pick(this.bank.start.P)]], { lasts: 20 }); this.put(1, [['H', this.pick(ANY.hall.H)], ['P', this.pick(this.bank.start.P)], ['P', greet(this.crew)], ['C', this.pick(REPLY)], ['C', this.pick(this.bank.start.C)]], { lasts: 20 }); }
@@ -73,15 +73,15 @@ export class Booth {
   }
   update(dt) {
     if (this.fresh) { this.fresh = false; this.open(); } this.t += dt; const s = this.s, A = this.audio; for (const e of s.tape ?? []) if (e.n > this.last) { this.last = e.n; if (e.k === 'over') continue; this[this.kind](e); } this.watch(); const on = this.now;
-    if (on) { on.left -= dt; on.age = (on.age ?? 0) + dt; const busy = on.voice ? A.talking?.('booth') && on.left > -6 : on.left > 0, cut = this.list.some((q) => q.p <= 1 && q.p < on.item.p); if (busy && !cut) return; if (busy) { A.hush?.('booth'); if (on.item.p >= 3 && on.role === 'C' && !on.item.again) this.thread = { item: on.item, at: this.t }; this.end(); this.rest = 0.05; } else if (on.item.seq.length) { this.say(on.item); return; } else { this.end(); this.rest = on.item.p < 2 ? 0.25 : 0.45; } }
+    if (on) { on.left -= dt; if (on.voice ? A.talking?.('booth') && on.left > -20 : on.left > 0) return; /* a line is always finished */ if (on.voice && on.left <= -20) A.hush?.('booth'); const S = on.item.seq, first = on.item.p >= 3 && S[0]?.[0] !== on.role && this.list.some((q) => q.p <= 1); if (S.length && !first) { this.say(on.item); return; } this.end(); this.rest = first ? 0.05 : on.item.p < 2 ? 0.25 : 0.45; }
     if ((this.rest -= dt) > 0) return; this.list = this.list.filter((q) => this.t - q.at < (q.lasts ?? LASTS[q.p])); if (!this.list.length) { this.quiet += dt; if (this.quiet > 1.4) this.loud(); const slow = this.kind !== 'hoops', live = s.phase === 'play' && !this.done;
-      if (this.thread && live && this.quiet > 0.7) { const T = this.thread; this.thread = null; if (this.t - T.at < 16) { this.put(4, [['C', this.pick(ANY.bridge.C)], ['C', T.item.whole.at(-1)[1]]], { again: true }); return; } } if (live && this.quiet > this.idle) { this.loud(); this.quiet = 0; this.idle = (slow ? 7 : 11) + this.rng() * 8; this.put(4, [['C', this.pick(this.bank.idle.C)]]); } return; }
-    this.quiet = 0; let k = 0; this.list.forEach((q, i) => { if (q.p < this.list[k].p) k = i; }); const [q] = this.list.splice(k, 1); if (q.need && !A.has?.(clip(this.voice.P, q.seq[0][1]))) return; q.whole = [...q.seq]; this.say(q);
+      if (live && this.quiet > this.idle) { this.loud(); this.quiet = 0; this.idle = (slow ? 7 : 11) + this.rng() * 8; this.put(4, [['C', this.pick(this.bank.idle.C)]]); } return; }
+    this.quiet = 0; let k = 0; this.list.forEach((q, i) => { if (q.p < this.list[k].p) k = i; }); const [q] = this.list.splice(k, 1); if (q.need && !A.has?.(clip(this.voice.P, q.seq[0][1]))) return; this.say(q);
   }
   /** The next piece of an item. A name nobody made is left out, and so is a number in front of something that is not there. */
-  say(item) { const A = this.audio, id = (q) => clip(this.voice[q[0]], q[1]); let q = item.seq.shift(); while (q && q[2] && !A.has?.(id(q)) && item.seq.length) q = item.seq.shift(); if (!q) return this.end(); const me = (this.now = { item, role: q[0], voice: false, left: 0.5 + bare(q[1]).length * 0.055 }); if (A.has?.(id(q))) { me.voice = !!A.say?.(id(q), { who: 'booth' }); if (!this.low) { this.low = true; A.quiet?.(true); } } const n = item.seq[0]; if (n) A.fetchLine?.(id(n)); if (!me.voice && !this.words) { me.left = 0; } this.show(q); }
+  say(item) { const A = this.audio, id = (q) => clip(this.voice[q[0]], q[1]); let q = item.seq.shift(); while (q && q[2] && !A.has?.(id(q)) && item.seq.length) q = item.seq.shift(); if (!q) return this.end(); const me = (this.now = { item, role: q[0], voice: false, left: 0.5 + bare(q[1]).length * 0.055 }); if (A.has?.(id(q))) { me.voice = !!A.say?.(id(q), { who: 'booth', after: true }); if (!this.low) { this.low = true; A.quiet?.(true); } } const n = item.seq[0]; if (n) A.fetchLine?.(id(n)); if (!me.voice && !this.words) { me.left = 0; } this.show(q); }
   show(q) { const B = this.box; if (!B || !this.words) return; const who = { P: CREWS[this.crew].names.split(' and ')[0], C: CREWS[this.crew].names.split(' and ')[1], H: 'The Horn', S: 'Scoop' }[q[0]]; B.replaceChildren(); const h = document.createElement('b'); h.textContent = who; B.append(h, document.createElement('br'), bare(q[1])); B.classList.remove('pirate'); B.style.cssText = 'top:auto;bottom:calc(11*var(--vh))'; B.hidden = false; }
   end() { this.now = null; if (this.box && this.words) this.box.hidden = true; }
   loud() { if (this.low) { this.low = false; this.audio.quiet?.(false); } }
-  stop() { if (!this.now && !this.list.length && !this.low) return; this.audio?.hush?.('booth'); this.list = []; this.end(); this.loud(); this.save(); }
+  stop() { if (!this.now && !this.list.length && !this.low) return; this.list = []; this.end(); this.loud(); this.save(); }
 }
