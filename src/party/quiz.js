@@ -42,6 +42,10 @@ function newBoard(s) {
   if (!s.pass && s.show.how !== 'each') { const spots = mix(s.rng, s.board.flatMap((c) => c.list.slice(1))); spots.slice(0, SHOWS[s.show.len][5] ? s.round : 0).forEach((q) => { q.twice = true; }); }
 }
 const first = (s) => { go(s, 'board', 3.6); host(s, s.pass ? 'One controller, everybody in turn' : 'Tonight\'s board'); };
+/** A dearer clue may name the answer of a cheaper one in its column ("Tokyo DisneySea opened in this year"). It waits until the cheaper one has been played. */
+const bare = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(), names = (q, a = '') => { const p = bare(a).replace(/^(a|an|the) /, ''); return p.length > 3 && ` ${bare(q)} `.includes(` ${p} `); };
+export const waits = (list, q) => !q.done && list.slice(0, list.indexOf(q)).some((p) => !p.done && names(q.q, p.four[p.ok]));
+const free = (list, q) => !q.done && !waits(list, q);
 const open = (s) => s.board.flatMap((c) => c.list).filter((q) => !q.done), go = (s, stage, t) => { s.stage = stage; s.left = s.span = t; s.no = (s.no ?? 0) + 1; };
 const host = (s, text, color = '#ffd21f') => { s.line = { text, color }; }, turnOf = (s) => s.birds[s.turn];
 /** How likely a computer knows it: easy clues first, better players more often. The harder bank is harder for them too. */
@@ -63,7 +67,7 @@ function toPick(s) {
   s.q = null; if (s.pass) { s.turn = s.step1++ % s.birds.length; }
   const b = turnOf(s), many = s.birds.filter(local).length > 1; if (s.pass && local(b) && many) { host(s, `Pass the controller to ${b.name}`); go(s, 'hand', 45); } else choose(s);
 }
-function choose(s) { const b = turnOf(s); let c = 0, r = 0; for (const [i, x] of s.board.entries()) { const j = x.list.findIndex((q) => !q.done); if (j >= 0) { c = i; r = j; break; } } s.at = [c, r]; if (b.human < 0) { const L = open(s), q = s.rng.pick(L); s.board.forEach((x, i) => { const j = x.list.indexOf(q); if (j >= 0) s.at = [i, j]; }); } host(s, `${b.name} chooses`, b.color); go(s, 'pick', b.human < 0 ? 1.5 : 20); }
+function choose(s) { const b = turnOf(s); let c = 0, r = 0; for (const [i, x] of s.board.entries()) { const j = x.list.findIndex((q) => !q.done); if (j >= 0) { c = i; r = j; break; } } s.at = [c, r]; if (b.human < 0) { const L = s.board.flatMap((c) => c.list.filter((x) => free(c.list, x))), q = s.rng.pick(L); s.board.forEach((x, i) => { const j = x.list.indexOf(q); if (j >= 0) s.at = [i, j]; }); } host(s, `${b.name} chooses`, b.color); go(s, 'pick', b.human < 0 ? 1.5 : 20); }
 function show(s) {
   const q = s.board[s.at[0]].list[s.at[1]]; q.done = true; s.q = q; s.shut = []; s.birds.forEach((b) => { b.tried = false; b.buzz = -1; b.pick = -1; b.lock = 0; b.stake = 0; b.wait = 0; }); s.who = -1; s.mark('call', 0, 0, 0, { sound: 'click' });
   if (q.twice) { s.who = s.turn; s.menu = stakes(turnOf(s), q.v); host(s, 'Double Flamingo! Only you, and your own wager'); s.mark('call', 0, 0, 0, { sound: 'whistle' }); go(s, 'wager', 15); return; } read(s);
@@ -115,12 +119,12 @@ export const quiz = {
   phone(s, b, p) {
     if (p.n === b.heard) return; b.heard = p.n; const now = p.k === s.no, a = { press: p.do === 'buzz', ok: false, x: 0, y: 0, tap: -1, ago: 0, sure: true };
     if (p.do === 'buzz') { if (s.stage === 'open' && !now) { b.lock = 0.6; return; } if (s.stage === 'open') a.ago = Math.max(0, Math.min(0.4, s.time - s.from - p.ms / 1000)); quiz.act(s, b, a); return; }
-    if (!now) return; if (p.do === 'cell') { const [c, r] = [Math.floor(p.v / 10), p.v % 10]; if (s.stage === 'pick' && s.turn === b.id && s.board[c]?.list[r]?.done === false) { s.at = [c, r]; show(s); } return; } if (p.do === 'tap' && p.v >= 0 && p.v < 4) { a.tap = p.v; quiz.act(s, b, a); }
+    if (!now) return; if (p.do === 'cell') { const [c, r] = [Math.floor(p.v / 10), p.v % 10]; if (s.stage === 'pick' && s.turn === b.id && s.board[c]?.list[r] && free(s.board[c].list, s.board[c].list[r])) { s.at = [c, r]; show(s); } return; } if (p.do === 'tap' && p.v >= 0 && p.v < 4) { a.tap = p.v; quiz.act(s, b, a); }
   },
   /** What a phone shows to the bird that holds it. */
   view(s, b) {
     const st = s.stage, q = s.q, me = { k: s.no, st, name: b.name, color: b.color, score: b.score, say: s.line?.text ?? '', can: '' }; if (s.phase === 'countdown') return { ...me, st: 'soon', say: 'Get ready!' }; if (s.phase === 'done') return { ...me, st: 'over', say: b.rank === 1 ? 'You win!' : `You finished number ${b.rank}` };
-    if (st === 'pick' && s.turn === b.id) return { ...me, can: 'pick', say: 'You choose', board: s.board.map((c) => [c.name, c.list.map((x) => (x.done ? 0 : x.v)), whatIs(c.name)]) };
+    if (st === 'pick' && s.turn === b.id) return { ...me, can: 'pick', say: 'You choose', board: s.board.map((c) => [c.name, c.list.map((x) => (x.done ? 0 : waits(c.list, x) ? -x.v : x.v)), whatIs(c.name)]) };
     if (st === 'intro') { const c = s.board[s.nth]; return { ...me, can: 'got', button: s.nth + 1 < s.board.length ? 'Next subject' : 'Start', title: c.name, q: whatIs(c.name) || c.name }; }
     if (st === 'wager' && s.who === b.id) return { ...me, can: 'tap', title: q?.cat, sub: q?.sub, q: 'Double Flamingo! How much do you dare?', four: s.menu.map(([n, v]) => `${n}: ${v}`), shut: [] }; if (st === 'stakes' && inLast(s).includes(b)) return { ...me, can: b.stake ? '' : 'tap', say: b.stake ? `You wagered ${b.stake}` : 'The last clue', title: q.cat, sub: q.sub, q: 'How much do you dare?', four: b.stake ? null : stakes(b, 500).map(([n, v]) => `${n}: ${v}`), shut: [] };
     if (st === 'cut') return me; if (!q || ['board', 'pick', 'hand', 'wager', 'end'].includes(st)) return st === 'end' ? { ...me, hit: b.last > 0, say: b.last > 0 ? `Right! +${b.last}` : `Wrong. ${b.last}` } : me; const M = { ...me, q: q.q, cat: q.cat, sub: q.sub, v: q.v };
@@ -144,8 +148,8 @@ export const quiz = {
   },
   /** The cursor jumps over clues that are gone. */
   move(s, dx, dy) {
-    let [c, r] = s.at; const B = s.board, H = B[0].list.length; if (dx) { for (let k = 1; k <= B.length; k++) { const i = (c + dx * k + B.length * 9) % B.length, near = B[i].list.map((q, j) => [q, j]).filter(([q]) => !q.done).sort((a, b) => Math.abs(a[1] - r) - Math.abs(b[1] - r))[0]; if (near) { c = i; r = near[1]; break; } } }
-    else for (let k = 1; k < H; k++) { const j = (r + dy * k + H * 9) % H; if (!B[c].list[j].done) { r = j; break; } } s.at = [c, r];
+    let [c, r] = s.at; const B = s.board, H = B[0].list.length; if (dx) { for (let k = 1; k <= B.length; k++) { const i = (c + dx * k + B.length * 9) % B.length, near = B[i].list.map((q, j) => [q, j]).filter(([q]) => free(B[i].list, q)).sort((a, b) => Math.abs(a[1] - r) - Math.abs(b[1] - r))[0]; if (near) { c = i; r = near[1]; break; } } }
+    else for (let k = 1; k < H; k++) { const j = (r + dy * k + H * 9) % H; if (free(B[c].list, B[c].list[j])) { r = j; break; } } s.at = [c, r];
   },
   step(s, dt) {
     s.left -= dt; s.birds.forEach((b) => { if (b.lock > 0) b.lock -= dt; }); const st = s.stage, out = s.left <= 0;

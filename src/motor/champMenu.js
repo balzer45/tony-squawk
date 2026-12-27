@@ -1,6 +1,7 @@
 // The screens of the Formula Flamingo championship: files, the next race, the two tables, the calendar and the winter.
 // The rules are in champ.js; party/menu.js and net/club.js put a race on the road.
 import { optRow } from '../ui/picker.js';
+import { saveCopy } from '../game/courtFiles.js';
 import { makeRng, randomSeedName } from '../core/rng.js';
 import { rivalLook } from '../game/rivals.js';
 import * as Bonds from '../game/bonds.js';
@@ -29,10 +30,12 @@ export function createChamp(ctx) {
 
   // ---------- files
   async function open() { ctx.scene(); const all = await ctx.files.list(KIND); all.length ? shelf(all) : start(); }
+  /** Whether the one you are playing is on this shelf. */
+  const here = (all) => !!S && all.some((f) => f.id === file);
   function shelf(all, bin = false) {
     const [top, ...rest] = all, when = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), row = (f, cls) => item(esc(f.title), `${esc(f.sub)}. Last played ${when(f.updated)}`, bin ? (sure === f.id ? 'Really delete?' : 'Delete') : cls ? 'Continue' : 'Open', bin ? 'del' : 'load', f.id, { cls });
-    card(() => `<h2>${bin ? 'Delete a championship' : 'Championships'}</h2><div class="stack">${bin ? all.map((f) => row(f, '')).join('') : `${row(top, 'go')}${btn('New championship', 'fresh', undefined, 'alt')}${rest.map((f) => row(f, '')).join('')}${btn('Delete a championship', 'bin')}`}${btn('Back', 'back')}</div><p>${ctx.files.dir ? 'Every championship is a file of its own on this computer.' : 'This page keeps them in the browser. On the computer the game is installed on, they are files on disk.'}</p>`,
-      { load, fresh: () => start(true), bin: () => { sure = false; shelf(all, true); }, back: () => { sure = false; bin ? shelf(all) : ctx.leave(); }, del: async (id) => { if (sure !== id) { sure = id; return shelf(all, true); } sure = false; await ctx.files.drop(id); const left = all.filter((f) => f.id !== id); left.length ? shelf(left) : start(); } }, 'files');
+    card(() => `<h2>${bin ? 'Delete a championship' : 'Championships'}</h2><div class="stack">${bin ? all.map((f) => row(f, '')).join('') : `${row(top, 'go')}${btn('New championship', 'fresh', undefined, 'alt')}${here(all) ? btn('Save a copy of where you are now', 'copy') : ''}${rest.map((f) => row(f, '')).join('')}${btn('Delete a championship', 'bin')}`}${btn('Back', 'back')}</div>${bin ? '' : '<p>Everything is saved by itself after every race. A copy keeps this moment, so you can come back to it later.</p>'}<p>${ctx.files.dir ? 'Every championship is a file of its own on this computer.' : 'This page keeps them in the browser. On the computer the game is installed on, they are files on disk.'}</p>`,
+      { load, fresh: () => start(true), copy: async () => { const id = await saveCopy(ctx.files, KIND, C.tellOf(S), S); keep(); ctx.toast(id ? 'Copy saved' : 'Could not save. Browser storage is full or blocked.'); if (id) shelf(await ctx.files.list(KIND)); }, bin: () => { sure = false; shelf(all, true); }, back: () => { sure = false; bin ? shelf(all) : ctx.leave(); }, del: async (id) => { if (sure !== id) { sure = id; return shelf(all, true); } sure = false; await ctx.files.drop(id); const left = all.filter((f) => f.id !== id); left.length ? shelf(left) : start(); } }, 'files');
   }
   async function load(id) { const N = C.revive(await ctx.files.load(id)); if (!N) return ctx.toast('That file could not be read. An older copy may be in the folder "older" next to it.'); S = N; file = id; said = ''; seat(); done(); }
 
@@ -49,7 +52,7 @@ export function createChamp(ctx) {
 
   // ---------- between two races
   const standing = () => { if (!S.at) return `${us().map((id) => `<p>${dot(team(id))}${us().length > 1 ? `${name(id)} drives` : 'You drive'} for ${TEAMS[team(id)][0]}, next to ${name(`${team(id)}/${1 - id.split('/')[1]}`)}.</p>`).join('')}`; const D = C.drivers(S), B = C.builders(S), n = us(); return `${n.map((id) => { const i = D.findIndex((d) => d.id === id); return `<p>${dot(team(id))}${n.length > 1 ? `${name(id)}, ` : ''}${TEAMS[team(id)][0]}: ${ord(i + 1)} with ${many(D[i].pts, 'point')}. The constructor is ${ord(B.findIndex((b) => b.team === team(id)) + 1)} with ${B.find((b) => b.team === team(id)).pts}.</p>`; }).join('')}`; };
-  const doors = () => `<h3>The championship</h3><div class="wares">${btn('Drivers', 'drivers')}${btn('Constructors', 'builders')}${btn('Calendar and results', 'calendar')}${S.past.length ? btn('Past years', 'past') : ''}${btn('Settings', 'settings')}${btn('All championships', 'files')}</div><div class="stack" style="margin-top:12px">${btn(ctx.home ?? 'Back to Formula Flamingo', 'back')}</div>`;
+  const doors = () => `<h3>The championship</h3><div class="wares">${btn('Drivers', 'drivers')}${btn('Constructors', 'builders')}${btn('Calendar and results', 'calendar')}${S.past.length ? btn('Past years', 'past') : ''}${btn('Settings', 'settings')}${btn('Save or load', 'files')}</div><div class="stack" style="margin-top:12px">${btn(ctx.home ?? 'Back to Formula Flamingo', 'back')}</div>`;
   const common = () => ({ team: team2, drivers, builders, calendar, past, settings, files: () => open(), back: ctx.leave });
   function office() {
     ctx.scene(); sure = false; const V = C.venue(S), q = guest(), D = C.drivers(S), B = C.builders(S);

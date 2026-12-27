@@ -19,7 +19,7 @@ export const DEEP = [
     ["The artist who drew the first big picture of Disneyland in one weekend with Walt","Herb Ryman",["Marc Davis","Harper Goff","Ward Kimball"],"yesterland.com/ryman.html"],
     ["Over a weekend of this year, Walt and Herb Ryman made the first big drawing of Disneyland","1953",["1948","1951","1954"],"yesterland.com/ryman.html"],
     ["The number of hours the first big drawing of Disneyland is said to have taken","42",["12","24","72"],"yesterland.com/ryman.html"],
-    ["A land on the 1953 drawing that was never built: this tiny place","Lilliputian Land",["Thumbelina Town","Mouse Meadow","Pygmy Park"],"yesterland.com/ryman.html"],
+    ["A land on the 1953 drawing that was never built: this tiny place","Lilliputian Land",["Thumbelina Land","Pygmy Land","Mouse Meadow"],"yesterland.com/ryman.html"],
     ["Walt first wanted a small park on Riverside Drive in this city","Burbank",["Glendale","Pasadena","Santa Monica"],"yesterland.com/insanefactsp1.html"],
   ], "Birth of a Park"],
   ["Ticket Books","park", [
@@ -33,7 +33,7 @@ export const DEEP = [
     ["The spinning ride that came to Tomorrowland in 1956","The Astro-Jets",["The Rocket Jets","The Orbitron","The Star Jets"],"yesterland.com/astrojets.html"],
     ["The airline that complained, because a rival used the name Astrojet","United",["Delta","Pan Am","TWA"],"yesterland.com/astrojets.html"],
     ["The rival with the Astrojets, whose name United did not want to see","American Airlines",["Eastern","Continental","TWA"],"yesterland.com/astrojets.html"],
-    ["What the Astro-Jets were called after 1964","Tomorrowland Jets",["Rocket Jets","Star Jets","Jupiter Jets"],"yesterland.com/astrojets.html"],
+    ["What the Astro-Jets were called after 1964","Tomorrowland Jets",["Tomorrowland Rockets","Tomorrowland Flyers","Rocket Jets"],"yesterland.com/astrojets.html"],
     ["The ride took the place of the Court of Honor, a circle of these","Flags",["Fountains","Statues","Clocks"],"yesterland.com/astrojets.html"],
   ], "Twelve Little Rockets"],
   ["The Moonliner","park", [
@@ -77,7 +77,7 @@ export const DEEP = [
     ["The color of the subs from the mid-1980s on","Yellow",["Gray","Blue","White"],"yesterland.com/submarine.html"],
     ["The guests that fitted in one submarine","38",["16","24","60"],"yesterland.com/submarine.html"],
     ["One of the first subs was named after this patriot","Patrick Henry",["Thomas Paine","Samuel Adams","Nathan Hale"],"yesterland.com/submarine.html"],
-  ], "Under the Sea of Tomorrow"],
+  ], "Submarines, Old and New"],
   ["The Subs Come Back","park", [
     ["The power the submarines run on since they were rebuilt for Nemo","Electricity",["Diesel","Steam","Natural gas"],"Finding Nemo Submarine Voyage"],
     ["The month in 2007 when the Nemo submarines opened","June",["January","April","November"],"Finding Nemo Submarine Voyage"],
@@ -104,13 +104,13 @@ export const DEEP = [
     ["You steered your saucer by doing this","Leaning",["Pedaling","Turning a wheel","Pulling a rope"],"yesterland.com/saucers.html"],
     ["The number of saucers in one fleet","16",["8","24","32"],"yesterland.com/saucers.html"],
     ["The company that built the ride with Bob Gurr","Arrow",["Intamin","Vekoma","Zamperla"],"yesterland.com/saucers.html"],
-    ["In 2012 California Adventure gave rides that float on air a second try with this one","Luigi's Flying Tires",["Mater's Junkyard Jamboree","King Triton's Carousel","Goofy's Sky School"],"yesterland.com/luigis.html"],
+    ["In 2012 California Adventure gave rides that float on air a second try with this one","Luigi's Flying Tires",["Guido's Flying Carts","Mater's Flying Tractors","King Triton's Carousel"],"yesterland.com/luigis.html"],
   ], "Saucers over Tomorrowland"],
   ["Carousel of Progress","park", [
     ["The company that sponsored the Carousel of Progress","General Electric",["Westinghouse","Bell","Monsanto"],"yesterland.com/progress.html"],
     ["The year the show opened at Disneyland","1967",["1964","1971","1974"],"yesterland.com/progress.html"],
     ["What turned round in this theater","The audience",["The stage","The ceiling","The orchestra"],"yesterland.com/progress.html"],
-    ["The model town upstairs after the show","Progress City",["Tomorrow Town","Motor City","Walt's World"],"yesterland.com/progress.html"],
+    ["The model town upstairs after the show","Progress City",["Progress Town","Progress Valley","Motor City"],"yesterland.com/progress.html"],
     ["The musical show that moved into the building in 1974","America Sings",["America the Beautiful","Mickey Mouse Revue","Country Bear Jamboree"],"yesterland.com/amersings.html"],
   ], "Father's Family"],
   ["America Sings","park", [
@@ -156,7 +156,7 @@ export const DEEP = [
     ["The last name of the family in the Dream Home of 2008","Elias",["Robinson","Jetson","Kirby"],"yesterland.com/dreamhome.html"],
   ]],
   ["Rocket to the Moon","park", [
-    ["The old Rocket to the Moon became this in 1967","Flight to the Moon",["Mission to Mars","Voyage to the Moon","Journey to Jupiter"],"yesterland.com/70closures.html"],
+    ["The old Rocket to the Moon became this in 1967","Flight to the Moon",["Voyage to the Moon","Trip Round the Moon","Journey to Jupiter"],"yesterland.com/70closures.html"],
     ["The planet the ride went to from 1975","Mars",["Venus","Saturn","Jupiter"],"yesterland.com/70closures.html"],
     ["The hour that Tomorrowland's World Clock let you read","The time anywhere on Earth",["The time on the moon","The time of the next parade","The time until closing"],"yesterland.com/worldclock.html"],
     ["Tomorrowland of 1955 was meant to show life in this year","1986",["1999","1976","2055"],"yesterland.com/moonrocket.html"],
@@ -198,7 +198,7 @@ export const DEEP = [
     ["The Dumbo ride that was fitted in 1990 had been built for this resort","Disneyland Paris",["Tokyo Disneyland","Walt Disney World","Hong Kong Disneyland"],"yesterland.com/dumbo.html"],
   ], "Once Upon a Ride"],
   ["Mr. Toad","park", [
-    ["The grand house the ride passes through","Toad Hall",["Willow Manor","Badger House","Toadstool Lodge"],"Mr. Toad's Wild Ride"],
+    ["The grand house the ride passes through","Toad Hall",["Toad Manor","Toad House","Badger House"],"Mr. Toad's Wild Ride"],
     ["The length of the first Mr. Toad ride of 1955","98 seconds",["45 seconds","180 seconds","240 seconds"],"Mr. Toad's Wild Ride"],
     ["The year Florida closed its own Mr. Toad ride","1998",["1983","1993","2004"],"Mr. Toad's Wild Ride"],
     ["The bear who took over from him in Florida","Winnie the Pooh",["Baloo","Big Al","Little John"],"Mr. Toad's Wild Ride"],
@@ -216,8 +216,8 @@ export const DEEP = [
     ["The year the ride got its happier ending and a new name","2021",["2005","2012","2016"],"yesterland.com/snowwhitedl.html"],
     ["The year Snow White's Scary Adventures gave its last ride","2020",["2010","2015","2018"],"yesterland.com/snowwhitedl.html"],
     ["Look up at a window above the ride and you may see her","The Evil Queen",["Maleficent","Cruella de Vil","Madame Leota"],"yesterland.com/snowwhitedl.html"],
-    ["What the first dark ride was called in 1955","Snow White and Her Adventures",["Snow White's Enchanted Wish","The Seven Dwarfs Mine","Heigh-Ho"],"yesterland.com/snowwhitedl.html"],
-  ], "Apples and Pies"],
+    ["What the first dark ride was called in 1955","Snow White and Her Adventures",["Snow White's Scary Adventures","Snow White's Enchanted Wish","Snow White and the Dark Forest"],"yesterland.com/snowwhitedl.html"],
+  ], "Snow White, Old and New"],
   ["Peter Pan's Flight","park", [
     ["The dog in the nursery at the start","Nana",["Lady","Perdita","Duchess"],"Peter Pan's Flight"],
     ["The toy blocks beside the dog spell this backwards","D1SN3Y",["N3V3R","P4N","W4LT"],"Peter Pan's Flight"],
@@ -227,7 +227,7 @@ export const DEEP = [
   ], "Off to Never Land"],
   ["Captain Hook's Corner","park", [
     ["The brand of tuna that ran the Pirate Ship Restaurant","Chicken of the Sea",["StarKist","Bumble Bee","Van Camp"],"yesterland.com/pirateship.html"],
-    ["What the ship was called after the tuna company left","Captain Hook's Galley",["The Jolly Roger","Smee's Kitchen","The Black Pearl"],"yesterland.com/pirateship.html"],
+    ["What the ship was called after the tuna company left","Captain Hook's Galley",["Captain Hook's Kitchen","Captain Hook's Cabin","The Jolly Roger"],"yesterland.com/pirateship.html"],
     ["The grim rock with a waterfall that rose beside Captain Hook's ship in 1960","Skull Rock",["Dead Man's Cove","Spyglass Rock","Crocodile Rock"],"yesterland.com/skullrock.html"],
     ["The year the ship and its rock disappeared","1982",["1969","1975","1994"],"yesterland.com/skullrock.html"],
     ["The ride that stands where the pirate ship once lay","Dumbo",["The Mad Tea Party","Alice in Wonderland","Casey Jr."],"yesterland.com/pirateship.html"],
@@ -272,12 +272,12 @@ export const DEEP = [
     ["The year the Runaway Railway opened at Disneyland","2023",["2019","2020","2021"],"Mickey & Minnie's Runaway Railway"],
     ["The yellow cab you ride in Roger Rabbit's ride","Lenny",["Benny","Larry","Baby"],"Roger Rabbit's Car Toon Spin"],
     ["The year Roger Rabbit's ride opened, a year after Toontown","1994",["1989","1991","1996"],"Mickey's Toontown"],
-    ["Who became the detective of the Roger Rabbit ride at the end of 2021?","Jessica Rabbit",["Minnie Mouse","Eddie Valiant","Judge Doom"],"Roger Rabbit's Car Toon Spin"],
+    ["Who became the detective of the ride Car Toon Spin at the end of 2021?","Jessica Rabbit",["Minnie Mouse","Eddie Valiant","Judge Doom"],"Roger Rabbit's Car Toon Spin"],
   ], "Toons at Home"],
   ["The Mansion Before the Ghosts","park", [
     ["The year the outside of the empty Mansion was finished","1963",["1955","1959","1967"],"The Haunted Mansion"],
     ["The year guests could finally go in","1969",["1965","1967","1971"],"The Haunted Mansion"],
-    ["The San Jose house of stairs to nowhere that inspired Ken Anderson","Winchester Mystery House",["Hearst Castle","The Whaley House","The Magic Castle"],"The Haunted Mansion"],
+    ["The San Jose house of stairs to nowhere that inspired Ken Anderson","Winchester Mystery House",["The Whaley House","The Gamble House","Hearst Castle"],"The Haunted Mansion"],
     ["The city of the real house that the Mansion's front goes back to","Baltimore",["New Orleans","Savannah","Charleston"],"The Haunted Mansion"],
     ["Rolly Crump's odd ideas for the Haunted Mansion were to become this","The Museum of the Weird",["The Hall of Horrors","The Odditorium","The Ghost Gallery"],"The Haunted Mansion"],
   ]],
@@ -303,7 +303,7 @@ export const DEEP = [
     ["The Mansion's organ came out of the exhibit of this film","20,000 Leagues Under the Sea",["The Adventures of Ichabod and Mr. Toad","The Phantom of the Opera","Babes in Toyland"],"yesterland.com/nods.html"],
   ]],
   ["Jack Moves In","park", [
-    ["The film whose characters take over the Mansion at the end of each year","The Nightmare Before Christmas",["The Legend of Sleepy Hollow","The Haunted Mansion of 2003","Frankenweenie"],"yesterland.com/hauntedholiday.html"],
+    ["The film whose characters take over the Mansion at the end of each year","The Nightmare Before Christmas",["A Christmas Carol","The Muppet Christmas Carol","Frankenweenie"],"yesterland.com/hauntedholiday.html"],
     ["The first year of that holiday show","2001",["1993","1997","2006"],"yesterland.com/hauntedholiday.html"],
     ["The composer whose new music arrived in its second year","John Debney",["Danny Elfman","Michael Giacchino","Alan Menken"],"yesterland.com/hauntedholiday.html"],
     ["It's a Small World got its own holiday version in this year","1997",["1985","1992","2003"],"yesterland.com/swholiday.html"],
@@ -338,7 +338,7 @@ export const DEEP = [
     ["Animation cels from this film decorate the walls","Fantasia",["Bambi","Pinocchio","Cinderella"],"Club 33"],
   ], "Secret Places"],
   ["The Real Red Wagon","park", [
-    ["The Main Street restaurant once known as the Red Wagon Inn","Plaza Inn",["Carnation Café","Jolly Holiday","Hungry Bear"],"yesterland.com/redwagoninn.html"],
+    ["The Main Street restaurant once known as the Red Wagon Inn","Plaza Inn",["Market House Inn","Carnation Inn","Jolly Holiday"],"yesterland.com/redwagoninn.html"],
     ["The meat company that ran the Red Wagon Inn","Swift",["Oscar Mayer","Armour","Hormel"],"yesterland.com/redwagoninn.html"],
     ["The crime a cashier there invented in 1960","A holdup",["A kidnapping","A fire","A ghost"],"yesterland.com/redwagoninn.html"],
     ["The place where the \"robbed\" cashier was found","A linen closet",["A freezer","The parking lot","A teacup"],"yesterland.com/redwagoninn.html"],
@@ -347,13 +347,13 @@ export const DEEP = [
   ["Splash Mountain","park", [
     ["The film from 1946 the ride was based on","Song of the South",["Make Mine Music","So Dear to My Heart","Fun and Fancy Free"],"Splash Mountain"],
     ["The ride's planned name before a mermaid film came along","Zip-a-Dee River Run",["Briar Patch Falls","Bear Country Plunge","Chickapin Falls"],"Splash Mountain"],
-    ["Many of its singing animals came from this closed show","America Sings",["Country Bear Jamboree","The Mickey Mouse Revue","The Golden Horseshoe Revue"],"Splash Mountain"],
+    ["Many of its singing animals came from this closed show","America Sings",["Sing Along Safari","Birds Who Sing","Country Bear Jamboree"],"Splash Mountain"],
     ["The day in 1989 when it opened, 34 years after the park's first day","July 17",["May 31","January 9","December 15"],"Splash Mountain"],
     ["The character who had a TV special about riding it first","Ernest",["Pee-wee","Alf","Urkel"],"Splash Mountain"],
   ], "Down the Big Drop"],
   ["Tiana's Bayou Adventure","park", [
     ["The day in November 2024 when Tiana's ride opened at Disneyland","November 15",["November 1","November 22","November 28"],"Tiana's Bayou Adventure"],
-    ["The new name of Critter Country","Bayou Country",["Tiana's Landing","Louisiana Square","Gator Country"],"Tiana's Bayou Adventure"],
+    ["The new name of Critter Country","Bayou Country",["Bayou Landing","Gator Country","Louisiana Square"],"Tiana's Bayou Adventure"],
     ["What Tiana's company stands on, bought by herself","A salt dome",["An oil field","A sugar mill","An old fort"],"Tiana's Bayou Adventure"],
     ["The name of the song written for the ride","Special Spice",["Almost There","Dig a Little Deeper","Bayou Boogie"],"Tiana's Bayou Adventure"],
     ["The Louisiana island that inspired the designers","Avery Island",["Grand Isle","Marsh Island","Pelican Island"],"Tiana's Bayou Adventure"],
@@ -382,8 +382,8 @@ export const DEEP = [
   ["Mules and Wagons","park", [
     ["The year the last mules walked through Frontierland","1973",["1959","1966","1982"],"yesterland.com/earlymules.html"],
     ["What Disneyland paid for each mule","50 dollars",["5 dollars","300 dollars","1,000 dollars"],"yesterland.com/earlymules.html"],
-    ["The horse-drawn passenger coach of the first years","The stagecoach",["The omnibus","The surrey","The hansom"],"yesterland.com/stagecoach.html"],
-    ["What carried guests under big canvas covers until 1959","Conestoga Wagons",["Chuck Wagons","Prairie Schooners","Buckboards"],"yesterland.com/conestoga.html"],
+    ["The horse-drawn passenger coach of the first years","The stagecoach",["The mail coach","The royal coach","The surrey"],"yesterland.com/stagecoach.html"],
+    ["What carried guests under big canvas covers until 1959","Conestoga Wagons",["Chuck Wagons","Hay Wagons","Buckboards"],"yesterland.com/conestoga.html"],
     ["What was sold out of a covered wagon between 1998 and 2008","McDonald's fries",["Turkey legs","Churros","Corn dogs"],"yesterland.com/mcland.html"],
   ], "Stubborn Rides"],
   ["Big Thunder: Deep Cuts","park", [
@@ -409,7 +409,7 @@ export const DEEP = [
   ], "River Days"],
   ["Paddles and Canoes","park", [
     ["The people who move Davy Crockett's Explorer Canoes","The guests",["A hidden engine","Oxen","The current"],"yesterland.com/canoes.html"],
-    ["The first name of the boats that guests paddle themselves, before Davy Crockett's","Indian War Canoes",["Trapper's Canoes","Birch Bark Boats","Pawnee Paddlers"],"yesterland.com/canoes.html"],
+    ["The first name of the boats that guests paddle themselves, before Davy Crockett's","Indian War Canoes",["Trapper's Canoes","Birch Bark Canoes","Pawnee Paddlers"],"yesterland.com/canoes.html"],
     ["The year women first worked as canoe guides","1995",["1956","1971","1985"],"yesterland.com/canoes.html"],
     ["The canoe ride has belonged to this many lands without ever moving","Three",["One","Two","Five"],"yesterland.com/canoes.html"],
     ["The year the park's canoes got Davy Crockett's name","1971",["1956","1965","1988"],"yesterland.com/canoes.html"],
@@ -436,7 +436,7 @@ export const DEEP = [
     ["The month in 2023 when it became the Adventureland Treehouse","November",["January","May","July"],"yesterland.com/treehouse.html"],
   ], "House in a Tree"],
   ["Tahitian Nights","park", [
-    ["The dinner show with island dancers that stood beside the Jungle Cruise","Tahitian Terrace",["Aloha Isle","Bengal Barbecue","Tiki Terrace"],"yesterland.com/tahitianterrace.html"],
+    ["The dinner show with island dancers that stood beside the Jungle Cruise","Tahitian Terrace",["Tahitian Village","Tahitian Garden","Tiki Terrace"],"yesterland.com/tahitianterrace.html"],
     ["The film that turned the restaurant into an oasis","Aladdin",["The Lion King","The Jungle Book","Pocahontas"],"yesterland.com/oasis.html"],
     ["What has stood in the place of the Tahitian Terrace since 2018","The Tropical Hideaway",["The Dole Pavilion","Trader Sam's","The Skipper Canteen"],"yesterland.com/tahitianterrace.html"],
     ["The month in 1962 when the terrace opened","June",["January","March","December"],"yesterland.com/tahitianterrace.html"],
@@ -497,10 +497,10 @@ export const DEEP = [
     ["The sculptor of the Partners statue of Walt and Mickey","Blaine Gibson",["Rolly Crump","Auguste Rodin","Alice Davis"],"Main Street, U.S.A."],
     ["The set decorator who furnished Walt's apartment","Emile Kuri",["Harper Goff","Mary Blair","Cedric Gibbons"],"Main Street, U.S.A."],
     ["The year the Partners statue was unveiled","1993",["1966","1971","2005"],"Main Street, U.S.A."],
-  ], "Main Street and Beyond"],
+  ], "Past the Front Gate"],
   ["Old Main Street Shops","park", [
     ["The real drug company with a pharmacy on Main Street until 1970","Upjohn",["Bayer","Pfizer","Merck"],"yesterland.com/candleshop.html"],
-    ["What closed on Main Street around 1990 as smoking went out of fashion","The Tobacco Shop",["The Match Shop","The Cigar Store Indian","The Pipe Room"],"yesterland.com/tobaccoshop.html"],
+    ["What closed on Main Street around 1990 as smoking went out of fashion","The Tobacco Shop",["The Match Shop","The Pipe Shop","The Cigar Store Indian"],"yesterland.com/tobaccoshop.html"],
     ["What the flowers of the Main Street Flower Mart were made of","Plastic",["Silk","Paper","Sugar"],"yesterland.com/flowermart.html"],
     ["The dog food company behind the first Disneyland kennel","Ken-L Ration",["Purina","Alpo","Pedigree"],"yesterland.com/kenlland.html"],
     ["The shop, full of colors, that took the clock shop's place in 2008","Fortuosity",["Curiosity","Serendipity","Tomorrowlanding"],"yesterland.com/candleshop.html"],
@@ -516,14 +516,14 @@ export const DEEP = [
     ["The year the Main Street Electrical Parade began","1972",["1967","1976","1984"],"yesterland.com/msep.html"],
     ["The electronic tune behind the parade","Baroque Hoedown",["Popcorn","Switched-On Bach","Axel F"],"yesterland.com/msep.html"],
     ["The movie star who once was Alice in the parade","Michelle Pfeiffer",["Kim Basinger","Meg Ryan","Jodie Foster"],"yesterland.com/insanefactsp2.html"],
-    ["What Disney sold for ten dollars after the 1996 farewell","Light bulbs",["Costumes","Batteries","Records"],"yesterland.com/msep.html"],
-    ["The short-lived night show that followed the Main Street Electrical Parade in 1997","Light Magic",["Fantasy in the Sky","SpectroMagic","Paint the Night"],"yesterland.com/lightmagic.html"],
+    ["What Disney sold for ten dollars after the 1996 farewell","Light bulbs",["Light switches","Costumes","Batteries"],"yesterland.com/msep.html"],
+    ["The short-lived night show that followed the Main Street Electrical Parade in 1997","Light Magic",["Festival of Light","River of Light","Paint the Night"],"yesterland.com/lightmagic.html"],
   ]],
   ["Parades by Day","park", [
-    ["What marched through the park from 1975 for the country's two hundredth birthday","America on Parade",["Party Gras","Fantasy on Parade","Spirit of '76"],"yesterland.com/americaparade.html"],
+    ["What marched through the park from 1975 for the country's two hundredth birthday","America on Parade",["Liberty on Parade","History on Parade","Spirit of '76"],"yesterland.com/americaparade.html"],
     ["The parade of 1990 with Mickey and friends as giant balloons","Party Gras",["Light Magic","Mickey Mania","Bubble Bash"],"yesterland.com/partygras.html"],
     ["The height of the giant balloons in the parade Party Gras","45 feet",["12 feet","25 feet","90 feet"],"yesterland.com/partygras.html"],
-    ["The name of the show that marched at Christmas from 1965","Fantasy on Parade",["A Christmas Fantasy","Holiday Cavalcade","Christmas on Parade"],"yesterland.com/fantasyonparade.html"],
+    ["The name of the show that marched at Christmas from 1965","Fantasy on Parade",["Toys on Parade","Christmas on Parade","Holiday Cavalcade"],"yesterland.com/fantasyonparade.html"],
     ["Light Magic could be seen for the last time in this year","1997",["1999","2001","1995"],"yesterland.com/lightmagic.html"],
   ]],
   ["Dancing at Disneyland","park", [
@@ -562,7 +562,7 @@ export const DEEP = [
     ["The land of 2001 with Soarin' and an airfield look","Condor Flats",["Eagle Field","Cannery Row","Mojave Junction"],"Soarin'"],
   ], "California Adventure"],
   ["Lost Rides of California Adventure","anaheim", [
-    ["The limousine ride through Hollywood that closed within a year","Superstar Limo",["Star Tours","Fame Drive","Tinseltown Taxi"],"yesterland.com/superstarlimo.html"],
+    ["The limousine ride through Hollywood that closed within a year","Superstar Limo",["Celebrity Limo","Hollywood Limo","Star Tours"],"yesterland.com/superstarlimo.html"],
     ["The film that took over the building of Superstar Limo at California Adventure","Monsters, Inc.",["The Muppet Movie","Big Hero 6","The Incredibles"],"yesterland.com/superstarlimo.html"],
     ["The tall ride that shot you up like a carnival strongman game","Maliboomer",["Orange Stinger","Jumpin' Jellyfish","Sun Wheel"],"yesterland.com/maliboomer.html"],
     ["The show about California with Whoopi Goldberg as its queen","Golden Dreams",["Eureka!","Seasons of the Vine","Steps in Time"],"The Little Mermaid: Ariel's Undersea Adventure"],
@@ -587,7 +587,7 @@ export const DEEP = [
     ["The famous road that inspired Cars Land","Route 66",["Highway 1","Route 101","Lincoln Highway"],"Cars Land"],
     ["The top speed of Radiator Springs Racers in miles an hour","40",["25","55","65"],"Radiator Springs Racers"],
     ["What the peaks of the Cadillac Range look like","Tail fins",["Hood ornaments","Steering wheels","Bumpers"],"Cars Land"],
-    ["What the land was going to be called before it had to do with the film","Carland",["Motor City","Autotown","Speedway Springs"],"Cars Land"],
+    ["What the land was going to be called before it had to do with the film","Carland",["Car City","Cartown","Motor City"],"Cars Land"],
   ], "Lights On in Radiator Springs"],
   ["Soarin' and Splashing","anaheim", [
     ["The fruit whose scent fills the air in the first Soarin' film","Orange",["Lemon","Strawberry","Apple"],"Soarin'"],

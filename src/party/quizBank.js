@@ -13,7 +13,7 @@ export const BANK = [
     ["The real mountain stands on the border of Italy and this country","Switzerland",["Austria","France","Germany"],"Matterhorn Bobsleds"],
     ["The Matterhorn is the first known permanent roller coaster with this sort of track","Tubular steel",["Laminated wood","Magnetic rail","Hanging rail"],"Matterhorn Bobsleds"],
     ["The year the Matterhorn Bobsleds opened","1959",["1955","1966","1977"],"Matterhorn Bobsleds"],
-    ["Walt Disney was in Switzerland for the filming of this 1959 movie when the Matterhorn caught his eye","Third Man on the Mountain",["Swiss Family Robinson","The Sign of Zorro","Greyfriars Bobby"],"Matterhorn Bobsleds"],
+    ["Walt Disney was in Switzerland for the filming of this 1959 movie when the Matterhorn caught his eye","Third Man on the Mountain",["King of the Mountain","The White Mountain","Swiss Family Robinson"],"Matterhorn Bobsleds"],
   ]],
   ["Space Mountain","park", [
     ["Disneyland's Space Mountain stands in this land","Tomorrowland",["Frontierland","Fantasyland","Adventureland"],"Space Mountain (Disneyland)"],
@@ -24,7 +24,7 @@ export const BANK = [
   ]],
   ["The Jungle Cruise","park", [
     ["The Jungle Cruise sails through this land","Adventureland",["Frontierland","Tomorrowland","New Orleans Square"],"Jungle Cruise"],
-    ["Walt's first plan for the ride used these, until he learned they would sleep all day","Real animals",["Real crocodile hunters","Hot-air balloons","Live elephants only"],"Jungle Cruise"],
+    ["Walt's first plan for the ride used these, until he learned they would sleep all day","Real animals",["Stuffed animals","Wooden animals","Real crocodile hunters"],"Jungle Cruise"],
     ["This 1951 Humphrey Bogart film was an inspiration for the ride","The African Queen",["The Maltese Falcon","The Big Sleep","The Caine Mutiny"],"Jungle Cruise"],
     ["Skippers say the ride's big waterfall is named after this doctor","Dr. Albert Falls",["Dr. Livingstone","Dr. Jones","Dr. Rivers"],"Jungle Cruise"],
     ["The river water was first dyed this color to hide the boats' guide rail","Brown",["Purple","Black","Yellow"],"Jungle Cruise"],
@@ -34,7 +34,7 @@ export const BANK = [
     ["It's a Small World was first shown at the 1964 World's Fair in this city","New York",["Seattle","Chicago","San Francisco"],"It's a Small World"],
     ["These brothers wrote its song","The Sherman Brothers",["The Gershwin Brothers","The Everly Brothers","The Warner Brothers"],"It's a Small World"],
     ["The ride's first home was a pavilion for this children's charity","UNICEF",["The Red Cross","Make-A-Wish","Save the Children"],"It's a Small World"],
-    ["The working title of the ride","Children of the World",["Tiny Planet","One Happy Boat","The Global Village"],"It's a Small World"],
+    ["The working title of the ride","Children of the World",["One World, One Boat","Song of the World","The Global Village"],"It's a Small World"],
   ]],
   ["The Enchanted Tiki Room","park", [
     ["The stars of the Enchanted Tiki Room are mostly these animals","Birds",["Monkeys","Bears","Turtles"],"Walt Disney's Enchanted Tiki Room"],
@@ -54,7 +54,7 @@ export const BANK = [
     ["Pirates of the Caribbean opened at Disneyland in this year","1967",["1955","1977","2003"],"Pirates of the Caribbean (attraction)"],
     ["This captain from the films was added to the ride in 2006","Jack Sparrow",["Captain Hook","Long John Silver","Captain Nemo"],"Pirates of the Caribbean (attraction)"],
     ["The restaurant that looks out over the start of the Disneyland ride","The Blue Bayou",["The Golden Horseshoe","Cafe Orleans","The Plaza Inn"],"Pirates of the Caribbean (attraction)"],
-    ["The ride's song is \"Yo Ho\", and then this","A Pirate's Life for Me",["A Bottle of Rum for Me","The Black Flag's for Me","A Sailor's Life for Me"],"Pirates of the Caribbean (attraction)"],
+    ["The ride's song is \"Yo Ho\", and then this","A Pirate's Life for Me",["A Pirate's Gold for Me","A Pirate's Ship for Me","A Sailor's Life for Me"],"Pirates of the Caribbean (attraction)"],
     ["The ride was first planned as this kind of attraction instead of a boat ride","A walk-through wax museum",["A roller coaster","A puppet theater","A carousel"],"Pirates of the Caribbean (attraction)"],
   ]],
   ["The Big Railroads","park", [
@@ -255,7 +255,7 @@ export const BANK = [
   ]],
   ["Bugs and Monsters","pixar", [
     ["The ant hero of A Bug's Life","Flik",["Heimlich","Francis","Dot"],"A Bug's Life"],
-    ["The grasshopper gang is led by him","Hopper",["Zurg","Randall","Syndrome"],"A Bug's Life"],
+    ["The grasshopper gang is led by him","Hopper",["Thumper","Jumper","Zurg"],"A Bug's Life"],
     ["Sulley's one-eyed partner","Mike Wazowski",["Randall Boggs","Roz","Henry Waternoose"],"Monsters, Inc."],
     ["The little girl who follows Sulley home","Boo",["Lilo","Penny","Dot"],"Monsters, Inc."],
     ["At the start of the film, the monsters' city runs on these","Children's screams",["Burps","Lightning","Lemonade"],"Monsters, Inc."],
@@ -293,7 +293,7 @@ export const BANK = [
     ["The boy who wants to be a musician in Coco","Miguel",["Hector","Ernesto","Dante"],"Coco (2017 film)"],
     ["Joe in Soul teaches and plays this music","Jazz",["Rock","Opera","Country"],"Soul (2020 film)"],
     ["In Luca, sea monsters look human when they are this","Dry",["Asleep","Singing","Hungry"],"Luca (2021 film)"],
-    ["When Mei gets too excited, she turns into this giant animal","A red panda",["A tiger","A fox","A black bear"],"Turning Red"],
+    ["When Mei gets too excited, she turns into this giant animal","A red panda",["A red fox","A red squirrel","A black bear"],"Turning Red"],
   ]],
   ["Practically Perfect","live", [
     ["She won an Oscar for playing Mary Poppins","Julie Andrews",["Angela Lansbury","Audrey Hepburn","Doris Day"],"Mary Poppins (film)"],
@@ -449,7 +449,7 @@ export const BANK = [
     ["Whose house does Pooh get stuck in?","Rabbit's",["Owl's","Piglet's","Kanga's"],"The Many Adventures of Winnie the Pooh"],
     ["Pooh's home in the books and the film","The Hundred Acre Wood",["Sherwood Forest","The Wild Wood","Pooh Corner Park"],"The Many Adventures of Winnie the Pooh"],
   ]],
-  ["Main Street and Beyond","park", [
+  ["Past the Front Gate","park", [
     ["The land you walk through first at Disneyland","Main Street, U.S.A.",["Frontierland","Fantasyland","Tomorrowland"],"Main Street, U.S.A."],
     ["The princess whose castle stands in the middle of Disneyland","Sleeping Beauty",["Cinderella","Snow White","Rapunzel"],"Sleeping Beauty Castle"],
     ["The president who stands up and speaks on Main Street","Abraham Lincoln",["George Washington","Theodore Roosevelt","Thomas Jefferson"],"Great Moments with Mr. Lincoln"],
@@ -471,21 +471,21 @@ export const BANK = [
     ["In Toy Story Midway Mania! you wear these","3-D glasses",["Headphones","Night goggles","Plastic helmets"],"Toy Story Midway Mania!"],
   ]],
   ["Hotels and Shops","anaheim", [
-    ["The first hotel to carry the Disney name","The Disneyland Hotel",["The Magic Kingdom Inn","The Mickey Hotel","The Castle Inn"],"Disneyland Hotel (California)"],
+    ["The first hotel to carry the Disney name","The Disneyland Hotel",["The Disney Palace Hotel","The Walt Disney Inn","The Mickey Hotel"],"Disneyland Hotel (California)"],
     ["The year the Disneyland Hotel opened","1955",["1965","1971","1948"],"Disneyland Hotel (California)"],
     ["The resort's hotel in the American Craftsman style","The Grand Californian",["The Beach Club","The Contemporary","The Wilderness Inn"],"Disney's Grand Californian Hotel & Spa"],
     ["The shopping street between the parks and the hotels","Downtown Disney",["Disney Village","Mickey Mile","Harbor Walk"],"Downtown Disney (Disneyland Resort)"],
-    ["Pixar Place Hotel used to be this","Paradise Pier Hotel",["Sunset Inn","Harbor Hotel","Pacific Lodge"],"Pixar Place Hotel"],
+    ["Pixar Place Hotel used to be this","Paradise Pier Hotel",["Harbor View Hotel","Golden Gate Hotel","Sunset Inn"],"Pixar Place Hotel"],
   ]],
   ["Epcot and Friends","world", [
     ["Epcot stands for Experimental Prototype Community of this","Tomorrow",["Technology","Tourism","Travel"],"Epcot"],
     ["Epcot opened in this year","1982",["1971","1989","1998"],"Epcot"],
     ["The part of Epcot where eleven countries stand round a lagoon","World Showcase",["Global Village","Planet Plaza","Nation Station"],"Epcot"],
     ["The park with the Tree of Life","Disney's Animal Kingdom",["Epcot","Magic Kingdom","Disney's Hollywood Studios"],"Disney's Animal Kingdom"],
-    ["Disney's Hollywood Studios opened under this name","Disney-MGM Studios",["Disney Movie World","Buena Vista Studios","Disney-Pixar Park"],"Disney's Hollywood Studios"],
+    ["Disney's Hollywood Studios opened under this name","Disney-MGM Studios",["Disney Movie Studios","Buena Vista Studios","Disney-Pixar Park"],"Disney's Hollywood Studios"],
   ]],
   ["Across the Sea","world", [
-    ["The second Disney park in Japan","Tokyo DisneySea",["Tokyo Disney Bay","Tokyo Atlantis","Ocean Kingdom"],"Tokyo DisneySea"],
+    ["The second Disney park in Japan","Tokyo DisneySea",["Tokyo DisneyBay","Tokyo DisneySky","Ocean Kingdom"],"Tokyo DisneySea"],
     ["Tokyo DisneySea opened in this year","2001",["1983","1992","2011"],"Tokyo DisneySea"],
     ["The haunted house of Disneyland Paris","Phantom Manor",["Mystic Manor","Haunted Chateau","Ghost Palace"],"Phantom Manor"],
     ["Hong Kong's Mystic Manor stars Lord Henry and this monkey","Albert",["Abu","George","Rajah"],"Mystic Manor"],
@@ -506,9 +506,9 @@ export const BANK = [
     ["The year Walt Disney died","1966",["1955","1971","1960"],"Walt Disney"],
   ]],
   ["On Television","people", [
-    ["The kids of The Mickey Mouse Club had this name","Mouseketeers",["Imagineers","Mousetronauts","Clubhousers"],"The Mickey Mouse Club"],
+    ["The kids of The Mickey Mouse Club had this name","Mouseketeers",["Mousetronauts","Mouseclubbers","Clubhousers"],"The Mickey Mouse Club"],
     ["The Mouseketeers wore these on their heads","Mouse ears",["Crowns","Top hats","Coonskin caps"],"The Mickey Mouse Club"],
-    ["The city where DuckTales takes place","Duckburg",["St. Canard","Mouseton","Quackville"],"DuckTales (1987 TV series)"],
+    ["The city where DuckTales takes place","Duckburg",["Duckville","Quackville","St. Canard"],"DuckTales (1987 TV series)"],
     ["Launchpad McQuack later flew for this masked hero in another series","Darkwing Duck",["Super Goof","Gizmoduck","The Phantom Blot"],"DuckTales (1987 TV series)"],
     ["High School Musical follows this basketball captain","Troy Bolton",["Chad Danforth","Ryan Evans","Zeke Baylor"],"High School Musical"],
   ]],

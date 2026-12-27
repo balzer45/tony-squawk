@@ -7,11 +7,13 @@ const VAGUE = /^(Disneyland|Pixar|The Walt Disney Company|E ticket|List of|Disne
 const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]s\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const COMMON = new Set('the and for with from that this into over disney disneyland world park parks show ride rides film films song songs shop land story parade street hotel first never built'.split(' ')), words = (t) => plain(t).split(' ').filter((w) => w.length > 2 && !COMMON.has(w)), stem = (w) => w.slice(0, 5);
 const overlap = (a, b) => { const B = new Set(words(b).map(stem)); return words(a).filter((w) => B.has(stem(w))).length; };
+/** A word of the answer, or most of one, in the label: "Berries" under "Knott's Berry Farm". */
+const tells = (t, a) => { const T = plain(t).split(' '); return plain(a).split(' ').some((w) => w.length > 3 && !COMMON.has(w) && T.some((x) => x.length > 3 && !COMMON.has(x) && (x.slice(0, 4) === w.slice(0, 4) || x.includes(w) || w.includes(x)))); };
 const known = new Map();
 /** The label for a clue: [clue, answer, wrong ones, page]. '' when there is nothing helpful to say. */
 export function about(row, cat = '') {
   const key = `${cat}|${row[0]}`; if (known.has(key)) return known.get(key); const [q, a, , page = ''] = row; let t = '';
   if (/^yesterland/.test(page)) t = SUBJECT[page.slice(15, -5)] ?? ''; else if (!VAGUE.test(page)) { const y = /\((\d{4})[^)]*film\)/.exec(page); t = page.replace(/ \([^)]*\)$/, ''); if (y && !a.includes(y[1])) t += ` (${y[1]})`; }
-  const W = words(t), bare = plain(t.replace(/ \(\d{4}\)$/, '')); if (!t || t.length > 52 || overlap(t, a) || plain(a) === bare || (plain(a).length > 3 && bare.includes(plain(a)))) t = ''; else if (W.length && overlap(t, `${q} ${cat}`) >= W.filter((w) => !/^\d+$/.test(w)).length) t = '';
+  const W = words(t), bare = plain(t.replace(/ \(\d{4}\)$/, '')); if (!t || t.length > 52 || overlap(t, a) || tells(t, a) || plain(a) === bare || (plain(a).length > 3 && bare.includes(plain(a)))) t = ''; else if (W.length && overlap(t, `${q} ${cat}`) >= W.filter((w) => !/^\d+$/.test(w)).length) t = '';
   known.set(key, t); return t;
 }

@@ -149,7 +149,7 @@ function paint() {
   if (V.can === 'draw') { if (V.idea) L.push(el('div', { className: 'idea', textContent: `No idea? ${V.idea}` })); L.push(...easel()); }
   if (V.can === 'shirt') L.push(...tailor());
   if (V.can === 'peck') L.push(...pecker());
-  if (V.can === 'pick') L.push(...V.board.map(([t, list, what], c) => el('div', { className: 'row' }, ...(what ? [el('small', { textContent: what })] : []), el('span', { textContent: t }), ...list.map((v, r) => press(el('button', { textContent: v || '', disabled: !v }), () => v && send('cell', c * 10 + r))))));
+  if (V.can === 'pick') L.push(...V.board.map(([t, list, what], c) => el('div', { className: 'row' }, ...(what ? [el('small', { textContent: what })] : []), el('span', { textContent: t }), ...list.map((v, r) => press(el('button', { textContent: Math.abs(v) || '', disabled: v <= 0 }), () => v > 0 && send('cell', c * 10 + r))))));
   if (V.four) L.push(el('div', { className: 'four' }, ...(V.cat ? READ : [0, 1, 2, 3]).filter((i) => i < V.four.length).map((i) => { const t = V.four[i], off = V.can !== 'tap' || V.shut.includes(i); return press(el('button', { textContent: t, disabled: off, className: V.ok === i ? 'right' : V.ok >= 0 && V.pick === i ? 'wrong' : '' }), () => { if (!off) send('tap', i); }); })));
   if (V.st === 'wait' || V.st === 'over') L.push(press(el('button', { textContent: 'Change my name' }), () => { joined = false; const S = ws; ws = null; S?.close(); V = null; door(); }));
   if (!L.length) L.push(el('div', { id: 'clue', textContent: 'Look at the big screen' })); if (V.dress) L.push(press(el('button', { id: 'dress', textContent: 'Pick a look' }), () => tellCloset({ t: 'closet' }))); main.replaceChildren(...L);

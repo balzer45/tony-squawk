@@ -1,7 +1,7 @@
 // Flamingenius on screen: the board, the clue, the four answers with their buttons, and who has how much.
 import { letters } from '../net/names.js';
 import { clamp } from '../core/math.js';
-import { TICKS, stakes } from './quiz.js';
+import { TICKS, stakes, waits } from './quiz.js';
 import { whatIs } from './quizTopics.js';
 import { presenting } from './film.js';
 
@@ -55,7 +55,7 @@ export function quizHUD(H, ses, w, h, u) {
   }
   if (st === 'board' || st === 'pick') {
     const C = s.board.length, R = s.board[0].list.length, gap = 7 * u, bw = (W - gap * (C + 1)) / C, hh = B * 0.2, foot = 40 * u, rh = (B - hh - foot - gap * (R + 2)) / R, come = st === 'board' ? s.span - s.left : 9; box(g, X, Y, W, B, 20 * u, INK);
-    s.board.forEach((c, i) => { const cx = X + gap + i * (bw + gap); box(g, cx, Y + gap, bw, hh, 12 * u, PLUM); words(g, c.name, cx + bw / 2, Y + gap + hh / 2, bw - 12 * u, hh - 8 * u, 25 * u, CREAM); c.list.forEach((q, j) => { const qy = Y + hh + gap * (j + 2) + j * rh, on = st === 'pick' && s.at[0] === i && s.at[1] === j, here = come > 0.4 + ((i * 7 + j * 5) % 11) * 0.12; box(g, cx, qy, bw, rh, 12 * u, q.done ? '#3a1755' : on ? GOLD : '#2747b8', on ? CREAM : null, 4 * u); if (!q.done && here) { font(g, Math.min(rh * 0.56, bw * 0.3)); g.textAlign = 'center'; g.fillStyle = on ? INK : GOLD; g.fillText(q.v, cx + bw / 2, qy + rh * 0.68, bw - 8 * u); } }); });
+    s.board.forEach((c, i) => { const cx = X + gap + i * (bw + gap); box(g, cx, Y + gap, bw, hh, 12 * u, PLUM); words(g, c.name, cx + bw / 2, Y + gap + hh / 2, bw - 12 * u, hh - 8 * u, 25 * u, CREAM); c.list.forEach((q, j) => { const later = waits(c.list, q), qy = Y + hh + gap * (j + 2) + j * rh, on = st === 'pick' && s.at[0] === i && s.at[1] === j, here = come > 0.4 + ((i * 7 + j * 5) % 11) * 0.12; box(g, cx, qy, bw, rh, 12 * u, q.done ? '#3a1755' : on ? GOLD : later ? '#2b2a6b' : '#2747b8', on ? CREAM : null, 4 * u); if (!q.done && here) { font(g, Math.min(rh * 0.56, bw * 0.3)); g.textAlign = 'center'; g.fillStyle = on ? INK : later ? 'rgba(255,210,31,.4)' : GOLD; g.fillText(q.v, cx + bw / 2, qy + rh * 0.68, bw - 8 * u); } }); });
     if (st === 'pick') { const c = s.board[s.at[0]]; words(g, `${c.name}: ${whatIs(c.name)}`, w / 2, Y + B - foot * 0.5 - 3 * u, W - 40 * u, 30 * u, 23 * u, '#ffc9e3'); clock(g, X, Y + B + 8 * u, W, u, s); } return;
   }
   if (st === 'hand') { box(g, X + W * 0.15, Y + B * 0.2, W * 0.7, B * 0.5, 26 * u, INK, s.birds[s.turn].color, 6 * u); words(g, `${s.birds[s.turn].name}, it is your turn`, w / 2, Y + B * 0.38, W * 0.62, B * 0.2, 46 * u, s.birds[s.turn].color); words(g, 'Take the controller and press any button', w / 2, Y + B * 0.57, W * 0.62, B * 0.12, 26 * u, CREAM); return; }

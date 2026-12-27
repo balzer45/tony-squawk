@@ -49,7 +49,7 @@ export const HARDER = [
     ["He plays agent Cobra Bubbles","Courtney B. Vance",["Ving Rhames","Idris Elba","Keith David"],"Lilo & Stitch (2025 film)"],
     ["The first voice of Nani plays Mrs. Kekoa in the new film: she is this actress","Tia Carrere",["Amy Hill","Ming-Na Wen","Lucy Liu"],"Lilo & Stitch (2025 film)"],
     ["The voice of the Grand Councilwoman in the 2025 film","Hannah Waddingham",["Zoe Caldwell","Olivia Colman","Tilda Swinton"],"Lilo & Stitch (2025 film)"],
-  ], "Stitch Gets Real"],
+  ], "Stitch Comes Back"],
   ["Tigger and Company","film", [
     ["The voice of Tigger and of Pooh in The Tigger Movie","Jim Cummings",["Paul Winchell","Bill Farmer","Peter Cullen"],"The Tigger Movie"],
     ["The singer of the last song of The Tigger Movie, \"Your Heart Will Lead You Home\"","Kenny Loggins",["Randy Newman","Phil Collins","Michael Bolton"],"The Tigger Movie"],
@@ -229,7 +229,7 @@ export const HARDER = [
     ["The yard in Italy that built the first two Disney ships","Fincantieri",["Meyer Werft","Chantiers de l'Atlantique","Blohm+Voss"],"Disney Cruise Line"],
     ["The German yard that built the Disney Dream","Meyer Werft",["Fincantieri","Harland & Wolff","Kvaerner"],"Disney Dream"],
     ["The water coaster on the Disney Dream","AquaDuck",["Crush 'n' Gusher","Summit Plummet","AquaMouse"],"Disney Dream"],
-    ["Castaway Cay's old name","Gorda Cay",["Eleuthera","Bimini","Little Abaco"],"Castaway Cay"],
+    ["Castaway Cay's old name","Gorda Cay",["Sandy Cay","Turtle Cay","Little Abaco"],"Castaway Cay"],
     ["A drifting ghost ship in two pirate films once lay off Castaway Cay: this one","The Flying Dutchman",["The Black Pearl","The Interceptor","The Dauntless"],"Castaway Cay"],
   ], "Ships at Sea"],
   ["Studio Deep Cuts","world", [
@@ -249,7 +249,7 @@ export const HARDER = [
   ["Alley Cats and Alligators","film", [
     ["The Aristocats' story was first set in this city, not Paris","New York",["London","Rome","Vienna"],"The Aristocats"],
     ["The French star who sang the title song of The Aristocats","Maurice Chevalier",["Charles Aznavour","Yves Montand","Edith Piaf"],"The Aristocats"],
-    ["The jazzman who voiced Scat Cat","Scatman Crothers",["Louis Armstrong","Louis Prima","Cab Calloway"],"The Aristocats"],
+    ["The jazzman who voiced the leader of the alley cat band in The Aristocats","Scatman Crothers",["Louis Armstrong","Louis Prima","Cab Calloway"],"The Aristocats"],
     ["The voice of Bernard","Bob Newhart",["Phil Harris","Jim Jordan","Joe Flynn"],"The Rescuers"],
     ["The voice of Madame Medusa","Geraldine Page",["Eva Gabor","Jeanette Nolan","Pat Carroll"],"The Rescuers"],
   ]],
@@ -306,7 +306,7 @@ export const HARDER = [
     ["The voice of Chief Bogo","Idris Elba",["Bonnie Hunt","J. K. Simmons","Tommy Chong"],"Zootopia"],
     ["The voice of Bellwether","Jenny Slate",["Octavia Spencer","Shakira","Bonnie Hunt"],"Zootopia"],
     ["The Zootopia films were directed by Jared Bush and him","Byron Howard",["Rich Moore","Chris Williams","Don Hall"],"Zootopia 2"],
-    ["Zootopia's title in many European countries","Zootropolis",["Animalia","Zoo City","Savannah"],"Zootopia"],
+    ["Zootopia's title in many European countries","Zootropolis",["Zoo City","Zoopolis","Animalia"],"Zootopia"],
     ["The song of the pop star Gazelle in the second film","Zoo",["Try Everything","Waka Waka","Whenever"],"Zootopia 2"],
   ], "Zootopia Again"],
   ["The Mural Corridor","park", [
@@ -376,7 +376,7 @@ export const HARDER = [
     ["The ice cream stand on Paradise Pier named after a surf song","Catch a Flave",["Surfin' Swirl","Good Vibrations","Endless Scoop"],"yesterland.com/catchaflave.html"],
     ["The band whose song gave the ice cream stand Catch a Flave its name","The Beach Boys",["The Ventures","Jan and Dean","The Surfaris"],"yesterland.com/catchaflave.html"],
     ["The name of the ice cream stand on Pixar Pier: Adorable Snowman this","Frosted Treats",["Hot Cocoa","Iced Teas","Shakes"],"yesterland.com/catchaflave.html"],
-    ["The bookshop that opened with Downtown Disney","Compass Books",["Atlas Books","The Reading Room","Page One"],"yesterland.com/compass.html"],
+    ["The bookshop that opened with Downtown Disney","Compass Books",["Atlas Books","Harbor Books","Page One"],"yesterland.com/compass.html"],
     ["The company behind Hollywood Land's bookshop began in 1851, in the days of this","The Gold Rush",["The Civil War","The first railroad","An earthquake"],"yesterland.com/compass.html"],
   ]],
   ["The Hotel That Vanished","anaheim", [
@@ -417,7 +417,7 @@ export const HARDER = [
   ["Goofy Goes Around the World","park", [
     ["In 1932, Goofy was first seen as one of these in Mickey's Revue","A man in the audience",["A singer","A waiter","A clown on stage"],"yesterland.com/goofyparade.html"],
     ["The number of cartoons with Goofy as the star, by the parade's story","48",["12","25","101"],"yesterland.com/goofyparade.html"],
-    ["The first cartoon to star Mickey's clumsy friend, from 1939","Goofy and Wilbur",["How to Dance","Goofy's Glider","Moving Day"],"yesterland.com/goofyparade.html"],
+    ["The first cartoon to star Mickey's clumsy friend, from 1939","Goofy and Wilbur",["Goofy and Pete","Goofy and the Ladder","Moving Day"],"yesterland.com/goofyparade.html"],
     ["The day in May 1992 when Fantasmic! had its premiere","May 13",["May 1","May 25","May 30"],"yesterland.com/goofyparade.html"],
     ["The stage show at Disneyland that led Disney to Broadway","Beauty and the Beast",["Aladdin","The Lion King","Snow White"],"yesterland.com/goofyparade.html"],
   ]],
@@ -431,7 +431,7 @@ export const HARDER = [
   ["Facts That Weren't","park", [
     ["Steve Martin's age when he began selling guidebooks","10",["6","15","20"],"yesterland.com/insanefactsp3.html"],
     ["The number of magic shops in the park until 1983","Two",["One","Four","Six"],"yesterland.com/insanefactsp3.html"],
-    ["Van Arsdale France started this school for park workers","The University of Disneyland",["Mouse College","The Smile Academy","The Main Street School"],"yesterland.com/insanefactsp3.html"],
+    ["Van Arsdale France started this school for park workers","The University of Disneyland",["The Disneyland Academy","Disneyland College","The Smile Academy"],"yesterland.com/insanefactsp3.html"],
     ["The other ride that had the Ghost Host's voice as its narrator","Adventure Thru Inner Space",["Submarine Voyage","PeopleMover","Mine Train"],"yesterland.com/insanefactsp3.html"],
     ["The job of the married couple Bill Rogers and Camille Dixon","Park announcers",["Jungle skippers","Castle painters","Train drivers"],"yesterland.com/insanefactsp3.html"],
   ]],
@@ -463,7 +463,7 @@ export const HARDER = [
     ["The Florida show that grew out of the parade's floats: this of the Lion King","Festival",["Carnival","Jubilee","Ballad"],"yesterland.com/lionking.html"],
     ["The never-built Florida land of mythical creatures","Beastly Kingdom",["Dragon's Reach","Mythica","Unicorn Hollow"],"yesterland.com/lionking.html"],
   ], "Lions on Parade"],
-  ["Trees, Lights and Wurlitzers","park", [
+  ["Trees, Lights and Music","park", [
     ["The keyboard company that had a hall on Main Street until 1968","Wurlitzer",["Steinway","Hammond","Yamaha"],"yesterland.com/holiday.html"],
     ["Disneyland's first artificial Christmas tree had more than this many lights","62,000",["5,000","20,000","200,000"],"yesterland.com/holiday.html"],
     ["The drink company behind the Golden Horseshoe Revue until 1982","Pepsi-Cola",["Coca-Cola","Dr Pepper","7 Up"],"yesterland.com/holiday.html"],
@@ -486,7 +486,7 @@ export const HARDER = [
   ]],
   ["Eureka!","anaheim", [
     ["\"Eureka\" has been this for California since 1963","The state motto",["The state song","The state bird","The capital"],"yesterland.com/eureka.html"],
-    ["What Pixar's characters came dancing with into the park in 2005","Block Party Bash",["Pixar Play Parade","Party Gras","Toy Parade"],"yesterland.com/eureka.html"],
+    ["What Pixar's characters came dancing with into the park in 2005","Block Party Bash",["Party Gras","Pixar Play Parade","The Big Toy Party"],"yesterland.com/eureka.html"],
     ["The parade Eureka! had a dancer dressed as this","A fortune cookie",["A hot dog","A surfboard","A traffic light"],"yesterland.com/eureka.html"],
     ["The sports show that took the parade's place in summer 2003","X Games Xperience",["Ice Capades","Goofy's Olympics","Rodeo Days"],"yesterland.com/eureka.html"],
     ["The year Pixar Play Parade began","2008",["2001","2004","2012"],"yesterland.com/eureka.html"],
@@ -496,18 +496,18 @@ export const HARDER = [
     ["The part of Los Angeles where Walt lived from 1923 to 1950","Los Feliz",["Hollywood Hills","Echo Park","Venice"],"yesterland.com/greetings.html"],
     ["Big Top Toys nods to this film","Dumbo",["Toy Story","Pinocchio","Babes in Toyland"],"yesterland.com/greetings.html"],
     ["The first big shop of the park: Greetings from this","California",["Hollywood","Anaheim","Paradise"],"yesterland.com/greetings.html"],
-    ["The toy shop with a railroad pun in its name","Engine-Ears Toys",["All Aboard","Choo-Choo Chums","Whistle Stop"],"yesterland.com/engineears.html"],
+    ["The toy shop with a railroad pun in its name","Engine-Ears Toys",["Choo-Choo Toys","Whistle Stop Toys","All Aboard"],"yesterland.com/engineears.html"],
   ]],
   ["Glass Elevator","anaheim", [
-    ["The see-through elevator of the Disneyland Hotel had this name","The Looking Glass",["The Skylift","The Crystal Coach","The Glass Slipper"],"yesterland.com/lookingglass.html"],
-    ["The bar at the top of the Disneyland Hotel's first tower","The Top of the Park",["The Crow's Nest","Cloud Nine","The Star Room"],"yesterland.com/lookingglass.html"],
+    ["The see-through elevator of the Disneyland Hotel had this name","The Looking Glass",["The Glass Slipper","The Glass Carriage","The Skylift"],"yesterland.com/lookingglass.html"],
+    ["The bar at the top of the Disneyland Hotel's first tower","The Top of the Park",["The Top of the World","The Tower Top","The Star Room"],"yesterland.com/lookingglass.html"],
     ["The number of floors in the county's tallest building of 1962","11",["5","20","34"],"yesterland.com/lookingglass.html"],
     ["The year the bar at the top of the Disneyland Hotel closed","1989",["1970","1977","1999"],"yesterland.com/lookingglass.html"],
     ["The Disneyland Hotel grew to this many rooms in 1962","450",["104","1,000","1,174"],"yesterland.com/lookingglass.html"],
   ]],
   ["The Other Hotels of Anaheim","anaheim", [
     ["The hotel Jack Wrather bought across the street in 1976","The Inn at the Park",["The Grand Hotel","The Jolly Roger","The Candy Cane Inn"],"yesterland.com/innatthepark.html"],
-    ["The first name of the Inn at the Park hotel","The Royal Inn",["The King's Inn","The Emerald","The Pan Pacific"],"yesterland.com/innatthepark.html"],
+    ["The first name of the Inn at the Park hotel","The Royal Inn",["The King's Inn","The Emerald Inn","The Pan Pacific"],"yesterland.com/innatthepark.html"],
     ["In 1967 Disneyland sold a ticket together with games of this team","The Angels",["The Dodgers","The Rams","The Lakers"],"yesterland.com/doubleheader.html"],
     ["The singing cowboy who owned the Angels, Anaheim's baseball team","Gene Autry",["Roy Rogers","Tex Ritter","Rex Allen"],"yesterland.com/doubleheader.html"],
     ["The Angels won this for the first time in 2002, with Disney as owner","The World Series",["The Super Bowl","The Stanley Cup","The Rose Bowl"],"yesterland.com/doubleheader.html"],
@@ -534,8 +534,8 @@ export const HARDER = [
     ["The 1942 love story with Humphrey Bogart on The Great Movie Ride","Casablanca",["Gone with the Wind","Laura","Notorious"],"yesterland.com/greatmovie.html"],
   ]],
   ["Birds of 2005","park", [
-    ["The nickname of the plane that flew the pardoned birds to Disneyland in 2005","Turkey One",["Gobbler Air","Bird Force One","Drumstick Express"],"yesterland.com/turkeys.html"],
-    ["The oddly named farm park that used to take the pardoned turkeys","Frying Pan Park",["Gravy Hill","Oven Acres","Butcher's Creek"],"yesterland.com/turkeys.html"],
+    ["The nickname of the plane that flew the pardoned birds to Disneyland in 2005","Turkey One",["Turkey Air","The Turkey Express","Bird Force One"],"yesterland.com/turkeys.html"],
+    ["The oddly named farm park that used to take the pardoned turkeys","Frying Pan Park",["Gravy Hill Park","Butcher's Creek Park","Oven Acres"],"yesterland.com/turkeys.html"],
     ["The second turkey of 2005","Yam",["Stuffing","Cranberry","Fryer"],"yesterland.com/turkeys.html"],
     ["The weight of the main turkey of 2005, in pounds","37",["12","22","60"],"yesterland.com/turkeys.html"],
     ["The last year in which new turkeys came to Disneyland","2009",["2006","2012","2016"],"yesterland.com/turkeys.html"],
@@ -562,7 +562,7 @@ export const HARDER = [
     ["The orange drink sold at the fort on Tom Sawyer Island","Nesbitt's",["Fanta","Crush","Tang"],"yesterland.com/sunkist.html"],
   ], "Oranges on Main Street"],
   ["Triton's Corner","park", [
-    ["What was there before King Triton's fountains came in 1996","The Alpine Gardens",["The Dance Terrace","The House of the Future","The Flower Market"],"yesterland.com/triton.html"],
+    ["What was there before King Triton's fountains came in 1996","The Alpine Gardens",["The Rose Gardens","The Mermaid Gardens","The Flower Market"],"yesterland.com/triton.html"],
     ["The month in 2008 when Pixie Hollow was ready","October",["January","May","July"],"yesterland.com/triton.html"],
     ["Tinker Bell's friend with the water talent","Silvermist",["Rosetta","Fawn","Iridessa"],"yesterland.com/triton.html"],
     ["On the map the garden moved from Tomorrowland to this land","Fantasyland",["Adventureland","Main Street","Toontown"],"yesterland.com/triton.html"],
@@ -582,8 +582,8 @@ export const HARDER = [
     ["The ride Rolly Crump designed for the berry farm park","Knott's Bear-y Tales",["Calico Mine Ride","Timber Mountain Log Ride","Kingdom of the Dinosaurs"],"yesterland.com/rollycrump.html"],
     ["The house with a porch on Main Street once sold these","Underwear",["Flowers","Maps","Cigars"],"yesterland.com/rollycrump.html"],
   ]],
-  ["The World Beneath","park", [
-    ["The oil company's dinosaur film at Disneyland in 1955","The World Beneath Us",["The Giants Before Us","The Secrets of the Swamp","The Journey to the Center"],"yesterland.com/richfield.html"],
+  ["The Oil Company's Dinosaurs","park", [
+    ["The oil company's dinosaur film at Disneyland in 1955","The World Beneath Us",["The World Before Us","The World Long Ago","The Giants Below"],"yesterland.com/richfield.html"],
     ["How long the dinosaur film at Disneyland's oil company exhibit ran, in minutes","12",["3","30","60"],"yesterland.com/richfield.html"],
     ["Richfield gave its name to Autopia until this year","1970",["1958","1964","1982"],"yesterland.com/richfield.html"],
     ["Richfield Oil, a sponsor in Tomorrowland, merged with this company in 1966 and became ARCO","Atlantic",["Sinclair","Texaco","Union"],"yesterland.com/richfield.html"],
@@ -611,7 +611,7 @@ export const HARDER = [
     ["The height of that sun in feet","50",["12","25","100"],"yesterland.com/sunshine.html"],
   ]],
   ["Pizza and Puns","anaheim", [
-    ["The surfers' place to eat a slice on Paradise Pier","Pizza Oom Mow Mow",["Wipeout Pizza","Cowabunga Pie","Surf City Slice"],"yesterland.com/oommowmow.html"],
+    ["The surfers' place to eat a slice on Paradise Pier","Pizza Oom Mow Mow",["Wipeout Pizza","Cowabunga Pizza","Surf City Slice"],"yesterland.com/oommowmow.html"],
     ["The burrito stand that hardly ever opened","Malibu-Ritos",["Baja Burritos","Taco Terrace","Wrap City"],"yesterland.com/maliburitos.html"],
     ["The hat shop at Paradise Pier had a pun for a name: Man Hat n' this","Beach",["Pier","Shore","Island"],"yesterland.com/manhatnbeach.html"],
     ["What stood in front of the hat shop with the beach pun","A jack-in-the-box",["A lighthouse","A shark","A totem pole"],"yesterland.com/manhatnbeach.html"],
@@ -633,7 +633,7 @@ export const HARDER = [
   ]],
   ["Dinosaurs and Fries","world", [
     ["The restaurant company behind DinoLand","McDonald's",["Burger King","Wendy's","Denny's"],"yesterland.com/mcdino.html"],
-    ["The punning name of the fries stand in DinoLand","Petrifries",["Jurassic Fork","Tyranno-Taters","Fossil Fries"],"yesterland.com/mcdino.html"],
+    ["The punning name of the fries stand in DinoLand","Petrifries",["Dino Fries","Fossil Fries","Tyranno-Taters"],"yesterland.com/mcdino.html"],
     ["The first name of the ride Dinosaur","Countdown to Extinction",["Jurassic Journey","Time Rover","The Lost Herd"],"yesterland.com/mcdino.html"],
     ["The T. rex whose skeleton DinoLand helped pay for","Sue",["Rexy","Stan","Lucy"],"yesterland.com/mcdino.html"],
     ["The last day of DinoLand was in February of this year","2026",["2018","2021","2024"],"yesterland.com/mcdino.html"],
@@ -659,12 +659,12 @@ export const HARDER = [
     ["In the 2010 version you were sprayed with water when Hooter did this","Sneezed",["Cried","Jumped in a lake","Drank"],"Captain EO"],
     ["The park where Captain EO was shown for the very last time, in 2015","Epcot",["Disneyland","Tokyo Disneyland","Disneyland Paris"],"Captain EO"],
   ], "Captain and Crew"],
-  ["Sam and Ollie","park", [
+  ["The Owl and the Eagle","park", [
     ["Compared with Carousel of Progress, America Sings turned this way","The other way round",["Twice as fast","Only halfway round","In both directions"],"America Sings"],
     ["The unmade film about a rooster whose animals became the singers","Chanticleer",["Rock-a-Doodle","Barnyard","Cock Robin"],"America Sings"],
     ["The other Sam the Eagle, by a Disney artist, stood for this event of 1984","The Olympic Games",["The World's Fair","The Super Bowl","The election"],"America Sings"],
     ["The weasel popped up this many times in one show","Five",["Two","Nine","Twenty"],"America Sings"],
-    ["The voice of Ollie the owl","Sam Edwards",["Burl Ives","Paul Frees","Sterling Holloway"],"America Sings"],
+    ["The voice of Ollie the owl","Sam Edwards",["Sam Jaffe","Sam Levene","Burl Ives"],"America Sings"],
   ]],
   ["Shrinking to a Snowflake","park", [
     ["What Adventure Thru Inner Space cost when it opened in 1967","Nothing",["A dollar","An E ticket","50 cents"],"Adventure Thru Inner Space"],
@@ -698,7 +698,7 @@ export const HARDER = [
     ["Number of projectors for Disneyland Forever","25",["4","11","80"],"Disneyland Forever"],
     ["The songwriter, in his eighties, of \"A Kiss Goodnight\"","Richard Sherman",["Randy Newman","Alan Menken","Burt Bacharach"],"Disneyland Forever"],
     ["The Broadway star who sings \"A Kiss Goodnight\"","Ashley Brown",["Idina Menzel","Susan Egan","Kristin Chenoweth"],"Disneyland Forever"],
-    ["The Magic Kingdom show that Halloween Screams grew out of","HalloWishes",["Wishes","Villains Unleashed","Happily Ever After"],"Halloween Screams"],
+    ["The Magic Kingdom show that Halloween Screams grew out of","HalloWishes",["HalloFlames","HalloStars","Happily Ever After"],"Halloween Screams"],
     ["The year Halloween Screams was first shown","2009",["1995","2001","2016"],"Halloween Screams"],
   ]],
   ["Tinker Bell and the Time Capsule","park", [
@@ -711,7 +711,7 @@ export const HARDER = [
   ["The Revue","park", [
     ["How often the Golden Horseshoe Revue was played, in all","39,000 times",["900 times","7,500 times","100,000 times"],"Golden Horseshoe Saloon"],
     ["The Tigger that never was: the show's star who was Walt's choice for the voice","Wally Boag",["Fulton Burley","Donald Novis","Dick Hardwick"],"Wally Boag"],
-    ["Wally Boag's own word for his balloon animals","Boagaloons",["Wallyphants","Squeakers","Pecosaurs"],"Wally Boag"],
+    ["Wally Boag's own word for his balloon animals","Boagaloons",["Boagimals","Wallyloons","Pecosaurs"],"Wally Boag"],
     ["The year of the Revue's last show","1986",["1971","1978","1994"],"Golden Horseshoe Saloon"],
     ["Florida's version of the show: the this Horseshoe Revue","Diamond",["Silver","Lucky","Crystal"],"Wally Boag"],
   ]],
@@ -806,11 +806,11 @@ export const HARDER = [
     ["The art school he helped to found from an idea of Walt's","CalArts",["Juilliard","Pratt","Otis"],"Harrison Price"],
     ["The title of his book: \"Walt's Revolution! By the\" this","Numbers",["Dollar","Book","Rules"],"Harrison Price"],
   ]],
-  ["Woody and the Admiral","people", [
+  ["Two Men in a Hurry","people", [
     ["The first person hired for Disneyland: C. V. this","Wood",["Walker","Fowler","Wrather"],"C. V. Wood"],
     ["In college he was a champion at doing tricks with this","A rope",["Cards","A horse","Fire"],"C. V. Wood"],
     ["The New York park he built later","Freedomland",["Coney Island","Rye Playland","Astroland"],"C. V. Wood"],
-    ["The man in charge of building Disneyland had been this in the Navy","A rear admiral",["A cook","A diver","A gunner"],"Joe Fowler"],
+    ["The man in charge of building Disneyland had been this in the Navy","A rear admiral",["A ship's cook","A rear gunner","A fleet doctor"],"Joe Fowler"],
     ["The harbor by the Haunted Mansion has the name of this man","Joe Fowler",["Joe Rohde","Jack Lindquist","Herb Ryman"],"Joe Fowler"],
   ]],
   ["A Tall Painter","people", [
@@ -879,7 +879,7 @@ export const HARDER = [
   ["Before the Shops Opened","anaheim", [
     ["Floors in the Mickey & Friends parking house of 2000","Seven",["Three","Five","Twelve"],"Downtown Disney"],
     ["Cars that fit in the Mickey & Friends parking house","10,250",["2,400","5,000","31,000"],"Downtown Disney"],
-    ["West Street in Anaheim now has this name","Disneyland Drive",["Magic Way","Walt's Way","Mickey Avenue"],"Downtown Disney"],
+    ["West Street in Anaheim now has this name","Disneyland Drive",["Disneyland Way","Disneyland Avenue","Mickey Avenue"],"Downtown Disney"],
     ["The Latin club at Downtown Disney that closed in 2002: \"Y\" this \"Y\" this","Arriba",["Olé","Baila","Vamos"],"Downtown Disney"],
     ["The movie theater there opened with this many screens","12",["1","5","24"],"Downtown Disney"],
   ]],
@@ -1011,7 +1011,7 @@ export const HARDER = [
   ]],
   ["Lunch, 1994","pixar", [
     ["The code name of Monsters, Inc., after the director's favorite restaurant","Hidden City",["Blue Door","Night Shift","Fuzzy Town"],"Monsters, Inc."],
-    ["The gangster film whose title inspired the name Monsters, Inc.","Murder, Inc.",["Scarface","Little Caesar","The Godfather"],"Monsters, Inc."],
+    ["The gangster film whose title inspired the name Monsters, Inc.","Murder, Inc.",["Mobsters, Inc.","Trouble, Inc.","Scarface"],"Monsters, Inc."],
     ["Sulley's name in an early story","Johnson",["Jackson","Harry","Grover"],"Monsters, Inc."],
     ["The old Disney artist who thought of the title Monsters, Inc.","Joe Grant",["Ollie Johnston","Marc Davis","Bill Peet"],"Monsters, Inc."],
     ["The special from which Toy Story grew: \"A Tin Toy\" this","Christmas",["Birthday","Parade","Summer"],"Toy Story"],
@@ -1044,7 +1044,7 @@ export const HARDER = [
     ["The Beach Boys hit loosely based on \"When You Wish Upon a Star\"","Surfer Girl",["Good Vibrations","Kokomo","Help Me, Rhonda"],"When You Wish Upon a Star"],
     ["The Spielberg film for which John Williams borrowed \"When You Wish Upon a Star\"","Close Encounters of the Third Kind",["Raiders of the Lost Ark","E.T. the Extra-Terrestrial","The Sugarland Express"],"When You Wish Upon a Star"],
   ]],
-  ["Warthogs and Sweeps","music", [
+  ["Lions and Chimneys","music", [
     ["The song that was in The Lion King before \"Hakuna Matata\": this Rhapsody","Warthog",["Meerkat","Savanna","Jungle"],"Hakuna Matata (song)"],
     ["The country where the film makers heard \"hakuna matata\" on safari","Kenya",["Egypt","Ghana","Morocco"],"Hakuna Matata (song)"],
     ["Elton John wrote the tune of \"Circle of Life\" in about this time","An hour and a half",["A year","Two weeks","Five days"],"Circle of Life"],
@@ -1076,9 +1076,9 @@ export const HARDER = [
     ["The first year of the candlelight procession on Main Street","1958",["1955","1966","1971"],"Candlelight Processional (Disney Parks)"],
     ["The university choir man who led it until 1981: Dr. Charles this","Hirt",["Walker","Encheff","Ives"],"Candlelight Processional (Disney Parks)"],
     ["The first actor to read the Christmas story there","Dennis Morgan",["John Wayne","Cary Grant","Gregory Peck"],"Candlelight Processional (Disney Parks)"],
-    ["In 1955 the bandstand near the castle had this name for the season","The Christmas Bowl",["The Snow Globe","The Holly Stage","Santa's Stand"],"Candlelight Processional (Disney Parks)"],
+    ["In 1955 the bandstand near the castle had this name for the season","The Christmas Bowl",["The Christmas Shell","The Christmas Stage","Santa's Stand"],"Candlelight Processional (Disney Parks)"],
     ["How many singers stood on the station steps in 1955","300",["30","75","2,000"],"Candlelight Processional (Disney Parks)"],
-  ], "Candlelight"],
+  ], "A Concert in December"],
   ["The Eighteen-Month Party","park", [
     ["How many months the 50th birthday party went on","18",["5","10","50"],"Happiest Homecoming on Earth"],
     ["The TV host of 1955 who spoke again in 2005","Art Linkletter",["Bob Cummings","Walter Cronkite","Ed Sullivan"],"Happiest Homecoming on Earth"],
@@ -1104,11 +1104,11 @@ export const HARDER = [
     ["The year Tivoli Gardens opened","1843",["1755","1901","1955"],"Tivoli Gardens"],
     ["The curtain of Tivoli's outdoor theater opens like the tail of this","A peacock",["A whale","A swan","A dragon"],"Tivoli Gardens"],
     ["What Tivoli's founder told the king people forget while they have fun","Politics",["Hunger","Money","The weather"],"Tivoli Gardens"],
-    ["What Mrs. Knott's dining room was, before the chicken","A tea room",["A bakery","A pie shop","A boarding house"],"Knott's Berry Farm"],
+    ["What Mrs. Knott's dining room was, before the chicken","A tea room",["A reading room","A sewing room","A bakery"],"Knott's Berry Farm"],
     ["The real ghost town in the desert that Walter Knott helped restore","Calico",["Bodie","Tombstone","Rhyolite"],"Knott's Berry Farm"],
   ]],
   ["W.E.D.","park", [
-    ["What the letters WED stand for","Walter Elias Disney",["We Entertain Daily","Walt's Engineers and Designers","World Exhibits Division"],"Walt Disney Imagineering"],
+    ["What the letters WED stand for","Walter Elias Disney",["Walt's Engineers and Designers","Walt Entertains Disneyland","World Exhibits Division"],"Walt Disney Imagineering"],
     ["The year WED became Walt Disney Imagineering","1986",["1955","1971","2001"],"Walt Disney Imagineering"],
     ["The city where the Imagineers have their headquarters","Glendale",["Burbank","Anaheim","Pasadena"],"Walt Disney Imagineering"],
     ["The family company with Walter spelled backward","Retlaw",["Yensid","Yensdid","Yor"],"Retlaw Enterprises"],
@@ -1130,7 +1130,7 @@ export const HARDER = [
   ], "The Carpet Flies"],
   ["The Romance of Chemistry","park", [
     ["The ticket you needed for the Hall of Chemistry","None",["An A","A C","An E"],"yesterland.com/chemistry.html"],
-    ["The great display of eight shining tubes in the Hall of Chemistry","The Chemitron",["The Atomitron","The Plasticron","The Tubatron"],"yesterland.com/chemistry.html"],
+    ["The great display of eight shining tubes in the Hall of Chemistry","The Chemitron",["The Chemorama","The Chemiscope","The Tubatron"],"yesterland.com/chemistry.html"],
     ["A black rock in one of those tubes, said to give 250,000 substances","Coal",["Granite","Slate","Lava"],"yesterland.com/chemistry.html"],
     ["The First Lady whose gown hung in the 1965 fabrics show","Mary Todd Lincoln",["Martha Washington","Dolley Madison","Mamie Eisenhower"],"yesterland.com/chemistry.html"],
     ["The company whose Hall of Aluminum Fame made way for the fabrics","Kaiser",["Alcoa","Reynolds","Dutch Boy"],"yesterland.com/chemistry.html"],
@@ -1156,7 +1156,7 @@ export const HARDER = [
     ["The first daily Christmas parade at the park, in 1961","Parade of Toys",["Fantasy on Parade","Very Merry Parade","Candy Cane Parade"],"yesterland.com/fantasyonparade.html"],
     ["The company that ran the guest book lobby on Main Street in 1966","INA",["AT&T","Kodak","Sunkist"],"yesterland.com/fantasyonparade.html"],
   ]],
-  ["Buffet Plus Cafeteria","park", [
+  ["Lunch on the Terrace","park", [
     ["The music that bands play most on the French Market's terrace","Dixieland jazz",["Bluegrass","Opera","Calypso"],"yesterland.com/frenchmarket.html"],
     ["The food company that once hosted the French Market","Stouffer's",["Swift","Carnation","Heinz"],"yesterland.com/frenchmarket.html"],
     ["The made-up word for a place like the French Market","Buffeteria",["Trayteria","Snacketeria","Cafebuffet"],"yesterland.com/frenchmarket.html"],
@@ -1214,7 +1214,7 @@ export const HARDER = [
   ]],
   ["A Windmill in a Storm","park", [
     ["The number of Dutch windmills Storybook Land used to have","Three",["One","Five","Seven"],"yesterland.com/oldmill.html"],
-    ["What skippers called the two windmills with no film: General this","Mills",["Motors","Electric","Store"],"yesterland.com/oldmill.html"],
+    ["What skippers called the two windmills with no film: General this","Mills",["Miller","Millstone","Motors"],"yesterland.com/oldmill.html"],
     ["The camera first used in the short The Old Mill","Multiplane",["Panavision","Cinerama","Circarama"],"yesterland.com/oldmill.html"],
     ["The feature for which The Old Mill was a sort of study","Snow White",["Fantasia","Bambi","Pinocchio"],"yesterland.com/oldmill.html"],
     ["Whose Trading Post joined Storybook Land's boat ride","Oaken's",["Kristoff's","Geppetto's","Aladdin's"],"yesterland.com/oldmill.html"],
@@ -1240,7 +1240,7 @@ export const HARDER = [
     ["What a can of baby food cost at the Red Wagon Inn","25 cents",["5 cents","75 cents","A dollar"],"yesterland.com/redwagoninn.html"],
     ["The one dinner at the Red Wagon Inn without the name of the meat company Swift, as it was fish","Halibut",["Cod","Trout","Salmon"],"yesterland.com/redwagoninn.html"],
   ]],
-  ["Cats in the Castle","park", [
+  ["A Walk Through the Castle","park", [
     ["What designers met in the empty castle in the 1950s","Cats and fleas",["Bats","A sleeping guard","Pigeons"],"yesterland.com/sbwalkthru.html"],
     ["The composer whose ballet gave the castle walk its music","Tchaikovsky",["Stravinsky","Prokofiev","Ravel"],"yesterland.com/sbwalkthru.html"],
     ["The ticket for the walk through Sleeping Beauty Castle","A",["B","C","D"],"yesterland.com/sbwalkthru.html"],
@@ -1270,7 +1270,7 @@ export const HARDER = [
   ]],
   ["Room for Your Trailer","anaheim", [
     ["What the Disneyland Hotel's Vacationland was","An RV park",["An ice rink","An arcade","A mini golf course"],"yesterland.com/vacationland.html"],
-    ["The bus that linked Anaheim's hotels to the sights","The Fun Bus",["The Joy Ride","The Star Line","The Orange Line"],"yesterland.com/vacationland.html"],
+    ["The bus that linked Anaheim's hotels to the sights","The Fun Bus",["The Joy Bus","The Star Bus","The Orange Line"],"yesterland.com/vacationland.html"],
     ["The pun on the hotel's little golf course: the this golf course","Minnie-a-ture",["Goofy Putt","Mickey Links","Duck Hook"],"yesterland.com/vacationland.html"],
     ["The number of spaces at Vacationland","280",["40","95","900"],"yesterland.com/vacationland.html"],
     ["The year Vacationland opened across West Street","1970",["1955","1961","1984"],"yesterland.com/vacationland.html"],
@@ -1289,7 +1289,7 @@ export const HARDER = [
     ["The kind of thing you watched for the minutes on the World Clock","A ball",["A flame","A second hand","A flag"],"yesterland.com/worldclock.html"],
     ["The Canadian place whose half-hour time the clock could not show","Newfoundland",["Yukon","Quebec","Manitoba"],"yesterland.com/worldclock.html"],
   ]],
-  ["Big Mountain, Little Trees","park", [
+  ["Big Mountain, Old Mine Train","park", [
     ["What ran down the sides of Cascade Peak","Waterfalls",["Lava","Mine cars","Goats"],"yesterland.com/cascadepeak.html"],
     ["What made Cascade Peak look taller than it was","Small trees",["Mirrors","Fog","Painted clouds"],"yesterland.com/cascadepeak.html"],
     ["The height of Cascade Peak in feet","75",["30","147","210"],"yesterland.com/cascadepeak.html"],
@@ -1338,7 +1338,7 @@ export const HARDER = [
     ["What the museum's director brought along to Oregon to fill","A suitcase",["A truck","A steamer trunk","A wagon"],"yesterland.com/hometown.html"],
     ["The daughter who threatened to steal Walt's new car","Sharon",["Diane","Lilly","Ruth"],"yesterland.com/hometown.html"],
   ]],
-  ["The Ski Village That Never Was","people", [
+  ["The Village That Never Was","people", [
     ["The sport for which Walt planned his Mineral King resort","Skiing",["Golf","Surfing","Fishing"],"yesterland.com/mineralking.html"],
     ["The national forest, named after giant trees, around Mineral King","Sequoia",["Redwood","Joshua Tree","Muir Woods"],"yesterland.com/mineralking.html"],
     ["What Mineral King badly needed, but never had, to open","A good road",["Snow","Electricity","A lake"],"yesterland.com/mineralking.html"],
@@ -1347,7 +1347,7 @@ export const HARDER = [
   ]],
   ["Reused and Remembered","park", [
     ["What a rebuilt Fort Wilderness has long been for guests","Closed",["Free","A hotel","A restaurant"],"yesterland.com/nods2.html"],
-    ["Max, Melvin and Buff, three old bear show heads: Buff is this animal","A buffalo",["A moose","A deer","A bear"],"yesterland.com/nods2.html"],
+    ["Three old bear show heads still hang in the park: a stag, a moose and this animal","A buffalo",["A moose","A deer","A bear"],"yesterland.com/nods2.html"],
     ["What still winds above Tomorrowland, though no car has used it for years","A track",["A slide","A river","A cable"],"yesterland.com/nods2.html"],
     ["What the painted \"05\" on Space Mountain's big ship stands for","The 50th birthday",["The fifth ship","Five engines","Platform five"],"yesterland.com/nods2.html"],
     ["What the \"mi casa es su casa\" sign honors","An old restaurant",["An old bank","A mariachi band","A film"],"yesterland.com/nods2.html"],
@@ -1359,7 +1359,7 @@ export const HARDER = [
     ["The company that became the park's official camera in 2013","Nikon",["Canon","Leica","Sony"],"yesterland.com/photocenter.html"],
     ["What Elgin ran on Main Street in the 1970s","A clock shop",["A bakery","A bank","A shoe store"],"yesterland.com/photocenter.html"],
   ]],
-  ["A Dime for Fortune Red","park", [
+  ["A Dime for Red","park", [
     ["What the mechanical pirate Red does for your coin","Tells your fortune",["Sings a sea song","Draws your face","Fires a pistol"],"yesterland.com/piratesarcade.html"],
     ["What you did in most games at the Pirates Arcade Museum","Shot",["Raced","Fished","Threw rings"],"yesterland.com/piratesarcade.html"],
     ["The artist whose pirate drawings came out of a postcard machine","Marc Davis",["Rolly Crump","Herb Ryman","John Hench"],"yesterland.com/piratesarcade.html"],
@@ -1390,7 +1390,7 @@ export const HARDER = [
   ["The Quiet Corner","park", [
     ["The boxer who signed figurines in Alpine Gardens in 1991","Muhammad Ali",["George Foreman","Joe Frazier","Mike Tyson"],"yesterland.com/alpinegardens.html"],
     ["The peak that gave Alpine Gardens its name","The Matterhorn",["The Cascade Peak","The Big Thunder Mountain","The Space Mountain"],"yesterland.com/alpinegardens.html"],
-    ["The house whose ponds and paths became Alpine Gardens","House of the Future",["Toad Hall","Mickey's House","The Haunted Mansion"],"yesterland.com/alpinegardens.html"],
+    ["The house whose ponds and paths became Alpine Gardens","House of the Future",["The Storybook House","Mickey's House","Toad Hall"],"yesterland.com/alpinegardens.html"],
     ["The color of the umbrellas in Alpine Gardens","Yellow",["Blue","Pink","Green"],"yesterland.com/alpinegardens.html"],
     ["What was planned for the quiet gardens in the 1970s, but never built","A round theater",["A chapel","A ski run","A zoo"],"yesterland.com/alpinegardens.html"],
   ]],
@@ -1419,15 +1419,15 @@ export const HARDER = [
     ["The villain of The Princess and the Frog, called the Shadow Man","Dr. Facilier",["Lawrence","Big Daddy","Mr. Fenner"],"The Princess and the Frog"],
     ["The old blind wise woman of the bayou","Mama Odie",["Mama Coco","Grandmother Willow","Gramma Tala"],"The Princess and the Frog"],
     ["What Ray the firefly calls the star he is in love with","Evangeline",["Celestine","Juliette","Stella"],"The Princess and the Frog"],
-    ["The book by E. D. Baker the film is loosely based on","The Frog Princess",["Frogkisser","The Lily Pad","Once Upon a Bayou"],"The Princess and the Frog"],
+    ["The book by E. D. Baker the film is loosely based on","The Frog Princess",["Princess of the Frogs","The Frog in the Crown","Frogkisser"],"The Princess and the Frog"],
     ["The heroine's name before it was changed to Tiana","Maddy",["Annie","Josephine","Ella"],"The Princess and the Frog"],
   ], "Bayou Evenings"],
-  ["High Scores","film", [
+  ["Behind the Arcade Doors","film", [
     ["The director of Wreck-It Ralph, who came from television cartoons","Rich Moore",["Byron Howard","Don Hall","Mark Dindal"],"Wreck-It Ralph"],
     ["The composer of Wreck-It Ralph and Big Hero 6","Henry Jackman",["Christophe Beck","John Powell","Thomas Newman"],"Wreck-It Ralph"],
     ["Who voices King Candy in Wreck-It Ralph","Alan Tudyk",["Ed Wynn","Jack McBrayer","Adam Carolla"],"Wreck-It Ralph"],
     ["The black-and-white short that ran before Wreck-It Ralph in cinemas","Paperman",["Feast","Get a Horse!","Tick Tock Tale"],"Wreck-It Ralph"],
-    ["The working title the arcade idea had at Disney in the late 1980s","High Score",["Game Over","Insert Coin","Extra Life"],"Wreck-It Ralph"],
+    ["The working title the arcade idea had at Disney in the late 1980s","High Score",["High Voltage","High Noon","Game Over"],"Wreck-It Ralph"],
   ], "Game Over, Ralph"],
   ["Hugs by Baymax","film", [
     ["The company whose comic book Big Hero 6 comes from","Marvel",["DC","Image","Dark Horse"],"Big Hero 6 (film)"],
@@ -1583,8 +1583,8 @@ export const HARDER = [
     ["He took over Mr. Toad's building in Florida","Winnie the Pooh",["Peter Pan","Roger Rabbit","Baloo the Bear"],"yesterland.com/notgone.html"],
     ["The rival park near Disneyland whose mine ride people mix up with Disney's","Knott's Berry Farm",["Magic Mountain","Universal Studios","Marineland"],"yesterland.com/notgone.html"],
   ]],
-  ["Cups, Swords and Drawbridges","park", [
-    ["Under the Mad Tea Party's cups, one big turning disc carries this","Three small turntables",["Six small railways","Nine small elevators","One giant spring"],"Mad Tea Party"],
+  ["Cups, Swords and a Castle","park", [
+    ["Under the Mad Tea Party's cups, one big turning disc carries this","Three small turntables",["Six small turntables","Nine small turntables","One giant spring"],"Mad Tea Party"],
     ["How many teacups spin at Disneyland's Mad Tea Party","18",["12","24","30"],"Mad Tea Party"],
     ["How the water around Sleeping Beauty Castle is crossed","On a drawbridge",["On a raft","On stepping stones","Through a tunnel"],"Sleeping Beauty Castle"],
     ["Whose voice you once heard on the walk through Sleeping Beauty Castle","Jiminy Cricket",["Cri-Kee","Grumpy Cricket","Evinrude"],"Sleeping Beauty Castle"],
@@ -1596,12 +1596,12 @@ export const HARDER = [
     ["Papa Doo Run Run, long at home at Disneyland, play this music","Surf music",["Swing music","Polka music","Bluegrass music"],"yesterland.com/clubbuzz.html"],
     ["The space cadet beside Buzz in the Club Buzz show","Starla",["Luna","Stella","Nova"],"yesterland.com/clubbuzz.html"],
     ["The mark on the Club Buzz sign that left people scratching their heads","An apostrophe",["A question mark","An arrow","A dollar sign"],"yesterland.com/clubbuzz.html"],
-  ], "Dancing with Buzz"],
+  ], "Dinner with a Space Show"],
   ["Window Shopping in Tomorrowland","park", [
     ["The ride that passed behind glass above the Character Shop","The PeopleMover",["The Monorail","The Skyway","Rocket Rods"],"yesterland.com/charshop.html"],
     ["The colors of the Character Shop itself, so that the toys stood out","Black and white",["Red and gold","Blue and silver","Orange and brown"],"yesterland.com/charshop.html"],
     ["The Imagineer who designed the inside of the Character Shop","Rolly Crump",["Mary Blair","John Hench","Bob Gurr"],"yesterland.com/charshop.html"],
-    ["What the Character Shop became when Star Tours opened next door","The Star Trader",["The Droid Depot","The Little Green Men Store","The Space Station Store"],"yesterland.com/charshop.html"],
+    ["What the Character Shop became when Star Tours opened next door","The Star Trader",["The Star Bazaar","The Star Port","The Droid Depot"],"yesterland.com/charshop.html"],
     ["What was in the Character Shop's place before 1967","Fun Photos",["The Bathroom of Tomorrow","A post office","Hobbyland"],"yesterland.com/charshop.html"],
   ]],
   ["Forty Years of NASA","park", [
@@ -1640,19 +1640,19 @@ export const HARDER = [
     ["Bear Country's new name when Splash Mountain opened","Critter Country",["Hollow Country","Briar Country","Honey Country"],"yesterland.com/whosafraid.html"],
   ]],
   ["Biography of a Park","park", [
-    ["Besides Diane and Sharon, a book calls this Walt Disney's third child","Disneyland",["Mickey Mouse","The studio","The Carolwood railroad"],"yesterland.com/disneylandstory.html"],
+    ["Besides Diane and Sharon, a book calls this the third child of their father","Disneyland",["Mickey Mouse","The studio","The Carolwood railroad"],"yesterland.com/disneylandstory.html"],
     ["How many years of the park Walt lived to see","11",["5","8","16"],"yesterland.com/disneylandstory.html"],
     ["The author of The Disneyland Story, called a biography of the park","Sam Gennawey",["Neal Gabler","Jim Korkis","Bob Thomas"],"yesterland.com/disneylandstory.html"],
     ["The chapter that covers 1970 to 1984 in The Disneyland Story is called this","Carrying On",["Starting Over","Growing Pains","Lost Years"],"yesterland.com/disneylandstory.html"],
     ["What experts did when they heard the idea for Disneyland, says the review","Laughed at it",["Copied it","Paid for it","Kept it secret"],"yesterland.com/disneylandstory.html"],
   ]],
   ["Before They Were Pixar","pixar", [
-    ["The 1981 film about a long dinner talk that named the 1984 computer cartoon by the later Pixar team","My Dinner with Andre",["Babette's Feast","Big Night","The Discreet Charm"],"The Adventures of André & Wally B."],
+    ["The 1981 film about a long dinner talk that named the 1984 computer cartoon by the later Pixar team","My Dinner with Andre",["My Supper with Wally","Dinner at Eight","Babette's Feast"],"The Adventures of André & Wally B."],
     ["The film company whose computer group made André & Wally B.","Lucasfilm",["Paramount","Universal","Amblin"],"The Adventures of André & Wally B."],
     ["The illustrator who inspired the forest light in André & Wally B.","Maxfield Parrish",["Norman Rockwell","N. C. Wyeth","Edward Hopper"],"The Adventures of André & Wally B."],
     ["The film effect that André & Wally B. brought to computer animation","Motion blur",["Lens flare","Slow motion","Split screen"],"The Adventures of André & Wally B."],
     ["The name of the bicycle shop in Red's Dream","Eben's Bikes",["Al's Wheels","Lou's Cycles","Bill's Bikes"],"Red's Dream"],
-  ], "Unicycles and Bumblebees"],
+  ], "Wheels and Wings"],
   ["Street Music and Tractor Beams","pixar", [
     ["The two rival musicians in the short One Man Band","Bass and Treble",["Forte and Piano","Flat and Sharp","Rondo and Coda"],"One Man Band (film)"],
     ["The girl with the gold coin in One Man Band","Tippy",["Penny","Goldie","Melody"],"One Man Band (film)"],
@@ -1693,7 +1693,7 @@ export const HARDER = [
     ["The name of the restaurant in Small Fry","Poultry Palace",["Pizza Planet","Cluck Bucket","Chicken Castle"],"Small Fry (film)"],
     ["The action hero found in the motel by Jessie","Combat Carl",["Duke Caboom","Captain Zip","Major Mike"],"Toy Story of Terror!"],
     ["The leader of the Battlesaurs in Toy Story That Time Forgot","Reptillus Maximus",["Rexus Rufus","Tricerion","Goliathon"],"Toy Story That Time Forgot"],
-    ["The insult Rex gets before the bathtub party","Partypooper Rex",["Boring Rex","Scaredy Rex","Killjoy Rex"],"Partysaurus Rex"],
+    ["The insult Rex gets before the bathtub party","Partypooper Rex",["Party Crasher Rex","Party Killer Rex","Boring Rex"],"Partysaurus Rex"],
   ], "Toons with Toys"],
   ["Famous Old Toys","pixar", [
     ["The comedy legend who voices a toy chair for Forky","Carol Burnett",["Lucille Ball","Lily Tomlin","Phyllis Diller"],"Forky Asks a Question"],
@@ -1712,7 +1712,7 @@ export const HARDER = [
   ["One Last Date","pixar", [
     ["What Carl uses black dye on before his date","His hair and eyebrows",["His shoes and belt","His suit and tie","His cane and hat"],"Carl's Date"],
     ["The lady Carl has a date with","Ms. Meyers",["Ms. Muntz","Mrs. Peterson","Ms. Rivera"],"Carl's Date"],
-    ["The Dug series that Carl's Date closes","Dug Days",["Dog Tales","Squirrel!","Dug & Co."],"Carl's Date"],
+    ["The Dug series that Carl's Date closes","Dug Days",["Dug Tales","Dug & Co.","Squirrel!"],"Carl's Date"],
     ["The film Carl's Date was shown with in cinemas","Elemental",["Lightyear","Soul","Elio"],"Carl's Date"],
     ["Who voices Dug and also directed Carl's Date","Bob Peterson",["Pete Docter","Jim Capobianco","Angus MacLane"],"Carl's Date"],
   ]],
@@ -1757,9 +1757,9 @@ export const HARDER = [
     ["The coach Denzel Washington plays in Remember the Titans","Herman Boone",["Bill Yoast","Gerry Bertier","Julius Campbell"],"Remember the Titans"],
     ["The job of the pitcher in The Rookie before he makes the big leagues","Science teacher",["Farmer","Truck driver","Policeman"],"The Rookie (2002 film)"],
     ["How fast the teacher in The Rookie throws at his tryout, in mph","98",["78","88","108"],"The Rookie (2002 film)"],
-  ], "On the Ice and on the Bases"],
+  ], "Unlikely Teams"],
   ["The House on Medfield Street","live", [
-    ["What needs saving in Flubber, with Robin Williams' help","Medfield College",["Rutland College","Riverton Tech College","Harrington College"],"Flubber (film)"],
+    ["What needs saving in Flubber, with Robin Williams' help","Medfield College",["Medfield Bank","Medfield Library","Rutland College"],"Flubber (film)"],
     ["The flying robot assistant in Flubber","Weebo",["Sparky","Gizmo","Otto"],"Flubber (film)"],
     ["The actor who played the original Absent-Minded Professor","Fred MacMurray",["Dean Jones","Dick Van Dyke","Ed Wynn"],"The Absent-Minded Professor"],
     ["The nickname of the real chemistry professor behind the character","Dr. Boom",["Dr. Bubble","Dr. Bounce","Professor Bang"],"The Absent-Minded Professor"],
@@ -1771,7 +1771,7 @@ export const HARDER = [
     ["Who sang the title song of the 1965 That Darn Cat!","Bobby Darin",["Louis Prima","Dean Martin","Burl Ives"],"That Darn Cat!"],
     ["The job of Buddy's cruel first owner in Air Bud","Clown",["Butcher","Mailman","Lion tamer"],"Air Bud"],
     ["The one dog in Snow Dogs who is a border collie, not a husky","Nana",["Demon","Duchess","Yodel"],"Snow Dogs"],
-  ], "Cats and Dogs on the Road"],
+  ], "The Long Way Home"],
   ["Wild West, Wild Kids","live", [
     ["The comedy duo who first teamed up in The Apple Dumpling Gang","Knotts and Conway",["Abbott and Costello","Martin and Lewis","Laurel and Hardy"],"The Apple Dumpling Gang (film)"],
     ["What the orphans of The Apple Dumpling Gang find in their mine","A huge gold nugget",["A map","A skeleton","Silver spoons"],"The Apple Dumpling Gang (film)"],
@@ -1788,7 +1788,7 @@ export const HARDER = [
   ]],
   ["Glad Games and Leprechauns","live", [
     ["Hayley Mills' very first film for Disney","Pollyanna",["The Parent Trap","That Darn Cat!","Summer Magic"],"Pollyanna (1960 film)"],
-    ["The strict aunt in Pollyanna","Aunt Polly",["Aunt Em","Aunt March","Aunt Sarah"],"Pollyanna (1960 film)"],
+    ["The strict aunt who takes in the orphan with the glad game","Aunt Polly",["Aunt Em","Aunt March","Aunt Sarah"],"Pollyanna (1960 film)"],
     ["The future James Bond who sings in Darby O'Gill and the Little People","Sean Connery",["Roger Moore","Timothy Dalton","George Lazenby"],"Darby O'Gill and the Little People"],
     ["The king of the leprechauns in Darby O'Gill","Brian",["Patrick","Finn","Seamus"],"Darby O'Gill and the Little People"],
     ["What Darby's rival sees when he looks into the sack with the leprechaun king","A rabbit",["A goose","A stone","A pot of gold"],"Darby O'Gill and the Little People"],
@@ -1819,7 +1819,7 @@ export const HARDER = [
     ["Balthazar, Veronica and Horvath were once the apprentices of this wizard","Merlin",["Yen Sid","Prospero","Gandalf"],"The Sorcerer's Apprentice (2010 film)"],
     ["A steel eagle comes to life here in The Sorcerer's Apprentice","The Chrysler Building",["The Empire State Building","Rockefeller Center","Grand Central"],"The Sorcerer's Apprentice (2010 film)"],
     ["What Dave studies in The Sorcerer's Apprentice","Physics",["Music","History","Medicine"],"The Sorcerer's Apprentice (2010 film)"],
-    ["The forbidden spell in Hocus Pocus 2","Magicae Maxima",["Hexus Totalus","Lumen Aeterna","Mortis Magna"],"Hocus Pocus 2"],
+    ["The forbidden spell in Hocus Pocus 2","Magicae Maxima",["Magicae Mortis","Magicae Aeterna","Hexus Totalus"],"Hocus Pocus 2"],
   ]],
   ["Butlers, Giants and Ghosts","live", [
     ["Eddie Murphy's job in the 2003 film The Haunted Mansion","Realtor",["Plumber","Lawyer","Ghost hunter"],"The Haunted Mansion (2003 film)"],
@@ -1838,13 +1838,13 @@ export const HARDER = [
   ["Jams, Clubs and Candles","live", [
     ["The country club in High School Musical 2","Lava Springs",["Palm Canyon","Coyote Ridge","Red Mesa"],"High School Musical 2"],
     ["Shane's boy band in Camp Rock","Connect 3",["Triple Jam","Hot Tunes","Big Time"],"Camp Rock"],
-    ["The last singing contest of the summer at Camp Rock","Final Jam",["Last Call","Encore Night","Battle of the Bands"],"Camp Rock"],
+    ["The last singing contest of the summer at Camp Rock","Final Jam",["Midnight Jam","Summer Jam","Battle of the Bands"],"Camp Rock"],
     ["The magic shop owner who tricks the girls in Hocus Pocus 2","Gilbert",["Billy","Max","Traske"],"Hocus Pocus 2"],
     ["The drugstore where the witches get fooled in Hocus Pocus 2","Walgreens",["CVS","Rite Aid","Duane Reade"],"Hocus Pocus 2"],
   ]],
   ["Behind Part of Your World","music", [
     ["The studio boss who nearly cut Part of Your World","Jeffrey Katzenberg",["Michael Eisner","Roy Disney","Frank Wells"],"Part of Your World"],
-    ["The kind of theater song where a hero says what they long for","An I Want song",["An eleven o'clock number","An aria","A patter song"],"Part of Your World"],
+    ["The kind of theater song where a hero says what they long for","An I Want song",["An I Am song","A farewell song","A patter song"],"Part of Your World"],
     ["Who recorded Ursula's song as a sample to win over Pat Carroll","Howard Ashman",["Alan Menken","Elton John","John Musker"],"Poor Unfortunate Souls"],
     ["The stage musical Jodi Benson had done with Howard Ashman before Ariel","Smile",["Annie","Godspell","Pippin"],"Part of Your World"],
     ["The composer of the Can-Can that follows Les Poissons","Offenbach",["Bizet","Strauss","Rossini"],"Les Poissons"],
@@ -1893,7 +1893,7 @@ export const HARDER = [
   ]],
   ["Greeks, Bells and Rivers","music", [
     ["The kind of church music chosen for the Muses in Hercules","Gospel",["Gregorian chant","Hymns","Organ fugues"],"Hercules (soundtrack)"],
-    ["The British girl group first asked to play the Muses","The Spice Girls",["The Nolans","The Sugababes","The Bangles"],"Hercules (soundtrack)"],
+    ["The British girl group first asked to play the Muses","The Spice Girls",["Girls Aloud","The Weather Girls","The Sugababes"],"Hercules (soundtrack)"],
     ["The villain who sings Hellfire","Frollo",["Hades","Ratcliffe","Clayton"],"Hellfire (song)"],
     ["The gentle song by Quasimodo that comes right before Hellfire","Heaven's Light",["Out There","A Guy Like You","Sanctuary"],"Hellfire (song)"],
     ["The musical whose Something's Coming inspired Just Around the Riverbend","West Side Story",["Oklahoma!","Guys and Dolls","My Fair Lady"],"Just Around the Riverbend"],
@@ -1942,7 +1942,7 @@ export const HARDER = [
   ]],
   ["The Voice of Snow White","people", [
     ["What Adriana Caselotti was paid in all for playing Snow White","$970",["$97","$9,700","$25,000"],"Adriana Caselotti"],
-    ["The job of Adriana Caselotti's father","Voice teacher",["Baker","Tailor","Doctor"],"Adriana Caselotti"],
+    ["The job of Adriana Caselotti's father","Voice teacher",["Piano teacher","Dance teacher","Doctor"],"Adriana Caselotti"],
     ["The opera star who took lessons from Adriana Caselotti's sister","Maria Callas",["Joan Sutherland","Beverly Sills","Leontyne Price"],"Adriana Caselotti"],
     ["Who voiced the Evil Queen in Snow White","Lucille La Verne",["Eleanor Audley","Verna Felton","Betty Lou Gerson"],"Lucille La Verne"],
     ["The two Shakespeare parts Lucille La Verne played back to back at 14: Lady Macbeth and her","Juliet",["Ophelia","Portia","Desdemona"],"Lucille La Verne"],
@@ -2039,10 +2039,10 @@ export const HARDER = [
     ["The film Stage 3 in Burbank was given a deep water tank for","20,000 Leagues Under the Sea",["Swiss Family Robinson","Treasure Island","The Island at the Top of the World"],"Walt Disney Studios (Burbank)"],
   ]],
   ["Surf City Coaster","anaheim", [
-    ["The first name announced for California Screamin'","Surf City Wipeout",["Pacific Plunge","Wave Rider","Boardwalk Bullet"],"Incredicoaster"],
+    ["The first name announced for California Screamin'","Surf City Wipeout",["Surf City Plunge","Surf City Bullet","Wave Rider"],"Incredicoaster"],
     ["The song that the name California Screamin' plays on","California Dreamin'",["California Girls","Surfin' USA","Hotel California"],"Incredicoaster"],
     ["The only ride at the Disneyland Resort that turns you upside down","Incredicoaster",["Space Mountain","Matterhorn","Goofy's Sky School"],"Incredicoaster"],
-    ["What the Incredicoaster was built to look like though it is steel","A wooden coaster",["A mine train","A dragon","A bridge"],"Incredicoaster"],
+    ["What the Incredicoaster was built to look like though it is steel","A wooden coaster",["A space coaster","A toy coaster","A mine train"],"Incredicoaster"],
     ["The company that built the coaster on Pixar Pier","Intamin",["Arrow","Vekoma","Mack"],"Incredicoaster"],
   ], "Incredible Speed"],
   ["Boom Goes the Tower","anaheim", [
@@ -2058,7 +2058,7 @@ export const HARDER = [
     ["What Boudin has kept alive since the Gold Rush","Its starter culture",["Its oven fire","A fig tree","A pet parrot"],"Boudin Bakery"],
     ["The country where Mr. Ghirardelli sold sweets before California","Peru",["Mexico","Cuba","Chile"],"Ghirardelli Chocolate Company"],
     ["The Swiss chocolate maker that owns Ghirardelli","Lindt",["Nestlé","Toblerone","Suchard"],"Ghirardelli Chocolate Company"],
-  ], "Sweet and Sour California"],
+  ], "Tastes of California"],
   ["Theater in a Circle","anaheim", [
     ["The year the real Carthay Circle Theatre was torn down","1969",["1937","1955","1984"],"Carthay Circle Theatre"],
     ["Who the name Carthay came from","A developer named McCarthy",["A film star","A Roman city","An architect named Carter"],"Carthay Circle Theatre"],
@@ -2155,14 +2155,14 @@ export const HARDER = [
     ["What a Test Track vehicle is really, like a famous toy","A slot car",["A bumper car","A go-kart","A model train"],"Test Track"],
     ["The ride that stood where Mission: Space is","Horizons",["World of Motion","Body Wars","Kitchen Kabaret"],"Mission: Space"],
     ["What Mission: Space really does to make you feel a rocket launch","Whirls you around",["Drops you","Shakes the floor","Blows wind"],"Mission: Space"],
-    ["The Epcot restaurant that seems to float above the Earth","Space 220",["Orbit 7","Galaxy Grill","Star Diner"],"Mission: Space"],
+    ["The Epcot restaurant that seems to float above the Earth","Space 220",["Space Galley","Space Table","Orbit 7"],"Mission: Space"],
   ], "Blast Off at Epcot"],
   ["Figment and Friends","world", [
     ["The red-bearded airship pilot who invented Figment","Dreamfinder",["Professor Marvel","Mr. Imagine","Captain Spark"],"Journey into Imagination with Figment"],
     ["Figment's theme song","One Little Spark",["Tomorrow's Child","Golden Dreams","Magic Journeys"],"Journey into Imagination with Figment"],
-    ["The first name of the boat ride Living with the Land","Listen to the Land",["Song of the Seed","Harvest Theater","Down on the Farm"],"Living with the Land"],
+    ["The first name of the boat ride Living with the Land","Listen to the Land",["Song of the Land","Harvest of the Land","Down on the Farm"],"Living with the Land"],
     ["The way plants grow without soil on Living with the Land","Hydroponics",["Photosynthesis","Grafting","Composting"],"Living with the Land"],
-    ["The base under the sea at Epcot's aquarium","SeaBase Alpha",["Station Nautilus","Deep Six","Atlantis One"],"The Seas with Nemo & Friends"],
+    ["The base under the sea at Epcot's aquarium","SeaBase Alpha",["SeaLab One","SeaStation Nautilus","Deep Six"],"The Seas with Nemo & Friends"],
   ]],
   ["Inside the Body, Among Dinosaurs","world", [
     ["Where the splinter sits in Epcot's old ride Body Wars","Left index finger",["Right thumb","Left pinky","Right ring finger"],"Body Wars"],
@@ -2172,19 +2172,19 @@ export const HARDER = [
     ["The dinosaur guests had to bring back on the ride Dinosaur, in the film's cast too","Iguanodon",["Triceratops","Stegosaurus","Velociraptor"],"Dinosaur (Disney's Animal Kingdom)"],
   ]],
   ["Rooms with a View","world", [
-    ["The famous Yellowstone inn behind the Wilderness Lodge","Old Faithful Inn",["Ahwahnee","El Tovar","Many Glacier"],"Disney's Wilderness Lodge"],
+    ["The famous Yellowstone inn behind the Wilderness Lodge","Old Faithful Inn",["Canyon Inn","Grizzly Inn","El Tovar"],"Disney's Wilderness Lodge"],
     ["What bubbles and spouts outside the Wilderness Lodge","A geyser",["A whale","A volcano","An oil well"],"Disney's Wilderness Lodge"],
     ["The seaside landmark near San Diego that inspired the Grand Floridian","Hotel del Coronado",["The Beverly Hills Hotel","La Valencia","Mission Inn"],"Disney's Grand Floridian Resort & Spa"],
-    ["The man-made lagoon by the Grand Floridian","Seven Seas Lagoon",["Crescent Lake","Bay Lake","World Showcase Lagoon"],"Disney's Grand Floridian Resort & Spa"],
+    ["The man-made lagoon by the Grand Floridian","Seven Seas Lagoon",["World Showcase Lagoon","Crescent Lagoon","Bay Lake"],"Disney's Grand Floridian Resort & Spa"],
     ["The architect of the lodges in Florida and the Grand Californian","Peter Dominick",["Frank Gehry","Michael Graves","Robert Stern"],"Disney's Animal Kingdom Lodge"],
   ], "Sleepover in Florida"],
   ["Storms, Springs and Islands","world", [
     ["The shrimp boat stuck on the mountain of Typhoon Lagoon","Miss Tilly",["Lucky Lou","Sea Biscuit","Molly Brown"],"Disney's Typhoon Lagoon"],
     ["The mountain at Typhoon Lagoon","Mount Mayday",["Mount Gushmore","Mount Splashmore","Mount Monsoon"],"Disney's Typhoon Lagoon"],
-    ["The name of Disney Springs from 1997 to 2015","Downtown Disney",["Pleasure Island","Disney Landing","Lakeside Village"],"Disney Springs"],
+    ["The name of Disney Springs from 1997 to 2015","Downtown Disney",["Disney Landing","Disney Lakeside","Pleasure Island"],"Disney Springs"],
     ["What Discovery Island at Walt Disney World was until 1999","A nature park",["A golf course","A hotel","A water slide"],"Discovery Island (Bay Lake)"],
     ["What Radio Nick paid for that island in the 1930s","$800",["$8","$8,000","$80,000"],"Discovery Island (Bay Lake)"],
-  ], "Water and Shopping"],
+  ], "Outside the Parks"],
   ["The Town Disney Built","world", [
     ["The Florida town that Disney founded in the 1990s","Celebration",["Seaside","Harmony","Imagination"],"Celebration, Florida"],
     ["What Michael Graves designed in Disney's town","The post office",["The school","The bank","The movie theater"],"Celebration, Florida"],
@@ -2210,9 +2210,9 @@ export const HARDER = [
     ["The author behind DisneySea's Mysterious Island","Jules Verne",["H. G. Wells","Daniel Defoe","Jonathan Swift"],"Mysterious Island (Tokyo DisneySea)"],
     ["Sindbad's song by Alan Menken: this of Your Heart","Compass",["Anchor","Treasure","Harbor"],"Sindbad's Storybook Voyage"],
     ["The animal friend given to Sindbad to make his ride less scary: this tiger cub","Chandu",["Rajah","Abu","Shan"],"Sindbad's Storybook Voyage"],
-    ["The haunted hotel of DisneySea's Tower of Terror","Hotel Hightower",["Hotel Hollywood","Hotel Harrington","Hotel Miramar"],"The Twilight Zone Tower of Terror"],
+    ["The haunted hotel of DisneySea's Tower of Terror","Hotel Hightower",["Hotel Skytower","Hotel Goldtower","Hotel Miramar"],"The Twilight Zone Tower of Terror"],
     ["The elevators into the Earth at DisneySea","Terravators",["Hydrolators","Lavalifts","Magmators"],"Journey to the Center of the Earth (attraction)"],
-  ], "Volcanoes and Sailors"],
+  ], "Sailors and Captains"],
   ["Wings Over Tomorrowland","world", [
     ["The airline that paid for the old ride If You Had Wings","Eastern",["Delta","Pan Am","TWA"],"If You Had Wings"],
     ["The composer of the theme for If You Had Wings","Buddy Baker",["George Bruns","Paul Smith","Oliver Wallace"],"If You Had Wings"],
@@ -2228,7 +2228,7 @@ export const HARDER = [
     ["What Panchito and José ride through the air on the Gran Fiesta Tour","A magic serape",["A sombrero","A kite","A piñata"],"Gran Fiesta Tour Starring The Three Caballeros"],
   ]],
   ["Paris, Hong Kong and Shanghai","world", [
-    ["The old name of Disney Adventure World in Paris","Walt Disney Studios Park",["Disney Village Park","Discovery Park","Euro Studios"],"Disney Adventure World"],
+    ["The old name of Disney Adventure World in Paris","Walt Disney Studios Park",["Disney Discovery Park","Disney Village Park","Euro Studios"],"Disney Adventure World"],
     ["The punning name of the water tank with mouse ears in Disneyland Paris","Earffel Tower",["Mouse Mast","Mickey's Peak","Notre Drip"],"Disney Adventure World"],
     ["The two languages mixed on Remy's ride","English and French",["French and Italian","English and Spanish","German and French"],"Remy's Ratatouille Adventure"],
     ["What stands for giant blades of grass in Toy Story Land","Bamboo",["Palm trees","Green pipes","Corn"],"Toy Story Land"],
@@ -2288,7 +2288,7 @@ export const HARDER = [
     ["Pepper Ann was the first Disney TV cartoon created by one of these","A woman",["A teenager","A rock band","A puppeteer"],"Pepper Ann"],
     ["The mother of Penny in The Proud Family has this job","Veterinarian",["Lawyer","Teacher","Singer"],"The Proud Family"],
     ["How many missing experiments Lilo and Stitch look for in their series","623",["101","250","999"],"Lilo & Stitch: The Series"],
-    ["Jungle Cubs shows the animals of this film when they were little","The Jungle Book",["The Lion King","Tarzan","Dumbo"],"Jungle Cubs"],
+    ["Jungle Cubs shows the animals of this film when they were little","The Jungle Book",["George of the Jungle","Jungle 2 Jungle","The Lion King"],"Jungle Cubs"],
   ]],
   ["Small Viewers, Big Facts","people", [
     ["The kingdom of Sofia the First","Enchancia",["Arendelle","Avalor","Corona"],"Sofia the First"],
@@ -2298,7 +2298,7 @@ export const HARDER = [
     ["The job of Doc McStuffins' mother","Doctor",["Pilot","Toy maker","Judge"],"Doc McStuffins"],
   ], "For the Smallest Viewers"],
   ["Faces and Voices","people", [
-    ["Tim Allen, the voice of Buzz Lightyear, played this handy TV father","Tim Taylor",["Danny Tanner","Al Bundy","Ray Barone"],"Tim Allen"],
+    ["Tim Allen, the voice of Buzz Lightyear, played this handy TV father","Tim Taylor",["Tim Tanner","Tim Baxter","Ray Barone"],"Tim Allen"],
     ["The alien Robin Williams played on TV before he was the Genie","Mork",["Alf","Spock","Marvin"],"Robin Williams"],
     ["He was the Genie's voice in The Return of Jafar, instead of Robin Williams","Dan Castellaneta",["Jim Cummings","Hank Azaria","Billy West"],"Genie (Disney)"],
     ["The voice of Mufasa had this trouble with speaking as a child","A stutter",["A lisp","No voice at all","A cough"],"James Earl Jones"],
@@ -2341,11 +2341,11 @@ export const HARDER = [
   ]],
   ["Ghostly Notes","music", [
     ["How the organist recorded \"Grim Grinning Ghosts\" to get a strange sound","Backwards",["Blindfolded","Under water","With one finger"],"Grim Grinning Ghosts"],
-    ["The second title of \"Grim Grinning Ghosts\"","The Screaming Song",["The Graveyard Waltz","The Midnight March","The Spooky Polka"],"Grim Grinning Ghosts"],
+    ["The second title of \"Grim Grinning Ghosts\"","The Screaming Song",["The Graveyard Song","The Midnight Song","The Spooky Polka"],"Grim Grinning Ghosts"],
     ["The composer of the pirates' song at Disneyland, who also wrote \"The Ballad of Davy Crockett\"","George Bruns",["Buddy Baker","Oliver Wallace","Paul Smith"],"Yo Ho (A Pirate's Life for Me)"],
     ["The singing group on Disneyland's pirate song","The Mellomen",["The Dapper Dans","The Beach Boys","The Four Tops"],"Yo Ho (A Pirate's Life for Me)"],
     ["The TV cartoon whose air pirates sang a joke version of the pirate song in 1992","TaleSpin",["DuckTales","Darkwing Duck","Goof Troop"],"Yo Ho (A Pirate's Life for Me)"],
-  ], "Songs of the Haunted House and the Pirate Ship"],
+  ], "Songs of Two Famous Rides"],
   ["Two Brothers at the Piano","music", [
     ["The city where Richard Sherman, of the Sherman Brothers, was born","New York",["Chicago","Boston","Vienna"],"Richard M. Sherman"],
     ["The father of the Sherman Brothers did this for a living","He wrote songs",["He built pianos","He drew cartoons","He sold records"],"Richard M. Sherman"],
@@ -2368,7 +2368,7 @@ export const HARDER = [
     ["The first musical among the Disney Channel's own films","The Cheetah Girls",["High School Musical","Camp Rock","Teen Beach Movie"],"The Cheetah Girls (film)"],
   ], "Three Musicals"],
   ["The Oldest Tune at Disney","music", [
-    ["\"Lavender Blue,\" sung in So Dear to My Heart, began as this","An English folk song",["A Swiss yodel","A sea captain's march","A Broadway show tune"],"Lavender's Blue"],
+    ["\"Lavender Blue,\" sung in So Dear to My Heart, began as this","An English folk song",["A Swiss folk song","A Broadway show song","A sea captain's march"],"Lavender's Blue"],
     ["The century \"Lavender Blue\" comes from, long before Disney used it","The 17th",["The 13th","The 19th","The 20th"],"Lavender's Blue"],
     ["The words that follow \"Lavender's blue\" in the song","Dilly dilly",["Hey nonny","Fiddle dee dee","Tra la la"],"Lavender's Blue"],
     ["He wrote the music of \"Give a Little Whistle\" and \"When You Wish Upon a Star\"","Leigh Harline",["Frank Churchill","Oliver Wallace","Paul Smith"],"Give a Little Whistle"],
@@ -2405,7 +2405,7 @@ export const HARDER = [
   ["By the Sea in Tokyo","world", [
     ["Tokyo DisneySea grew out of a plan for this city in California","Long Beach",["San Diego","Santa Monica","Oakland"],"Tokyo DisneySea"],
     ["The old ocean liner that was to star in the California plan behind Tokyo DisneySea","Queen Mary",["Titanic","Queen Elizabeth 2","Lusitania"],"Tokyo DisneySea"],
-    ["The company that owns Tokyo's Disney parks","Oriental Land Company",["Tokyo Railway Company","Studio Ghibli","Nippon Resorts"],"Tokyo DisneySea"],
+    ["The company that owns Tokyo's Disney parks","Oriental Land Company",["Tokyo Bay Company","Maihama Resort Company","Studio Ghibli"],"Tokyo DisneySea"],
     ["The name of the California plan that became Tokyo DisneySea","Port Disney",["Disney Harbor","Disney Quay","Mickey's Marina"],"Tokyo DisneySea"],
     ["The month in 2001 when Tokyo DisneySea opened","September",["March","June","December"],"Tokyo DisneySea"],
   ], "Tokyo Bay"],

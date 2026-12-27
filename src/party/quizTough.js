@@ -18,7 +18,7 @@ export const TOUGH = [
   ["Behind the Baton","film", [
     ["The demon who wakes on Bald Mountain in Fantasia","Chernabog",["Maleficent","Mozenrath","Lucifer"],"Fantasia (1940 film)"],
     ["The composer of The Rite of Spring, where dinosaurs walk in Fantasia","Igor Stravinsky",["Paul Dukas","Modest Mussorgsky","Amilcare Ponchielli"],"Fantasia (1940 film)"],
-    ["The sound system with many speakers that was made for a 1940 Disney film","Fantasound",["Sensurround","Cinerama","Vitaphone"],"Fantasia (1940 film)"],
+    ["The sound system with many speakers that was made for a 1940 Disney film","Fantasound",["Symphosound","Stereosound","Vitaphone"],"Fantasia (1940 film)"],
     ["The Chinese American artist whose paintings gave Bambi its misty forest","Tyrus Wong",["Eyvind Earle","Gustaf Tenggren","Kay Nielsen"],"Bambi"],
     ["The master of ceremonies who speaks between the pieces in Fantasia","Deems Taylor",["Milton Cross","Leonard Bernstein","Orson Welles"],"Fantasia (1940 film)"],
   ], "Fantasia and Bambi"],
@@ -45,7 +45,7 @@ export const TOUGH = [
   ], "Cats and Dogs"],
   ["Bears, Bows and Swords","film", [
     ["One man voiced Baloo, Thomas O'Malley and Little John","Phil Harris",["Louis Prima","Pat Buttram","Sebastian Cabot"],"Phil Harris"],
-    ["The bandleader who voiced King Louie","Louis Prima",["Louis Armstrong","Phil Harris","Cab Calloway"],"The Jungle Book (1967 film)"],
+    ["The bandleader who voiced King Louie","Louis Prima",["Louis Armstrong","Louis Jordan","Phil Harris"],"The Jungle Book (1967 film)"],
     ["The actor who gave Shere Khan his silky voice","George Sanders",["Vincent Price","Peter Ustinov","Basil Rathbone"],"The Jungle Book (1967 film)"],
     ["The author of the novel The Sword in the Stone","T. H. White",["C. S. Lewis","Howard Pyle","J. R. R. Tolkien"],"The Sword in the Stone (1963 film)"],
     ["The country singer who voiced the rooster in Robin Hood","Roger Miller",["Johnny Cash","Glen Campbell","Burl Ives"],"Robin Hood (1973 film)"],
@@ -167,10 +167,10 @@ export const TOUGH = [
     ["The director of Toy Story","John Lasseter",["Pete Docter","Andrew Stanton","Lee Unkrich"],"Toy Story"],
     ["The comedian who was the voice of Mr. Potato Head","Don Rickles",["Jim Varney","Rodney Dangerfield","Bob Newhart"],"Toy Story"],
     ["The voice of Rex the nervous dinosaur","Wallace Shawn",["John Ratzenberger","Jeff Garlin","Joe Pesci"],"Toy Story"],
-    ["The Pixar short whose success opened the way to Toy Story","Tin Toy",["Luxo Jr.","Knick Knack","Red's Dream"],"Toy Story"],
+    ["The Pixar short whose success opened the way to Toy Story","Tin Toy",["The Toy Box","Toy Parade","Luxo Jr."],"Toy Story"],
   ], "Toy Story"],
   ["The Toys Come Back","pixar", [
-    ["Woody was once the star of this old puppet show","Woody's Roundup",["Howdy Woody","Cowboy Junction","The Sheriff's Corner"],"Toy Story 2"],
+    ["Woody was once the star of this old puppet show","Woody's Roundup",["Woody's Wild West","Woody's Corral","Cowboy Junction"],"Toy Story 2"],
     ["The voice of Jessie the cowgirl","Joan Cusack",["Annie Potts","Laurie Metcalf","Reba McEntire"],"Toy Story 2"],
     ["She sings \"When She Loved Me\" in Toy Story 2","Sarah McLachlan",["Celine Dion","Alanis Morissette","Shania Twain"],"Toy Story 2"],
     ["The voice of Ken in Toy Story 3","Michael Keaton",["Neil Patrick Harris","Timothy Dalton","Keanu Reeves"],"Toy Story 3"],
@@ -300,7 +300,7 @@ export const TOUGH = [
     ["The former circus clown who was the first voice of Goofy","Pinto Colvig",["Clarence Nash","Bill Farmer","Billy Bletcher"],"Pinto Colvig"],
     ["The Donald Duck cartoon that won an Oscar in wartime","Der Fuehrer's Face",["Good Scouts","Truant Officer Donald","The New Spirit"],"Der Fuehrer's Face"],
     ["He became the voice of Donald Duck after Clarence Nash","Tony Anselmo",["Bill Farmer","Jim Cummings","Wayne Allwine"],"Tony Anselmo"],
-    ["The 1930 cartoon with the bloodhounds that became Pluto","The Chain Gang",["The Picnic","The Moose Hunt","The Fire Fighters"],"Pluto (Disney)"],
+    ["The 1930 cartoon with the bloodhounds that became Pluto","The Chain Gang",["The Road Gang","The Prison Gang","The Picnic"],"Pluto (Disney)"],
   ], "The Gang"],
   ["Down in the Money Bin","people", [
     ["The sorceress who wants Scrooge's Number One Dime","Magica De Spell",["Madam Mim","Goldie O'Gilt","Webby Vanderquack"],"Scrooge McDuck"],
@@ -333,9 +333,9 @@ export const TOUGH = [
   ["Friends of Friends","people", [
     ["Minnie's little black and white cat came from this film","Pinocchio",["The Aristocats","Cinderella","Alice in Wonderland"],"Pinocchio (1940 film)"],
     ["The 1943 cartoon in which two chipmunks, later Chip and Dale, first appeared","Private Pluto",["Squatter's Rights","Two Chips and a Miss","Out of Scale"],"Chip 'n' Dale"],
-    ["The 1932 cartoon in which Goofy first appeared","Mickey's Revue",["The Whoopee Party","Orphan's Benefit","Clock Cleaners"],"Goofy"],
+    ["The 1932 cartoon in which Goofy first appeared","Mickey's Revue",["Mickey's Concert","Mickey's Picnic","The Whoopee Party"],"Goofy"],
     ["Black Pete is older than Mickey. He first appeared in this year","1925",["1928","1930","1934"],"Pete (Disney)"],
-    ["Mickey's friend with four horseshoes and a bowler hat","Horace Horsecollar",["Clarabelle Cow","Gus Goose","Dippy Dawg"],"Horace Horsecollar"],
+    ["Mickey's friend with four horseshoes and a bowler hat","Horace Horsecollar",["Henry Horsefeather","Harold Haystack","Clarabelle Cow"],"Horace Horsecollar"],
   ], "Friends of Mickey"],
   ["The Florida Files","world", [
     ["The first water park at Walt Disney World, closed since 2001","River Country",["Typhoon Lagoon","Blizzard Beach","Discovery Island"],"Disney's River Country"],
@@ -361,7 +361,7 @@ export const TOUGH = [
   ["Castles Round the World","world", [
     ["The name of the Paris resort when it opened in 1992","Euro Disney",["Disney Paris","Magic Europe","Disneyland France"],"Disneyland Paris"],
     ["Hong Kong Disneyland was built on this island","Lantau",["Kowloon","Lamma","Cheung Chau"],"Hong Kong Disneyland"],
-    ["The company that owns and runs the Tokyo Disney Resort","The Oriental Land Company",["The Walt Disney Company","Sony","Mitsui Parks"],"Tokyo Disney Resort"],
+    ["The company that owns and runs the Tokyo Disney Resort","The Oriental Land Company",["The Maihama Bay Company","The Tokyo Resort Company","Sony"],"Tokyo Disney Resort"],
     ["The castle of Shanghai Disneyland","Enchanted Storybook Castle",["Castle of Magical Dreams","Cinderella Castle","Sleeping Beauty Castle"],"Shanghai Disneyland"],
     ["Shanghai was the first park with a roller coaster based on this film","Tron",["Cars","Frozen","Zootopia"],"Tron Lightcycle Power Run"],
   ], "Parks of the World"],
