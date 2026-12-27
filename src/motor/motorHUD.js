@@ -5,6 +5,7 @@ import { rowsOf, timeOf } from './race.js';
 import { TIRE_COLORS } from './motorSet.js';
 import { ICON } from './signs.js';
 import { brakeSign } from './brakeSign.js';
+import { starOf } from './cheer.js';
 import { warning } from './steward.js';
 import { drawCar, hurtColor, hurtWord, partsOf } from './carPanel.js';
 import { DARK, TV, tvOf, tvPane } from './tv.js';
@@ -22,6 +23,7 @@ export function motorHUD(H, ses, ps, dt) {
   ps.forEach((p, n) => {
     const X = p.x * w, Y = (1 - p.y - p.h) * h, W = p.w * w, B = p.h * h, k = clamp(min(W / 1000, B / 600), 0.5, 1.5) * (H.size ?? 1), m = 14 * k, seat = p.seat, b = s.birds[seat.id]; g.save(); g.beginPath(); g.rect(X, Y, W, B); g.clip(); g.textBaseline = 'alphabetic'; const G = V ? tvPane(H, V, s, dt, n) : null;
     if (V && s.flag === 'film') { G.titles(X, Y, W, B, k, 15 - s.film, ICON(ses, ses.humans[0]).skip); g.restore(); return; }
+    if (s.flag === 'cheer') { cheerCard(n, X, Y, W, B, k); g.restore(); return; }
     if (V && (s.phase === 'done' || s.flag === 'over')) { G.winner(b, X, Y, W, B, k); g.restore(); return; }
     if (s.flag === 'film') { titles(n, X, Y, W, B, k); g.restore(); return; }
     if (s.flag === 'plan') { if (b.book) planCard(ses, b, X, Y, W, B, k); g.restore(); return; }
@@ -98,6 +100,11 @@ export function motorHUD(H, ses, ps, dt) {
   function names(p, b, X, Y, W, B, k) { for (const o of ses.view) { const q = s.birds[o.id]; if (o.id === b.id || q.gone || q.dnf) continue; const d = Math.hypot(o.x - ses.view[b.id].x, o.z - ses.view[b.id].z); if (d > (q.human >= 0 ? 160 : 45) || d < 7) continue; v3.set(o.x, o.y + 1.9, o.z).project(p.camera); if (v3.z > 1 || abs(v3.x) > 0.95 || abs(v3.y) > 0.9) continue; g.globalAlpha = q.human >= 0 ? 1 : clamp((45 - d) / 18, 0, 0.9); H.text(`${q.place} ${nice(q.name)}`, X + ((v3.x + 1) / 2) * W, Y + ((1 - v3.y) / 2) * B, 13 * k, { align: 'center', color: q.human >= 0 ? GOLD : CREAM }); g.globalAlpha = 1; } }
 
   // ---- the opening film
+  /** The winners' party: black bars, and who the picture is about. */
+  function cheerCard(n, X, Y, W, B, k) {
+    const bars = B * 0.07, i = starOf(s), o = s.birds[s.cast[i]], w2 = min(W * 0.6, 460 * k), x = X + 30 * k, y = Y + B - bars - 92 * k, tone = [GOLD, '#d5d9e2', '#d0915a'][i]; g.fillStyle = '#000'; g.fillRect(X, Y, W, bars); g.fillRect(X, Y + B - bars, W, bars); box(x, y, w2, 74 * k, 8 * k, INK, 0.9); g.fillStyle = tone; g.fillRect(x, y, 7 * k, 74 * k);
+    put(i ? nth(i + 1) : 'Winner', x + 20 * k, y + 22 * k, 15 * k, tone); put(o.name, x + 20 * k, y + 48 * k, 27 * k, CREAM, 'left', w2 - 34 * k); put(`${o.car.by}${o.from ? `, started ${nth(o.from)}` : ''}`, x + 20 * k, y + 66 * k, 13.5 * k, '#cfc6da', 'left', w2 - 34 * k); if (s.cheer > 1.2 && !n) put(ICON(ses, ses.humans[0]).skip, X + W - 30 * k, Y + bars * 0.65, 13 * k, '#cfc6da', 'right');
+  }
   function titles(n, X, Y, W, B, k) {
     const t = 15 - s.film, V = s.track.V, m = 34 * k, bars = B * 0.085; g.fillStyle = '#000'; g.fillRect(X, Y, W, bars); g.fillRect(X, Y + B - bars, W, bars); const fade = (a, z) => clamp(min((t - a) / 0.5, (z - t) / 0.5), 0, 1), base = Y + B - bars - 24 * k;
     let f = fade(0.6, 5.2); if (f > 0) { g.globalAlpha = f; H.text(V.name, X + m, base - 44 * k, 46 * k); H.text(V.real, X + m, base - 16 * k, 22 * k, { color: GOLD }); H.text(V.word, X + m, base + 8 * k, 16 * k); }

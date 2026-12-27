@@ -1,6 +1,7 @@
 // A whole race: the grid, the start, flags, stages, pit stops, damage, penalties and the finish, for stock cars and for grand prix cars. No drawing here.
 import { clamp, wrapAngle } from '../core/math.js';
 import { GRAND, STOCK, venueOf } from './venues.js';
+import { LONG, drive as party, startCheer } from './cheer.js';
 import { packGround } from './feel.js';
 import { easedBy, short, steward, unsafe } from './steward.js';
 import { along, headingAt, locate, near0, place, surface, trackOf } from './track.js';
@@ -61,7 +62,7 @@ export function motorGame(kind, info) {
     },
     own(s, b, inp) { b.mind.inp = inp; },
     step(s, dt) { advance(s, dt); drama(s, dt); },
-    over: (s) => s.flag === 'over', end(s) { settle(s); }, worth: (s, b) => 100 - b.place,
+    over: (s) => s.flag === 'over', end(s) { if (!s.cheered) settle(s); }, worth: (s, b) => 100 - b.place,
     sheet: (s) => sheetOf(s), card: (s, b) => (b.dnf && !b.fin ? 'Out' : `${b.points} points`), unit: 'points', helps: ['speed', 'accel', 'grip', 'stop'],
   };
   return G;
@@ -90,6 +91,7 @@ const everyone = (s, text, color) => people(s).forEach((b) => s.say(b, text, col
 function advance(s, dt) {
   const T = s.track, grand = T.kind === 'grand', A = s.birds; s.since = (s.since ?? 0) + dt;
   if (s.flag === 'film') { for (const b of A) b.events = b.events.filter((e) => e.type !== 'go'); s.film -= dt; const skip = people(s).filter((b) => b.mind.inp.jump || b.mind.inp.fire); if (s.film < 13.5 && skip.length) s.film = Math.min(s.film, 0); if (s.film <= 0) { s.film = 0; if (s.quali) startQuali(s); else planning(s); } publish(s, dt); return; }
+  if (s.flag === 'cheer') { s.cheer += dt; for (const b of A) b.events = b.events.filter((e) => e.type === 'radio'); if ((s.cheer > 1.2 && people(s).some((b) => b.mind.inp.jump || b.mind.inp.fire)) || s.cheer >= LONG(T.kind)) { s.cheer = LONG(T.kind); s.flag = 'over'; } party(s); return; }
   if (s.flag === 'plan') { planStep(s, dt); publish(s, dt); return; }
   if (s.flag === 'quali') qualiStep(s, dt); else if (s.flag !== 'grid') s.clock += dt;
   if (s.flag === 'grid') gridStep(s, dt); if (s.pace) paceCar(s, dt); if (s.caution) cautionStep(s, dt);
@@ -349,7 +351,7 @@ function referee(s, dt) {
     // On the two biggest ovals the apron is out of bounds for passing.
     if (!grand && s.rules && T.V.type === 'super' && b.d < -w - 1.6 && !b.pitReq && v > 40) { M.low = (M.low ?? 0) + dt; if (M.low > 0.5 && !M.lowSaid) { M.lowSaid = 6; s.say(b, 'Stay above the yellow line', '#ffd21f'); M.lowRank = b.place; } } else M.low = 0; if (M.lowSaid > 0) { M.lowSaid -= dt; if (M.lowSaid <= 0) { if (b.place < M.lowRank && b.human >= 0) penalty(s, b, 0, 'Passing below the yellow line'); M.lowSaid = 0; } }
   }
-  if (s.checkered) { const P = people(s), done = P.length ? P.every((b) => b.fin || b.dnf) : s.birds.some((b) => b.fin); s.tail = (s.tail ?? 0) + (done ? dt : 0); if (s.tail > 7 || s.clock - s.flagAt > 240 || (s.birds.every((b) => b.fin || b.dnf) && (s.flag !== 'yellow' || s.tail > 4))) s.flag = 'over'; } else if (s.birds.every((b) => b.dnf || b.gone) || (people(s).length && people(s).every((b) => b.dnf) && (s.tail = (s.tail ?? 0) + dt) > 9)) s.flag = 'over';
+  if (s.checkered) { const P = people(s), done = P.length ? P.every((b) => b.fin || b.dnf) : s.birds.some((b) => b.fin); s.tail = (s.tail ?? 0) + (done ? dt : 0); if (s.tail > 7 || s.clock - s.flagAt > 240 || (s.birds.every((b) => b.fin || b.dnf) && (s.flag !== 'yellow' || s.tail > 4))) over(s); } else if (s.birds.every((b) => b.dnf || b.gone) || (people(s).length && people(s).every((b) => b.dnf) && (s.tail = (s.tail ?? 0) + dt) > 9)) over(s);
 }
 function endStage(s) { const n = ++s.stage; s.order.slice(0, 10).forEach((id, i) => { s.birds[id].points += STAGE_POINTS[i]; s.birds[id].stageWins = (s.birds[id].stageWins ?? 0) + (i === 0 ? 1 : 0); }); const W = s.birds[s.order[0]]; people(s).forEach((b) => { if (b.place <= 10) s.say(b, `Stage ${n}: ${nth(b.place)}, ${STAGE_POINTS[b.place - 1]} points`, '#7ff5c0'); }); caution(s, `Stage ${n} goes to ${W.name}`, true); }
 
@@ -386,6 +388,8 @@ function publish(s, dt) {
   } void dt;
 }
 /** The final result: the second kind of tire that never came costs thirty seconds. */
+/** The race is over: straight to the results, or first to the winners' party if films are on and somebody is there to see it. The result stands before it begins. */
+function over(s) { if (s.films && people(s).length && s.birds[s.order[0]].fin) { settle(s); s.cheered = true; if (startCheer(s)) return; } s.flag = 'over'; }
 function settle(s) { const grand = grandOf(s); if (grand && s.twoKinds) for (const b of s.birds) if (b.fin && b.kinds.length < 2) { b.pen += 30; b.why = 'Only one kind of tire'; } ranking(s); for (const b of s.birds) { const p = grand ? (b.dnf && !b.fin ? 0 : GRAND_POINTS[b.place - 1] ?? 0) : STOCK_POINTS(b.place); b.points += p; if (!grand && s.fast?.id === b.id) b.points += 1; } }
 function sheetOf(s) {
   let behind = 0;   /* before anybody has finished: how far back from the leader, from car to car */
