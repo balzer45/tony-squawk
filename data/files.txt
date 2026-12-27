@@ -1,4 +1,4 @@
-# 0.127.0
+# 0.128.0
 5c349448f06aed959e6f 445 x Play.command
 14b4a691711a7509ac37 15083 - README.md
 6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
@@ -917,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-25feb66029b8bfc19bf0 23 - data/version.json
+c03523e162e875c0e9b4 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20459,7 +20459,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-a9d384ea110e397ab692 30765 - docs/5-roadmap.md
+8c37a9aa6d6bd5424457 31235 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20498,8 +20498,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-df3036bd161b8f2b45bf 528 - package-lock.json
-e327d33f9e28be5cba06 234 - package.json
+9aa3e8a07b15b33805b4 528 - package-lock.json
+0927ddad3ec3891b0b79 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20614,9 +20614,9 @@ e1918d27e4109fb040f0 13799 - src/hangout/things.js
 01fd1ef4bec4d79aafde 16898 - src/hangout/troubleSet.js
 087889b0d5a779f181db 47469 - src/hangout/venues.js
 5aeb98cf642eb67e1b57 24914 - src/hangout/yule.js
-63b041cb568be3aae019 19309 - src/input/InputManager.js
+ff2a4fcac3fa75676a4a 19742 - src/input/InputManager.js
 fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
-7c42f45529fbfa3e7b7b 11572 - src/input/force.js
+1e4ba63d08bf62a7f3ac 11728 - src/input/force.js
 b584b534f394e0a93a8a 11073 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 311a2723510b2975b3e0 5244 - src/input/wheels.js
@@ -20633,22 +20633,23 @@ d7f5be4411818f4ab6a7 12291 - src/motor/champ.js
 0a5bff6bffcedc3481f2 2966 - src/motor/driver.js
 dffb80ba3943b731863f 13576 - src/motor/factory.js
 b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
+2781abc0bb90a6999240 4204 - src/motor/feel.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
 89a9b5993d08a09e95fb 3283 - src/motor/garage.js
 bf0375ca8a0255904868 14180 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
-15e40f7c1b01d0e509a9 3397 - src/motor/hands.js
+f2df6157f8ef5504607d 3555 - src/motor/hands.js
 7ac36112bb9f68659ee3 59431 - src/motor/land.js
 ce09c6a9cea99047393e 4739 - src/motor/level.js
 7f49960b4bc8d9265d74 2978 - src/motor/line.js
 238fc7a4876bc6ea3487 22784 - src/motor/motorHUD.js
-4c221412c1bfbeeddee5 42422 - src/motor/motorSet.js
+11baa7cc6aaf5484bc5b 43333 - src/motor/motorSet.js
 51c5e53d6a0301be8574 25849 - src/motor/motorSound.js
 6b9784984d6416447962 40403 - src/motor/outlines.js
 7c8c204feb8f74468c10 24546 - src/motor/photo.js
 28fe6b048a08732046ce 20145 - src/motor/physics.js
 d614977d9c146f0b1b83 139 - src/motor/points.js
-a395a044e101e2649761 70408 - src/motor/race.js
+d9909f4cc9c9c5f01d3b 70650 - src/motor/race.js
 80043909d147b2204098 3752 - src/motor/raceRadio.js
 b84101761008a4657679 23314 - src/motor/raceTalk.js
 f8f7a093fac9b82172b8 5604 - src/motor/road.js
@@ -21032,6 +21033,7 @@ f0c34e07f549c34fab7d 6300 - test/booth.test.mjs
 54c52128ef6dfc474dd3 6200 - test/browser-harness.js
 d565f3e0e15805cf9db7 2958 - test/camp-check.js
 f62199128b82d79ecd0a 20244 - test/campaign.test.mjs
+5e5cbcc93054a3961e4f 6212 - test/car-feel.test.mjs
 77efd3d56061f0fe3d10 3757 - test/car-panel.test.mjs
 8c17a6cddc13123f4001 5924 - test/career-foe.test.mjs
 8dd7901f9fd0c077a364 11162 - test/career.test.mjs

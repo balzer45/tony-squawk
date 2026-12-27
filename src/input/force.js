@@ -52,8 +52,8 @@ export class LogiWheel {
 }
 
 // ---------- which force a car gives
-/** What the front tires do to the steering wheel, -1 to 1. turned: how far, 1 is 450 degrees to the right, spin: how fast, in the same measure per second. The pull to the middle grows with the cornering, goes light when the front slides, and a little resistance keeps a strong wheel from swinging by itself. */
-export function forceOf(b, turned, spin, kind, noise = 0) { const pull = clamp(0.12 + Math.abs(b.lat ?? 0) * (kind === 'grand' ? 0.17 : 0.3), 0, 0.85) * (1 - 0.55 * (b.skid ?? 0)); return clamp(-clamp(turned * 3, -1, 1) * pull - clamp(spin * 0.35, -0.45, 0.45) + noise * (b.rough ?? 0) * 0.5, -1, 1); }
+/** What the front tires do to the steering wheel, -1 to 1. turned: how far, 1 is 450 degrees to the right, spin: how fast, in the same measure per second. The pull to the middle grows with the cornering, goes light when the front slides, and a little resistance keeps a strong wheel from swinging by itself. road: what the ground adds, below 0 pulls left. loose: 0 to 1, how much of the front is on grass or gravel, where there is little to hold the wheel. */
+export function forceOf(b, turned, spin, kind, road = 0, loose = 0) { const pull = clamp(0.12 + Math.abs(b.lat ?? 0) * (kind === 'grand' ? 0.17 : 0.3), 0, 0.85) * (1 - 0.55 * (b.skid ?? 0)) * (1 - 0.35 * loose); return clamp(-clamp(turned * 3, -1, 1) * pull - clamp(spin * 0.35, -0.45, 0.45) + road, -1, 1); }
 
 // ---------- the one wheel that is connected
 let on = null, name = '', maker = '', want = 0, now0 = 0, sent = -1e9, last = 0, busy = false, watch = null, nudging = false;

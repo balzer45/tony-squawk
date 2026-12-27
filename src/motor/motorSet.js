@@ -22,6 +22,7 @@ import { MotorSound, warmEngine } from './motorSound.js';
 import { RaceRadio } from './raceRadio.js';
 import { Cockpit, RATIO } from './cockpit.js';
 import { buzzOf, padInto } from './hands.js';
+import { knockOf, sidesOf, splitHit, wheelOf } from './feel.js';
 import { forceOf, pushWheel, restWheel, resumeForce } from '../input/force.js';
 import { REAL, photoKit, realistic } from './photo.js';
 
@@ -83,7 +84,7 @@ export function motorSet(s, scene, ses) {
   // ---- the bird with the flags
   const flagAt = T.oval ? place(T, 0, -T.hw[0] - T.apron - 1.2) : place(T, 3, (T.pit.side > 0 ? 1 : -1) * (T.hw[0] + 1.6)), marshal = new THREE.Group(), cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.1, 10, 1).translate(0.85, 0, 0), new THREE.MeshBasicMaterial({ color: '#4fe07f', side: THREE.DoubleSide })), checks = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); marshal.position.set(flagAt.x, flagAt.y + (T.oval ? 4.7 : 0), flagAt.z); marshal.rotation.y = flagAt.h + PI; marshal.add(new THREE.Mesh(crewBird(), paint('#ff8fb8', { vertexColors: true }))); const arm = new THREE.Group(); arm.position.set(0.3, 1.25, 0.2); arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 6).translate(0, 0.8, 0), paint('#ffffff'))); cloth.position.set(0, 1.2, 0); arm.add(cloth); marshal.add(arm); scene.add(marshal); let shownFlag = '';
 
-  warmEngine(kind); const sound = new MotorSound(ses.audio, kind), radio = new RaceRadio({ audio: ses.audio, sound, seats: ses.humans }), stiff = grand ? 0.35 : 1, E = {}, pits3 = {}; let clock = 0; const camAt = ses.humans.map(() => new THREE.Vector3());
+  warmEngine(kind); const sound = new MotorSound(ses.audio, kind), radio = new RaceRadio({ audio: ses.audio, sound, seats: ses.humans }), stiff = grand ? 0.35 : 1, E = {}, pits3 = {}, kicks = {}, under = {}; let clock = 0; const camAt = ses.humans.map(() => new THREE.Vector3());
   /** Sits a car on the road, wherever it is: the slope from front to back and from side to side. */
   const ground = (root, x, y, z, psi, at) => { const h = along2(at), rel = psi - h, d = E.d, gs = (surface(T, at + 1.6, d) - surface(T, at - 1.6, d)) / 3.2, gd = (surface(T, at, d + 0.9) - surface(T, at, d - 0.9)) / 1.8, cr = cos(rel), sr = sin(rel); root.position.set(x, y, z); root.rotation.set(-Math.atan(gs * cr - gd * sr), psi, Math.atan(-gs * sr - gd * cr)); }, along2 = (at) => { const q = ((at % T.len) + T.len) % T.len; return T.H[Math.floor(q / T.ds) % T.n]; };
 
@@ -147,14 +148,18 @@ export function motorSet(s, scene, ses) {
     let mine = true; for (const b of ses.humans) {
       const p = players[b.human]; if (!p) continue;
       if (!p.rim && b.cars?.rig && p.raw !== undefined && !p.keys) p.rim = { turn: abs(p.raw) < 0.0015 ? 0 : p.raw, up: !!p.r1, down: !!p.l1, gear: 0 }; /* a wheel that passes itself off as a pad */
-      if (p.rim) { const own = b.cars?.turn ?? 900; p.wheel = true; p.steer = clamp((p.rim.turn * own) / (T.kind === 'grand' ? 360 : 620), -1, 1); p.gup = p.rim.up; p.gdown = p.rim.down; p.r1 = !!p.sq; p.lookBack = false; p.l1 = !!p.l3; p.jump = p.jump && s.flag !== 'green'; const g = p.rim.gear; if (g > 0 && b.gear !== g) { p.gup = b.gear < g && (e2 = !e2); p.gdown = b.gear > g && (e2 = !e2); } const turned = p.rim.turn * own / 900, t = performance.now(), W = (b.wheelAt ??= (resumeForce(own), { turned, t, spin: 0 })); if (t > W.t) { W.spin += ((turned - W.turned) / Math.max(0.004, (t - W.t) / 1000) - W.spin) * 0.5; W.turned = turned; W.t = t; } pushWheel(forceOf(b, turned, W.spin, T.kind, Math.random() - 0.5), { id: p.rim.id, strength: b.cars?.force, flip: b.cars?.flip }, t); }
+      if (p.rim) { const own = b.cars?.turn ?? 900; p.wheel = true; p.steer = clamp((p.rim.turn * own) / (T.kind === 'grand' ? 360 : 620), -1, 1); p.gup = p.rim.up; p.gdown = p.rim.down; p.r1 = !!p.sq; p.lookBack = false; p.l1 = !!p.l3; p.jump = p.jump && s.flag !== 'green'; const g = p.rim.gear; if (g > 0 && b.gear !== g) { p.gup = b.gear < g && (e2 = !e2); p.gdown = b.gear > g && (e2 = !e2); } const turned = p.rim.turn * own / 900, t = performance.now(), W = (b.wheelAt ??= (resumeForce(own), { turned, t, spin: 0 })); if (t > W.t) { W.spin += ((turned - W.turned) / Math.max(0.004, (t - W.t) / 1000) - W.spin) * 0.5; W.turned = turned; W.t = t; } const road = wheelOf(b, T), K = kicks[b.human]; pushWheel(forceOf(b, turned, W.spin, T.kind, clamp(road.f + (K && K.end > t ? K.f * ((K.end - t) / K.ms) : 0), -0.7, 0.7), road.loose), { id: p.rim.id, strength: b.cars?.force, flip: b.cars?.flip }, t); }
       else if (mine && b.cars?.hands === 'mouse' && ses.input?.slots?.[b.human]?.index < 0) { mine = false; listen(); p.mouse = true; if (!p.steer) p.steer = Math.sign(mouse.x) * max(0, abs(mouse.x) - 0.03) / 0.97; p.throttle = max(p.throttle ?? 0, mouse.gas ? 1 : 0); p.brake = max(p.brake ?? 0, mouse.brk ? 1 : 0); if (mouse.t > 0) mouse.t -= dt; else if (mouse.rolls.length) { mouse.go = mouse.rolls.shift(); mouse.t = 0.09; } p.gup = (mouse.t > 0.045 && mouse.go > 0) || !!p.fire; p.gdown = (mouse.t > 0.045 && mouse.go < 0) || !!p.lookBack; }
       else padInto(p, b.cars, s.flag === 'green' || s.flag === 'quali');
     } return players;
   }
   let e2 = false;
-  /** What the hands feel: engine, curbs, sliding and hits. */
-  function shake(b, list, R) { const how = b.cars?.shake; [R.low, R.high] = buzzOf(b, clock, how); if (how === 'off') return; for (const e of list) if (e.type === 'crash') R.jolt(clamp(e.force ?? 0.5, 0.2, 1), clamp((e.force ?? 0.5) * 0.7, 0.2, 1), 220); else if (e.type === 'gear') R.jolt(0.18, 0.25, 60); else if (e.type === 'gun') R.jolt(0.1, 0.5, 90); else if (e.type === 'puncture') R.jolt(0.8, 0.6, 400); else if (e.type === 'drop') R.jolt(0.6, 0.3, 160); }
+  /** What the hands feel: the ground under each side, sliding, and hits on the side they came from. */
+  function shake(b, list, R) {
+    const how = b.cars?.shake, half = how === 'soft' ? 0.5 : 1, hits = list.filter((e) => e.type === 'crash').map((e) => [clamp(e.force ?? 0.5, 0.2, 1), e.side ?? 0]), N = knockOf(under[b.id], b), kick = (f, ms) => { kicks[b.human] = { f, ms, end: performance.now() + ms }; }; under[b.id] = b.under;
+    if (N.front) kick(N.front, 110); for (const [f, side] of hits) kick((side ? Math.sign(side) : Math.random() < 0.5 ? 1 : -1) * f * 0.7, 160);   // a wheel gets these whatever the vibration is set to: it has a strength of its own
+    [R.low, R.high] = buzzOf(b, clock, how, T); if (how === 'off') return; const [tl, tr] = sidesOf(b, T); R.trig = [tl * half, tr * half]; if (N.sides[0] || N.sides[1]) R.jolt(N.sides[0] * half, N.sides[1] * half, 110); for (const [f, side] of hits) { const [l, r] = splitHit(side); R.jolt(f * l, clamp(f * 0.85, 0.2, 1) * r, 220); }
+    for (const e of list) if (e.type === 'gear') R.jolt(0.18, 0.25, 60); else if (e.type === 'gun') R.jolt(0.1, 0.5, 90); else if (e.type === 'puncture') R.jolt(0.8, 0.6, 400); else if (e.type === 'drop') R.jolt(0.6, 0.3, 160); }
 
   // ---- cameras
   const local = (c, x, y, z, out) => { c.root.updateMatrix(); c.tilt.updateMatrix(); return out.set(x, y, z).applyMatrix4(c.tilt.matrix).applyMatrix4(c.root.matrix); }, turnOf = (c) => { M4.multiplyMatrices(c.root.matrix, c.tilt.matrix); return Q.setFromRotationMatrix(M4); }, clear = (x, y, z, at, d) => max(y, surface(T, at, d) + 0.5);

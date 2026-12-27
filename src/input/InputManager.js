@@ -23,13 +23,13 @@ const shapeTrigger = (v) => clamp((v - 0.04) / 0.92, 0, 1);
 
 /** Layers are max-mixed and sent as short overlapping effects, because each playEffect replaces the last. */
 class Rumble {
-  constructor() { this.jolts = []; this.low = 0; this.high = 0; this.nextSend = 0; this.on = false; }
+  constructor() { this.jolts = []; this.low = 0; this.high = 0; this.nextSend = 0; this.on = false; this.trig = null; }   // trig: [left, right] for controllers with a motor in each trigger
   jolt(low, high, ms) { this.jolts.push({ low, high, end: performance.now() + ms, ms }); }
   hold(low, high) { this.low = Math.max(this.low, low); this.high = Math.max(this.high, high); }
   flush(pad, scale) {
     const now = performance.now();
     let low = this.low, high = this.high;
-    this.low = this.high = 0;
+    this.low = this.high = 0; const trig = this.trig; this.trig = null;
     this.jolts = this.jolts.filter((j) => j.end > now);
     for (const j of this.jolts) { const k = (j.end - now) / j.ms; low = Math.max(low, j.low * k); high = Math.max(high, j.high * k); }
     const act = pad?.vibrationActuator;
@@ -39,7 +39,8 @@ class Rumble {
     if (low < 0.02 && high < 0.02) { if (this.on) act.reset?.()?.catch?.(() => {}); this.on = false; return; }
     this.on = true;
     // strong = left, low-frequency motor; weak = right, high-frequency motor.
-    act.playEffect('dual-rumble', { duration: 90, strongMagnitude: low, weakMagnitude: high })?.catch?.(() => {});
+    if (trig && (trig[0] > 0.02 || trig[1] > 0.02) && act.effects?.includes?.('trigger-rumble')) act.playEffect('trigger-rumble', { duration: 90, strongMagnitude: low, weakMagnitude: high, leftTrigger: clamp(trig[0] * scale, 0, 1), rightTrigger: clamp(trig[1] * scale, 0, 1) })?.catch?.(() => {});
+    else act.playEffect('dual-rumble', { duration: 90, strongMagnitude: low, weakMagnitude: high })?.catch?.(() => {});
   }
 }
 
