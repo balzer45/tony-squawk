@@ -1,4 +1,4 @@
-# 0.131.0
+# 0.132.0
 5c349448f06aed959e6f 445 x Play.command
 14b4a691711a7509ac37 15083 - README.md
 6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
@@ -917,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-c735490d98c83c7d6645 23 - data/version.json
+6bc036c170dbf3fee3e3 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20459,7 +20459,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-de2c3715b11aeec0a029 32752 - docs/5-roadmap.md
+555b4e7860fa0455c4f1 33273 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20498,8 +20498,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-175b92d6079593392290 528 - package-lock.json
-d15866a7ae7c0be16c7b 234 - package.json
+625832c6752e0d982bf8 528 - package-lock.json
+c3e67cafcb3206035ddd 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20673,12 +20673,12 @@ b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
 b873589e9b29ac6f0219 24034 - src/party/PartyHUD.js
 696e65960caa9893c166 30560 - src/party/PartySession.js
 e36a6feac7867015dfd7 14206 - src/party/PartySim.js
-0ad575e03b25b10a8864 23368 - src/party/about.js
+2fcd0879cf5513959c71 23471 - src/party/about.js
 3138ead7e3bdc6b72e85 12365 - src/party/arena.js
 065ccf8946edec6c38a1 19188 - src/party/arenaSet.js
 d70177aef4aeabed8f10 4825 - src/party/asked.js
-4fb979f3a721876a206f 21535 - src/party/baseball.js
-68757d12449589d0da31 10173 - src/party/baseballSet.js
+3e54f984cbc818e6e514 21548 - src/party/baseball.js
+98739c725dc6d3578ced 10622 - src/party/baseballSet.js
 6795ab631523cf7010b6 17119 - src/party/booth.js
 e84783a366db8d2c6190 32129 - src/party/boothTalk.js
 bae88e76e192d58c6fc0 13900 - src/party/brawl.js
@@ -20792,9 +20792,9 @@ e6ddff8aee25fac6b16d 63068 - src/party/opsScenery.js
 5eb63e4736a71dacb981 32876 - src/party/opsSet.js
 4c94e9eabf80e7ee24a5 8722 - src/party/opsStreaks.js
 836091ab137a42449d73 240 - src/party/pace.js
-b92a5024160f27835e7f 52719 - src/party/park.js
+966869e690331cf1d185 53841 - src/party/park.js
 dab29714c535d2221aa0 7954 - src/party/parkBall.js
-2441e8fe45d331d0f517 13078 - src/party/parkHUD.js
+c7f73c145f72cb464964 15443 - src/party/parkHUD.js
 e2712eff6517cb0f0b0e 16108 - src/party/parkSet.js
 ddda1d8d3da4f073fd07 10073 - src/party/phones.js
 e12562f914a65dfc0734 51845 - src/party/pitch.js
@@ -20830,7 +20830,7 @@ f14f4f58db8a1b5f2fcb 11520 - src/party/royaleHUD.js
 3cf6566f26c3bb754470 53047 - src/party/seasonMenu.js
 2c7937e4f350728c491b 5885 - src/party/setkit.js
 ef4a137a7f7c9fa77e26 12812 - src/party/sets.js
-b3b2a386655e90b56f43 25495 - src/party/setups.js
+8ede8a820afdf485eff8 25612 - src/party/setups.js
 799e2e4930e3a2ccf101 7607 - src/party/sides.js
 0fbb877b23043c9ba30b 21517 - src/party/sportCareer.js
 aa464c1a28d11196f0b5 3844 - src/party/sportClubs.js
@@ -21028,7 +21028,7 @@ babcbc0857bc3a211d18 60 - test/atlas-3.test.mjs
 785d430bfe5c06e93af1 60 - test/atlas-5.test.mjs
 1f9362824fe662913f36 60 - test/atlas-6.test.mjs
 fe18c0d4c210866e86f8 11375 - test/atlas.test.mjs
-7aff1261d5b1ad00a037 11952 - test/ballpark.test.mjs
+b2667b1b22a42967c32f 13758 - test/ballpark.test.mjs
 f5782fcda4b8fba1ed90 700 - test/bench.js
 e26c3a4727453ad808cf 12811 - test/board.test.mjs
 1f32939f9b1002606107 9509 - test/bonds.test.mjs

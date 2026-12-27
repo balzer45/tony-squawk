@@ -4,8 +4,8 @@ import { clamp } from '../core/math.js';
 import { hue, inkOn, sideName, sideShort } from './teams.js';
 import { ICONS } from './flootPads.js';
 import { CREAM, FONT, GOLD, INK, PLUM, box, knob, put, signs, tint } from './flootHUD.js';
-import { BASES, FT, HOME, PITCHES, SHAPES, SWINGS, ZH, ZW, ZY, range } from './parkBall.js';
-import { armOf, meterAt, parOf, pulse } from './park.js';
+import { BASES, FT, GOOD, HOME, PERFECT, PITCHES, SHAPES, SWINGS, ZH, ZW, ZY, range } from './parkBall.js';
+import { armOf, cueOf, meterAt, parOf, pulse } from './park.js';
 
 const v3 = new Vector3(), GREEN = '#7ff5c0', BLUE = '#7fdcff', RED = '#ff7a7a', PI = Math.PI, EV = 1.467;
 export function parkHUD(H, ses, w, h, u, cam) {
@@ -24,8 +24,21 @@ function bug(g, s, w, h, u) {
 function zone(g, ses, s, Z, u, { hit, arm }) {
   const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => Z(a, b)); if (c.some((p) => !p)) return; const O = Z(0, 0), X = Z(1, 0), Y = Z(0, 1), ax = Math.abs(X[0] - O[0]), ay = Math.abs(Y[1] - O[1]), ring = (a, b, r, col, o = {}) => { const p = Z(a, b); g.globalAlpha = o.a ?? 1; g.lineWidth = (o.w ?? 3) * u; g.strokeStyle = col; g.beginPath(); g.ellipse(p[0], p[1], ax * r, ay * r, 0, 0, 7); if (o.fill) { g.fillStyle = col; g.fill(); } else g.stroke(); g.globalAlpha = 1; };
   g.lineWidth = 3 * u; g.strokeStyle = 'rgba(42,13,63,.6)'; const path = () => { g.beginPath(); c.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); }; g.lineWidth = 5 * u; path(); g.stroke(); g.lineWidth = 2.4 * u; g.strokeStyle = 'rgba(255,243,209,.95)'; path(); g.stroke(); const q = s.pitch, D = s.del;
-  if (hit && s.play !== 'dead') { const K = s.desk[hit.human], how = s.how.hit; if (K && !['aim', 'timing'].includes(how)) { const R = SWINGS.normal.r * hit.S.steady ** 0.24; if (how === 'big') { g.fillStyle = 'rgba(255,210,31,.24)'; const a = Z(K.mu - 0.34, K.mv + 0.34), b = Z(K.mu + 0.34, K.mv - 0.34); g.fillRect(Math.min(a[0], b[0]), a[1], Math.abs(b[0] - a[0]), b[1] - a[1]); } else { ring(K.mu, K.mv, R, INK, { w: 4.5, a: 0.5 }); ring(K.mu, K.mv, R, GOLD, { w: 2.4 }); ring(K.mu, K.mv, 0.2, '#ffffff', { w: 2.6 }); ring(K.mu, K.mv, 0.05, '#ffffff', { fill: true }); } } if (s.sit) { const a = Z(s.sit < 0 ? -1 : 0, 1), b = Z(s.sit < 0 ? 0 : 1, -1); g.fillStyle = 'rgba(127,220,255,.2)'; g.fillRect(Math.min(a[0], b[0]), a[1], Math.abs(b[0] - a[0]), b[1] - a[1]); } }
+  if (hit && s.play !== 'dead') { const K = s.desk[hit.human], how = s.how.hit; if (K && !['aim', 'timing'].includes(how)) { const R = SWINGS.normal.r * hit.S.steady ** 0.24; if (how === 'big') { g.fillStyle = 'rgba(255,154,224,.3)'; const a = Z(K.mu - 0.34, K.mv + 0.34), b = Z(K.mu + 0.34, K.mv - 0.34); g.fillRect(Math.min(a[0], b[0]), a[1], Math.abs(b[0] - a[0]), b[1] - a[1]); } else { ring(K.mu, K.mv, R, INK, { w: 4.5, a: 0.5 }); ring(K.mu, K.mv, R, '#ff9ae0', { w: 3 });   /* the bat is pink, the pitch gold or blue */ ring(K.mu, K.mv, 0.2, '#ffffff', { w: 2.6 }); ring(K.mu, K.mv, 0.05, '#ffffff', { fill: true }); } } if (s.sit) { const a = Z(s.sit < 0 ? -1 : 0, 1), b = Z(s.sit < 0 ? 0 : 1, -1); g.fillStyle = 'rgba(127,220,255,.2)'; g.fillRect(Math.min(a[0], b[0]), a[1], Math.abs(b[0] - a[0]), b[1] - a[1]); } }
   if (arm && s.play === 'sign' && D && D.st !== 'pick') { const r = parOf(s, D.type) * 1.5; ring(D.u, D.v, r, INK, { w: 5, a: 0.5 }); ring(D.u, D.v, r, D.bear ? '#ff9ae0' : BLUE, { w: 3 }); ring(D.u, D.v, 0.08, '#ffffff', { fill: true }); if (D.st === 'go' && s.how.pitch === 'pulse') ring(D.u, D.v, r + pulse(D.t) * 0.9, GOLD, { w: 3.4 }); }
+  // The pitch in the air: a mark where it will cross, and a ring that closes on it. Green: swing.
+  const cue = hit && !hit.swung && cueOf(s); if (cue) {
+    const seen = cue.u !== null, a = seen ? cue.u : 0, b = seen ? cue.v : 0, tone = cue.strike ? GOLD : BLUE, col = cue.now ? '#4dff9a' : seen ? tone : '#ffffff', R = 0.3 + cue.left * 1.5;
+    if (seen) { ring(a, b, 0.24, INK, { fill: true, a: 0.55 }); ring(a, b, 0.2, tone, { fill: true, a: cue.strike ? 0.95 : 0.35 }); ring(a, b, 0.2, tone, { w: 3 }); }
+    if (!cue.late) { ring(a, b, R, INK, { w: cue.now ? 10 : 7, a: 0.55 }); ring(a, b, R, col, { w: cue.now ? 6.5 : 4 }); }
+    if (cue.now) { g.globalAlpha = 0.95; g.lineWidth = 5 * u; g.strokeStyle = '#4dff9a'; path(); g.stroke(); g.globalAlpha = 1; }
+    if (seen && cue.sure && !cue.strike) { const p = Z(a, b), z = 19 * u; g.font = `${z}px ${FONT}`; const W = g.measureText('Ball').width + 16 * u, y = p[1] + ay * 0.24 + 8 * u; box(g, p[0] - W / 2, y, W, z + 8 * u, 9 * u); put(g, 'Ball', p[0], y + z + 0.5 * u, z, BLUE, 'center'); }
+  }
+  // How the swing was timed, on a bar: early to the left, late to the right.
+  const sw = hit?.swung; if (sw && ['pitch', 'dead'].includes(s.play)) {
+    const win = SWINGS[sw.kind].win * 1.25, W = 190 * u, m = O[0], y = Z(0, 1)[1] - 40 * u, at2 = (e) => m + (clamp(e / win, -1, 1) * W) / 2, H2 = 13 * u; box(g, m - W / 2 - 8 * u, y - 8 * u, W + 16 * u, H2 + 34 * u, 10 * u, INK, 0.86); g.fillStyle = '#c4506a'; g.fillRect(m - W / 2, y, W, H2); g.fillStyle = GOLD; g.fillRect(at2(-SWINGS[sw.kind].win), y, at2(SWINGS[sw.kind].win) - at2(-SWINGS[sw.kind].win), H2); g.fillStyle = GREEN; g.fillRect(at2(-GOOD), y, at2(GOOD) - at2(-GOOD), H2); g.fillStyle = '#ffffff'; g.fillRect(at2(-PERFECT), y, at2(PERFECT) - at2(-PERFECT), H2); g.fillStyle = INK; g.fillRect(at2(sw.err) - 4.5 * u, y - 6 * u, 9 * u, H2 + 12 * u); g.fillStyle = '#ff9ae0'; g.fillRect(at2(sw.err) - 2.5 * u, y - 4 * u, 5 * u, H2 + 8 * u);
+    put(g, 'Early', m - W / 2, y + 28 * u, 13 * u, CREAM); put(g, 'Late', m + W / 2, y + 28 * u, 13 * u, CREAM, 'right'); put(g, Math.abs(sw.err) < PERFECT ? 'Perfect' : Math.abs(sw.err) < GOOD ? 'Good' : `${Math.round(Math.abs(sw.err) * 1000)} ms`, m, y + 28 * u, 14 * u, Math.abs(sw.err) < GOOD ? GREEN : '#ff9ae0', 'center');
+  }
   // After the pitch: where it crossed, and where the bat was.
   if (q && s.play === 'dead') { ring(q.u, q.v, 0.16, INK, { fill: true, a: 0.6 }); ring(q.u, q.v, 0.13, Math.abs(q.u) <= 1.09 && Math.abs(q.v) <= 1.08 ? GOLD : BLUE, { fill: true }); const W = s.batter?.swung; if (W && hit && !['aim', 'timing'].includes(s.how.hit)) ring(W.u, W.v, SWINGS[W.kind].r * hit.S.steady ** 0.24, '#ff9ae0', { w: 2.2, a: 0.8 }); const p = Z(q.u, q.v); put(g, `${PITCHES[q.type].name}, ${Math.round(q.mph)} mph`, p[0], Z(0, -1.75)[1], 16 * u, CREAM, 'center'); }
 }
