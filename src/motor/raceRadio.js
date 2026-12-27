@@ -22,7 +22,7 @@ export class RaceRadio {
   }
   /** The click and breath of an open channel. */
   squelch() { const A = this.audio; if (A.ctx && A.lanes) A.hiss(A.lanes.speech, { t: 0.05, f: 2300, g: 0.06 }); }
-  show(q, text) { const B = this.box; if (!B) return; const many = this.seats.length > 1, to = many && this.seats.some((h) => h.id === q.b.id) && q.p > 0 ? `, to ${esc(q.b.name)}` : ''; B.innerHTML = `<b>${esc(q.name ?? WHO[q.who] ?? 'Radio')}${to}</b><br>${esc(bare(text))}`; B.classList.remove('pirate'); B.style.cssText = many ? 'zoom:min(1,var(--ui));top:calc(50% - 31px);bottom:auto' : `top:calc(${this.low ? 40 : 19}*var(--vh));bottom:auto`; B.hidden = false; }
+  show(q, text) { const B = this.box; if (!B) return; const many = this.seats.length > 1, to = many && this.seats.some((h) => h.id === q.b.id) && q.p > 0 ? `, to ${esc(q.b.name)}` : ''; B.innerHTML = `<b>${esc(q.name ?? WHO[q.who] ?? 'Radio')}${to}</b><br>${esc(bare(text))}`; B.classList.remove('pirate'); B.style.cssText = many ? 'zoom:min(1,var(--ui));top:calc(50% - 31px);bottom:auto' : this.seats[0]?.camera === 2 && this.sound?.kind === 'stock' && !this.low ? 'top:calc(31*var(--vh));bottom:auto;left:29%;max-width:23vw' /* the mirror of a stock car hangs where the box usually is */ : `top:calc(${this.low ? 40 : 19}*var(--vh));bottom:auto`; B.hidden = false; }
   end() { this.now = null; if (this.box) this.box.hidden = true; for (const h of this.seats) this.sound?.duck(h.id, false); }
   stop() { clearTimeout(this.watch); this.list = []; if (this.now) this.end(); }
 }

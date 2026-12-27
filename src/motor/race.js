@@ -2,7 +2,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { GRAND, STOCK, venueOf } from './venues.js';
 import { packGround } from './feel.js';
-import { easedBy, steward, unsafe } from './steward.js';
+import { easedBy, short, steward, unsafe } from './steward.js';
 import { along, headingAt, locate, near0, place, surface, trackOf } from './track.js';
 import { TIRES, drive, fit, newCar, wakeAt } from './physics.js';
 import { callIn, firstPlan, linesOf, putOff, startPlan, stopDone, turnPlan } from './strategy.js';
@@ -181,7 +181,7 @@ function driveOne(s, b, dt) {
   // A car nobody drives would creep round for ever: 45 seconds of racing without a touch and it is parked.
   if (me && !b.auto && !b.pit && !b.fin && !b.dnf && (s.flag === 'green' || s.flag === 'quali')) { M.idle = inp.throttle > 0.05 || inp.brake > 0.05 || Math.abs(inp.steer ?? 0) > 0.05 ? 0 : (M.idle ?? 0) + dt; if (M.idle > 45) { b.dnf = true; b.gone = true; s.say(b, 'Nobody is driving. The car is parked', '#ff5c5c'); } }
   if (M.halt && b.run > M.halt && !b.dead && !b.fin && !b.pit && s.flag === 'green') { M.halt = 0; b.dead = true; c.dead = true; s.say(b, 'Something broke in the engine', '#ff5c5c'); s.tell(b, 'puncture'); }
-  if (b.dead && !b.dnf) { M.deadT = (M.deadT ?? 0) + dt; if (M.deadT > 5 || v < 0.5) { b.dnf = true; s.say(b, 'The car is done. You are out of the race', '#ff5c5c'); } } if (b.dnf) { M.outT = (M.outT ?? 0) + dt; if (M.outT > 9 || s.caution?.step === 'stops') b.gone = true; }
+  if (b.dead && !b.dnf) { M.deadT = (M.deadT ?? 0) + dt; if (M.deadT > 5 || v < 0.5) { b.dnf = true; s.say(b, 'The car is done. You are out of the race', '#ff5c5c'); } } if (b.dnf) { M.outT = (M.outT ?? 0) + dt; if (M.outT > (short(s) ? 5 : 9) || s.caution?.step === 'stops') b.gone = true; }
 }
 /** Long straights, where the wings of a formula car may lie flat. */
 export function zonesOf(T) { const n = T.n, on = new Uint8Array(n); let run = 0; for (let i = 0; i < n * 2; i++) { if (Math.abs(T.K[i % n]) < 1 / 650) run++; else { if (run * T.ds > 330) for (let k = 14; k < run - Math.ceil(30 / T.ds); k++) on[(i - run + k + n * 2) % n] = 1; run = 0; } } return on; }
@@ -335,6 +335,8 @@ function penalty(s, b, secs, why) { if (T0(s) === 'grand') { b.pen += secs; b.ow
 
 /** Something is lying about on the road. how: 1 a hard crash, 2 a dead car. */
 function hazard(s, b, how) {
+  // A short race: a fire closes the track for a few seconds only, everything else is left to the yellow flags beside the road.
+  if (short(s)) { if (how !== 2 || !s.rules || s.caution || s.flag !== 'green' || s.checkered) return; if (grandOf(s)) { if (!(s.vsc > 0)) { s.vsc = 6; everyone(s, `Virtual safety car. ${b.name} is on fire`, '#ffd21f'); } } else if (!s.white && !s.count) caution(s, `${b.name} is on fire`); return; }
   if (!s.rules || s.caution || s.flag !== 'green' || s.checkered || (how !== 2 && s.since < 5)) return; if (grandOf(s)) { if (how === 2 && !s.safety) { s.vsc = 0; caution(s, `${b.name} is on fire`); } else if (!(s.vsc > 0) && b.mind.c.vx < 12) { s.vsc = 12; everyone(s, 'Virtual safety car. Slow down', '#ffd21f'); } } else caution(s, how === 2 ? `${b.name} is on fire` : `Caution! Trouble for ${b.name}`);
 }
 const watch = (s, dt) => steward(s, dt, { full: (b) => hazard(s, b, 2), tell: (text, color) => everyone(s, text, color) });
@@ -359,6 +361,7 @@ function caution(s, why, planned = false) {
 }
 function cautionStep(s, dt) {
   const C = s.caution, T = s.track, P = T.pit, live = s.birds.filter((b) => !b.gone && !b.dnf); C.t += dt;
+  if (C.step === 'slow' && short(s) && C.t > 2.5) { C.out = []; for (const b of s.birds) { b.choice = false; if (b.dnf) b.gone = true; } form(s); return; }
   if (C.step === 'slow' && C.t > 4.5) { C.step = 'choose'; C.t = 0; for (const b of live) if (b.human < 0) b.choice = cautionPit(s, b); else { const how = b.book?.yellow; b.choice = how === 'pit' ? true : how === 'stay' ? false : null; b.shown = 9; } if (!people(s).some((b) => !b.dnf)) C.t = 99; }
   else if (C.step === 'choose') { for (const b of people(s)) { const q = b.mind.inp; if (b.choice === null && !b.dnf && C.t > 0.6) { if (q.jump || (q.keys && q.fire)) { b.choice = true; s.say(b, 'Pitting', '#ffd21f'); } else if (q.circle) { b.choice = false; s.say(b, 'Staying out', '#7ff5c0'); } } } const wait = people(s).some((b) => b.choice === null && !b.dnf); C.left = Math.max(0, 12 - C.t); if (wait && C.t < 12) return; for (const b of people(s)) b.choice ??= false; const go = live.filter((b) => b.choice); C.out = []; if (!go.length) { form(s); return; } if (!go.some((b) => b.human >= 0)) { go.sort((a, b) => rankOf(s, a) + s.rng.range(0, 7) - rankOf(s, b) - s.rng.range(0, 7)); for (const b of go) { startJob(s, b, b.mind); b.job.t = 0; serve(s, b, b.mind, 0.01); b.pit = 0; b.pitReq = false; C.out.push(b.id); } form(s); return; }
     C.step = 'stops'; C.t = 0; let i = 0; for (const id of s.order) { const b = s.birds[id]; if (!live.includes(b)) { b.gone = b.dnf || b.gone; continue; } if (!b.choice) { b.aside = true; b.gone = true; continue; } const at = Math.max(P.from - 30, -T.len * 0.48 + 30) - i * 11, run = b.run, lap = b.lap; put(s, b, at, along(T, T.line, at) * 0.4, Math.min(P.mps * 1.1, 28)); b.run = run; b.lap = lap; b.pitReq = true; b.pit = i * 11 < 60 ? 1 : 0; b.job = null; i++; } s.stalls = {}; s.pace = null; }

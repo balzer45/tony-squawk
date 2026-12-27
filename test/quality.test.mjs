@@ -23,7 +23,8 @@ test('fair: settings change only how finely the picture is drawn, and never beyo
 });
 test('fair: the rules, the rivals and LAN know nothing about graphics settings', () => {
   const files = readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js')).map(String), users = files.filter((f) => /quality\.js'/.test(read(f)));
-  assert.deepEqual(users.sort(), ['main.js', 'motor/photo.js', 'render/finish.js', 'render/psychedelia.js']);
+  assert.deepEqual(users.sort(), ['main.js', 'motor/cockpit.js', 'motor/photo.js', 'render/finish.js', 'render/psychedelia.js']);
+  assert.match(read('motor/cockpit.js'), /if \(!Q\.shine\) return this\.mirrors\.forEach\(\(m\) => m\.paint\(\)\)/, 'without reflections the mirrors still show every car behind');
   for (const f of files) if (/^(sim|net|party|game)\//.test(f)) assert.doesNotMatch(read(f), /presetOf|pixelsFor|setQuality/, f);
 });
 test('shadows follow the setting and go back again', () => {

@@ -1,6 +1,6 @@
 // The television graphics of the formula races, drawn in our own style after the way grands prix are shown: a timing tower with three-letter names, sectors in purple, green and yellow, race control, pit stop clocks, battles, the starting grid and the winner.
 // Everything is read from the race itself, so a guest on a LAN sees the same as the host.
-import { local } from './steward.js';
+import { warning } from './steward.js';
 import { TEAMS } from './crews.js';
 import { timeOf } from './race.js';
 import { TIRE_COLORS } from './motorSet.js';
@@ -76,7 +76,7 @@ export function tvPane(H, V, s, dt, n) {
   }
 
   function flags(b, x, y, k) {
-    const near = local(s, b), C = s.caution, F = C ? ['Safety car', C.why, YELLOW, DARK] : s.vsc > 0 ? ['Virtual safety car', 'Slow down, no passing', YELLOW, DARK] : b.orange ? ['Black and orange flag', 'Pit for repairs', '#ff8a1f', DARK] : near ? [near.n > 1 ? 'Double yellow flags' : 'Yellow flag', near.n > 1 ? 'Car on fire ahead. Be ready to stop' : 'Trouble ahead. Slow down', YELLOW, DARK] : b.blue ? ['Blue flag', 'Let the faster car by', '#2f6fe8', WHITE] : s.checkered ? ['Checkered flag', b.fin ? '' : 'Finish this lap', WHITE, DARK] : s.white ? ['Final lap', '', WHITE, DARK] : s.flag === 'green' && s.since < 4 ? ['Lights out, go!', '', GREEN, DARK] : null; if (!F) { P.flag = null; return; } if (P.flag?.a !== F[0]) P.flag = { a: F[0], t: 0 }; P.flag.t += dt;
+    const near = warning(s, b), C = s.caution, F = C ? ['Safety car', C.why, YELLOW, DARK] : s.vsc > 0 ? ['Virtual safety car', 'Slow down, no passing', YELLOW, DARK] : b.orange ? ['Black and orange flag', 'Pit for repairs', '#ff8a1f', DARK] : near ? [...near, YELLOW, DARK] : b.blue ? ['Blue flag', 'Let the faster car by', '#2f6fe8', WHITE] : s.checkered ? ['Checkered flag', b.fin ? '' : 'Finish this lap', WHITE, DARK] : s.white ? ['Final lap', '', WHITE, DARK] : s.flag === 'green' && s.since < 4 ? ['Lights out, go!', '', GREEN, DARK] : null; if (!F) { P.flag = null; return; } if (P.flag?.a !== F[0]) P.flag = { a: F[0], t: 0 }; P.flag.t += dt;
     const w2 = max(wide(F[0], 20 * k), F[1] ? wide(F[1], 14 * k) : 0) + 44 * k, W2 = min(w2, 420 * k), h = (F[1] ? 50 : 32) * k; wipe(x - W2 / 2, y, W2, h, P.flag.t, undefined, () => { slab(x - W2 / 2, y, W2, h, F[2], 0.96); put(F[0], x, y + 23 * k, 20 * k, F[3], 'center', W2 - 20 * k); if (F[1]) put(F[1], x, y + 42 * k, 14 * k, F[3], 'center', W2 - 20 * k); });
   }
   function lights(x, y, k) { if (s.flag !== 'grid') return; for (let i = 0; i < 5; i++) { const cx = x + (i - 2) * 50 * k; box(cx - 21 * k, y, 42 * k, 80 * k, '#08080c', 0.94); for (const q of [0, 1]) { const on = i < s.lights; g.fillStyle = on ? '#ff1420' : '#2c1216'; g.beginPath(); g.arc(cx, y + (22 + q * 36) * k, 14 * k, 0, 7); g.fill(); } } }

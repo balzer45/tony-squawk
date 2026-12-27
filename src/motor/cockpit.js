@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { merged } from '../render/gear.js';
 import { CARS } from './cars.js';
+import { Q } from '../render/quality.js';
 
 const { PI, sin, cos, min, max, round, abs, floor, hypot } = Math, clamp = (v, a, b) => max(a, min(b, v)), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), rod = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), at = (g, x, y, z) => g.translate(x, y, z), FONT = '"Arial Narrow",Arial,sans-serif';
 /** A bar between two points. */
@@ -99,6 +100,20 @@ function grandWheel(tint) {
   return [...P, ...wings(tint, 0.146, -0.002)];
 }
 
+/** Where each mirror looks from, in the car, how far it turns outward, how much it takes in from top to bottom, and how many dots it has. The stock car's hangs inside, so its eye sits behind the rear window. */
+const EYES = { grand: [[0.66, 0.8, 0.4, 0.15, 26, 512, 196], [-0.66, 0.8, 0.4, 0.15, 26, 512, 196]], stock: [[0, 1.32, -2.3, 0, 13, 1120, 144]] };
+/** A real mirror: the world behind the car, drawn from where the glass is, and turned round as a mirror does. */
+class Glass {
+  constructor(screen, [x, y, z, out, tall, w, h]) {
+    this.t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); this.cam = new THREE.PerspectiveCamera(tall, w / h, 0.12, 7000); this.at = new THREE.Vector3(x, y, z); this.to = new THREE.Vector3(x + Math.sign(x) * sin(out) * 20, y - 0.55, z - cos(out) * 20); this.ready = false;
+    this.t.texture.repeat.x = -1; this.t.texture.offset.x = 1; this.screen = screen; this.painted = screen.m.material; this.real = new THREE.MeshBasicMaterial({ map: this.t.texture, toneMapped: false, color: '#e6eaee' });
+  }
+  draw(r, scene, car) { const c = this.cam; c.position.copy(this.at).applyMatrix4(car); V.copy(this.to).applyMatrix4(car); c.up.setFromMatrixColumn(car, 1).normalize(); c.lookAt(V); r.setRenderTarget(this.t); r.render(scene, c); if (!this.ready) { this.ready = true; this.screen.m.material = this.real; } }
+  paint() { if (this.ready) { this.ready = false; this.screen.m.material = this.painted; } }
+  dispose() { this.t.dispose(); this.real.dispose(); this.painted.map?.dispose(); this.painted.dispose(); }
+}
+const V = new THREE.Vector3();
+
 const SKY = { day: ['#2f74c8', '#a9d2f0'], damp: ['#7f93a8', '#c4d0da'], rain: ['#525f6e', '#8d9aa6'], night: ['#070b1c', '#1c2444'] };
 /** One cockpit, to hang in a car. spot: where its steering wheel sits. */
 export class Cockpit {
@@ -110,14 +125,20 @@ export class Cockpit {
     const n = grand ? 15 : 9; this.leds = new THREE.InstancedMesh(new THREE.SphereGeometry(grand ? 0.0042 : 0.0075, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), n); this.leds.frustumCulled = false; const M = new THREE.Matrix4(); for (let i = 0; i < n; i++) this.leds.setMatrixAt(i, grand ? M.makeTranslation(0.084 - i * 0.012, 0.087, -0.0125) : M.makeTranslation(0.36 + 0.2 - i * 0.05, 1.002, 0.378)); this.tones = Array.from({ length: n }, (_, i) => new THREE.Color(grand ? (i < 5 ? '#3fe07a' : i < 10 ? '#ff3a30' : '#4a7dff') : i < 4 ? '#3fe07a' : i < 7 ? '#ffb52e' : '#ff3a30')); (grand ? this.turn : this.root).add(this.leds);
     if (grand) { this.dash = new Screen(512, 300, 0.142, 0.083); add(this.dash.m, 0, 0.022, -0.0162, 0, this.turn); const t = labels([['N', 25, 24, 18], ['OT', 25, 60, 18], ['MARK', 30, 132, 14], ['PIT', 360, 24, 18], ['RADIO', 354, 60, 14], ['WING', 354, 132, 14], ['MIX', 107, 194, 15], ['BIAS', 192, 194, 15], ['DIFF', 277, 194, 15]], 384, 204, 0.25, 0.133); add(t.m, 0, 0.004, -0.0158, 0, this.turn); this.glass = [1, -1].map((e) => { const S = new Screen(192, 80, 0.178, 0.068); add(S.m, e * 0.627, 0.786, 0.492); S.m.rotation.y = e * 0.1; return [S, e]; }); }
     else { this.dash = new Screen(896, 384, 0.52, 0.223); add(this.dash.m, 0.36, 0.878, 0.44, 0.16); const t = labels([['IGN', 48, 26, 20], ['FUEL', 125, 26, 18], ['FAN 1', 202, 26, 18], ['FAN 2', 279, 26, 18], ['WATER', 356, 26, 18], ['LIGHT', 433, 26, 18], ['START', 73, 206, 20, '#ff8a80'], ['BIAS', 176, 206, 18], ['TRACK BAR', 280, 206, 17], ['BREAKERS', 405, 206, 17]], 512, 218, 0.4, 0.17); add(t.m, -0.17, 0.775, 0.4745); const S = new Screen(560, 72, 0.428, 0.055); add(S.m, 0.2, 1.158, -0.0215); this.glass = [[S, 0]]; }
+    this.mirrors = this.glass.map(([S], i) => new Glass(S, EYES[kind][i]));
     const plate = labels([[name.toUpperCase().slice(0, 14), 128, 44, 38, '#17171c']], 256, 60, grand ? 0.13 : 0.2, grand ? 0.03 : 0.045, '#ffd21f'); if (grand) add(plate.m, 0, 0.7355, 0.527, -0.5); else add(plate.m, -0.5, 0.835, 0.507, -0.12);
   }
   /** v: the car as drawn this frame. */
   update(b, v, s, view, dt) {
     const grand = this.kind === 'grand', R = readings(b, this.kind); this.turn.rotation.z = -(v.steerW ?? 0) * RATIO[this.kind]; const n = this.leds.count, lit = Math.ceil(R.shift * n), blink = R.shift >= 1 && Math.floor(performance.now() / 70) % 2; for (let i = 0; i < n; i++) this.leds.setColorAt(i, i < lit && !blink ? this.tones[i] : OUT); this.leds.instanceColor.needsUpdate = true;
-    if ((this.wait -= dt) > 0) return; this.wait = 1 / 40; (grand ? grandScreen : stockDash)(this.dash, b, s); this.beat = (this.beat ?? 0) + 1; const [S, e] = this.glass[this.beat % this.glass.length]; mirror(S, v, view, s.birds, e, this.sky);
+    if ((this.wait -= dt) > 0) return; this.wait = 1 / 40; (grand ? grandScreen : stockDash)(this.dash, b, s); this.beat = (this.beat ?? 0) + 1; const [S, e] = this.glass[this.beat % this.glass.length]; if (!this.mirrors[0].ready) mirror(S, v, view, s.birds, e, this.sky);
   }
-  dispose() { this.root.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
+  /** After the picture of this player is drawn: what the mirrors show in the next one. car: where the car is. busy: how many players look out of a cockpit; they share the work, so four mirrors cost no more than one. Reflections switched off: a painted mirror, which costs next to nothing. */
+  reflect(r, scene, car, busy = 1) {
+    if (!Q.shine) return this.mirrors.forEach((m) => m.paint()); this.turnOf = (this.turnOf ?? -1) + 1; const all = Q.shine > 1 && busy < 2, L = this.mirrors; if (!all && this.turnOf % (busy * (L.length > 1 ? 1 : 2)) && L[0].ready) return;
+    const was = r.getRenderTarget(), shade = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.next = ((this.next ?? 0) + 1) % L.length; L.forEach((m, i) => { if (all || !m.ready || i === this.next) m.draw(r, scene, car); }); r.shadowMap.autoUpdate = shade; r.setRenderTarget(was);
+  }
+  dispose() { this.mirrors.forEach((m) => m.dispose()); this.root.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
 }
 const OUT = new THREE.Color('#1c1d22');
 /** How far the steering wheel turns for every degree of the front wheels. */
