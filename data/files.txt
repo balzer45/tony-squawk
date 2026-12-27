@@ -1,4 +1,4 @@
-# 0.132.0
+# 0.133.0
 5c349448f06aed959e6f 445 x Play.command
 14b4a691711a7509ac37 15083 - README.md
 6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
@@ -917,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-6bc036c170dbf3fee3e3 23 - data/version.json
+67751faa6c40a08df6d0 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20459,7 +20459,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-555b4e7860fa0455c4f1 33273 - docs/5-roadmap.md
+f2df98db3385cec083ae 33674 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20498,8 +20498,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-625832c6752e0d982bf8 528 - package-lock.json
-c3e67cafcb3206035ddd 234 - package.json
+61fddd56a5003037db6d 528 - package-lock.json
+dde8f4849472ddea73c0 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20625,20 +20625,21 @@ ffaf891040f8c5544a37 111726 - src/main.js
 c05719d22d65d07d5f80 44380 - src/motor/carModel.js
 50a5270a202316ac88b2 3624 - src/motor/carPanel.js
 581de607c62d54ae8f9e 11176 - src/motor/cars.js
-d7f5be4411818f4ab6a7 12291 - src/motor/champ.js
-5094bfa2591f8e49a7bd 17555 - src/motor/champMenu.js
+04a6a4caf0514f6905da 13136 - src/motor/champ.js
+5e2e045c9db04527044a 17607 - src/motor/champMenu.js
 2f9f6dc7423a587c024f 3906 - src/motor/cheer.js
 1d268ee08fbf38247ab8 15796 - src/motor/cheerSet.js
 46baebd7af3ef71b4e63 27745 - src/motor/cockpit.js
-708a850c914823c84c26 6141 - src/motor/crews.js
+1edcd475b1417d4c902e 6269 - src/motor/crews.js
 91dc61de17d83eb68d64 14301 - src/motor/drama.js
 0a5bff6bffcedc3481f2 2966 - src/motor/driver.js
 dffb80ba3943b731863f 13576 - src/motor/factory.js
 b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
 2781abc0bb90a6999240 4204 - src/motor/feel.js
+88cc8c36829d33455c44 9738 - src/motor/form.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
 89a9b5993d08a09e95fb 3283 - src/motor/garage.js
-bf0375ca8a0255904868 14180 - src/motor/garageMenu.js
+f8b91754f21bd06e6692 16198 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 f2df6157f8ef5504607d 3555 - src/motor/hands.js
 7ac36112bb9f68659ee3 59431 - src/motor/land.js
@@ -20651,7 +20652,7 @@ f9b461da802935f12ae1 46349 - src/motor/motorSet.js
 7c8c204feb8f74468c10 24546 - src/motor/photo.js
 28fe6b048a08732046ce 20145 - src/motor/physics.js
 d614977d9c146f0b1b83 139 - src/motor/points.js
-a3fdaebeaa82a7ed1eb0 72570 - src/motor/race.js
+20c2013aab24670cd2cf 74566 - src/motor/race.js
 825c67ff05e1eaca2742 4332 - src/motor/raceRadio.js
 b84101761008a4657679 23314 - src/motor/raceTalk.js
 f8f7a093fac9b82172b8 5604 - src/motor/road.js
@@ -20830,7 +20831,7 @@ f14f4f58db8a1b5f2fcb 11520 - src/party/royaleHUD.js
 3cf6566f26c3bb754470 53047 - src/party/seasonMenu.js
 2c7937e4f350728c491b 5885 - src/party/setkit.js
 ef4a137a7f7c9fa77e26 12812 - src/party/sets.js
-8ede8a820afdf485eff8 25612 - src/party/setups.js
+31b5dc2b641f9867262c 25825 - src/party/setups.js
 799e2e4930e3a2ccf101 7607 - src/party/sides.js
 0fbb877b23043c9ba30b 21517 - src/party/sportCareer.js
 aa464c1a28d11196f0b5 3844 - src/party/sportClubs.js
@@ -21067,6 +21068,7 @@ bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
 6c273e431a786fa758d4 9412 - test/force.test.mjs
+c988f0fae1e11aced822 5449 - test/form.test.mjs
 2c334aed665f397a8e22 8226 - test/fowl.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
 c1c889113cc2e5c7c676 1587 - test/fun.test.mjs
@@ -21138,7 +21140,7 @@ e25cb01b9303c7725382 63 - test/league-6.test.mjs
 0f1e7b68b68e7269f0da 63 - test/league-7.test.mjs
 4dc00593d1fcde048066 63 - test/league-8.test.mjs
 45530d902dda9cf594b4 63 - test/league-9.test.mjs
-7ab6be12ae1c72235ca8 6454 - test/level.test.mjs
+dd5c5b3421b7e150366d 6887 - test/level.test.mjs
 8dbca8cc575418172718 2911 - test/line.test.mjs
 f3b6f44a81cd9589329c 5408 - test/longshot.test.mjs
 e74cd94b428a729eb29c 3895 - test/menu-check.js

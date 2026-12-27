@@ -7,6 +7,7 @@ import * as Bonds from '../game/bonds.js';
 import { parked } from '../party/careerFoe.js';
 import { SETUPS } from '../party/setups.js';
 import { TEAMS } from './crews.js';
+import { wordsOf } from './form.js';
 import { cleanCars } from './garage.js';
 import { GRAND } from './venues.js';
 import * as C from './champ.js';
@@ -39,7 +40,7 @@ export function createChamp(ctx) {
   const rowsOf = (o) => Object.entries(o).map(([k, [n, w]]) => [Number.isInteger(+k) ? +k : k, n, w]), fastRows = () => F.list({ venue: 'spielberg', far: 'laps5', feel: 'sport' }, 'fast');
   const LISTS = { games: ['How many races', () => rowsOf(C.YEARS)], grid: ['Constructors', () => rowsOf(C.GRIDS).sort((a, b) => b[0] - a[0])], far: ['Distance', () => rowsOf(C.FARS)], start: ['You start', () => rowsOf(C.STARTS)], sky: ['Weather', () => rowsOf(C.SKIES)], level: ['Computer rivals', () => ctx.levels], fast: ['How fast the rivals are', fastRows] };
   const word = (k, v) => LISTS[k][1]().find((q) => q[0] === v)?.[1] ?? '', rows = (o, L) => L.map((k) => opt(LISTS[k][0], word(k, o[k]), k)).join(''), tune = (o, k, then) => pickOne({ title: LISTS[k][0], rows: LISTS[k][1], now: () => o[k], set: (v) => { o[k] = v; }, back: then });
-  const teamRows = (free) => TEAMS.map((t, i) => [i, t[0], free ? free(i) : `Their drivers: ${t[3][0][0]} and ${t[3][1][0]}`, { dot: t[1] }]);
+  const teamRows = (free) => TEAMS.map((t, i) => [i, t[0], free ? free(i) : `${wordsOf(i)}. Their drivers: ${t[3][0][0]} and ${t[3][1][0]}`, { dot: t[1] }]);
   function start(more = false) {
     const H = ctx.humans(); draft ??= { seed: randomSeedName(), games: 10, grid: 8, far: 'laps5', sky: 'any', start: 'middle', level: ctx.level(), fast: 'party', teams: H.map((h, i) => h.cars?.grand?.team ?? [1, 2, 3, 6][i % 4]) }; H.forEach((_, i) => { draft.teams[i] ??= [1, 2, 3, 6][i % 4]; }); ctx.scene(); const again = () => start(more);
     card(() => `<h2>Championship</h2><p>A whole year of grands prix with two titles to win: one for the best driver, and one for the best constructor, whose two cars score together. 25 points for a win, down to one for tenth. Between the races you run the team: upgrades under a cost cap, wind tunnel time, engine parts and the second driver. The quick race stays as it is.</p><div class="stack">${btn('Start the year', 'go', undefined, 'main')}${H.map((h, i) => optRow(H.length > 1 ? `${esc(h.name)} drives for` : 'You drive for', `${dot(draft.teams[i])}${TEAMS[draft.teams[i]][0]}`, 'team', i)).join('')}${rows(draft, ['games', 'grid', 'far', 'start', 'sky', 'level', 'fast'])}${btn('Back', 'back')}</div><p>Driving, damage and flags are the ones you chose for the quick race. Your car's setup comes from the car garage.</p>`,

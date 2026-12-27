@@ -4,6 +4,7 @@ import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { fileName } from '../game/courtFiles.js';
 import { TEAMS, seatOf } from './crews.js';
+import { GRAND_CARS, GRAND_MEN, grandForm } from './form.js';
 import { GRAND_POINTS } from './points.js';
 import * as Q from './factory.js';
 import { GRAND, GRAND_ORDER } from './venues.js';
@@ -20,8 +21,10 @@ export const nameOf = (S, id) => S.hq?.gone?.[id] ?? S.names[id] ?? seatOf(split
 
 /** The races of a year: the first and the last are always there, the rest are spread over the calendar. */
 function calendar(seed, year, n) { if (n >= GRAND_ORDER.length) return [...GRAND_ORDER]; const r = makeRng(`${seed}/${year}/calendar`), L = [...GRAND_ORDER]; while (L.length > n) L.splice(r.int(1, L.length - 2), 1); return L; }
-/** How good everybody is this year: every constructor builds a new car each winter, and a good one is good for both its drivers. */
-function form(S) { const r = makeRng(`${S.seed}/${S.year}/form`), bell = () => (r.next() + r.next() + r.next()) / 1.5 - 1; S.car = Object.fromEntries(TEAMS.map((_, t) => [t, bell() * 0.13])); S.wit = Object.fromEntries(TEAMS.flatMap((_, t) => [0, 1].map((k) => [`${t}/${k}`, bell() * 0.07 + (k ? -0.02 : 0.02)]))); }
+/** How good everybody is this year. The first year is the real one: cars and drivers as they are. After that every constructor builds a new car each winter, half of it what the last one was and half a surprise, and a good one is good for both its drivers. */
+function form(S) { const r = makeRng(`${S.seed}/${S.year}/form`), bell = () => (r.next() + r.next() + r.next()) / 1.5 - 1, first = S.year === 1; S.car = Object.fromEntries(TEAMS.map((_, t) => [t, first ? carWorth(t) + bell() * 0.02 : (S.car[t] ?? 0) * 0.5 + bell() * 0.1])); S.wit = Object.fromEntries(TEAMS.flatMap((_, t) => [0, 1].map((k) => { const id = `${t}/${k}`; return [id, S.hq?.mate?.[id] !== undefined && Number.isFinite(S.wit?.[id]) ? S.wit[id] : manWorth(t, k) + bell() * 0.02]; }))); }
+/** In points of skill, with the ordinary one at 0. */
+const mid = (L) => L.reduce((a, b) => a + b, 0) / L.length, part = (t, k) => { const F = grandForm(t, k); return [F.car.pace * 0.1, F.man.pace * 0.055]; }, CAR0 = mid(GRAND_CARS.map((_, t) => part(t, 0)[0])), MAN0 = mid(GRAND_MEN.flatMap((_, t) => [0, 1].map((k) => part(t, k)[1]))), carWorth = (t) => part(t, 0)[0] - CAR0, manWorth = (t, k) => part(t, k)[1] - MAN0;
 /** Nobody knows last year's table in the first year: the better cars were in front. */
 const firstOrder = (S) => [...S.grid].sort((a, b) => S.car[b] - S.car[a] || a - b), places0 = (S) => builders(S).map((b) => b.team);
 function yearOn(S) { S.rounds = calendar(S.seed, S.year, S.games); S.at = 0; S.log = []; S.drivers = Object.fromEntries(ids(S).map((id) => [id, zero()])); form(S); }
@@ -69,7 +72,7 @@ export const booked = (S, sim, L) => book(S, sim.order.map((i) => [L[i], !!(sim.
 /** Somebody the players know takes a seat for the year: never next to a player, and only one. q: { id, name }. */
 export function invite(S, q) { if (S.guest || !q) return false; const free = ids(S).filter((id) => !isMe(S, id) && !S.seats.some((m) => split(m)[0] === split(id)[0])); if (!free.length) return false; const seat = free[makeRng(`${S.seed}/${S.year}/guest`).int(0, free.length - 1)]; S.guest = { seat, bond: q.id }; S.names[seat] = q.name; return true; }
 /** A race nobody at this computer drives: the better car and driver usually win, and now and then somebody stops. */
-export function workOut(S, base = 0.6) { const r = makeRng(`${S.seed}/${S.year}/${S.at}/paper`), L = ids(S).map((id) => ({ id, out: r.chance(0.06) || !!Q.haltOf(S, id), n: skillOf(S, id, isMe(S, id) ? base + 0.04 : base) + Q.worth(S, split(id)[0]) - (S.hq.drop[id] ?? 0) * 0.004 + (r.next() + r.next() - 1) * 0.16 })); return book(S, L.sort((a, b) => a.out - b.out || b.n - a.n).map((q) => [q.id, q.out])); }
+export function workOut(S, base = 0.6) { const r = makeRng(`${S.seed}/${S.year}/${S.at}/paper`), L = ids(S).map((id) => ({ id, out: r.chance(0.06 * (1 - 0.45 * grandForm(split(id)[0], 0).car.sure)) || !!Q.haltOf(S, id), n: skillOf(S, id, isMe(S, id) ? base + 0.04 : base) + Q.worth(S, split(id)[0]) - (S.hq.drop[id] ?? 0) * 0.004 + (r.next() + r.next() - 1) * 0.16 })); return book(S, L.sort((a, b) => a.out - b.out || b.n - a.n).map((q) => [q.id, q.out])); }
 /** The winter. moves: { seat index: constructor } for players who sign somewhere else. */
 export function newYear(S, moves = {}) {
   const table = places0(S); for (const [i, t] of Object.entries(moves)) { const old = S.seats[i]; if (!old || split(old)[0] === t || !S.grid.includes(t)) continue; const id = [`${t}/1`, `${t}/0`].find((q) => !S.seats.includes(q)); if (!id) continue; S.names[id] = S.names[old]; delete S.names[old]; delete S.hq.mate[id]; S.seats[i] = id; }

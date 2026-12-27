@@ -33,7 +33,8 @@ export const ENTRIES = S([
   ['Shane van Gosling', 97, '#0b0d14', '#35e0c0', 0, 'Kiwi Crate'], ['Ricky Stoathouse', 47, '#d9d41c', '#1c3fa0', 1, 'Corner Store'], ['AJ Allmendingo', 16, '#ff8a1f', '#17325e', 2, 'Skewer Bros'], ['Michael McDowny', 71, '#1f6bd0', '#ffffff', 3, 'Early Bird'],
   ['Todd Gullilan', 34, '#e4e8ee', '#1d56b0', 4, 'Frontier Feed'], ['Noah Gragsong', 4, '#111217', '#7ee21c', 0, 'Slime Time'], ['Zane Smitheron', 38, '#1a52b8', '#ff4a2a', 1, 'Speedy Feet'], ['Cole Custardo', 41, '#e8bd1c', '#1a1a20', 2, 'Hay Bale'],
   ['Erik Joneswing', 43, '#38b8ff', '#e01c24', 3, 'Petty Cash'], ['John Hunter Nestchek', 42, '#0a2f7a', '#f2f2f2', 4, 'Dollar Nest'], ['Cody Warebill', 51, '#2440c0', '#ff2f3f', 0, 'Rick\'s Rafts'], ['Ty Dillwing', 10, '#30353f', '#ffb51c', 1, 'Sea Best'],
-  ['Riley Herbswan', 35, '#3ad0e8', '#14305a', 2, 'Monster Mud'], ['Connor Zilwing', 88, '#e01c5a', '#f7f7f7', 3, 'Weather Birds'], ['Corey LaJuck', 78, '#4a5a30', '#ffd21f', 4, 'Camp Lantern'], ['Jimmie Johnswan', 84, '#0b4fc0', '#a8ff3a', 0, 'Seven Up Late'],
+  ['Riley Herbswan', 35, '#3ad0e8', '#14305a', 2, 'Monster Mud'], ['Connor Zilwing', 88, '#e01c5a', '#f7f7f7', 3, 'Weather Birds'], ['Ryan Peepce', 60, '#e9e4d2', '#0f3fa8', 1, 'Barn Owl Tools'], ['Corey Heron', 67, '#101318', '#ff4fd0', 2, 'Night Market'],
+  ['Corey LaJuck', 78, '#4a5a30', '#ffd21f', 4, 'Camp Lantern'], ['Jimmie Johnswan', 84, '#0b4fc0', '#a8ff3a', 0, 'Seven Up Late'],
   ['Martin Truegull', 56, '#1a1a1a', '#ff9d1c', 1, 'Outpost'], ['Katie Leggybird', 66, '#ff69b4', '#ffffff', 2, 'Pink Slips'],
 ]);
 export const RIVAL_COLORS = ['#ff3f97', '#35c4ff', '#ffd21f', '#4fe07f'];
