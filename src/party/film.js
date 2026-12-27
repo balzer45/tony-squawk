@@ -3,6 +3,7 @@ import { clamp, lerp } from '../core/math.js';
 import { yule } from '../core/season.js';
 import { CUTS, cutting, shotNow, titleOf } from './cut.js';
 import { eyeAt, sideOf } from './pinFlight.js';
+import { showShot } from './castleShots.js';
 
 /** Seconds of the opening. */
 export const FILM = 11.5;
@@ -33,6 +34,7 @@ const eyes = new Map();   // angles that were looked for once stay the same for 
 function shotOfCut(s, view) {
   const c = s.cut, [name, t, i] = shotNow(s), u = ease(t), at = (b) => view?.[b.id] ?? b, a = s.birds[c.who], b = s.birds[c.pal], start = t < 0.04, d = i % 2 ? -c.d : c.d;
   if (s.id === 'kingdom') {
+    if (name === 'show') return showShot(c.n, t, c.d);
     if (name === 'fly') { sideOf(s, view, (rig) => { const v = at(a); return freeAngle(s, a, { ...view, [a.id]: { ...v, psi: Math.PI } }, [v.x, v.y + 1.9, v.z], rig, 0.6); });   /* whoever shares the space stands beside, and that is fine */ return eyeAt(s, view, t); }
     if (name === 'castle' || !a) return { p: between([9 * c.d, 4.5, -19], [2 * c.d, 7.5, -15], u), l: between([0, 7, 0], [0, 4, 0], u), fov: 48, cut: start };
     const v = at(a), pal = name === 'duo' && b ? at(b) : null, l = pal ? [(v.x + pal.x) / 2, v.y + 2, (v.z + pal.z) / 2] : [v.x, v.y + 2.2, v.z], [r0, r1, up, w0, w1] = { close: [6.8, 5.2, 0.8, 0.15, 0.02], low: [7.4, 6.6, 0.2, -0.32, 0.32], duo: [8.4, 7, 1, -0.2, 0.2] }[name] ?? [7, 6, 0.8, 0.1, 0], key = `${s.seed ?? ''}/${s.no}/${i}`;
@@ -92,5 +94,6 @@ export function filmHUD(H, { title, sub = '', color = '#ffd21f', t = 1, card = f
   if (title) H.text(title, w / 2, card ? h * 0.8 : h * 0.3, (card ? 46 : 78) * u, { align: 'center', color, max: w * 0.9 }); if (sub) H.text(sub, w / 2, (card ? h * 0.8 : h * 0.3) + 34 * u, 23 * u, { align: 'center' }); g.globalAlpha = 0.75; H.text(skip, w - 22 * u, h - bar * 0.38, 17 * u, { align: 'right' }); g.globalAlpha = 1;
 }
 export function showHUD(H, s, w, h, u) {
+  if (cutting(s) && s.cut.kind === 'castle') { const [title, sub] = titleOf(s), bar = h * 0.09; filmHUD(H, { title: '' }, w, h, u, 'Any button skips'); H.text(`${title}. ${sub}`, 22 * u, h - bar * 0.38, 24 * u, { color: s.birds[s.cut.who]?.color ?? '#ffd21f', max: w - 260 * u }); return; }   // in the dark bar, so that nothing covers the show
   if (cutting(s)) { const [title, sub] = titleOf(s), c = s.cut; return filmHUD(H, { title, sub, color: s.birds[c.who]?.color ?? '#ffd21f', t: (s.span - s.left) * 0.8, card: true }, w, h, u, 'Any button skips'); }
   const m = meeting(s), t = s.span - s.left, b = m && s.birds[m.i]; if (b) return filmHUD(H, { title: b.name, sub: s.game.meet ? s.game.meet[m.i % s.game.meet.length] : s.id === 'who' ? 'Truthful. Probably.' : s.id === 'kingdom' ? 'has a ticket for the park' : `is standing at lectern ${m.i + 1}`, color: b.color, t: m.t * 3, card: true }, w, h, u); filmHUD(H, t < MEET ? { title: NAMES[s.id] ?? s.game.name, t: t - 0.4, sub: yule() ? 'The Christmas show' : s.game.web ? s.game.short : '' } : { title: '' }, w, h, u); }

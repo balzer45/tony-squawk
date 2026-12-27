@@ -6,6 +6,8 @@ import { LANDS } from './quizPool.js';
 import { wrapAngle } from '../core/math.js';
 import { cutting } from './cut.js';
 import { Pins } from './pins.js';
+import { CastleShows } from './castleShows.js';
+import { STAGE, facingOf, lift } from './castleShots.js';
 import { sideOf } from './pinFlight.js';
 import { shotOf } from './film.js';
 import { HUB, PLACES, colorOf, givesPin, TREES } from './kingdom.js';
@@ -33,13 +35,13 @@ export function kingdomSet(s, scene, ses) {
   const stars = many(scene, new THREE.TorusGeometry(0.5, 0.13, 8, 24, 5).rotateX(PI / 2), paint('#ff3f97'), 6, false); PLACES.filter((p) => p.kind === 'again').forEach((p, i) => put(stars, i, p.x, 0.16, p.z, 1));
   // A pin stands on every big corner.
   const pins = PLACES.filter((p) => p.kind === 'pin').map((p) => { const a = Math.atan2(p.x, p.z), g = solid(SCENES[p.land]()); g.position.set(p.x * 1.235, 0, p.z * 1.235); g.scale.setScalar(0.78); g.castShadow = true; scene.add(g); const t = mesh(scene, new THREE.PlaneGeometry(7.6, 1.9), new THREE.MeshBasicMaterial({ map: label(L[p.land][2], L[p.land][1]), alphaTest: 0.5, side: THREE.DoubleSide }), p.x * 1.27 - (p.z > -9 ? 0 : 6.6), p.z > -9 ? 5.8 : 1.4, p.z * (p.z > -9 ? 1.27 : 1.15), false); t.rotation.set(-0.8, PI, 0, 'YXZ'); return { a, g }; });
-  const castle = solid(CASTLE()); castle.castShadow = castle.receiveShadow = true; castle.scale.setScalar(0.92); scene.add(castle);
+  const castle = solid(CASTLE()); castle.castShadow = castle.receiveShadow = true; castle.scale.setScalar(0.92); scene.add(castle); const shows = new CastleShows(s, scene, ses, castle);
   const trees = many(scene, merged([['#7a4a2e', cyl(0.14, 0.2, 0.9, 8).translate(0, 0.45, 0)], ['#2f8f55', ball(0.75).translate(0, 1.5, 0)], ['#3aa565', ball(0.5).translate(0.35, 2, 0.1)]]), paint('#ffffff', { vertexColors: true }), 54); let k = 0;
   for (const [x, z, size, i] of TREES) put(trees, k++, x, 0, z, size, undefined, undefined, 0, i, 0); for (; k < 54; k++) trees.setMatrixAt(k, HIDE);
   // Where the bird whose turn it is can go.
   const rings = many(scene, new THREE.TorusGeometry(1.45, 0.14, 10, 40).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 14, false), arrow = mesh(scene, cone(0.7, 1.5, 4).rotateX(PI), paint('#ffd21f', { emissive: '#ff9a00', emissiveIntensity: 0.5 }), 0, -50, 0, false), glow = mesh(scene, new THREE.TorusGeometry(1.05, 0.1, 8, 36).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0, -50, 0, false);
-  return { film(dt, view) { if (cutting(s) && s.cut.kind === 'pin' && view[s.cut.who]) { const v = view[s.cut.who]; v.chest = badges?.chest[s.cut.who]; shotOf(s, view); const [a] = sideOf(s, view), k = Math.min(1, (s.span - s.left) * 3); v.psi = v.psi + wrapAngle(a - v.psi) * k; } }, update(dt, t, view) {
-    badges?.update(view);
+  return { film(dt, view) { if (cutting(s) && s.cut.kind === 'pin' && view[s.cut.who]) { const v = view[s.cut.who]; v.chest = badges?.chest[s.cut.who]; shotOf(s, view); const [a] = sideOf(s, view), k = Math.min(1, (s.span - s.left) * 3); v.psi = v.psi + wrapAngle(a - v.psi) * k; } if (cutting(s) && s.cut.kind === 'castle' && view[s.cut.who]) { const v = view[s.cut.who], k = 1 - s.left / s.span; [v.x, v.z] = STAGE; v.y = lift(s.cut.n, k); v.psi = facingOf(s.cut.n, k); } }, update(dt, t, view) {
+    badges?.update(view); shows.update(dt, t);
     const b = s.birds[s.turn], v = view[s.turn], choose = s.stage === 'go'; for (let i = 0; i < 14; i++) { const id = choose ? s.opts[i] : undefined; if (id === undefined) { rings.setMatrixAt(i, HIDE); continue; } const p = PLACES[id], on = i === s.pick, r = id === HUB ? 3.4 : p.kind === 'pin' ? 1.35 : 1; put(rings, i, p.x, 0.28, p.z, r * (on ? 1.08 : 0.95), on ? 1.6 : 1, r * (on ? 1.08 : 0.95)); rings.setColorAt(i, C.set(on ? '#ffffff' : givesPin(s, b, id) ? '#ffd21f' : '#7a4fb0')); } rings.instanceMatrix.needsUpdate = true; if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
     if (choose && s.opts[s.pick] !== undefined) { const p = PLACES[s.opts[s.pick]]; arrow.position.set(p.x, (p.id === HUB ? 10.5 : 3.4) + Math.sin(t * 3) * 0.25, p.z); arrow.rotation.y = t; } else arrow.position.y = -50;
     if (v && s.phase === 'play' && s.stage !== 'won') { glow.position.set(v.x, 0.3, v.z); glow.material.color.set(b.color); } else glow.position.y = -50; pins.forEach((p, i) => { p.g.rotation.y = i === 3 ? t * 0.25 : 0; });

@@ -16,7 +16,7 @@ test('whole games: short films come up in all of them, never too often, are watc
     for (let i = 0; i < 60 * 5000 && s.phase !== 'done'; i++) {
       s.step([]); for (const b of s.birds) b.events.length = 0; s.marks.length = 0; if (s.stage !== 'cut' || s.phase !== 'play') continue; const c = s.cut; if (s.no !== was) { was = s.no; count++; seen.add(c.kind); had[c.kind] = (had[c.kind] ?? 0) + 1; assert.ok(titleOf(s).every((t) => t && !/undefined|NaN/.test(t)), titleOf(s).join()); if (c.who >= 0) assert.ok(s.birds[c.who]); for (const b of s.birds) cutPose(s, b.id, 1); }
       if (i % 9) continue; const e = shotOf(s, s.birds), [name] = shotNow(s); assert.ok(e && [...e.p, ...e.l, e.fov].every(Number.isFinite), `${id} ${c.kind}`); assert.ok(e.p[1] > 0.8, `${id} ${name}: under the floor`); shots++;
-      if (id === 'kingdom') for (const [x, z, r, h] of kingdom.solids) assert.ok(e.p[1] > h || Math.hypot(e.p[0] - x, e.p[2] - z) > r + 0.3, `${c.kind} ${name}: inside something`); if (c.who >= 0 && !['castle', 'crane', 'sweep'].includes(name) && hidden(s, e, name === 'other' ? [c.pal] : [c.who, c.pal])) bad++;
+      if (id === 'kingdom') for (const [x, z, r, h] of kingdom.solids) assert.ok(e.p[1] > h || Math.hypot(e.p[0] - x, e.p[2] - z) > r + 0.3, `${c.kind} ${name}: inside something`); if (c.who >= 0 && !['castle', 'crane', 'sweep', 'show'].includes(name) && hidden(s, e, name === 'other' ? [c.pal] : [c.who, c.pal])) bad++;
     }
     assert.equal(s.phase, 'done', `${id} ${n}`); assert.ok(count >= 1 && count < 32, `${id} ${n}: ${count}`); for (const k in had) assert.ok(had[k] <= CUTS[k][0], k); assert.ok(bad <= shots * 0.1, `${id} ${n}: hidden in ${bad} of ${shots}`);
   }

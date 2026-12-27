@@ -1,6 +1,7 @@
 // Mingo Kingdom, the trivia board game: a walk round a park of thirty-six spaces, six subjects with a pin for each, and a castle in the middle for the last question.
 // One bird at a time, no buzzer and no hurry. No drawing here: kingdomSet.js has the park, kingdomHUD.js the dice, the questions and the pins.
 import { asked, rested, tallying } from './asked.js';
+import { dealShow } from './castleShots.js';
 import { cut } from './cut.js';
 import { FILM } from './film.js';
 import { wrapAngle } from '../core/math.js';
@@ -76,7 +77,9 @@ function rolled(s) {
 }
 function walk(s) { const b = turnOf(s); s.way = [...s.ways[s.pick][1]]; host(s, `To ${nameOf(s, s.opts[s.pick])}`, colorOf(s, s.opts[s.pick])); go(s, 'walk', 20); b.from = b.at; }
 function arrive(s) {
-  const b = turnOf(s), pal = s.birds.find((o) => o !== b && o.at === b.at); Object.assign(b, { vx: 0, vz: 0, speed: 0 }); s.opts = []; if (pal && b.at !== HUB && cut(s, 'meet', 'land', { who: b.id, pal: pal.id })) return; landOn(s);
+  const b = turnOf(s), pal = s.birds.find((o) => o !== b && o.at === b.at); Object.assign(b, { vx: 0, vz: 0, speed: 0 }); s.opts = [];
+  /* One of ten films at the castle, by chance: every time for the birds of the players, and for the others the first time and when it is for the kingdom. */
+  if (b.at === HUB && s.film && s.limit >= 1000 && (b.human >= 0 || !b.royal || ready(s, b))) { b.royal = true; if (cut(s, 'castle', 'land', { who: b.id, n: dealShow(s) })) return; } if (pal && b.at !== HUB && cut(s, 'meet', 'land', { who: b.id, pal: pal.id })) return; landOn(s);
 }
 function landOn(s) {
   const b = turnOf(s), p = PLACES[b.at];

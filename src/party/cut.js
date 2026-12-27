@@ -1,5 +1,6 @@
 // Short films in the middle of the trivia and phone games: somebody takes the lead, somebody is accused, somebody is ready for the castle. The rules decide that one starts, and what happens after it; where the camera stands is up to each screen.
 //   Any button ends one, none comes too often, and inside a party with a clock on it there are none.
+import { SHOWS } from './castleShots.js';
 const n2 = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n] ?? `${n}`;
 /** kind: [how often in a game, seconds, shots one after the other, sound, does the bird celebrate, title, words under it] */
 export const CUTS = {
@@ -10,6 +11,7 @@ export const CUTS = {
   duel: [1, 4.4, ['one', 'other', 'duo'], 'suspense', false, (c, N) => `${N(c.who)} or ${N(c.pal)}?`, () => 'One last clue decides it'],
   pin: [60, 5, ['fly'], 'spotlight', false, (c, N) => N(c.who), (c) => `The ${c.what} pin${c.n === 1 ? '. The first one is always the shiniest' : c.n === c.of ? '. That was the last one' : c.n * 2 === c.of ? '. Halfway there' : `, number ${n2(c.n)} of ${n2(c.of)}`}`],
   gate: [6, 4, ['close', 'castle'], 'quest', true, (c, N) => N(c.who), () => 'Has all the pins. Now for the castle'],
+  castle: [40, 7, ['show'], 'spotlight', false, (c, N) => N(c.who), (c) => SHOWS[c.n].words],
   meet: [2, 3, ['duo'], 'honk', false, (c, N) => `${N(c.who)} and ${N(c.pal)}`, () => 'Fancy meeting you here'],
   final: [6, 3.8, ['castle', 'close'], 'suspense', false, (c, N) => N(c.who), () => 'One question, for the whole kingdom'],
   closing: [1, 3.4, ['castle'], 'gong', false, () => 'The last round', () => 'The park closes soon'],
