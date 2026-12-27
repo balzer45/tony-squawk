@@ -13,6 +13,8 @@ import { FISH, kilos } from '../party/fishing.js';
 import { fishPrice } from './hang.js';
 import { PLACES } from './places.js';
 import { clip, deal, spoken } from '../story/spoken.js';
+import * as Bonds from '../game/bonds.js';
+import { keyOf } from '../game/Campaign.js';
 
 /** Passers-by share a few voices between them. Each voice has its own things to say, so nobody changes voice halfway. */
 export const POOL = 4;
@@ -236,9 +238,19 @@ export function folkOf(save, li) {
   const spots = [[-5, -5], [7, -4.6], [-26, -14], [26, 9], [-12, -14]], r = makeRng(`regulars/${P.id}/${races}`), used = new Set(out.map((o) => o.name));
   let grid = []; if (save.active) try { grid = currentRace(save).entrants.filter((e) => e.human < 0); } catch { /* an event from an older version */ } const here = save.active && LEAGUES[li].events.some((e) => e.id === save.active.id) && LEAGUES[li].events.at(-1).id !== save.active.id;
   spots.forEach(([x, z], i) => { const g = here && i < 2 ? grid.at(-1 - i) : null, c = g ? { name: g.name, look: g.look } : STRANGER(`regulars/${P.id}/${races}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); out.push({ ...c, voice: `s${i % POOL}`, key: `r${i}`, rival: !!g, x, z, psi: r.range(-3, 3), roam: r.range(4, 7), pace: r.range(1.6, 2.6) }); });
+  if (Bonds.bondsOn()) acquaintances(save, li, out, used);
   (P.locals ?? []).forEach((q, i) => { const c = STRANGER(`local/${P.id}/${i}`, li); if (used.has(c.name)) return; used.add(c.name); const L = LOCAL[q.t]; out.push({ ...c, voice: `n${i % LOCALS}`, key: `l${i}`, x: q.x, z: q.z, psi: r.range(-3, 3), roam: r.range(2, 5), pace: r.range(1.6, 2.6), src: { talk: [[always, localTalk(q, i)]] } }); });
   return out;
 }
+/** Friends, foes and a few birds worth getting to know. Whoever is waiting for you stands nearest to where you come in. */
+const FOUR = [[-9, -9], [9, -10], [-17, 3], [15, 2], [3, -14]];
+function acquaintances(save, li, out, used) {
+  const P = PLACES[li], keys = Array.from({ length: save.crew }, (_, i) => keyOf(save, i)), W = Bonds.waiting(save, keys), came = Bonds.visitors(save, keys, li, 3), day = save.bonds?.day ?? 0, ids = came.map((q) => q.id); for (let k = 0; out.length < 40 && k < 2; k++) { const id = `r${li}/${(day + k * 3) % 8}`; if (!ids.includes(id)) ids.push(id); }
+  ids.slice(0, FOUR.length).forEach((id, i) => { let q = Bonds.birdOf(save, id), c = q; if (!q) { c = STRANGER(`soul/${P.id}/${id}`, li); c = { ...c, id }; } if (used.has(c.name)) return; used.add(c.name); const [x, z] = FOUR[i], first = q && q === W; out.push({ name: c.name, look: q ? Bonds.lookOf(q) : Bonds.lookOf({ face: `${id}/${c.name}`, li }), voice: 's0', key: `b/${id}`, bond: id, due: first ? q.foe : null, x: first ? P.start[0] + 5 : x, z: first ? P.start[1] + 10 : z, psi: 0, roam: 5, pace: 2 }); });
+}
+/** A real talk with one of them, or with somebody from the city. o: what the place offers: { race }. */
+export function hailed(save, li, who, i, o = {}) { const q = Bonds.meet(save, who.id, { name: who.name, li, at: PLACES[li].name }), key = keyOf(save, i); return Bonds.greet(save, q, key, { ...o, bucks: save.players[i].bucks }); }
+export function replied(save, id, pick, i, o = {}) { const q = Bonds.birdOf(save, id); return q ? Bonds.answer(save, q, keyOf(save, i), pick, { ...o, bucks: save.players[i].bucks }) : null; }
 const wearing = (look) => { const c = look?.shoes && look.shoes !== 'none' && COSMETICS.items.shoes.find((x) => x.id === look.shoes); return c ? `pair of ${c.name.toLowerCase()}` : 'beak'; };
 /** Whose basket: the seat number, or a LAN visitor's own key. */
 export const basketOf = (save, i) => save.players[i].key ?? i;

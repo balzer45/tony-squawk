@@ -120,7 +120,7 @@ export class AIDriver {
     const ease = clamp((Math.abs(lead) - 25) / 150, 0, 1) * Math.sign(lead);
     vOk *= 1 - 0.03 * ease;
     const vTop = T.vMax * Lv.pace * A.straight * (1 - (ease > 0 ? 0.05 : 0.02) * ease);
-    this.gas = v < vOk && (v < vTop || f.boosting) ? 1 : v < vOk ? 0.45 : 0;
+    this.gas = v < vOk && (v < vTop || f.boosting) ? 1 : v < vOk ? 0.45 : 0; if (this.rattle > 1 && v > 14) this.gas = 0;   // a nemesis hit in the weak spot
     o.brake = v > vOk + 1.5 ? clamp((v - vOk) / 6, 0.2, 1) : 0;
 
     // ---- drift: slide whenever the road lets you hold it long enough to earn a boost, let go when the next boost is out of reach

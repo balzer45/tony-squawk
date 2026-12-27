@@ -12,7 +12,8 @@ import { setupOf } from '../party/setups.js';
 import { randomSeedName } from '../core/rng.js';
 import { text } from './crew.js';
 
-export function createClub(ctx, net) {
+export function createClub(ctx0, net) {
+  const ctx = { ...ctx0, folk: { save: () => (net.role() === 'host' ? ctx0.mine?.() ?? null : null), persist: () => ctx0.persist?.() } };
   let on = false, boss = '', back = null, folk = []; const host = () => net.role() === 'host', level = net.court;
   const spread = (S, folk) => { if (on && host()) net.say('*', { t: 'club', league: S, boss: net.seats()[0].name, folk }); }, away = () => { if (host()) { on = false; net.update(); } net.lobby(); };
   const season = createSeason({ ...ctx, humans: () => net.people(), level, home: 'Back to the LAN room', leave: away, spread, watch: () => (host() ? '' : boss), me: () => net.me(), order: (q) => net.tell({ t: 'order', ...q }), suggest: (q) => net.tell({ t: 'idea', ...q }),

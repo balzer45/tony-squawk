@@ -61,7 +61,7 @@ export class Director {
     this.face = [i, this.angle[0] + turn + (i % 2 ? 0.4 : -0.4)]; const p = cam(this.angle[0] + turn, this.angle[1]); p[1] += this.angle[2]; return { p, l, fov: 42 };   /* nothing but neighbours all round: over their heads */
   }
   /** Who is introduced: the players first, then whoever is left, three at most (four if that many play). */
-  cast() { const s = this.ses.sim, H = this.ses.humans.slice(0, 4), rest = s.birds.filter((b) => b.human < 0 && !H.includes(b)); return (this.list ??= [...H, ...s.birds.filter((b) => b.human >= 4), ...rest].slice(0, max(3, H.length)).filter((b) => !b.out)); }
+  cast() { const s = this.ses.sim, H = this.ses.humans.slice(0, 4), rest = s.birds.filter((b) => b.human < 0 && !H.includes(b)).sort((a, b) => !!b.tag - !!a.tag); return (this.list ??= [...H, ...s.birds.filter((b) => b.human >= 4), ...rest].slice(0, max(3, H.length)).filter((b) => !b.out)); }
   shot() {
     const { ses } = this, s = ses.sim, m = this.mode, c = s.cine;
     this.face = null; if (m === 'open') {
@@ -86,7 +86,7 @@ export class Director {
   /** Is this bird the one the camera looks at? Then it shows off. */
   proud(i) { const m = this.mode; return m === 'open' ? this.now?.b.id === i : m === 'hero' ? this.ses.sim.cine.who === i : false; }
   hud(H, w, h, u) {
-    const { ses } = this, s = ses.sim, m = this.mode, c = s.cine; if (m === 'open') { const n = this.now; return n ? filmHUD(H, { title: n.b.name, sub: n.b.human >= 0 ? s.game.teams || s.game.versus ? 'Ready to play' : 'Ready' : 'Out to spoil it', color: n.b.color, t: n.t, card: true }, w, h, u) : filmHUD(H, { title: s.game.name, sub: s.game.title ?? '', t: c.span - c.left - 0.15 }, w, h, u); }
+    const { ses } = this, s = ses.sim, m = this.mode, c = s.cine; if (m === 'open') { const n = this.now; return n ? filmHUD(H, { title: n.b.name, sub: n.b.tag ? n.b.tag : n.b.human >= 0 ? s.game.teams || s.game.versus ? 'Ready to play' : 'Ready' : 'Out to spoil it', color: n.b.color, t: n.t, card: true }, w, h, u) : filmHUD(H, { title: s.game.name, sub: s.game.title ?? '', t: c.span - c.left - 0.15 }, w, h, u); }
     if (m === 'end') { const W = this.winners(); return filmHUD(H, { title: s.game.final ? s.game.final(s) : W.length > 3 ? `${W.find((b) => b.human >= 0)?.name ?? W[0].name}'s side wins!` : `${W.map((b) => b.name).join(' and ')} ${W.length > 1 ? 'win' : 'wins'}!`, color: W[0].color, t: ses.idle - BOW, card: true }, w, h, u, 'Any button goes on'); }
     filmHUD(H, { title: c.title, sub: c.sub, color: c.color, t: c.span - c.left, card: true }, w, h, u, m === 'replay' ? 'Replay. Any button skips' : 'Any button skips');
   }

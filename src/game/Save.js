@@ -6,6 +6,7 @@ import { cleanForm } from '../core/form.js';
 import { cleanStory, newStory } from '../story/state.js';
 import { cleanRadio, newRadio } from '../story/pirate.js';
 import { cleanHang, newHang } from '../hangout/hang.js';
+import { cleanBonds, newBonds } from './bonds.js';
 import { PLACES } from '../hangout/places.js';
 import { cleanKits } from '../party/opsGuns.js';
 import { cleanCars } from '../motor/garage.js';
@@ -27,7 +28,7 @@ export const newPlayer = (i) => ({ name: `Player ${i + 1}`, bucks: 0, sequins: 0
 const short = (code) => `${code}|short`;
 /** Art styles began to shape the roads in layouts 2. Times and favorites from before then belong to the original roads. */
 const toOriginal = (code) => (/\/CLASSIC$/.test(code) ? code : `${code}/CLASSIC`);
-export const newSave = () => ({ version: VERSION, layouts: 4, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), radio: newRadio(), roll: newRoll(), heat: 0.25, level: 'adaptive' });
+export const newSave = () => ({ version: VERSION, layouts: 4, updated: 0, crew: 1, team: 'versus', champion: false, players: Array.from({ length: MAX_PLAYERS }, (_, i) => newPlayer(i)), events: {}, active: null, records: {}, favorites: [], story: newStory(), hang: newHang(), bonds: newBonds(), radio: newRadio(), roll: newRoll(), heat: 0.25, level: 'adaptive' });
 
 const num = (x, d = 0) => (Number.isFinite(x) && x >= 0 ? x : d);
 /** One flamingo out of anything. i: the seat it had, for what is missing. */
@@ -55,7 +56,7 @@ export function normalise(raw) {
   // How hard rivals try. A save from before that was kept starts from how the campaign has gone: winning everything means a hotter field.
   const ran = Object.values(s.events).filter((e) => e?.best); s.heat = Number.isFinite(raw.heat) ? Math.min(1.2, Math.max(-0.65, raw.heat)) : ran.length ? Math.round((0.35 + 0.35 * (ran.filter((e) => e.best === 1).length / ran.length)) * 100) / 100 : 0.25;
   s.hang = cleanHang(raw.hang, PLACES.map((p) => p.id));
-  s.radio = cleanRadio(raw.radio); s.roll = cleanRoll(raw.roll); s.story = cleanStory(raw.story);   // null: from before there was a story
+  s.bonds = cleanBonds(raw.bonds); s.radio = cleanRadio(raw.radio); s.roll = cleanRoll(raw.roll); s.story = cleanStory(raw.story);   // null: from before there was a story
   s.active = raw.active?.id && Array.isArray(raw.active.field) ? raw.active : null;
   s.favorites = Array.isArray(raw.favorites) ? raw.favorites.filter((x) => typeof x === 'string').slice(0, 50) : [];
   if (!(raw.layouts >= 2)) { s.records = Object.fromEntries(Object.entries(s.records).map(([k, v]) => [toOriginal(k), v])); s.favorites = s.favorites.map(toOriginal); }

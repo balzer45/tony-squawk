@@ -73,6 +73,12 @@ export class LineupStage extends Stage {
   view(aspect) { const wide = aspect > 1.1, room = wide ? Math.max(0.3, 1 - beside(760)) : 0.9, tall = this.n > 2, z = Math.max(tall ? 15 : 10, (this.cols * 3.1 + 0.2) / (0.768 * aspect * room)); this.frame(aspect, wide ? 0.5 - room / 2 : 0, [0, tall ? 4.4 : 2.9, z], [0, tall ? 3.3 : 2.1, 0]); }
 }
 
+/** Two birds eye to eye: yours with its back to us, the other one full in the picture. The camera comes slowly closer. */
+export class FaceStage extends Stage {
+  constructor(mine, theirs, mood, film = true) { super('salt', 'liquid'); this.film = film; this.her = this.bird(theirs, { x: -0.3, y: 0, z: 0, psi: 0.42 }, mood); this.me = this.bird(mine, { x: 2.3, y: 0, z: 2.6, psi: Math.PI * 1.24 }); this.me.offset = 1.3; this.her.m.pose(this.her.s, 1 / 60, 0); this.high = this.her.m.size.high; }
+  view(aspect) { const u = this.film ? 1 - (1 - Math.min(1, this.t / 7)) ** 2 : 0.6, wide = aspect > 1.1, room = wide ? Math.max(0.36, 1 - beside(760)) : 0.9, r = (wide ? 8.4 : 13) - u * 2.8, h = this.high * 0.78, a = 0.1 + u * 0.12; this.frame(aspect, wide ? 0.5 - room / 2 : 0, [Math.sin(a) * r, h + 0.7 - u * 0.5, Math.cos(a) * r], [0.2, h - (wide ? 0.1 : 2.9), 0]); }
+}
+
 export class PodiumStage extends Stage {
   /** racers in finishing order: [{ look }] */
   constructor(racers, biome, style) {

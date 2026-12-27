@@ -9,7 +9,7 @@ import { bite, doorNear, enter, floorIn, forget, hold as walled, indoors, settle
 import { drive } from './drive.js';
 import { coverStep, findCover, leave, modeHold } from './cover.js';
 import { armed, arms, outCold, troubleInit, troubleStep } from './trouble.js';
-import { folkInit, folkStep, greet, nearFolk } from './townsfolk.js';
+import { folkInit, folkStep, greet, nearFolk, theFolk, lifeOf, upset } from './townsfolk.js';
 import { farOf } from './actKit.js';
 import { nearVenue } from './venues.js';
 import { EGGS, danceEggs, nearEgg, pokeEgg, refuel } from './citySpots.js';
@@ -75,7 +75,26 @@ function passing(s, b, dt) {
 }
 /** Where everybody stands on arrival: four abreast, a second row behind. */
 export const rows = (n, i, gap) => { const back = Math.floor(i / 4), wide = Math.min(4, n - back * 4); return [((i % 4) - (wide - 1) / 2) * gap, -back * 2.2]; };
-const hush = (s, b) => { if (b.talk) s.folk[b.talk.n].busy = -1; b.talk = null; };
+const hush = (s, b) => { const T = b.talk; if (T?.n >= 0) s.folk[T.n].busy = -1; if (T?.c >= 0 && s.wild[T.c]?.st === 'chat') upset(s, T.c, 'back', { next: true, quiet: true }); if (T?.bond) s.mark('bond', b.x, 0, b.z, { id: b.id, who: b.human, act: T.act ?? null }); b.talk = null; };
+/** A talk begins. n: who of the residents, or -1 with c: who of the city. who: where they stand and what they are called. */
+function converse(s, b, n, c, who, C, inp = {}) { b.talk = { n, c, who, lines: C.lines, say: C.say ?? [], key: C.key ?? null, shop: C.shop ?? null, end: C.end ?? null, ask: C.ask ?? null, bond: C.bond ?? null, act: null, pick: 0, way: 0, hold: 0, i: 0, t: 0, all: 0 }; b.held.tri = !!inp.tri; b.vx = b.vz = 0; s.tell(b, 'word', { n }); }
+const spotOf = (n) => ({ x: n.x, y: n.y, z: n.z, name: n.name });
+/** Somebody out in the city is stopped. With friends and nemeses switched on that is a real talk, otherwise one line in passing. */
+function stopped(s, b, i, inp) { const C = s.hail?.(i, b); if (!C) return greet(s, b, i); const q = lifeOf(s, i, {}); if (!upset(s, i, 'chat', { a: Math.atan2(b.x - q.x, b.z - q.z), quiet: true })) return; s.wild[i].say = null; converse(s, b, -1, i, { x: q.x, y: 0, z: q.z, name: theFolk()[i].name }, C, inp); }
+/** What you say back: up and down to choose, then the button. */
+function choosing(s, b, inp, dt, sure) {
+  const T = b.talk, y = inp.my ?? 0, way = y > 0.5 ? -1 : y < -0.5 ? 1 : 0, n = T.ask.length; if (way !== T.way) { T.way = way; T.hold = 0.4; if (way) { T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); } } else if (way && (T.hold -= dt) < 0) { T.hold = 0.15; T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); }
+  if (!sure || T.t < 0.35) return; const C = s.reply?.(T.bond.id, T.ask[T.pick][0], b); if (!C) return hush(s, b); Object.assign(T, { lines: C.lines, say: C.say, ask: C.ask ?? null, bond: C.bond, i: 0, t: 0, pick: 0 }); if (C.act?.race) T.act = C.act; else if (C.act || C.bond.tip || C.bond.turned) s.mark('bond', b.x, 0, b.z, { id: b.id, who: b.human, act: C.act ?? null, tip: C.bond.tip ?? null }); s.tell(b, 'word', { n: T.n });
+}
+/** A nemesis with something to say comes to you, once you stand still enough to listen. */
+const free = (s, x, z, m = 0.9) => !s.solids.some((q) => { if (!(q.h > STEP)) return false; const o = { x, z }; pushOut(o, q, m); return hyp(o.x - x, o.z - z) > 0.01; });
+const clearWay = (s, a, b) => { const d = hyp(b.x - a.x, b.z - a.z), n = Math.ceil(d); for (let i = 0; i < n - 1; i++) if (!free(s, a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)) return false; return true; };
+function pursue(s, n, dt) {
+  const b = s.birds.find((q) => q.key === n.due); if (b && !n.set) { n.set = true; if (s.time < 0.5) look: for (const far of [11, 9, 7]) for (const a of [0.35, -0.35, 0.6, -0.6, 0.1, 0.9, -0.9, 1.3, -1.3]) { const p = { x: b.x + Math.sin(b.psi + a) * far, z: b.z + Math.cos(b.psi + a) * far }; if (clearWay(s, p, b)) { n.x = p.x; n.z = p.z; break look; } } }
+  if (!b || b.talk || b.rod || b.act || b.job || b.race || b.ko || b.ride || b.pick || inside(b) || armed(b) || (b.heat ?? 0) > 0) return false; if (s.time < 2.2) { n.speed = 0; return true; } const dx = b.x - n.x, dz = b.z - n.z, d = hyp(dx, dz); if (d > 26) return false; n.psi += wrapAngle(Math.atan2(dx, dz) - n.psi) * Math.min(1, 8 * dt); n.wait = (n.wait ?? 0) + dt;
+  if (d < 3.6 || (n.wait > 5 && d < 9)) { if (b.y > 1.2 || !b.grounded) return true; n.due = null; n.busy = b.id; n.speed = 0; n.mood = null; b.near = null; converse(s, b, n.id, -1, spotOf(n), s.chat(n, b)); return true; }
+  n.speed = Math.min(7, n.speed + 12 * dt); if (!(n.veerT > 0)) { n.veer = clearWay(s, n, { x: n.x + (dx / d) * 3, z: n.z + (dz / d) * 3 }) ? 0 : n.veer || (n.id % 2 ? 1.2 : -1.2); n.veerT = 0.35; } n.veerT -= dt; const way = Math.atan2(dx, dz) + n.veer, o = { x: n.x + Math.sin(way) * n.speed * dt, z: n.z + Math.cos(way) * n.speed * dt }; for (const q of s.solids) if (q.h > STEP) pushOut(o, q, 0.7); n.x = o.x; n.z = o.z; n.stride += (n.speed * dt) / 2.1; n.y = HANG.floor(s, n.x, n.z, n); return true;
+}
 
 /** One step of a bird that is inside a building. */
 function within(s, b, inp, dt) {
@@ -88,10 +107,10 @@ function meet(s, b, inp) {
   if (N.kind === 'game') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: 'game', game: N.id }); return; }
   if (N.kind === 'venue') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: 'venue', venue: N.id }); return; }
   if (N.kind === 'spot') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: N.id }); return; }
-  if (N.kind === 'egg') return pokeEgg(s, b, N.id); if (N.kind === 'citizen') return greet(s, b, N.id); if (N.kind === 'door') { Object.assign(b, { race: null, cover: null }); if (b.arm) b.arm.out = false; return enter(s, b, N.id); }
+  if (N.kind === 'egg') return pokeEgg(s, b, N.id); if (N.kind === 'citizen') return stopped(s, b, N.id, inp); if (N.kind === 'door') { Object.assign(b, { race: null, cover: null }); if (b.arm) b.arm.out = false; return enter(s, b, N.id); }
   if (N.kind === 'thing') return begin(s, b, N.id); if (N.kind === 'act') { quit(s, b); return join(s, b); }
   if (N.kind === 'fish') { newRod(b); b.rod.x = b.x + (s.pool.x - b.x) * 0.45; b.rod.z = b.z + (s.pool.z - b.z) * 0.45; s.say(b, 'Aim, then press to cast', '#7ff5c0'); return; }
-  const n = s.folk[N.id], c = s.chat(n, b); n.busy = b.id; n.mood = null; b.talk = { n: N.id, lines: c.lines, say: c.say ?? [], key: c.key ?? null, shop: c.shop ?? null, end: c.end ?? null, i: 0, t: 0 }; b.held.tri = !!inp.tri; s.tell(b, 'word', { n: N.id }); return;
+  const n = s.folk[N.id], c = s.chat(n, b); n.busy = b.id; n.mood = null; n.due = null; converse(s, b, N.id, -1, spotOf(n), c, inp); return;
 }
 export const HANG = {
   name: 'Hangout', keys: ['stroll', 'jogOn', 'lookAbout', 'use', 'jump', 'glide', 'dash', 'dance', 'shoot', 'courtPass', 'courtDribble', 'fishOff', 'cityMode', 'cityMap', 'cityCover', 'cityGun', 'cityLob'], camera: 'stroll', sprint: { secs: Infinity, more: 0.65 }, time: Infinity, helps: [], unit: '',
@@ -121,8 +140,8 @@ export const HANG = {
     // the camera: right stick turns it; without one it swings gently after you
     if (!b.rod) lookRound(b, inp, dt);
     if (b.talk) {
-      const n = s.folk[b.talk.n]; b.vx = b.vz = b.speed = 0; b.talk.t += dt; b.psi += wrapAngle(Math.atan2(n.x - b.x, n.z - b.z) - b.psi) * Math.min(1, 9 * dt); b.held.jump = !!inp.jump; b.held.dash = !!inp.dash;
-      if (off) hush(s, b); else if (b.talk.shop && inp.tri && !b.held.tri) { const T = b.talk; hush(s, b); b.held.tri = true; s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: null, shop: T.shop }); } else if ((hit || go) && b.talk.t > 0.25) { if (++b.talk.i >= b.talk.lines.length) { const T = b.talk; hush(s, b); s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: T.key, shop: T.key ? null : T.shop }); } else { b.talk.t = 0; s.tell(b, 'word', { n: b.talk.n }); } } b.held.tri = !!inp.tri; return;
+      const n = b.talk.who; b.talk.all += dt; if (b.talk.c >= 0) { const w = s.wild[b.talk.c]; if (w?.st !== 'chat') { hush(s, b); return; } w.t = 0; } b.vx = b.vz = b.speed = 0; b.talk.t += dt; b.psi += wrapAngle(Math.atan2(n.x - b.x, n.z - b.z) - b.psi) * Math.min(1, 9 * dt); b.held.jump = !!inp.jump; b.held.dash = !!inp.dash;
+      const last = b.talk.i + 1 >= b.talk.lines.length; if (off) hush(s, b); else if (last && b.talk.ask) choosing(s, b, inp, dt, hit || go); else if (b.talk.shop && inp.tri && !b.held.tri) { const T = b.talk; hush(s, b); b.held.tri = true; s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: null, shop: T.shop }); } else if ((hit || go) && b.talk.t > 0.25) { if (++b.talk.i >= b.talk.lines.length) { const T = b.talk; hush(s, b); s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: T.key, shop: T.key ? null : T.shop }); } else { b.talk.t = 0; s.tell(b, 'word', { n: b.talk.n }); } } b.held.tri = !!inp.tri; return;
     }
     if (b.rod) {
       if (off && b.rod.st !== 'fight') { b.rod = null; b.held.dash = true; return; } b.vx = b.vz = b.speed = 0; b.held.jump = !!inp.jump; const got = rodStep(s, b, { wx: inp.wx * 0.8, wz: inp.wz * 0.8 }, !!inp.jump || use, dt), r = b.rod; b.psi = Math.atan2(r.x - b.x, r.z - b.z); b.view += wrapAngle(Math.atan2(s.pool.x - b.x, s.pool.z - b.z) - b.view) * Math.min(1, 3 * dt);
@@ -143,6 +162,7 @@ export const HANG = {
     for (const n of s.folk) {
       let near = null, nd = 5.5; for (const b of s.birds) { const d = hyp(b.x - n.x, b.z - n.z); if (d < nd) { nd = d; near = b; } } const turn = (a, k) => { n.psi += wrapAngle(a - n.psi) * Math.min(1, k * dt); };
       if (n.busy >= 0) { const b = s.birds[n.busy]; n.speed = 0; turn(Math.atan2(b.x - n.x, b.z - n.z), 7); continue; }
+      if (n.due && pursue(s, n, dt)) continue;
       n.t -= dt; const dx = n.gx - n.x, dz = n.gz - n.z, d = hyp(dx, dz);
       if (n.roam && d > 0.3 && !(near && nd < 3.4)) { // off to somewhere, at an amble
         n.mood = null; n.speed = Math.min(n.pace ?? 2, n.speed + 5 * dt); turn(Math.atan2(dx, dz), 5); const x = n.x + (dx / d) * n.speed * dt, z = n.z + (dz / d) * n.speed * dt, was = { x, z }; let blocked = false; for (const o of s.solids) if (o.h > STEP && pushOut(was, o, 0.7)) blocked = true; if (s.waters.some(([wx, wz, r]) => hyp(was.x - wx, was.z - wz) < r + 0.7)) blocked = true;

@@ -20,7 +20,7 @@ export const tired = (S, p) => (S.career && p.id === 'h0' ? Math.max(0, 55 - S.c
 /** How strong a bird is this week: skills, the ground it likes, and the day it is having. */
 export const power = (S, p, e = eventNow(S)) => rate(kind(S), real(p)) - tired(S, p) + (e?.court && p.likes ? (p.likes === e.court ? 3 : p.hates === e.court ? -3 : 0) : 0) + (S.ev?.form?.[p.id] ?? 0);
 const edge = (S, o) => clamp(LEVEL[S.level] + (o - 76) * 0.014, 0.06, 0.97);
-export const lookOf = (p) => ({ ...rivalLook(makeRng(`look/${p.face}`), 3), gear: {} });
+export const lookOf = (p) => (p.wear ? { ...p.wear, gear: {} } : { ...rivalLook(makeRng(`look/${p.face}`), 3), gear: {} });
 function hatch(S, rng, level, age) {
   const K = kind(S), id = `p${S.next++}`, names = new Set(Object.values(S.pros).map((q) => q.name)); let name; for (let i = 0; i < 80; i++) { name = rivalName(rng); if (!names.has(name)) break; }
   const r = {}, star = rng.pick(Object.keys(K.skills)); for (const k of Object.keys(K.skills)) r[k] = level + bell(rng) * 8 + (k === star ? 6 : 0); const off = level - rate(K, r); for (const k in r) r[k] = round(clamp(r[k] + off, 25, 99)); const p = { id, name, age, r, pot: 0, face: `${S.seed}/${id}`, pts: {}, now: 0, t: zero(K), car: [], titles: 0, best: 999 }; p.pot = round(clamp(level + (age < 27 ? (27 - age) * rng.range(0, 1.8) : 0), level, 98)); if (K.id === 'ace') { const C = ['hard', 'lawn', 'clay', 'ice', 'rubber']; p.likes = rng.pick(C); p.hates = rng.pick(C.filter((c) => c !== p.likes)); } return (S.pros[id] = p);

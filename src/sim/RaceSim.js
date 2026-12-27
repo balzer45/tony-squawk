@@ -19,7 +19,7 @@ export class RaceSim {
       const f = createFlamingo(i, e), back = 10 + i * 5.5;
       const road = roadOf(track, f); placeOnTrack(f, road, road.L - back, i % 2 ? 3.2 : -3.2);
       f.dist = -back; if (track.legs) { f.leg = 0; f.warp = 0; f.legTimes = []; }
-      return Object.assign(f, { key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
+      return Object.assign(f, { ...(e.bond ? { bond: e.bond, weak: e.weak ?? '' } : {}), key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
     });
     this.ranked = [...this.racers]; this.yetis = yetisOf(track);
     if (kind) this.kind = kind; if (kind === 'stamps') Object.assign(this, { stamps: stampsOf(track), got: 0, need }); if (kind === 'doors') Object.assign(this, { doors: doorsFor(entrants.length, track.legs.length - 1), through: track.legs.slice(1).map(() => 0) });   // runs of the Grand Tour quest
@@ -32,6 +32,13 @@ export class RaceSim {
   locals() { return this.racers.filter((r) => r.human >= 0 && r.human < 4); }
   humanLead() { let m = -Infinity; for (const r of this.racers) if (r.human >= 0 && !r.out) m = Math.max(m, r.dist); return m === -Infinity ? this.ranked[0].dist : m; }
 
+  /** A nemesis has a weak spot: somebody right behind for a while, or being passed by a player. Loud noises are dealt with where the honking is. */
+  nerves(r, dt) {
+    r.calmT = Math.max(0, (r.calmT ?? 0) - dt); const near = this.racers.filter((o) => o.human >= 0 && !o.out && together(o, r)); if (r.finished || this.time < 6) return;
+    if (r.weak === 'shadow') { r.tailT = near.some((o) => r.dist - o.dist > 1.5 && r.dist - o.dist < 14) ? (r.tailT ?? 0) + dt : Math.max(0, (r.tailT ?? 0) - 2 * dt); if (r.tailT > 2.2 && !r.calmT) this.unnerve(r); }
+    if (r.weak === 'pass') { const ahead = near.some((o) => o.dist > r.dist + 1 && o.dist < r.dist + 25); if (ahead && r.led && !r.calmT) this.unnerve(r); r.led = near.some((o) => o.dist < r.dist && o.dist > r.dist - 25); }
+  }
+  unnerve(r) { r.ai.rattle = 2.4; r.calmT = 11; r.tailT = 0; for (const o of this.racers) if (o.human >= 0 && together(o, r) && Math.abs(o.dist - r.dist) < 60) o.events.push({ type: 'rattled', name: r.name }); }
   /** Films stop the clock before the count, and any fresh press ends them. True: nothing else happens now. */
   film(inputs, dt) {
     if (this.phase === 'racing') return false; const on = inputs.some((p) => p && (p.jump || p.taps?.length)), fresh = on && !this.openHeld; this.openHeld = on;
@@ -55,7 +62,7 @@ export class RaceSim {
       const inp = r.finished ? { ...NO_INPUT, brake: r.fwd > 1 ? 0.35 : 0, steer: 0 } : r.human >= 0 ? inputs[r.human] ?? NO_INPUT : r.ai ? r.ai.control(r, this, dt) : NO_INPUT;
       if (r.finished) this.coast(r, inp);
       if ((inp.reset && !r.finished) || (track.goal && r.dist - (track.legs ? track.starts[r.leg] : 0) < -100)) resetToTrack(r, road);
-      stepFlamingo(r, inp, dt, road);
+      stepFlamingo(r, inp, dt, road); if (r.weak && r.ai) this.nerves(r, dt);
       stepDraft(r, track.legs ? racers.filter((o) => together(o, r)) : racers, dt);
       touchWonders(r, road, this.time, dt, fling); touchWar(r, road, this.time, dt, erupt);
       touchYeti(r, road, this.yetis, this.time, dt, erupt); const lip = touchMoments(r, road); if (lip) soar(r, lip.v0, road);

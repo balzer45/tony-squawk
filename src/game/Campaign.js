@@ -8,6 +8,7 @@ import { makeRng } from '../core/rng.js';
 import { clamp, lerp } from '../core/math.js';
 import { AIDriver } from '../sim/AIDriver.js';
 import { rivalLook, rivalName } from './rivals.js';
+import * as Bonds from './bonds.js';
 import { BOSS, CAST } from '../story/cast.js';
 import { SLOTS, MAX_PLAYERS, statKeys } from './Save.js';
 import { ATLAS, FINAL, SHEETS, sheetOf } from './atlasPlan.js';
@@ -121,7 +122,7 @@ export function makeField(key, count, li, { avoid = [] } = {}) {
 }
 export function toEntrant(ai, li, raceKey, budget = rivalBudget(li), heat = HEAT) {
   const own = AI_DATA.archetypes[ai.arch], arch = ai.key === 'BOSS' ? { ...own, corner: Math.max(1, own.corner), straight: Math.max(1, own.straight) } : own, levels = buildFor(budget * (ai.share ?? 1), arch.build, makeRng(`build/${ai.name}`));
-  return { key: ai.key, name: ai.name, human: -1, mods: modsFor(levels), ai: new AIDriver(arch, levelFor(li, heat, ai.form ?? 0), `${raceKey}/${ai.key}`), look: { ...(ai.look ?? { color: ai.color, shoes: ai.shoes, eyewear: ai.eyewear, decal: ai.decal, trail: ai.trail, dance: ai.dance }), gear: levels }, arch: ai.arch };
+  return { ...(ai.bond ? { bond: ai.bond, weak: ai.weak, cue: ai.cue } : {}), key: ai.key, name: ai.name, human: -1, mods: modsFor(levels), ai: new AIDriver(arch, levelFor(li, heat, ai.form ?? 0), `${raceKey}/${ai.key}`), look: { ...(ai.look ?? { color: ai.color, shoes: ai.shoes, eyewear: ai.eyewear, decal: ai.decal, trail: ai.trail, dance: ai.dance }), gear: levels }, arch: ai.arch };
 }
 /** How good the computers are in a quick race or on a LAN: { heat, gear: how much of the league's garage they have }. */
 export const RIVALS = [{ name: 'Chill', note: 'They take it easy, brake early and wander about', heat: -0.65, gear: 0.4 }, { name: 'Groovy', note: 'A fair fight', heat: 0.3, gear: 1 }, { name: 'Wild', note: 'They race to win', heat: 1, gear: 1.15 }];
@@ -143,6 +144,8 @@ export function startEvent(save, id) {
   let field = makeField(`${id}/${run}`, count, li);
   if (ev.type === 'boss') { const r = ev.rival; field = [{ key: 'BOSS', name: r.name, arch: r.arch, look: bossOf(li).look, form: 0, share: 1 }]; }
   if (ev.kind === 'duel') field = [CRUMPLE]; if (ev.kind === 'final') field = [CRUMPLE, ...LEAGUES.map((_, i) => ({ key: `A${i}`, name: LEAGUES[i].events.at(-1).rival.name, arch: LEAGUES[i].events.at(-1).rival.arch, look: bossOf(i).look, form: -0.004 * i, share: 1 + 0.02 * (i % 4) })).reverse()];
+  // Birds you know turn up too, in the place of a rival. Bosses and the runs of the quest stay among themselves.
+  if (count > 2 && !ev.kind) Bonds.runnersFor(save, Array.from({ length: save.crew }, (_, i) => keyOf(save, i)), `${id}/${run}`, 3).forEach((q, i) => { const at = Math.min(i, field.length - 1); field = field.map((f, j) => (j === at ? Bonds.racerOf(q, f.key, `${id}/${run}`) : f)); });
   // The budget is set when an event starts, so anything you buy during a cup is an edge until the next one.
   save.active = { id, run, race: 0, field, budget: budgetNow(save, ev, li), points: {} };
   return save.active;
@@ -160,7 +163,8 @@ export function currentRace(save) {
   const size = ev.type === 'cup' ? league.field : ev.type === 'boss' || ev.kind === 'duel' ? humans.length + 1 : ev.type === 'drift' ? humans.length : ev.field ?? league.field;
   // A full house on a LAN still meets a couple of rivals.
   const room = ev.type === 'drift' ? 0 : ev.type === 'boss' || ev.kind === 'duel' ? 1 : Math.max(ev.type === 'elimination' ? 1 : 2, size - humans.length);
-  const ais = a.field.slice(0, room).map((x) => toEntrant(x, li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' || ev.kind === 'duel' ? duelHeat(save, li, ev) : heatOf(save)));
+  const now = (x) => { const q = x.bond && Bonds.birdOf(save, x.bond); return q ? { ...x, ...Bonds.racerOf(q, x.key, key) } : x; };   /* title, mood and looks as they are today */
+  const ais = a.field.slice(0, room).map((x) => toEntrant(now(x), li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' || ev.kind === 'duel' ? duelHeat(save, li, ev) : heatOf(save)));
   const us = humans.map((i) => humanEntrant(save, i));
   // Rivals start ahead; you earn the front. The boss lines up alongside.
   return { code: ev.type === 'tour' ? formatCode({ tour: true, seed, wild: 3, via: ev.via }) : formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', lap: ev.type === 'drift' ? 0 : ev.type === 'rally' ? 180 : Math.max(45, lapFor(seed)) }), entrants: [...ais, ...us],
@@ -197,6 +201,13 @@ export function standings(save) {
   return [...rows.values()].sort((x, y) => y.points - x.points || (y.human ? 1 : 0) - (x.human ? 1 : 0));
 }
 
+/** What the race did between you and the birds you know, and whether one of the others is somebody to remember now. Returns lines for the results: [name, words, good]. */
+export function afterRace(save, sim) {
+  if (!Bonds.bondsOn() || sim.mode === 'drift') return []; const out = [], hs = sim.humans();
+  for (const r of sim.racers) { const q = r.bond && Bonds.birdOf(save, r.bond); if (!q) continue; const me = (q.foe && hs.find((h) => h.key === q.foe)) || hs[0]; if (!me) continue; const R = Bonds.settled(save, q, me.key, me.rank < r.rank, 'race'); out.push([q.name, q.foe ? `${R.now}, ${q.title}. ${me.rank < r.rank ? (R.due === 'peace' ? 'Beaten, and tired of fighting' : 'Beaten. That is not the end of it') : 'Won, and is getting stronger'}` : R.now, !q.foe]); }
+  if (!sim.racers.some((r) => r.bond)) { const h = hs[0], near = sim.ranked.filter((r) => r.human < 0 && Math.abs(r.rank - h.rank) === 1 && r.key !== 'BOSS')[0]; if (near && hs.length && Number.isFinite(near.finishTime) && Math.abs(near.finishTime - h.finishTime) < 1.6) { const q = Bonds.meet(save, Bonds.newId(save), { name: near.name, li: 3, at: 'a race', face: near.name, look: save.active?.field.find((f) => f.key === near.key)?.look }); Bonds.settled(save, q, h.key, h.rank < near.rank, 'race'); q.seen = 1; out.push([q.name, 'That was close. They will remember you', true]); } }
+  return out;
+}
 /** Apply a finished race to the save. Returns what the results screen shows. */
 export function finishRace(save, sim) {
   const a = save.active, { league, li, ev } = findEvent(a.id), rec = (save.events[a.id] ??= { runs: 0, best: null });
@@ -218,6 +229,7 @@ export function finishRace(save, sim) {
     }
   } else { rec.best = Math.min(rec.best ?? 99, ev.type === 'drift' ? (won ? 1 : 99) : top); if (rec.best === 99) rec.best = null; if (quest ? out.won && (top === 1 || !['race', 'final'].includes(ev.kind)) : won) rec.won = true; }
 
+  out.bonds = afterRace(save, sim); if (out.eventDone || ev.type === 'cup') Bonds.nextDay(save);
   for (const p of pay) { const pl = playerAt(save, p.racer.key); if (!pl) continue; const before = playerLevel(pl); p.sequins = sequinsFor(p.total, 'race'); earn(pl, p.total, p.sequins); pl.xp += Math.round(p.total * 0.8) + 40; p.levelUp = playerLevel(pl) > before ? playerLevel(pl) : 0; }
   const best = Math.min(...hs.map((r) => r.finishTime || Infinity)), chase = Math.min(...sim.racers.filter((r) => r.human < 0).map((r) => r.finishTime || Infinity));
   if (ev.type !== 'drift' && Number.isFinite(best) && Number.isFinite(chase) && adapts(save)) save.heat = heatAfter(heatOf(save), { rank: top, margin: sim.mode === 'elimination' ? 0.08 : ((chase - best) / best) * sim.laps, boss: ev.type === 'boss' });

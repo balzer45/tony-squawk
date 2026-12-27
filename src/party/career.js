@@ -107,7 +107,7 @@ export const BADGE_NAMES = { deadeye: 'Deadeye', limitless: 'Limitless range', c
 // ---------- talks
 /** Everybody a talk may mention, and how things stand. */
 export function around(S) { const C = S.career, r = S.birds[C.rival], rc = r && L.clubOf(S, r.id), T = S.clubs[S.club], N = L.nextGame(S), last = C.grades[0]; return { S, C, me: hero(S).name, coach: coachOf(S), agent: AGENT, elder: elder(S)?.name ?? 'The equipment bird', rival: r?.name ?? 'Your old rival', rivalHere: !!rc && rc !== S.club, meets: !!N && N.foe === rc, club: CLUBS[S.club], w: T.w, l: T.l, run: T.run, last, role: roleAt(C.trust), day: S.day, games: S.games, year: S.year, phase: S.phase, late: S.day > S.games * 0.6, o: L.overall(hero(S)) }; }
-function next(S) { const C = S.career, x = around(S); for (const [id, T] of Object.entries(TALKS)) { if (C.told[id] && !(T.again && S.year > C.told[id])) continue; if (T.when(x)) { C.talk = id; return; } } }
+function next(S) { const C = S.career, x = around(S); for (const [id, T] of Object.entries(TALKS)) { if (S.guest && /^meet/.test(id)) continue; if (C.told[id] && !(T.again && S.year > C.told[id])) continue; if (T.when(x)) { C.talk = id; return; } } }
 /** The talk that waits, ready to show: { who, text, say: [answers] } or null. */
 export function talkNow(S) { const T = TALKS[S.career.talk]; if (!T) return null; const x = around(S); return { id: S.career.talk, who: T.who(x), text: T.text(x), say: T.say.map((q) => q[0]) }; }
 /** Your answer, by number. Returns what they say to that, and what it changed. */

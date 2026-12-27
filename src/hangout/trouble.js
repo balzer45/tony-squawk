@@ -28,7 +28,7 @@ function struck(s, o, d, max) {
 // ---------- hurting
 export function hurt(s, b, H, dmg, d, burst = false) {
   s.mark('plume', H.x, H.y + (H.head ? 3.2 : 1.8), H.z, { head: H.head, dx: r2(d.x), dy: r2(d.y ?? 0), dz: r2(d.z) }); if (b) b.arm.hit = r2(s.time); const F = H.kind === 'bird' ? theFolk()[H.id] : null, fell = (color, voice) => { s.mark('gone', H.x, H.y + 1.6, H.z, { burst, color, voice, n: H.id, a: r2(Math.atan2(d.x, d.z)) }); if (b) b.arm.fell = r2(s.time); };
-  if (H.kind === 'bird') { const was = s.wild[H.id]?.hp ?? 55, hp = was - dmg; if (hp <= 0) { const w = upset(s, H.id, 'gone', { dx: d.x * 5, dz: d.z * 5, vy: 3.2, quiet: true, hp: 0 }); if (w) { w.say = null; fell('#ff8fc4', F.voice); crime(s, b, 0.75, 25); } } else { const w = upset(s, H.id, 'down', { dx: d.x * 2.5, dz: d.z * 2.5, vy: 2 }); if (w) w.hp = hp; crime(s, b, 0.35, 25); } }
+  if (H.kind === 'bird') { if (b?.human >= 0) s.grudge?.(H.id, b, 'shot', s.rng.range(0, 1)); const was = s.wild[H.id]?.hp ?? 55, hp = was - dmg; if (hp <= 0) { const w = upset(s, H.id, 'gone', { dx: d.x * 5, dz: d.z * 5, vy: 3.2, quiet: true, hp: 0 }); if (w) { w.say = null; fell('#ff8fc4', F.voice); crime(s, b, 0.75, 25); } } else { const w = upset(s, H.id, 'down', { dx: d.x * 2.5, dz: d.z * 2.5, vy: 2 }); if (w) w.hp = hp; crime(s, b, 0.35, 25); } }
   else { const c = s.cops.find((q) => q.id === H.id); if (!c) return; c.hp -= dmg; crime(s, b, 0.3, 30, c.id); if (c.hp <= 0) { Object.assign(c, { st: 'gone', t: 0, v: 0, say: null }); fell('#4a72e8', (c.id % 5) / 2.5 - 1); crime(s, b, 0.7, 30); } }
 }
 /** A loud noise: whoever hears it runs, the nearest first. */

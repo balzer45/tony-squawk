@@ -21,7 +21,7 @@ import { feedRumble, SEATS } from '../input/InputManager.js';
 import { TIERS, fmt } from '../ui/HUD.js';
 import { RaceBook } from './tally.js';
 import { RaceWatch } from './hints.js';
-import { OPENING, RaceFilm, opens } from './raceFilm.js';
+import { RaceFilm, openingOf, opens } from './raceFilm.js';
 import { cinema } from '../core/cinema.js';
 
 const here = (h) => h >= 0 && h < SEATS;
@@ -38,7 +38,7 @@ export class Session {
     this.cams = Array.from({ length: SEATS }, () => new ChaseCamera()); this.snap(); this.build(1);
     hud.buildMap(this.track); hud.msg = []; hud.cards = []; hud.title = legs ? 'Grand Tour' : race.title; this.director = new RaceFilm(this);
   }
-  withFilms(race) { const films = race.opts?.films ?? cinema.on, first = opens(race); return { ...race.opts, films, open: films && first ? OPENING : 0 }; }
+  withFilms(race) { const films = race.opts?.films ?? cinema.on, first = opens(race); return { ...race.opts, films, open: films && first ? openingOf(race) : 0 }; }
   dress(i) {
     if (this.models[i]) { this.models[i].root.removeFromParent(); this.trails[i].mesh.removeFromParent(); disposeScene(this.models[i].root); disposeScene(this.trails[i].mesh); }
     const human = this.sim.racers[i].human >= 0, crowded = this.sim.locals().length > 2, mine = here(this.sim.racers[i].human);
@@ -113,7 +113,7 @@ export class Session {
 
   honk(r) {
     this.audio.honk(here(r.human) ? r.human : 3); this.worldOf(r).particles.burst(r.x, r.y + 2.6, r.z, 8, 0xffffff, 5, 0.6);
-    let n = 0; for (const o of this.sim.racers) if (o.ai && !o.out && together(o, r) && Math.hypot(o.x - r.x, o.z - r.z) < 13) { o.ai.startle(); n++; this.worldOf(o).particles.burst(o.x, o.y + 2.8, o.z, 6, 0xffe14d, 5, 0.7, 4); }
+    let n = 0; for (const o of this.sim.racers) if (o.ai && !o.out && together(o, r) && Math.hypot(o.x - r.x, o.z - r.z) < 13) { o.ai.startle(); if (o.weak === 'honk' && !(o.calmT > 0)) this.sim.unnerve(o); n++; this.worldOf(o).particles.burst(o.x, o.y + 2.8, o.z, 6, 0xffe14d, 5, 0.7, 4); }
     if (n && here(r.human)) this.hud.say(r.human, n > 1 ? `${n} rivals rattled!` : 'Rival rattled!', '#ffe14d');
   }
 
@@ -132,6 +132,7 @@ export class Session {
       if (e.type === 'ring' && e.n > 1) hud.say(h, e.n === 5 ? 'Perfect flight!' : `${e.n} rings!`, '#ffe14d');
       if (e.type === 'stamp') hud.say(h, e.n === e.need ? 'That is all of them! Bring them home!' : e.mine ? `Golden stamp! ${e.n} of ${e.need}` : `Your flock found one! ${e.n} of ${e.need}`, '#ffd21f', e.n === e.need ? 2.6 : 1.6);
       if (e.type === 'door') hud.say(h, `The door is closed! ${e.left} are still running`, '#7ff5c0', 2.4);
+      if (e.type === 'rattled') hud.say(h, `${e.name} is losing it!`, '#ffd21f', 2);
       if (e.type === 'bonk') hud.say(h, e.say, '#ff9a4d');
       if (e.type === 'bombed') { cam.kick(1); hud.say(h, 'Direct hit!', '#ff9a4d'); }
       if (e.type === 'strafed') { cam.kick(0.5); hud.say(h, 'Strafed!', '#ff7a7a'); }

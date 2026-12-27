@@ -24,7 +24,7 @@ function hatch(S, rng, { pos, level, age }) {
   const bend = Object.keys(K.weigh[pos]), star = rng.pick(bend), r = {}; for (const k of Object.keys(K.skills)) r[k] = level + (K.lean[pos][k] ?? 0) + bell(rng) * 7 + (k === star ? 5 : 0); const off = level - rate(K, r, pos); for (const k in r) r[k] = round(clamp(r[k] + off, 20, 99));
   const p = { id, name, pos, age, r, pot: 0, hurt: 0, years: 1, pay: 0, exp: Math.max(0, age - 20), t: zero(K), car: [], face: `${S.seed}/${id}` }, o = overall(S, p); p.pot = round(clamp(o + (age < 28 ? (28 - age) * 1.6 * rng.range(0.1, 1.35) : 0), o, 99)); return (S.birds[id] = p);
 }
-export const lookOf = (p) => ({ ...rivalLook(makeRng(`look/${p.face}`), 3), gear: {} });
+export const lookOf = (p) => (p.wear ? { ...p.wear, gear: {} } : { ...rivalLook(makeRng(`look/${p.face}`), 3), gear: {} });
 
 // ---------- line-ups
 const fit = (S, id) => !S.birds[id].away && !(S.birds[id].hurt > 0);
@@ -106,7 +106,7 @@ function night(S, done) {
   if (canTrade(S) && rng.chance((ids(S).length * 0.35) / S.games)) barter(S, rng);
 }
 function barter(S, rng) { const L = ids(S).filter((c) => c !== S.club), a = rng.pick(L), b = rng.pick(L.filter((c) => c !== a)), pick = (c) => S.clubs[c].roster.map((id) => S.birds[id]).filter((p) => p.me === undefined && !p.hurt), x = rng.pick(pick(a)), y = pick(b).filter((p) => p.pos === x.pos && Math.abs(worth(S, p) - worth(S, x)) < 6 && Math.abs(p.pay - x.pay) < 2)[0]; if (!y || Math.abs(x.age - y.age) < 2) return; move(S, a, b, [x.id], [y.id]); if (overall(S, x) > 76 || overall(S, y) > 76) say(S, `Trade: ${x.name} (${overall(S, x)}) to the ${clubInfo(S, b).nick}, ${y.name} (${overall(S, y)}) to the ${clubInfo(S, a).nick}.`); }
-const move = (S, a, b, give, get) => { const A = S.clubs[a], B = S.clubs[b]; A.roster = [...A.roster.filter((id) => !give.includes(id)), ...get]; B.roster = [...B.roster.filter((id) => !get.includes(id)), ...give]; tidy(S, a); tidy(S, b); };
+export const move = (S, a, b, give, get) => { const A = S.clubs[a], B = S.clubs[b]; A.roster = [...A.roster.filter((id) => !give.includes(id)), ...get]; B.roster = [...B.roster.filter((id) => !get.includes(id)), ...give]; tidy(S, a); tidy(S, b); };
 
 // ---------- the playoffs: eight clubs, three rounds
 export const ROUNDS = ['Quarterfinals', 'Semifinals', 'Final'];

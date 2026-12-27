@@ -1,0 +1,127 @@
+// Friends and nemeses. Every bird you have had to do with is remembered here: its temper, its own morale, how it feels about each player, and what happened between you.
+//   What you do to one bird changes that bird and nobody else. Friends can tell you things about a nemesis, but nothing you do to one makes another one stronger or weaker.
+//   save.bonds = { v, day, next, birds: { id: bird } }. A day is a race, a match or a visit. Ids: c12 the 13th walker of the city, l/pond/2 a local, n7 anybody else.
+import { cleanForm } from '../core/form.js';
+import { makeRng } from '../core/rng.js';
+import { clamp } from '../core/math.js';
+import { rivalLook } from './rivals.js';
+import { LISTS, TEMPERS, TIPS, YOU } from './bondTalk.js';
+import { clip } from '../story/spoken.js';
+
+export const FRIEND = 55, SOUR = -30, FOE = -100, MOST = 60, AT_ONCE = 3, WEAK = { honk: 'Cannot stand a loud noise up close', shadow: 'Goes to pieces when somebody runs right behind', pass: 'Falls apart for a while after being passed' };
+export const newBonds = () => ({ v: 1, day: 0, next: 1, birds: {} });
+const KINDS = Object.keys(TEMPERS), round = Math.round, hash = (t) => { let h = 7; for (const c of String(t)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const MODES = ['on', 'calm', 'off'];
+/** 'on': everything. 'calm': friends, talks and morale, but nobody becomes a nemesis. 'off': as if none of this were here. */
+let mode = 'on'; export const setBonds = (m) => { mode = MODES.includes(m) ? m : 'on'; }, bondsMode = () => mode, bondsOn = () => mode !== 'off', foesOn = () => mode === 'on';
+const book = (save) => (save.bonds ??= newBonds());
+/** Makes sense of what was read back from a file. */
+export function cleanBonds(raw) {
+  const B = newBonds(), n = (x, lo, hi, d) => (Number.isFinite(x) ? clamp(x, lo, hi) : d); if (!raw || typeof raw !== 'object') return B; B.day = round(n(raw.day, 0, 1e7, 0)); B.next = round(n(raw.next, 1, 1e7, 1));
+  for (const [id, q] of Object.entries(raw.birds ?? {}).slice(0, MOST + 20)) {
+    if (!q || typeof q !== 'object' || typeof q.name !== 'string' || !TEMPERS[q.kind]) continue; const tie = Object.fromEntries(Object.entries(q.tie ?? {}).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, clamp(v, FOE, 100)]));
+    B.birds[id] = { id, name: q.name.slice(0, 48), kind: q.kind, face: String(q.face ?? id), li: round(n(q.li, 0, 9, 0)), tie, morale: n(q.morale, 0, 100, 60), mem: (Array.isArray(q.mem) ? q.mem : []).filter((m) => m && typeof m.k === 'string').slice(0, 8), grade: round(n(q.grade, 0, 5, 0)), foe: typeof q.foe === 'string' ? q.foe : null, title: typeof q.title === 'string' ? q.title.slice(0, 60) : '', scar: typeof q.scar === 'string' ? q.scar : null, due: q.due ? String(q.due) : null, rest: round(n(q.rest, 0, 1e7, 0)), seen: round(n(q.seen, 0, 1e7, 0)), day: round(n(q.day, 0, 1e7, 0)), said: q.said && typeof q.said === 'object' ? q.said : {}, tale: [round(n(q.tale?.[0], 0, 2, 0)), round(n(q.tale?.[1], 0, 9, 0))], known: Array.isArray(q.known) ? q.known.filter((x) => typeof x === 'string').slice(0, 6) : [], won: round(n(q.won, 0, 1e6, 0)), lost: round(n(q.lost, 0, 1e6, 0)), at: q.at ? String(q.at).slice(0, 40) : '', wins: round(n(q.wins, 0, 9, 0)), gave: round(n(q.gave, -1, 1e7, -1)), ...(q.look && typeof q.look === 'object' && !Array.isArray(q.look) ? { look: { ...Object.fromEntries(Object.entries(q.look).filter(([k, v]) => k !== 'form' && typeof v === 'string').slice(0, 12).map(([k, v]) => [k, v.slice(0, 24)])), form: cleanForm(q.look.form) } } : {}) };
+  } return B;
+}
+export const birdOf = (save, id) => save.bonds?.birds?.[id] ?? null, tieOf = (q, key) => round(q?.tie?.[key] ?? 0), lookOf = (q) => dressed(q.look ?? rivalLook(makeRng(`bond/${q.face}`), Math.max(2, q.li)), q);
+/** Every voice is shared by many: each bird speaks a little higher or lower. */
+export const pitchOf = (q) => 0.95 + (hash(q.id + q.name) % 12) / 100;
+/** What happened to somebody can be seen on them. */
+export const SCARS = { ram: { eyewear: 'patch' }, shot: { eyewear: 'patch', decal: 'cracks' }, race: { decal: 'cracks' }, match: { decal: 'bolts' }, proud: { eyewear: 'crown' } };
+const dressed = (look, q) => { const S = q.foe && q.scar && SCARS[q.scar], dark = q.foe ? ['ink', 'brick', 'plumjam', 'ember', 'magma', 'abyss'][hash(q.face) % 6] : null; const out = { ...look, ...(dark ? { palette: dark } : {}), ...(S ?? {}) }; if (dark) { out.form = { ...look.form }; delete out.form.cBody; delete out.form.cTip; delete out.form.cAccent; } return out; };
+const strength = (q) => Math.max(0, ...Object.values(q.tie).map(Math.abs)) + (q.foe ? 500 : 0) + q.seen;
+/** Finds a bird, or gets to know it. o: { name, kind, li, look, at }. */
+export function meet(save, id, o = {}) {
+  const B = book(save); let q = B.birds[id]; if (q) return q; const all = Object.values(B.birds); if (all.length >= MOST) { const out = all.filter((x) => !x.foe).sort((a, b) => strength(a) - strength(b) || a.day - b.day)[0]; if (out) delete B.birds[out.id]; }
+  const h = hash(`${id}/${o.name}`), r = makeRng(`temper/${id}/${o.name}`); q = B.birds[id] = { id, name: o.name ?? 'Somebody', kind: o.kind ?? r.pick(KINDS), face: o.face ?? `${id}/${o.name}`, li: o.li ?? 0, tie: {}, morale: r.int(45, 75), mem: [], grade: 0, foe: null, title: '', scar: null, due: null, rest: 0, seen: 0, day: B.day, said: {}, tale: [h % 3, 0], known: [], won: 0, lost: 0, at: o.at ?? '', wins: 0, gave: -1, ...(o.look ? { look: o.look } : {}) }; return q;
+}
+export const newId = (save) => `n${book(save).next++}`;
+const T = (q) => TEMPERS[q.kind];
+/** One more line of a list, in turn, never the same twice running. */
+function say(q, list, k) { const L = T(q)[list] ?? [], at = k ?? (q.said[list] = ((q.said[list] ?? hash(q.id + list) % Math.max(1, L.length)) + 1) % Math.max(1, L.length)); return L[at % L.length]; }
+export const voiced = (q, text) => clip(T(q).voice, text);
+export const foesOf = (save) => (foesOn() ? Object.values(save.bonds?.birds ?? {}).filter((q) => q.foe) : []), foeFor = (save, key) => foesOf(save).filter((q) => q.foe === key), friendsOf = (save, key) => (bondsOn() ? Object.values(save.bonds?.birds ?? {}).filter((q) => !q.foe && tieOf(q, key) >= FRIEND) : []);
+export const rankWord = (q) => (q.foe ? ['', 'Nemesis', 'Sworn nemesis', 'Dreaded nemesis', 'Arch nemesis', 'Nemesis of a lifetime'][Math.max(1, q.grade)] : ''), moodWord = (q) => (q.morale >= 80 ? 'On top of the world' : q.morale >= 60 ? 'In good spirits' : q.morale >= 40 ? 'Getting by' : q.morale >= 20 ? 'Feeling low' : 'At rock bottom');
+export const tieWord = (n) => (n >= 90 ? 'Best friend' : n >= FRIEND ? 'Friend' : n >= 20 ? 'Likes you' : n > -15 ? 'Neutral' : n > SOUR ? 'Annoyed' : n > -65 ? 'Holds a grudge' : n > FOE ? 'Foe' : 'Nemesis');
+const TITLES = { ram: ['Run Over Once', 'the Flattened', 'of the Tire Marks', 'the Twice Bowled'], shot: ['the Bulletproof', 'Full of Holes', 'Who Got Up Again'], race: ['of the Photo Finish', 'the Overtaken', 'Second No More', 'of the Last Corner'], match: ['of the Final Whistle', 'the Outscored', 'of the Long Bus Ride'], words: ['the Insulted', 'of the Long Memory', 'Who Heard That', 'the Unamused'], proud: ['the Unbeaten', 'the Insufferable', 'Who Told You So', 'the Loud'] };
+const entitle = (q, why, B) => { const L = TITLES[why] ?? TITLES.words; q.title = L[(hash(q.id) + B.day) % L.length]; };
+const note = (q, k, who, day) => { const m = q.mem.find((x) => x.k === k && x.who === who); if (m) { m.n = (m.n ?? 1) + 1; m.day = day; m.told = 0; q.mem = [m, ...q.mem.filter((x) => x !== m)]; } else q.mem = [{ k, who, n: 1, day, told: 0 }, ...q.mem].slice(0, 8); };
+/** Moves how q feels about a player. Returns { from, to, was, now, turned }. The only thing that changes is q. */
+export function feel(save, q, key, n, why = 'words') {
+  const B = book(save), from = tieOf(q, key), was = tieWord(from); if (q.foe === key && n > 0 && !['peace'].includes(why)) n = Math.min(n, 3); let to = clamp(round(from + n), FOE, 100); const room = foesOn() && foesOf(save).length < AT_ONCE && !q.foe; if (to <= FOE && !room && q.foe !== key) to = FOE + 1; q.tie[key] = to; q.day = B.day; let turned = false;
+  if (to <= FOE && room) { q.foe = key; q.grade = 1; q.due = 'turn'; q.rest = B.day; q.scar = ['ram', 'shot'].includes(why) ? why : null; q.morale = Math.max(q.morale, 70); q.wins = 0; entitle(q, why, B); turned = true; }
+  return { from, to, was, now: tieWord(to), turned };
+}
+const cheer = (q, n) => { q.morale = clamp(round(q.morale + n), 0, 100); };
+/** Something was done to a bird out in the open. what: 'ram' or 'shot'. luck: 0 to 1, how personally a stranger takes it. */
+export function wronged(save, q, key, what, luck = 1) {
+  if (!bondsOn()) return null; note(q, what, key, book(save).day); const hard = q.kind === 'hot' || q.kind === 'bard' ? 1.4 : q.kind === 'old' ? 0.8 : 1; cheer(q, what === 'shot' ? -14 : -7); let n = (what === 'shot' ? -42 : -22) * hard; if (luck < 0.05 && foesOf(save).length < 1) n = -220;   // now and then somebody takes it very, very personally
+  return feel(save, q, key, n, what);
+}
+
+// ---------- talking
+const PAY = 100;
+/** What you can say now, the most useful first: [id, words on the button]. o: { can: what the place offers, bucks }. */
+export function choices(save, q, key, o = {}) {
+  const n = tieOf(q, key), B = book(save), L = []; if (q.due === 'peace' && q.foe === key) return [['peace', 'Make peace'], ['mock', 'Laugh at the offer']];
+  L.push(['nice', 'Say something kind'], ['joke', 'Tell a joke'], ['tease', n <= SOUR ? 'Insult them' : 'Tease them']); if (n < -10 && q.gave !== B.day) L.push(['sorry', 'Say sorry']); if (n >= 20 && q.tale[1] < 3 && q.said.taleDay !== B.day) L.push(['tell', 'Ask how things are']);
+  if (n >= FRIEND) { const F = foeFor(save, key).find((f) => !f.known.includes('weak')); if (F) L.push(['ask', `Ask about ${F.name.split(' ')[0]}`]); } if ((o.bucks ?? 0) >= PAY && q.gave !== B.day) L.push(['give', `Give a present (${PAY} SB)`]); if (o.race) L.push(['dare', 'Challenge them to a race']); L.push(['bye', 'Say goodbye']); return L;
+}
+const line = (q, text) => ({ text, id: voiced(q, text) }), mine = (k, q) => { const L = YOU[k]; const at = (q.said[`you-${k}`] = ((q.said[`you-${k}`] ?? hash(q.id + k)) + 1) % L.length); return { text: `>${L[at]}`, id: null }; };
+const card = (q, key, extra = {}) => ({ id: q.id, tie: tieOf(q, key), morale: q.morale, word: q.foe === key ? rankWord(q) : tieWord(tieOf(q, key)), title: q.foe ? q.title : '', mood: moodWord(q), temper: q.known.includes('temper') ? T(q).name : '', foe: q.foe === key ? q.grade : 0, rate: pitchOf(q), ...extra });
+const pack = (lines, C, more) => ({ lines: lines.map((l) => l.text), say: lines.map((l) => l.id), bond: C, ...more });
+const REMEMBER = { ram: 'ram', shot: 'shot', gift: 'gift', lost: 'lost', won: 'won', sorry: 'sorry' };
+/** Somebody is spoken to, or steps in your way. Returns what a talk needs: lines, recordings, what can be answered. */
+export function greet(save, q, key, o = {}) {
+  const B = book(save), n = tieOf(q, key), out = []; let film = null; q.seen++; q.day = B.day;
+  if (q.foe === key && q.due) { const d = q.due; film = d === 'peace' ? null : 'enter'; if (d === 'turn') out.push(line(q, say(q, 'turn'))); else if (d === 'peace') out.push(line(q, say(q, 'peace'))); else if (d === 'grow') out.push(line(q, say(q, 'grow'))); else { const k = T(q).back[d] ? d : 'race'; if (!q.said[`back-${k}`]) out.push(line(q, T(q).back[k][0])); else out.push(line(q, say(q, 'hiS'))); q.said[`back-${k}`] = 1; } if (d !== 'peace') q.due = null; q.rest = B.day; if (d !== 'peace') out.push(line(q, say(q, 'pre'))); }
+  else {
+    const m = q.mem.find((x) => x.who === key && !x.told && REMEMBER[x.k]); out.push(line(q, say(q, n >= FRIEND ? 'hiF' : n <= SOUR ? 'hiS' : q.seen > 1 ? 'hi1' : 'hi'))); if (m) { m.told = 1; out.push(line(q, say(q, REMEMBER[m.k]))); } else if (q.morale >= 78 || q.morale < 35 || q.seen % 3 === 0) out.push(line(q, say(q, q.morale >= 55 ? 'up' : 'low')));
+  }
+  return pack(out, card(q, key, { film }), { ask: choices(save, q, key, o) });
+}
+/** What q makes of what you said. o as in choices(). Returns the next lines; ask is there while the talk goes on, act when something else has to happen. */
+export function answer(save, q, key, pick, o = {}) {
+  const B = book(save), t = T(q), n0 = tieOf(q, key), r = makeRng(`mood/${q.id}/${B.day}/${q.said.turns ?? 0}`), out = []; q.said.turns = (q.said.turns ?? 0) + 1; const today = q.said.day === B.day ? q.said.many ?? 0 : 0; q.said.day = B.day; let d = 0, act = null, end = false, R = null, tip = null;
+  if (['nice', 'joke', 'tease'].includes(pick)) {
+    q.said.many = today + 1; const luck = { nice: 0.72, joke: 0.6, tease: 0.32 }[pick] + (t.likes === pick ? 0.25 : 0) - (t.hates === pick ? 0.45 : 0) + clamp(n0 / 400, -0.15, 0.2) + (pick === 'nice' && q.morale < 35 ? 0.15 : 0) + (pick === 'joke' && q.morale < 35 ? -0.1 : 0), good = r.chance(clamp(luck, 0.06, 0.96)); q.known.includes('temper') || (q.said.turns > 2 && q.known.push('temper')); out.push(mine(pick, q));
+    const tired = 1 / (1 + today * 0.45), base = { nice: [9, -3], joke: [11, -6], tease: [12, -15] }[pick]; d = good ? base[0] * tired * (t.likes === pick ? 1.4 : 1) : base[1] * (t.hates === pick ? 1.4 : 1); cheer(q, good ? 4 : pick === 'tease' ? -5 : -1); R = feel(save, q, key, d, 'words'); out.push(line(q, say(q, R.turned ? 'turn' : good ? pick : `${pick}N`))); if (R.turned) { q.due = null; end = true; } if (today >= 4) end = true;
+  } else if (pick === 'give') { out.push(mine('give', q), line(q, say(q, 'give'))); q.gave = B.day; note(q, 'gift', key, B.day); q.mem[0].told = 1; cheer(q, 12); R = feel(save, q, key, 20, 'gift'); act = { pay: PAY }; }
+  else if (pick === 'sorry') { out.push(mine('sorry', q)); q.gave = B.day; const good = r.chance(clamp(0.75 + n0 / 160 + (q.kind === 'sweet' ? 0.2 : 0), 0.1, 0.95)); out.push(line(q, say(q, good ? 'sorryY' : 'sorryN'))); if (good) { note(q, 'sorry', key, B.day); q.mem[0].told = 1; } cheer(q, good ? 5 : 0); R = feel(save, q, key, good ? 26 : 2, 'sorry'); }
+  else if (pick === 'tell') { out.push(mine('tell', q)); const story = t.tales[q.tale[0]], at = q.tale[1]; out.push(line(q, story[Math.min(at, story.length - 1)])); q.tale[1] = at + 1; q.said.taleDay = B.day; cheer(q, 8); R = feel(save, q, key, 12, 'tale'); }
+  else if (pick === 'ask') { out.push(mine('ask', q)); const F = foeFor(save, key).find((f) => !f.known.includes('weak')); if (F) { F.known.push('weak'); tip = [F.name, WEAK[T(F).weak]]; out.push(line(q, TIPS[T(F).weak])); } R = feel(save, q, key, 2, 'ask'); }
+  else if (pick === 'dare') { out.push(mine('dare', q), line(q, say(q, 'dare'))); act = { race: q.id }; end = true; }
+  else if (pick === 'peace') { out.push(mine('peace', q), line(q, say(q, 'made'))); R = peace(save, q, key); end = true; }
+  else if (pick === 'mock') { out.push(mine('mock', q), line(q, say(q, 'mocked'))); q.due = null; q.grade = Math.min(5, q.grade + 1); q.morale = 85; entitle(q, 'words', B); end = true; }
+  else { out.push(mine('bye', q), line(q, say(q, n0 >= FRIEND ? 'byeF' : n0 <= SOUR ? 'byeS' : 'bye'))); end = true; }
+  return pack(out, card(q, key, { d: R ? R.to - R.from : 0, turned: !!R?.turned, tip }), { ask: end ? null : choices(save, q, key, { ...o, bucks: (o.bucks ?? 0) - (act?.pay ?? 0) }), act });
+}
+/** The end of it: old enemies make good friends. */
+export function peace(save, q, key) { const from = tieOf(q, key); Object.assign(q, { foe: null, due: null, grade: 0, title: 'the Former Nemesis', scar: null, morale: 75 }); q.tie[key] = FRIEND + 5; note(q, 'peace', key, book(save).day); return { from, to: FRIEND + 5, turned: false }; }
+
+// ---------- racing and playing against each other
+export const nextDay = (save) => { const B = book(save); B.day++; for (const q of Object.values(B.birds)) { q.morale += (58 - q.morale) * 0.06; q.morale = round(q.morale); if (q.foe) continue; for (const k in q.tie) if (q.tie[k] < 0 && B.day % 3 === 0) q.tie[k]++; } };
+/** How strongly a bird runs or plays today: its morale, and for a nemesis what it has learned from you. */
+export const formOf = (q) => clamp((q.morale - 58) / 1000, -0.04, 0.035) + (q.foe ? 0.008 * q.grade : 0);
+/** The birds you know who take a place in this race: first whoever is after you, then a friend. key: the race. n: how many places there are. Always the same for the same race. */
+export function runnersFor(save, keys, key, n) {
+  if (!bondsOn() || n < 1) return []; const r = makeRng(`runners/${key}`), out = [], foes = foesOf(save).filter((q) => keys.includes(q.foe)).sort((a, b) => b.grade - a.grade || (a.id < b.id ? -1 : 1)); for (const q of foes) if (out.length < Math.min(2, n) && r.chance(out.length ? 0.4 : 0.8)) out.push(q);
+  const pals = [...new Set(keys.flatMap((k) => friendsOf(save, k)))].sort((a, b) => (a.id < b.id ? -1 : 1)); if (pals.length && out.length < n - 1 && r.chance(0.55)) out.push(r.pick(pals)); return out;
+}
+/** For the grid: what the race has to know. */
+export const racerOf = (q, key, race = key) => ({ bond: q.id, key, name: q.name, arch: T(q).arch, look: lookOf(q), form: formOf(q), share: q.foe ? 1 + 0.05 * q.grade : 1, weak: q.foe ? T(q).weak : '', cue: { key: q.foe ?? '', foe: !!q.foe, rank: q.foe ? rankWord(q) : 'A friend of yours', title: q.foe ? q.title : '', before: words(q, 'before', race), won: words(q, 'won', race), lost: words(q, 'lost', race), cheer: words(q, 'cheer', race) } });
+const words = (q, when, key) => { const c = cue(q, when, hash(key)); return { text: c.text, say: c.say }; };
+/** What the films and the story of a race can say about somebody in it. */
+export function cue(q, when, k = 0) { const list = when === 'before' ? (q.foe ? 'pre' : 'preF') : when === 'won' ? 'win' : when === 'lost' ? 'lose' : when === 'cheer' ? 'cheer' : when, L = T(q)[list], text = L[(hash(q.id) + k) % L.length]; return { text, say: voiced(q, text), name: q.name, title: q.foe ? q.title : '', rank: q.foe ? rankWord(q) : tieWord(Math.max(-99, ...Object.values(q.tie))), foe: !!q.foe, scar: q.scar }; }
+/** After a race or a match. key: the player; beat: did the player finish ahead of q. how: 'race' or 'match'. Returns what became of it. */
+export function settled(save, q, key, beat, how = 'race') {
+  const B = book(save); q[beat ? 'lost' : 'won']++; q.day = B.day; note(q, beat ? 'lost' : 'won', key, B.day); if (q.foe !== key) { cheer(q, beat ? -5 : 7); return feel(save, q, key, tieOf(q, key) >= 20 ? 3 : beat ? -5 : 2, how); }
+  if (beat) { q.wins = 0; cheer(q, -24); q.scar = how; entitle(q, how, B); q.due = q.morale < 22 ? 'peace' : how; } else { q.wins++; cheer(q, 15); q.grade = Math.min(5, q.grade + 1); q.scar = q.wins > 1 ? 'proud' : q.scar; entitle(q, 'proud', B); q.due = 'grow'; } q.rest = B.day; return { from: FOE, to: FOE, now: rankWord(q), due: q.due, turned: false };
+}
+/** Whoever is waiting for a word with somebody: the nemesis who steps in your way when you arrive. */
+export const waiting = (save, keys) => foesOf(save).filter((q) => q.due && keys.includes(q.foe)).sort((a, b) => b.grade - a.grade)[0] ?? null;
+/** Friends and foes who are in this hangout today, at most n. */
+export function visitors(save, keys, li, n) {
+  if (!bondsOn()) return []; const W = waiting(save, keys), B = book(save), r = makeRng(`visit/${li}/${B.day}`), rest = Object.values(B.birds).filter((q) => q !== W && !(li === 9 && q.id[0] === 'c') && Object.values(q.tie).some((v) => Math.abs(v) >= 20)).sort((a, b) => (a.id < b.id ? -1 : 1)), out = W ? [W] : []; while (out.length < n && rest.length) out.push(rest.splice(r.int(0, rest.length - 1), 1)[0]); return out;
+}
+export const temperOf = (q) => T(q), listsOf = () => LISTS;

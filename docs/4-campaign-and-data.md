@@ -140,6 +140,10 @@ Each rival gets up to 18% more or less, and each archetype buys its favourite up
 
 **Bosses** follow the whole of your garage, with an `edge` in parts and a `sharp` step in heat that make Greg the easiest and each one after him harder. Every loss to a boss takes 0.2 off his heat, for him alone, until you win; a rematch after that is at full strength.
 
+### Birds you know
+
+`save.bonds` is described in [9. Hangouts](9-hangouts.md#friends-and-nemeses). `startEvent()` gives them a place in the field, `afterRace()` books what the race meant to them, and `nextDay()` moves their morale on.
+
 ## Balance, measured
 
 `node test/play-campaign.mjs <start skill> <end skill> [all]` plays the campaign with a stand-in driver.

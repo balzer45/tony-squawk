@@ -66,7 +66,7 @@ export function evening(S, k) {
 
 // ---------- talks
 export function around(S) { const C = S.career, r = S.pros[C.rival]; return { S, C, me: hero(S).name, age: hero(S).age, coach: coachOf(S), agent: AGENT, rival: r?.name ?? 'Your old rival', rivalRank: r ? T.rankOf(S, r.id) : 99, rank: T.rankOf(S, ME), year: S.year }; }
-function nextTalk(S) { const C = S.career, x = around(S); for (const [id, Q] of Object.entries(TOUR_TALKS)) { if (C.told[id] && !(Q.again && S.year > C.told[id])) continue; if (Q.when(x)) { C.talk = id; return; } } }
+function nextTalk(S) { const C = S.career, x = around(S); for (const [id, Q] of Object.entries(TOUR_TALKS)) { if (S.guest && /^rival/.test(id)) continue; if (C.told[id] && !(Q.again && S.year > C.told[id])) continue; if (Q.when(x)) { C.talk = id; return; } } }
 export function talkNow(S) { const Q = TOUR_TALKS[S.career.talk]; if (!Q) return null; const x = around(S); return { id: S.career.talk, who: Q.who(x), text: Q.text(x), say: Q.say.map((q) => q[0]) }; }
 export function reply(S, i) { const C = S.career, Q = TOUR_TALKS[C.talk], q = Q?.say[i]; if (!q) return null; const x = around(S), D = q[2] ?? {}, did = []; C.told[C.talk] = S.year; C.talk = null; C.wait = 0; for (const [k, n] of [['calm', 'Confidence'], ['body', 'Freshness']]) if (D[k]) { C[k] = pct(C[k] + D[k]); did.push(`${n} ${D[k] > 0 ? '+' : ''}${D[k]}`); } if (D.fans) { const f = round(D.fans * Math.max(1, Math.sqrt(C.fans / 4000))); C.fans += f; did.push(`Fans +${f.toLocaleString('en')}`); } if (D.feathers) { C.feathers = Math.max(0, C.feathers + D.feathers); did.push(`Feathers ${D.feathers > 0 ? '+' : ''}${D.feathers}`); } miles(S); return { text: q[1](x), did }; }
 

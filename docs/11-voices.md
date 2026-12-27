@@ -11,3 +11,7 @@ Everything that is said out loud was recorded beforehand with ElevenLabs and com
 **Babble.** The hosts of the trivia shows babble questions that have no recording yet, or everything, if you choose **Hosts, Flamingo babble**. `src/audio/babble.js` strings together 70 recorded syllables for each of two voices, one for every beat of the sentence, a little higher and with the tune of a question or an exclamation. If the syllables are missing, it squawks them by itself.
 
 `src/story/extras.js` lists who joined after the story was recorded: the Baroness and Tuck, the announcers, the voices on the race radio, Static and Moth of the pirate station, and the birds of the districts.
+
+## The eight tempers
+
+The birds of `bondTalk.js` share eight voices made on the Mac with Qwen3-TTS from written descriptions, no recordings of anybody: `x-ember`, `x-lush`, `x-silk`, `x-index`, `x-creak`, `x-sugar`, `x-ode` and `x-slate`, 660 lines. `pitchOf()` in `bonds.js` lets every bird speak a little higher or lower. A changed line is babbled until it has been made again.

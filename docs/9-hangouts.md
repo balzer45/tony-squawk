@@ -139,3 +139,20 @@ Each one is larger and grander than the last, and each has a wonder you see from
 ## Pirate radio
 
 Radio Barnacle comes on a few seconds after you walk in from a campaign race, with the words in a box at the top. `src/story/pirate.js` has all the lines and decides what is news: `noteRace` keeps the facts of the last race in the save (`save.radio`: result, gap, walls, overtakes, the rivals you keep meeting, a new best fish), and `broadcast` puts a show together from an opening, the news, one or two remarks, an advert and a goodbye. Every remark is written twice, with names and numbers and without them; the second is what was recorded. `src/story/pirateShow.js` puts it on the air, and waits while somebody is in a conversation. It is off in a LAN campaign, and can be switched off in Options.
+
+## Friends and nemeses
+
+`src/game/bonds.js` holds the rules, `src/game/bondTalk.js` the words of the eight tempers. There is no screen in either.
+
+- Every bird somebody has talked to, run over, shot at or raced closely is remembered in `save.bonds`: a temper, its own morale (0 to 100), how it feels about each player (-100 to 100), up to eight memories, and a story it tells in three parts.
+- What you do to one bird changes that bird and nobody else. A friend can tell you the weak spot of a nemesis, but nothing passes from one bird to another. Keep it that way: it is what makes this a design of its own.
+- At -100 a bird becomes a nemesis, three at a time at most. It gets a title from what happened, marks that can be seen, a rank that rises when it beats you, and a weak spot: a loud honk, somebody right behind, or being passed. Beaten often enough it offers peace, and an old nemesis makes a good friend.
+- `hang.js` runs the talks, `bondHUD.js` draws them, `HangSession.js` points the camera. `hangout/menu.js` spends the money, starts the challenge race and shows the page "Friends and nemeses".
+- The option "Friends and nemeses" is On, Friends only (nobody turns into a nemesis) or Off. On a LAN the host's choice counts, and there are no challenge races.
+
+### In races and careers
+
+- Campaign races: `runnersFor()` picks who takes a place on the grid, always the same for the same race. `raceFilm.js` shows them before the start and after the finish.
+- Seasons, careers and tours of all six sports: `src/party/careerFoe.js`. `S.guest` says who has moved in and into whose place. A nemesis comes first, then a friend, and in a career else the rival the career came with. Before a match against them there is a word to be had (`createFaceOff`), and what you say moves their morale, which moves how well they play. A nemesis you would not meet again soon asks for a trade, twice a year at most. Switched off, the place goes back to whoever had it.
+- Car races: `behindWheel()` gives one computer car to somebody you know.
+- `test/bonds.test.mjs` and `test/career-foe.test.mjs` check the rules.

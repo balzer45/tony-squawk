@@ -49,7 +49,7 @@ export function famous(S, q) {
 /** The names in use are only a shortcut while birds are being made; they never go into a save. */
 const named = (S) => { delete S.called; delete S.firsts; };
 /** What a league bird looks like. Worked out from its seed, so the save stays small. */
-export const lookOf = (p) => { const L = { ...rivalLook(makeRng(`look/${p.face}`), 3), gear: {} }; if (!p.big) return L; const [tall, heavy] = p.big, up = clamp((tall - 78.5) / 9, -1, 1), wide = clamp((heavy - tall * 2.75) / 45, -1, 1); return { ...L, form: { ...L.form, leg: up, neck: up * 0.8, legW: wide * 0.5, chest: wide * 0.7, belly: Math.max(-0.6, wide * 0.5), wings: up * 0.6 } }; };
+export const lookOf = (p) => { if (p.wear) return { ...p.wear, gear: {} }; const L = { ...rivalLook(makeRng(`look/${p.face}`), 3), gear: {} }; if (!p.big) return L; const [tall, heavy] = p.big, up = clamp((tall - 78.5) / 9, -1, 1), wide = clamp((heavy - tall * 2.75) / 45, -1, 1); return { ...L, form: { ...L.form, leg: up, neck: up * 0.8, legW: wide * 0.5, chest: wide * 0.7, belly: Math.max(-0.6, wide * 0.5), wings: up * 0.6 } }; };
 
 // ---------- people who play: their flamingo is on the roster like everybody else
 /** ps: [{ name, mods, club?, owner? }] for every player here. A flamingo is known by its name, stays with its club, and stays off the floor while its player is not here. Newcomers join S.club, or a club of their own when it is full. */
