@@ -1,7 +1,7 @@
 // The overlay of the ballpark: the score bug, the strike zone with the hitter's marker and the pitcher's circle, the pitch card, the delivery (meter, ring or shape), how the last swing went, and what the buttons do right now.
 import { Vector3 } from 'three';
 import { clamp } from '../core/math.js';
-import { TEAMS, TEAM_NAMES } from './teams.js';
+import { hue, inkOn, sideName, sideShort } from './teams.js';
 import { ICONS } from './flootPads.js';
 import { CREAM, FONT, GOLD, INK, PLUM, box, knob, put, signs, tint } from './flootHUD.js';
 import { BASES, FT, HOME, PITCHES, SHAPES, SWINGS, ZH, ZW, ZY, range } from './parkBall.js';
@@ -17,7 +17,7 @@ export function parkHUD(H, ses, w, h, u, cam) {
 }
 /** Runs, inning, count, outs and who is on base. */
 function bug(g, s, w, h, u) {
-  const W = Math.min(600 * u, w - 20 * u), k = W / 600, x = w / 2 - W / 2, y = 10 * u, B = 66 * k; box(g, x, y, W, B, 16 * k); for (const t of [0, 1]) { const X = x + 8 * k + t * 128 * k; box(g, X, y + 7 * k, 122 * k, 52 * k, 10 * k, TEAMS[t], 1); put(g, TEAM_NAMES[t], X + 10 * k, y + 27 * k, 17 * k, INK, 'left', 74 * k); put(g, `${s.goals[t]}`, X + 112 * k, y + 45 * k, 34 * k, INK, 'right'); if (s.bat === t) { g.fillStyle = INK; g.beginPath(); g.arc(X + 18 * k, y + 44 * k, 5 * k, 0, 7); g.fill(); } }
+  const W = Math.min(600 * u, w - 20 * u), k = W / 600, x = w / 2 - W / 2, y = 10 * u, B = 66 * k; box(g, x, y, W, B, 16 * k); for (const t of [0, 1]) { const X = x + 8 * k + t * 128 * k; box(g, X, y + 7 * k, 122 * k, 52 * k, 10 * k, hue(s, t), 1); put(g, sideShort(s, t), X + 10 * k, y + 27 * k, 17 * k, inkOn(hue(s, t)), 'left', 74 * k); put(g, `${s.goals[t]}`, X + 112 * k, y + 45 * k, 34 * k, inkOn(hue(s, t)), 'right'); if (s.bat === t) { g.fillStyle = inkOn(hue(s, t)); g.beginPath(); g.arc(X + 18 * k, y + 44 * k, 5 * k, 0, 7); g.fill(); } }
   put(g, s.bat ? '▼' : '▲', x + 284 * k, y + 27 * k, 15 * k, GOLD, 'center'); put(g, `${s.inning}`, x + 284 * k, y + 52 * k, 25 * k, CREAM, 'center'); const cx = x + 348 * k, cy = y + 35 * k, d = 15 * k; [[d, 0, 1], [0, -d, 2], [-d, 0, 3]].forEach(([a, b, n]) => { g.save(); g.translate(cx + a, cy + b); g.rotate(PI / 4); g.fillStyle = s.runs.some((r) => Math.round(r.p) === n) ? GOLD : PLUM; g.fillRect(-7.5 * k, -7.5 * k, 15 * k, 15 * k); g.restore(); });
   put(g, `${s.balls}-${s.strikes}`, x + 412 * k, y + 45 * k, 31 * k, CREAM, 'center'); for (let i = 0; i < 3; i++) { g.fillStyle = i < s.outs ? RED : PLUM; g.beginPath(); g.arc(x + (398 + i * 14) * k, y + 57 * k, 4.4 * k, 0, 7); g.fill(); } const P = armOf(s, 1 - s.bat), b = s.batter; put(g, `${P.name}: ${P.stat.np}`, x + 456 * k, y + 24 * k, 14 * k, CREAM, 'left', 134 * k); g.fillStyle = PLUM; g.fillRect(x + 456 * k, y + 30 * k, 130 * k, 6 * k); g.fillStyle = P.gas > 0.5 ? GREEN : P.gas > 0.25 ? GOLD : RED; g.fillRect(x + 456 * k, y + 30 * k, 130 * k * P.gas, 6 * k); put(g, `${b.name}: ${b.stat.h} for ${b.stat.ab}`, x + 456 * k, y + 55 * k, 14 * k, GOLD, 'left', 134 * k);
 }

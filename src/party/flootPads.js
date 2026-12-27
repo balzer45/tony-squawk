@@ -23,7 +23,7 @@ export function sense(s, b, dt) {
   const w = hyp(p.mx ?? 0, p.my ?? 0); if (w > 0.6) { if (!K.ls) { K.ls = true; b.push = way(p.mx, p.my); } } else if (w < 0.35) K.ls = false; if (b.tap.l3) { if (s.time - (K.l3 ?? -9) < 0.45) { b.twice = true; K.l3 = -9; } else K.l3 = s.time; }
 }
 /** The bird a side's first player has in hand. */
-export const inHand = (s, t) => { const c = captain(s, t); return c ? s.side[t].find((b) => b.human === c.owner) ?? null : null; };
+export const inHand = (s, t) => { const c = captain(s, t); return c ? s.side[t].find((b) => b.human === c.owner) ?? null : t === s.g.off ? s.side[t].find((b) => b.solo && b.human >= 0 && ROLES[b.seat] === 'QB') ?? null : null; };
 /** +1 for a bird on the right of the ball as the attack (and the camera) sees it. */
 const flank = (s, b) => Math.sign((s.x0 - (b.at?.x ?? b.x)) * s.dir) || 1;
 
@@ -75,17 +75,17 @@ const shoutSide = (s, w) => { const b = inHand(s, s.g.off); if (b) s.say(b, w > 
 export function atLine(s, b, dt) {
   const D = s.desk[b.human], att = b.team === s.g.off, p = b.inp ?? {}, P = PLAYS[s.pick[s.g.off].list[s.pick[s.g.off].i]], shut = () => { D.menu = ''; D.bird = -1; }; D.see = D.menu ? '' : p.r2 ? 'art' : p.l2 ? 'men' : ''; if (b.tap.r2 && !D.menu) duties(s);
   const act = (k) => { if (k === 'time') return callTime(s, b.team) ? 'gone' : true; if (k === 'plays') { again(s); return 'gone'; } if (k === 'zoom') s.zoom = ((s.zoom ?? 0) + 1) % 3; else if (k === 'sub') substitute(s, b); else if (k === 'flip') flipRun(s, ''); else if (!(k === 'hot' && !(att && P.type === 'pass')) && !(k === 'prot' && P.type !== 'pass')) { D.menu = k; D.i = 0; } return true; };
-  if (b.tap.pad) return act('time'); if (s.t < 0.3) return false;
+  if (b.tap.pad) return act('time'); if (s.t < 0.3) return false; const mine = !b.solo || (att && roleOf(s, b) === 'QB'); if (b.solo && !D.menu && !p.l2) { D.see = 'art'; duties(s); }
   if (D.menu) {
     if (D.menu === 'prot' && !p.l1 && !D.stay) { shut(); return true; } if (b.tap.r3) { shut(); return true; }
     if (D.menu === 'list') { const L = LISTS[att ? 0 : 1], w = b.push || b.flick || (b.tap.du ? 'u' : b.tap.dd ? 'd' : ''); if (w === 'u' || w === 'd') { D.i = (D.i + (w === 'u' ? -1 : 1) + L.length) % L.length; s.tell(b, 'tick'); } if (b.tap.circle) shut(); else if (b.tap.jump) { const k = L[D.i][0]; shut(); D.stay = true; return act(k); } return true; }
     const k = token(b), was = D.menu; if (k) { if (choose(s, b, D, k)) shut(); else if (k === 'circle' && !['hot', 'audible', 'job'].includes(was)) shut(); s.tell(b, 'tick'); } return true;
   }
-  D.stay = false; if (b.twice) { if (att && (roleOf(s, b) === 'QB' || LINE.includes(roleOf(s, b)))) { const e = who(s, b.team, 'X'); if (e && e.human < 0) { pilot(s, b, e); b = e; } } D.lock = !D.lock; s.say(b, D.lock ? 'Locked to this bird' : 'No longer locked', '#7fdcff'); return true; }
-  if (b.tap.r3) return act('list'); if (b.tap.du) return act('sub'); if (b.tap.dd) return act('zoom'); if (b.tap.sq) return act('audible'); if (b.tap.circle) { swap(s, b, true); return true; }
+  D.stay = false; if (!mine) { if (b.tap.dd) return act('zoom'); if (!att) return false; } else { if (b.twice && !b.solo) { if (att && (roleOf(s, b) === 'QB' || LINE.includes(roleOf(s, b)))) { const e = who(s, b.team, 'X'); if (e && e.human < 0) { pilot(s, b, e); b = e; } } D.lock = !D.lock; s.say(b, D.lock ? 'Locked to this bird' : 'No longer locked', '#7fdcff'); return true; }
+  if (b.tap.r3) return act('list'); if (b.tap.du) return act('sub'); if (b.tap.dd) return act('zoom'); if (b.tap.sq) return act('audible'); if (b.tap.circle && !b.solo) { swap(s, b, true); return true; } }
   if (att) {
-    if (b.tap.tri) return act('hot'); if (b.tap.l1) return act('prot'); if (b.tap.r1) { s.adj.fake = s.time + 0.35; if (s.time - (s.adj.faked || -9) > 2.5) { s.adj.faked = s.time; s.tell(b, 'swing', {}); const r = s.rng; if (r.chance(0.035)) return jumped(s, 1 - b.team, 'encroach'); if (r.chance(0.008)) return jumped(s, b.team, 'falseStart'); } return true; }
-    if (b.flick) { if (P.type === 'run' && (b.flick === 'l' || b.flick === 'r')) flipRun(s, b.flick); else if (P.type === 'pass') { if (b.flick === 'u') { s.adj.target = !s.adj.target; s.say(b, s.adj.target ? 'Double-team him' : 'Nobody double-teamed', '#7ff5c0'); } else if (b.flick !== 'd') { s.adj.prot = b.flick === 'l' ? 'left' : 'right'; s.say(b, `Slide ${s.adj.prot}`, '#7ff5c0'); } } return true; }
+    if (mine && b.tap.tri) return act('hot'); if (mine && b.tap.l1) return act('prot'); if (mine && b.tap.r1) { s.adj.fake = s.time + 0.35; if (s.time - (s.adj.faked || -9) > 2.5) { s.adj.faked = s.time; s.tell(b, 'swing', {}); const r = s.rng; if (r.chance(0.035)) return jumped(s, 1 - b.team, 'encroach'); if (r.chance(0.008)) return jumped(s, b.team, 'falseStart'); } return true; }
+    if (mine && b.flick) { if (P.type === 'run' && (b.flick === 'l' || b.flick === 'r')) flipRun(s, b.flick); else if (P.type === 'pass') { if (b.flick === 'u') { s.adj.target = !s.adj.target; s.say(b, s.adj.target ? 'Double-team him' : 'Nobody double-teamed', '#7ff5c0'); } else if (b.flick !== 'd') { s.adj.prot = b.flick === 'l' ? 'left' : 'right'; s.say(b, `Slide ${s.adj.prot}`, '#7ff5c0'); } } return true; }
     // Motion: one bird, sideways, a step off the line.
     const r = roleOf(s, b); if (CATCHERS.includes(r)) { const go = Math.abs(p.mx ?? 0) > 0.4 && !b.at ? Math.sign(p.mx) : 0, back = s.los - s.dir * 1.6 * YD, z = (b.z - back) * s.dir > 0 ? -s.dir * 0.5 : 0; s.move(b, go * -s.dir, go ? z : 0, { run: false }, dt, { max: 0.62, dash: false, jump: false }); s.walks = go ? b.id : -1; b.x = clamp(b.x, -SIDE + 1.6, SIDE - 1.6); } return false;
   }

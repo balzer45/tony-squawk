@@ -3,8 +3,10 @@
 import { cue } from './reel.js';
 import { tape } from './tape.js';
 import { clamp, lerp } from '../core/math.js';
-import { TEAMS, TEAM_NAMES } from './teams.js';
+import { hue, sideName } from './teams.js';
 import { stepOf } from './pace.js';
+import { partyStats } from './stats.js';
+import { buildTuning } from '../sim/tuning.js';
 import { ICONS, readPad, sense } from './flootPads.js';
 import { BASES, FT, GOOD, HOME, LAG, LEG, MOUND, MPH, PERFECT, PITCHES, POSTS, POST_IDS, SHAPES, SWINGS, WALL, ZH, ZW, ZY, along, armoury, bearing, fall, fenceAt, inFair, launch, predict, range, spot, strike } from './parkBall.js';
 
@@ -16,7 +18,7 @@ export const armOf = (s, t) => s.birds[s.arm[t]], fielders = (s) => s.side[1 - s
 const note = tape;
 const seats = (s, t) => s.crew[t], userOf = (s, t) => { const L = seats(s, t); return L.length ? L[(s.inning + s.up[1 - t]) % L.length] : -1; };
 /** Puts a player in charge of another bird of the same side. */
-function give(s, seat, to) { if (seat < 0 || !to || to.human === seat) return; const from = s.birds.find((b) => b.human === seat); if (!from || from.team !== to.team) return; const old = to.human; to.human = to.pilot = seat; from.human = from.pilot = old; const w = from.was, i = from.inp; from.was = to.was; from.inp = to.inp; to.was = w; to.inp = i; from.tap = {}; from.flick = ''; }
+function give(s, seat, to) { if (seat < 0 || !to || to.human === seat) return; const from = s.birds.find((b) => b.human === seat); if (!from || from.solo || from.team !== to.team) return; const old = to.human; to.human = to.pilot = seat; from.human = from.pilot = old; const w = from.was, i = from.inp; from.was = to.was; from.inp = to.inp; to.was = w; to.inp = i; from.tap = {}; from.flick = ''; }
 const forced = (s, r) => !s.caught && (r.bat || s.runs.some((q) => q !== r && q.from === r.from - 1 && forced(s, q)));
 const loose = (s) => !s.hold && !s.toss, moving = (r) => Math.abs(r.goal - r.p) > 1e-4, throwT = (d, b) => d / (118 * FT * (b?.S.dash ?? 1) ** 0.35) + 0.04;
 /** How good an eye, how strong a swing, how sure an arm: from the bird's own upgrades and how clever it is. */
@@ -29,33 +31,37 @@ export const park = {
   keys: ['#At bat', 'pkMark', 'pkSwing', 'pkBunt', 'pkSit', 'pkTake', '#On the bases', 'pkRun', 'pkAll', 'pkLead', '#Pitching', 'pkPick', 'pkAim', 'pkGo', 'pkBear', 'pkOff', 'pkOut', 'pkNew', '#In the field', 'pkMove', 'pkThrow', 'pkCut', 'pkDive', 'pkSwap', '#The umpire', 'pkCheck'], helps: ['dash', 'steady', 'speed', 'reach', 'tank'],
   blind: () => true, card: (s, b) => `${b.stat.h} for ${b.stat.ab}${b.stat.hr ? `, ${b.stat.hr} home run${b.stat.hr > 1 ? 's' : ''}` : ''}${b.stat.k ? `, ${b.stat.k} strikeouts` : ''}`, worth: (s, b) => s.goals[b.team], over: (s) => !!s.finished, floor: () => 0, own() {}, bot: () => ({}), input: readPad,
   walls(s, b) { const a = bearing(b), d = range(b), m = fenceAt(a) - 1.2; if (d > m && b.z > HOME) { b.x *= m / d; b.z = HOME + ((b.z - HOME) * m) / d; } b.x = clamp(b.x, -112, 112); b.z = Math.max(b.z, HOME - 20); },
-  final(s) { const w = s.goals[0] === s.goals[1] ? -1 : s.goals[0] > s.goals[1] ? 0 : 1; return w < 0 ? 'A draw!' : `${['Pink', 'Blue'][w]} win ${s.goals[w]} to ${s.goals[1 - w]}!`; },
+  final(s) { const w = s.goals[0] === s.goals[1] ? -1 : s.goals[0] > s.goals[1] ? 0 : 1; return w < 0 ? 'A draw!' : `${sideName(s, w)} win ${s.goals[w]} to ${s.goals[1 - w]}!`; },
   /** Behind the plate while the ball is pitched, behind the pitcher if only that side has players, high above the diamond once it is hit. */
   eye(s) {
     const o = s.ball, live = s.play === 'live' || (s.play === 'dead' && s.wide), d = clamp(range(o), 0, 175), cut = s.play === 'walk' && s.t < 0.05; if (live && (s.hold || s.toss) && d > 45) return { p: [o.x * 0.42, 34 + d * 0.2, HOME - 30 + d * 0.2], l: [o.x * 0.6, 0, HOME + 8 + d * 0.6], fov: 50, rate: 3 }; if (live) return { p: [o.x * 0.55, 21 + d * 0.17, HOME - 25 + d * 0.5], l: [o.x * 0.88, 0, HOME + 5 + d * 0.94], fov: 46, rate: 3.4 };
     return s.back ? { p: [2.4, 6.6, MOUND.z + 13], l: [0, 2.1, HOME], fov: 25, rate: 7, cut } : { p: [0, 4.9, HOME - 11.5], l: [0, 2.35, HOME + 14], fov: 33, rate: 7, cut };
   },
   init(s) {
-    const o = s.game.o, folk = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0), r = s.rng; s.side = [[], []]; folk.forEach((b, i) => s.side[b.corner ?? (o.sides === 'together' ? 0 : i % 2)].push(b)); for (const b of rest) s.side[s.side[0].length <= s.side[1].length ? 0 : 1].push(b);
-    s.how = { hit: o.hit, pitch: o.pitch, arm: o.arm }; s.innings = o.innings; s.crew = [0, 1].map((t) => s.side[t].filter((b) => b.human >= 0).map((b) => b.human)); s.desk = {}; for (const b of folk) s.desk[b.human] = { held: {}, mu: 0, mv: 0 };
+    const o = s.game.o, lg = o.league, folk = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0), r = s.rng; s.side = [[], []]; if (lg) { s.clubs = lg.clubs; for (const b of s.birds) s.side[b.corner].push(b); } else folk.forEach((b, i) => s.side[b.corner ?? (o.sides === 'together' ? 0 : i % 2)].push(b)); if (!lg) for (const b of rest) s.side[s.side[0].length <= s.side[1].length ? 0 : 1].push(b);
+    s.how = { hit: o.hit, pitch: o.pitch, arm: o.arm }; s.innings = o.innings; s.crew = [0, 1].map((t) => s.side[t].filter((b) => b.human >= 0 && !b.solo).map((b) => b.human)); s.solo = folk.length > 0 && folk.every((b) => b.solo); s.desk = {}; for (const b of folk) s.desk[b.human] = { held: {}, mu: 0, mv: 0 };
     Object.assign(s, { goals: [0, 0], arm: [0, 0], up: [0, 0], inning: 1, bat: 0, outs: 0, strikes: 0, balls: 0, runs: [], lines: [[], []], hits: [0, 0], errors: [0, 0], checks: [2, 2], bears: [1, 1], post: [{}, {}], call: null, play: 'walk', t: 0, ball: { x: 0, y: 2, z: MOUND.z, vx: 0, vy: 0, vz: 0, spin: 0 } });
-    for (const t of [0, 1]) { const L = s.side[t]; L.forEach((b, i) => { b.team = t; b.seat = i; b.owner = b.human; b.pilot = b.human; b.color = TEAMS[t]; b.number = 1 + ((i * 17 + t * 7) % 98); Object.assign(b, { was: {}, tap: {}, flick: '', hold: '', push: '', gas: 1, nerve: 0.5, thrown: {}, kit: armoury(r), reach: 0, dive: 0, jumpT: 0, swung: null, threw: -9, stat: { ab: 0, h: 0, d: 0, tr: 0, hr: 0, rbi: 0, r: 0, bb: 0, so: 0, sb: 0, k: 0, outs: 0, np: 0, er: 0, a: 0 } }); });
+    for (const t of [0, 1]) { const L = s.side[t]; L.forEach((b, i) => { b.team = t; b.seat = i; b.owner = b.human; b.pilot = b.human; b.color = hue(s, t); b.number = 1 + ((i * 17 + t * 7) % 98); Object.assign(b, { was: {}, tap: {}, flick: '', hold: '', push: '', gas: 1, nerve: 0.5, thrown: {}, kit: armoury(r), reach: 0, dive: 0, jumpT: 0, swung: null, threw: -9, stat: { ab: 0, h: 0, d: 0, tr: 0, hr: 0, rbi: 0, r: 0, bb: 0, so: 0, sb: 0, k: 0, outs: 0, np: 0, er: 0, a: 0 } }); }); if (lg) { for (const b of L) s.post[t][POST_IDS[b.slot]] = b.id; s.arm[t] = s.post[t].P; continue; }
       const order = [...L].sort((a, b) => b.S.dash * b.S.steady * (b.human >= 0 ? 0.7 : 1) - a.S.dash * a.S.steady * (a.human >= 0 ? 0.7 : 1)); POST_IDS.forEach((k, i) => { s.post[t][k] = order[i].id; }); s.arm[t] = order[0].id; }
-    s.birds.forEach((b) => { b.who = b.id; }); s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); half(s, true);
+    s.birds.forEach((b) => { b.who = b.id; }); s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); s.left = []; s.pens = [[], []]; if (lg) lg.pens?.forEach((L, t) => { for (const p of L) { s.pens[t].push({ name: p.name, bird: p.bird, skill: p.skill, who: s.people.length }); s.people.push({ S: partyStats(buildTuning(p.mods ?? {})), look: p.look }); } }); half(s, true);
   },
-  step(s, dt) {
+  /** Playing only your own bird, whatever does not concern you goes by four times as fast. */
+  step(s, dt) { const n = s.solo && !near(s) ? 4 : 1; for (let i = 0; i < n; i++) { park.beat(s, dt); if (s.play === 'live' || s.finished) return; } },
+  beat(s, dt) {
     s.t += dt; for (const b of s.birds) { b.tap = {}; b.flick = b.hold = b.push = ''; if (b.human >= 0) sense(s, b, dt); if (b.dive > 0) b.dive -= dt; if (b.jumpT > 0) b.jumpT -= dt; }
     const L = s.play; if (L === 'walk') { settle(s, dt); const P = armOf(s, 1 - s.bat), B = s.batter; if (s.t > 0.7 && ((far(P, P.spot) < 1 && far(B, B.spot) < 1) || s.t > 4)) { s.play = 'sign'; s.t = 0; } } else if (L === 'sign') { settle(s, dt); sign(s, dt); } else if (L === 'pitch') { settle(s, dt); flight(s, dt); } else if (L === 'live') live(s, dt); else dead(s, dt);
     for (const b of s.birds) b.score = s.goals[b.team];
   },
-  box: (s) => [0, 1].map((t) => ({ name: TEAM_NAMES[t], runs: s.goals[t], hits: s.hits[t], errors: s.errors[t], lines: s.lines[t] })),
+  box: (s) => [0, 1].map((t) => ({ name: sideName(s, t), runs: s.goals[t], hits: s.hits[t], errors: s.errors[t], lines: s.lines[t] })),
 };
+/** Is a player at bat, on the mound or on base right now? */
+const near = (s) => s.play === 'live' || s.batter?.human >= 0 || armOf(s, 1 - s.bat).human >= 0 || s.runs.some((r) => r.b.human >= 0);
 const sees = (s) => { const F = seats(s, 1 - s.bat).length, A = seats(s, s.bat).length; return !!F && !A; };
 
 // ---------- between the pitches
 function half(s, first) {
   s.outs = 0; s.runs = []; s.fresh = false; for (const t of [0, 1]) s.half0 = [...s.goals]; if (s.inning > s.innings) { const T = s.side[s.bat], b = T[(s.up[s.bat] + 8) % 9]; s.runs = [{ b, p: 2, goal: 2, from: 2, v: 0, lead: 8, color: b.color }]; note(s, 'ghost', { b: b.id }); }
-  next(s); for (const b of s.birds) { const q = b.spot; Object.assign(b, { x: q.x, z: q.z, y: 0, vx: 0, vz: 0, speed: 0, psi: q.psi }); } if (!first) call(s, `${s.bat ? 'Bottom' : 'Top'} of inning ${s.inning}. ${TEAM_NAMES[s.bat]} bat`, TEAMS[s.bat], 2.4); note(s, 'half', { inning: s.inning, bat: s.bat });
+  next(s); for (const b of s.birds) { const q = b.spot; Object.assign(b, { x: q.x, z: q.z, y: 0, vx: 0, vz: 0, speed: 0, psi: q.psi }); } if (!first) call(s, `${s.bat ? 'Bottom' : 'Top'} of inning ${s.inning}. ${sideName(s, s.bat)} bat`, hue(s, s.bat), 2.4); note(s, 'half', { inning: s.inning, bat: s.bat });
 }
 function next(s) {
   s.strikes = s.balls = 0; s.play = 'walk'; s.t = 0; const T = s.side[s.bat], F = 1 - s.bat; s.batter = T[s.up[s.bat] % 9]; give(s, userOf(s, s.bat), s.batter); give(s, userOf(s, F), armOf(s, F)); s.sit = 0; reset(s); const B = s.batter; B.swung = null; note(s, 'up', { b: B.id });
@@ -104,7 +110,9 @@ function release(s, e, pw = 1) {
 function leads(s) { const c = s.batter.human >= 0 ? s.batter : null; if (!c || !s.runs.length) return; const p = c.inp ?? {}, k = c.tap; if (k.l2) { for (const r of [...s.runs].sort((a, b) => b.from - a.from)) if (r.from < 3 && !s.runs.some((q) => q.from === r.from + 1 && !q.steal)) r.steal = !r.steal; s.say(c, s.runs.some((r) => r.steal) ? 'Steal!' : 'Stay', '#ffd21f'); } void p; if (k.l1) { for (const r of s.runs) r.lead = Math.min(18, r.lead + 2); s.tell(c, 'tick'); } if (k.r1) for (const r of s.runs) { r.lead = Math.max(3, r.lead - 3); r.steal = false; } }
 function pickoff(s, k) { const r = s.runs.find((q) => q.from === k), P = armOf(s, 1 - s.bat); if (!r) return; P.threw = s.time; s.t = 0; s.tell(P, 'swing', {}); if (s.rng.chance(clamp((r.lead - 9) * 0.05 + (r.steal ? 0.25 : 0), 0.01, 0.6))) { out(s, r, `Picked off ${BASE[k]}!`, P); s.play = 'dead'; s.t = 0; s.fresh = false; } else { r.lead = Math.max(4, r.lead - 4); r.steal = false; call(s, 'Back in time', '#7fdcff', 1.1); } }
 /** Somebody rested takes the mound; the two change places. */
-function relief(s, asked) { const F = 1 - s.bat, P = armOf(s, F), b = s.side[F].filter((q) => q !== P && !q.pitched).sort((a, c) => c.S.dash * c.S.steady * c.gas - a.S.dash * a.S.steady * a.gas)[0]; if (!b) { if (asked) s.say(P, 'Nobody is rested', '#ff7a7a'); return; } const k = b.at; P.pitched = true; s.post[F].P = b.id; s.post[F][k] = P.id; s.arm[F] = b.id; give(s, userOf(s, F), b); s.del = null; call(s, `${b.name} comes in to pitch`, TEAMS[F], 2); note(s, 'relief', { b: b.id }); reset(s); s.play = 'walk'; s.t = 0; }
+function relief(s, asked) { const F = 1 - s.bat, P = armOf(s, F); if (s.clubs) return fromPen(s, F, P, asked); const b = s.side[F].filter((q) => q !== P && !q.pitched).sort((a, c) => c.S.dash * c.S.steady * c.gas - a.S.dash * a.S.steady * a.gas)[0]; if (!b) { if (asked) s.say(P, 'Nobody is rested', '#ff7a7a'); return; } const k = b.at; P.pitched = true; s.post[F].P = b.id; s.post[F][k] = P.id; s.arm[F] = b.id; give(s, userOf(s, F), b); s.del = null; call(s, `${b.name} comes in to pitch`, hue(s, F), 2); note(s, 'relief', { b: b.id }); reset(s); s.play = 'walk'; s.t = 0; }
+/** In a league a rested pitcher comes in from the bullpen and takes the place of the tired one, in the batting order too. A player's own bird is never taken out. */
+function fromPen(s, F, P, asked) { if (P.solo && P.human >= 0) { if (asked) s.say(P, 'The coach leaves you in', '#7fdcff'); return; } const p = s.pens[F].shift(); if (!p) { if (asked) s.say(P, 'Nobody is left in the bullpen', '#ff7a7a'); return; } s.left.push({ team: F, bird: P.bird, stat: { ...P.stat } }); for (const k in P.stat) P.stat[k] = 0; Object.assign(P, { name: p.name, bird: p.bird, skill: p.skill, who: p.who, S: s.people[p.who].S, gas: 1, nerve: 0.5, thrown: {}, kit: armoury(s.rng) }); P.mind.park = null; s.del = null; call(s, `${P.name} comes in to pitch`, hue(s, F), 2); note(s, 'relief', { b: P.id }); reset(s); s.play = 'walk'; s.t = 0; }
 /** The hitting marker: with the stick held, left where it was, in nine boxes, or not at all. */
 function marker(s, B, dt) { const D = s.desk[B.human], p = B.inp ?? {}, x = p.mx ?? 0, y = p.my ?? 0, how = s.how.hit; if (how === 'zone') { const k = Math.min(1, 13 * dt); D.mu += (x * 1.35 - D.mu) * k; D.mv += (y * 1.35 - D.mv) * k; } else if (how === 'fixed') { D.mu = clamp(D.mu + x * 3.1 * dt, -1.4, 1.4); D.mv = clamp(D.mv + y * 3.1 * dt, -1.4, 1.4); } else if (how === 'big') { D.mu = Math.abs(x) > 0.4 ? Math.sign(x) * 0.67 : 0; D.mv = Math.abs(y) > 0.4 ? Math.sign(y) * 0.67 : 0; } else D.mu = D.mv = 0; }
 
@@ -208,7 +216,7 @@ function trot(s, r, dt) {
   if (r.wait > 0) { r.wait -= dt; r.b.speed = 0; return; } const b = r.b, dir = Math.sign(r.goal - r.p), top = quick(b) * (s.homer || r.free ? 0.72 : 1); r.v = moving(r) ? Math.min(top, Math.max(3, r.v) + 22 * dt) : 0; if (moving(r)) { const p = r.p + (dir * r.v * dt) / LEG; r.p = dir > 0 ? Math.min(r.goal, p) : Math.max(r.goal, p); if (!moving(r)) r.v = 0; } if (r.back && r.p <= r.from + 1e-4) r.back = false;
   const w = on(Math.min(r.p, 3.999)), dx = w.x - b.x, dz = w.z - b.z, k = hyp(dx, dz) > 2.5 ? Math.min(1, 10 * dt) : 1; b.x += dx * k; b.z += dz * k; b.y = 0; b.vx = b.vz = 0; b.grounded = true; b.speed = r.v; b.stride += (r.v * dt) / stepOf(r.v); b.psi = r.v ? w.psi + (dir < 0 ? Math.PI : 0) : w.psi;
 }
-function run(s, r) { const B = r.b; s.runs.splice(s.runs.indexOf(r), 1); s.goals[s.bat]++; s.scored = (s.scored ?? 0) + 1; B.stat.r++; armOf(s, 1 - s.bat).stat.er++; armOf(s, 1 - s.bat).nerve = Math.max(0, armOf(s, 1 - s.bat).nerve - 0.05); if (s.shot && !s.steal) s.birds[s.shot.by].stat.rbi++; B.role = 'bench'; s.tell(B, 'lap', {}); s.mark('yum', 0, 1.5, HOME, { color: r.color }); if (!s.homer) call(s, `${TEAM_NAMES[s.bat]} score!`, TEAMS[s.bat], 1.6); note(s, 'run', { b: B.id, goals: [...s.goals] }); }
+function run(s, r) { const B = r.b; s.runs.splice(s.runs.indexOf(r), 1); s.goals[s.bat]++; s.scored = (s.scored ?? 0) + 1; B.stat.r++; armOf(s, 1 - s.bat).stat.er++; armOf(s, 1 - s.bat).nerve = Math.max(0, armOf(s, 1 - s.bat).nerve - 0.05); if (s.shot && !s.steal) s.birds[s.shot.by].stat.rbi++; B.role = 'bench'; s.tell(B, 'lap', {}); s.mark('yum', 0, 1.5, HOME, { color: r.color }); if (!s.homer) call(s, `${sideName(s, s.bat)} score!`, hue(s, s.bat), 1.6); note(s, 'run', { b: B.id, goals: [...s.goals] }); }
 /** Runners who are not told anything do what a sensible one would. */
 function runners(s, dt) {
   const boss = s.batter.human >= 0 ? s.batter : s.side[s.bat].find((b) => b.human >= 0), p = boss?.inp ?? {}, k = boss?.tap ?? {}, L = [...s.runs].sort((a, b) => b.p - a.p); if (boss && !s.homer) {
@@ -236,7 +244,7 @@ function dead(s, dt) {
   const wait = s.wide ? 1.5 : s.verdict && seats(s, s.verdict.by).length && s.checks[s.verdict.by] > 0 ? 1.7 : 0.95; if (s.t < wait || s.runs.some((r) => r.free && moving(r) && s.t < 6)) return; for (const r of s.runs) if (r.free) { r.free = false; r.from = Math.round(r.p); } after(s);
 }
 function after(s) {
-  s.scored = 0; const N = s.innings, walkOff = s.bat === 1 && s.inning >= N && s.goals[1] > s.goals[0]; if (walkOff) { s.lines[1].push(s.goals[1] - s.half0[1]); s.finished = true; call(s, 'Walk-off win!', TEAMS[1], 3); note(s, 'over', { goals: [...s.goals] }); return; }
+  s.scored = 0; const N = s.innings, walkOff = s.bat === 1 && s.inning >= N && s.goals[1] > s.goals[0]; if (walkOff) { s.lines[1].push(s.goals[1] - s.half0[1]); s.finished = true; call(s, 'Walk-off win!', hue(s, 1), 3); note(s, 'over', { goals: [...s.goals] }); return; }
   if (s.outs >= 3) { s.lines[s.bat].push(s.goals[s.bat] - s.half0[s.bat]); const F = armOf(s, 1 - s.bat); F.nerve = lerp(F.nerve, 0.6, 0.5); if (s.bat === 0) { if (s.inning >= N && s.goals[1] > s.goals[0]) { s.finished = true; note(s, 'over', { goals: [...s.goals] }); return; } s.bat = 1; } else { if (s.inning >= N && s.goals[0] !== s.goals[1]) { s.finished = true; note(s, 'over', { goals: [...s.goals] }); return; } s.bat = 0; s.inning++; if (s.inning > N) s.checks = s.checks.map((c) => Math.max(1, c)); if (s.inning > N + 12) { s.finished = true; return; } } return half(s); }
   const P = armOf(s, 1 - s.bat); if (P.human < 0 && !seats(s, 1 - s.bat).length && P.gas < 0.22 && s.fresh) relief(s); if (s.fresh) { s.fresh = false; next(s); } else { reset(s); s.play = 'sign'; s.t = 0; s.batter.swung = null; }
 }
