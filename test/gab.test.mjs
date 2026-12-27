@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { night } from './gab-night.js';
-import { GAB, GAB_IDS, LONG, PACE, PECKS, factCount, phrase, same, spells } from '../src/party/gab.js';
+import { GAB, FACTS, GAB_IDS, LONG, PACE, PECKS, factCount, phrase, same, spells } from '../src/party/gab.js';
 import * as BANK from '../src/party/gabBank.js';
 import { GAMES, MINI_IDS, PHONE_IDS } from '../src/party/games.js';
 import { ALL_IDS, EVERY_ID, gameOpen, gamesFor, lineup, newCup, nextGame } from '../src/party/cup.js';
@@ -13,7 +13,8 @@ import { makeRng } from '../src/core/rng.js';
 
 test('the banks: plenty of everything, nothing twice, and nothing too long for a phone', () => {
   for (const [L, least] of [[BANK.QUIPS, 70], [BANK.TRUTHS, 60]]) { assert.ok(L.length >= least); assert.equal(new Set(L.map((q) => q.q)).size, L.length); } for (const q of BANK.QUIPS) { assert.equal(new Set(q.bots).size, 3, q.q); assert.ok(q.bots.every((t) => t.length <= 60), q.q); } for (const t of BANK.TRUTHS) assert.ok(t.n >= 0 && t.n <= 10, t.q);
-  for (const k of ['DOODLES', 'TITLES', 'STARTS', 'TEES', 'WHICH', 'TROUBLE', 'THEMES']) { const L = BANK[k]; assert.ok(L.length >= 24, k); assert.equal(new Set(L.map((t) => t.toLowerCase())).size, L.length, k); assert.ok(L.every((t) => t.length < 110), k); } assert.ok(BANK.STARTS.every((t) => t.length <= 70)); assert.ok(BANK.TITLES.every((t) => t.length <= 40)); assert.ok(factCount > 1200);
+  for (const k of ['DOODLES', 'TITLES', 'STARTS', 'TEES', 'WHICH', 'TROUBLE', 'THEMES']) { const L = BANK[k]; assert.ok(L.length >= 24, k); assert.equal(new Set(L.map((t) => t.toLowerCase())).size, L.length, k); assert.ok(L.every((t) => t.length < 110), k); } assert.ok(BANK.STARTS.every((t) => t.length <= 70)); assert.ok(BANK.TITLES.every((t) => t.length <= 40)); assert.ok(factCount >= 300); assert.equal(new Set(FACTS.map((f) => f.q)).size, FACTS.length); assert.ok(new Set(FACTS.map((f) => f.cat)).size >= 12);
+  for (const f of FACTS) { assert.ok(f.q.split('____').length === 2 && f.q.length < 130, f.q); assert.ok(f.a.length <= 34, f.a); assert.equal(f.wrong.length, 3); assert.equal(new Set([f.a, ...f.wrong].map((t) => t.toLowerCase())).size, 4, f.q); for (const w of f.wrong) assert.ok(!same(w, f.a) && w.length <= 36, w); }
   for (const c of BANK.LETTERS) for (const L of BANK.WORDS[c]) for (const w of L) assert.ok(w.toUpperCase().startsWith(c), `${c}: ${w}`); const s = { rng: makeRng('x') }; for (let i = 0; i < 400; i++) { const L = Array.from({ length: 3 + (i % 4) }, () => s.rng.pick(BANK.LETTERS)).join(''); assert.ok(spells(phrase(s, L), L), L); assert.ok(phrase(s, L).length <= 70); }
 });
 test('letters and truths are read the way people type them', () => {

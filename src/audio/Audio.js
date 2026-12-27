@@ -1,4 +1,5 @@
 // Voices, the soundtrack (tunes.js) and most effects (foley.js) are recordings. The rest is synthesised, and also stands in for any recording that is missing: footsteps, squawks, wind, nitro, and the band.
+import { haunt } from './ghost.js';
 import { babble, beakOf, beats, chatterOf, fromVoice, sayIt, stitch } from './babble.js';
 import { clip } from '../story/spoken.js';
 import { clamp } from '../core/math.js';
@@ -117,6 +118,8 @@ export class GameAudio {
   has() { return false; }
   /** Lines without a recording, squawked instead: name of the line, who, and the words. Returns the name to ask for. */
   babbles = new Map();
+  /** Lines that are said with something done to the voice (ghost.js): name of the line -> which mood. */
+  moods = new Map(); mood(id, kind) { if (kind) this.moods.set(id, kind); return id; }
   mumble(id, who, text) { const k = `~${id}`; if (this.babbles.size > 60) this.babbles.delete(this.babbles.keys().next().value); this.babbles.set(k, [who, text]); return k; }
   /** The recorded syllables a line of babble needs, or null if they are not there: then it is squawked. */
   async syllables([who, text]) {
@@ -130,7 +133,7 @@ export class GameAudio {
     if (after && this.talking(who)) { if (!this.has(id)) return false; this.fetchLine(id); this.lips.get(who).next = [id, { who, wire, then }]; return true; }   // it waits for the line before it
     if (who === 'story' && this.talking('pep')) { if (!this.has(id)) return false; this.fetchLine(id); this.lips.get('pep').next = [id, { who, wire, then }]; return true; }   // a tip in the air is finished before the story goes on
     this.hush(who); const c = this.fetchLine(id); if (!c) return false; const L = (this.lips ??= new Map()), me = { on: true }; L.set(who, me);
-    c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = buf.level; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } to.connect(g).connect(this.lanes.speech); s.onended = () => { me.on = false; if (me.next && L.get(who) === me) this.say(...me.next); }; s.start(); then?.(buf.duration); }); return true;
+    c.then((buf) => { if (L.get(who) !== me) return; if (!buf) { me.on = false; then?.(0); return; } const x = this.ctx, s = x.createBufferSource(), g = x.createGain(); s.buffer = buf; g.gain.value = buf.level; me.s = s; let to = s; if (wire) for (const [type, f] of [['highpass', 420], ['lowpass', 3000]]) { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; to.connect(q); to = q; } const G = this.moods?.get(id) ? haunt(x, to, g, this.moods.get(id)) : null; if (G) s.playbackRate.value = G.rate; else to.connect(g); g.connect(this.lanes.speech); s.onended = () => { me.on = false; G?.end(); if (me.next && L.get(who) === me) this.say(...me.next); }; s.start(); then?.(buf.duration / (G?.rate ?? 1)); }); return true;
   }
   /** Makes room for a voice, quickly, and comes back gently. Once a frame. */
   makeRoom() { const on = !!this.lips && [...this.lips.values()].some((l) => l.on && l.s); if (on === !!this.low) return; this.low = on; for (const k in this.dips) this.dips[k].gain.setTargetAtTime(on ? DIP[k] : 1, this.ctx.currentTime, on ? 0.07 : 0.45); }

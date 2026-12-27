@@ -10,6 +10,7 @@ export class Cues {
     const F = (this.fowl ??= { hour: '12:0', no: -1 }), c = s.scene ?? {}, hour = s.clock.join(':'); if (hour !== F.hour) { F.hour = hour; A.fx('fowlClock'); } if (s.dawn && !F.dawn) { F.dawn = true; A.nextSong?.(null, 'dawnrun', null, () => 'dawnrun'); }
     if (c.shown && s.stage === 'read') { const i = Math.floor((s.span - s.left - 0.6) / 0.95); if (i !== F.at && i >= 0 && i < c.shown.length) { F.at = i; A.fx(c.id === 'bells' ? 'fowlBell' : 'stack', { rate: [0.8, 1, 1.2, 1.5][c.shown[i]] }); } } else F.at = -1;
     if (s.no === F.no) return; F.no = s.no;
+    if (c.k === 'corridor' && c.ok) { A.fx('fowlFloor'); if (c.stolen || c.eaten.length) A.fx('fowlGhost', { after: 1.9 }); if (c.out.length) A.fx('fowlDoor', { after: 1.3 }); }
     if (c.k === 'peril' && s.stage === 'title') { A.fx('fowlDoor'); A.fx(ROOM[c.id], { after: 2.3 }); } if (c.k === 'quest' && c.ok >= 0 && c.picks.includes(c.ok)) A.fx('fowlClue', { after: 0.5 });
   }
   tick(ses, live) {

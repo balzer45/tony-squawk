@@ -7,9 +7,8 @@ import { FILM } from './film.js';
 import { bell, mix } from './feet.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { DOODLES, LETTERS, QUIPS, STARTS, TEES, THEMES, TITLES, TROUBLE, TRUTHS, WHICH, WORDS } from './gabBank.js';
-import { BANK } from './quizBank.js';
-import { DEEP } from './quizDeep.js';
-import { MORE } from './quizMore.js';
+import { ODD } from './gabFacts.js';
+import { note, rested } from './asked.js';
 
 /** How long each of them is, in its own words. */
 export const LONG = {
@@ -76,14 +75,16 @@ function* oneLine(s, q, task, secs, each, bonus = 0) {
 function gather(s, f, extra = []) { const C = []; for (const [by, x] of [...s.birds.map((b) => [b.id, f(b)]), ...extra.map((x) => [-1, loud(x)])]) { if (!x) continue; const key = (t) => bare(t) || t, c = C.find((o) => key(o.x) === key(x));   /* emoji alone have no letters to compare */ if (c) { if (by >= 0) c.by.push(by); } else C.push({ x, by: by >= 0 ? [by] : [] }); } return mix(s.rng, C); }
 const joy = (s, C) => { for (const c of C) for (const i of c.by) { if (c.win) s.tell(s.birds[i], 'driftTier', { tier: 3 }); s.birds[i].glad = c.win ? 1 : c.pts > 0 ? 0 : -1; } };
 
-/** The checked questions of the quiz shows, as long as the answer is something one can make up. */
-const FACTS = [...BANK, ...MORE, ...DEEP].flatMap(([cat, , L]) => L.map(([q, a, wrong]) => ({ cat, q, a, wrong }))).filter(({ q, a, wrong }) => Array.isArray(wrong) && wrong.length > 2 && a.length < 34 && q.length < 130 && !/\b(which of|these|this one|true|false|neither|all of)\b/i.test(q) && !/^(true|false|yes|no|both|neither|all )/i.test(a));
+/** Strange but true, each with a gap to lie into. */
+export const FACTS = Object.entries(ODD).flatMap(([cat, L]) => L.map(([q, a, wrong]) => ({ cat, q, a, wrong })));
 export const factCount = FACTS.length;
+/** A fact nobody at this computer has heard yet, or the ones that rested longest. Never twice in a game. */
+function unheard(s) { const used = (s.used.facts ??= new Set()), left = FACTS.filter((f) => !used.has(f.q)), L = rested(left.length ? left : FACTS, (f) => f.q), f = s.rng.pick(L.length > 60 ? L.slice(0, Math.max(60, L.length >> 1)) : L); used.add(f.q); note(f.q); return f; }
 /** A strange but true question. Everybody makes up an answer, then looks for the real one. */
 function* lies(s) {
   const turns = { short: 4, normal: 7, long: 11 }[s.o.len];
   for (let r = 1; r <= turns; r++) {
-    const last = r === turns, f = fresh(s, 'facts', FACTS), wrong = mix(s.rng, [...f.wrong]); s.pay = last ? 2 : 1; if (r === 1 || last) yield title(s, last ? 'The last one' : 'Make something up', last ? 'Everything counts double' : 'Write a wrong answer that sounds right. Then find the real one', last ? 'last' : 'round');
+    const last = r === turns, f = unheard(s), wrong = mix(s.rng, [...f.wrong]); s.pay = last ? 2 : 1; if (r === 1 || last) yield title(s, last ? 'The last one' : 'Make something up', last ? 'Everything counts double' : 'Write a wrong answer that sounds right. Then find the real one', last ? 'last' : 'round');
     const spare = [...wrong]; yield { ...work(s, f.q, 'Make up an answer that fools the others', 50, (b) => [write(f.q, 34, { cat: f.cat, say: 'Your best lie', bot: () => spare.pop() ?? wrong[b.id % 3], check: (x) => (same(x, f.a) ? 'That is the real answer! Make up a wrong one' : '') })], [['fact', f.q]]), cat: f.cat };
     s.birds.forEach((b) => { if (b.got[0]) s.lied = true; }); const C = gather(s, (b) => (same(said(b), f.a) ? '' : said(b)), []), real = { x: loud(f.a), by: [], real: true }; for (const w of wrong) if (C.length < Math.max(3, Math.min(5, s.birds.length)) && !C.some((c) => same(c.x, w))) C.push({ x: loud(w), by: [] }); C.push(real); mix(s.rng, C);
     yield { st: 'vote', secs: 28, scene: { k: 'cards', q: f.q, cat: f.cat, cards: C }, say: 'One of these is true. Which one?', cue: ['truth'], ask: (b) => ballot(C, f.q)(b).map((t) => ({ ...t, cat: f.cat, bot: (z) => { const i = t.ids.indexOf(C.indexOf(real)); return z.rng.next() < 0.2 + 0.5 * b.skill ? i : z.rng.int(0, t.ids.length - 1); } })), crowd: { ...fans(f.q, C), cat: f.cat } }; count(s, C);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gabLines } from '../src/party/gabTalk.js';
 import { CAST as RECORDED, FIRST } from '../tools/cast.mjs';
 import { CAST } from '../src/story/cast.js';
 import { bare, columnsOf, read } from '../tools/questions.mjs';
@@ -22,7 +23,7 @@ import { voiceLines } from './voice-lines.js';
 test('every voice has somebody cast for it, the main characters stay who they are, and whoever is recorded late is on the list', () => {
   const who = new Set(voiceLines().map((l) => l.voice)); for (const v of who) assert.ok(RECORDED[v], v); for (const v of FIRST) assert.ok(who.has(v), v); for (const k of Object.keys(EXTRAS)) { assert.ok(FIRST.includes(k), k); assert.ok(!(k in CAST), k); }
   const have = new Set(JSON.parse(fs.readFileSync('data/voice/list.json', 'utf8'))), late = new Set([...FIRST, 'x-percival', 'x-coral', 'x-mire', 'x-clementine', 'x-doug', 'x-solstice']);   /* the shopkeepers of the open world babble until they are recorded */
-  const waits = new Set([...MORE, ...HARDER].flatMap((c) => c[2].flatMap((r) => [clueLine(r[0])[1], answerLine(r[1])[1]])));   /* the newest clues babble until they are recorded */ assert.deepEqual(voiceLines().filter((l) => !late.has(l.voice) && !waits.has(l.text) && !/^p\d$/.test(l.voice) && !have.has(l.id)).map((l) => l.voice), [], 'the story is all there'); for (const id of have) assert.ok(fs.existsSync(`data/voice/${id}.mp3`), id);
+  const waits = new Set([...MORE, ...HARDER].flatMap((c) => c[2].flatMap((r) => [clueLine(r[0])[1], answerLine(r[1])[1]]))), facts = new Set(gabLines().filter(([v]) => v === 'x-rex').map((l) => l[1]));   /* the newest clues and facts babble until they are recorded */ assert.deepEqual(voiceLines().filter((l) => !late.has(l.voice) && !waits.has(l.text) && !(l.voice === 'x-rex' && facts.has(l.text)) && !/^p\d$/.test(l.voice) && !have.has(l.id)).map((l) => l.voice), [], 'the story is all there'); for (const id of have) assert.ok(fs.existsSync(`data/voice/${id}.mp3`), id);
 });
 test('recorded babble: one syllable for a beat, a pause between sentences, and the same every time', () => {
   const how = CHATTER.host, B = beats('How many ducks are there? Walt had 3.', how); assert.ok(B.length > 9 && B.every((b) => !b.q || SYLLABLES.includes(b.q))); assert.ok(B.some((b) => !b.q)); assert.ok(B.every((b) => b.t > 0.05 && b.t < 0.4 && b.up > 0.8 && b.up < 2)); assert.deepEqual(B, beats('How many ducks are there? Walt had 3.', how));

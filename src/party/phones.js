@@ -3,6 +3,7 @@
 import { REST } from '../net/wire.js';
 import { distinct, short } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
+import { RACKS, cleanOutfit, putOn, racks, wearing } from './closet.js';
 
 export const PATIENCE = 8;                                   // seconds a game waits at the start for a slow phone
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
@@ -14,23 +15,26 @@ export const NAME = 48;
 /** What a phone sent, or null when it makes no sense. */
 export function readPhone(raw) {
   let m; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
-  if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: short(m.name, NAME).trim() || 'Guest' } : null;
+  if (m.t === 'hi') return typeof m.key === 'string' && /^[a-z0-9]{8,32}$/.test(m.key) ? { t: 'hi', key: m.key, name: short(m.name, NAME).trim() || 'Guest', outfit: cleanOutfit(m.outfit) } : null; if (m.t === 'closet') return { t: 'closet', slot: RACKS.includes(m.slot) ? m.slot : null }; if (m.t === 'wear') return { t: 'wear', outfit: cleanOutfit(m.outfit), slot: RACKS.includes(m.slot) ? m.slot : 'palette' };
   if (m.t === 'pong') return whole(m.n, 1e9) ? { t: 'pong', n: m.n } : null;
   if (m.t !== 'do' || !DO.includes(m.do) || !whole(m.n, 1e15) || !whole(m.k, 1e6) || !whole(m.v ?? 0, { num: 120, mark: 9999 }[m.do] ?? 59)) return null; const out = { t: 'do', do: m.do, n: m.n, k: m.k, v: m.v ?? 0, ms: Math.max(0, Math.min(60000, +m.ms || 0)) };
   if (m.do === 'text') { out.x = short(m.x, 80).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
 }
-/** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). */
-export function createFolk({ send, drop = () => {}, changed = () => {}, now = () => performance.now() / 1000, later = setTimeout }) {
+/** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). dress(p, bird, slot): somebody has changed clothes, and wants to see a picture (null: nobody can take one). */
+export function createFolk({ send, drop = () => {}, changed = () => {}, dress = () => {}, now = () => performance.now() / 1000, later = setTimeout }) {
   let asks = 0, settling = false; const people = [], by = (id) => people.find((p) => p.id === id); let show = null;
+  /** What somebody looks like: a bird of their own, made from their phone, with the clothes they chose over it. */
+  const lookOf = (p) => putOn((p.born ??= toEntrant(makeField(`phone/${p.key}`, 1, 2)[0], 2, 'phone').look), p.outfit ?? {});
   const here = () => people.filter((p) => p.id !== null), birdOf = (p) => (show && p.show === show ? show.birds[p.bird] : null);
   const tell = (p, v, more) => { const t = JSON.stringify(v); if (p.id === null || p.sent === t) return; p.sent = t; send(p.id, JSON.stringify({ ...v, ...more })); };
   return {
     people, here,
     hear(id, raw) {
       const m = readPhone(raw), p = by(id); if (!m) return;
-      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0, asked: 0 }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
+      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0, asked: 0, outfit: m.outfit }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
       if (m.t === 'pong') { if (p && m.n === p.asked) p.asked = 0; return; }
-      if (p) p.press = m;
+      if (!p) return; if (m.t === 'closet' || m.t === 'wear') { if (!p.free) return; if (m.t === 'wear') p.outfit = m.outfit; else if (!m.slot) send(p.id, JSON.stringify({ t: 'closet', racks: racks(), on: wearing(lookOf(p)) })); return dress(p, birdOf(p), m.slot ?? 'palette', lookOf(p)); }
+      p.press = m;
     },
     /** Before a game starts, every phone has to answer, and one that has just dropped out gets the chance to come back. slow(names) is told once it takes a while. Nobody waits longer than PATIENCE seconds. */
     settle(then, slow = () => {}) {
@@ -41,7 +45,7 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, now = ()
     /** The birds for the next show. names: who already sits at this computer. */
     entrants(room, names = []) {
       const L = here().slice(0, room), told = distinct([...names.map((name) => ({ name })), ...L.map((p) => ({ name: p.name }))]).slice(names.length); people.forEach((p) => { p.seat = null; p.show = null; });
-      return L.map((p, i) => { p.seat = 4 + i; const e = toEntrant(makeField(`phone/${p.key}`, 1, 2)[0], 2, 'phone'); return { key: `W${i}`, name: told[i].name, human: p.seat, look: e.look, mods: {}, court: null, phone: true }; });
+      return L.map((p, i) => { p.seat = 4 + i; return { key: `W${i}`, name: told[i].name, human: p.seat, look: lookOf(p), mods: {}, court: null, phone: true }; });
     },
     begin(sim) { show = sim; people.forEach((p) => { p.press = null; if (p.seat === null || p.seat === undefined) return; const b = sim.birds.find((o) => o.human === p.seat); p.bird = b?.id; p.show = b ? sim : null; }); },
     /** The controllers here, with the phones behind them. */
@@ -49,19 +53,21 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, now = ()
     /** Every frame: fresh pictures for the phones, and a computer for whoever has been away too long. on: 'play', 'paused', or anything else for the menus. */
     frame(sim, on) {
       if (sim !== show) show = sim && people.some((p) => p.show === sim) ? sim : null;
+      const free = on !== 'play' && on !== 'paused', more = free ? { dress: true } : {};   // between two games the wardrobe is open
       for (const p of people) {
+        p.free = free;
         const b = birdOf(p); if (b && p.id === null) { if (now() - p.left > AWAY && b.human >= 0) b.human = -1; continue; } if (p.id === null) continue;
-        if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, sim.game.view(sim, b), { left: sim.left, span: sim.span });
-        else if (!b && sim?.game.audience && (on === 'play' || sim.phase === 'done') && sim.birds.some((o) => o.phone)) tell(p, { ...sim.game.audience(sim, p.key), name: p.name }, { left: sim.left, span: sim.span });
-        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! It starts soon' : on === 'play' ? 'This game has started. You are in the next one' : 'Connected. Look at the big screen' });
+        if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, { ...sim.game.view(sim, b), ...more }, { left: sim.left, span: sim.span });
+        else if (!b && sim?.game.audience && (on === 'play' || sim.phase === 'done') && sim.birds.some((o) => o.phone)) tell(p, { ...sim.game.audience(sim, p.key), name: p.name, ...more }, { left: sim.left, span: sim.span });
+        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! It starts soon' : on === 'play' ? 'This game has started. You are in the next one' : 'Connected. Look at the big screen', ...more });
       }
     },
   };
 }
 /** The door and the wire. */
-export function createPhones({ toast, changed }) {
+export function createPhones({ toast, changed, dress }) {
   let ws = null, door = null, opening = false; const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(globalThis.location?.hostname ?? ''), post = (what) => fetch(`/phones/${what}`, { method: 'POST', headers: { 'x-tony-squawk': 'lan' } });
-  const say = (t) => { if (ws?.readyState === 1) ws.send(t); }, folk = createFolk({ send: (id, t) => say(`${id}|${t}`), drop: (id) => say(`x${id}|`), changed });
+  const say = (t) => { if (ws?.readyState === 1) ws.send(t); }, folk = createFolk({ send: (id, t) => say(`${id}|${t}`), drop: (id) => say(`x${id}|`), changed, dress: (p, b, slot, look) => dress?.(p, b, slot, look, (pic) => { if (p.id !== null) say(`${p.id}|${JSON.stringify({ t: 'mirror', ...pic })}`); }) });
   const close = () => { if (!ws) return; const S = ws; ws = null; door = null; folk.people.splice(0); S.close(); post('close').catch(() => {}); changed(); };
   return {
     ...folk, close, can: local, get on() { return !!ws; },

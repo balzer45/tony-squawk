@@ -59,6 +59,7 @@ import { PLACES } from './hangout/places.js';
 import { STORES } from './hangout/citySpots.js';
 import { hangTinsel } from './ui/tinsel.js';
 import { SantaFlight } from './render/sleigh.js';
+import { portrait } from './render/portrait.js';
 import { createPirates } from './story/pirateShow.js';
 import { noteRace } from './story/pirate.js';
 import { SaveStore, SLOTS, newSave, statKeys, exportSave, importSave, toggleFavorite } from './game/Save.js';
@@ -611,6 +612,7 @@ const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toas
 for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if ((input.shut || ev.repeat || performance.now() < calm) && (ev.code === 'Enter' || ev.code === 'Space') && !ev.target.matches?.('input[type=text],input:not([type]),textarea')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 progress.save = () => save;
 const party = createParty({
+  portrait: (look, slot) => portrait(renderer, look, slot),
   coach, storage, panel,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, glitter, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   birds: () => birds, save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },

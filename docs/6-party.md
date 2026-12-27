@@ -447,15 +447,25 @@ A board game with the questions of Flamingenius: `kingdom.js` has the park and t
 
 **Who plays.** One bird at a time, so nobody needs to be quick: phones, controllers, halves of the keyboard, one controller passed round, and players on a LAN. A phone shows the roll button, the places to go, the answers and your pins.
 
+## The wardrobe on the phone
+
+Between two games every phone has a button that opens a wardrobe: feathers, hats, glasses, shoes, patterns and victory dances. Everything there is free to borrow and only for looks. `closet.js` decides what hangs there (seasonal things in their season, secrets of the city never), the computer takes the picture (`src/render/portrait.js`) and sends it to the phone, and the phone remembers the outfit.
+
+## The facts of Flamin' Liars
+
+`gabFacts.js` has about 300 strange but true facts in fifteen subjects. Each one was compared with an encyclopedia article before it went in; what could not be confirmed was left out. Unheard ones come first, across evenings. Rex reads them: `node tools/voices.mjs --only=x-rex`.
+
 ## Murder Most Fowl
 
 A phone game for one to eight: `fowl.js` has the rules, `fowlBank.js` the suspects, weapons and rooms, `fowlDeck.js` picks 800 fixed questions from the trivia banks (dark subjects first), `fowlSet.js` is the great hall, `fowlArt.js` paints the portraits, `fowlHUD.js` the big screen, and the notebook is drawn in `phone.html`.
 
 **An hour of the night.** Everybody answers the same question on their phone. Right pays 300 and a clue that clears a suspect, a weapon or a room; the quickest gets 100 more and a second clue. Whoever was wrong has to come through one of ten rooms, and the others bet on them. A failed room puts out one of three candles, two after the storm at half time. Without a candle a bird is a ghost, answers on, and two right answers bring it back.
 
-**The end.** Everybody names the murderer, the weapon and the room (600 each), every burning candle pays 200, and the run for the door pays 500 down to 30. A clue never clears the ones that are true, and a phone only ever shows its own notes.
+**The end.** Everybody names the murderer, the weapon and the room (600 each), and every burning candle pays 200. A clue never clears the ones that are true, and a phone only ever shows its own notes.
 
-**The butler.** `fowlTalk.js` has what Mortimer Crane says. He reads every question himself, so whatever is added to the deck has to be recorded too.
+**The corridor.** `fowlRun.js`: whoever has more points starts nearer to the door, twelve steps away. Each round shows a heading and three things, and everybody says of each one whether it belongs. Every right answer is a step, and the quickest with all three gets one more. The dark follows, faster every two rounds, and turns whoever it reaches into a ghost. A ghost that catches up with somebody living takes their body, one in a round. Only the living leave: 800 for the first, 500 for anybody else in the same round, and for the rest a little for how far they came.
+
+**The host.** `fowlTalk.js` has what Peregrine Velvet says, the ghost of a great actor who floats beside the stage. While he has not recorded a question yet, Mortimer Crane the butler reads it, and everything else is babbled. What is done to Velvet's voice (a second one beside it, a stone hall, deeper for the grave moments) happens while it plays, in `src/audio/ghost.js`. To record him: `node tools/voices.mjs --only=x-velvet`.
 
 **Music and sounds.** `python3 tools/fowlmusic.py` composes and calculates all of it: six songs, the opening and sixteen effects. It needs numpy and ffmpeg.
 

@@ -10,6 +10,6 @@ test('every game, every length, three to eight phones: it ends, somebody wins, a
 });
 test('phones nobody touches never hold up the evening', () => { for (const id of GAB_IDS) { const N = night(id, 4, { len: LONG[id].short ? 'short' : 'normal', pace: 'quick' }); assert.ok(N.until(() => N.s.phase === 'done'), id); } });
 test('every line of the hostess exists, once, without numerals, and every moment has one', () => {
-  const L = gabLines(), all = new Set(L.map((l) => l.join('|'))); assert.equal(all.size, L.length); assert.ok(L.length > 350); for (const [v, t] of L) { assert.equal(v, 'x-mitzi'); assert.ok(!/\d/.test(t), t); assert.ok(t.length < 180, t); }
-  for (const id of GAB_IDS) { const N = night(id, 5, { film: true, len: 'normal' }), { s } = N; let was = -1; assert.ok(N.play(() => { if (s.no !== was) { was = s.no; for (const l of cue(s, (k) => { assert.ok(SAID[k], `${id}: ${k}`); return SAID[k][0]; })) assert.ok(l[0] === '~' || l[0] === 'x-rex' || all.has(l.join('|')), l.join('|')); } return s.phase === 'done'; }), id); }
+  const L = gabLines(), all = new Set(L.map((l) => l.join('|'))); assert.equal(all.size, L.length); assert.ok(L.length > 350); for (const [v, t] of L) { assert.ok(v === 'x-mitzi' || v === 'x-rex', v); if (v === 'x-mitzi') assert.ok(!/\d/.test(t), t); assert.ok(t.length < 180, t); }
+  for (const id of GAB_IDS) { const N = night(id, 5, { film: true, len: 'normal' }), { s } = N; let was = -1; assert.ok(N.play(() => { if (s.no !== was) { was = s.no; for (const l of cue(s, (k) => { assert.ok(SAID[k], `${id}: ${k}`); return SAID[k][0]; })) assert.ok(l[0] === '~' || all.has(l.join('|')), l.join('|')); } return s.phase === 'done'; }), id); }
 });

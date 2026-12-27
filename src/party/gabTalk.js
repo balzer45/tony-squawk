@@ -1,10 +1,10 @@
 // What is said out loud in the phone games. Mitzi Marabou runs all nine from her lounge, and reads the lines that have to be finished; Rex reads the questions of Flamin' Liars, which he knows from his own show. Without a recording a line is babbled. Players name their own birds, so nobody is ever called by name.
 import { createVoice } from './voice.js';
 import { QUIPS, THEMES, TROUBLE, TRUTHS, WHICH } from './gabBank.js';
-import { PECKS } from './gab.js';
+import { FACTS, PECKS } from './gab.js';
 import { clip } from '../story/spoken.js';
 import { clueLine } from './quizTalk.js';
-import { FOWL, fowlCue } from './fowlTalk.js';
+import { BUTLER, FOWL, HOST, fowlCue, moodOf } from './fowlTalk.js';
 
 const M = 'x-mitzi', all = (L) => L.map((t) => [M, t]);
 export const SAID = {
@@ -23,19 +23,20 @@ export const SAID = {
   table: all(['Let us look at the numbers.', 'And this is how we stand.', 'Somebody is getting nervous.', 'It is closer than it looks. Or not.']), prizes: all(['And now, the prizes. They are worth nothing, and mean everything.']), bye: all(['That is our show! Tip your flamingo, and get home safely.', 'What a night! Now help me with the chairs.', 'You were wonderful. Most of you. Good night!']),
   ...Object.fromEntries(Object.entries(PECKS).map(([k, [, how]]) => [`p_${k}`, all([`${how}.`])])),
 };
-const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`), asked = (t) => [M, tail(t)];
+const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`), asked = (t) => [M, tail(t)], fact = (q) => clueLine(q.replace('____', 'blank'));
 /** Everything Mitzi can say, for recording: [[voice, text]], each once. */
-export const gabLines = () => [...new Map([...Object.values(SAID).flat(), ...[...QUIPS, ...TRUTHS].map((q) => asked(q.q)), ...[...THEMES, ...TROUBLE, ...WHICH].map(asked)].map((l) => [l[1], l])).values()];
+export const gabLines = () => [...new Map([...Object.values(SAID).flat(), ...[...QUIPS, ...TRUTHS].map((q) => asked(q.q)), ...[...THEMES, ...TROUBLE, ...WHICH].map(asked), ...FACTS.map((f) => fact(f.q))].map((l) => [l[1], l])).values()];
 /** One of a kind, and none of them again before all the others had their turn. */
 const picker = (rand = Math.random) => { const left = {}; return (k) => { const L = SAID[k] ?? FOWL[k]; if (!L) return null; const B = (left[k] ??= []); if (!B.length) B.push(...L.map((_, i) => i).sort(() => rand() - 0.5)); return L[B.pop()]; }; };
 /** What belongs to this moment. '~' is a player's own answer, always babbled. */
 export function cue(s, once) {
   if (s.id === 'fowl') return fowlCue(s, once);
   if (s.phase === 'countdown') return []; if (s.phase === 'done') return [once('bye')]; if (s.stage === 'cut') return []; const L = [];
-  for (const c of s.step1.cue ?? []) { if (typeof c === 'string') { L.push(once(c)); if (c === 'hello') L.push(once(`h_${s.id}`)); } else if (c[0] === 'q') L.push(asked(c[1].replace(/^[A-Z](\. [A-Z])+\.  /, ''))); else if (c[0] === 'fact') L.push(clueLine(c[1])); else if (c[0] === '~') L.push(['~', c[1].toLowerCase()]); } return L.filter(Boolean);
+  for (const c of s.step1.cue ?? []) { if (typeof c === 'string') { L.push(once(c)); if (c === 'hello') L.push(once(`h_${s.id}`)); } else if (c[0] === 'q') L.push(asked(c[1].replace(/^[A-Z](\. [A-Z])+\.  /, ''))); else if (c[0] === 'fact') L.push(fact(c[1])); else if (c[0] === '~') L.push(['~', c[1].toLowerCase()]); } return L.filter(Boolean);
 }
 export function gabTalk(audio, s) {
-  let at = ''; const V = createVoice(audio), once = picker(), id = ([v, t]) => { const k = clip(v === '~' ? 'x-crowd' : v, t); return v !== '~' && audio.has?.(k) ? k : audio.mumble?.(k, v === '~' ? 'x-side' : v, t) ?? k; };
+  let at = ''; const V = createVoice(audio), once = picker(), id = ([v, t]) => { const k = clip(v === '~' ? 'x-crowd' : v, t); if (v === HOST && !audio.has?.(k)) { const b = clip(BUTLER, t); if (audio.has?.(b)) return b; }   /* the butler reads a question until Velvet has recorded it */
+    if (v === HOST) { const m = audio.has?.(k) ? k : audio.mumble?.(k, v, t) ?? k; return audio.mood?.(m, moodOf([v, t])) ?? m; } return v !== '~' && audio.has?.(k) ? k : audio.mumble?.(k, v === '~' ? 'x-side' : v, t) ?? k; };
   return {
     get busy() { return V.busy; },
     tick(live) {

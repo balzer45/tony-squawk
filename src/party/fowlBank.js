@@ -16,7 +16,7 @@ export const WHERE = [
 export const CASE = [WHO, HOW, WHERE], ASK = ['Who was it?', 'With what?', 'In which room?'], HEADS = ['Who', 'With what', 'Where'];
 /** What a wrong answer leads to: [the room, what to do there, seconds on the phone, the line above it]. */
 export const PERILS = {
-  goblets: ['The Dining Hall', 'One of the four goblets is poisoned. Drink from another one', 14], floor: ['The Long Gallery', 'Remember which tiles the butler steps on', 13], blade: ['The Clock Tower', 'Stop the pendulum right on the line', 12], bats: ['The Attic', 'Count the shrimp the bats left behind', 13],
+  goblets: ['The Dining Hall', 'One of the four goblets is poisoned. Drink from another one', 14], floor: ['The Long Gallery', 'Remember which tiles the ghost steps on', 13], blade: ['The Clock Tower', 'Stop the pendulum right on the line', 12], bats: ['The Attic', 'Count the shrimp the bats left behind', 13],
   sums: ['The Study', 'Work out what the accountant could not', 14], keys: ['The Locked Door', 'Two keys are the same. Find both', 13], coffins: ['The Crypt', 'Choose a coffin that nobody else is in. The butler has one already', 14], mirror: ['The Hall of Mirrors', 'Tap the letters backward, last one first', 14],
   portrait: ['The Portrait Gallery', 'One of them is not like the others. Tap it', 12], bells: ['The Chapel', 'Remember the order the bells ring in', 13],
 };

@@ -1,8 +1,9 @@
-// Murder Most Fowl: a night at Feathermoor Manor. His Lordship is dead, one of the five portraits did it, and the butler asks the questions. Who knows the answer gets a clue of their own on their phone; who does not has to go through the next room, where a candle may go out.
-// Three candles each. Without any a bird is a ghost, which plays on, and two right answers bring it back. After the storm has got in, a mistake costs two candles. At dawn everybody names the murderer, the weapon and the room, and then runs for the door.
+// Murder Most Fowl: a night at Feathermoor Manor. His Lordship is dead, one of the five portraits did it, and a very theatrical ghost asks the questions. Who knows the answer gets a clue of their own on their phone; who does not has to go through the next room, where a candle may go out.
+// Three candles each. Without any a bird is a ghost, which plays on, and two right answers bring it back. After the storm has got in, a mistake costs two candles. At dawn everybody names the murderer, the weapon and the room, and then runs down the long corridor (fowlRun.js) with the dark behind them.
 import { PACE, SCRIPT, base, choose, fresh, pay, table, title } from './gab.js';
 import { ASK, BELLS, CASE, COFFINS, FACTS, GOBLETS, HEADS, PERILS, PERIL_IDS, WHO } from './fowlBank.js';
 import { rested, note } from './asked.js';
+import { corridor } from './fowlRun.js';
 import { mix } from './feet.js';
 
 const MINT = '#4fe07f', ROSE = '#ff9a8a', GOLD = '#ffd21f', LETTER = ['A', 'B', 'C', 'D'], HUES = ['#ff8ad0', '#6fd3ff', '#ffd21f', '#7ff5a8'];
@@ -70,12 +71,10 @@ function* finale(s) {
     yield { st: 'show', secs: i ? 4.4 : 6, scene: { k: 'case', open: [...open], at: i, hit: hit.map((b) => b.id) }, say: hit.length ? `${CASE[i][s.deed[i]][0]}! ${hit.length > 3 ? `${hit.length} of you` : and(hit.map((b) => b.name))} knew it` : `${CASE[i][s.deed[i]][0]}! Nobody knew`, cue: i ? [] : [s.birds.some((b) => b.solved === 3) ? 'f_solved' : 'f_unsolved'] };
   }
   const lit = alive(s).filter((b) => b.flames); s.birds.forEach((b) => { b.told = b.ghost ? 'Ghosts have no candles' : `${b.flames} ${b.flames === 1 ? 'candle' : 'candles'}: ${b.flames * 200} points`; b.ok = undefined; }); lit.forEach((b) => pay(s, b.id, b.flames * 200)); yield { ...table(s), scene: { k: 'table', flames: true }, say: lit.length ? '200 points for every candle that still burns' : 'Not one candle is left', cue: ['f_candles'] };
-  yield { cut: ['dawn', {}], cue: [] }; s.birds.forEach((b) => { b.told = ''; }); s.dawn = true; yield { ...title(s, 'Run for the door!', 'Tap as fast as you can. Ghosts may run as well'), cue: ['f_run'] };
-  yield { st: 'work', secs: 16, scene: { k: 'title', big: 'Run!', small: 'Tap, tap, tap', go: true }, say: 'Out, out, out!', cue: [], ask: (b) => [{ can: 'peck', kind: 'mash', seed: 7, q: 'Run for the door!', bot: (z) => Math.round(420 * (1.7 - 0.7 * b.skill) + z.rng.range(-90, 90)) }] };
-  const L = s.birds.map((b) => [b.id, b.got[0]?.v ?? 9999]).sort((a, b) => a[1] - b[1]), P = [500, 350, 250, 180, 120, 80, 50, 30], rows = L.map(([i, v]) => { const place = L.filter(([, q]) => q < v).length, pts = v >= 9000 ? 0 : pay(s, i, P[place]), b = s.birds[i]; b.glad = pts ? 1 : -1; if (!place && pts) b.fled++; b.told = pts ? `Out of the door as number ${place + 1}. ${pts} points` : 'The door closed right in front of you'; return { id: i, v, pts, text: v >= 9000 ? 'Still inside' : `${(v / 100).toFixed(2)} s` }; }); yield { st: 'show', secs: 5, scene: { k: 'race', q: 'Out of the front door', rows }, say: rows[0].pts ? `${N(s, rows[0].id)} is out first!` : 'Nobody made it to the door', cue: ['f_out'] };
+  yield { cut: ['dawn', {}], cue: [] }; s.birds.forEach((b) => { b.told = ''; }); s.dawn = true; s.pace = PACE[s.o.pace][2]; yield* corridor(s);
 }
 
-/** The whole night. A short film (cut) may bring a line of the butler with it. */
+/** The whole night. A short film (cut) may bring a line of the host with it. */
 function* night(s) {
   yield { ...title(s, 'His Lordship is dead', 'One of the five portraits did it. But which one, with what, and where?'), secs: 6.5, scene: { k: 'case', intro: true }, cue: ['f_case'] }; yield { ...title(s, 'The rules of the house', 'A right answer earns a clue. A wrong one leads into the next room, where a candle may go out'), secs: 6.5, cue: ['f_rules'] };
   const n = HOURS[s.o.len], half = Math.ceil(n / 2); let bag = [];
@@ -91,7 +90,7 @@ const AWARDS = { solvedAll: ['Master Detective', () => 'Named the murderer, the 
 function awards(s) { const had = new Set(), L = []; s.birds.forEach((b) => { b.solvedAll = b.solved === 3 ? 1 : 0; }); for (const [k, [name, why]] of Object.entries(AWARDS)) { const v = Math.max(...s.birds.map((b) => b[k])); if (v < 1) continue; const b = s.birds.find((o) => o[k] === v && !had.has(o.id)); if (b) { had.add(b.id); L.push({ name, by: b.id, why: why(v) }); } } return L.slice(0, 3); }
 
 export const fowlGame = {
-  ...base, plain: true, name: 'Murder Most Fowl', short: 'A mansion, a murder, and a butler with questions', blurb: 'His Lordship is dead, and one of the portraits did it. Answer the butler\'s questions for clues, get through the rooms alive, and name the murderer at dawn.', least: 1, tag: 'Survive the night', biome: 'swamp', style: 'liquid', awards,
+  ...base, plain: true, name: 'Murder Most Fowl', short: 'A mansion, a murder, and a ghost who loves the stage', blurb: 'His Lordship is dead, and one of the portraits did it. Answer the questions of a very theatrical ghost for clues, get through the rooms alive, name the murderer, and outrun the dark.', least: 1, tag: 'Survive the night', biome: 'swamp', style: 'liquid', awards,
   meet: ['Came for the free dinner', 'Has an alibi. Several, in fact', 'Heard a noise in the cellar', 'Was told there would be cake', 'Is afraid of the dark, a little', 'Never liked his Lordship'],
   init(s) { s.deed = CASE.map((C) => s.rng.int(0, C.length - 1)); s.clock = [12, 0]; s.dawn = s.grim = false; s.birds.forEach((b) => Object.assign(b, { flames: FLAMES, ghost: false, notes: [[], [], []], told: '', ok: undefined, took: 0, pick: -1, front: false, stir: 0, knew: 0, close: 0, fled: 0, returns: 0, deaths: 0, solved: 0, solvedAll: 0 })); base.init(s); },
   step(s, dt) { if (s.race) for (const b of s.birds) { if (!b.ready) b.took = s.span - s.left; } base.step(s, dt); },
