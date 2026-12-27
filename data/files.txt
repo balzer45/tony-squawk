@@ -1,8 +1,7 @@
-# 0.124.0
+# 0.125.0
 5c349448f06aed959e6f 445 x Play.command
-e643bb605d5e7328a8c1 14897 - README.md
-45a4dd33d8625bfe1255 1796 x Tony Squawk (Linux).sh
-f2544e23e18311d685b8 311 x Tony Squawk (Linux, NVIDIA).sh
+14b4a691711a7509ac37 15083 - README.md
+6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
 ed879f64f71afa994771 917 - Tony Squawk (Windows).bat
 e6b8b79207618b8304ee 1112 x Wheel force feedback (Linux).sh
 adb7cdd033e5bf1f8403 4397 - data/ai.json
@@ -918,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-90b91fc6f0ca95646224 23 - data/version.json
+7d036b9c3efd3c6ff388 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20460,7 +20459,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-0cb0a8f3535b51a0f787 29690 - docs/5-roadmap.md
+20a34c7c4fa790e39d9c 30014 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20472,7 +20471,7 @@ b412f2bbfcaf7d8f469d 3001 - get-node.sh
 e03833d9ed73a10f9d70 34938 - icon.png
 0b72ad5bf176823cd588 27368 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
-55ced3695169b3546fb9 4762 - launch.mjs
+90d680bf1f082e8917ab 5068 - launch.mjs
 87b13e1299880ed29cd5 2325 - make-mac-app.sh
 640ccabb3e1dfc5670ca 129 x milestone-1/Play.command
 897737e0af89929af05c 2716 - milestone-1/index.html
@@ -20498,9 +20497,9 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 7d4937d72b2db021752f 675006 - node_modules/three/build/three.module.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
-409b8b1e3453fa2d8ed3 2127 - nvidia.mjs
-b84987bf9bd0d36378fb 528 - package-lock.json
-f4ade854412a3104b472 234 - package.json
+c71866103a0ddbd43a6f 1866 - nvidia.mjs
+d8681544da6528292613 528 - package-lock.json
+1acd1459dbe369ac695a 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20530,7 +20529,7 @@ df373592b21bb80f0752 1465 - src/core/parts.js
 5ca1112ba71a17c9b7e9 5664 - src/core/season.js
 3dc8c3d5963db11faae2 4115 - src/core/steady.js
 2830a8292d7c4bd837e3 27779 - src/game/Campaign.js
-56ebeebc5923b33552ba 9335 - src/game/Save.js
+ca0ae7b6df7adb4b0e7a 10443 - src/game/Save.js
 dd966e9f3eea5a845d6d 18721 - src/game/Session.js
 3150a950946e825c5f97 4015 - src/game/atlas.js
 15c8beda83d4b2cbd46b 3774 - src/game/atlasPlan.js
@@ -20538,8 +20537,8 @@ dd966e9f3eea5a845d6d 18721 - src/game/Session.js
 a0c8d42e48cdb64451d0 52368 - src/game/bondTalk.js
 a7c37fff02cba928746f 19740 - src/game/bonds.js
 dd6f5a9357ad1dc4bd36 5105 - src/game/courtFiles.js
-abed007a15f1cd00419c 1668 - src/game/diskSaves.js
-7600472af233ba756760 6307 - src/game/flock.js
+db435558cac307f48948 1945 - src/game/diskSaves.js
+410d796126fc5f8c78c4 6422 - src/game/flock.js
 521a66c3953842d401eb 9300 - src/game/hints.js
 292a8936ebd0c425f2e7 7461 - src/game/raceFilm.js
 910096ea4904dfc86305 1300 - src/game/rivals.js
@@ -20620,7 +20619,7 @@ fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
 b584b534f394e0a93a8a 11073 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 311a2723510b2975b3e0 5244 - src/input/wheels.js
-f9dd6505e5bd22569c2d 111541 - src/main.js
+ffaf891040f8c5544a37 111726 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 c05719d22d65d07d5f80 44380 - src/motor/carModel.js
 581de607c62d54ae8f9e 11176 - src/motor/cars.js
@@ -21114,7 +21113,7 @@ f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs
-9ca2b30b114c93ac4848 4672 - test/kiln.test.mjs
+101e14e54c8f6e9602bd 5474 - test/kiln.test.mjs
 c63c2739b0401d6f272c 11505 - test/kingdom.test.mjs
 d3dd8ff2aacfb2a287ca 14144 - test/lan-campaign.test.mjs
 350496b46639134bf947 3052 - test/lan-check.js
@@ -21179,7 +21178,7 @@ b9f861caa3201788182f 1645 - test/rivals.test.mjs
 4a3ec1da30706316c760 8589 - test/roster-edit.test.mjs
 ccc47e1a5085e378b8f2 8587 - test/royale.test.mjs
 c8a4b967b6d83350ef46 4098 - test/same-road.test.mjs
-46e3a425a1b47dadbc19 3967 - test/saves.test.mjs
+5bda675cf91c230d8132 5574 - test/saves.test.mjs
 6460c28bfa6a15e1fe37 3098 - test/scale.test.mjs
 5591f60177e58ee12709 17544 - test/season.test.mjs
 f00715b5f7146dcd9181 7276 - test/seasons.test.mjs

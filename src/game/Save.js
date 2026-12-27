@@ -66,6 +66,8 @@ export function normalise(raw) {
   return s;
 }
 
+/** How far everybody in a save has come. */
+const come = (s) => (s?.players ?? []).reduce((a, p) => a + (+p?.earned || 0) + (+p?.xp || 0), 0);
 export class SaveStore {
   /** copy(n, kind, value): also keeps every save somewhere else, such as on disk. */
   constructor(storage, copy = () => {}) { this.st = storage; this.copy = copy; }
@@ -74,7 +76,9 @@ export class SaveStore {
   has(n) { try { const r = this.st.getItem(KEY(n)); return !!r && r !== 'null'; } catch { return false; } }
   /** Saves the browser has lost, from the copies on disk. Slots that hold something stay as they are. Returns the numbers of those brought back. */
   restore(all) { const back = []; (Array.isArray(all) ? all : []).slice(0, SLOTS).forEach((c, n) => { if (this.has(n) || !normalise(c?.save)) return; try { this.st.setItem(KEY(n), JSON.stringify(c.save)); if (c.league) this.st.setItem(LEAGUE(n), JSON.stringify(c.league)); back.push(n); } catch { /* no room */ } }); return back; }
-  write(n, save) { save.updated = Date.now(); try { this.st.setItem(KEY(n), JSON.stringify(save)); this.copy(n, 'slot', save); return true; } catch { return false; } }
+  /** A save that was played on in another browser since: the copy on disk is newer than the one here, and nobody in it has come less far. It takes its place, and the one from here is set aside. */
+  renew(n, c) { const mine = this.load(n), got = mine && normalise(c?.save); if (!got || !(c.save.updated > (mine.updated ?? 0)) || come(c.save) < come(mine)) return false; try { const was = this.st.getItem(KEY(n)); try { this.st.setItem(`${KEY(n)}/older`, was); } catch { return false; } this.st.setItem(KEY(n), JSON.stringify(c.save)); if (c.league) this.st.setItem(LEAGUE(n), JSON.stringify(c.league)); return true; } catch { return false; } }
+  write(n, save) { try { const was = JSON.parse(this.st.getItem(KEY(n)) ?? 'null'); if (was?.updated && JSON.stringify({ ...was, updated: 0 }) === JSON.stringify({ ...save, updated: 0 })) { save.updated = was.updated; return true; } } catch { /* written anew below */ } save.updated = Date.now(); try {   /* a window that only closes does not make its save the newest */ this.st.setItem(KEY(n), JSON.stringify(save)); this.copy(n, 'slot', save); return true; } catch { return false; } }
   /** The basketball season of a slot. It has a place of its own, because it is far bigger than the rest of a save. */
   loadLeague(n) { try { return this.st.getItem(LEAGUE(n)); } catch { return null; } }
   writeLeague(n, league) { try { this.st.setItem(LEAGUE(n), JSON.stringify(league)); this.copy(n, 'league', league); return true; } catch { return false; } }

@@ -20,7 +20,7 @@ cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main
 cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main.tar.gz | tar xz && cd tony-squawk-main && bash "Tony Squawk (Linux).sh"
 ```
 
-**Linux laptop with two graphics chips:** browsers there usually run on the weaker one. The Graphics page of the options names the chip in use. If it is not the NVIDIA one, close the browser and start the game with `Tony Squawk (Linux, NVIDIA).sh`, which opens your usual browser on the NVIDIA chip.
+**Linux with an NVIDIA chip:** if Google Chrome is installed, the game opens in a Chrome window of its own that runs on the NVIDIA chip, with its own profile in `~/.local/share/tony-squawk-chrome`. Your usual browsing stays as it is. Saves, flamingos and seasons come along from the copies on disk; settings start fresh. To use your usual browser instead, start the game with `TONY_BROWSER=default bash "Tony Squawk (Linux).sh"`. The Graphics page of the options names the chip in use.
 
 The Mac one is tested; the Windows and Linux launchers have not been run on real machines yet. The game runs at http://localhost:5178 and stops by itself after 12 hours without a visitor.
 

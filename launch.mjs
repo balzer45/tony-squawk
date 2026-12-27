@@ -28,6 +28,10 @@ if (there === 'ours') {
   for (let i = 0; i < 20 && (!now || now.made !== made) && !now?.busy && (there = await whoIsThere()); i++) await new Promise((ok) => setTimeout(ok, 100));
 }
 if (!there) { spawn(process.execPath, [path.join(root, 'server.mjs')], { cwd: root, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, PORT: String(port), QUIT_IDLE: '12' } }).unref(); for (let i = 0; i < 50 && there !== 'ours'; i++) { await new Promise((ok) => setTimeout(ok, 150)); there = await whoIsThere(); } if (there !== 'ours') stop('The game did not start. Please try again.'); }
-const N = process.env.TONY_NVIDIA && !process.env.NO_OPEN ? onNvidia(url) : null; if (N?.say) console.log(N.say); if (N?.shut) process.exit(3);
-if (!process.env.NO_OPEN) { const [cmd, args] = N?.run ? N.run : process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; const p = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, ...N?.env } }); p.on('error', () => console.log(`Open ${url} in your browser.`)); p.unref(); }
+/** Starts a program that lives on after this one. Resolves to whether it seems to have worked: one that is missing, or gives up with an error at once, did not. */
+const start = (cmd, args, env = process.env, wait = 0) => new Promise((ok) => { const p = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true, env }); p.on('error', () => ok(false)); p.on('spawn', () => { if (!wait) ok(true); else setTimeout(() => ok(true), wait); }); p.on('exit', (code) => { if (code) ok(false); }); p.unref(); });
+if (!process.env.NO_OPEN) {
+  const N = onNvidia(url), [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+  if (!(N && await start(N.cmd, N.args, N.env, 1500)) && !await start(cmd, args)) console.log(`Open ${url} in your browser.`);
+}
 console.log(`Tony Squawk is running at ${url}`);

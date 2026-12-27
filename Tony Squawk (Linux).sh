@@ -10,7 +10,8 @@ Comment=Flamingo racing and party games
 Exec=bash \"$here/Tony Squawk (Linux).sh\"
 Icon=$here/icon.png
 Terminal=false
-Categories=Game;ArcadeGame;"
+Categories=Game;ArcadeGame;
+StartupWMClass=TonySquawk"
 # When the entry belongs to another copy of the game, a new file takes its place. KDE misses a change inside a file it knows and would keep starting the old copy.
 if [ "$(cat "$menu/tony-squawk.desktop" 2>/dev/null)" != "$entry" ]; then
   mkdir -p "$menu" && echo "$entry" > "$menu/.tony-squawk.new" && mv -f "$menu/.tony-squawk.new" "$menu/tony-squawk.desktop"
@@ -22,4 +23,4 @@ if ! find_node; then
   fetch_node || { say "Could not get Node.js: $NODE_WHY. Try again, or install version 22 or newer from nodejs.org."; exit 1; }
 fi
 if ! out="$("$NODE" launch.mjs 2>&1)"; then say "$out"; exit 1; fi
-case "$out" in *"Could not update"*|*"opens the usual way"*) say "$out" ;; *) echo "$out" ;; esac
+case "$out" in *"Could not update"*) say "$out" ;; *) echo "$out" ;; esac

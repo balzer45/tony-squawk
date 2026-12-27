@@ -11,9 +11,9 @@ export const made = (p) => !!(p.earned || p.bucks || p.xp || p.look.form || !/^P
 
 /** copy(n, kind, value): also keeps the list somewhere else, such as on disk. */
 export function createFlock(storage, copy = () => {}) {
-  let birds = [], lost = true, held = false;
+  let birds = [], lost = true, held = false, when = 0;
   const read = (raw) => (Array.isArray(raw?.birds) ? raw.birds : []).filter((b) => GOOD.test(b?.player?.id ?? '')).slice(0, MOST).map((b) => ({ at: +b.at || 0, player: cleanPlayer(b.player) }));
-  try { const raw = storage.getItem(KEY); if (raw && raw !== 'null') { birds = read(JSON.parse(raw)); lost = false; } } catch { /* starts from the saves again */ }
+  try { const raw = storage.getItem(KEY); if (raw && raw !== 'null') { const o = JSON.parse(raw); birds = read(o); when = +o.updated || 0; lost = false; } } catch { /* starts from the saves again */ }
   const find = (id) => birds.find((b) => b.player.id === id), pack = () => ({ version: 1, updated: Date.now(), birds });
   const write = () => { const all = pack(); try { storage.setItem(KEY, JSON.stringify(all)); } catch { /* the seats of the saves still have theirs */ } if (!held) copy(0, 'flock', all); };
   const add = (p) => { if (birds.length >= MOST) return false; birds.push({ at: Date.now(), player: clone(p) }); return true; };
@@ -47,8 +47,8 @@ export function createFlock(storage, copy = () => {}) {
     remove(id) { const i = birds.findIndex((b) => b.player.id === id); if (i < 0) return false; birds.splice(i, 1); write(); return true; },
     /** While the copy on disk has not been looked at yet, a list the browser has lost must not write over it. */
     hold() { held = lost; return held; },
-    /** What the disk had. Only used when the browser had none of its own. */
-    back(raw) { const was = held; held = false; let n = 0; if (was) for (const b of read(raw)) { const m = find(b.player.id); if (!m) { if (birds.length < MOST) { birds.push(b); n++; } } else if (b.at > m.at) Object.assign(m, b); } if (birds.length) write(); return n; },
+    /** What the disk had. Used when the browser had none of its own, or an older list than another browser left there. */
+    back(raw) { const was = held || raw?.updated > when; held = false; let n = 0; if (was) for (const b of read(raw)) { const m = find(b.player.id); if (!m) { if (birds.length < MOST) { birds.push(b); n++; } } else if (b.at > m.at) Object.assign(m, b); } if (birds.length) write(); return n; },
   };
   return api;
 }
