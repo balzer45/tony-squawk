@@ -11,8 +11,8 @@ const DNF_WAIT = 60, TOUR_WAIT = 120; // seconds the other players get after the
 
 /** entrants: [{ name, key, human: 0..3 | -1, ai?: AIDriver, mods? }]. mode: circuit | duel | elimination | drift | rally | tour */
 export class RaceSim {
-  constructor(track, entrants, { laps = 3, mode = 'circuit', timeLimit = 0, target = 0 } = {}) {
-    Object.assign(this, { track, mode, timeLimit, target, time: -3.2, phase: 'countdown', firstHome: 0 });
+  constructor(track, entrants, { laps = 3, mode = 'circuit', timeLimit = 0, target = 0, films = false, open = 0 } = {}) {
+    Object.assign(this, { track, mode, timeLimit, target, time: -3.2, phase: 'countdown', firstHome: 0, films, open, openHeld: true });   // open: seconds of film before the count
     this.laps = mode === 'rally' || mode === 'tour' ? 1 : mode === 'elimination' ? entrants.length - 1 : mode === 'drift' ? 99 : laps;
     this.racers = entrants.map((e, i) => {
       const f = createFlamingo(i, e), back = 10 + i * 5.5;
@@ -30,8 +30,16 @@ export class RaceSim {
   locals() { return this.racers.filter((r) => r.human >= 0 && r.human < 4); }
   humanLead() { let m = -Infinity; for (const r of this.racers) if (r.human >= 0 && !r.out) m = Math.max(m, r.dist); return m === -Infinity ? this.ranked[0].dist : m; }
 
+  /** Films stop the clock before the count, and any fresh press ends them. True: nothing else happens now. */
+  film(inputs, dt) {
+    if (this.phase === 'racing') return false; const on = inputs.some((p) => p && (p.jump || p.taps?.length)), fresh = on && !this.openHeld; this.openHeld = on;
+    if (this.phase === 'done') { this.endT = (this.endT ?? 0) + dt; if (fresh && this.endT > 1.3) this.endSkip = true; return false; }
+    if (this.open <= 0) return false; this.open = fresh ? 0 : Math.max(0, this.open - dt); return true;
+  }
+
   step(inputs, dt = STEP) {
     const before = this.time, { racers, track } = this;
+    if (this.films && this.film(inputs, dt)) return;
     this.time += dt;
     if (this.phase === 'countdown') {
       for (const n of [3, 2, 1]) if (before < -n && this.time >= -n) racers.forEach((r) => r.events.push({ type: 'count', n }));

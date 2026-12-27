@@ -1,6 +1,7 @@
 // Takes the small pictures the menus show before you choose something (data/previews). Run it again when a map, a style or a minigame looks different or a new one arrives:
 //   1. node tools/previews.mjs          (saves what the page sends, stops by itself when nothing comes for ten minutes)
 //   2. open the game with ?debug at about 800 x 500 and run:  const P = await import('/test/gfx-previews.js'); await P.shoot(P.all().filter((k) => k.startsWith('game')))
+import { cinema } from '../src/core/cinema.js';
 import { GAMES } from '../src/party/games.js';
 import { PartySession } from '../src/party/PartySession.js';
 import { lineup, newCup, nextGame } from '../src/party/cup.js';
@@ -49,7 +50,7 @@ export function make(g, key) {
   const M = { circuit: ['boardwalk', 'GRID', 420], duel: ['volcano', 'FACEOFF', 560], elimination: ['frozen', 'LAST', 640], drift: ['concrete', 'SLIDE', 700], rally: ['salt', 'ROAD', 600], tour: ['frozen', 'WORLDS', 500] }[id]; const code = kind === 'biome' ? `${id.toUpperCase()}/POSTCARD` : formatCode({ biome: M[0], seed: M[1], layout: BIOMES[M[0]].style, rally: id === 'rally', tour: id === 'tour' }); return [new Session(race(code, kind === 'mode' ? { mode: id === 'tour' ? 'circuit' : id } : {}, id === 'duel' ? 2 : 6), kit(g)), M?.[2] ?? 500];
 }
 export async function shoot(list, { w = 480, h = 300, to = 'http://127.0.0.1:5190/' } = {}) {
-  const g = window.__game, cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), out = []; const c = cv.getContext('2d');
+  cinema.on = false; const g = window.__game, cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), out = []; const c = cv.getContext('2d');
   for (const key of list) {
     try {
       const [s, n] = make(g, key); s.ctx = 'attract'; if (key === 'court-side') s.settings.court = 'side'; let ps; for (let i = 0; i < n; i++) { s.tick(1 / 60, i / 60, REST(), true); if (i % 2 === 0 || i > n - 40) ps = s.panes('horizontal', 1 / 30, innerWidth, innerHeight, REST(), true); }

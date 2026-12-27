@@ -1,5 +1,6 @@
 // Flootball: eleven a side, college rules (flootRules.js), a playbook (flootPlays.js) and football physics: blocks that are held and lost, tackles that depend on speed, weight and angle, balls that tip and bounce.
 // The field runs along z, 1.5 metres to a yard. Goal lines at 75, end lines at 90, sidelines at 40. s.dir is the way the attack goes. Everyone shares one camera behind the ball.
+import { cue } from './reel.js';
 import { tape } from './tape.js';
 import { clamp } from '../core/math.js';
 import { TEAMS } from './teams.js';
@@ -453,7 +454,7 @@ function dead(s, dt) {
     P.settled = true; credit(s); const was0 = { off: R.off, d: R.down, at: R.at, mode: R.mode }, say = settle(R, { ...P, fouls: P.fouls.map((f) => ({ ...f })) }), big = say.find((e) => e.score !== undefined), flag = say.find((e) => e.flag), main = big ?? say.find((e) => e.turn) ?? say.find((e) => e.first) ?? say.find((e) => !e.flag) ?? say[0], yes = (e) => e?.score !== undefined;
     say.forEach((e) => flagged(s, e)); report(s, say, was0, big, flag); if (main && main !== flag) { const text = P.tip && main.text === 'Incomplete' ? P.tip : P.sack && !main.turn && !yes(main) ? `Sacked! ${main.text}` : main.gain !== undefined && main.first ? `First down! ${Math.round(main.gain)} yards` : main.text; if (!end3(P)) shout(s, text, yes(main) ? TEAMS[main.score] : main.turn ? TEAMS[R.off] : '#fff3d1', yes(main) ? 3 : 2); } else if (flag) shout(s, flag.text, '#ffd21f', 2.4);
     if (flag) s.note = { text: flag.by === undefined ? flag.text : `Flag on ${['Pink', 'Blue'][flag.by]}: ${flag.text}`, until: s.time + 4 }; const f = flag && flag.taken && P.fouls.find((q) => q.type === flag.foul); if (f?.type === 'targeting') eject(s, s.birds[f.bird]);
-    if (big && big.n === 6) { const b = holder(s); if (b) { b.stat.tds++; s.tell(b, 'boost', { tier: 2 }); s.mark('boom', b.x, 2.5, b.z, { color: b.color }); s.mark('ring', b.x, 2, b.z, { color: b.color }); } } if (say.some((e) => e.stop || e.score !== undefined || e.turn || e.flag)) s.admin = true; s.half = say.find((e) => e.stop) ? { text: say.find((e) => e.stop).text, until: s.time + 3.5 } : null; s.stay = big ? 3.4 : flag || say.some((e) => e.stop) ? 2.9 : main?.turn ? 2.5 : 1.75;
+    if (big && big.n === 6) { const b = holder(s); if (b) { b.stat.tds++; s.tell(b, 'boost', { tier: 2 }); s.mark('boom', b.x, 2.5, b.z, { color: b.color }); s.mark('ring', b.x, 2, b.z, { color: b.color }); cue(s, b, 'TOUCHDOWN!', { sub: b.name, pre: 2.8, post: 0.3, wait: 0.9, rate: 0.62 }); } } else if (main?.turn && P.pick) { const b = holder(s); if (b) cue(s, b, 'INTERCEPTED!', { sub: b.name, pre: 2.6, post: 0.2, wait: 0.7, rate: 0.62 }); } if (say.some((e) => e.stop || e.score !== undefined || e.turn || e.flag)) s.admin = true; s.half = say.find((e) => e.stop) ? { text: say.find((e) => e.stop).text, until: s.time + 3.5 } : null; s.stay = big ? 3.4 : flag || say.some((e) => e.stop) ? 2.9 : main?.turn ? 2.5 : 1.75;
   }
   if (P.settled && s.t > s.stay) begin(s);
 }

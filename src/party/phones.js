@@ -3,7 +3,7 @@
 import { REST } from '../net/wire.js';
 import { distinct, short } from '../net/crew.js';
 import { makeField, toEntrant } from '../game/Campaign.js';
-import { RACKS, cleanOutfit, putOn, racks, wearing } from './closet.js';
+import { RACKS, cleanOutfit, looks, putOn, wearing } from './closet.js';
 
 export const PATIENCE = 8;                                   // seconds a game waits at the start for a slow phone
 export const AWAY = 20;                                      // seconds without a phone before the computer plays its bird
@@ -33,7 +33,7 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, dress = 
       const m = readPhone(raw), p = by(id); if (!m) return;
       if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0, asked: 0, outfit: m.outfit }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
       if (m.t === 'pong') { if (p && m.n === p.asked) p.asked = 0; return; }
-      if (!p) return; if (m.t === 'closet' || m.t === 'wear') { if (!p.free) return; if (m.t === 'wear') p.outfit = m.outfit; else if (!m.slot) send(p.id, JSON.stringify({ t: 'closet', racks: racks(), on: wearing(lookOf(p)) })); return dress(p, birdOf(p), m.slot ?? 'palette', lookOf(p)); }
+      if (!p) return; if (m.t === 'closet' || m.t === 'wear') { if (!p.free) return; if (m.t === 'wear') p.outfit = m.outfit; else if (!m.slot) send(p.id, JSON.stringify({ t: 'closet', looks: looks(), on: wearing(lookOf(p)) })); return dress(p, birdOf(p), m.slot ?? 'palette', lookOf(p)); }
       p.press = m;
     },
     /** Before a game starts, every phone has to answer, and one that has just dropped out gets the chance to come back. slow(names) is told once it takes a while. Nobody waits longer than PATIENCE seconds. */

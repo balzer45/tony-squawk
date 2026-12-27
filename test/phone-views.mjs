@@ -2,10 +2,10 @@
 import { PartySim } from '../src/party/PartySim.js';
 import { createFolk } from '../src/party/phones.js';
 import { phrase, GAB_IDS } from '../src/party/gab.js';
-import { racks } from '../src/party/closet.js';
+import { looks } from '../src/party/closet.js';
 
 const NAMES = ['Bartholomew Featherstonehaugh the Third of Pinkto', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW', 'Ann', 'Jeans'], ART = [[0, 10, 10, 200, 90], [1, 50, 60, 90, 200]], LONG = 'An unreasonably long and winding sentence about soup, hats and other birds that never quite ends';
-const out = [{ t: 'closet', racks: racks(), on: {} }];
+const out = [{ t: 'closet', looks: looks(), on: {} }];
 for (const id of ['quiz', 'kingdom', 'who', ...GAB_IDS, 'fowl']) for (const len of ['short', 'normal']) {
   const box = {}, folk = createFolk({ send: (k, t) => { box[k] = JSON.parse(t); }, now: () => 0 }), best = new Map(); NAMES.forEach((name, i) => folk.hear(i + 1, JSON.stringify({ t: 'hi', key: `phone00${i}0`, name })));
   let s; try { s = new PartySim(id, folk.entrants(8), { seed: `${id}${len}`, skill: 0.5, extra: { film: false, gab: { len, pace: 'normal' }, show: { len, how: 'buzz', topic: 'all' } } }); } catch (e) { console.error(id, e.message); continue; } if (!s.game.view) { console.error(id, 'has no phone view'); continue; } folk.begin(s); let k = 0;

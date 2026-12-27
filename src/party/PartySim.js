@@ -2,6 +2,7 @@
 import { tread, treads } from './tread.js';
 import { hold } from './voice.js';
 import { skipFilm } from './film.js';
+import { reel, startReel } from './reel.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { buildTuning } from '../sim/tuning.js';
@@ -24,7 +25,7 @@ export class PartySim {
       dashT: 0, dashX: 0, dashZ: 0, charge: 0, wind: 1, zip: 0, latch: false, blown: false, held: {}, out: false, outAt: 0, finished: false, score: 0, rank: 1, hitBy: null, hitAt: -9, events: [], mind: { t: 0, inp: {} },
     }));
     this.birds.forEach((b) => { b.charge = this.charges(b); });
-    game.init(this); this.birds.forEach((b) => { b.x0 = b.x; b.z0 = b.z; }); this.rank();
+    game.init(this); this.birds.forEach((b) => { b.x0 = b.x; b.z0 = b.z; }); this.rank(); if (this.films !== undefined) startReel(this);
   }
   humans() { return this.birds.filter((b) => b.human >= 0); }
   /** Players at this screen; people at other computers on a LAN count from 4. */
@@ -38,7 +39,7 @@ export class PartySim {
   say(b, text, color) { b.events.push({ type: 'say', text, color }); }
 
   step(inputs = []) {
-    const dt = STEP, was = this.time; this.time += dt;
+    const dt = STEP, was = this.time; if (this.films && reel(this, inputs, dt)) return; this.time += dt;
     if (this.phase === 'countdown') {
       for (const n of [3, 2, 1]) if (was < -n && this.time >= -n) this.birds.forEach((b) => this.tell(b, 'count', { n }));
       if (this.time < 0) { this.game.ready?.(this, inputs); return; }

@@ -1,6 +1,7 @@
 // The nineteen party minigames: rules and rival brains. The short ones only Flamingo Party has are in minis.js, minis2.js and who.js. Each one plugs into PartySim. No rendering here; PartyStage draws what these leave in `s`.
 //   init(s)  floor(s,x,z,b) -> height   step(s,dt)   bot(s,b) -> { wx, wz, jump, dash, fire }
 //   optional: feel, walls, touch, fell, over, end, own (replaces walking), live (runs every tick for rivals), worth, survival, ghosts, radius
+import { cue } from './reel.js';
 import { stepOf } from './pace.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { rollOut } from './rollout.js';
@@ -212,7 +213,7 @@ const flamingoal = {
     if (Math.abs(o.z) > GZ - o.r) { o.z = Math.sign(o.z) * (GZ - o.r); o.vz *= -0.8; }
     const mouth = Math.abs(o.z) < GOAL - 0.4 && o.y < 4.6; if (Math.abs(o.x) > GX - o.r && !mouth) { o.x = Math.sign(o.x) * (GX - o.r); o.vx *= -0.8; }
     o.roll += hyp(o.vx, o.vz) * dt / o.r;
-    if (Math.abs(o.x) > GX + 0.6) { const t = o.x > 0 ? 0 : 1; s.goals[t]++; const by = o.last; if (by?.team === t) by.goals++; s.birds.forEach((b) => { b.score = s.goals[b.team]; s.say(b, by ? (by.team === t ? `${by.name} scores!` : 'Own goal!') : 'Goal!', TEAM_COLORS[t]); if (b.team === t) s.tell(b, 'lap', {}); }); s.mark('boom', o.x, 2, o.z, { color: TEAM_COLORS[t] }); s.hold = 1.7; }
+    if (Math.abs(o.x) > GX + 0.6) { const t = o.x > 0 ? 0 : 1; s.goals[t]++; const by = o.last; if (by?.team === t) by.goals++; s.birds.forEach((b) => { b.score = s.goals[b.team]; s.say(b, by ? (by.team === t ? `${by.name} scores!` : 'Own goal!') : 'Goal!', TEAM_COLORS[t]); if (b.team === t) s.tell(b, 'lap', {}); }); s.mark('boom', o.x, 2, o.z, { color: TEAM_COLORS[t] }); s.hold = 1.7; if (by) cue(s, by, by.team === t ? 'GOAL!' : 'OWN GOAL!', { sub: `${by.name}. ${s.goals[0]} : ${s.goals[1]}`, pre: 1.6, post: 0.35, wait: 0.7, color: TEAM_COLORS[t] }); }
   },
   over: (s) => Math.max(...s.goals) >= 5 && s.hold <= 0.1, worth: (s, b) => s.goals[b.team],
   bot(s, b) {

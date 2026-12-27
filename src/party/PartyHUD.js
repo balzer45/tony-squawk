@@ -32,6 +32,7 @@ export function tally(s, b) { const G = s.game; return G.card ? G.card(s, b) : G
 export function drawParty(H, ses, ps, dt, quiet = false) {
   const s = ses.sim, g = H.g, { w, h } = H, u = clamp(Math.min(w / 1200, h / 760), 0.55, 1.4) * (H.size ?? 1); const T = (t, x, y, z, o) => H.text(t, x, y, z, o);
   if (quiet) return ses.shared ? undefined : borders();
+  if (ses.director?.mode) return ses.director.hud(H, w, h, u);
   if (s.id === 'hoops') { if (!(s.pause > 0) && s.phase !== 'countdown') { tags(H, ses, ps[0], 0, 0, w, h, u); if (s.phase === 'play') for (const b of ses.humans) { breath(H, b, ses.view[b.id], ps[0].camera, w, h, u); shotMeter(H, b, ses.view[b.id], ps[0].camera, 0, 0, w, h, u); } } hoopsHUD(H, ses, w, h, u, ps[0].camera); if (!(s.pause > 0)) called(H, s, w, h, u); message(H, ses, 0, 0, w, h, u, null, dt); return; }
   if (s.game.motor) { motorHUD(H, ses, ps, dt); borders(); return; }
   if (filming(s) || cutting(s)) return showHUD(H, s, w, h, u);

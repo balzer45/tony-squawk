@@ -51,7 +51,6 @@ main:has(#mirror){display:grid;grid-template-columns:minmax(0,38vw) minmax(0,1fr
 /* the sheet leaves room for the colors and buttons below it, whatever the phone's browser bars are doing */
 canvas{background:#fff;border-radius:16px;width:100%;max-width:min(100%,max(170px,calc(100vh - 396px)));max-width:min(100%,max(170px,calc(100dvh - 396px)));aspect-ratio:1;align-self:center;touch-action:none}.inks{display:flex;gap:6px}.inks button{border:2px solid var(--cream);min-height:42px;padding:0;font-size:14px;flex:1}
 #mirror{position:sticky;top:0;z-index:2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;background:var(--ink);padding-bottom:6px}#mirror>:first-child{width:min(50vw,23vh);aspect-ratio:5/6;border-radius:18px;border:4px solid var(--me);background:var(--plum) 0 0/auto 100% no-repeat}#mirror b{font-size:17px;text-align:center}
-.racks{display:flex;gap:6px;overflow-x:auto;max-width:100%}.racks button{flex:1 0 auto;width:auto;min-height:44px;padding:4px 12px;font-size:15px;background:var(--plum);color:var(--cream);border:0}.racks .on{background:var(--gold);color:var(--ink)}
 .wares{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.wares button{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 10px;font-size:15px;text-align:left;border-width:3px}.wares span{min-width:0;overflow-wrap:anywhere}.wares i{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid var(--ink)}
 @media (max-height:620px) and (orientation:portrait){#mirror>:first-child{width:min(40vw,17vh)}}
 main .foot #dress{font-size:clamp(15px,min(4.6vw,5.4vh),20px)}#dress{background:var(--plum);color:var(--cream);min-height:52px}
@@ -107,25 +106,25 @@ function door() {
 }
 function connect() {
   clearTimeout(again); if (!joined || ws?.readyState < 2) return; if (!V) { if (held < 0) main.replaceChildren(); $('#say').textContent = 'Connecting…'; } const S = (ws = new WebSocket(`ws://${location.host}/join`));
-  S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name, outfit: worn })); S.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ping') return S.send(JSON.stringify({ t: 'pong', n: m.n })); if (m.t === 'closet') { C = m; rack ||= m.racks[0][0]; return closet(); } if (m.t === 'mirror') { pic = m; return mirror(); } V = m; if (C && V.dress) return; C = null; draw(); };
+  S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name, outfit: worn })); S.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ping') return S.send(JSON.stringify({ t: 'pong', n: m.n })); if (m.t === 'closet') { C = m; return closet(); } if (m.t === 'mirror') { pic = m; return mirror(); } V = m; if (C && V.dress) return; C = null; draw(); };
   S.onclose = () => { if (ws !== S) return; ws = null; V = null; C = null; /* half a sentence or a drawing stays where it is */ if (held < 0) main.replaceChildren(); $('#bar').hidden = true; $('#say').textContent = 'Looking for the game…'; again = setTimeout(connect, 1200); };
 }
 addEventListener('visibilitychange', () => { if (ac) loud(); if (!document.hidden) connect(); });
 /* After a call or a look at another app the sound sleeps until the next touch. */
 for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => { if (joined && (!ac || ac.state !== 'running' || (APPLE && hear === 'on' && (!clips || hush?.paused)))) wake(); }, { capture: true, passive: true });
 /** The wardrobe, open between two games: the computer sends what hangs there, and a picture of the bird after every change. The outfit stays on this phone for next time. */
-let C = null, rack = '', pic = null, sew = 0, worn = {}; try { worn = JSON.parse(keep('tony-outfit') || '{}') || {}; } catch { /* never mind */ }
+let C = null, pic = null, sew = 0, worn = {}; try { worn = JSON.parse(keep('tony-outfit') || '{}') || {}; } catch { /* never mind */ }
 const tellCloset = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 function mirror() { const d = $('#mirror div'); if (!d || !pic) return; clearInterval(sew); d.style.backgroundImage = `url(${pic.pic})`; let i = 0; const step = () => { d.style.backgroundPositionX = pic.steps > 1 ? `${(i++ % pic.steps) / (pic.steps - 1) * 100}%` : '50%'; }; step(); if (pic.steps > 1) sew = setInterval(step, 200); }
-function wear(o) { worn = { ...worn, ...o }; keep('tony-outfit', JSON.stringify(worn)); thump(15); tellCloset({ t: 'wear', slot: rack, outfit: worn }); }
+function wear(o) { worn = o; keep('tony-outfit', JSON.stringify(worn)); thump(15); tellCloset({ t: 'wear', slot: 'palette', outfit: worn }); }
+/** One list of whole looks: tap one, and that is it. */
 function closet() {
-  const L = C.racks.find((r) => r[0] === rack) ?? C.racks[0], was = main.dataset.rack === rack ? main.scrollTop : 0, held = $('.racks')?.scrollLeft ?? 0, on = () => { const id = worn[rack]; return L[2].some((o) => o[0] === id) ? id : C.on[rack]; }, pick = () => L[2].find((o) => o[0] === on())?.[1] ?? 'One of a kind', name = el('b', { textContent: pick() }), mark = () => { name.textContent = pick(); main.querySelectorAll('.wares button').forEach((b, i) => { const me = L[2][i][0] === on(); b.className = me ? 'on' : ''; b.setAttribute('aria-pressed', me); }); };
-  $('#say').textContent = 'Dress up your flamingo'; $('#bar').hidden = true;
-  const tabs = el('div', { className: 'racks' }, ...C.racks.map(([id, t]) => press(el('button', { textContent: t, className: id === rack ? 'on' : '' }), () => { rack = id; closet(); tellCloset({ t: 'closet', slot: rack }); })));
-  const wild = press(el('button', { id: 'dress', textContent: 'Surprise me' }), () => { const o = {}; for (const [id, , W] of C.racks) o[id] = W[Math.floor(Math.random() * W.length)][0]; const at = rack; rack = 'palette'; wear(o); rack = at; mark(); });
-  const wares = el('div', { className: 'wares' }, ...L[2].map(([id, t, c]) => { const d = c ? el('i') : ''; if (c) d.style.background = c; return press(el('button', {}, d, el('span', { textContent: t })), () => { wear({ [rack]: id }); mark(); }); }));
+  const same = ([, , o]) => Object.keys(o).every((k) => (worn[k] ?? C.on[k]) === o[k]), name = el('b'), mark = () => { name.textContent = C.looks.find(same)?.[0] ?? 'Your own look'; main.querySelectorAll('.wares button').forEach((b, i) => { const me = same(C.looks[i]); b.className = me ? 'on' : ''; b.setAttribute('aria-pressed', me); }); };
+  $('#say').textContent = 'Pick a look'; $('#bar').hidden = true;
+  const list = el('div', { className: 'wares' }, ...C.looks.map(([t, c, o]) => { const d = el('i'); d.style.background = c; return press(el('button', {}, d, el('span', { textContent: t })), () => { wear(o); mark(); }); }));
+  const wild = press(el('button', { id: 'dress', textContent: 'Surprise me' }), () => { const L = C.looks.filter((q) => !same(q)); wear(L[Math.floor(Math.random() * L.length)][2]); mark(); });
   const done = press(el('button', { className: 'big', textContent: 'Done' }), () => { C = null; clearInterval(sew); if (V) { draw(); } });
-  main.replaceChildren(el('div', { id: 'mirror' }, el('div', { role: 'img', ariaLabel: 'Your flamingo' }), name, tabs), wares, el('div', { className: 'foot' }, wild, done)); mark(); mirror(); main.dataset.rack = rack; measure(); main.scrollTop = was; $('.racks').scrollLeft = held; edge();
+  main.replaceChildren(el('div', { id: 'mirror' }, el('div', { role: 'img', ariaLabel: 'Your flamingo' }), name), list, el('div', { className: 'foot' }, wild, done)); mark(); mirror(); measure(); main.scrollTop = 0; edge();
 }
 /** Answers stand in the order they are read on the big screen: top, left, right, bottom. */
 const READ = [2, 0, 3, 1];
@@ -153,7 +152,7 @@ function paint() {
   if (V.can === 'pick') L.push(...V.board.map(([t, list], c) => el('div', { className: 'row' }, el('span', { textContent: t }), ...list.map((v, r) => press(el('button', { textContent: v || '', disabled: !v }), () => v && send('cell', c * 10 + r))))));
   if (V.four) L.push(el('div', { className: 'four' }, ...(V.cat ? READ : [0, 1, 2, 3]).filter((i) => i < V.four.length).map((i) => { const t = V.four[i], off = V.can !== 'tap' || V.shut.includes(i); return press(el('button', { textContent: t, disabled: off, className: V.ok === i ? 'right' : V.ok >= 0 && V.pick === i ? 'wrong' : '' }), () => { if (!off) send('tap', i); }); })));
   if (V.st === 'wait' || V.st === 'over') L.push(press(el('button', { textContent: 'Change my name' }), () => { joined = false; const S = ws; ws = null; S?.close(); V = null; door(); }));
-  if (!L.length) L.push(el('div', { id: 'clue', textContent: 'Look at the big screen' })); if (V.dress) L.push(press(el('button', { id: 'dress', textContent: 'Dress up your flamingo' }), () => tellCloset({ t: 'closet' }))); main.replaceChildren(...L);
+  if (!L.length) L.push(el('div', { id: 'clue', textContent: 'Look at the big screen' })); if (V.dress) L.push(press(el('button', { id: 'dress', textContent: 'Pick a look' }), () => tellCloset({ t: 'closet' }))); main.replaceChildren(...L);
 }
 /** The board as the big screen shows it. The spaces in reach have the same numbers there. Choosing shows the way; nobody walks before Go. */
 function board() {

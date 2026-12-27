@@ -20,6 +20,8 @@ import { feedRumble, SEATS } from '../input/InputManager.js';
 import { TIERS, fmt } from '../ui/HUD.js';
 import { RaceBook } from './tally.js';
 import { RaceWatch } from './hints.js';
+import { OPENING, RaceFilm, opens } from './raceFilm.js';
+import { cinema } from '../core/cinema.js';
 
 const here = (h) => h >= 0 && h < SEATS;
 /** Somebody at another computer squawked. */
@@ -29,12 +31,13 @@ export class Session {
     Object.assign(this, { race, hud, audio, input, settings, post, acc: 0, slow: 0, idle: 0 });
     this.track = trackFromCode(race.code); const { legs } = this.track;
     this.worlds = (legs ?? [this.track]).map((t) => new World(t)); this.world = this.worlds[0]; if (legs) hangPortals(this.worlds, legs, post);
-    this.sim = new RaceSim(this.track, race.entrants, race.opts); this.book = new RaceBook(this.sim); this.watch = new RaceWatch(this.sim); this.worlds.forEach((w, k) => { for (const o of [w.war, w.moments]) if (o) o.cue = (what, x, z) => this.hear(what, x, z, k); });
+    this.sim = new RaceSim(this.track, race.entrants, this.withFilms(race)); this.book = new RaceBook(this.sim); this.watch = new RaceWatch(this.sim); this.worlds.forEach((w, k) => { for (const o of [w.war, w.moments]) if (o) o.cue = (what, x, z) => this.hear(what, x, z, k); });
     this.looks = race.entrants.map((e) => e.look); this.models = []; this.trails = []; this.landed = race.entrants.map(() => 0);
     this.sim.racers.forEach((r, i) => this.dress(i));
     this.cams = Array.from({ length: SEATS }, () => new ChaseCamera()); this.snap(); this.build(1);
-    hud.buildMap(this.track); hud.msg = []; hud.cards = []; hud.title = legs ? 'Grand Tour' : race.title;
+    hud.buildMap(this.track); hud.msg = []; hud.cards = []; hud.title = legs ? 'Grand Tour' : race.title; this.director = new RaceFilm(this);
   }
+  withFilms(race) { const films = race.opts?.films ?? cinema.on, first = opens(race); return { ...race.opts, films, open: films && first ? OPENING : 0 }; }
   dress(i) {
     if (this.models[i]) { this.models[i].root.removeFromParent(); this.trails[i].mesh.removeFromParent(); disposeScene(this.models[i].root); disposeScene(this.trails[i].mesh); }
     const human = this.sim.racers[i].human >= 0, crowded = this.sim.locals().length > 2, mine = here(this.sim.racers[i].human);
@@ -154,6 +157,7 @@ export class Session {
 
   /** Build the panes for the post-processor and update cameras. */
   panes(split, dt, w, h, players, live) {
+    if (this.director.mode) return [this.director.pane(w / h)];
     const seats = this.seats(), rects = seats.length < 2 ? [[0, 0, 1, 1]] : seats.length > 2 ? [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]] : split === 'horizontal' ? [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]] : [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]];
     return seats.map((r, k) => {
       const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h); let v = this.view[r.id]; const cam = this.camOf(r);

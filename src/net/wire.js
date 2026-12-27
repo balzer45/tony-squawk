@@ -52,7 +52,7 @@ export class GuestWire {
   /** Own birds: start from what the host last said and replay everything pressed since. Small disagreements melt away instead of jerking. */
   predict(ses, dt) {
     if (this.now === undefined) return;   // the host has not said anything yet
-    const s = ses.sim, party = ses.party, G = s.game, on = party ? s.phase === 'play' && G.foresee : s.phase === 'racing'; if (!on) { this.ghost.clear(); return; }
+    const s = ses.sim, party = ses.party, G = s.game, on = party ? s.phase === 'play' && G.foresee && !(s.cine?.wait <= 0) : s.phase === 'racing'; if (!on) { this.ghost.clear(); return; }
     for (const r of s.locals()) {
       const g0 = this.ghost.get(r.id); if (r.out || r.finished || (party && r.stun > 0)) { this.ghost.delete(r.id); continue; }
       const q = twin(r, KEEP), step = party ? PSTEP : STEP, run = clamp(this.now - this.b, 0, 0.4); let i = this.past.length, back = run, acc = 0; while (i > 0 && back > 0) back -= this.past[--i].dt; const first = this.past[Math.max(0, i - 1)]; q.held = { jump: !!first?.p[r.human].jump, dash: !!first?.p[r.human].dash, l3: !!first?.p[r.human].l3 }; acc = back;   // back: how much of the oldest press is already in what the host sent

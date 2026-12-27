@@ -1,5 +1,6 @@
 // Beaksball: two teams, two innings, three outs a side. Pitching and batting are a duel; everyone else fields for real.
 // Screen right is -x. `u` is a place across the plate in screen terms: -1 and 1 are the edges of the strike zone.
+import { cue } from './reel.js';
 import { stepOf } from './pace.js';
 import { clamp } from '../core/math.js';
 import { TEAMS, TEAM_NAMES } from './teams.js';
@@ -83,7 +84,7 @@ export const baseball = {
       for (const r of s.runs) { if (r.goal <= r.p) continue; const w = at(r.p), z = BASES[r.goal % 4]; if (hyp(w.x - b.x, w.z - b.z) < 1.5 * b.S.reach || hyp(z.x - b.x, z.z - b.z) < 1.1) { baseball.out(s, r, hyp(w.x - b.x, w.z - b.z) < 1.5 * b.S.reach ? 'Tagged out!' : `Out at ${BASE_NAME[r.goal % 4]}!`); b.mark = 0.3; break; } }
       if (s.grab > 5) s.settled = true;
     } else {
-      baseball.fly(s, dt); if (arc(o) > FENCE && o.y > WALL && !s.landed) { s.homer = true; const B = s.shot.by; B.homers++; B.hits++; for (const r of s.runs) r.goal = 4; baseball.call(s, 'HOME RUN!', '#ffd21f', 3); s.mark('boom', o.x, o.y, o.z, { color: B.color }); s.tell(B, 'boost', { tier: 2 }); return; }
+      baseball.fly(s, dt); if (arc(o) > FENCE && o.y > WALL && !s.landed) { s.homer = true; const B = s.shot.by; B.homers++; B.hits++; for (const r of s.runs) r.goal = 4; baseball.call(s, 'HOME RUN!', '#ffd21f', 3); s.mark('boom', o.x, o.y, o.z, { color: B.color }); s.tell(B, 'boost', { tier: 2 }); cue(s, B, 'HOME RUN!', { sub: B.name, pre: Math.min(4, s.t + 0.5), post: 0.6, wait: 1, rate: 0.85 }); return; }
       for (const b of F) { if (b.fumble > s.time || s.t < 0.25 || hyp(b.x - o.x, b.z - o.z) > (b.dashT > 0 ? 2 : s.landed ? 1.45 : 1.15) * b.S.reach || o.y > b.y + 3.9) continue; if (b.human < 0 && s.rng.chance((1 - b.skill) * (s.landed ? 0.1 : 0.22))) { b.fumble = s.time + 0.7; s.mark('spat', o.x, o.y, o.z, { color: '#ffffff' }); continue; } s.hold = b; s.grab = 0; Object.assign(o, { vx: 0, vy: 0, vz: 0 }); s.tell(b, 'tick'); s.mark('spat', o.x, o.y, o.z, { color: '#ffffff' }); b.mind.go = null; b.mind.late = s.time + 0.42 - 0.28 * b.skill; if (!s.landed) { const r = s.runs.find((q) => q.bat); s.caught = true; baseball.out(s, r, `${b.name} catches it!`); b.mark = 0.3; s.settled = true; } break; }
     }
     if (s.outs >= OUTS || ((s.settled || s.t > 14) && !s.toss && !s.runs.some((r) => r.goal > r.p))) baseball.end(s);

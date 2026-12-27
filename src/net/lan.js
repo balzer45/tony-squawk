@@ -1,4 +1,5 @@
 // LAN games: opening and joining a room, choosing what to play, and carrying a match between computers. wire.js does the talking during a match.
+import { cinema } from '../core/cinema.js';
 import { FLOCKS } from '../party/royale.js';
 import { crewFor, crewWord, openCrew } from '../party/opsCrew.js';
 import { createDials } from '../party/dialMenu.js';
@@ -39,7 +40,7 @@ import { CLUBS } from '../party/hoopsTeams.js';
 import { iconTip } from '../ui/phone.js';
 import { canFull } from '../ui/fullscreen.js';
 
-export const LAN_VERSION = 108, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 109, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -185,7 +186,7 @@ export function createLan(ctx) {
   }
   /** Hand the recipe out, build it here too, and wait for everybody. */
   function run(s) {
-    if (asking) { asking = null; sides.close(); } spec = s; spec.g = ++games; spec.entrants = numbered(spec.entrants).map((e) => ({ ...e, boss: e.human })); ready = { from: performance.now() }; for (const [id, q] of peers) if (q.hello) { q.ready = 0; say(id, { t: 'start', spec: strip(spec, id) }); } build(spec); hold();
+    if (asking) { asking = null; sides.close(); } spec = s; spec.g = ++games; if (s.kind === 'race') s.opts = { ...s.opts, films: cinema.on }; else s.extra = { ...s.extra, films: cinema.on }; spec.entrants = numbered(spec.entrants).map((e) => ({ ...e, boss: e.human })); ready = { from: performance.now() }; for (const [id, q] of peers) if (q.hello) { q.ready = 0; say(id, { t: 'start', spec: strip(spec, id) }); } build(spec); hold();
   }
   /** The recipe as one guest needs it: its own birds in seats 0 to 3, everybody else elsewhere, and no rival brains. */
   const strip = (s, id) => { let k = 0; return { ...s, entrants: s.entrants.map(({ ai, ...e }) => ({ ...e, human: !e.owner ? -1 : e.owner[0] === id ? e.owner[1] : 4 + k++ })) }; };

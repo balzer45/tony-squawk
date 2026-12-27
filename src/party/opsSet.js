@@ -95,7 +95,7 @@ export function opsSet(s, scene, ses) {
     },
     /** Each pane hides its own bird and shows its own gun. */
     before(cam, seat) {
-      place.before(cam, seat); const K = ses.kcam?.now(seat.id); if (K) { bare = [lines, pops, nades, rings, smoke, splats, pools, meat, bones, plumes, ses.fx.mesh, ...heads.map((q) => q.h)].filter((m) => m.visible); for (const m of bare) m.visible = false; ses.kcam.stage(K, cam, dressThen); return sight(cam, seat); }
+      place.before(cam, seat); if (ses.director?.mode) { models.forEach((m, i) => { m.root.visible = ses.shown[i]; held[i].g.visible = ses.shown[i]; }); return sight(cam, null); } const K = ses.kcam?.now(seat.id); if (K) { bare = [lines, pops, nades, rings, smoke, splats, pools, meat, bones, plumes, ses.fx.mesh, ...heads.map((q) => q.h)].filter((m) => m.visible); for (const m of bare) m.visible = false; ses.kcam.stage(K, cam, dressThen); return sight(cam, seat); }
       models.forEach((m, i) => { m.root.visible = ses.shown[i] && (seat.fly && !seat.out ? true : i !== (seat.out ? ses.watching?.[seat.id] ?? -1 : seat.id)); ses.discs[i].visible = false; });
       // A friend pressed up behind you would poke a gun through your eyes.
       const me = ses.view[seat.out ? ses.watching?.[seat.id] ?? seat.id : seat.id], fx = Math.sin(me.view), fz = Math.cos(me.view); ses.view.forEach((v, i) => { const dx = v.x - me.x, dz = v.z - me.z; held[i].g.visible = !v.out && !v.fly && !(dx * dx + dz * dz < 9 && dx * fx + dz * fz < 0.7); });

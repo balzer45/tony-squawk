@@ -1,6 +1,7 @@
 // Flamin-Ace: arcade tennis, one against one or in pairs. The scoring is real tennis; the shots are not.
 //   Hold a shot button early and the shot charges up. A bird fills its gauge by playing well, and spends it on a hot shot or a Grand Squawk.
 // The court lies along z, the net at z = 0. Team 0 plays at the near end (z < 0). Screen right is -x.
+import { cue } from './reel.js';
 import { clamp } from '../core/math.js';
 import { TEAMS } from './teams.js';
 import { stepOf } from './pace.js';
@@ -123,6 +124,7 @@ const base = {
     if (s.tie) { now = `${a} : ${c}`; if (v >= (R.tie ?? 7) && v - u >= 2) { if (R.tie) s.goals = [...s.pts]; else { s.games[t]++; s.goals = [...s.games]; } s.done = t; now = `${names(t)} win${s.on[t].length > 1 ? '' : 's'}!`; } else if (R.tie) { s.goals = [...s.pts]; if ((a + c) % 4 === 0) s.roll = s.roll.map((r) => r + 1); } }
     else if (v >= 4 && v - u >= 2) { s.games[t]++; s.goals = [...s.games]; s.pts = [0, 0]; s.serving = 1 - s.serving; s.roll = s.roll.map((r) => r + 1); now = `Game, ${names(t)}`; const [g, h] = [s.games[t], s.games[1 - t]]; if (g >= R.games && g - h >= 2) s.done = t; else if (g === R.games && h === R.games) { s.tie = true; s.first = s.serving; now = 'Tiebreak to seven'; } }
     else now = a >= 3 && c >= 3 ? (a === c ? 'Deuce' : `Advantage ${names(a > c ? 0 : 1)}`) : a === c ? `${POINT[a]} all` : `${POINT[a]} : ${POINT[c]}`; base.say(s, why, t ? TEAMS[1] : TEAMS[0], 1.9); s.now = now;
+    const hit = s.birds[s.last === t ? s.by : s.on[t][0]], hot = /Squawk/.test(why); if (hit && (s.done !== undefined || hot || s.rally > 11 || /^Game/.test(now))) cue(s, hit, s.done !== undefined ? 'MATCH POINT!' : hot ? 'GRAND SQUAWK!' : s.rally > 11 ? 'WHAT A RALLY!' : 'GAME!', { sub: `${why} ${now}`, pre: 1.5, post: 0.5, wait: 0.9, color: TEAMS[t] });
   },
   won: (s) => s.done ?? null, over: (s) => s.done !== undefined && s.play === 'dead' && s.t > 1.9, end(s) { for (const b of s.birds) b.score = s.goals[b.team]; },
 

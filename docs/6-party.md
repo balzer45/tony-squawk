@@ -449,7 +449,7 @@ A board game with the questions of Flamingenius: `kingdom.js` has the park and t
 
 ## The wardrobe on the phone
 
-Between two games every phone has a button that opens a wardrobe: feathers, hats, glasses, shoes, patterns and victory dances. Everything there is free to borrow and only for looks. `closet.js` decides what hangs there (seasonal things in their season, secrets of the city never), the computer takes the picture (`src/render/portrait.js`) and sends it to the phone, and the phone remembers the outfit.
+Between two games every phone has a button that opens one list of ready-made looks: about 35 whole outfits, each with a name, plus "Surprise me". One tap and the flamingo is dressed. Everything is free to borrow and only for looks. `closet.js` holds the list (a look with something out of season stays away, and the seasonal ones come first), the computer takes the picture (`render/portrait.js`), and the phone remembers the outfit.
 
 ## The facts of Flamin' Liars
 
@@ -472,3 +472,13 @@ A phone game for one to eight: `fowl.js` has the rules, `fowlBank.js` the suspec
 ## How many rivals
 
 Party mode has a row "How many rivals", none up to a full table of six (`rivalsFor` in `cup.js`). Team games and car races still fill up their sides.
+
+## Films
+
+The setting "Cinematics" turns all of these on or off; on a LAN the hosting computer decides.
+
+- **Openings.** A flight over the arena or down to the grid, then a close look at the players. The count of three starts afterwards.
+- **Big moments again.** Goals in Flamingoal, home runs, touchdowns and interceptions, and the best points in tennis come back in slow motion, followed by a close-up. Play goes on for about a second first and then stands still, so nobody misses anything; each game has a limit, and they are never close together.
+- **The winner.** A shot of the winner at the end of a game or a race.
+
+Any fresh press skips any of them. `party/reel.js` is the part the rules know about (time stands still, the same on every computer), `party/director.js` holds the cameras and the tape, and `game/raceFilm.js` does the flamingo races. `test/film-look.js` makes sheets of pictures of them.

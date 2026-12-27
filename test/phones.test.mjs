@@ -10,7 +10,7 @@ import { lineup, newCup, finishGame } from '../src/party/cup.js';
 import { PartySim } from '../src/party/PartySim.js';
 import { humanEntrant } from '../src/game/Campaign.js';
 import { newSave } from '../src/game/Save.js';
-import { RACKS, putOn, wearing } from '../src/party/closet.js';
+import { RACKS, cleanOutfit, looks, putOn, wearing } from '../src/party/closet.js';
 import { qr } from '../src/ui/qr.js';
 
 const show = (names, { screen = true, len = 'short' } = {}) => {
@@ -47,7 +47,7 @@ test('a phone that goes to sleep comes back to its own bird; one that stays away
 });
 test('the wardrobe: open between two games only, nonsense refused, and the bird of the next game wears it', () => {
   const S = show(['Ann']); let k = null; const seen = []; const F = createFolk({ send: (id, t) => { const m = JSON.parse(t); if (m.t === 'closet') k = m; }, dress: (p, b, slot, look) => seen.push([slot, look]), now: () => 0 }); F.hear(1, JSON.stringify({ t: 'hi', key: 'phone0000', name: 'Ann', outfit: { hat: 'octopus', shoes: '../x' } })); F.frame(null, 'menu'); F.hear(1, '{"t":"closet"}');
-  assert.deepEqual(k.racks.map((r) => r[0]), RACKS); assert.equal(k.on.hat, 'octopus'); assert.equal(seen[0][1].hat, 'octopus'); assert.notEqual(seen[0][1].shoes, '../x'); for (const [, name, L] of k.racks) { assert.ok(name && L.length > 5); assert.equal(new Set(L.map((c) => c[0])).size, L.length); }
+  assert.deepEqual(k.looks, looks()); assert.equal(k.on.hat, 'octopus'); assert.equal(seen[0][1].hat, 'octopus'); assert.notEqual(seen[0][1].shoes, '../x'); assert.ok(k.looks.length >= 30); assert.equal(new Set(k.looks.map((L) => L[0])).size, k.looks.length); for (const [name, color, o] of k.looks) { assert.ok(name.length < 22 && /^#/.test(color), name); assert.deepEqual(cleanOutfit(o), o); assert.deepEqual(Object.keys(o), RACKS); }
   F.hear(1, JSON.stringify({ t: 'wear', slot: 'palette', outfit: { hat: 'octopus', palette: 'mint' } })); assert.equal(seen.at(-1)[1].palette, 'mint'); assert.equal(F.entrants(4)[0].look.hat, 'octopus'); assert.equal(F.entrants(4)[0].look.palette, 'mint', 'and in the game after that');
   const n = seen.length; F.frame(null, 'play'); F.hear(1, JSON.stringify({ t: 'wear', slot: 'hat', outfit: {} })); assert.equal(seen.length, n, 'not in the middle of a game'); assert.equal(F.people[0].outfit.hat, 'octopus'); assert.equal(readPhone('{"t":"closet","slot":"trail"}').slot, null); assert.deepEqual(readPhone('{"t":"wear","slot":7,"outfit":{"hat":["octopus"],"trail":"x"}}'), { t: 'wear', outfit: {}, slot: 'palette' });
   const look = { palette: 'pink', form: { cBody: '#123456', neck: 1.2 } }; assert.equal(wearing(look).palette, ''); assert.deepEqual(putOn(look, { palette: 'mint' }).form, { neck: 1.2 }); assert.equal(look.form.cBody, '#123456'); assert.ok(S.sim);

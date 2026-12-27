@@ -29,6 +29,8 @@ import { eyeOf, gunOf } from './ops.js';
 import { BEAT } from './games.js';
 import { drawParty } from './PartyHUD.js';
 import { KillCam } from './killcam.js';
+import { Director } from './director.js';
+import { cinema } from '../core/cinema.js';
 import { partyStats } from './stats.js';
 import { buildTuning } from '../sim/tuning.js';
 
@@ -40,6 +42,7 @@ const stance = (b, v, ball = false) => (v.race ? { ...calm, ...v, ...v.race, spe
 
 export class PartySession {
   constructor(id, entrants, opts, { hud, audio, input, settings }) {
+    const films = opts?.extra?.films ?? cinema.on; opts = { ...opts, extra: { ...opts?.extra, films, ...(!films && opts?.extra?.film ? { film: false } : {}) } };   // films switched off: straight to the game
     Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look), born: entrants.map((e) => e.look), played: entrants.map((e) => e.human >= 0) });
     this.book = new GameBook(this); this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; this.seats = new Map(); entrants.forEach((e, i) => { const b = s.birds[i]; if (b.human >= 0) this.seats.set(b.human, e.human); b.human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.motor = !!G.motor; this.gore = settings.gore !== false; this.taps = [[], [], [], []]; if (G.view) this.talk = (G.web ? gabTalk : id === 'who' ? fakeTalk : createTalk)(audio, this.sim);
     this.inks = look; setLook(look); const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.7 * lit));
@@ -52,7 +55,7 @@ export class PartySession {
     // Whoever rolls about in a ball stays inside it, however tall: measured once, over running, standing, cheering and sulking.
     if (id === 'rollOut') this.fits = this.models.map((m, i) => fitBall(m, [0, 0.13, 0.31, 0.47].flatMap((t) => [[0, undefined], [15, undefined], [0, 'cheer'], [0, 'sulk']].map(([speed, mood]) => () => (m.glide = null, m.pose(stance(s.birds[i], { ...s.birds[i], x: 0, y: 0, z: 0, psi: 0, stride: t * 4, speed }, true), 1 / 15, t * 3.7, mood, null))))));
     this.colors = s.birds.map((b) => b.color); this.cams = Array.from({ length: Math.max(1, this.shared ? 1 : this.humans.length) }, () => new THREE.PerspectiveCamera(60, 1, 0.1, 2000)); this.eyes = this.cams.map(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3(), on: false }));
-    for (const e of entrants) if (here(e.human)) audio.tune(e.human, e.look?.form); this.shown = this.models.map(() => true); this.snap(); this.build(1); hud.msg = []; this.kcam = this.first ? new KillCam(this) : null; if (booths(s)) this.booth = new Booth({ audio, sim: s });
+    for (const e of entrants) if (here(e.human)) audio.tune(e.human, e.look?.form); this.shown = this.models.map(() => true); this.snap(); this.build(1); hud.msg = []; this.director = new Director(this); this.kcam = this.first ? new KillCam(this) : null; if (booths(s)) this.booth = new Booth({ audio, sim: s });
   }
   /** New clothes, parts or a name for one bird, while everything goes on. */
   redress(i, name, look, mods) {
@@ -81,15 +84,15 @@ export class PartySession {
     }
     if (sim.q !== this.lastQ && (this.id === 'quiz' || this.id === 'kingdom')) { const q = sim.q?.q; if (q && q !== this.lastQ?.q) note(q); this.lastQ = sim.q; }
     this.reseat(); if (this.id === 'hoops') { const c = countdown(sim, this.beeps); this.beeps = c.now; for (const k of c.say) audio.party(this.humans[0]?.human ?? 0, [{ type: k === 'shot' ? 'shotclock' : k }]); } wire?.push?.(evs, told, dt); this.build(this.acc / STEP); wire?.predict?.(this, dt); this.set.film?.(dt, this.view); const over = sim.phase === 'done'; this.kcam?.step(dt, players); if (this.booth && (live || over)) { if (this.settings.booth === 'off') this.booth.stop(); else { this.booth.words = this.settings.booth === 'words'; this.booth.update(dt); } }
-    if (live || over) this.book.frame(live ? dt : 0); this.view.forEach((v, i) => {
+    if (live || over) this.book.frame(live ? dt : 0); const D = this.director, again = D.mode === 'replay'; D.tick(live); if (again) { D.rewind(); dt *= sim.cine.rate; } else if (live) D.keep(); this.view.forEach((v, i) => {
       const b = sim.birds[i], m = this.models[i]; if (sim.isle && !b.out && this.humans.length && !this.near(v)) { m.root.visible = this.discs[i].visible = this.shown[i] = false; this.react(b, evs[i]); return; } const ball = this.id === 'rollOut', gone = (this.id === 'fowl' && b.ghost) || b.out && !(over && sim.game.survival && b.rank === 1) && !(this.first && this.gore && !b.gibbed); m.root.visible = !gone && (ball || v.y > -14) && !(b.mode === 'rest' && b.got === 0);
-      const dancing = this.id === 'danceOff' ? (over ? b.rank <= 3 : b.combo > 0) : over ? b.rank === 1 : b.finished, mood = dancing ? 'cheer' : (over && !dancing) || b.stun > 0.05 || (this.id === 'danceOff' && b.grade?.text === 'Missed') ? 'sulk' : undefined, t = this.id === 'danceOff' && !over ? (sim.time / (BEAT * 2)) * ((Math.PI * 2) / 7) : this.time + i;
+      const dancing = this.id === 'danceOff' ? (over ? b.rank <= 3 : b.combo > 0) : over ? b.rank === 1 : b.finished, mood = dancing || D.proud(i) ? 'cheer' : (over && !dancing) || b.stun > 0.05 || (this.id === 'danceOff' && b.grade?.text === 'Missed') ? 'sulk' : undefined, t = this.id === 'danceOff' && !over ? (sim.time / (BEAT * 2)) * ((Math.PI * 2) / 7) : this.time + i;
       const f = stance(b, v, ball); if (sim.game.pace) f.pin = b.down ? 0 : sim.game.pace(v.speed); if (sim.game.tread) f.heave = b.down ? null : heave((this.trod ??= [])[i] ??= {}, v, dt); m.pose(f, dt, t, this.first && b.out ? undefined : mood, cutPose(sim, i, this.time) ?? this.set.flair?.(i, v, dt, this.time) ?? null);
       if (b.safe > 0 && !over && sim.phase === 'play') m.root.scale.setScalar((1 - 0.06 * (0.5 + 0.5 * Math.sin(this.time * 9))) * (this.fits?.[i] ?? 1)); else m.root.scale.setScalar(this.fits?.[i] ?? 1);
       const d = this.discs[i], y = ball || this.id === 'longShot' ? (b.mode === 'slide' || b.mode === 'rest' ? 0 : -99) : sim.game.floor(sim, v.x, v.z, b); d.visible = m.root.visible && !b.out && y > -50; d.position.set(v.x, y + 0.06, v.z);
       this.shown[i] = m.root.visible; this.react(b, evs[i]); this.set.hear?.(b, evs[i]); if (live && this.id === 'hoops' && !here(b.human)) for (const e of evs[i]) if (e.type === 'dribble' || e.type === 'squeak') this.audio.foley?.event?.(this.humans[0]?.human ?? 0, e, { g: 0.45 }); if (here(b.human) && live) { if (this.motor) this.audio.foley?.car?.(b.human, evs[i]); if (this.motor) this.set.shake(b, evs[i], this.input.slots[b.human].rumble); else { audio.events(b.human, evs[i], v.speed / (v.race ? 48 : 14)); audio.party(b.human, evs[i]); } if (!this.motor) feedRumble(this.input.slots[b.human].rumble, { ...f, fwd: 0, brake: 0 }, 0, evs[i]); for (const e of evs[i]) if (e.type === 'crack') this.input.slots[b.human].rumble.jolt(0.4 + 0.6 * e.q, 0.8, 200); else if (e.type === 'thwack') this.input.slots[b.human].rumble.jolt(e.force, e.force * 0.7, 160); else if (e.type === 'clang' || e.type === 'parry') this.input.slots[b.human].rumble.jolt(0.3, 0.9, e.type === 'parry' ? 240 : 110); else if (e.type === 'soon') this.input.slots[b.human].rumble.jolt(0.12 + 0.2 * e.q, 0.5, 60); else if (e.type === 'light') this.input.slots[b.human].rumble.jolt(1, 1, 380); else if (e.type === 'hurt' || e.type === 'dash') this.input.slots[b.human].rumble.jolt(0.35, 0.3, 120); else if (e.type === 'shot') { const k = e.gun ? 6 + gunOf(b).kick * 400 : 0; this.input.slots[b.human].rumble.jolt(k * 0.022, 0.16 + k * 0.012, 50 + k * 3); } else if (e.type === 'ready') this.input.slots[b.human].rumble.jolt(0.8, 0.8, 420); }
     });
-    this.set.update?.(dt, this.time, this.view); this.fx.update(dt); if (over && !this.kcam?.busy) this.idle += dt;
+    this.set.update?.(dt, this.time, this.view); if (again) D.back(); this.fx.update(dt); if (over && !this.kcam?.busy) this.idle += dt;
     const c = this.set.focus ? this.set.focus() : this.first || this.shared || !this.humans.length ? { x: 0, y: 0, z: 0 } : this.humans.reduce((a, b) => ({ x: a.x + b.x / this.humans.length, y: a.y + b.y / this.humans.length, z: a.z + b.z / this.humans.length }), { x: 0, y: 0, z: 0 }); this.sun.target.position.set(c.x, c.y, c.z); if (sim.isle) return; const far = this.first ? 2 : 1; this.sun.position.set(c.x - 14 * far, c.y + 42 * far, c.z - 18 * far);
   }
   /** One bird posed as v says, for a killcam. */
@@ -129,7 +132,7 @@ export class PartySession {
   }
   /** Chase views need a pane each; everything else shares one screen. */
   panes(split, dt, w, h) {
-    const n = this.shared ? 1 : Math.max(1, this.humans.length), rects = n < 2 ? [[0, 0, 1, 1]] : n > 2 ? [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]] : split === 'horizontal' ? [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]] : [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]];
+    const n = this.shared || this.director.mode ? 1 : Math.max(1, this.humans.length), rects = n < 2 ? [[0, 0, 1, 1]] : n > 2 ? [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]] : split === 'horizontal' ? [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]] : [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]];
     return Array.from({ length: n }, (_, k) => { const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h), cam = this.cams[k], seat = this.shared ? null : this.humans[k] ?? this.sim.birds[0]; this.aim(cam, k, seat, aspect, dt); return { x, y, w: pw, h: ph, camera: cam, seat, rush: seat && seat.dashT > 0 ? 0.5 : 0, free: this.sim.game.free || ['first', 'orbit', 'stroll'].includes(this.sim.game.camera) ? 1 : 0, crisp: !!this.sim.game.crisp, still: !!this.set.still, before: () => { this.sky.position.copy(cam.position); this.set.before?.(cam, seat); }, after: () => this.set.after?.(cam, seat) }; });
   }
   /** Through the bird's own eyes. Knocked out, you watch whoever got you. */
@@ -150,7 +153,8 @@ export class PartySession {
   }
   aim(cam, k, seat, aspect, dt) {
     const G = this.sim.game, E = this.eyes[k]; cam.aspect = aspect;
-    const film = G.mindful ? shotOf(this.sim, this.view) : null; if (film) { cam.fov = film.fov * Math.max(1, Math.min(1.5, 1.35 / aspect)); cam.position.set(...film.p); cam.lookAt(...film.l); }
+    const film = G.mindful ? shotOf(this.sim, this.view) : null, D = this.director; if (D.mode) { D.aim(cam, aspect); E.on = false; this.low = 0; if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1; return; }
+    if (film) { cam.fov = film.fov * Math.max(1, Math.min(1.5, 1.35 / aspect)); cam.position.set(...film.p); cam.lookAt(...film.l); }
     else if (G.eye) { const e = this.set.eye?.(dt, aspect) ?? G.eye(this.sim), far = e.cut ? 1 : Math.max(1, 1.4 / aspect), r = E.on && !e.cut && !E.cut ? 1 - Math.exp(-e.rate * dt) : 1; E.on = true; E.cut = e.cut; E.fov = lerp(E.fov ?? e.fov, e.fov, r); E.p.lerp(v3.set(...e.p), r); E.l.lerp(v3.set(...e.l), r); cam.fov = E.fov; cam.position.copy(E.p).sub(E.l).multiplyScalar(far).add(E.l); cam.lookAt(E.l); }
     else if (this.shared) { const c = G.camera, far = Math.max(1, 1.5 / aspect); cam.fov = c.fov; cam.position.set(0, c.y * far, -c.z * far); cam.lookAt(0, c.look ?? 0, c.at ?? 0); }
     else if (this.set.lens?.(cam, k, seat, this.view[seat.id], dt, aspect, E)) void 0;

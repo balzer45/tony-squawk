@@ -61,7 +61,7 @@ function filmOf(s, ses) {
   return {
     /** Swaps the birds on screen for how they stood back then. Returns the ball of that moment, or null when nothing is showing. */
     run(dt, view) {
-      if (s.show) return null; if (s.phase === 'play' && !(s.pause > 0)) {
+      if (s.show || s.films === false) return null; if (s.phase === 'play' && !(s.pause > 0)) {
         head = 0; tape.push({ t: s.time, birds: view.map((v, i) => ({ x: v.x, y: v.y, z: v.z, psi: v.psi, stride: v.stride, speed: v.speed, grounded: v.grounded, airTime: v.airTime, hand: v.hand, up: !!(s.birds[i].aim || s.birds[i].slam), act: v.act })), ball: { x: s.ball.x, y: s.ball.y, z: s.ball.z, roll: s.ball.roll, t: s.ball.t, by: s.ball.by, last: s.ball.last, mode: s.ball.mode } }); while (tape.length && s.time - tape[0].t > 3.2) tape.shift();
         const R = s.reel; if (R && R.t !== now.seen && R.rate >= now.rate && s.time - R.t > 0.6) { now.seen = R.t; now.rate = R.rate; now.clip = tape.filter((f) => f.t > R.t - 1.9); now.text = `${s.birds[R.by].name}, ${s.clubs[s.birds[R.by].team].nick}`; now.at = { x: s.ball.x }; } return null;
       }

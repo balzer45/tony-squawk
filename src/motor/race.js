@@ -48,7 +48,7 @@ export function motorGame(kind, info) {
       // The grid. Qualifying is worked out for the computers and, unless the players drive for it, they start where the menu said.
       const people = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0).sort((a, b) => b.mind.pace + 0 - a.mind.pace); rest.forEach((b, i) => { b.mind.q = i + s.rng.range(-3, 3); }); rest.sort((a, b) => a.mind.q - b.mind.q); const where = o.grid === 'front' ? 0 : o.grid === 'back' ? rest.length : Math.floor(rest.length / 2); s.order = [...rest.slice(0, where), ...people, ...rest.slice(where)].map((b) => b.id); s.order.forEach((id, i) => { s.birds[id].place = s.birds[id].from = i + 1; });
       s.stalls = {}; s.order.forEach((id, i) => { const b = s.birds[id]; b.stall = grand ? b.car.team : i % T.pit.count; });
-      s.film = 15; s.flag = 'film'; if (o.grid === 'quali' && people.length) { s.flag = 'film'; s.quali = true; } formGrid(s); s.time = -0.05; if (people.length) startDrama(s, o.drama !== false && !o.same);
+      s.film = s.films === false ? 0.02 : 15; s.flag = 'film'; if (o.grid === 'quali' && people.length) { s.flag = 'film'; s.quali = true; } formGrid(s); s.time = -0.05; if (people.length) startDrama(s, o.drama !== false && !o.same);
     },
     own(s, b, inp) { b.mind.inp = inp; },
     step(s, dt) { advance(s, dt); drama(s, dt); },
