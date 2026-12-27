@@ -10,7 +10,8 @@ import { drive } from './drive.js';
 import { coverStep, findCover, leave, modeHold } from './cover.js';
 import { armed, arms, outCold, troubleInit, troubleStep } from './trouble.js';
 import { folkInit, folkStep, greet, nearFolk } from './townsfolk.js';
-import { FAR } from './actKit.js';
+import { farOf } from './actKit.js';
+import { nearVenue } from './venues.js';
 import { EGGS, danceEggs, nearEgg, pokeEgg, refuel } from './citySpots.js';
 import { ACTS, actOf, actOwn, actStep, join } from './acts.js';
 import { begin, nearThings, quit, riding, toysOf, toysStep, working } from './things.js';
@@ -38,7 +39,7 @@ export function nearest(s, b) {
   let best = null, bd = 1; const P = s.place, try1 = (kind, id, label, x, z, r) => { const d = hyp(b.x - x, b.z - z) / r; if (d < bd) { bd = d; best = { kind, id, label }; } };
   { const [x, z, r] = P.spots.board; try1('spot', 'board', NAMES.board, x, z, r); } for (const c of P.cabinets) try1('game', c.id, `Play ${cabinetName(c.id)}`, c.x + Math.sin(c.turn) * 1.6, c.z + Math.cos(c.turn) * 1.6, 1.7);
   s.folk.forEach((n, i) => { if (n.busy < 0 && Math.abs(n.y - b.y) < 1.5) try1('folk', i, `Talk to ${n.name}`, n.x, n.z, 2.9); });
-  nearThings(s, b, try1); const X = actOf(s); if (X) try1('act', P.id, X.call, X.at[0], X.at[1], X.at[2]); if (P.city) { nearFolk(s, b, try1); nearEgg(s, b, try1); const D = s.map && b.grounded && !(b.rest > 0) ? doorNear(s, b) : null; if (D && D.d / 6 < bd) { bd = D.d / 6;   /* somebody walking past does not get between you and the handle */ best = { kind: 'door', id: D.door, label: `Go in: ${s.map.rooms[D.door].name}` }; } }
+  nearThings(s, b, try1); const X = actOf(s); if (X) try1('act', P.id, X.call, X.at[0], X.at[1], X.at[2]); if (P.city) { nearFolk(s, b, try1); nearEgg(s, b, try1); nearVenue(s, b, try1); const D = s.map && b.grounded && !(b.rest > 0) ? doorNear(s, b) : null; if (D && D.d / 6 < bd) { bd = D.d / 6;   /* somebody walking past does not get between you and the handle */ best = { kind: 'door', id: D.door, label: `Go in: ${s.map.rooms[D.door].name}` }; } }
   if (!best && b.grounded && b.y > -0.2 && b.y < 1.2) { const d = hyp(b.x - s.pool.x, b.z - s.pool.z); if (d < s.pool.r + 2.4 && d > s.pool.r - 0.4) best = { kind: 'fish', id: 0, label: 'Go fishing' }; }
   return best;
 }
@@ -85,6 +86,7 @@ function within(s, b, inp, dt) {
 function meet(s, b, inp) {
   const N = b.near; b.finished = false; b.vx = b.vz = 0;
   if (N.kind === 'game') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: 'game', game: N.id }); return; }
+  if (N.kind === 'venue') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: 'venue', venue: N.id }); return; }
   if (N.kind === 'spot') { s.mark('open', b.x, 0, b.z, { id: b.id, who: b.human, spot: N.id }); return; }
   if (N.kind === 'egg') return pokeEgg(s, b, N.id); if (N.kind === 'citizen') return greet(s, b, N.id); if (N.kind === 'door') { Object.assign(b, { race: null, cover: null }); if (b.arm) b.arm.out = false; return enter(s, b, N.id); }
   if (N.kind === 'thing') return begin(s, b, N.id); if (N.kind === 'act') { quit(s, b); return join(s, b); }
@@ -101,11 +103,11 @@ export const HANG = {
     s.folk.forEach((n) => { for (const o of s.solids) if (o.h > STEP) pushOut(n, o, 0.6); for (const [x, z, r] of s.waters) if (!s.solids.some((o) => over(o, n.x, n.z))) pushOut(n, { x, z, hx: r, hz: 0 }, 0.9); n.y = this.floor(s, n.x, n.z, n); n.hx = n.gx = n.x; n.hz = n.gz = n.z; });
   },
   floor(s, x, z, b) {
-    if (b && inside(b)) return b.seat ? 0 : floorIn(s, b, x, z); if (z > FAR) return actOf(s)?.floor?.(s, x, z, b?.y ?? 0) ?? 0; const y = b?.y ?? 0; let f = s.place.city ? -9 : 0; for (const [wx, wz, r] of s.waters) if (hyp(x - wx, z - wz) < r) f = WADE;
+    if (b && inside(b)) return b.seat ? 0 : floorIn(s, b, x, z); if (z > farOf(s.place)) return actOf(s)?.floor?.(s, x, z, b?.y ?? 0) ?? 0; const y = b?.y ?? 0; let f = s.place.city ? -9 : 0; for (const [wx, wz, r] of s.waters) if (hyp(x - wx, z - wz) < r) f = WADE;
     for (const o of s.solids) if (o.h > f && o.h <= y + STEP && over(o, x, z, 0.15)) f = o.h; for (const [bx, bz, r, h] of s.place.bounce) if (h > f && h <= y + STEP && hyp(x - bx, z - bz) < r) f = h; f = funFloor(s, x, z, y, f); return s.place.city ? Math.max(f, cityFloor(x, z, y)) : f;
   },
   walls(s, b) {
-    if (inside(b)) { walled(s, b); if (!inside(b)) b.view += 1.1; return; }   /* out of the door you look along the street, not away from the wall */ if (b.z > FAR) return actOf(s)?.walls?.(s, b); if (s.place.city) { const x = b.x, z = b.z; if (cityWalls(b)) stop(b, 2 * x - b.x, 2 * z - b.z); aground(b); } else { const d = hyp(b.x, b.z), R = s.place.r; if (d > R) { b.x *= R / d; b.z *= R / d; stop(b, b.x * 2, b.z * 2); } }
+    if (inside(b)) { walled(s, b); if (!inside(b)) b.view += 1.1; return; }   /* out of the door you look along the street, not away from the wall */ if (b.z > farOf(s.place)) return actOf(s)?.walls?.(s, b); if (s.place.city) { const x = b.x, z = b.z; if (cityWalls(b)) stop(b, 2 * x - b.x, 2 * z - b.z); aground(b); } else { const d = hyp(b.x, b.z), R = s.place.r; if (d > R) { b.x *= R / d; b.z *= R / d; stop(b, b.x * 2, b.z * 2); } }
     for (const o of s.solids) if (o.h > b.y + STEP && o.from < b.y + 2.4) { const x = b.x, z = b.z; if (pushOut(b, o, 0.62)) stop(b, 2 * x - b.x, 2 * z - b.z); }
     if (!b.act) for (const n of s.folk) if (Math.abs(n.y - b.y) < 1.8) { const e = hyp(b.x - n.x, b.z - n.z); if (e < 1.25 && e > 1e-3) { b.x = n.x + ((b.x - n.x) / e) * 1.25; b.z = n.z + ((b.z - n.z) / e) * 1.25; } }
   },

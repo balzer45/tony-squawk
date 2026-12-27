@@ -89,6 +89,7 @@
 | 83. A shop that follows the year | The Almanac: a new hat every month, a shelf for every season and eight holidays, 52 things in all, many of them moving; Halloween dress for every world, hangout and menu | Every hat, the shop, its house, races and hangouts viewed; tests for every day of a year, for buying only in season and for keeping what you bought |
 | 84. Fitter, not fancier | Upgrades no longer bolt anything on, the body gets more muscle instead; looks are paid for with sequins, a second currency | Bodies at five levels and the shops viewed; tests for both purses, for old saves and that no upgrade adds a part |
 | 85. Better police | Crimes need a witness who calls them in; officers on the beat, flanking, searching, barriers and a helicopter | Chases at one to five stars driven by a script, the streets viewed; tests for witnesses, the call, the search and the barriers |
+| 86. Playtown | Ten more rows of city in the north, with a real place for every minigame | Every place viewed from the street and from above; a test that every minigame has a place, that its door can be reached and that one press opens it |
 
 ## Next
 

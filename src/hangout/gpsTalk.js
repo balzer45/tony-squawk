@@ -16,6 +16,6 @@ export const TALK = {
 };
 const onto = (way, street) => `Turn ${way} on ${street}.`;
 /** The words for something the guide reported, as a list to pick from. */
-export const wordsFor = ([what, a, b]) => (what === 'turn' ? [b ? onto(a, b) : TALK[a][0]] : what === 'now' ? TALK[a] : what === 'foot' ? TALK[`foot${a}`] : TALK[what]);
+export const wordsFor = ([what, a, b]) => (what === 'turn' ? [b && ALL_STREETS.includes(b) ? onto(a, b) : TALK[a][0]] : what === 'now' ? TALK[a] : what === 'foot' ? TALK[`foot${a}`] : TALK[what]);
 export const lineOf = (text) => clip(GUIDE, text);
 export const gpsLines = () => [...Object.values(TALK).flat(), ...ALL_STREETS.flatMap((s) => [onto('left', s), onto('right', s)])].map((t) => [GUIDE, t]);

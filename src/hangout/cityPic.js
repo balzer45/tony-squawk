@@ -4,8 +4,8 @@ import { BOWL, COLS, DECKS, HALF, PITCH, ROWS, RUNWAY, SAFE, X0, Z0, HILL, block
 import { rest } from './gps.js';
 import { doneAt, placesOf } from './mapPlaces.js';
 
-const INK = '#2a0d3f', CREAM = '#fff3d1', TINT = { t: '#5b4b8c', m: '#6d5c90', o: '#8a7450', v: '#4f8a4a', b: '#d8c07a', h: '#555a74', i: '#70585c', q: '#9a8468', c: '#3f8a44', a: '#6a8058', s: '#7a5a8a', f: '#8c9444', P: '#c09a5a', k: '#5a9a50', g: '#5a5570', e: '#c48a9a', x: '#ead6a0', y: '#ead6a0', w: '#4a6242', n: '#a8a04c', r: '#a47a58', l: '#947a74', p: '#3f6a44', M: '#6f9a58', '~': '#2b7a99' }, ROOF = { t: '#3f3270', m: '#4c3d74', o: '#6a5638', v: '#c98a6a', h: '#3f4460', i: '#54403f' };
-const X1 = (X0 + COLS) * PITCH, Z1 = (Z0 + ROWS) * PITCH, EDGE = 60, MPX = 1.6, x1 = X1 + EDGE, z1 = Z1 + EDGE, wide = X1 - X0 * PITCH + EDGE * 2, tall = Z1 - Z0 * PITCH + EDGE * 2; let pic = null;
+const INK = '#2a0d3f', CREAM = '#fff3d1', TINT = { A: '#a07ab0', B: '#b07a9c', C: '#7f86c0', D: '#b08a7a', G: '#a87ab8', t: '#5b4b8c', m: '#6d5c90', o: '#8a7450', v: '#4f8a4a', b: '#d8c07a', h: '#555a74', i: '#70585c', q: '#9a8468', c: '#3f8a44', a: '#6a8058', s: '#7a5a8a', f: '#8c9444', P: '#c09a5a', k: '#5a9a50', g: '#5a5570', e: '#c48a9a', x: '#ead6a0', y: '#ead6a0', w: '#4a6242', n: '#a8a04c', r: '#a47a58', l: '#947a74', p: '#3f6a44', M: '#6f9a58', '~': '#2b7a99' }, ROOF = { t: '#3f3270', m: '#4c3d74', o: '#6a5638', v: '#c98a6a', h: '#3f4460', i: '#54403f' };
+const X1 = (X0 + COLS) * PITCH, Z1 = (Z0 + ROWS) * PITCH, EDGE = 60, MPX = 1.4, x1 = X1 + EDGE, z1 = Z1 + EDGE, wide = X1 - X0 * PITCH + EDGE * 2, tall = Z1 - Z0 * PITCH + EDGE * 2; let pic = null;
 /** The colors of the sea around it. */
 export const SEA = '#2b7a99';
 function picture() {

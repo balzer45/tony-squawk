@@ -1,4 +1,5 @@
 // The hangouts are where the campaign lives. This opens them, and handles what needs a card: shops, the pause page and the way to the race board. Money and memories go into the save here.
+import { VENUES } from './venues.js';
 import { FISH, FISH_IDS, kilos } from '../party/fishing.js';
 import { controlsTable } from '../party/menu.js';
 import { ACTS, MEDALS, MEDAL_PAY, RUN_PAY, medalOf } from './acts.js';
@@ -49,7 +50,7 @@ export function createHang(ctx) {
     for (const m of list) {
       const b = ses.sim.birds[m.id]; if (!b) continue; const i = m.id, mine = here(b.human);
       if (mine && m.type === 'talked' && m.shop) then = () => ctx.garage(b.human, L ? L.here : save().crew, L ? ctx.settle : () => enter('stay'), m.shop);
-      if (mine && m.type === 'open') then = m.spot === 'game' ? () => { const go = (g) => { if (L) return L.want('game', { id: g }, b.human); audio.quiet(false); ctx.play(g, save().crew, P().name, back); }; return m.game === SPECIALS ? ctx.specials((g) => { if (L) ctx.resume(); go(g); }) : go(m.game); } : ctx.board;
+      if (mine && m.type === 'open') then = m.spot === 'game' || m.spot === 'venue' ? () => { const V = VENUES[m.venue], go = (g) => { if (L) return L.want('game', { id: g }, b.human); audio.quiet(false); ctx.play(g, save().crew, P().name, back); }; const list = (V) => ctx.specials((g) => { if (L) ctx.resume(); go(g); }, V); if (V) return V.games.length > 1 || !ctx.gameOpen(V.games[0]) ? list(V) : go(V.games[0]); return m.game === SPECIALS ? list() : go(m.game); } : ctx.board;
       if (!lead) { if (m.type === 'egg') { gifts(m.i); dirty = true; } continue; }
       if (m.type === 'landed') { const r = landFish(H(), m.kind, m.kg, basketOf(save(), i)); pay(i, r.pay); tell(i, `${FISH[m.kind].name}, ${kilos(m.kg)}. ${r.first ? `A new one! ${both(r.pay)}. ` : r.best ? 'Your best yet! ' : ''}${r.room ? `Worth ${r.worth} SB` : 'Basket full: sell to Skipper Gill'}`, r.first ? '#ffd21f' : '#7ff5c0', 2.8); dirty = true; }
       else if (m.type === 'feather') { payAll(FEATHER_PAY); const all = ses.sim.found.length >= 5; if (all) payAll(ALL_FEATHERS); tellAll(all ? `All five feathers! ${both(FEATHER_PAY + ALL_FEATHERS)} each` : `Lost feather, ${ses.sim.found.length} of 5. ${both(FEATHER_PAY)} each`, '#ffd21f', 2.6, all); if (all) audio.cheer(true); dirty = true; }

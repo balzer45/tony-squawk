@@ -2,10 +2,24 @@
 //   Streets run on a grid. One letter per block says what is there; blocks of the same capital-size place (plaza, park, stadium, airport, farm) have no street between them.
 import { countryMakers, landmarks } from './country.js';
 import { citySpots } from './citySpots.js';
+import { COLS, HALF, OLD_ROWS, PITCH, ROWS, SAFE, X0, Z0 } from './cityGrid.js';
+import { buildVenues } from './venues.js';
+export { COLS, HALF, OLD_ROWS, PITCH, ROWS, SAFE, X0, Z0 };
 const hyp = Math.hypot;
-export const PITCH = 72, HALF = 7, SAFE = 65, X0 = -7, Z0 = -18, COLS = 23, ROWS = 20, WADE = -0.5, DECK = 9;
+export const WADE = -0.5, DECK = 9;
+// The first ten rows are Playtown (venues.js), where the capitals A to D and G are the grounds of the minigames. Then the older rows,
 // from the north end (z = 144) down to the far south (z = -1296); left is west (x = -504). The first fourteen columns and fifteen rows are the city, the rest is the country around it
 const MAP = `
+bkAAAtBBmCCok~~DDD~AAAp
+bvAAAqBBtCCmv~~DDD~AAAp
+bomtkmotmqtkob~ex~~pppp
+bGtCmGtDoGvAmG~Bx~~pGpn
+bvkmqoktvmokvb~ex~~ppnn
+GmCtGvDmGtAkGh~Gx~~GpGn
+bovtmkqotvmoth~ex~~nnpp
+bGoBBmDDtCCvAh~Dx~~AAnp
+bkmBBtDDoCCmkh~ex~~AAnp
+bvomtqtmokmvoh~ex~~pppp
 bbvkomoqmokhhi~ex~pMMMM
 bkvoooPPmmtkhh~ex~pMMMM
 bbvokmPPtmkthh~ex~pMMMM
@@ -26,16 +40,16 @@ baaaaaavkvffff~~wwwwwww
 ~~yy~~y~~yy~~yy~~~wwwww
 ~~yy~~y~~yy~~yy~~~~wwww
 ~~~~~~~~~~~~~~~~~~~~www`.trim().split('\n').reverse();
-const WHOLE = 'Pcasf~Mwnpx', SHORE = '~xyw', SEA = '~';
+const WHOLE = 'Pcasf~MwnpxABCDG', SHORE = '~xyw', SEA = '~';
 export const block = (cx, cz) => MAP[cz - Z0]?.[cx - X0] ?? '';
-export const DISTRICTS = { t: 'Downtown', m: 'Midtown', o: 'Old Town', b: 'Flotsam Beach', h: 'The Docks', i: 'The Cannery', v: 'Birdbath Hills', c: 'Central Marsh', a: 'Edge International', s: 'The Bowl', f: 'Hay Corner', P: 'Contessa Plaza', q: 'Market Square', k: null, g: 'The Cannery', e: 'Peach Shore', x: 'Peach Beach', y: 'The Featherbones', w: 'Sawbill Swamp', n: 'Sweetgrass', r: 'Molasses', l: 'Port Pelican', p: 'Pine Hollow', M: 'Mount Flockmore', '~': 'Blue Heron Bay' };
-const AVENUES = ['Beach Road', 'Plume Street', 'Ruffle Street', 'Heron Avenue', 'Marsh Avenue', 'Pickle Street', 'Nest Street', 'Main Street', 'Joan Street', 'Skyway West', 'Stadium Way', 'Bowl Street', 'Dock Road', 'Crane Street', 'Tide Road', 'Peach Drive', 'Shell Road', 'Pelican Strip', 'Hollow Road', 'Swamp Road', 'Sugar Lane', 'Silo Road', 'Ridge Road', 'Last Road'], STREETS = ['Nowhere Road', 'Reef Road', 'The Long Bridge', 'Gull Road', 'Heartbreak Road', 'Farm Road', 'Runway Road', 'Hill Street', 'Twelfth Street', 'Eleventh Street', 'Tenth Street', 'Ninth Street', 'Eighth Street', 'Seventh Street', 'Skyway South', 'Fifth Street', 'Fourth Street', 'Third Street', 'Second Street', 'First Street', 'Lighthouse Road'];
+export const DISTRICTS = { t: 'Downtown', m: 'Midtown', o: 'Old Town', b: 'Flotsam Beach', h: 'The Docks', i: 'The Cannery', v: 'Birdbath Hills', c: 'Central Marsh', a: 'Edge International', s: 'The Bowl', f: 'Hay Corner', P: 'Contessa Plaza', q: 'Market Square', k: null, g: 'The Cannery', e: 'Peach Shore', x: 'Peach Beach', y: 'The Featherbones', w: 'Sawbill Swamp', n: 'Sweetgrass', r: 'Molasses', l: 'Port Pelican', p: 'Pine Hollow', M: 'Mount Flockmore', A: 'Playtown', B: 'Playtown', C: 'Playtown', D: 'Playtown', G: 'Playtown', '~': 'Blue Heron Bay' };
+const AVENUES = ['Beach Road', 'Plume Street', 'Ruffle Street', 'Heron Avenue', 'Marsh Avenue', 'Pickle Street', 'Nest Street', 'Main Street', 'Joan Street', 'Skyway West', 'Stadium Way', 'Bowl Street', 'Dock Road', 'Crane Street', 'Tide Road', 'Peach Drive', 'Shell Road', 'Pelican Strip', 'Hollow Road', 'Swamp Road', 'Sugar Lane', 'Silo Road', 'Ridge Road', 'Last Road'], STREETS = ['Nowhere Road', 'Reef Road', 'The Long Bridge', 'Gull Road', 'Heartbreak Road', 'Farm Road', 'Runway Road', 'Hill Street', 'Twelfth Street', 'Eleventh Street', 'Tenth Street', 'Ninth Street', 'Eighth Street', 'Seventh Street', 'Skyway South', 'Fifth Street', 'Fourth Street', 'Third Street', 'Second Street', 'First Street', 'Lighthouse Road', 'Overtime Road', 'Halftime Street', 'Kickoff Street', 'Encore Street', 'Rematch Road', 'Jackpot Street', 'Podium Road', 'Matchpoint Street', 'Confetti Street', 'Last Orders Road'];
 const rnd = (n) => { const v = Math.sin(n * 91.345 + 47.853) * 47453.5453; return v - Math.floor(v); };
 
 /** Roads that do not follow from the blocks: bridges over the bay, the long one from island to island, and the lonely ones through swamp, woods and fields. One key for each stretch of a block. */
 const UP = new Set(), SIDE = new Set(), many = (a, b, f) => { for (let i = a; i <= b; i++) f(i); }, at2 = (i, j) => i * 1000 + j;
 many(-15, -14, (j) => UP.add(at2(0, j))); UP.add(at2(0, -16)); many(-5, 15, (i) => SIDE.add(at2(i, -16))); many(-17, -11, (j) => UP.add(at2(12, j))); many(-4, -3, (j) => UP.add(at2(13, j))); many(-10, -9, (j) => UP.add(at2(13, j))); many(-10, -5, (j) => UP.add(at2(15, j)));
-for (const j of [-1, -3]) for (const i of [7, 9, 10]) SIDE.add(at2(i, j)); many(7, 8, (i) => { SIDE.add(at2(i, -6)); SIDE.add(at2(i, -12)); }); many(9, 15, (i) => SIDE.add(at2(i, -12))); many(11, 12, (i) => SIDE.add(at2(i, -4))); many(13, 15, (i) => SIDE.add(at2(i, -7)));
+for (const j of [-1, -3]) for (const i of [7, 9, 10]) SIDE.add(at2(i, j)); many(7, 8, (i) => { SIDE.add(at2(i, -6)); SIDE.add(at2(i, -12)); }); many(9, 15, (i) => SIDE.add(at2(i, -12))); many(11, 12, (i) => SIDE.add(at2(i, -4))); many(13, 15, (i) => SIDE.add(at2(i, -7))); for (const j of [5, 9]) for (const i of [7, 9, 10, 11, 12]) SIDE.add(at2(i, j));
 const meets = (a, b) => !!(a || b) && !(a === b && WHOLE.includes(a)) && !((a === SEA || b === SEA) && (!a || !b || SHORE.includes(a) && SHORE.includes(b))) && !((!a || !b) && 'wx'.includes(a || b));
 /** Is there a street along x = ix * PITCH beside row cz? And along z = iz * PITCH below column cx? */
 export const upStreet = (ix, cz) => UP.has(at2(ix, cz)) || meets(block(ix - 1, cz), block(ix, cz));
@@ -114,10 +128,10 @@ export function theCity() {
     i(X, Z, n) { for (let i = 0; i < 3; i++) { const x = X - 15 + i * 15, r = 5 + rnd(n + i) * 1.6, h = 8 + rnd(n + i * 2) * 5; add('tank', x, Z - 12, r, 0, h, { c: pick(['#d8d0e0', '#ff9ad0', '#8fd8d0'], n + i) }); d('dome', '#c8c0d0', x, h, Z - 12, r, 2, r); d('ring', '#ff7a14', x, h * 0.6, Z - 12, r + 0.05, r + 0.05, r, { rx: Math.PI / 2 }); } add('ware', X - 4, Z + 13, 19, 9, 10, { c: '#a8563a', seed: n }); door(X - 4, Z + 22.02, 0, pick(['kitchen', 'droids', 'milk', 'workshop'], n + 2.2)); for (let i = 0; i < 2; i++) { const x = X + 20, z = Z + 7 + i * 11, h = 26 + i * 6; add('stack', x, z, 2, 0, h, { hide: true }); d('taper', '#c4583a', x, h / 2, z, 2.2, h, 2.2); d('tube', '#fff3d1', x, h - 3, z, 1.7, 1.6, 1.7); } },
     g(X, Z, n) { for (let i = 0; i < 12; i++) { d('box', '#fff3d1', X - 22 + (i % 6) * 8.8, 0.04, Z + (i > 5 ? 14 : -14), 0.2, 0.04, 9); } for (let k = 0; k < 3; k++) add('box', X - 14 + k * 14, Z, 5, 3, 1.4 + k * 1.5, { c: SHOP[k] }); shrimps.push([X + 14, 5.6, Z]); void n; },
     q(X, Z, n) { d('tube', '#e8d8f0', X, 0.2, Z, 7.4, 0.4, 7.4); d('tube', '#5fd0e8', X, 0.36, Z, 6.6, 0.3, 6.6); add('basin', X, Z, 7.4, 0, 0.5, { hide: true }); d('taper', '#e8d8f0', X, 1.6, Z, 1.8, 3, 1.8); d('ball', '#ff3f97', X, 4.2, Z, 1.7, 1.3, 2.1); d('tube', '#ff3f97', X, 6, Z + 1.2, 0.3, 3.2, 0.3); d('ball', '#ff3f97', X, 7.7, Z + 1.3, 0.6); add('statue', X, Z, 1.7, 0, 5, { hide: true }); for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.39, x = X + Math.sin(a) * 18, z = Z + Math.cos(a) * 18, c = NEON[i % 5]; add('stallc', x, z, 2, 1.5, 1.1, { c: '#a8683a' }); for (const s of [-1, 1]) d('tube', '#fff3d1', x + s * 1.8, 1.5, z, 0.08, 3, 0.08); d('wedge', c, x, 3.4, z, 4.6, 0.9, 3.8); for (let k = 0; k < 3; k++) d('ball', NEON[(i + k) % 5], x - 1.1 + k * 1.1, 1.35, z, 0.35); } shrimps.push([X, 6, Z - 2.6]); void n; },
-    k(X, Z) { parks.push([X, Z]); for (const a of [-1, 1]) for (const b of [-1, 1]) tree(X + a * 21, Z + b * 21, 1.1, (a + b + 2) / 2); },
+    k(X, Z) { if (Z < (Z0 + OLD_ROWS) * PITCH) parks.push([X, Z]); else { d('tube', '#8fe07a', X, 0.06, Z, 12, 0.08, 12); d('tube', '#fff3d1', X, 0.4, Z, 4.4, 0.8, 4.4); d('tube', '#5cc8e8', X, 0.84, Z, 3.8, 0.06, 3.8); d('taper', '#ff8fd0', X, 1.8, Z, 0.7, 2.6, 0.7); d('ball', '#ffd21f', X, 3.6, Z, 0.8); add('fountain', X, Z, 4.4, 0, 0.8, { hide: true }); } for (const a of [-1, 1]) for (const b of [-1, 1]) tree(X + a * 21, Z + b * 21, 1.1, (a + b + 2) / 2); },
   };
   /* the city first, exactly as it always was, so that a saved shrimp stays the same shrimp; the country after it */
-  const lay = (kinds, z0, x1, maker) => { for (let cz = z0; cz < Z0 + ROWS; cz++) for (let cx = X0; cx < x1; cx++) { const k = block(cx, cz), X = (cx + 0.5) * PITCH, Z = (cz + 0.5) * PITCH, n = (cx + 40) * 17.3 + (cz + 40) * 3.7; if (!kinds.includes(k)) continue; maker[k]?.(X, Z, n, cx, cz); if ('erl'.includes(k)) pavement(X, Z, n, { e: 0, r: 0.4, l: 0.12 }[k]); else if (NEW.includes(k)) continue; if (k !== 'b') pavement(X, Z, n, { t: 0.25, m: 0.35, o: 0.5, v: 0.8, k: 0.9, q: 0.7, h: 0, i: 0.05, g: 0.2 }[k] ?? 0.3); } }; lay('tmovbhigqk', -13, 7, make);
+  const lay = (kinds, z0, x1, maker, z1 = Z0 + OLD_ROWS) => { for (let cz = z0; cz < z1; cz++) for (let cx = X0; cx < x1; cx++) { const k = block(cx, cz), X = (cx + 0.5) * PITCH, Z = (cz + 0.5) * PITCH, n = (cx + 40) * 17.3 + (cz + 40) * 3.7; if (!kinds.includes(k)) continue; maker[k]?.(X, Z, n, cx, cz); if ('erl'.includes(k)) pavement(X, Z, n, { e: 0, r: 0.4, l: 0.12 }[k]); else if (NEW.includes(k)) continue; if (k !== 'b') pavement(X, Z, n, { t: 0.25, m: 0.35, o: 0.5, v: 0.8, k: 0.9, q: 0.7, h: 0, i: 0.05, g: 0.2 }[k] ?? 0.3); } }; lay('tmovbhigqk', -13, 7, make);
   { // Central Marsh: three by three blocks of trees, water and hills to run over
     const X = -3.5 * PITCH, Z = -5.5 * PITCH; for (const [x, z, r] of [[-20, 10, 26], [34, -40, 18], [52, 44, 13]]) { d('tube', '#e8d8a0', X + x, 0.03, Z + z, r + 1.4, 0.05, r + 1.4); d('tube', '#38b8c8', X + x, 0.07, Z + z, r, 0.05, r); } for (let i = 0; i < 90; i++) { const x = (rnd(i * 1.3) - 0.5) * 190, z = (rnd(i * 2.7 + 5) - 0.5) * 190; if ([[-20, 10, 29], [34, -40, 21], [52, 44, 16], [0, 0, 7]].some(([a, b, r]) => hyp(x - a, z - b) < r)) continue; tree(X + x, Z + z, 1 + rnd(i) * 0.8, i % 3); }
     for (let k = 0; k < 5; k++) add('step', X + 78, Z - 70 + k * 3.2, 5 - k * 0.3, 1.6, 1 + k * 0.62, { c: '#5cb85a' }); add('stagec', X + 74, Z - 6, 8, 5, 1.1, { c: '#a8683a' }); d('dome', '#ff8fb8', X + 74, 6, Z - 6, 9, 4, 6); for (const a of [-1, 1]) d('tube', '#fff3d1', X + 74 + a * 7, 3.6, Z - 10, 0.3, 5.4, 0.3); shrimps.push([X + 78, 5, Z - 57], [X - 20, 1, Z + 38], [X + 74, 2.2, Z - 6]);
@@ -127,7 +141,7 @@ export function theCity() {
   { const X = 360, Z = -864; for (let i = 0; i < 9; i++) d('box', i % 2 ? '#d8b040' : '#9ac050', X - 112 + i * 28, 0.05, Z + 38, 26, 0.08, 56); add('barn', X - 60, Z - 30, 12, 9, 9, { c: '#c0283a', seed: 2 }); d('wedge', '#8a5a4a', X - 60, 11.4, Z - 30, 25, 5, 19); door(X - 60, Z - 20.98, 0, 'workshop', 'The Big Red Barn'); for (let i = 0; i < 16; i++) { const x = X - 20 + (i % 8) * 14, z = Z - 14 - Math.floor(i / 8) * 26; add('bale', x, z, 1.7, 1.7, 1.5 + (i % 3) * 1.5, { c: '#e8c050' }); } add('mill', X + 60, Z - 50, 4.6, 0, 16, { hide: true }); d('taper', '#fff3d1', X + 60, 8, Z - 50, 4.8, 16, 4.8); d('cone', '#c4583a', X + 60, 18, Z - 50, 3.6, 4, 3.6); shrimps.push([X - 60, 14.8, Z - 30], [X + 60, 1, Z - 44]); }
   // the highways: what holds them up, and the low walls along the edges
   for (const D of DECKS) { const o = (u, v) => (D.x ? [u, D.at + v] : [D.at + v, u]); for (let u = D.a + RAMP + 9; u < D.b - RAMP; u += 24) { const near = Math.abs(u / PITCH - Math.round(u / PITCH)) * PITCH; if (near < HALF + 2) continue; for (const v of [-6, 6]) { const [x, z] = o(u, v); add('pier', x, z, 0.6, 0.6, DECK - 0.8, { hide: true }); d('box', '#c8b8e0', x, (DECK - 0.8) / 2, z, 1.2, DECK - 0.8, 1.2); } } }
-  { const H = { add, d, tree, shrimps, vents, door, pick, rnd, NEON }; lay(NEW, Z0, X0 + COLS, countryMakers(H)); landmarks(H); citySpots(H); bridges(d); }
+  { const H = { add, d, tree, shrimps, vents, door, pick, rnd, NEON }; lay(NEW, Z0, X0 + COLS, countryMakers(H)); landmarks(H); citySpots(H); bridges(d); lay('tmovbhigqk', Z0 + OLD_ROWS, X0 + COLS, make, Z0 + ROWS); lay(NEW, Z0 + OLD_ROWS, X0 + COLS, countryMakers(H), Z0 + ROWS); buildVenues(H); }
   solids.forEach((o, n) => { const hz = o.hz || o.hx, m = 1.6; for (let i = Math.floor((o.x - o.hx - m) / SIZE); i <= Math.floor((o.x + o.hx + m) / SIZE); i++) for (let j = Math.floor((o.z - hz - m) / SIZE); j <= Math.floor((o.z + hz + m) / SIZE); j++) { const k = key(i, j); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(solids[n]); } });
   const NONE = [], near = (x, z) => cells.get(key(Math.floor(x / SIZE), Math.floor(z / SIZE))) ?? NONE; made = { solids, deco, vents, shrimps, parks, trees, doors, near }; return made;
 }
@@ -138,7 +152,7 @@ export function cityFloor(x, z, y, up = 0.7) {
   for (const D of DECKS) { const h = deckAt(D, x, z); if (h !== null && h > f && h <= y + up + 0.3) f = h; } for (const K of KICKS) if (Math.abs(x - K.x) < 12 && Math.abs(z - K.z) < 12) { const h = kickAt(K, x, z); if (h !== null && h > f && h <= y + up) f = h; } return f;
 }
 /** Blocks with stone or tarmac underfoot, and the pavements along every street. */
-export const PAVED = new Set(['t', 'm', 'q', 'h', 'i', 'g', 's', 'e', 'l']);
+export const PAVED = new Set(['t', 'm', 'q', 'h', 'i', 'g', 's', 'e', 'l', 'A', 'B', 'C', 'D', 'G']);
 export const paved = (x, z) => PAVED.has(block(Math.floor(x / PITCH), Math.floor(z / PITCH))) || roadGap(x, z) < 8.2;
 /** Is this a street, a highway or anything else you race on? */
 export function onRoad(x, z, y = 0) { if (y > 1.2) for (const D of DECKS) { const h = deckAt(D, x, z); if (h !== null && Math.abs(h - y) < 1.6) return true; } return y < 4 && flat(x, z); }
@@ -156,11 +170,12 @@ export function cityWalls(b, r = 0.62, up = 0.7) {
 }
 /** Would this spot hide the bird from the camera? */
 export function cityBlocks(x, y, z) { if (x > HILL.x0 && z > HILL.z0 && y < hillAt(x, z) + 0.35) return true; for (const o of theCity().near(x, z)) if (o.h > y && o.from < y && o.kind !== 'trunk' && o.kind !== 'lamp' && over(o, x, z, 0.35)) return true; for (const D of DECKS) { const h = deckAt(D, x, z); if (h !== null && y < h + 0.3 && y > h - 1.2) return true; } return false; }
-export const ALL_STREETS = [...AVENUES, ...STREETS];
+/** The streets the guide can say. Playtown's are only written on the screen. */
+export const ALL_STREETS = [...AVENUES, ...STREETS.slice(0, OLD_ROWS + 1)];
 /** The street at a spot in the middle of one, or null. */
 export const streetName = (x, z) => { const ix = Math.round(x / PITCH), iz = Math.round(z / PITCH); return Math.abs(x - ix * PITCH) < HALF ? AVENUES[ix - X0] ?? null : Math.abs(z - iz * PITCH) < HALF ? STREETS[iz - Z0] ?? null : null; };
 /** The name of where you are, for the corner of the screen. */
 export function whereAt(x, z) {
   const cx = Math.floor(x / PITCH), cz = Math.floor(z / PITCH), k = block(cx, cz) || (cx < X0 && cz > -14 ? 'b' : '~'), ix = Math.round(x / PITCH), iz = Math.round(z / PITCH), street = Math.abs(x - ix * PITCH) < HALF + 1 && upStreet(ix, cz) ? AVENUES[ix - X0] : Math.abs(z - iz * PITCH) < HALF + 1 && sideStreet(cx, iz) ? STREETS[iz - Z0] : null;
-  let area = DISTRICTS[k]; if (k === 'k') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { area = DISTRICTS[block(cx + a, cz + b)]; if (area) break; } return { area: area ?? 'The Edge', street };
+  let area = DISTRICTS[k]; if (k === 'k') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { area = DISTRICTS[block(cx + a, cz + b)]; if (area) break; } if (cz >= Z0 + OLD_ROWS && 'tmovkq'.includes(k)) area = 'Playtown'; return { area: area ?? 'The Edge', street };
 }
