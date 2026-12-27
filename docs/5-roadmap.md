@@ -104,6 +104,7 @@
 | 98. Force feedback for more wheels | Moza, PXN and other wheels that speak USB PID push back in the car games, with a strength and a direction setting | A make-believe wheel that takes the bytes apart, and a swing test with bases of 2.5 to 9 Nm. No real wheel yet |
 | 99. Air control | Aero makes a flamingo steer quicker in jumps and further to the side on the big flights, whose autopilot now follows the stick instead of pulling against it | Timed weaving at every aero level, and whole races with rivals who fly with it |
 | 100. Clear views | Christmas trees no longer stand in front of the camera in the big field games, the small ballpark has a wall all the way round, and the middle beam of a formula car's halo can be hidden in first person | Every minigame measured for anything between the camera and the play, with the ball in every corner of the big fields |
+| 101. Pit wall | The formula championship has teams to run by the 2026 rulebook: cost cap, wind tunnel by place, upgrades, sealed engine parts with grid penalties, a second driver to sign, and rivals under the same rules. The races have television graphics, and pit stops can be done by hand | Whole years at 5, 10 and 24 races with every constructor inside the rules; the pit stop timed at five tapping speeds; one and four panes looked at |
 
 ## Next
 

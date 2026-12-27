@@ -8,6 +8,7 @@ export async function open(id, over = {}, players = 1) {
   const t0 = performance.now(); H.party([id], players); const ms = Math.round(performance.now() - t0); run(0.1); const s = G.sim; return { state: G.state, id: s.id, venue: s.track?.id, birds: s.birds.length, flag: s.flag, ms };
 }
 export const sim = () => g().sim;
+export const sheetOf = (...a) => sheet(...a);
 function sheet(shots, cols) { const src = g().renderer.domElement, over = [...document.querySelectorAll('canvas')].find((c) => c !== src && c.id !== 'sheet'), w = Math.floor(innerWidth / cols), h = Math.floor((w * src.height) / src.width), cv = document.createElement('canvas'), rows = Math.ceil(shots.length / cols); cv.width = w * cols * 2; cv.height = h * rows * 2; cv.id = 'sheet'; cv.style.cssText = `position:fixed;left:0;top:0;width:${w * cols}px;z-index:9999;background:#000`; document.querySelector('#sheet')?.remove(); const c = cv.getContext('2d'); shots.forEach((f, i) => { f(); run(1 / 60); const x = (i % cols) * w * 2, y = Math.floor(i / cols) * h * 2; c.drawImage(src, x, y, w * 2, h * 2); c.drawImage(over, x, y, w * 2, h * 2); }); document.body.append(cv); cv.onclick = () => cv.remove(); }
 /** The opening film at these seconds. */
 export function film(at = [1, 3, 5, 7, 10, 13], cols = 2) { const s = sim(); sheet(at.map((t) => () => { while (15 - s.film < t && s.flag === 'film') run(1 / 60); }), cols); return s.flag; }
