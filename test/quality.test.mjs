@@ -49,6 +49,10 @@ test('looks are a matter of taste: presets leave them alone and none of them dar
 test('upscaling fills the whole screen without asking for more than the sharpest picture', () => {
   setQuality(PRESETS.low); assert.equal(canvasFor(2), SHARPEST); assert.ok(pixelsFor(2) < SHARPEST); setQuality({ upscale: 0 }); assert.equal(canvasFor(2), pixelsFor(2)); setQuality(PRESETS.high);
 });
+test('AMD FSR 1 is a choice for everybody, only works on a picture that is made larger, and never mixes in an earlier one', () => {
+  assert.deepEqual(CHOICES.upscale, [2, 1, 0]); assert.equal(cleanQuality({ ...PRESETS.low, upscale: 2 }).upscale, 2); assert.equal(presetOf({ ...PRESETS.low, upscale: 2 }), 'custom'); setQuality({ ...PRESETS.low, upscale: 2 }); assert.equal(canvasFor(1), 1); assert.ok(pixelsFor(1) < 1); setQuality(PRESETS.high);
+  const s = read('render/finish.js'), f = s.slice(s.indexOf('this.fsr = pass'), s.indexOf('resize(w, h)')); assert.match(s, /fsr = Q\.upscale === 2 && this\.grows/); assert.deepEqual([...new Set(f.match(/sampler2D \w+/g))], ['sampler2D tNow'], 'one picture in, one picture out'); assert.match(read('main.js'), /AMD FSR 1/);
+});
 test('every art style says how much light it can take, and flat print does not glow', () => {
   for (const [i, k] of STYLE_KEYS.entries()) { const t = tasteOf(i); assert.equal(t.length, 4, k); assert.ok(t.every((x) => x >= 0 && x <= 1), k); if (['poster', 'comic', 'woodblock', 'opart'].includes(k)) assert.equal(t[0] + t[2], 0, k); }
 });

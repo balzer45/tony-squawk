@@ -2,7 +2,7 @@
 // A setting may draw the same picture coarser, or add gloss, glow and soft shade to it. No setting touches how far you see, fog, smoke, bushes, cover, shadows being there, how bright a bird is,
 // the field of view, or the rules, which run on a clock of their own.
 
-/** res: share of the sharpest picture. upscale: a sharp cubic to the screen's own size instead of the browser's stretch. sharpen: how much crisper. smooth: samples per edge pixel. polish: clean edges inside patterns too.
+/** res: share of the sharpest picture. upscale: to the screen's own size with AMD FSR 1 (2) or a sharp cubic (1) instead of the browser's stretch (0). sharpen: how much crisper. smooth: samples per edge pixel. polish: clean edges inside patterns too.
  *  shadow: width of the shadow map against the usual one. contact: soft shade where things meet. shine: reflections of the sky. bloom: glow. shafts: light streaming from the sun. fine: grain and gloss in the ground. aniso: sharpness of textures seen at a slant. */
 export const PRESETS = {
   ultra: { res: 1, upscale: 1, sharpen: 1, smooth: 8, polish: 1, shadow: 2, contact: 2, shine: 2, bloom: 1, shafts: 1, fine: 1, aniso: 16 },
@@ -11,7 +11,7 @@ export const PRESETS = {
   low: { res: 0.7, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0, shafts: 0, fine: 0, aniso: 1 },
   mobile: { res: 1, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0.5, shafts: 0, fine: 0, aniso: 4 },   // a small screen has few points, so it can afford all of them; the costly extras hardly show on it
 };
-export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [1, 0], sharpen: [2, 1, 0], smooth: [8, 4, 2, 0], polish: [1, 0], shadow: [2, 1, 0.5], contact: [2, 1, 0], shine: [2, 1, 0], bloom: [1, 0.5, 0], shafts: [1, 0], fine: [1, 0], aniso: [16, 8, 4, 1] };
+export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [2, 1, 0], sharpen: [2, 1, 0], smooth: [8, 4, 2, 0], polish: [1, 0], shadow: [2, 1, 0.5], contact: [2, 1, 0], shine: [2, 1, 0], bloom: [1, 0.5, 0], shafts: [1, 0], fine: [1, 0], aniso: [16, 8, 4, 1] };
 /** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. cars: how the two car games look, realistic (src/motor/photo.js) or as they always did. */
 export const LOOKS = { film: [1, 0], colour: ['natural', 'vivid', 'soft'], frame: [1, 0], grain: [1, 0], edge: ['soft', 'crisp'], cars: ['real', 'classic'] };
 export const PLAIN = { film: 1, colour: 'natural', frame: 1, grain: 1, edge: 'soft', cars: 'real' };

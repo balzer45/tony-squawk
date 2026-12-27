@@ -54,6 +54,21 @@ export class Finish {
     this.grow = pass({ tNow: null, uPx: v2() }, `uniform sampler2D tNow; uniform vec2 uPx; void main(){ vec2 p=vU/uPx, c=floor(p-.5)+.5, f=p-c; vec2 w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2, a=(c-1.)*uPx, b=(c+w2/w)*uPx, d=(c+2.)*uPx;
         vec3 m=texture2D(tNow,b).rgb, t=texture2D(tNow,vec2(b.x,a.y)).rgb, l=texture2D(tNow,vec2(a.x,b.y)).rgb, r=texture2D(tNow,vec2(d.x,b.y)).rgb, o=texture2D(tNow,vec2(b.x,d.y)).rgb;
         vec3 s=m*w.x*w.y+t*w.x*w0.y+l*w0.x*w.y+r*w3.x*w.y+o*w.x*w3.y; s/=w.x*w.y+w.x*w0.y+w0.x*w.y+w3.x*w.y+w.x*w3.y; gl_FragColor=vec4(clamp(s,min(m,min(min(t,l),min(r,o))),max(m,max(max(t,l),max(r,o)))),1.); }`);
+    // The other way to upscale: AMD FidelityFX Super Resolution 1, written anew for WebGL after AMD's published method (Copyright (c) 2021 Advanced Micro Devices, Inc., MIT licence, see docs/1-architecture.md).
+    // First step: twelve neighbours, weighed by a small lens that is turned and stretched along the edge it lies on. One picture at a time, so nothing can smear.
+    this.fsr = pass({ tNow: null, uPx: v2() }, `uniform sampler2D tNow; uniform vec2 uPx; vec2 F,dir,L2; float len,lob,clp; vec3 sum; float wei;
+      vec3 T(float x,float y){ return texture2D(tNow,(F+vec2(x,y)+.5)*uPx).rgb; } float Y(vec3 c){ return c.g+.5*(c.r+c.b); }
+      void turn(float w,float up,float left,float mid,float right,float down){ vec2 d=vec2(right-left,down-up), m=max(vec2(max(abs(right-mid),abs(mid-left)),max(abs(down-mid),abs(mid-up))),1e-5), k=clamp(abs(d)/m,0.,1.); dir+=d*w; len+=dot(k*k,vec2(w)); }
+      void tap(vec2 o,vec3 c){ vec2 v=vec2(dot(o,dir),dot(o,vec2(-dir.y,dir.x)))*L2; float q=min(dot(v,v),clp), a=lob*q-1., b=.4*q-1.; float w=(1.5625*b*b-.5625)*a*a; sum+=c*w; wei+=w; }
+      void main(){ vec2 p=vU/uPx-.5; F=floor(p); p-=F; dir=vec2(0.); len=0.; sum=vec3(0.); wei=0.;
+        vec3 b=T(0.,-1.),c=T(1.,-1.),e=T(-1.,0.),f=T(0.,0.),g=T(1.,0.),h=T(2.,0.),i=T(-1.,1.),j=T(0.,1.),k=T(1.,1.),l=T(2.,1.),n=T(0.,2.),o=T(1.,2.); float yf=Y(f),yg=Y(g),yj=Y(j),yk=Y(k);
+        turn((1.-p.x)*(1.-p.y),Y(b),Y(e),yf,yg,yj); turn(p.x*(1.-p.y),Y(c),yf,yg,Y(h),yk); turn((1.-p.x)*p.y,yf,Y(i),yj,yk,Y(n)); turn(p.x*p.y,yg,yj,yk,Y(l),Y(o));
+        float r=dot(dir,dir); dir=r<3.0517578e-5?vec2(1.,0.):dir/sqrt(r); len*=.5; len*=len; L2=vec2(1.+(1./max(abs(dir.x),abs(dir.y))-1.)*len,1.-.5*len); lob=.5-.29*len; clp=1./lob;
+        tap(vec2(0.,-1.)-p,b); tap(vec2(1.,-1.)-p,c); tap(vec2(-1.,0.)-p,e); tap(-p,f); tap(vec2(1.,0.)-p,g); tap(vec2(2.,0.)-p,h); tap(vec2(-1.,1.)-p,i); tap(vec2(0.,1.)-p,j); tap(vec2(1.,1.)-p,k); tap(vec2(2.,1.)-p,l); tap(vec2(0.,2.)-p,n); tap(vec2(1.,2.)-p,o);
+        gl_FragColor=vec4(clamp(sum/wei,min(min(f,g),min(j,k)),max(max(f,g),max(j,k))),1.); }`);
+    // Second step: crisper at the screen's own size, as much as each spot can take without going past black or white.
+    this.crisp = pass({ tNow: null, uPx: v2(), uMuch: 0.7 }, `uniform sampler2D tNow; uniform vec2 uPx; uniform float uMuch; void main(){ vec3 e=texture2D(tNow,vU).rgb, b=texture2D(tNow,vU-vec2(0.,uPx.y)).rgb, h=texture2D(tNow,vU+vec2(0.,uPx.y)).rgb, d=texture2D(tNow,vU-vec2(uPx.x,0.)).rgb, f=texture2D(tNow,vU+vec2(uPx.x,0.)).rgb;
+        vec3 lo=min(min(b,h),min(d,f)), hi=max(max(b,h),max(d,f)), a=min(lo,e)/max(4.*hi,vec3(1e-4)), c=(1.-max(hi,e))/min(4.*lo-4.,vec3(-1e-4)), q=max(-a,c); float k=max(-.1875,min(max(q.r,max(q.g,q.b)),0.))*uMuch; gl_FragColor=vec4(clamp((k*(b+d+f+h)+e)/(4.*k+1.),0.,1.),1.); }`);
   }
   resize(w, h) {
     this.w = w; this.h = h; const at = (k) => [Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))]; for (const t of [this.aoA, this.aoB]) t.setSize(...at(2)); this.mips.forEach((m, i) => m.setSize(...at(2 ** (i + 1)))); for (const t of [this.ldrA, this.ldrB]) t.setSize(w, h);
@@ -91,7 +106,12 @@ export class Finish {
   get more() { return !!(Q.polish || Q.sharpen) || this.grows; }
   get grows() { const c = this.r.domElement; return c.width > this.w + 1; }
   toScreen() {
-    let t = this.ldrA; const px = [1 / this.w, 1 / this.h]; if (Q.polish || Q.sharpen) { const u = this.edges.uniforms; u.tNow.value = t.texture; u.uPx.value.set(...px); u.uClean.value = Q.polish; u.uCrisp.value = [0, 0.35, 0.8][Q.sharpen]; this.draw(this.edges, this.grows ? this.ldrB : null); t = this.ldrB; }
+    let t = this.ldrA; const px = [1 / this.w, 1 / this.h], fsr = Q.upscale === 2 && this.grows; if (Q.polish || (Q.sharpen && !fsr)) { const u = this.edges.uniforms; u.tNow.value = t.texture; u.uPx.value.set(...px); u.uClean.value = Q.polish; u.uCrisp.value = fsr ? 0 : [0, 0.35, 0.8][Q.sharpen]; this.draw(this.edges, this.grows ? this.ldrB : null); t = this.ldrB; }
+    if (fsr) {
+      const c = this.r.domElement, u = this.fsr.uniforms, s = this.crisp.uniforms; u.tNow.value = t.texture; u.uPx.value.set(...px); if (!Q.sharpen) return this.draw(this.fsr, null);
+      this.big ??= new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false }); if (this.big.width !== c.width || this.big.height !== c.height) this.big.setSize(c.width, c.height); this.draw(this.fsr, this.big); s.tNow.value = this.big.texture; s.uPx.value.set(1 / c.width, 1 / c.height); s.uMuch.value = Q.sharpen > 1 ? 0.8 : 0.5; return this.draw(this.crisp, null);
+    }
+    if (this.big) { this.big.dispose(); this.big = null; }
     if (this.grows) { this.grow.uniforms.tNow.value = t.texture; this.grow.uniforms.uPx.value.set(...px); this.draw(this.grow, null); }
   }
 }
