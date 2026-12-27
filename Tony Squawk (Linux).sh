@@ -22,4 +22,4 @@ if ! find_node; then
   fetch_node || { say "Could not get Node.js: $NODE_WHY. Try again, or install version 22 or newer from nodejs.org."; exit 1; }
 fi
 if ! out="$("$NODE" launch.mjs 2>&1)"; then say "$out"; exit 1; fi
-case "$out" in *"Could not update"*) say "$out" ;; *) echo "$out" ;; esac
+case "$out" in *"Could not update"*|*"opens the usual way"*) say "$out" ;; *) echo "$out" ;; esac

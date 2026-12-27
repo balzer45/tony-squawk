@@ -90,8 +90,9 @@ const T = () => lan.camp.table ?? save, mates = () => (lan.camp.on ? lan.camp.li
 const persist = () => { lan.camp.changed(); if (save) flock.keep(save); if (save && !store.write(slot, save)) toast('Could not save. Browser storage is full or blocked.'); };
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance', depth: false, stencil: false }); renderer.shadowMap.enabled = true;
+renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');   // asking for its remarks makes the driver finish one shader before the next
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
-audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn(); if (PHONE) { audio.keep = 10; audio.foley.keep = 45; }   // a phone gives a page little memory
+audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn(); if (PHONE) { post.kiln.most = 90; audio.keep = 10; audio.foley.keep = 45; }   // a phone gives a page little memory
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
 let edge = { l: 0, r: 0 }; /** The part of the window that players' views and words are laid out in. */ const roomy = () => innerWidth - edge.l - edge.r;
@@ -628,7 +629,8 @@ function frame(now) {
   // Hold the frame rate: after a second of slow frames, render at a lower resolution.
   if (state === 'race' && raw < 0.2) { slowFrames = clamp(slowFrames + (raw > Math.max(1 / 45, ask * 1.3) ? 1 : -0.5), 0, 60); if (slowFrames >= 60 && settings.steady && settings.res * auto > FLOOR + 0.001) { auto = Math.max(FLOOR / settings.res, auto - 0.15); slowFrames = 0; fastT = 0; resize(); }
     fastT = raw < Math.max(1 / 55, ask * 1.1) ? fastT + raw : 0; if (fastT > 8 && auto < 1 && raises < 3) { auto = Math.min(1, auto + 0.15); raises++; fastT = 0; resize(); } }   // recover after a hiccup, but do not oscillate
-  tick(Math.min(raw, 0.1), now / 1000);
+  // A new scene's shaders are being built: a race holds still until they are there, a menu goes on.
+  const K = post.kiln; if (K.busy && state === 'race' && !K.look()) return; K.patient = true; try { tick(Math.min(raw, 0.1), now / 1000); } finally { K.patient = false; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('pagehide', () => { if (gone) return; persist(); disk.flush(); files.flush(); triggers.rest(); });

@@ -128,10 +128,15 @@ const hang = (tex) => { if (tex === sheen) return; sheen = tex; for (const ref o
 export class Surroundings {
   constructor(r) { this.r = r; this.kept = new Map(); this.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial()); this.sun.material.color.setRGB(7, 6.4, 5.4); this.sun.position.copy(SUN).multiplyScalar(80);
     this.hall = new THREE.Scene(); this.hall.background = new THREE.Color(0.05, 0.045, 0.07); const lamp = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); lamp.color.setRGB(7, 6.6, 6); for (const [x, z] of [[-9, -7], [9, -7], [-9, 7], [9, 7], [0, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.4).rotateX(Math.PI / 2), lamp); m.position.set(x, 13, z); this.hall.add(m); } }
+  /** The painted sky this scene's reflections will be taken from, if they still have to be. */
+  from(scene, key) { if (scene.userData.around || !Q.shine || !scene.userData.sky?.visible || this.kept.get(scene.uuid)?.id === `${key}/${Q.shine}`) return null; return this.under(scene.userData.sky); }
+  /** Whether shaders built now will still fit once the reflections are taken: only their size and being there at all go into a shader. */
+  fits(scene) { return !scene.userData.around && (!Q.shine || sheen?.image?.height === (Q.shine > 1 ? 256 : 128) * 4); }
+  under(sky) { const from = this.open ??= new THREE.Scene(); from.clear(); const s = new THREE.Mesh(sky.geometry, sky.material); s.frustumCulled = false; from.add(s, this.sun); return from; }
   use(scene, key) {
     const own = scene.userData.around; if (!Q.shine && !own) return hang(null); const id = `${key}/${Q.shine}`; let K = this.kept.get(scene.uuid);
     if (!K || K.id !== id) {
-      this.gen ??= new THREE.PMREMGenerator(this.r); const sky = scene.userData.sky, size = Q.shine > 1 || own ? 256 : 128, was = this.r.getRenderTarget(), old = K; let from = own ?? this.hall; if (!own && sky?.visible) { from = this.open ??= new THREE.Scene(); from.clear(); const s = new THREE.Mesh(sky.geometry, sky.material); s.frustumCulled = false; from.add(s, this.sun); }
+      this.gen ??= new THREE.PMREMGenerator(this.r); const sky = scene.userData.sky, size = Q.shine > 1 || own ? 256 : 128, was = this.r.getRenderTarget(), old = K; let from = own ?? this.hall; if (!own && sky?.visible) from = this.under(sky);
       const shadows = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false; const t = this.gen.fromScene(from, 0.02, 0.5, 2000, { size }); this.r.shadowMap.autoUpdate = shadows; this.r.setRenderTarget(was); K = { id, t }; this.kept.set(scene.uuid, K); old?.t.dispose(); while (this.kept.size > 6) { const [k, o] = this.kept.entries().next().value; if (o.t.texture === sheen) break; o.t.dispose(); this.kept.delete(k); }
     } else { this.kept.delete(scene.uuid); this.kept.set(scene.uuid, K); }
     if (own) scene.environment = K.t.texture; hang(Q.shine ? K.t.texture : null);

@@ -1,7 +1,8 @@
-# 0.123.0
+# 0.124.0
 5c349448f06aed959e6f 445 x Play.command
-e37ef0329e08cd9d0259 14596 - README.md
-8cd082b15324fa1f8f7e 1772 x Tony Squawk (Linux).sh
+e643bb605d5e7328a8c1 14897 - README.md
+45a4dd33d8625bfe1255 1796 x Tony Squawk (Linux).sh
+f2544e23e18311d685b8 311 x Tony Squawk (Linux, NVIDIA).sh
 ed879f64f71afa994771 917 - Tony Squawk (Windows).bat
 e6b8b79207618b8304ee 1112 x Wheel force feedback (Linux).sh
 adb7cdd033e5bf1f8403 4397 - data/ai.json
@@ -917,7 +918,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-605a28367423c4782986 23 - data/version.json
+90b91fc6f0ca95646224 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20459,7 +20460,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-13181f1175682557d696 29209 - docs/5-roadmap.md
+0cb0a8f3535b51a0f787 29690 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20471,7 +20472,7 @@ b412f2bbfcaf7d8f469d 3001 - get-node.sh
 e03833d9ed73a10f9d70 34938 - icon.png
 0b72ad5bf176823cd588 27368 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
-5c0785812603ca18dbb2 4524 - launch.mjs
+55ced3695169b3546fb9 4762 - launch.mjs
 87b13e1299880ed29cd5 2325 - make-mac-app.sh
 640ccabb3e1dfc5670ca 129 x milestone-1/Play.command
 897737e0af89929af05c 2716 - milestone-1/index.html
@@ -20497,8 +20498,9 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 7d4937d72b2db021752f 675006 - node_modules/three/build/three.module.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
-ed542b3d1b741dc95107 528 - package-lock.json
-38b4f7c5c56cfe653c68 234 - package.json
+409b8b1e3453fa2d8ed3 2127 - nvidia.mjs
+b84987bf9bd0d36378fb 528 - package-lock.json
+f4ade854412a3104b472 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20526,7 +20528,7 @@ d5eef2673103237740a8 696 - src/core/math.js
 df373592b21bb80f0752 1465 - src/core/parts.js
 1c5fc7f99d311fb2cd3e 1343 - src/core/rng.js
 5ca1112ba71a17c9b7e9 5664 - src/core/season.js
-561db7c72e4ed766d836 3970 - src/core/steady.js
+3dc8c3d5963db11faae2 4115 - src/core/steady.js
 2830a8292d7c4bd837e3 27779 - src/game/Campaign.js
 56ebeebc5923b33552ba 9335 - src/game/Save.js
 dd966e9f3eea5a845d6d 18721 - src/game/Session.js
@@ -20618,7 +20620,7 @@ fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
 b584b534f394e0a93a8a 11073 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 311a2723510b2975b3e0 5244 - src/input/wheels.js
-3e99cddbb1fd5d06cd60 111123 - src/main.js
+f9dd6505e5bd22569c2d 111541 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 c05719d22d65d07d5f80 44380 - src/motor/carModel.js
 581de607c62d54ae8f9e 11176 - src/motor/cars.js
@@ -20635,12 +20637,12 @@ b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
 bf0375ca8a0255904868 14180 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 15e40f7c1b01d0e509a9 3397 - src/motor/hands.js
-c72cad234d04c2c1509b 59386 - src/motor/land.js
+7ac36112bb9f68659ee3 59431 - src/motor/land.js
 ce09c6a9cea99047393e 4739 - src/motor/level.js
 7f49960b4bc8d9265d74 2978 - src/motor/line.js
 b080795637cc55608e96 21469 - src/motor/motorHUD.js
-c8423c989dc943771658 42392 - src/motor/motorSet.js
-05abd74e9ed0bfee2de5 25209 - src/motor/motorSound.js
+4c221412c1bfbeeddee5 42422 - src/motor/motorSet.js
+51c5e53d6a0301be8574 25849 - src/motor/motorSound.js
 6b9784984d6416447962 40403 - src/motor/outlines.js
 7c8c204feb8f74468c10 24546 - src/motor/photo.js
 28fe6b048a08732046ce 20145 - src/motor/physics.js
@@ -20849,10 +20851,10 @@ df7a1b652a3d52360d9b 29994 - src/party/tourMenu.js
 9e973e94c1d060f7e7d9 2448 - src/render/ChaseCamera.js
 ccdf8d3cf7f2f9b13008 23532 - src/render/FlamingoModel.js
 56a24417ec9deee58124 13186 - src/render/Stage.js
-04571a7c1fcaa80d82dc 28347 - src/render/World.js
+3339d641c17ad78a25ed 28407 - src/render/World.js
 63653c084a3b525a5164 20834 - src/render/dances.js
 2323bb0de675ccbb4f30 23110 - src/render/features.js
-585622fc3ed7d55f91f1 21429 - src/render/finish.js
+7a97b49e114ddd0fa666 22044 - src/render/finish.js
 b06aaf63724b54e6ba3b 2167 - src/render/flurry.js
 34cf9ef7566dd4e0483c 8281 - src/render/freshProps.js
 dae2255533c9003d72bc 2397 - src/render/gear.js
@@ -20862,12 +20864,13 @@ dae2255533c9003d72bc 2397 - src/render/gear.js
 b4c2809861355459a006 16285 - src/render/hatsCity.js
 a6589a122f9d7724e3f8 5876 - src/render/hatsQuest.js
 3e0e71cd642821299b98 31967 - src/render/hatsYear.js
+e49caa78d7e3d43642d1 3694 - src/render/kiln.js
 ac74a29a3a0f2aedbf5d 14546 - src/render/landProps.js
 701c5221f0c727cde889 3137 - src/render/lively.js
 1243fa7da6aa761eb522 36852 - src/render/moments.js
 c89236314b3d95eeaae8 6119 - src/render/portal.js
 6bc3dcac8950dab2756c 3769 - src/render/portrait.js
-ca4ddd2d7cc00994886b 80433 - src/render/psychedelia.js
+2ecb19155b919d11a377 81844 - src/render/psychedelia.js
 c3b16cbf6a182918a781 6033 - src/render/quality.js
 30d14abd10002914a714 6722 - src/render/santa.js
 1f490bc2e5e43f4edd61 30478 - src/render/skins.js
@@ -20878,7 +20881,7 @@ c2950114bfc657822d0c 14552 - src/render/spook.js
 4700e181f4baad440ba2 3613 - src/render/steps.js
 8c8a88c4b8f973406520 5674 - src/render/styleProps.js
 cde2f2329bd851619410 1840 - src/render/styles.js
-bd347c3c22fdd17e0847 25210 - src/render/war.js
+d6c5bf70afb0c3671b09 25284 - src/render/war.js
 f2495f3614ed31973377 30962 - src/render/wardrobe.js
 26594fe19dcab48c496b 14803 - src/render/warp.js
 d81c449fda2d57a2c041 1152 - src/render/widen.js
@@ -20920,7 +20923,7 @@ ea6daec64bf46b850954 19179 - src/resort/popups.js
 95e6e1fcf95ea550576b 9520 - src/resort/props.js
 412d5894e0a29c352d12 39261 - src/resort/railSet.js
 5bdf437d408bf2b419eb 1592 - src/resort/reach.js
-cb4a137c4bdea2f23082 16576 - src/resort/real.js
+93177ab413149bfa6ea9 16600 - src/resort/real.js
 e0d43b495108542fa540 15837 - src/resort/resort.js
 8fe33f08ca691fafa00f 29553 - src/resort/rides.js
 a4b936445c306472cb98 19700 - src/resort/roomKinds.js
@@ -20963,7 +20966,7 @@ f845b11d55416106b691 42987 - src/story/script.js
 65c0bfe1a15083375c49 15239 - src/story/story.js
 e4f01ed336f4c6772042 51570 - src/story/things.js
 28c170adc08d72b0f566 7697 - src/story/yuletide.js
-0c5502ac8d6bcf7d28cb 29389 - src/track/TrackGenerator.js
+373cd85c3db7a00033b5 29980 - src/track/TrackGenerator.js
 aef912779623045c784b 7580 - src/track/library.js
 03a9f15097ed05a20a82 26056 - src/track/moments.js
 0735ec5b23020a158b6a 14696 - src/track/outlines.js
@@ -21074,6 +21077,7 @@ d09135a70c22db889153 3084 - test/gfx-carsound.js
 8d349cfda472f01dbf97 15943 - test/gfx-flicker.js
 e011325d1eebb8892594 4409 - test/gfx-gab.js
 fd7a8fc745f4eed32a42 3111 - test/gfx-lands.js
+8cb6a7e0e8b1b82453df 3008 - test/gfx-load.js
 bd53a5175cb3b7c36eb4 2507 - test/gfx-look.js
 7c7b933dacdbf7002df3 2927 - test/gfx-moments.js
 67192d66c351788dbaed 6058 - test/gfx-motor.js
@@ -21110,6 +21114,7 @@ f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs
+9ca2b30b114c93ac4848 4672 - test/kiln.test.mjs
 c63c2739b0401d6f272c 11505 - test/kingdom.test.mjs
 d3dd8ff2aacfb2a287ca 14144 - test/lan-campaign.test.mjs
 350496b46639134bf947 3052 - test/lan-check.js

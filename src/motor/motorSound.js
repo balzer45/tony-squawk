@@ -30,7 +30,13 @@ export function clatterLoop(kind) {
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { let v = 0; for (const f of F) { const y = f.b * (x[i] - f.x2) - f.a1 * f.y1 - f.a2 * f.y2; f.x2 = f.x1; f.x1 = x[i]; f.y2 = f.y1; f.y1 = y; v += y; } if (pass) out[i] = v; }
   let e = 0; for (const v of out) e += v * v; const g = 0.12 / Math.sqrt(e / n + 1e-9); for (let i = 0; i < n; i++) out[i] = clamp(out[i] * g, -0.9, 0.9); return out;
 }
-const bufferOf = (c, key, make) => (cache[key] ??= (() => { const d = make(), b = c.createBuffer(1, d.length, RATE); b.copyToChannel(d, 0); return b; })());
+const early = new Map();
+/** Builds the notes of an engine one by one in idle moments, while the rules are still on the screen, so nothing halts when the race begins. */
+export function warmEngine(kind) {
+  const jobs = [...BUILD[kind].at.flatMap((q) => [1, 0].map((load) => [`${kind}${q}${load}`, () => engineLoop(kind, q, load)])), [`clat${kind}`, () => clatterLoop(kind)]].filter(([k]) => !cache[k] && !early.has(k));
+  const next = () => { const j = jobs.shift(); if (!j) return; if (!cache[j[0]] && !early.has(j[0])) early.set(j[0], j[1]()); setTimeout(next, 30); }; setTimeout(next, 200);
+}
+const bufferOf = (c, key, make) => (cache[key] ??= (() => { const d = early.get(key) ?? make(); early.delete(key); const b = c.createBuffer(1, d.length, RATE); b.copyToChannel(d, 0); return b; })());
 
 /** One engine: the exhaust on and off the gas, and for your own car also the intake, the metal, the gears and the turbine. */
 class Engine {

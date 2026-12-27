@@ -11,7 +11,7 @@ const hyp = Math.hypot, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 /** Noise that repeats at the edges of a tile. */
 const LAT = (() => { let s = 12345; return Float32Array.from({ length: 4096 }, () => (s = (s * 16807) % 2147483647) / 2147483647); })();
 const lat = (i, j, k) => LAT[(i * 73 + j * 179 + k * 311) & 4095];
-const noise = (x, y, p, k = 0) => { x *= p; y *= p; const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), w = (q) => ((q % p) + p) % p; return mix(mix(lat(w(i), w(j), k), lat(w(i + 1), w(j), k), u), mix(lat(w(i), w(j + 1), k), lat(w(i + 1), w(j + 1), k), u), v); };
+const noise = (x, y, p, k = 0) => { x *= p; y *= p; const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), w = (q) => (q >= 0 && q < p ? q : ((q % p) + p) % p); return mix(mix(lat(w(i), w(j), k), lat(w(i + 1), w(j), k), u), mix(lat(w(i), w(j + 1), k), lat(w(i + 1), w(j + 1), k), u), v); };
 const fbm = (x, y, p, k = 0, o = 4) => { let s = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y, p, k + i * 7); t += a; a *= 0.5; p *= 2; } return s / t; };
 /** Bricks in a running bond: how deep in the joint, and which brick. */
 const bond = (x, y, nx, ny, gap, shift = 0.5) => { const r = Math.floor(y * ny), u = x * nx + (r % 2) * shift, c = Math.floor(u), fx = u - c, fy = y * ny - r, d = Math.min(Math.min(fx, 1 - fx) / nx, Math.min(fy, 1 - fy) / ny); return [step(gap * 0.4, gap, d), lat(((c % nx) + nx) % nx, r, 5), fx, fy]; };

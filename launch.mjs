@@ -3,6 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { update } from './update.mjs';
+import { onNvidia } from './nvidia.mjs';
 const root = import.meta.dirname, port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`, stop = (why) => { console.error(why); process.exit(1); };
 /** 'ours' when the game answers, 'other' when something else has the port, null when nothing does. */
 async function whoIsThere() { try { const r = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1500) }); return (await r.text()).includes('<title>Tony Squawk</title>') ? 'ours' : 'other'; } catch (e) { return e.name === 'TimeoutError' ? 'other' : null; } }
@@ -27,5 +28,6 @@ if (there === 'ours') {
   for (let i = 0; i < 20 && (!now || now.made !== made) && !now?.busy && (there = await whoIsThere()); i++) await new Promise((ok) => setTimeout(ok, 100));
 }
 if (!there) { spawn(process.execPath, [path.join(root, 'server.mjs')], { cwd: root, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, PORT: String(port), QUIT_IDLE: '12' } }).unref(); for (let i = 0; i < 50 && there !== 'ours'; i++) { await new Promise((ok) => setTimeout(ok, 150)); there = await whoIsThere(); } if (there !== 'ours') stop('The game did not start. Please try again.'); }
-if (!process.env.NO_OPEN) { const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; const p = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true }); p.on('error', () => console.log(`Open ${url} in your browser.`)); p.unref(); }
+const N = process.env.TONY_NVIDIA && !process.env.NO_OPEN ? onNvidia(url) : null; if (N?.say) console.log(N.say); if (N?.shut) process.exit(3);
+if (!process.env.NO_OPEN) { const [cmd, args] = N?.run ? N.run : process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; const p = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, ...N?.env } }); p.on('error', () => console.log(`Open ${url} in your browser.`)); p.unref(); }
 console.log(`Tony Squawk is running at ${url}`);

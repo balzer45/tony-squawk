@@ -20,6 +20,8 @@ cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main
 cd ~ && curl -fL https://github.com/balzer45/tony-squawk/archive/refs/heads/main.tar.gz | tar xz && cd tony-squawk-main && bash "Tony Squawk (Linux).sh"
 ```
 
+**Linux laptop with two graphics chips:** browsers there usually run on the weaker one. The Graphics page of the options names the chip in use. If it is not the NVIDIA one, close the browser and start the game with `Tony Squawk (Linux, NVIDIA).sh`, which opens your usual browser on the NVIDIA chip.
+
 The Mac one is tested; the Windows and Linux launchers have not been run on real machines yet. The game runs at http://localhost:5178 and stops by itself after 12 hours without a visitor.
 
 **Quit game** on the home menu saves, stops the small server behind the game and closes the window, or says that you can close it where the browser does not allow that.

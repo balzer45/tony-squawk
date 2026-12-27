@@ -2,6 +2,7 @@
 // Everything reads shared uniforms, so one switch calms the whole game and one number repaints it.
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
+import { Kiln } from './kiln.js';
 import { widen } from './widen.js';
 import { yule } from '../core/season.js';
 import * as THREE from 'three';
@@ -572,7 +573,14 @@ export class TripPost {
         for(int i=-4;i<=4;i++){ float d=float(i), w=exp(-d*d/(2.*uWide*uWide)); s+=vec3(texture2D(tNow,clamp(at+uWay*d,lo,hi)).rg,1.)*w; } gl_FragColor=vec4(s.rg/s.b,0.,1.); }`,
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.quad.frustumCulled = false;
-    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.finish = new Finish(renderer, this.quad, this.qs, this.cam, this.scene.depthTexture, o); this.around = new Surroundings(renderer);
+    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.finish = new Finish(renderer, this.quad, this.qs, this.cam, this.scene.depthTexture, o); this.around = new Surroundings(renderer); this.kiln = new Kiln(renderer);
+  }
+  /** What a scene needs before its first picture, for the kiln: first the painter's own brushes and the sky, then, with the reflections of that sky in place, everything that stands in the world. */
+  needs(s, p, world) {
+    const { r } = this, build = (scene, cam, target) => { const was = r.getRenderTarget(); r.setRenderTarget(target); r.compile(scene, cam); r.setRenderTarget(was); }, brush = (mat, target) => { this.quad.material = mat; build(this.qs, this.cam, target); }, look = () => { if (p.look) setLook(p.look); tune(s); return `${TRIP.uStyle.value}/${TRIP.uInk.value[0].toArray()}`; };
+    const all = () => { look(); build(s, p.camera, this.scene); }, sky = () => { const from = this.around.from(s, look()); if (from) build(from, p.camera, this.scene); };
+    return [() => { if (!this.lit) { this.lit = true; const F = this.finish, end = F.more; for (const m of [this.mat, this.calm, this.soft, F.ao, F.aoSoft, F.first, F.down, F.up]) if (m) brush(m, this.a); brush(this.copy, end ? this.a : null); if (end) brush(F.edges, F.grows ? this.a : null); } sky(); if (this.around.fits(s)) all(); },
+      () => { const key = look(); this.around.use(s, key); all(); }];
   }
   /** Samples per edge pixel. The target is made anew on the next frame. */
   smooth(n) { if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
@@ -596,6 +604,7 @@ export class TripPost {
   /** side: the shares of the screen left and right of where the views are laid out, on a phone with a notch. */
   render(world, panes, keep = null) { const s = this.side; if (!s || s[0] + s[1] < 0.001) return this.paint(world, panes, keep); const W = widen(panes, s); try { this.paint(world, W.panes, keep); } finally { W.back(); } }
   paint(world, panes, keep) {   // keep: a part of the window that stays in color when the rest is drained
+    if (!this.kiln.gate([...new Set(panes.map((p) => p.scene ?? world))], (s) => this.needs(s, panes.find((p) => (p.scene ?? world) === s), world))) return false;
     this.copy.uniforms.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
     this.smooth(samples()); tune(world); const { r, w, h } = this, set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
     for (const p of panes) { set(this.scene, p); r.setRenderTarget(this.scene); PANE.value = Math.min(1, p.h * 1.3); if (p.look) setLook(p.look); const s = p.scene ?? world; if (p.scene) tune(s); p.before?.(); TRIP.uFine.value = Q.fine * tasteOf(TRIP.uStyle.value)[3]; s.userData.suns.forEach(settle); this.around.use(s, `${TRIP.uStyle.value}/${TRIP.uInk.value[0].toArray()}`); r.setRenderTarget(this.scene); r.render(s, p.camera); p.after?.(); }

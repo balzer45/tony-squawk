@@ -18,7 +18,7 @@ import { cueOf } from './brakeSign.js';
 const SPOT = {};
 import { along, near0, place, surface } from './track.js';
 import { buildVenue } from './land.js';
-import { MotorSound } from './motorSound.js';
+import { MotorSound, warmEngine } from './motorSound.js';
 import { RaceRadio } from './raceRadio.js';
 import { Cockpit, RATIO } from './cockpit.js';
 import { buzzOf, padInto } from './hands.js';
@@ -83,7 +83,7 @@ export function motorSet(s, scene, ses) {
   // ---- the bird with the flags
   const flagAt = T.oval ? place(T, 0, -T.hw[0] - T.apron - 1.2) : place(T, 3, (T.pit.side > 0 ? 1 : -1) * (T.hw[0] + 1.6)), marshal = new THREE.Group(), cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.1, 10, 1).translate(0.85, 0, 0), new THREE.MeshBasicMaterial({ color: '#4fe07f', side: THREE.DoubleSide })), checks = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); marshal.position.set(flagAt.x, flagAt.y + (T.oval ? 4.7 : 0), flagAt.z); marshal.rotation.y = flagAt.h + PI; marshal.add(new THREE.Mesh(crewBird(), paint('#ff8fb8', { vertexColors: true }))); const arm = new THREE.Group(); arm.position.set(0.3, 1.25, 0.2); arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 6).translate(0, 0.8, 0), paint('#ffffff'))); cloth.position.set(0, 1.2, 0); arm.add(cloth); marshal.add(arm); scene.add(marshal); let shownFlag = '';
 
-  const sound = new MotorSound(ses.audio, kind), radio = new RaceRadio({ audio: ses.audio, sound, seats: ses.humans }), stiff = grand ? 0.35 : 1, E = {}, pits3 = {}; let clock = 0; const camAt = ses.humans.map(() => new THREE.Vector3());
+  warmEngine(kind); const sound = new MotorSound(ses.audio, kind), radio = new RaceRadio({ audio: ses.audio, sound, seats: ses.humans }), stiff = grand ? 0.35 : 1, E = {}, pits3 = {}; let clock = 0; const camAt = ses.humans.map(() => new THREE.Vector3());
   /** Sits a car on the road, wherever it is: the slope from front to back and from side to side. */
   const ground = (root, x, y, z, psi, at) => { const h = along2(at), rel = psi - h, d = E.d, gs = (surface(T, at + 1.6, d) - surface(T, at - 1.6, d)) / 3.2, gd = (surface(T, at, d + 0.9) - surface(T, at, d - 0.9)) / 1.8, cr = cos(rel), sr = sin(rel); root.position.set(x, y, z); root.rotation.set(-Math.atan(gs * cr - gd * sr), psi, Math.atan(-gs * sr - gd * cr)); }, along2 = (at) => { const q = ((at % T.len) + T.len) % T.len; return T.H[Math.floor(q / T.ds) % T.n]; };
 

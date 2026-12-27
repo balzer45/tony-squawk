@@ -1,0 +1,15 @@
+// How long scenes take to open, in the browser console with ?debug in the address: L = await import('/test/gfx-load.js'); await L.run(['menu','race:boardwalk','race:fire','hang:edge','party:hoops']); L.late lists shaders that were still built during play.
+const g = () => window.__game, nap = (ms) => new Promise((ok) => setTimeout(ok, ms)); export const late = [];
+/** Opens one scene and waits for its first picture, then watches some seconds of it. */
+export async function one(what, watch = 3) {
+  const G = g(), [kind, id] = what.split(':'), P = () => G.renderer.info.programs, had = new Set(P()), K = G.post.kiln, t0 = performance.now(), n0 = G.renderer.info.render.frame, paint = G.post.paint; let first = 0, block = 0;
+  const gl = G.renderer.getContext(), one = new Uint8Array(4); G.post.paint = function (...a) { const r = paint.apply(this, a); if (r !== false && !first) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); first = performance.now(); } return r; };
+  if (kind === 'race') G.startQuick({ code: `${id.toUpperCase()}/BENCH-${id.toUpperCase()}/60S`, mode: 'circuit' }); else if (kind === 'party') G.party.begin([id]); else if (kind === 'hang') G.hang.open(+id); else G.party.open?.(); const js = performance.now() - t0;
+  while (!first && performance.now() - t0 < 25000) await new Promise(requestAnimationFrame); const at = P(), made = at.filter((p) => !had.has(p)).length, now = new Set(at); let last = performance.now(), worst = 0; const end = last + watch * 1000; while (performance.now() < end) { await new Promise(requestAnimationFrame); const t = performance.now(); worst = Math.max(worst, t - last); last = t; }
+  G.post.paint = paint; const more = P().filter((p) => !now.has(p)); for (const p of more) late.push(`${what}: ${p.type} ${p.name} ${p.cacheKey.slice(-160)}`); return { what, js: Math.round(js), ms: Math.round(first - t0), made, all: P().length, late: more.length, worst: Math.round(worst) };
+}
+export async function run(list, watch) { const out = []; for (const w of list) out.push(await one(w, watch)); return out; }
+/** From now on every shader is one the browser and the driver have never seen, so nothing comes out of their caches. */
+export function salt(n = Math.floor(Math.random() * 1e6)) { const gl = g().renderer.getContext(), src = gl.shaderSource; gl.shaderSource = (sh, code) => src.call(gl, sh, code.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, (m) => (gl.getShaderParameter(sh, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER ? `${m} if(gl_FragCoord.x<-${n + 10}.) discard; ` : m))); }
+/** Frames on our own clock: a browser hardly draws a page nobody looks at. Call it once, first. */
+export function clock(ms = 16) { const q = []; let id = 0; const c = new MessageChannel(); c.port1.onmessage = () => { const t = performance.now(); if (t >= next) { next = t + ms; for (const f of q.splice(0)) f[1](t); } c.port2.postMessage(0); }; let next = 0; window.requestAnimationFrame = (f) => { q.push([++id, f]); return id; }; c.port2.postMessage(0); }

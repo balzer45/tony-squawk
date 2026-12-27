@@ -66,7 +66,7 @@ export class WarScene {
 
   // ---- trenches: a bank of earth each side of a zigzag floor, sandbags on the lip, wire in front, birds inside
   /** How high a plane must stay at a spot so that it clears the racers; it comes down again gently beside the road. */
-  lift(x, z) { let m = 0; for (const p of shownRoad(this.track)) { const d = Math.hypot(p.x - x, p.z - z); if (d < 60) m = Math.max(m, (p.y + 14) * smoothstep(60, 22, d)); } return m; }
+  lift(x, z) { let m = 0; for (const p of shownRoad(this.track)) { const a = p.x - x, b = p.z - z; if (a > 60 || a < -60 || b > 60 || b < -60) continue; const d = Math.hypot(a, b); if (d < 60) m = Math.max(m, (p.y + 14) * smoothstep(60, 22, d)); } return m; }
   dig(mat, rng) {
     const { track, P } = this, side = [[-4.4, -0.3], [-2.9, 1.5], [-1.9, 1.7], [-1.45, 0.15], [1.45, 0.15], [1.9, 1.25], [2.8, 1.15], [4.6, -0.3]]; this.men = []; const bag = new THREE.SphereGeometry(0.62, 7, 5).scale(1.05, 0.55, 0.72); for (const k of ['uv']) bag.deleteAttribute(k); const cloth = new THREE.MeshStandardMaterial({ color: 0xd9bd84, roughness: 1 }), wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 1 });
     track.war.trenches.forEach((q, n) => {

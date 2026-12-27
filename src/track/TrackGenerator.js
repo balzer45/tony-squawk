@@ -158,18 +158,21 @@ const curvatures = (psi, ds) => psi.map((_, i) => wrapAngle(psi[(i + 1) % psi.le
 
 // ---------- step 4: diffuse only the bends that are too tight
 function relax(p, ds, kMax, most = 500) {
-  const K = 6;
+  const K = 6, n = p.length, psi = new Float64Array(n), k = new Float64Array(n), hot = new Uint8Array(n); let all = true;   // only what moved is worked out again
   for (let it = 0; it < most; it++) {
-    const n = p.length, k = curvatures(headings(p), ds), hot = new Uint8Array(n);
-    let any = false;
-    for (let i = 0; i < n; i++) if (Math.abs(k[i]) > kMax) { any = true; for (let j = -14; j <= 14; j++) hot[mod(i + j, n)] = 1; }
-    if (!any) return p;
+    for (let i = 0; i < n; i++) { const u = i ? i - 1 : n - 1, v = i + 1 < n ? i + 1 : 0; if (all || hot[u] || hot[v]) { const a = p[u], b = p[v]; psi[i] = Math.atan2(b.x - a.x, b.z - a.z); } }
+    let any = false; const was = all ? null : hot.slice(); hot.fill(0);
+    for (let i = 0; i < n; i++) {
+      const u = i ? i - 1 : n - 1, v = i + 1 < n ? i + 1 : 0; if (!was || was[i] || was[u ? u - 1 : n - 1] || was[v + 1 < n ? v + 1 : 0]) k[i] = wrapAngle(psi[v] - psi[u]) / (2 * ds);
+      if (Math.abs(k[i]) > kMax) { any = true; for (let j = -14; j <= 14; j++) { const q = i + j; hot[q < 0 ? q + n : q < n ? q : q - n] = 1; } }
+    }
+    if (!any) return p; all = false;
     p = p.map((q, i) => {
       if (!hot[i]) return q;
-      const a = p[mod(i - K, n)], b = p[(i + K) % n];
+      const a = p[i < K ? i - K + n : i - K], b = p[(i + K) % n];
       return { x: q.x + 0.35 * ((a.x + b.x) / 2 - q.x), z: q.z + 0.35 * ((a.z + b.z) / 2 - q.z) };
     });
-    if (it % 10 === 9) p = resample(p, n);
+    if (it % 10 === 9) { p = resample(p, n); all = true; }
   }
   return null;
 }

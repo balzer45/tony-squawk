@@ -1,4 +1,5 @@
 // Track mesh, scenery, lights and the shared particle pool.
+import { lastOfKind } from './kiln.js';
 import { shine } from './finish.js';
 import { Wonders } from './wonders/index.js';
 import * as THREE from 'three';
@@ -209,7 +210,7 @@ function roundPoints() {
 
 /** Free everything a finished scene holds on the GPU, including sign textures and shadow maps. */
 export function disposeScene(scene) {
-  scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material ?? []).forEach((m) => { m.map?.dispose(); m.dispose(); }); if (o.isInstancedMesh || o.isLight) o.dispose(); });
+  scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material ?? []).forEach((m) => { m.map?.dispose(); if (!lastOfKind(m)) m.dispose(); }); if (o.isInstancedMesh || o.isLight) o.dispose(); });
 }
 
 export class Particles {
