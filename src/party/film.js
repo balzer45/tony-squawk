@@ -2,6 +2,7 @@
 import { clamp, lerp } from '../core/math.js';
 import { yule } from '../core/season.js';
 import { CUTS, cutting, shotNow, titleOf } from './cut.js';
+import { eyeAt, sideOf } from './pinFlight.js';
 
 /** Seconds of the opening. */
 export const FILM = 11.5;
@@ -21,17 +22,18 @@ export function skipFilm(s, inputs) { const mid = cutting(s); if (!mid && !filmi
 /** Who is being introduced: { i, t } or null. t runs from 0 to 1. */
 export function meeting(s) { const t = s.span - s.left, each = (s.span - MEET - LAST) / s.birds.length, i = Math.floor((t - MEET) / each); return t < MEET || i >= s.birds.length ? null : { i, t: (t - MEET) / each - i }; }
 /** Does nothing stand between a camera and a bird? The camera itself keeps further away from things. */
-function sees(s, p, l, me, view) {
+function sees(s, p, l, me, view, beside = 0) {
   const S = s.game.solids ?? [], G = s.game.leaves ?? [], at = (b) => view?.[b.id] ?? b; if (G.some(([x, z, r, h]) => p[1] < h + 0.4 && Math.hypot(p[0] - x, p[2] - z) < r + 0.7) || S.some(([x, z, r, h]) => p[1] < h + 1 && Math.hypot(p[0] - x, p[2] - z) < r + 1)) return false;
-  for (let i = 0; i <= 16; i++) { const [x, y, z] = between(p, l, i / 16); if (G.some(([a, c, r, h]) => y < h && y > 0.6 && Math.hypot(x - a, z - c) < r) || S.some(([a, c, r, h]) => y < h && Math.hypot(x - a, z - c) < r)) return false; if (s.birds.some((o) => o !== me && y < at(o).y + 3.2 && Math.hypot(x - at(o).x, z - at(o).z) < 0.9)) return false; } return true;
+  for (let i = 0; i <= 16; i++) { const [x, y, z] = between(p, l, i / 16); if (G.some(([a, c, r, h]) => y < h && y > 0.6 && Math.hypot(x - a, z - c) < r) || S.some(([a, c, r, h]) => y < h && Math.hypot(x - a, z - c) < r)) return false; if (Math.hypot(x - l[0], z - l[2]) >= beside && s.birds.some((o) => o !== me && y < at(o).y + 3.2 && Math.hypot(x - at(o).x, z - at(o).z) < 0.9)) return false; } return true;
 }
-/** The angle to watch a bird from, as near to its face as can be with a free view all the way through the shot. rig(angle) gives the shot's cameras. */
-export function freeAngle(s, b, view, l, rig) { const face = view?.[b.id]?.psi ?? b.psi; for (let i = 0; i < 25; i++) { const a = face + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.26; if (rig(a).every((p) => sees(s, p, l, b, view))) return a; } return null; }
+/** The angle to watch a bird from, as near to its face as can be with a free view all the way through the shot. rig(angle) gives the shot's cameras. beside: neighbors this close to the bird do not count. */
+export function freeAngle(s, b, view, l, rig, beside) { const face = view?.[b.id]?.psi ?? b.psi; for (let i = 0; i < 25; i++) { const a = face + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.26; if (rig(a).every((p) => sees(s, p, l, b, view, beside))) return a; } return null; }
 const eyes = new Map();   // angles that were looked for once stay the same for as long as the shot lasts
 /** One shot of a short film. On a stage everybody stands in a row and looks this way; in the park a free view has to be found first. */
 function shotOfCut(s, view) {
   const c = s.cut, [name, t, i] = shotNow(s), u = ease(t), at = (b) => view?.[b.id] ?? b, a = s.birds[c.who], b = s.birds[c.pal], start = t < 0.04, d = i % 2 ? -c.d : c.d;
   if (s.id === 'kingdom') {
+    if (name === 'fly') { sideOf(s, view, (rig) => { const v = at(a); return freeAngle(s, a, { ...view, [a.id]: { ...v, psi: Math.PI } }, [v.x, v.y + 1.9, v.z], rig, 0.6); });   /* whoever shares the space stands beside, and that is fine */ return eyeAt(s, view, t); }
     if (name === 'castle' || !a) return { p: between([9 * c.d, 4.5, -19], [2 * c.d, 7.5, -15], u), l: between([0, 7, 0], [0, 4, 0], u), fov: 48, cut: start };
     const v = at(a), pal = name === 'duo' && b ? at(b) : null, l = pal ? [(v.x + pal.x) / 2, v.y + 2, (v.z + pal.z) / 2] : [v.x, v.y + 2.2, v.z], [r0, r1, up, w0, w1] = { close: [6.8, 5.2, 0.8, 0.15, 0.02], low: [7.4, 6.6, 0.2, -0.32, 0.32], duo: [8.4, 7, 1, -0.2, 0.2] }[name] ?? [7, 6, 0.8, 0.1, 0], key = `${s.seed ?? ''}/${s.no}/${i}`;
     let e = eyes.get(key); const cam = (w, k, far = 1) => { const q = w + d * lerp(w0, w1, k), r = lerp(r0, r1, k) * far; return [l[0] + Math.sin(q) * r, l[1] + up * far + (far > 1 ? 1.5 : 0), l[2] + Math.cos(q) * r]; };

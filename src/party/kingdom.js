@@ -65,7 +65,7 @@ function begin(s, seen) {
   if (!seen && s.round === s.rounds - 1 && s.rounds > 3 && (s.turn + 1) % s.birds.length === s.first && cut(s, 'closing', 'begin')) return; s.turn = (s.turn + 1) % s.birds.length; if (s.turn === s.first && s.round++ >= s.rounds) { s.round = s.rounds; host(s, 'The park is closing. Most pins wins!'); go(s, 'won', 5); return; } const b = turnOf(s); s.tries = 0; s.q = null; s.opts = [];
   if (s.pass && local(b) && s.birds.filter(local).length > 1) { host(s, `Pass the controller to ${b.name}`); go(s, 'hand', 60); } else start(s);
 }
-const finale = (s) => ask(s, s.rng.int(0, 5), true), THEN = { final: finale, land: (s) => landOn(s), on: (s) => told(s, true), begin: (s) => begin(s, true) };
+const finale = (s) => ask(s, s.rng.int(0, 5), true), THEN = { final: finale, land: (s) => landOn(s), on: (s) => told(s, true), gate: (s) => cut(s, 'gate', 'on', { who: s.turn }) || told(s, true), begin: (s) => begin(s, true) };
 /** The question that wins it all. The first time a bird gets this far, everybody watches. */
 function last(s) { const b = turnOf(s), again = b.dared; b.dared = true; if (again || !cut(s, 'final', 'final', { who: b.id })) finale(s); }
 function start(s) { const b = turnOf(s); if (b.at === HUB && ready(s, b)) { host(s, `${b.name} tries the castle again`, b.color); last(s); return; } host(s, `${b.name}, roll the die`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
@@ -98,7 +98,7 @@ function given(s, b, i) {
   if (q.last) { s.winner = b.id; b.score = 99; host(s, `${b.name} wins the kingdom!`); s.mark('call', 0, 0, 0, { sound: 'whistle' }); go(s, 'won', 6); return; } host(s, b.last ? (ready(s, b) ? `${b.name} has the pins! Now to the castle` : `${b.name} gets the pin!`) : `${b.name} is right!`, '#7ff5c0'); go(s, 'tell', 3);
 }
 function told(s, seen) {
-  const b = turnOf(s), n = pinsOf(b); if (!seen && b.last && b.pick === s.q.ok && (ready(s, b) ? cut(s, 'gate', 'on', { who: b.id }) : (n === 1 || (n > 1 && n === Math.ceil(s.need / 2))) && cut(s, 'pin', 'on', { who: b.id, n, of: s.need }))) return;
+  const b = turnOf(s), n = pinsOf(b); if (!seen && b.last && b.pick === s.q.ok && (b.human >= 0 || ready(s, b) || n === 1 || n === Math.ceil(s.need / 2)) && cut(s, 'pin', ready(s, b) ? 'gate' : 'on', { who: b.id, n, of: s.need, what: LANDS[s.trip.set][b.got][2] })) return;
   if (b.pick !== s.q.ok || s.tries >= TRIES) { begin(s); return; } s.q = null; host(s, `Right, so ${b.name} rolls again`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
 
 /** What a camera must not go through or look through: [x, z, radius, height] of the castle and the scenes at the corners. */

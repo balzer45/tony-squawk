@@ -1,4 +1,4 @@
-# 0.133.0
+# 0.134.0
 5c349448f06aed959e6f 445 x Play.command
 14b4a691711a7509ac37 15083 - README.md
 6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
@@ -917,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-67751faa6c40a08df6d0 23 - data/version.json
+4cbd3864e4efcad11ffe 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20459,7 +20459,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-f2df98db3385cec083ae 33674 - docs/5-roadmap.md
+b3e200d96afca4a6b43f 34180 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20498,8 +20498,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-61fddd56a5003037db6d 528 - package-lock.json
-dde8f4849472ddea73c0 234 - package.json
+6adc859267e5684e219b 528 - package-lock.json
+2fe84ba2ae65e55b8935 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20692,8 +20692,8 @@ eed916a9c6426670e35f 11489 - src/party/careerTalks.js
 936283c7d661a8a487d0 3732 - src/party/clubMenu.js
 113baa2468f599586347 3196 - src/party/cues.js
 c1ed266ffc107c15fc74 13642 - src/party/cup.js
-b031e9b8e7a68cfedae5 4406 - src/party/cut.js
-1321e2b9bc49deb16534 1555 - src/party/cutPose.js
+55c7fdc69a6882fcba20 4460 - src/party/cut.js
+7de70392705b93f375c4 2134 - src/party/cutPose.js
 0e01367b0179347b1b37 38102 - src/party/decaEvents.js
 bb0b8c63eb36aa5fb623 12700 - src/party/decaHUD.js
 b7b5eee0f7018c2eae38 32750 - src/party/decaSet.js
@@ -20706,7 +20706,7 @@ ed7d834c400f467241dd 32830 - src/party/fake.js
 053deb4cfe2b48a1a0b2 13344 - src/party/fakeSet.js
 fb36b505fbddc4966948 7127 - src/party/fakeTalk.js
 99ca3da9aaf6e02d49ad 1744 - src/party/feet.js
-8771d03506729e677cd0 13867 - src/party/film.js
+fbfa6a190dad28aaae83 14311 - src/party/film.js
 e754165869a1a48d2f5d 13820 - src/party/fishing.js
 df05fb6527bbec4693c4 7528 - src/party/fishingSet.js
 edbb3452bb586d866d92 24658 - src/party/flootHUD.js
@@ -20771,9 +20771,9 @@ f8e1c1fcba22a6a0264e 5331 - src/party/hoopsTend.js
 6a6a2cddc823811b13db 8593 - src/party/jokes.js
 e45f526e3fe0c5d5b322 8213 - src/party/killcam.js
 4f1f6ae505e0f74a4f5f 2055 - src/party/kinds.js
-40d2374d5c1e8d86ce67 21902 - src/party/kingdom.js
+e346afe6a9f1c9b386b3 21995 - src/party/kingdom.js
 05db631020de95496541 7873 - src/party/kingdomHUD.js
-c0958d8af3c277141e8a 9072 - src/party/kingdomSet.js
+82af66322654a744a5e2 9629 - src/party/kingdomSet.js
 3db270bd5c80f41911f5 3334 - src/party/landmarks.js
 e800d90499618befecff 6091 - src/party/loadout.js
 d2daed18df823dfcee28 20497 - src/party/longshot.js
@@ -20798,6 +20798,8 @@ dab29714c535d2221aa0 7954 - src/party/parkBall.js
 c7f73c145f72cb464964 15443 - src/party/parkHUD.js
 e2712eff6517cb0f0b0e 16108 - src/party/parkSet.js
 ddda1d8d3da4f073fd07 10073 - src/party/phones.js
+1724ec4b427102ed8d6a 3244 - src/party/pinFlight.js
+c0746e65ecc7f929e82c 9293 - src/party/pins.js
 e12562f914a65dfc0734 51845 - src/party/pitch.js
 227d42847547748524a6 10762 - src/party/pitchHUD.js
 d4f0a57a2a88edbb8b43 21384 - src/party/pitchMind.js
@@ -21169,6 +21171,7 @@ c65cb4eb51aa9853eba1 5095 - test/phone-fit.js
 08999672da359b67acf8 11748 - test/phones.test.mjs
 dda1aaadaddca9e29089 3780 - test/photo.test.mjs
 2df56407fd13a08b7178 4333 - test/picker.test.mjs
+e0f45c91539dfa72f160 5045 - test/pins.test.mjs
 565c269182d148c2427d 3446 - test/pitch-look.js
 69be6b56a7da1abb1739 9835 - test/pitwall.test.mjs
 6f1ed6df5dfc07975b1c 2908 - test/play-atlas.mjs

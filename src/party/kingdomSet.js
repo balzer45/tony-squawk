@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { C, INK, HIDE, canvas, deck, disc, many, mesh, paint, put } from './setkit.js';
 import { merged } from '../render/gear.js';
 import { LANDS } from './quizPool.js';
+import { wrapAngle } from '../core/math.js';
+import { cutting } from './cut.js';
+import { Pins } from './pins.js';
+import { sideOf } from './pinFlight.js';
+import { shotOf } from './film.js';
 import { HUB, PLACES, colorOf, givesPin, TREES } from './kingdom.js';
 
 const PI = Math.PI, cyl = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), box = (a, b, c) => new THREE.BoxGeometry(a, b, c), cone = (r, h, n = 20) => new THREE.ConeGeometry(r, h, n), ball = (r) => new THREE.SphereGeometry(r, 24, 16);
@@ -18,7 +23,8 @@ const SCENES = [
 const CASTLE = () => { const L = [['#f6dfe9', cyl(2.5, 2.8, 2.6, 8).translate(0, 1.3, 0)], ['#f6dfe9', cyl(1.5, 1.6, 2.2, 8).translate(0, 3.6, 0)], ['#f6dfe9', cyl(0.75, 0.8, 2.4, 12).translate(0, 5.6, 0)], ['#4f7fd6', cone(1.05, 2.4, 12).translate(0, 8, 0)], ['#ffd21f', ball(0.2).translate(0, 9.3, 0)], ['#5b2a7d', box(1.1, 1.7, 0.2).translate(0, 0.85, -2.62)], ['#ffd21f', box(1.4, 0.16, 0.24).translate(0, 1.8, -2.62)]]; for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2 + PI / 6, x = Math.sin(a) * 2.6, z = Math.cos(a) * 2.6; L.push(['#ffeef5', cyl(0.5, 0.55, 3.6 + (k % 2) * 0.7, 12).translate(x, 1.8 + (k % 2) * 0.35, z)], [k % 2 ? '#ff7fb8' : '#4f7fd6', cone(0.72, 1.7, 12).translate(x, 4.45 + (k % 2) * 0.7, z)]); } return L; };
 const label = (text, color) => canvas(512, 128, (g, w, h) => { let z = 62; do g.font = `${z}px "Arial Rounded MT Bold",system-ui`; while (g.measureText(text).width > w - 60 && (z -= 2) > 20); g.fillStyle = INK; g.beginPath(); g.roundRect(4, 10, w - 8, h - 20, 50); g.fill(); g.strokeStyle = color; g.lineWidth = 7; g.stroke(); g.fillStyle = color; g.textAlign = 'center'; g.fillText(text, w / 2, h / 2 + z * 0.35); });
 
-export function kingdomSet(s, scene) {
+export function kingdomSet(s, scene, ses) {
+  const badges = ses?.models ? new Pins(ses, scene) : null;
   const L = LANDS[s.trip.set], n = PLACES.length, solid = (list) => new THREE.Mesh(merged(list), paint('#ffffff', { vertexColors: true })); disc(scene, 23.5, deck('#4fae72', '#5dbb7e', '#ffe9b0', 'daisy'), paint('#7a4a2e'));
   mesh(scene, new THREE.RingGeometry(15.2, 18.8, 96).rotateX(-PI / 2), paint('#f3dcb0'), 0, 0.02, 0).castShadow = false; for (let c = 0; c < 6; c++) { const a = (c / 6) * PI * 2, m = mesh(scene, new THREE.PlaneGeometry(2.7, 13).rotateX(-PI / 2), paint('#f3dcb0'), Math.sin(a) * 9.4, 0.015, -Math.cos(a) * 9.4); m.rotation.y = -a; m.castShadow = false; }
   mesh(scene, new THREE.CircleGeometry(5.4, 48).rotateX(-PI / 2), paint('#f3dcb0'), 0, 0.025, 0).castShadow = false;
@@ -32,7 +38,8 @@ export function kingdomSet(s, scene) {
   for (const [x, z, size, i] of TREES) put(trees, k++, x, 0, z, size, undefined, undefined, 0, i, 0); for (; k < 54; k++) trees.setMatrixAt(k, HIDE);
   // Where the bird whose turn it is can go.
   const rings = many(scene, new THREE.TorusGeometry(1.45, 0.14, 10, 40).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 14, false), arrow = mesh(scene, cone(0.7, 1.5, 4).rotateX(PI), paint('#ffd21f', { emissive: '#ff9a00', emissiveIntensity: 0.5 }), 0, -50, 0, false), glow = mesh(scene, new THREE.TorusGeometry(1.05, 0.1, 8, 36).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0, -50, 0, false);
-  return { update(dt, t, view) {
+  return { film(dt, view) { if (cutting(s) && s.cut.kind === 'pin' && view[s.cut.who]) { const v = view[s.cut.who]; v.chest = badges?.chest[s.cut.who]; shotOf(s, view); const [a] = sideOf(s, view), k = Math.min(1, (s.span - s.left) * 3); v.psi = v.psi + wrapAngle(a - v.psi) * k; } }, update(dt, t, view) {
+    badges?.update(view);
     const b = s.birds[s.turn], v = view[s.turn], choose = s.stage === 'go'; for (let i = 0; i < 14; i++) { const id = choose ? s.opts[i] : undefined; if (id === undefined) { rings.setMatrixAt(i, HIDE); continue; } const p = PLACES[id], on = i === s.pick, r = id === HUB ? 3.4 : p.kind === 'pin' ? 1.35 : 1; put(rings, i, p.x, 0.28, p.z, r * (on ? 1.08 : 0.95), on ? 1.6 : 1, r * (on ? 1.08 : 0.95)); rings.setColorAt(i, C.set(on ? '#ffffff' : givesPin(s, b, id) ? '#ffd21f' : '#7a4fb0')); } rings.instanceMatrix.needsUpdate = true; if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
     if (choose && s.opts[s.pick] !== undefined) { const p = PLACES[s.opts[s.pick]]; arrow.position.set(p.x, (p.id === HUB ? 10.5 : 3.4) + Math.sin(t * 3) * 0.25, p.z); arrow.rotation.y = t; } else arrow.position.y = -50;
     if (v && s.phase === 'play' && s.stage !== 'won') { glow.position.set(v.x, 0.3, v.z); glow.material.color.set(b.color); } else glow.position.y = -50; pins.forEach((p, i) => { p.g.rotation.y = i === 3 ? t * 0.25 : 0; });

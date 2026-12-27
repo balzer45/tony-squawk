@@ -8,7 +8,7 @@ export const CUTS = {
   lead: [3, 3, ['low', 'close'], 'great', true, (c, N) => N(c.who), () => 'A new bird in the lead'],
   blank: [1, 3, ['sweep'], 'groan', false, () => 'Nobody? Again?', () => 'Two in a row that nobody knew'],
   duel: [1, 4.4, ['one', 'other', 'duo'], 'suspense', false, (c, N) => `${N(c.who)} or ${N(c.pal)}?`, () => 'One last clue decides it'],
-  pin: [8, 3, ['low', 'close'], 'great', true, (c, N) => N(c.who), (c) => (c.n === 1 ? 'The first pin is always the shiniest' : `${n2(c.n)[0].toUpperCase()}${n2(c.n).slice(1)} pins of ${n2(c.of)}. Halfway there`)],
+  pin: [60, 5, ['fly'], 'spotlight', false, (c, N) => N(c.who), (c) => `The ${c.what} pin${c.n === 1 ? '. The first one is always the shiniest' : c.n === c.of ? '. That was the last one' : c.n * 2 === c.of ? '. Halfway there' : `, number ${n2(c.n)} of ${n2(c.of)}`}`],
   gate: [6, 4, ['close', 'castle'], 'quest', true, (c, N) => N(c.who), () => 'Has all the pins. Now for the castle'],
   meet: [2, 3, ['duo'], 'honk', false, (c, N) => `${N(c.who)} and ${N(c.pal)}`, () => 'Fancy meeting you here'],
   final: [6, 3.8, ['castle', 'close'], 'suspense', false, (c, N) => N(c.who), () => 'One question, for the whole kingdom'],
