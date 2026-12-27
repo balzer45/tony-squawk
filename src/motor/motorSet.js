@@ -22,7 +22,7 @@ import { MotorSound } from './motorSound.js';
 import { RaceRadio } from './raceRadio.js';
 import { Cockpit, RATIO } from './cockpit.js';
 import { buzzOf, padInto } from './hands.js';
-import { pushWheel, restWheel } from '../input/wheels.js';
+import { forceOf, pushWheel, restWheel, resumeForce } from '../input/force.js';
 import { REAL, photoKit, realistic } from './photo.js';
 
 const { PI, sin, cos, abs, min, max, hypot, exp } = Math, V = new THREE.Vector3(), W = new THREE.Vector3(), U = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), N4 = new THREE.Matrix4(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0), C = new THREE.Color(), EU = new THREE.Euler();
@@ -147,7 +147,7 @@ export function motorSet(s, scene, ses) {
     let mine = true; for (const b of ses.humans) {
       const p = players[b.human]; if (!p) continue;
       if (!p.rim && b.cars?.rig && p.raw !== undefined && !p.keys) p.rim = { turn: abs(p.raw) < 0.0015 ? 0 : p.raw, up: !!p.r1, down: !!p.l1, gear: 0 }; /* a wheel that passes itself off as a pad */
-      if (p.rim) { const own = b.cars?.turn ?? 900; p.wheel = true; p.steer = clamp((p.rim.turn * own) / (T.kind === 'grand' ? 360 : 620), -1, 1); p.gup = p.rim.up; p.gdown = p.rim.down; p.r1 = !!p.sq; p.lookBack = false; p.l1 = !!p.l3; p.jump = p.jump && s.flag !== 'green'; const g = p.rim.gear; if (g > 0 && b.gear !== g) { p.gup = b.gear < g && (e2 = !e2); p.gdown = b.gear > g && (e2 = !e2); } const turned = p.rim.turn; pushWheel(-clamp(turned * 5, -1, 1) * clamp(0.12 + Math.abs(b.lat ?? 0) * (T.kind === 'grand' ? 0.17 : 0.3), 0, 0.85) * (1 - 0.55 * (b.skid ?? 0)) + (Math.random() - 0.5) * (b.rough ?? 0) * 0.5); }
+      if (p.rim) { const own = b.cars?.turn ?? 900; p.wheel = true; p.steer = clamp((p.rim.turn * own) / (T.kind === 'grand' ? 360 : 620), -1, 1); p.gup = p.rim.up; p.gdown = p.rim.down; p.r1 = !!p.sq; p.lookBack = false; p.l1 = !!p.l3; p.jump = p.jump && s.flag !== 'green'; const g = p.rim.gear; if (g > 0 && b.gear !== g) { p.gup = b.gear < g && (e2 = !e2); p.gdown = b.gear > g && (e2 = !e2); } const turned = p.rim.turn * own / 900, t = performance.now(), W = (b.wheelAt ??= (resumeForce(own), { turned, t, spin: 0 })); if (t > W.t) { W.spin += ((turned - W.turned) / Math.max(0.004, (t - W.t) / 1000) - W.spin) * 0.5; W.turned = turned; W.t = t; } pushWheel(forceOf(b, turned, W.spin, T.kind, Math.random() - 0.5), { id: p.rim.id, strength: b.cars?.force, flip: b.cars?.flip }, t); }
       else if (mine && b.cars?.hands === 'mouse' && ses.input?.slots?.[b.human]?.index < 0) { mine = false; listen(); p.mouse = true; if (!p.steer) p.steer = Math.sign(mouse.x) * max(0, abs(mouse.x) - 0.03) / 0.97; p.throttle = max(p.throttle ?? 0, mouse.gas ? 1 : 0); p.brake = max(p.brake ?? 0, mouse.brk ? 1 : 0); if (mouse.t > 0) mouse.t -= dt; else if (mouse.rolls.length) { mouse.go = mouse.rolls.shift(); mouse.t = 0.09; } p.gup = (mouse.t > 0.045 && mouse.go > 0) || !!p.fire; p.gdown = (mouse.t > 0.045 && mouse.go < 0) || !!p.lookBack; }
       else padInto(p, b.cars, s.flag === 'green' || s.flag === 'quali');
     } return players;

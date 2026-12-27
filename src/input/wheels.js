@@ -1,4 +1,4 @@
-// Racing wheels: which ones there are, where their pedals and paddles sit, and force feedback for the ones that can be reached from a browser.
+// Racing wheels: which ones there are, where their pedals and paddles sit, and what they say. What they feel is in force.js.
 import { clamp } from '../core/math.js';
 
 const B = (b) => ({ b }), A = (a, s, r) => ({ a, s, r }), HAT = { 'D-pad up': { a: 9, hat: -1 }, 'D-pad right': { a: 9, hat: -3 / 7 }, 'D-pad down': { a: 9, hat: 1 / 7 }, 'D-pad left': { a: 9, hat: 5 / 7 } }, TURN = { 'Left stick right': A(0, 1, 0), 'Left stick left': A(0, -1, 0) };
@@ -16,13 +16,4 @@ export function awake(raw, seen, map = null, rest = new Map()) { if (!raw) retur
   for (let i = 1; i < axes.length && i < 9; i++) { const k = `${raw.index}/${i}`; if (axes[i] !== 0) seen.add(k); if (!seen.has(k)) { axes[i] = own[i] ?? 1; continue; } if (learn) { if (!rest.has(k) && Math.abs(axes[i]) > 0.5) rest.set(k, Math.sign(axes[i])); if (rest.get(k) === -1) axes[i] = -axes[i]; } }
   return { index: raw.index, id: raw.id, connected: raw.connected, mapping: raw.mapping, buttons: raw.buttons, axes, vibrationActuator: raw.vibrationActuator, hapticActuators: raw.hapticActuators }; }
 /** What a wheel says beyond what every pad says: its exact angle, the paddles and the gear in the gate. */
-export function readWheel(raw, pad, map) { const W = wheelOf(raw?.id); if (!W) return null; const src = map?.['Left stick right'], v = src?.a !== undefined ? (raw.axes[src.a] ?? 0) * (src.s ?? 1) : raw.axes[0] ?? 0; let gear = 0; if (W.shift >= 0 && raw.buttons.length > W.shift + 5) for (let i = 0; i < 7; i++) if (raw.buttons[W.shift + i]?.pressed) gear = i < 6 ? i + 1 : -1; return { turn: Math.abs(v) < 0.0015 ? 0 : clamp(v, -1, 1), up: !!pad.buttons[5]?.pressed, down: !!pad.buttons[4]?.pressed, gear }; }
-
-// ---------- force feedback. Browsers have no word for it, but Logitech's classic wheels understand short messages sent to them directly (Chrome and Edge, after the player has allowed it).
-let dev = null, sent = 0, last = 128; const LOGI = [0xc24f, 0xc29b, 0xc299, 0xc29a, 0xc260, 0xc267];
-export const hasForce = () => typeof navigator !== 'undefined' && !!navigator.hid; export const forceName = () => (dev?.opened ? dev.productName : '');
-const send = (...b) => dev?.sendReport(0, new Uint8Array([...b, 0, 0, 0, 0, 0, 0, 0].slice(0, 7))).catch(() => { dev = null; });
-export async function connectForce(degrees = 900) { try { const [d] = await navigator.hid.requestDevice({ filters: LOGI.map((productId) => ({ vendorId: 0x046d, productId })) }); if (!d) return false; if (!d.opened) await d.open(); dev = d; await send(0xf5); const r = Math.min(900, degrees); await send(0xf8, 0x81, r & 255, r >> 8); return true; } catch { return false; } }
-/** f: -1 pulls left, 1 pulls right. */
-export function pushWheel(f, now = performance.now()) { if (!dev?.opened || now - sent < 12) return; const v = Math.round(128 - clamp(f, -1, 1) * 100); if (v === last && now - sent < 200) return; sent = now; last = v; send(0x11, 0x08, v, 0x80); }
-export function restWheel() { if (dev?.opened) { last = 128; send(0x13); } }
+export function readWheel(raw, pad, map) { const W = wheelOf(raw?.id); if (!W) return null; const src = map?.['Left stick right'], v = src?.a !== undefined ? (raw.axes[src.a] ?? 0) * (src.s ?? 1) : raw.axes[0] ?? 0; let gear = 0; if (W.shift >= 0 && raw.buttons.length > W.shift + 5) for (let i = 0; i < 7; i++) if (raw.buttons[W.shift + i]?.pressed) gear = i < 6 ? i + 1 : -1; return { id: raw.id, turn: Math.abs(v) < 0.0015 ? 0 : clamp(v, -1, 1), up: !!pad.buttons[5]?.pressed, down: !!pad.buttons[4]?.pressed, gear }; }

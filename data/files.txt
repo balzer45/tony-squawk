@@ -1,8 +1,9 @@
-# 0.119.1
+# 0.120.0
 5c349448f06aed959e6f 445 x Play.command
-1aed10853ccd2285f950 14320 - README.md
+e37ef0329e08cd9d0259 14596 - README.md
 8cd082b15324fa1f8f7e 1772 x Tony Squawk (Linux).sh
 ed879f64f71afa994771 917 - Tony Squawk (Windows).bat
+e6b8b79207618b8304ee 1112 x Wheel force feedback (Linux).sh
 adb7cdd033e5bf1f8403 4397 - data/ai.json
 da2b5fe64bf4856c745e 411 - data/app.webmanifest
 577534cdfc0bc6bcffd2 15522 - data/biomes.json
@@ -916,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 52d5c422c1f964327c1c 6440 - data/upgrades.json
-df79285969549d26aae4 23 - data/version.json
+92c31acee865a2605d75 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20455,10 +20456,10 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 050bd685a4c8798d5f12 1825 - docs/11-voices.md
-b6a10ac4de423feadfc7 9145 - docs/2-physics-and-controllers.md
+b3a36d9f82034d6c2e79 10219 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 c15a57fad3dc58f6e091 16969 - docs/4-campaign-and-data.md
-335c13f789869e462459 27892 - docs/5-roadmap.md
+0156b09353e73b49883f 28160 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20496,8 +20497,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 7d4937d72b2db021752f 675006 - node_modules/three/build/three.module.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
-8b2b2ce4016f3c4041e4 528 - package-lock.json
-446bfc30314937acf9fc 234 - package.json
+3c50ec80686e55f6ebea 528 - package-lock.json
+73824a1cb2a2be34d0f1 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20613,9 +20614,10 @@ e1918d27e4109fb040f0 13799 - src/hangout/things.js
 5aeb98cf642eb67e1b57 24914 - src/hangout/yule.js
 63b041cb568be3aae019 19309 - src/input/InputManager.js
 fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
+7c42f45529fbfa3e7b7b 11572 - src/input/force.js
 b584b534f394e0a93a8a 11073 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
-d9647c0dd77ac63bb381 6561 - src/input/wheels.js
+311a2723510b2975b3e0 5244 - src/input/wheels.js
 40a800aaaba91822e635 111112 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 7f191c3db44bd81598c1 44089 - src/motor/carModel.js
@@ -20627,15 +20629,15 @@ b729f9d0fbed49a2e781 10930 - src/motor/champ.js
 91dc61de17d83eb68d64 14301 - src/motor/drama.js
 0a5bff6bffcedc3481f2 2966 - src/motor/driver.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
-dcdff6d360c6cd4ffc98 3086 - src/motor/garage.js
-7cff7c6d652cbc3eff42 11746 - src/motor/garageMenu.js
+8e3c68dec76ba2f205ca 3212 - src/motor/garage.js
+9817a18922f6ab23372b 13447 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 15e40f7c1b01d0e509a9 3397 - src/motor/hands.js
 c72cad234d04c2c1509b 59386 - src/motor/land.js
 ce09c6a9cea99047393e 4739 - src/motor/level.js
 7f49960b4bc8d9265d74 2978 - src/motor/line.js
 f1b668b7dc524363c30d 20832 - src/motor/motorHUD.js
-bb99832b58bcb86c6d9a 42047 - src/motor/motorSet.js
+7673ef91ca93657c86a2 42234 - src/motor/motorSet.js
 05abd74e9ed0bfee2de5 25209 - src/motor/motorSound.js
 6b9784984d6416447962 40403 - src/motor/outlines.js
 7c8c204feb8f74468c10 24546 - src/motor/photo.js
@@ -21047,6 +21049,7 @@ cba8c9876199d5e9c005 6057 - test/flock.test.mjs
 bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
+6c273e431a786fa758d4 9412 - test/force.test.mjs
 2c334aed665f397a8e22 8226 - test/fowl.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
 c1c889113cc2e5c7c676 1587 - test/fun.test.mjs
