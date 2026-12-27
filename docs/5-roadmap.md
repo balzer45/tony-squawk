@@ -100,6 +100,7 @@
 | 94. Constructors | Two cars for every formula constructor, their own table, and a championship with two titles | Tests seat every field size in pairs and play whole years; points of drivers and constructors always add up to the same |
 | 95. Cars like on television | A realistic look for Flockcar and Formula Flamingo beside the classic one, new bodies and wheels for both cars, a view for sim rigs, Moza and PXN wheels, a resolution setting in pixels, and the calm stick as the usual steering | Tests check springs, brakes, smoke and the choice of look; day, night, damp and rain looked at on screen; both looks timed against each other |
 | 96. AMD FSR 1 | A third way to upscale in the graphics settings: crisp edges at a lower resolution, on any graphics chip | Compared with the full picture at 60% and 85%, and timed, on a Mac. Not tried on the Linux laptop |
+| 97. Smaller updates | An update downloads only the files that changed, a few MB instead of 550, each checked by its fingerprint; the whole game only when that fails | Tests with a stand-in for GitHub, and a real copy of 0.119.0 on a Mac |
 
 ## Next
 
