@@ -33,6 +33,6 @@ export const progress = { save: () => null };
 export const rollNow = () => progress.save()?.roll ?? newRoll();
 /** Write down how a level went. Returns { level, passed, stars, best, next: the level this opened or null }, or null when it was not a level. */
 export function rollDone(save, sim) {
-  if (!sim.roll) return null; const L = levelOf(sim.roll.n), us = sim.birds.filter((b) => b.human >= 0), stars = Math.max(0, ...us.map((b) => sim.game.stars(sim, b))), R = (save.roll ??= newRoll()), was = R.stars[L.n] ?? 0; for (let i = 0; i <= L.n; i++) R.stars[i] ??= 0; R.stars[L.n] = Math.max(was, stars);
+  if (!Number.isInteger(sim.roll?.n)) return null; const L = levelOf(sim.roll.n), us = sim.birds.filter((b) => b.human >= 0), stars = Math.max(0, ...us.map((b) => sim.game.stars(sim, b))), R = (save.roll ??= newRoll()), was = R.stars[L.n] ?? 0; for (let i = 0; i <= L.n; i++) R.stars[i] ??= 0; R.stars[L.n] = Math.max(was, stars);
   const next = stars && L.n + 1 < LEVELS50 && R.open <= L.n ? L.n + 1 : null; if (next !== null) R.open = next; return { level: L, passed: stars > 0, stars, best: R.stars[L.n], next };
 }

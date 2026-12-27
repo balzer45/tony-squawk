@@ -70,6 +70,8 @@ Choose Flamingsketball in the room, then Season mode. Up to eight players, from 
 
 **Flootball and Beaksball** have Season mode and Career mode in the room as well. The office stays on the host's screen; the others wait in the room and come along to every match, on either side.
 
+**Flamin-Ace, Flamingolf and the Beakathlon** have them too. In a season everybody in the room enters the tournaments with their own flamingo. Whoever has no match takes over one of the rivals, or watches: Settings, Players without a match.
+
 Basketball matches on a LAN have a bench on both sides, so substitutions and timeouts work for every player. In quick play every flamingo brings the skills and badges of its own career; **Skills and badges** in the room makes everybody the same instead.
 
 **Editing rosters.** In a season on a LAN only the computer that has the season can edit rosters. Everybody else sees the changes at once.

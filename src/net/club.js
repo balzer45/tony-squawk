@@ -4,6 +4,8 @@ import { brains } from '../party/hoopsSliders.js';
 import { createSeason } from '../party/seasonMenu.js';
 import { createSport } from '../party/sportMenu.js';
 import { SPORTS, sportOf } from '../party/sportKinds.js';
+import { createTour } from '../party/tourMenu.js';
+import { TOURS, tourOf } from '../party/tourKinds.js';
 import { levelFor } from '../party/sportLeague.js';
 import { LEVELS, partsFitted } from '../party/cup.js';
 import { setupOf } from '../party/setups.js';
@@ -20,15 +22,15 @@ export function createClub(ctx, net) {
     } });
   // The other sports. The office stays on the host's screen, and the others wait in the room and come along to every match.
   const sports = {}; let at = null; const quit = () => { at = null; net.lobby(); net.update(); }, usual = () => (LEVELS[net.prefs.level].off ? 1 : net.prefs.level);
-  const sportFor = (id) => (sports[id] ??= createSport({ ...ctx, humans: () => net.people().map((h) => ({ ...h, level: levelFor(partsFitted({ upgrades: h.up ?? {} })) })), home: 'Back to the LAN room', leave: quit, levels: LEVELS.filter((l) => !l.off).map((l, i) => [i, l.name, '']), level: usual,
+  const sportFor = (id) => (sports[id] ??= (tourOf(id) ? createTour : createSport)({ ...ctx, humans: () => net.people().map((h) => ({ ...h, level: levelFor(partsFitted({ upgrades: h.up ?? {} })) })), home: 'Back to the LAN room', leave: quit, levels: LEVELS.filter((l) => !l.off).map((l, i) => [i, l.name, '']), level: usual,
     scene() { ctx.state('menu'); ctx.lineup(net.seats().map((p) => ({ ...p.look, gear: { ...p.up } }))); },
     kick(job) {
       let hs = []; const skill = LEVELS[job.level].skill, make = () => { hs = net.people(); return job.sides(hs, (i) => net.keptSide(hs[i])); }, begin = (folk) => { const M = job.field(hs, skill, folk); net.run({ kind: 'party', season: true, id, extra: job.extra(M, setupOf(net.prefs, id)), seed: `${randomSeedName()}/0`, skill, level: job.level, entrants: M.birds }); };
-      if (job.alone && net.people().length < 2) return begin(make().folk); net.askSides({ back: () => sportFor(id).office(), make, start: begin });
-    } }, sportOf(id)));
+      if (job.direct) { hs = net.people(); return begin(null); } if (job.alone && net.people().length < 2) return begin(make().folk); net.askSides({ back: () => sportFor(id).office(), make, start: begin });
+    } }, tourOf(id) ?? sportOf(id)));
   const idList = (a) => (Array.isArray(a) ? a : []).slice(0, 6).map((x) => text(x, 12));
   return {
-    get on() { return on; }, get boss() { return boss; }, get season() { return at ? sportFor(at) : season; }, /** What the others read in the room while the host sits in an office. */ get office() { return at ? `${SPORTS[sportOf(at)].name}, the league` : ''; },
+    get on() { return on; }, get boss() { return boss; }, get season() { return at ? sportFor(at) : season; }, /** What the others read in the room while the host sits in an office. */ get office() { return !at ? '' : tourOf(at) ? `${TOURS[tourOf(at)].name}, the tour` : `${SPORTS[sportOf(at)].name}, the league`; },
     open(what, id = 'hoops') { if (id !== 'hoops') { at = id; net.update(); return sportFor(id).open(what); } at = null; on = true; net.update(); season.open(what === 'career' ? 'career' : 'season'); },
     crowd() { if (at) return sportFor(at).crowd(); if (on && host()) season.crowd(); }, off() { on = false; at = null; boss = ''; back = null; }, look: () => { if (back) season.heard(back, false, folk); },
     /** From another computer: an idea for a trade. */

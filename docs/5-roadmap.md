@@ -93,6 +93,7 @@
 | 87. Flamin-Ace | Arcade tennis for one to four, and the Racket Club in Playtown | Whole matches of computers end with a proper score on every court; serves land in the box; every shot clears the net; a slow-handed simulated person beats easy rivals; every court viewed in the browser |
 | 88. The Grand Tour quest | After the story: Marguerite's five sheets of map, twenty runs of four kinds, a duel with Cornelius Crumple on every sheet, and one great run against everybody | `test/play-atlas.mjs` plays every sheet to the end with a stand-in driver; tests for unlocking, stamps, doors, prizes and old results; every scene and picture looked at |
 | 89. Two more leagues | Season mode and career mode for Flootball and Beaksball, alone, together and on a LAN | Tests play six years, whole careers and real matches between clubs; 132 screens walked through at four window sizes for squeezed text; a league match between two computers played to the end |
+| 90. Three tours | Season mode and career mode for Flamin-Ace, Flamingolf and the Beakathlon: world ranking, draws, leaderboards, big weeks | Tests play six years, whole careers and real rounds; 114 screens walked through at four window sizes; a tennis tour between two computers |
 
 ## Next
 
