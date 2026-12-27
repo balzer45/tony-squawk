@@ -14,6 +14,7 @@ const heard = (w, rows) => { const t = tally([...new Set(rows.map((r) => r[0]))]
 import { CASES, CHAT, HOW as FHOW } from './fake.js';
 import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
 import { BOTS, GAB, GAB_IDS, LONG, PACE } from './gab.js';
+import { COURTS as TENNIS_COURTS, LENGTHS as TENNIS_LEN } from './tennis.js';
 import { HITTING, PITCHING, THROWING } from './park.js';
 import { CLUBS, CLUB_IDS, WINGS, nextClub } from './hoopsTeams.js';
 import { LEAGUE, shirt } from './hoopsLeague.js';
@@ -96,6 +97,11 @@ export const SETUPS = {
     start: { what: 'park', innings: 3, hit: 'zone', pitch: 'meter', arm: 'aim', sides: 'mixed' }, rows: (o, crew = 1) => [['what', 'What to play', o.what === 'park' ? 'The ballpark' : 'The backyard'], ...(o.what === 'park' ? [['innings', 'Innings', o.innings], ['hit', 'Hitting', HITTING[o.hit][0]], ['pitch', 'Pitching', PITCHING[o.pitch][0]], ['arm', 'Throwing', THROWING[o.arm][0]], ...(crew > 1 ? [['sides', 'You play', o.sides === 'mixed' ? 'Against each other' : 'On the same team']] : [])] : [])],
     list: (o, k) => { const of = (T) => Object.entries(T).map(([id, [n, w]]) => [id, n, w]); return { what: [['park', 'The ballpark', 'Nine a side, a real field and real rules'], ['yard', 'The backyard', 'Two quick innings on a small field, a few birds a side']], innings: [[1, '1 inning'], [3, '3 innings', 'About a quarter of an hour'], [6, '6 innings'], [9, '9 innings', 'Exactly as long as the real thing']], hit: of(HITTING), pitch: of(PITCHING), arm: of(THROWING), sides: [['mixed', 'Against each other'], ['together', 'On the same team', 'All of you against the computers']] }[k]; }, put(o, k, v) { o[k] = v; },
     extra: (o) => (o.what === 'park' ? { base: { innings: o.innings, hit: o.hit, pitch: o.pitch, arm: o.arm, sides: o.sides } } : {}), ok: (o) => ['park', 'yard'].includes(o.what) && [1, 3, 6, 9].includes(o.innings) && !!HITTING[o.hit] && !!PITCHING[o.pitch] && !!THROWING[o.arm] && ['mixed', 'together'].includes(o.sides),
+  },
+  tennis: {
+    start: { len: 'short', court: 'any', two: 'pairs', wild: true, sides: 'mixed' }, rows: (o, crew = 1) => [['len', 'Match', TENNIS_LEN[o.len].name], ['court', 'Court', o.court === 'any' ? 'Surprise me' : TENNIS_COURTS[o.court].name], ['two', 'On court', o.two === 'pairs' ? 'In pairs' : 'One against one'], ['wild', 'Hot shots', o.wild ? 'On' : 'Off'], ...(crew > 1 ? [['sides', 'You play', o.sides === 'mixed' ? 'Against each other' : 'On the same team']] : [])],
+    list: (o, k) => ({ len: Object.entries(TENNIS_LEN).map(([i, L]) => [i, L.name, { quick: 'Two minutes', short: 'Four points a game, like the real thing', set: 'Six games. Sit down for this one' }[i] ?? '']), court: [['any', 'Surprise me'], ...Object.entries(TENNIS_COURTS).map(([i, C]) => [i, C.name, C.note])], two: [['pairs', 'In pairs', 'Two against two when there are birds enough'], ['one', 'One against one', 'With more birds, the others wait on the bench and come on in turn']], wild: [[true, 'On', 'A gauge, hot shots and the Grand Squawk'], [false, 'Off', 'Only the five shots']], sides: [['mixed', 'Against each other'], ['together', 'On the same team', 'All of you against the computers']] })[k], put(o, k, v) { o[k] = v; },
+    extra: (o) => ({ tennis: { len: o.len, wild: o.wild, two: o.two === 'pairs', together: o.sides === 'together', ...(o.court === 'any' ? {} : { court: o.court }) } }), ok: (o) => !!TENNIS_LEN[o.len] && (o.court === 'any' || !!TENNIS_COURTS[o.court]) && ['pairs', 'one'].includes(o.two) && typeof o.wild === 'boolean' && ['mixed', 'together'].includes(o.sides),
   },
   decathlon: {
     start: { plan: 'all' }, rows: (o) => [['plan', 'Events', PROGRAMMES[o.plan][0]]], list: () => Object.entries(PROGRAMMES).map(([k, [n, w]]) => [k, n, w, { see: `deca:${k}` }]), put(o, k, v) { o[k] = v; },

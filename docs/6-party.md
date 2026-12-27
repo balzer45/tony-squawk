@@ -1,6 +1,6 @@
 # 6. Party mode
 
-Nineteen minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. A minigame opens in Party when your campaign reaches the chapter whose hangout has it (`gameOpen` in `cup.js`); on a LAN the host's campaign decides. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
+Twenty minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. A minigame opens in Party when your campaign reaches the chapter whose hangout has it (`gameOpen` in `cup.js`); on a LAN the host's campaign decides. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
 
 The rules run in Node without a screen, like the racing: `PartySim.js` is the shared engine (run, jump, glide, dash, shove) at 60 steps a second, and each game plugs its own rules and rival brain into it.
 
@@ -10,8 +10,9 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | `opsModes.js`, `opsMaps.js`, `opsGuns.js`, `opsStreaks.js` | Beak Ops: modes and twists, maps, guns with attachments and loadouts, killstreaks |
 | `opsSet.js`, `opsScenery.js`, `guns.js`, `opsHUD.js`, `loadout.js` | How it looks: guns in hand, each map's own scenery, the models, the overlay, the loadout screen |
 | `isle.js`, `royale.js`, `isleSet.js`, `royaleHUD.js` | The battle royale: the island, its rules and rivals, how it looks, its overlay and maps |
-| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `decathlon.js`, `fishing.js` | The nineteen games |
+| `games.js`, `rollout.js`, `longshot.js`, `ops.js`, `royale.js`, `brawl.js`, `baseball.js`, `hoops.js`, `golf.js`, `decathlon.js`, `fishing.js` | The twenty games |
 | `hoops.js`, `hoopsGame.js`, `hoopsTeams.js`, `hoopsSet.js`, `hoopsHUD.js`, `hoopsCam.js`, `hoopsMoves.js`, `hoopsCoach.js`, `hoopsPlays.js`, `hoopsMotion.js`, `hoopsSpace.js`, `hoopsZone.js`, `hoopsOrders.js`, `hoopsPause.js`, `hoopsClock.js`, `hoopsCards.js`, `hoopsPass.js`, `hoopsRefs.js`, `arenaSet.js`, `season.js`, `seasonMenu.js` | Basketball: the ball, the rules, the clubs, how it looks, score and box score, the camera behind the play, what the buttons and the stick do, the coach, the plays and who guards whom, moving without the ball, zones, skills and badges, passing, the referees, the arena, season mode and its screens |
+| `tennis.js`, `tennisSet.js`, `tennisHUD.js` | Flamin-Ace: the shots, the scoring and the rivals; the court; the scoreboard |
 | `golf.js`, `golfCourse.js`, `golfBall.js`, `golfCaddy.js`, `golfSet.js`, `golfHUD.js` | Golf: the rules, the holes, the ball, the advice and rivals, how it looks, the overlay |
 | `decathlon.js`, `decaEvents.js`, `decaSet.js`, `decaHUD.js` | Beakathlon: the running order, the ten events and their rivals, the stadium, the overlay |
 | `setups.js` | The choices on the rules cards of basketball and golf, here and on a LAN |
@@ -87,6 +88,8 @@ Hold crouch to go prone. You can keep firing on the way down, so drop shots work
 What stands round the towns (chimneys, crane legs, the cathedral's glass) is listed once in `landmarks.js`; the painter and the walls both read it, so what you see is what is solid. `test/solid.test.mjs` pushes birds into everything on the island and in all Beak Ops maps, and compares every painted surface at body height with the walls.
 
 Rivals choose a town, loot, fight, heal and run from the haze by the same rules, and know their way through every building.
+
+**Flamin-Ace.** Arcade tennis, singles or doubles, scored like the real thing. Five shots on four buttons; press early and hold to charge. `send` works out a flight that lands where it was aimed and always clears the net, so the only ways to lose a ball are to be too late or to aim badly. Harder shots carry more spin (`g` grows with the charge); without it the net would slow every ball to the same speed. Topspin answers slice and the other way round. Good shots fill `heat`: a third buys a hot shot, all of it the Grand Squawk, and either can be blocked by pressing at the last moment. Rallies past seven shots get faster. `foresee` finds where a ball lands and where it is best met: the ring on the floor and the rivals both use it. People are never benched for a computer. Five floors change the bounce.
 
 **Flamin-Go Long.** A flight is about a kilometre and thirty seconds, and each is harder than the last. Stick up dives for speed, stick down climbs. The dash button flaps: three times, and they grow back. Jump folds the wings, and opens them again.
 

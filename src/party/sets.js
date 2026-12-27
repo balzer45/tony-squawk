@@ -9,6 +9,7 @@ import { INK, M, Q, P, S, C, C2, E, HIDE, paint, mesh, many, put, canvas, deckAr
 import { opsSet } from './opsSet.js';
 import { brawlSet } from './brawlSet.js';
 import { baseballSet } from './baseballSet.js';
+import { tennisSet } from './tennisSet.js';
 import { parkSet } from './parkSet.js';
 import { flootSet } from './flootSet.js';
 import { golfSet } from './golfSet.js';
@@ -73,5 +74,5 @@ export const SETS = {
   },
   rollOut: rollSet,
   longShot: longShotSet,
-  brawl: brawlSet, baseball: (s, ...more) => (s.game.park ? parkSet : baseballSet)(s, ...more), flootball: flootSet, hoops: hoopsSet, fishing: fishingSet,
+  tennis: tennisSet, brawl: brawlSet, baseball: (s, ...more) => (s.game.park ? parkSet : baseballSet)(s, ...more), flootball: flootSet, hoops: hoopsSet, fishing: fishingSet,
 };
