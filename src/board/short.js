@@ -10,7 +10,7 @@ export const NORMAL = MAP_IDS.filter((id) => id !== 'shoebox');
 export const SHORT = {
   ops: (r, teams) => ({ mode: r.pick(teams ? ['tdm', 'conf'] : ['ffa', 'heavy', 'sick']), map: r.pick(NORMAL), twist: 'none', limit: 90 }),
   royale: () => ({ short: true, flock: 1 }), longShot: () => ({ flights: 1 }), golf: (r) => ({ round: { from: r.int(0, 17), holes: 1 } }), decathlon: (r) => ({ list: [r.pick(['dash', 'quarter', 'hurdles', 'long', 'spear', 'shot'])] }), baseball: () => ({ innings: 1 }), tennis: () => ({ tennis: { len: 'quick', wild: true, two: true } }),
-  quiz: () => ({ show: { len: 'dash', intro: false } }), kingdom: () => ({ trip: { len: 'dash' } }), flockcar: (r) => boardRace('flockcar', r), formula: (r) => boardRace('formula', r),
+  quiz: () => ({ show: { len: 'dash' } }), kingdom: () => ({ trip: { len: 'dash' } }), flockcar: (r) => boardRace('flockcar', r), formula: (r) => boardRace('formula', r),
   hoops: () => ({ deal: { size: 3, secs: 60, periods: 1, calls: 'street', calm: true } }),
 };
 export const shortFor = (id, seed, teams = false) => SHORT[id]?.(makeRng(`short/${seed}`), teams);

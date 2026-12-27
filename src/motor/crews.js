@@ -13,6 +13,15 @@ export const TEAMS = [
   ['Four Feathers', '#8d9298', '#f0431d', [['Nico Hulkenbird', 27], ['Gabi Birdoleto', 5]]],
   ['Golden Eagle', '#14151a', '#e2b64a', [['Checo Perch', 11], ['Valtteri Bottail', 77]]],
 ];
+/** Two cars for every constructor. picks: { car: constructor or null } for the cars with a player in them, n: how many cars there are, order: the constructors in the order they are filled up. Gives [constructor, first or second driver] for every car. A player takes the second seat first, so the team's leader stays on as team mate. */
+export function gridOf(picks, n, order) {
+  const out = Array(n).fill(null), left = TEAMS.map(() => [1, 0]), had = []; for (const [i, t] of Object.entries(picks)) { const free = (x) => x !== null && x !== undefined && left[x]?.length, want = free(t) ? t : order.find((x) => left[x].length === 2 && !had.includes(x)) ?? order.find(free); if (want === undefined) continue; out[i] = [want, left[want].shift()]; had.push(want); }
+  const rest = [...new Set([...had, ...order])].flatMap((t) => [...left[t]].sort().map((k) => [t, k])); for (let i = 0; i < n; i++) out[i] ??= rest.shift() ?? [i % TEAMS.length, 0]; return out;
+}
+/** How a driver of a constructor looks on the grid. */
+export const seatOf = ([t, k]) => { const T = TEAMS[t], d = T[3][k]; return { name: d[0], no: d[1], a: T[1], b: T[2], team: t, by: T[0], art: 0 }; };
+/** Points by constructor, best first: [{ team, points, cars: [birds] }]. The same points: whoever has the better single result. */
+export const makers = (birds) => { const M = new Map(); for (const b of birds) { const m = M.get(b.car.team) ?? { team: b.car.team, points: 0, cars: [] }; m.points += b.points; m.cars.push(b); M.set(b.car.team, m); } const top = (m) => Math.min(...m.cars.map((b) => b.place)); return [...M.values()].map((m) => ({ ...m, cars: m.cars.sort((a, b) => a.place - b.place) })).sort((a, b) => b.points - a.points || top(a) - top(b)); };
 /** Stock car entries: [driver, number, main color, second color, stripes: a number that picks the paint scheme]. The sponsors are shops from the hangouts. */
 const S = (list) => list.map(([name, no, a, b, art, by]) => ({ name, no, a, b, art, by }));
 export const ENTRIES = S([

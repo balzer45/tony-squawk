@@ -97,6 +97,7 @@
 | 91. The Beakiful Game | Real soccer with seasons and careers | Whole matches of computers end with believable scores; a slow-handed stand-in beats easy rivals and loses to the hardest; tests play six years and whole careers; 78 screens walked through at four window sizes |
 | 92. Friends and nemeses | Every bird remembers you, in the open world, in races and in the leagues | Tests check that what you do to one bird changes only that bird |
 | 93. Subjects explained | Dottie introduces every trivia subject, you can pick your own, and unclear clues were reworded | Every subject has its sentence; boards never mix up twin subjects; phones and board checked at narrow sizes |
+| 94. Constructors | Two cars for every formula constructor, their own table, and a championship with two titles | Tests seat every field size in pairs and play whole years; points of drivers and constructors always add up to the same |
 
 ## Next
 

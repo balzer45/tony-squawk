@@ -9,7 +9,8 @@ import { envFor, wallsAt, rainOn, roadOf, wearIn } from './road.js';
 import { planOf, steerTo } from './driver.js';
 import { ADAPT, ASSISTS, FASTEST, awake, cleanAssists, skillFor, tideFor } from './level.js';
 import { inGrip } from './hands.js';
-import { crewOf } from './crews.js';
+import { TEAMS, crewOf, gridOf, makers, seatOf } from './crews.js';
+import { makeRng as lots } from '../core/rng.js';
 import { drama, startDrama, touched } from './drama.js';
 
 const STEP = 1 / 60, hyp = Math.hypot, round = (v, k = 100) => Math.round(v * k) / k;
@@ -37,9 +38,11 @@ export function motorGame(kind, info) {
       s.laps = o.laps; s.planned = o.laps; s.frac = Math.min(1, o.laps / V.laps); s.scale = Math.min(9, s.frac ** -0.7); s.wet = { dry: 0, damp: 0.3, rain: 0.75 }[o.sky] ?? 0; if (s.wet && T.oval) s.wet = 0; s.damage = o.damage; s.rules = o.rules !== false; s.feel = o.feel; s.adapt = ADAPT[o.adapt][2]; { const R = s.birds.filter((b) => b.human < 0), mean = R.reduce((q, b) => q + b.skill, 0) / Math.max(1, R.length); for (const b of R) b.skill = o.fast === null ? awake(b.skill) : clamp(skillFor(o.fast) + (b.skill - mean) * 0.5, 0.02, 1.06); } s.clock = 0; s.flag = 'grid'; s.lights = 0; s.lead = 0; s.pace = null; s.stage = 0; s.stages = []; s.note = null; s.fast = null; s.finishers = 0;
       if (!grand && s.rules && o.laps >= 12) { let at = 0; for (const n of V.stages) { at += Math.max(3, Math.round(n * s.frac)); if (at < o.laps - 3) s.stages.push(at); } }
       if (grand && s.rules && o.laps >= 5 && !s.wet) s.twoKinds = true;
+      // Formula cars come in pairs: two to a constructor. A championship says who sits where (o.line), otherwise the players' garages do.
+      let line = null; if (grand && !o.same) { const r = lots(`${s.seed ?? 'race'}/teams`), deck = TEAMS.map((_, i) => i); for (let i = deck.length - 1; i > 0; i--) { const j = r.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; } line = Array.isArray(o.line) && o.line.length === s.birds.length ? o.line : gridOf(Object.fromEntries(s.birds.filter((b) => b.human >= 0).map((b) => [b.id, b.cars?.grand?.team ?? null])), s.birds.length, deck); }
       let rival = 0; s.birds.forEach((b, i) => {
-        const own = b.human >= 0 || !!o.same, K = b.cars?.[kind] ?? {}, crew = crewOf(kind, own && !grand ? 37 - (i % 4) : i); if (!own) { while (!grand && rival > 33) rival--; const c = crewOf(kind, grand ? i : rival++); Object.assign(crew, c); if (!b.tag) b.name = crew.name; }
-        b.car = { no: own ? K.no ?? (grand ? [7, 8, 9, 13][i % 4] : [8, 88, 99, 13][i % 4]) : crew.no, a: own ? b.color : crew.a, b: own ? K.trim ?? '#ffffff' : crew.b, art: own ? K.art ?? 0 : crew.art ?? 0, by: own ? 'Team Squawk' : crew.by, team: grand ? i % 11 : i }; if (own) b.color = b.car.a; else b.color = crew.a;
+        const own = b.human >= 0 || !!o.same, K = b.cars?.[kind] ?? {}, crew = crewOf(kind, own && !grand ? 37 - (i % 4) : i); if (!own) { while (!grand && rival > 33) rival--; const c = line ? seatOf(line[i]) : crewOf(kind, grand ? i : rival++); Object.assign(crew, c); if (line?.[i][2]) crew.name = line[i][2]; if (Number.isInteger(line?.[i][3])) crew.no = line[i][3]; if (!b.tag) b.name = crew.name; }
+        b.car = { no: own ? K.no ?? (grand ? [7, 8, 9, 13][i % 4] : [8, 88, 99, 13][i % 4]) : crew.no, a: own ? b.color : crew.a, b: own ? K.trim ?? '#ffffff' : crew.b, art: own ? K.art ?? 0 : crew.art ?? 0, by: own ? 'Team Squawk' : crew.by, team: line ? line[i][0] : grand ? i % 11 : i }; if (own && line) { const T = seatOf(line[i]); b.car.by = T.by; if (K.paint !== 'own') { b.car.a = T.a; b.car.b = T.b; } } if (own) b.color = b.car.a; else b.color = crew.a;
         const assists = cleanAssists(K.assists), spec = specOf(s, K.tune, b.S), compound = grand ? (s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : own ? K.tire ?? 'medium' : s.rng.pick(['soft', 'medium', 'medium', 'hard'])) : s.wet > 0.15 ? 'wets' : 'slick';
         const c = newCar(spec, { tire: compound, fuel: grand ? clamp((o.laps * T.len) / 305000 + 0.06, 0.1, 1) : 1 }); fit(c, compound, undefined, grand ? 85 : 78);
         const sk = clamp(b.skill, 0.02, 1.06); b.mind = { t: 0, inp: {}, spec, c, p: {}, env: { air: 1, down: 1, front: 0, side: 0, twist: 0 }, ctl: {}, assists, was: {}, pace: (grand ? 0.65 + 0.315 * sk ** 1.1 : 0.835 + 0.15 * sk ** 0.85) + s.rng.range(-0.006, 0.006), gas: own ? 1 : Math.min(1, grand ? 0.58 + 0.42 * sk ** 1.3 : 0.86 + 0.14 * sk), lane: null, laneT: 0, think: s.rng.range(0, 0.2), fault: 0, stuck: 0, prev: 0, warn: 0 };
@@ -356,5 +359,9 @@ function publish(s, dt) {
 }
 /** The final result: the second kind of tire that never came costs thirty seconds. */
 function settle(s) { const grand = grandOf(s); if (grand && s.twoKinds) for (const b of s.birds) if (b.fin && b.kinds.length < 2) { b.pen += 30; b.why = 'Only one kind of tire'; } ranking(s); for (const b of s.birds) { const p = grand ? (b.dnf && !b.fin ? 0 : GRAND_POINTS[b.place - 1] ?? 0) : STOCK_POINTS(b.place); b.points += p; if (!grand && s.fast?.id === b.id) b.points += 1; } }
-function sheetOf(s) { const grand = grandOf(s), W = s.birds[s.order[0]]; return [{ title: s.track.V.name, heads: ['', 'Driver', 'Time', 'Best lap', 'Stops', 'Points'], rows: s.order.map((id) => { const b = s.birds[id]; return [b.place, b.name, b.dnf && !b.fin ? 'Out' : b.fin && b.laps === W.laps ? (b === W ? timeOf(b.time2) : `+${(b.time2 + b.pen - W.time2 - W.pen).toFixed(1)}`) : `${Math.max(1, W.laps - Math.max(0, b.laps ?? b.lap))} down`, timeOf(b.best), b.stops, b.points]; }).map((cells, i) => ({ cells, me: s.birds[s.order[i]].human >= 0 })) }]; }
+function sheetOf(s) {
+  let behind = 0;   /* before anybody has finished: how far back from the leader, from car to car */
+  const grand = grandOf(s), W = s.birds[s.order[0]], pairs = grand && !s.game.o?.same, by = (b) => TEAMS[b.car.team]?.[0] ?? b.car.by, rows = s.order.map((id) => { const b = s.birds[id]; return [b.place, b.name, ...(pairs ? [by(b), b.points] : []), b.dnf && !b.fin ? 'Out' : !W.fin ? (b === W ? 'In front' : `+${(behind += b.gap ?? 0).toFixed(1)}`) : b.fin && b.laps === W.laps ? (b === W ? timeOf(b.time2) : `+${(b.time2 + b.pen - W.time2 - W.pen).toFixed(1)}`) : `${Math.max(1, W.laps - Math.max(0, b.laps ?? b.lap))} down`, timeOf(b.best), b.stops, ...(pairs ? [] : [b.points])]; });
+  return [{ title: s.track.V.name, heads: ['', 'Driver', ...(pairs ? ['Constructor', 'Points'] : []), 'Time', 'Best lap', 'Stops', ...(pairs ? [] : ['Points'])], rows: rows.map((cells, i) => ({ cells, me: s.birds[s.order[i]].human >= 0 })) }, ...(pairs ? [{ title: 'Constructors', heads: ['', 'Constructor', 'Drivers', 'Points'], rows: makers(s.birds).map((m, i) => ({ cells: [i + 1, TEAMS[m.team][0], m.cars.map((b) => `${b.name} ${b.points}`).join(', '), m.points], me: m.cars.some((b) => b.human >= 0) })) }] : [])];
+}
 void wrapAngle; void TIRES;
