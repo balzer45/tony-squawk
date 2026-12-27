@@ -81,7 +81,7 @@ export function createCamp(ctx, net) {
   function more(n) { const s = ctx.mine(); if (host()) { n > s.crew ? C.addPlayer(s) : C.dropPlayer(s); net.prefs.crew = s.crew; } else net.prefs.crew = n; ctx.savePrefs(); ctx.seat(net.prefs.crew); ctx.crew(net.prefs.crew); if (host()) { ctx.hang.regroup(); net.update(); } else { sent = JSON.stringify(net.crew()); net.tell({ t: 'crew', crew: net.crew() }); } }
 
   // ---------- the host listens
-  function fromGuest(id, m) { if (!on) return; if (m.t === 'act') return ctx.story.heard(m); if (m.t === 'want') ask(String(m.act), { id: text(m.id, 30), li: Math.floor(+m.li) }, id, Math.floor(+m.who) || 0); }
+  function fromGuest(id, m) { if (!on) return; if (m.t === 'act') return ctx.story.heard(m); if (m.t === 'want' && m.act === 'typed') { const i = roster.owners.findIndex(([p, s]) => p === id && s === (Math.floor(+m.who) || 0)); if (i >= 0) ctx.hang.typed(i, m.text === null ? null : text(m.text, 160)); return; } if (m.t === 'want') ask(String(m.act), { id: text(m.id, 30), li: Math.floor(+m.li) }, id, Math.floor(+m.who) || 0); }
   /** Somebody arrived, left, or brought another player. In a hangout that shows at once; anywhere else they come along to the next stop. */
   const crowd = () => { if (on && host()) refresh(); };
 

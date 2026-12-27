@@ -1,4 +1,5 @@
 // Walking about in a hangout: the rules, without a screen. Runs on the party engine, so your upgrades still count and one to four players share a place.
+import { socialStep } from './ties.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { FISH, livesIn, newRod, rodStep, stock, swim } from '../party/fishing.js';
 import { ARC, BALL, ballStep, buttons, carries, gait, handle, holdAll, lose, newBall, readyBird } from '../party/hoops.js';
@@ -84,7 +85,11 @@ function stopped(s, b, i, inp) { const C = s.hail?.(i, b); if (!C) return greet(
 /** What you say back: up and down to choose, then the button. */
 function choosing(s, b, inp, dt, sure) {
   const T = b.talk, y = inp.my ?? 0, way = y > 0.5 ? -1 : y < -0.5 ? 1 : 0, n = T.ask.length; if (way !== T.way) { T.way = way; T.hold = 0.4; if (way) { T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); } } else if (way && (T.hold -= dt) < 0) { T.hold = 0.15; T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); }
-  if (!sure || T.t < 0.35) return; const C = s.reply?.(T.bond.id, T.ask[T.pick][0], b); if (!C) return hush(s, b); Object.assign(T, { lines: C.lines, say: C.say, ask: C.ask ?? null, bond: C.bond, i: 0, t: 0, pick: 0 }); if (C.act?.race) T.act = C.act; else if (C.act || C.bond.tip || C.bond.turned) s.mark('bond', b.x, 0, b.z, { id: b.id, who: b.human, act: C.act ?? null, tip: C.bond.tip ?? null }); s.tell(b, 'word', { n: T.n });
+  if (!sure || T.t < 0.35) return; if (T.ask[T.pick][0] === 'chat') { T.typing = true; T.t = 0; return; } said(s, b, s.reply?.(T.bond.id, T.ask[T.pick][0], b));
+}
+/** The next words of a talk. C: what bonds.js made of it. */
+function said(s, b, C) {
+  const T = b.talk; if (!C) return hush(s, b); Object.assign(T, { lines: C.lines, say: C.say, ask: C.ask ?? null, bond: C.bond, live: !!C.live, wait: false, typing: false, i: 0, t: 0, pick: 0 }); if (C.act?.race) T.act = C.act; else if (C.act || C.bond.tip || C.bond.turned) s.mark('bond', b.x, 0, b.z, { id: b.id, who: b.human, act: C.act ?? null, tip: C.bond.tip ?? null }); s.tell(b, 'word', { n: T.n });
 }
 /** A nemesis with something to say comes to you, once you stand still enough to listen. */
 const free = (s, x, z, m = 0.9) => !s.solids.some((q) => { if (!(q.h > STEP)) return false; const o = { x, z }; pushOut(o, q, m); return hyp(o.x - x, o.z - z) > 0.01; });
@@ -113,6 +118,9 @@ function meet(s, b, inp) {
   const n = s.folk[N.id], c = s.chat(n, b); n.busy = b.id; n.mood = null; n.due = null; converse(s, b, N.id, -1, spotOf(n), c, inp); return;
 }
 export const HANG = {
+  /** Somebody typed something: it is shown at once, and whoever hears it thinks about it. */
+  typed(s, b, text) { const T = b.talk; if (!T?.typing) return null; T.typing = false; if (!text) { T.t = 0; return null; } Object.assign(T, { wait: true, was: { lines: T.lines, say: T.say, ask: T.ask, i: T.i }, lines: [`>${text}`], say: [null], ask: null, i: 0, t: 0 }); s.tell(b, 'word', { n: T.n }); return T; },
+  answered(s, b, T, C) { if (b.talk === T && T.wait) said(s, b, C); },
   name: 'Hangout', keys: ['stroll', 'jogOn', 'lookAbout', 'use', 'jump', 'glide', 'dash', 'dance', 'shoot', 'courtPass', 'courtDribble', 'fishOff', 'cityMode', 'cityMap', 'cityCover', 'cityGun', 'cityLob'], camera: 'stroll', sprint: { secs: Infinity, more: 0.65 }, time: Infinity, helps: [], unit: '',
   /** s.place, s.folk, s.found and s.chat arrive with the simulation. */
   init(s) {
@@ -141,7 +149,7 @@ export const HANG = {
     if (!b.rod) lookRound(b, inp, dt);
     if (b.talk) {
       const n = b.talk.who; b.talk.all += dt; if (b.talk.c >= 0) { const w = s.wild[b.talk.c]; if (w?.st !== 'chat') { hush(s, b); return; } w.t = 0; } b.vx = b.vz = b.speed = 0; b.talk.t += dt; b.psi += wrapAngle(Math.atan2(n.x - b.x, n.z - b.z) - b.psi) * Math.min(1, 9 * dt); b.held.jump = !!inp.jump; b.held.dash = !!inp.dash;
-      const last = b.talk.i + 1 >= b.talk.lines.length; if (off) hush(s, b); else if (last && b.talk.ask) choosing(s, b, inp, dt, hit || go); else if (b.talk.shop && inp.tri && !b.held.tri) { const T = b.talk; hush(s, b); b.held.tri = true; s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: null, shop: T.shop }); } else if ((hit || go) && b.talk.t > 0.25) { if (++b.talk.i >= b.talk.lines.length) { const T = b.talk; hush(s, b); s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: T.key, shop: T.key ? null : T.shop }); } else { b.talk.t = 0; s.tell(b, 'word', { n: b.talk.n }); } } b.held.tri = !!inp.tri; return;
+      const last = b.talk.i + 1 >= b.talk.lines.length; if (off && b.talk.typing) b.talk.typing = false; else if (off) hush(s, b); else if (b.talk.typing || b.talk.wait) { /* somebody is typing, or thinking about what was typed */ } else if (last && b.talk.ask) choosing(s, b, inp, dt, hit || go); else if (b.talk.shop && inp.tri && !b.held.tri) { const T = b.talk; hush(s, b); b.held.tri = true; s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: null, shop: T.shop }); } else if ((hit || go) && b.talk.t > 0.25) { if (++b.talk.i >= b.talk.lines.length) { const T = b.talk; hush(s, b); s.mark('talked', b.x, 0, b.z, { id: b.id, who: b.human, n: T.n, key: T.key, shop: T.key ? null : T.shop }); } else { b.talk.t = 0; s.tell(b, 'word', { n: b.talk.n }); } } b.held.tri = !!inp.tri; return;
     }
     if (b.rod) {
       if (off && b.rod.st !== 'fight') { b.rod = null; b.held.dash = true; return; } b.vx = b.vz = b.speed = 0; b.held.jump = !!inp.jump; const got = rodStep(s, b, { wx: inp.wx * 0.8, wz: inp.wz * 0.8 }, !!inp.jump || use, dt), r = b.rod; b.psi = Math.atan2(r.x - b.x, r.z - b.z); b.view += wrapAngle(Math.atan2(s.pool.x - b.x, s.pool.z - b.z) - b.view) * Math.min(1, 3 * dt);
@@ -158,7 +166,7 @@ export const HANG = {
     if (s.place.city && !mine && coverStep(s, b, inp, dt)) return; stroll(s, b, inp, dt); face(b, dt); passing(s, b, dt);
   },
   step(s, dt) {
-    if (s.place.city) { settle(s); folkStep(s, dt); troubleStep(s, dt); } actStep(s, dt); toysStep(s, dt, (o, r) => { let hit = false; for (const q of s.solids) if (q.h > o.y + 0.5 && q.from < o.y + 1 && Math.abs(q.x - o.x) < 30 && pushOut(o, q, r)) hit = true; if (s.place.city) return hit; const d = hyp(o.x, o.z), R = s.place.r - r; if (d > R) { o.x *= R / d; o.z *= R / d; hit = true; } return hit; }); ballStep(s, s.court, dt); swim(s, dt); for (const b of s.birds) if (b.y < -0.2) for (const f of s.fish) if (f.shy < 1 && !s.birds.some((o) => o.rod?.fish === f.id && o.rod.st === 'fight') && hyp(f.x - b.x, f.z - b.z) < 2.6) { f.shy = 3; f.by = -1; f.v = 5; f.t = 1.2; f.a = Math.atan2(f.x - b.x, f.z - b.z); }
+    if (s.place.city) { settle(s); folkStep(s, dt); socialStep(s, dt); troubleStep(s, dt); } actStep(s, dt); toysStep(s, dt, (o, r) => { let hit = false; for (const q of s.solids) if (q.h > o.y + 0.5 && q.from < o.y + 1 && Math.abs(q.x - o.x) < 30 && pushOut(o, q, r)) hit = true; if (s.place.city) return hit; const d = hyp(o.x, o.z), R = s.place.r - r; if (d > R) { o.x *= R / d; o.z *= R / d; hit = true; } return hit; }); ballStep(s, s.court, dt); swim(s, dt); for (const b of s.birds) if (b.y < -0.2) for (const f of s.fish) if (f.shy < 1 && !s.birds.some((o) => o.rod?.fish === f.id && o.rod.st === 'fight') && hyp(f.x - b.x, f.z - b.z) < 2.6) { f.shy = 3; f.by = -1; f.v = 5; f.t = 1.2; f.a = Math.atan2(f.x - b.x, f.z - b.z); }
     for (const n of s.folk) {
       let near = null, nd = 5.5; for (const b of s.birds) { const d = hyp(b.x - n.x, b.z - n.z); if (d < nd) { nd = d; near = b; } } const turn = (a, k) => { n.psi += wrapAngle(a - n.psi) * Math.min(1, k * dt); };
       if (n.busy >= 0) { const b = s.birds[n.busy]; n.speed = 0; turn(Math.atan2(b.x - n.x, b.z - n.z), 7); continue; }

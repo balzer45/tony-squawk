@@ -77,7 +77,7 @@ export function upset(s, i, st, o = {}) {
 }
 /** Everybody near a place, nearest first, up to n. */
 export function around(s, x, z, r, n = 12) { const V = crowdOf(s), L = []; for (let i = 0; i < ALL; i++) { const dx = V.x[i] - x, dz = V.z[i] - z; if (Math.abs(dx) < r && Math.abs(dz) < r) { const d = hyp(dx, dz); if (d < r) L.push([d, i]); } } return L.sort((a, b) => a[0] - b[0]).slice(0, n); }
-const GONE = { leap: 0.55, down: 3.2, up: 2.4, gawk: 3.2, cheer: 2.6, honk: 0.9, huff: 1.8, chat: 5, dance: 4, plead: 2.6 };
+const GONE = { leap: 0.55, down: 3.2, up: 2.4, gawk: 3.2, cheer: 2.6, honk: 0.9, huff: 1.8, chat: 5, dance: 4, plead: 2.6, meet: 5.5, row: 5.5 };
 
 export function folkStep(s, dt) {
   const V = refresh(s, 110);
@@ -110,11 +110,11 @@ export function folkStep(s, dt) {
 /** Back into the day, as much later as the trouble took. */
 function home(s, i, w) { s.late[i] = Math.round((s.time - w.c) * 100) / 100; delete s.wild[i]; }
 /** What you can do about somebody on the pavement: stop them and ask. */
-export function nearFolk(s, b, try1) { if (b.speed > 6) return; for (const [, i] of around(s, b.x, b.z, 3, 3)) { const F = theFolk()[i], w = s.wild[i]; if (F.fast || (w && w.st !== 'chat' && w.st !== 'back')) continue; const V = crowdOf(s); try1('citizen', i, `Stop ${F.name.split(' ')[0]}`, V.x[i], V.z[i], 2.6); } }
+export function nearFolk(s, b, try1) { if (b.speed > 6) return; for (const [, i] of around(s, b.x, b.z, 3, 3)) { const F = theFolk()[i], w = s.wild[i]; if (F.fast || (w && !['chat', 'back', 'meet', 'row'].includes(w.st))) continue; const V = crowdOf(s); try1('citizen', i, `Stop ${F.name.split(' ')[0]}`, V.x[i], V.z[i], 2.6); } }
 export function greet(s, b, i) {
   const F = theFolk()[i], was = lifeOf(s, i, {}), L = was.leg ?? dayOf(F, s.wild[i]?.c ?? s.time, {}).leg, doing = L.does === GOING[3] ? 'I\'m on my way home.' : L.does.startsWith('off') ? `I'm ${L.does.replace(': ', '. ').replace(/\. (.)/, (_, c) => `, then I'm ${c}`)}.` : L.stay ? `I'm ${L.does}.` : `I'm ${L.does}.`;
   upset(s, i, 'chat', { a: Math.atan2(b.x - was.x, b.z - was.z), say: `${HELLO[Math.floor(s.rng.range(0, 1) * HELLO.length) % HELLO.length]} ${doing}` }); s.mark('chirp', was.x, 2, was.z, { voice: F.voice }); b.psi = Math.atan2(was.x - b.x, was.z - b.z);
 }
 /** One line about what somebody is up to, for when you stand close. */
-export function doingOf(s, i) { const w = s.wild[i]; if (w) return { gone: 'late, for good', plead: 'begging', down: 'seeing stars', up: 'furious', leap: 'shaken', gawk: 'staring', cheer: 'impressed', dance: 'dancing', flee: 'running for it', chat: 'talking to you', wait: 'stuck in traffic', honk: 'startled', huff: 'offended', back: 'getting on with the day' }[w.st] ?? ''; return lifeOf(s, i, {}).leg.does; }
+export function doingOf(s, i) { const w = s.wild[i]; if (w) return { gone: 'late, for good', plead: 'begging', down: 'seeing stars', up: 'furious', leap: 'shaken', gawk: 'staring', cheer: 'impressed', dance: 'dancing', flee: 'running for it', chat: 'talking to you', meet: `talking to ${theFolk()[w.mate]?.name.split(' ')[0] ?? 'somebody'}`, row: `arguing with ${theFolk()[w.mate]?.name.split(' ')[0] ?? 'somebody'}`, wait: 'stuck in traffic', honk: 'startled', huff: 'offended', back: 'getting on with the day' }[w.st] ?? ''; return lifeOf(s, i, {}).leg.does; }
 void cityFloor; void onRoad;
