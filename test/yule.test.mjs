@@ -54,3 +54,9 @@ test('the menus are dressed at Christmas only, nothing of it can be clicked, and
   try { setSeason(false); assert.equal(hangTinsel(panel, doc), false); assert.equal(out.length, 0); setSeason(true); assert.ok(hangTinsel(panel, doc)); assert.deepEqual(out.map((e) => e.id).sort(), ['drift', 'tinsel']); assert.ok(on.has('merry')); panel.hidden = true; look(); assert.ok(!on.has('merry'), 'gone while you play'); panel.hidden = false; panel.talk = true; look(); assert.ok(!on.has('merry'), 'not over a conversation'); panel.talk = false; look(); assert.ok(on.has('merry')); setSeason(false); look(); assert.ok(!on.has('merry'), 'and after New Year it comes down'); } finally { setSeason(null); globalThis.MutationObserver = was; }
   assert.match(style(), /#tinsel,#drift\{[^}]*pointer-events:none/);
 });
+
+test('the garland scrolls away with a long menu, so it never hangs over words', () => {
+  const was = globalThis.MutationObserver; let go; globalThis.MutationObserver = class { observe() {} }; const el = () => ({ style: {}, setAttribute() {}, append() {} }), out = [], doc = { head: { append() {} }, createElement: el, body: { classList: { toggle() {} } } };
+  const panel = { scrollTop: 0, hidden: false, firstElementChild: {}, querySelector: () => null, before() {}, after: (e) => out.push(e), addEventListener: (k, f) => { if (k === 'scroll') go = f; } };
+  try { for (const season of [true, 'spook']) { out.length = 0; setSeason(season); assert.ok(hangTinsel(panel, doc)); const [top] = out; assert.equal(top.id, 'tinsel'); assert.ok(!top.style.transform); panel.scrollTop = 80; go(); assert.equal(top.style.transform, 'translateY(-80px)'); panel.currentCSSZoom = 1.5; go(); assert.equal(top.style.transform, 'translateY(-120px)'); panel.scrollTop = 0; go(); assert.equal(top.style.transform, ''); delete panel.currentCSSZoom; } } finally { setSeason(null); globalThis.MutationObserver = was; }
+});

@@ -4,7 +4,7 @@ import { RaceSim, STEP } from '../src/sim/RaceSim.js';
 import { createFlamingo, stepFlamingo, placeOnTrack, NO_INPUT } from '../src/sim/FlamingoPhysics.js';
 import { BIOMES, AI_DATA } from '../src/core/data.js';
 import { trackFromCode, parseCode } from '../src/track/library.js';
-import { makeField, toEntrant } from '../src/game/Campaign.js';
+import { makeField, toEntrant } from '../src/game/field.js';
 import { BASE } from '../src/sim/tuning.js';
 
 

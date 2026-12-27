@@ -1,4 +1,4 @@
-# 0.125.0
+# 0.126.0
 5c349448f06aed959e6f 445 x Play.command
 14b4a691711a7509ac37 15083 - README.md
 6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
@@ -917,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-7d036b9c3efd3c6ff388 23 - data/version.json
+90f2f4965dbe31a6795d 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20459,7 +20459,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-20a34c7c4fa790e39d9c 30014 - docs/5-roadmap.md
+77d35d16a8f339612ff5 30339 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20498,8 +20498,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-d8681544da6528292613 528 - package-lock.json
-1acd1459dbe369ac695a 234 - package.json
+799086d7b6940c665f56 528 - package-lock.json
+1228bea9065232e8eb85 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20528,7 +20528,7 @@ df373592b21bb80f0752 1465 - src/core/parts.js
 1c5fc7f99d311fb2cd3e 1343 - src/core/rng.js
 5ca1112ba71a17c9b7e9 5664 - src/core/season.js
 3dc8c3d5963db11faae2 4115 - src/core/steady.js
-2830a8292d7c4bd837e3 27779 - src/game/Campaign.js
+bc120be9c2d2675b7c3b 23122 - src/game/Campaign.js
 ca0ae7b6df7adb4b0e7a 10443 - src/game/Save.js
 dd966e9f3eea5a845d6d 18721 - src/game/Session.js
 3150a950946e825c5f97 4015 - src/game/atlas.js
@@ -20538,6 +20538,7 @@ a0c8d42e48cdb64451d0 52368 - src/game/bondTalk.js
 a7c37fff02cba928746f 19740 - src/game/bonds.js
 dd6f5a9357ad1dc4bd36 5105 - src/game/courtFiles.js
 db435558cac307f48948 1945 - src/game/diskSaves.js
+5da816a7c2588d163c2f 5258 - src/game/field.js
 410d796126fc5f8c78c4 6422 - src/game/flock.js
 521a66c3953842d401eb 9300 - src/game/hints.js
 292a8936ebd0c425f2e7 7461 - src/game/raceFilm.js
@@ -20987,7 +20988,7 @@ e3582dbe5945c1eb5263 3287 - src/ui/pep.js
 d7cbc01edc35ff1feca0 2987 - src/ui/qr.js
 90563346ffab88e0903d 3291 - src/ui/scale.js
 a3e8b563c22174216629 6689 - src/ui/teller.js
-8e90419ab2880b20ccc9 7573 - src/ui/tinsel.js
+3173cf772acaedd3113f 7977 - src/ui/tinsel.js
 4223e5801d2027be56c9 8021 - test/act-bots.js
 d5ec312622dfa8901846 61 - test/ai-bazaar.test.mjs
 e626864983c0da08545b 62 - test/ai-blossom.test.mjs
@@ -21096,7 +21097,7 @@ db5a8f8c1b7eb02154ec 1420 - test/hang-check.js
 464b82714fbf7dfd924c 1721 - test/hang-look.js
 e8d7eb366fe41c5722c0 1089 - test/hangouts-kit.mjs
 6ffc8fd6abdbd17eb137 24465 - test/hangouts.test.mjs
-d2b6c12acd0186e3f15e 2106 - test/helpers.mjs
+d6a844da2bbe7d2b9075 2103 - test/helpers.mjs
 9a797a6746cfe99bc0d5 8618 - test/hints.test.mjs
 a9f380c23d962c976b67 7431 - test/hoops-body.test.mjs
 043ed51be650315f9365 4764 - test/hoops-cam.test.mjs
@@ -21248,7 +21249,7 @@ c1408dfed7eb562a8cb6 5000 - test/war.test.mjs
 1bf728fe5dfaff185771 5618 - test/yeti.test.mjs
 e18dfe8b15a401fd7ff9 4916 - test/yule-look.js
 c0260341cfca8c854738 3629 - test/yule-shop.test.mjs
-87ba526fd42105bd2bb3 7113 - test/yule.test.mjs
+d339943f1dfd7ab6d141 8217 - test/yule.test.mjs
 38897b25e40187e08080 6273 - tools/cast.mjs
 e9bc6c893e0e87eb1702 1470 - tools/files.mjs
 074659cbf06955628dbf 13272 - tools/fowlmusic.py
