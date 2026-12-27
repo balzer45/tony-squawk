@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../core/math.js';
 import { merged, gearMaterial } from '../render/gear.js';
 import { SHAPES } from './brawlSet.js';
-import { BASES, FENCE, MOUND } from './baseball.js';
+import { BASES, BEHIND, FENCE, MOUND, SIDES, WALL } from './baseball.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
 
 const PI = Math.PI, HZ = BASES[0].z, ease = (t) => 1 - (1 - t) ** 3;
@@ -19,7 +19,9 @@ export function baseballSet(s, scene, ses) {
   const white = paint('#fff8e6'); for (let i = 1; i < 4; i++) { const b = mesh(scene, new THREE.BoxGeometry(1.1, 0.16, 1.1), white, BASES[i].x, 0.08, BASES[i].z); b.rotation.y = PI / 4; } const plate = new THREE.Shape([[-0.62, -0.3], [0.62, -0.3], [0.62, 0.25], [0, 0.75], [-0.62, 0.25]].map((p) => new THREE.Vector2(...p))); mesh(scene, new THREE.ShapeGeometry(plate).rotateX(-PI / 2), white, 0, 0.05, HZ, false);
   // A flowery outfield wall, foul poles, and bleachers full of birds behind it.
   const ad = canvas(2048, 128, (g, w, h) => { g.fillStyle = '#3c1f63'; g.fillRect(0, 0, w, h); const cols = ['#ff4fb0', '#ffc61a', '#12b5a6', '#ff7a14']; for (let i = 0; i < 12; i++) { const x = (i + 0.5) * (w / 12); g.fillStyle = cols[i % 4]; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 0.898) * 28, h / 2 + Math.sin(k * 0.898) * 28, 21, 13, k * 0.898, 0, 7); g.fill(); } g.fillStyle = '#fff3d1'; g.beginPath(); g.arc(x, h / 2, 15, 0, 7); g.fill(); } g.fillStyle = '#ffd21f'; g.fillRect(0, 0, w, 9); });
-  mesh(scene, new THREE.CylinderGeometry(FENCE + 0.4, FENCE + 0.4, 2.6, 72, 1, true, -PI / 4, PI / 2), paint('#ffffff', { map: ad, side: THREE.DoubleSide }), 0, 1.3, HZ); for (const k of [-1, 1]) { mesh(scene, new THREE.CylinderGeometry(0.16, 0.16, 11, 10), paint('#ffd21f'), k * FENCE * Math.SQRT1_2, 5.5, HZ + FENCE * Math.SQRT1_2); const side = mesh(scene, new THREE.BoxGeometry(0.5, 1.4, 27), paint('#3c1f63'), k * 14.8, 0.7, HZ + 9.6); side.rotation.y = (k * PI) / 4; side.position.set(k * (9.6 + 5), 0.7, HZ + 6.4); }
+  const padded = paint('#ffffff', { map: ad, side: THREE.DoubleSide }), turnIn = Math.asin((SIDES + 0.4) / (FENCE + 0.4)), low = HZ + Math.cos(turnIn) * (FENCE + 0.4), round = HZ - BEHIND - 0.4;   /* all the way round: past the poles, down both sides, and behind home */
+  mesh(scene, new THREE.CylinderGeometry(FENCE + 0.4, FENCE + 0.4, WALL, 88, 1, true, -turnIn, turnIn * 2), padded, 0, WALL / 2, HZ); const straight = (len, x, z, turn) => { const g = new THREE.PlaneGeometry(len, WALL), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (len / (turnIn * 2 * FENCE))); mesh(scene, g, padded, x, WALL / 2, z).rotation.y = turn; }; for (const k of [-1, 1]) straight(low - round, k * (SIDES + 0.4), (low + round) / 2, -k * PI / 2); straight((SIDES + 0.4) * 2, 0, round, 0);
+  for (const k of [-1, 1]) { mesh(scene, new THREE.CylinderGeometry(0.16, 0.16, 11, 10), paint('#ffd21f'), k * FENCE * Math.SQRT1_2, 5.5, HZ + FENCE * Math.SQRT1_2); }
   const rows = 4, per = 34, seats = [];
   for (let j = 0; j < rows; j++) { const r = FENCE + 3.2 + j * 2.4; mesh(scene, new THREE.CylinderGeometry(r + 1.2, r + 1.2, 2.2 + j * 1.5, 60, 1, true, -PI / 4, PI / 2), paint(j % 2 ? '#7a4be0' : '#5b2a7d', { side: THREE.DoubleSide }), 0, 1.1 + j * 0.75, HZ, false); for (let i = 0; i < per; i++) { const a = -PI / 4 + ((i + 0.5 + (j % 2) * 0.4) / per) * (PI / 2); seats.push([Math.sin(a) * r, 2.3 + j * 1.5, HZ + Math.cos(a) * r, a, (i * 7 + j * 13) % 11]); } }
   const fans = crowd(scene, seats); floaters(scene, [[-46, 2, 26, 1.8], [46, 2, 26, 1.8], [-24, 4, 52, 1.7], [24, 4, 52, 1.6]]);

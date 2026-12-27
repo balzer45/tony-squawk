@@ -15,3 +15,8 @@ test('wheels are where the physics has them, round, matte, and share one picture
   for (const kind of ['grand', 'stock']) { const [r, m] = wheelMats(kind); assert.equal(r, wheelMats(kind)[0]); assert.equal(m, wheelMats(kind)[1]); assert.equal(r.roughness, 0.88); assert.equal(r.metalness, 0); assert.equal(r.color.getHexString(), '1c1c1e'); assert.equal(wheelSpots(kind).length, 4); }
   assert.equal(wheelMats('grand')[0], wheelMats('stock')[0]);
 });
+test('the middle beam of the halo can be left out of one picture, and is back for the next', () => {
+  const car = look(7), scene = new THREE.Scene(), F = new Fleet('grand', [car, car], numberSheet([car, car]), scene), c = F.cars[0], M = new THREE.Matrix4(), size = (i) => { F.post.getMatrixAt(i, M); return Math.abs(M.determinant()); };
+  for (const o of F.cars) o.place(); assert.ok(size(0) > 0.9); c.post.visible = false; assert.equal(size(0), 0); assert.ok(size(1) > 0.9, 'only on that car'); c.place(); assert.equal(size(0), 0, 'it stays away while the car moves'); c.post.visible = true; assert.ok(size(0) > 0.9); c.place(false); assert.equal(size(0), 0);
+  F.black.getMatrixAt(0, M); assert.equal(new Fleet('stock', [car], numberSheet([car]), new THREE.Scene()).cars[0].post, null);
+});

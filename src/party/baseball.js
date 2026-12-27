@@ -7,7 +7,7 @@ import { TEAMS, TEAM_NAMES } from './teams.js';
 import { park } from './park.js';
 
 const hyp = Math.hypot, HOME = -16, SIDE = 9.6, G = 20, LAG = 0.1, PLATE = 0.62;
-export const BASES = [{ x: 0, z: HOME }, { x: -SIDE, z: HOME + SIDE }, { x: 0, z: HOME + SIDE * 2 }, { x: SIDE, z: HOME + SIDE }, { x: 0, z: HOME }], MOUND = { x: 0, z: HOME + 9.2 }, FENCE = 33, WALL = 2.6;
+export const BASES = [{ x: 0, z: HOME }, { x: -SIDE, z: HOME + SIDE }, { x: 0, z: HOME + SIDE * 2 }, { x: SIDE, z: HOME + SIDE }, { x: 0, z: HOME }], MOUND = { x: 0, z: HOME + 9.2 }, FENCE = 33, WALL = 2.6, SIDES = 26.8, BEHIND = 6;
 const LEG = SIDE * Math.SQRT2, OUTS = 3, INNINGS = 2, MERCY = 6;
 export const PITCHES = { fast: { name: 'Fastball', T: 0.62, lift: 0.35, bend: 0 }, curve: { name: 'Curve', T: 0.82, lift: 0.7, bend: 1.5 }, slow: { name: 'Changeup', T: 1.12, lift: 1.7, bend: 0 } };
 const BASE_NAME = ['home', 'first', 'second', 'third'], bell = (r) => r.next() + r.next() + r.next() - 1.5;
@@ -71,7 +71,7 @@ export const baseball = {
   /** Anyone with a runner coming up behind them has to go. */
   force(s) { for (let k = 1; k < 4; k++) { const here = s.runs.find((r) => r.p === k && r.goal === k); if (here && s.runs.some((r) => r !== here && r.goal === k)) here.goal = k + 1; } },
   predict(o) { const q = { ...o }, path = []; for (let i = 0; i < 90; i++) { path.push({ t: i / 15, x: q.x, y: q.y, z: q.z }); for (let j = 0; j < 4; j++) baseball.fall(q, 1 / 60); } return path; },
-  fall(o, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; let hit = false; if (o.y < 0.16) { o.y = 0.16; hit = true; o.vy = o.vy < -2 ? -o.vy * 0.42 : 0; const f = o.vy ? 0.8 : Math.exp(-0.75 * dt); o.vx *= f; o.vz *= f; } const d = arc(o); if (d > FENCE && o.y < WALL && o.z > HOME) { const nx = o.x / d, nz = (o.z - HOME) / d, k = o.vx * nx + o.vz * nz; if (k > 0) { o.vx -= nx * k * 1.45; o.vz -= nz * k * 1.45; } o.x = nx * FENCE; o.z = HOME + nz * FENCE; } return hit; },
+  fall(o, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; let hit = false; if (o.y < 0.16) { o.y = 0.16; hit = true; o.vy = o.vy < -2 ? -o.vy * 0.42 : 0; const f = o.vy ? 0.8 : Math.exp(-0.75 * dt); o.vx *= f; o.vz *= f; } const d = arc(o); if (d > FENCE && o.y < WALL && o.z > HOME) { const nx = o.x / d, nz = (o.z - HOME) / d, k = o.vx * nx + o.vz * nz; if (k > 0) { o.vx -= nx * k * 1.45; o.vz -= nz * k * 1.45; } o.x = nx * FENCE; o.z = HOME + nz * FENCE; } if (o.y < WALL) { if (Math.abs(o.x) > SIDES && Math.abs(o.x) < SIDES + 2) { o.x = Math.sign(o.x) * SIDES; o.vx *= -0.45; } if (o.z < HOME - BEHIND && o.z > HOME - BEHIND - 2) { o.z = HOME - BEHIND; o.vz *= -0.45; } } return hit; },
   fly(s, dt) { const hit = baseball.fall(s.ball, dt); s.ball.spin += dt * 12; if (hit && !s.landed && s.play === 'live') { s.landed = true; baseball.force(s); } return hit; },
   field(s, dt, tap) {
     const o = s.ball, F = s.side[1 - s.bat];
