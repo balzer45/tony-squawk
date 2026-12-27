@@ -8,7 +8,7 @@ export function spoken(raw, { crew = 1 } = {}) {
 /** Sales talk has sums in it that nobody could have recorded. */
 export const deal = (t) => (/^Best of the lot/.test(t) ? 'Best of the lot, this one.' : /Deal\?$/.test(t) ? 'I\'ll take the lot off your wings. Deal?' : t);
 /** Whose voice: the two names of one bird share one, and a second player is not Pickles. */
-export const speaker = (who, crew = 1) => ({ radio: 'al', tony: 'al', buddy: crew > 1 ? 'p2' : 'pickles', wayward: 'x-wayward' })[who] ?? who;
+export const speaker = (who, crew = 1) => ({ radio: 'al', tony: 'al', buddy: crew > 1 ? 'p2' : 'pickles', wayward: 'x-wayward', crumple: 'x-crumple' })[who] ?? who;
 export function clip(voice, text) { let a = 0x811c9dc5, b = 0x1b873593; for (const c of `${voice}|${text}`) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 0x01000193); b = Math.imul(b ^ n, 0x5bd1e995); b ^= b >>> 13; } return (a >>> 0).toString(36).padStart(7, '0') + (b >>> 0).toString(36).padStart(7, '0'); }
 export const clipOf = (who, raw, crew = 1) => clip(speaker(who, crew), spoken(raw, { crew }));
 /** What you answer is written in quotes on the button. */

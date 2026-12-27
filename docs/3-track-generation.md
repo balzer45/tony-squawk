@@ -166,6 +166,8 @@ Smoke and the BOOM! stars shrink away from any camera that comes close, so a bla
 
 `TOUR/SEED/ALL` is five to seven rally stages in a row, dealt from all twenty-two maps, no two of which look alike (`/WORLDS` deals from the first seventeen), with one giant moment in each. `/WILD` in its place deals from the first seven maps only, as tours did before 0.59.0, and `TOUR/SEED` is that without giant moments, as before 0.55.0. `planTour(seed)` in `library.js` deals out the biomes and art styles, no two alike; `joinLegs()` in `src/track/tour.js` strings the finished stages together.
 
+`TOUR/SEED/BY-SALT-DAWN-BAZAAR` goes through the worlds it names, in that order, at most seven. The runs of the Grand Tour quest are made this way (`4-campaign-and-data.md`).
+
 - Each leg is an ordinary track with its own coordinates. A bird has a `leg`, and its `s`, `d` and position belong to that leg. Only `dist` runs on through the whole tour, so ranking and the finish work as in any race. Ask `roadOf(track, bird)` for the road a bird is on, and `together(a, b)` before two birds affect each other.
 - `takePortal()` moves a bird at the end of its leg to the start of the next: same share of the road's width, same height above it, same speed, turned to the new road.
 - The way through takes `WARP` seconds (2.3), the same for everybody. `startWarp()` holds the bird, `inWarp()` lets the time pass and then calls `takePortal()`. Nothing can touch it on the way, and birds in the jump keep the order in which they went in (`farOf`).

@@ -91,7 +91,7 @@ export const ROAD = {
     ['rita', 'That first year she had a letter with her, for the pigeon post at the Old Front. Best get going, honey. She\'s not the stopping kind.', { cam: 'close', show: 'post' }],
   ] },
 
-  // ================================================================ The Grand Tours: one in every chapter of the road, all about the map itself. They hold at any time, before the end of the story and after it
+  // ================================================================ The Grand Tours, as they were while they still stood in the chapters of the road. Now they are a quest of their own (atlas.js). These only play again in the codec of somebody who saw them back then
   'tour.meet': { set: 'motel', title: 'The bird with the map', cast: trio('wayward'), lines: [
     ['wayward', 'Do not move! You are standing on my map.', { cam: 'wide' }],
     ['p1', 'This is a road.', { cam: 'close' }],
@@ -472,7 +472,6 @@ export const ROAD_CHAPTERS = [
   { title: 'Never look back', place: 'the Edge of the Map', hook: 'She does not stop. You will have to catch her.', done: 'Everybody is home. Supper is at seven.' },
 ];
 export const ROAD_WHY = {
-  'motel-tour': 'A Grand Tour: portals in the road, and five to seven worlds in one run. Somebody drew a map of them.', 'front-tour': 'Through the folds again. Something has been falling out of them.', 'city-tour': 'From the roofs, Marguerite can see where the next fold is.', 'light-tour': 'Two pages of the map are left. Marguerite has something to tell you.', 'edge-tour': 'The last page. Find out where all the folds come out.',
   'motel-cup1': 'Run with the runners, and hear what they know.', 'motel-cup2': 'Two podiums, and Rita puts the guest book on the line.', 'motel-cup3': 'The trophy is a shrimp. The way there goes past room twelve.', 'motel-drift': 'Rita has opinions about how one goes round her giant shrimp.', 'motel-elim': 'Forty rooms, all empty. Be the last one running.', 'motel-rally': 'The oldest stretch of the road. Look at the footprints.', 'motel-boss': 'Beat Rita and read who left an egg behind.',
   'front-cup1': 'Show the Major you can keep up with the post.', 'front-cup2': 'Two podiums, and the Major races you for the letter.', 'front-cup3': 'Help carry the runners\' post while you are at it.', 'front-drift': 'The troops have asked for something to look at.', 'front-elim': 'Last bird on the hill. The Major likes that sort of thing.', 'front-rally': 'From the top you can see the whole road, and who is on it.', 'front-boss': 'Beat the Major, and her letter is delivered at last.',
   'city-cup1': 'Win over the roofs, and the roofs start talking.', 'city-cup2': 'Two podiums make an official query.', 'city-cup3': 'It is going out on television, next to the clock.', 'city-drift': 'The Contessa is up late, and watching.', 'city-elim': 'The clock is running. It has never stopped yet.', 'city-rally': 'Over the roofs, alongside the string of lights.', 'city-boss': 'Beat the Owl, and he has to correct the ledger.',

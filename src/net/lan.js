@@ -40,7 +40,7 @@ import { CLUBS } from '../party/hoopsTeams.js';
 import { iconTip } from '../ui/phone.js';
 import { canFull } from '../ui/fullscreen.js';
 
-export const LAN_VERSION = 109, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 110, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 
 export function createLan(ctx) {
@@ -151,7 +151,7 @@ export function createLan(ctx) {
     club.off();
     const all = seats(), off = LEVELS[P.level].off; let spec; const seed = randomSeedName(), us = people(), used = new Set(us.map((e) => e.name));
     if (P.play === 'race') {
-      const q = { ...quick, seed, classic: false, tame: false, bots: !off, players: all.length }; if (!ctx.modesFor(q).includes(q.mode) || q.mode === 'duel') q.mode = 'circuit'; const code = ctx.codeOf(q), li = q.league, even = ctx.standard(li), trial = C.LEAGUES[li].events.find((e) => e.type === 'drift');
+      const q = { ...quick, seed, classic: false, tame: false, via: null, bots: !off, players: all.length }; if (!ctx.modesFor(q).includes(q.mode) || q.mode === 'duel') q.mode = 'circuit'; const code = ctx.codeOf(q), li = q.league, even = ctx.standard(li), trial = C.LEAGUES[li].events.find((e) => e.type === 'drift');
       const bots = off || q.mode === 'drift' ? 0 : Math.max(0, (q.mode === 'elimination' ? 6 : 8) - all.length), field = C.makeField(code, bots, li, { avoid: [...used] }).map((f) => C.rivalAt(P.level, f, li, code));
       spec = { kind: 'race', code, title: parseCode(code).seed, li, humansOnly: off, opts: { laps: q.laps, mode: q.mode, timeLimit: trial.seconds, target: trial.target }, entrants: [...field, ...us.map((e) => (P.own ? e : { ...e, mods: even }))] };
     } else if (P.play === 'hoops') return courtSides(seed); else spec = partySpec(P.play, us, { level: P.level, own: P.own, arms: armsOf(P, P.play), seed });

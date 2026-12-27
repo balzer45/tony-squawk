@@ -1,4 +1,5 @@
 // Who is playing on a LAN: checking what other computers send, telling names apart, and the shared view of a campaign. No screen, no network.
+import { cleanReward } from '../game/atlas.js';
 import { cleanCars } from '../motor/garage.js';
 import { cleanForm } from '../core/form.js';
 import { cap } from '../core/parts.js';
@@ -56,6 +57,6 @@ export const packOut = ({ order, out, mode, target, won, li }) => ({ mode, targe
 /** racers: the same birds in this computer's own race, which know who sits here. */
 export function readOut(raw, racers, looks) {
   const m = plain(raw); if (!m?.out || !Array.isArray(m.order) || !Array.isArray(m.out.pay)) return null; const at = (r) => racers[r?.id], o = m.out, N = (r, keys) => keys.forEach((k) => { r[k] = r[k] === null || r[k] === undefined ? null : +r[k] || 0; });
-  m.order = m.order.filter(at).map((r) => { N(r, ['rank', 'time', 'best', 'top', 'drift', 'score']); return { ...r, human: at(r).human, look: looks[r.id] }; }); N(m, ['target']); N(o, ['raceNo', 'raceCount', 'place']); for (const k of ['unlocked', 'standings']) o[k] = Array.isArray(o[k]) ? o[k] : k === 'unlocked' ? [] : null; o.unlocked = o.unlocked.map((x) => text(x, 60)); o.standings?.forEach((r) => N(r, ['points']));
+  m.order = m.order.filter(at).map((r) => { N(r, ['rank', 'time', 'best', 'top', 'drift', 'score']); return { ...r, human: at(r).human, look: looks[r.id] }; }); N(m, ['target']); N(o, ['raceNo', 'raceCount', 'place']); for (const k of ['unlocked', 'standings']) o[k] = Array.isArray(o[k]) ? o[k] : k === 'unlocked' ? [] : null; o.unlocked = o.unlocked.map((x) => text(x, 90)); o.reward = cleanReward(o.reward); o.note = o.note ? text(o.note, 60) : ''; o.pass = !!o.pass; o.standings?.forEach((r) => N(r, ['points']));
   o.pay = o.pay.filter((p) => at(p) && Array.isArray(p.items)).map((p) => { N(p, ['total', 'levelUp']); return { ...p, total: num(p.total, 1e5), items: p.items.map((x) => ({ label: text(x?.label, 30), amount: num(x?.amount, 1e5) })), racer: { name: text(p.name, 24), human: at(p).human } }; }); return m.order.length ? m : null;
 }

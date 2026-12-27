@@ -4,15 +4,17 @@ import { BOSS, CAST } from './cast.js';
 import { CHAPTERS, RADIO, SCENES, WHY } from './script.js';
 import { AFTER, RECAP, TELLER, before, roleOf } from './guide.js';
 import { newStory } from './state.js';
+import { ATLAS_AFTER, ATLAS_BEFORE, ATLAS_SCENES, gridLine } from './atlas.js';
+import { ATLAS, FINAL, SHEETS, atlasOpen, flat, nextRun, passed, sheetOf, sheetOpen, tried } from '../game/atlas.js';
 import { LEAGUES, cupsPassed, eventOpen, findEvent, leagueOpen, record } from '../game/Campaign.js';
 import { CAMPAIGN } from '../core/data.js';
 
-const TYPES = ['drift', 'elimination', 'rally', 'tour'], MEET = 'tour.meet', REVEAL = 'world.radio';
+const TYPES = ['drift', 'elimination', 'rally'], REVEAL = 'world.radio';
 export const arrival = (li) => (li ? `${LEAGUES[li].id}.arrive` : 'prologue');
 const beaten = (save, li) => !!record(save, LEAGUES[li].events.at(-1).id).won;
 const evOf = (li, type) => LEAGUES[li].events.find((e) => e.type === type);
-/** Did you do well enough in a side event for its scene? Knockouts and drift trials have to be won, a rally or a Grand Tour needs the podium. */
-const shone = (save, li, type) => { const r = record(save, evOf(li, type).id); return type === 'rally' || type === 'tour' ? !!r.best && r.best <= 3 : !!r.won; };
+/** Did you do well enough in a side event for its scene? Knockouts and drift trials have to be won, a rally needs the podium. */
+const shone = (save, li, type) => { const r = record(save, evOf(li, type).id); return type === 'rally' ? !!r.best && r.best <= 3 : !!r.won; };
 
 /** Every scene of a chapter in story order, with the test for whether the race results have earned it. main: the plot does not work without it. */
 export function chapterScenes(li) {
@@ -27,6 +29,8 @@ export function chapterScenes(li) {
   return out;
 }
 const ALL = LEAGUES.map((_, li) => chapterScenes(li));
+/** The quest after the story, in order: hello, and for every sheet a scene after two of its runs and one after its duel. Crumple's start line scenes come from beforeRace. */
+const QUEST = [{ id: 'atlas.start', earned: atlasOpen }, ...SHEETS.flatMap((_, k) => [{ id: `atlas.${k + 1}.mid`, earned: (s) => sheetOpen(s, k) && tried(s, k) >= 2 }, { id: `atlas.${k + 1}.won`, earned: (s) => flat(s, k) }]), { id: 'atlas.final.won', earned: (s) => passed(s, FINAL) }];
 
 export const seen = (save, id) => !!save.story?.seen[id];
 export const markSeen = (save, id) => { (save.story ??= newStory()).seen[id] = 1; };
@@ -39,18 +43,20 @@ export function catchUp(save) { save.story = newStory(); ALL.forEach((list, li) 
 /** Scenes to play now, in order. The arrival in a new league waits until you travel there. */
 export function due(save) {
   const out = []; for (const [li, list] of ALL.entries()) { if (!leagueOpen(save, li)) break; for (const x of list) if (!seen(save, x.id) && x.earned(save) && (!li || seen(save, arrival(li))) && !(isEarlier(save, x.id) && !x.main)) out.push(x.id); }
+  if (seen(save, 'homecoming')) for (const x of QUEST) if (!seen(save, x.id) && x.earned(save)) out.push(x.id);
   const p = save.story?.pending; if (p && Object.hasOwn(SCENES, p)) out.push(p); return out;
 }
 /** Side scenes earned after their chapter was over. They would only interrupt the next one, so they go straight into the codec. Marks them and returns their names. */
 export function tuckAway(save) { const out = []; ALL.forEach((list, li) => { if (leagueOpen(save, li)) for (const x of list) if (!x.main && !seen(save, x.id) && x.earned(save) && isEarlier(save, x.id)) out.push(x); }); for (const x of out) markSeen(save, x.id); return out.map((x) => x.name); }
 /** Is this scene of a chapter whose boss has already been beaten? */
-export const isEarlier = (save, id) => { const [k, part] = id.split('.'), li = LEAGUES.findIndex((l) => l.id === k); return li >= 0 && !!part && part !== 'boss' && part !== 'tour' && id !== REVEAL && id !== 'lagoon.nana' && part !== 'arrive' && beaten(save, li) && seen(save, `${k}.boss.won`); };
+export const isEarlier = (save, id) => { const [k, part] = id.split('.'), li = LEAGUES.findIndex((l) => l.id === k); return li >= 0 && !!part && part !== 'boss' && id !== REVEAL && id !== 'lagoon.nana' && part !== 'arrive' && beaten(save, li) && seen(save, `${k}.boss.won`); };
 /** What plays before the next race of the active event starts. */
-export function beforeRace(save) { const at = save.active && findEvent(save.active.id); if (!at) return []; const out = []; if (!seen(save, arrival(at.li))) out.push(arrival(at.li), ...(at.league.id === 'lagoon' ? ['lagoon.nana'] : [])); if (at.ev.type === 'tour') out.push(MEET); if (at.ev.type === 'boss' && !beaten(save, at.li)) out.push(`${at.league.id}.boss.pre`); return out.filter((x) => !seen(save, x)); }
+export function beforeRace(save) { const at = save.active && findEvent(save.active.id); if (!at) return []; const out = []; if (at.league === ATLAS) return (at.ev.kind === 'duel' ? [`atlas.${sheetOf(at.ev.id) + 1}.duel`] : at.ev === FINAL ? ['atlas.final.pre'] : []).filter((x) => !seen(save, x)); if (!seen(save, arrival(at.li))) out.push(arrival(at.li), ...(at.league.id === 'lagoon' ? ['lagoon.nana'] : [])); if (at.ev.type === 'boss' && !beaten(save, at.li)) out.push(`${at.league.id}.boss.pre`); return out.filter((x) => !seen(save, x)); }
 
 /** Call once an event's race has been written to the save. */
 export function afterRace(save, id, out) {
   if (!out.eventDone) return; const st = (save.story ??= newStory()), { li, ev, league } = findEvent(id), lost = `${league.id}.boss.lost`;
+  if (ev.kind === 'duel' && !out.won && !st.seen['atlas.lost']) st.pending = 'atlas.lost';
   if (ev.type === 'boss') { if (!out.won && !beaten(save, li) && !st.seen[lost]) st.pending = lost; }
 }
 /** At Christmas: a little scene for every hangout you have reached, the newest first, each once a year. They wait on the race board as presents and never start by themselves. */
@@ -71,13 +77,16 @@ export function cribDone(save) { const st = save.story, first = !seen(save, 'cri
 /** The one thing the story wants from you now: { act: 'travel' | 'resume' | 'event' | 'done', id, title, why }. */
 export function nextStep(save) {
   if (save.active) { const { ev } = findEvent(save.active.id); return { act: 'resume', id: ev.id, title: ev.type === 'cup' ? `${ev.name}, race ${save.active.race + 1} of ${ev.races.length}` : ev.name, why: WHY[ev.id] }; }
-  const li = LEAGUES.findIndex((_, i) => !beaten(save, i)); if (li < 0) { const more = LEAGUES.flatMap((q) => q.events).find((e) => e.type === 'tour' && !record(save, e.id).runs); if (more) return { act: 'event', id: more.id, title: more.name, why: WHY[more.id] }; }
+  const li = LEAGUES.findIndex((_, i) => !beaten(save, i));
   if (li < 0) return { act: 'done', title: 'Everybody is home', why: 'Every track is yours to run again, just for the joy of it.' };
   const L = LEAGUES[li], boss = L.events.at(-1); if (li && !seen(save, arrival(li))) return { act: 'travel', li, id: arrival(li), title: `Travel to ${CHAPTERS[li].place}`, why: CHAPTERS[li].hook };
   if (eventOpen(save, boss.id)) return { act: 'event', id: boss.id, title: boss.name, why: WHY[boss.id] };
-  const tour = evOf(li, 'tour'); if (tour && cupsPassed(save, L) && !record(save, tour.id).runs) return { act: 'event', id: tour.id, title: tour.name, why: WHY[tour.id] };   // once in each of these chapters, and never in anybody's way
   const cup = L.events.find((e) => { const r = record(save, e.id); return e.type === 'cup' && !(r.best && r.best <= CAMPAIGN.unlock.cupPodium); }); return { act: 'event', id: cup.id, title: cup.name, why: WHY[cup.id] };
 }
+/** The words under a run on the quest's map. */
+export const whyOf = (id) => WHY[id];
+/** Marguerite's quest is never in the way of the story: the race board shows this beside the pointer. The next run, or null. */
+export const questStep = (save) => { const ev = nextRun(save); return ev && { id: ev.id, title: ev.name, why: WHY[ev.id] }; };
 /** The chapter's goal and how far along it is. */
 export function goalOf(save, li) { const n = Math.min(CAMPAIGN.unlock.cupsForBoss, cupsPassed(save, LEAGUES[li])); return beaten(save, li) ? CHAPTERS[li].done : n < CAMPAIGN.unlock.cupsForBoss ? `Finish on ${CAMPAIGN.unlock.cupsForBoss} cup podiums (${n} so far), then beat ${CAST[BOSS[LEAGUES[li].id]].name}.` : `Beat ${CAST[BOSS[LEAGUES[li].id]].name}.`; }
 
@@ -94,19 +103,22 @@ export function nameOf(save, who) {
 export const linesOf = (save, id) => SCENES[id].lines.filter((l) => { const o = Array.isArray(l) ? l[2] ?? {} : l; return (!o.crew || save.crew >= o.crew) && (!o.solo || save.crew === 1) && (!o.if || save.story?.picks[o.if[0]] === o.if[1]); });
 
 /** The same lines with a word from the storyteller before and after: where you are and why, and what it meant. He says it to the player. */
-export const toldOf = (save, id) => { const b = before(id), a = AFTER[id]; return [...(b ? [[TELLER, b[1], { cam: 'wide', as: b[0], card: true, hey: id === 'prologue' }]] : []), ...linesOf(save, id), ...(a ? [[TELLER, a, { cam: 'wide', as: 'What this means', card: true }]] : [])]; };
+export const toldOf = (save, id) => { if (Object.hasOwn(ATLAS_SCENES, id)) { const b = ATLAS_BEFORE[id], a = ATLAS_AFTER[id]; return [['wayward', b[1], { cam: 'wide', aside: b[0] }], ...linesOf(save, id), ...(a ? [['wayward', a, { cam: 'wide', aside: 'What comes next' }]] : [])]; } const b = before(id), a = AFTER[id]; return [...(b ? [[TELLER, b[1], { cam: 'wide', as: b[0], card: true, hey: id === 'prologue' }]] : []), ...linesOf(save, id), ...(a ? [[TELLER, a, { cam: 'wide', as: 'What this means', card: true }]] : [])]; };
 /** Who that is, in a few words. */
 export const roleIn = (save, who) => roleOf((id) => seen(save, id), who);
 /** The story so far: every finished chapter, and what you are after now. */
 export const recap = (save) => LEAGUES.flatMap((_, li) => (beaten(save, li) ? [{ title: CHAPTERS[li].title, text: fill(save, RECAP[li]) }] : []));
 
+/** Who has the word on the grid: Al, or Marguerite on the runs of her own map. */
+export const gridVoice = (save) => (save.active && findEvent(save.active.id).league === ATLAS ? 'wayward' : 'radio');
 /** A word from the radio while the grid lines up. Never the same one twice running. */
-export function radioRaw(save) { const a = save.active; if (!a) return null; const { league, li } = findEvent(a.id), list = RADIO[league.id].filter((t) => li < 4 || seen(save, REVEAL) || !t.startsWith('Tony here')); const n = a.run * 5 + a.race + LEAGUES[li].events.findIndex((e) => e.id === a.id) * 3; return list[n % list.length]; }
+export function radioRaw(save) { const a = save.active; if (!a) return null; const { league, li, ev } = findEvent(a.id); if (league === ATLAS) return gridLine(ev.kind, a.run); const list = RADIO[league.id].filter((t) => li < 4 || seen(save, REVEAL) || !t.startsWith('Tony here')); const n = a.run * 5 + a.race + LEAGUES[li].events.findIndex((e) => e.id === a.id) * 3; return list[n % list.length]; }
 export const radioLine = (save) => { const t = radioRaw(save); return t && fill(save, t); };
 
 /** The codec: every scene that has played, chapter by chapter in story order. What has not played is left out completely, with no gaps, names or totals to give anything away. */
 export function album(save) {
-  const pages = LEAGUES.map((L, li) => { const list = ALL[li].slice(), boss = CAST[BOSS[L.id]].short, at = list.findIndex((x) => x.id === `${L.id}.boss.won`); list.splice(at, 0, { id: `${L.id}.boss.pre`, name: 'On the start line' }, { id: `${L.id}.boss.lost`, name: `${boss} wins one` }); if (L.id === 'motel') list.splice(1, 0, { id: MEET, name: 'The bird with the map' }); return { li, title: CHAPTERS[li].title, place: CHAPTERS[li].place, scenes: list }; });
+  const pages = LEAGUES.map((L, li) => { const list = ALL[li].slice(), boss = CAST[BOSS[L.id]].short, at = list.findIndex((x) => x.id === `${L.id}.boss.won`); list.splice(at, 0, { id: `${L.id}.boss.pre`, name: 'On the start line' }, { id: `${L.id}.boss.lost`, name: `${boss} wins one` }); return { li, title: CHAPTERS[li].title, place: CHAPTERS[li].place, scenes: list }; });
+  const old = [['tour.meet', 'The bird with the map'], ['motel.tour', 'The first page'], ['front.tour', 'A sack of mail'], ['city.tour', 'Seams in the dark'], ['light.tour', 'The crease'], ['edge.tour', 'Flat as a pancake']]; pages.push({ li: -1, title: 'The Grand Tour', place: '', scenes: [...old.map(([id, name]) => ({ id, name })), ...Object.keys(ATLAS_SCENES).map((id) => ({ id, name: SCENES[id].title }))] });
   pages.push({ li: -1, title: 'Christmas', place: '', scenes: LEAGUES.map((L) => ({ id: `xmas.${L.id}`, name: SCENES[`xmas.${L.id}`].title })) });
   pages.push({ li: -1, title: 'Your place, late', place: '', scenes: [{ id: 'crib.in', name: 'A game in the post' }, { id: 'crib.clue', name: 'High scores' }, { id: 'crib.known', name: 'High scores' }, { id: 'crib.again', name: 'The rematch' }] });
   return pages.map((p) => ({ ...p, scenes: p.scenes.filter((x) => Object.hasOwn(SCENES, x.id) && seen(save, x.id)).map(({ id, name }) => ({ id, name })) })).filter((p) => p.scenes.length);

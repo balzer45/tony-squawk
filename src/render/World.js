@@ -266,7 +266,7 @@ export class World {
       const st = geyserState(v.g, time), n = st === 'erupt' ? 200 : st === 'warn' ? 40 : 0;
       for (let k = 0; k < n * dt + Math.random() - 0.5; k++) this.particles.emit(v.x + r() * 2.2, v.y + 0.2, v.z + r() * 2.2, r() * 4, st === 'erupt' ? 13 + Math.random() * 10 : 3, r() * 4, k % 3 ? 0xff7a14 : 0xffe14d, 1.1, 15);
     }
-    this.portals?.forEach((p) => p.update(dt)); this.wonders?.update(dt, time); this.moments?.update(dt, time, eyes); this.war?.update(dt, time, eyes); this.particles.update(dt);
+    this.portals?.forEach((p) => p.update(dt)); this.stamps?.update(dt, time); this.wonders?.update(dt, time); this.moments?.update(dt, time, eyes); this.war?.update(dt, time, eyes); this.particles.update(dt);
   }
   /** Shadow frustum and sky follow whichever player is about to be drawn. */
   focus(p, cam) {
@@ -297,6 +297,7 @@ export function emitRunner(particles, f, dt, events) {
     if (e.type === 'land') particles.burst(f.x, f.y + 0.1, f.z, 18, surf.dust, 8, 0.6);
     if (e.type === 'boost' || e.type === 'nitro') particles.burst(f.x - fx, f.y + 0.7, f.z - fz, 22, tierColor(e.tier ?? 1), 9, 0.5);
     if (e.type === 'fling') particles.burst(f.x, f.y, f.z, 60, [0xffffff, 0xff8fc0, 0x66e0ff], 14, 1.1);
+    if (e.type === 'stamp' && e.mine) particles.burst(f.x, f.y + 1.6, f.z, 30, [0xffd23a, 0xfff3c4, 0xff7a14], 9, 0.9);
     if (e.type === 'ring') particles.burst(f.x, f.y + 1.2, f.z, 24, [0xffe14d, 0xff4fd8, 0x66e0ff], 9, 0.8);
     if (e.type === 'geyser') particles.burst(f.x, f.y, f.z, 40, [0xff7a14, 0xffe14d, 0xffffff], 16, 0.9);
     if (e.type === 'eliminated') particles.burst(f.x, f.y + 1.4, f.z, 90, [0xff8fc0, 0xffffff], 12, 2, 4);

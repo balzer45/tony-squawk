@@ -10,11 +10,13 @@ import { AIDriver } from '../sim/AIDriver.js';
 import { rivalLook, rivalName } from './rivals.js';
 import { BOSS, CAST } from '../story/cast.js';
 import { SLOTS, MAX_PLAYERS, statKeys } from './Save.js';
+import { ATLAS, FINAL, SHEETS, sheetOf } from './atlasPlan.js';
+import { clears, passed, reward, runOpen } from './atlas.js';
 
 export const LEAGUES = CAMPAIGN.leagues;
 /** The boss of a league, always the same bird. */
 export const bossOf = (li) => CAST[BOSS[LEAGUES[li].id]];
-export const findEvent = (id) => { for (const [li, league] of LEAGUES.entries()) for (const ev of league.events) if (ev.id === id) return { league, li, ev }; return null; };
+export const findEvent = (id) => { for (const [li, league] of LEAGUES.entries()) for (const ev of league.events) if (ev.id === id) return { league, li, ev }; const ev = ATLAS.events.find((e) => e.id === id); return ev ? { league: ATLAS, li: Math.min(LEAGUES.length - 1, 5 + sheetOf(id)), ev } : null; };   // the Grand Tour quest is a league beside the others: its rivals are as good as those of the last five chapters, sheet by sheet
 
 // ---------- upgrades and cosmetics
 /** An upgrade moves all five of its pieces along together, a fifth of a tier per level. Tiers 1 to 5 add up by `perLevel`. From tier 6 on the steps are the smaller ones in `more`, and anything being whittled down shrinks by a share of what is left, so it never reaches nothing. */
@@ -92,7 +94,7 @@ export const shelf = (player, slot) => wares(slot).filter((c) => (!seasonal(slot
 /** Returns 'equipped' | 'bought' | 'locked' | 'poor' | 'gone' (Christmas is over) | 'secret' (it has to be found). */
 export function chooseCosmetic(player, slot, id) {
   const c = cosmetic(slot, id), key = `${slot}:${id}`;
-  if (farAway(slot, id)?.egg && !player.owned.includes(key)) return 'secret'; if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
+  if ((farAway(slot, id)?.egg || farAway(slot, id)?.quest) && !player.owned.includes(key)) return 'secret'; if (c.price === 0 || player.owned.includes(key)) { player.look[slot] = id; return 'equipped'; }
   if ((seasonal(slot, id) && !yule()) || (passing(slot, id) && !inSeason(passing(slot, id).when))) return 'gone'; if (playerLevel(player) < c.level) return 'locked';
   if (player.sequins < c.price) return 'poor';
   player.sequins -= c.price; player.owned.push(key); player.look[slot] = id; return 'bought';
@@ -103,7 +105,7 @@ export const record = (save, id) => save.events[id] ?? { runs: 0, best: null };
 export const leagueOpen = (save, li) => li === 0 || !!record(save, LEAGUES[li - 1].events.at(-1).id).won;
 export const cupsPassed = (save, league) => league.events.filter((e) => e.type === 'cup' && record(save, e.id).best && record(save, e.id).best <= CAMPAIGN.unlock.cupPodium).length;
 export function eventOpen(save, id) {
-  const { league, li, ev } = findEvent(id);
+  const { league, li, ev } = findEvent(id); if (league === ATLAS) return runOpen(save, ev);
   return leagueOpen(save, li) && (ev.type !== 'boss' || cupsPassed(save, league) >= CAMPAIGN.unlock.cupsForBoss);
 }
 
@@ -132,34 +134,41 @@ export const playerAt = (save, key) => save.players.find((p) => p.key === key) ?
 const isPlayer = (key) => /^(P\d|G:.*)$/.test(key);
 export const humanEntrant = (save, i) => ({ court: save.players[i].court ?? null, key: keyOf(save, i), name: save.players[i].name, human: i, kits: save.players[i].kits, cars: save.players[i].cars, mods: modsFor(save.players[i].upgrades), look: lookOfPlayer(save.players[i]) });
 
-const budgetNow = (save, ev, li) => { const us = save.players.slice(0, save.crew); return ev.type === 'boss' ? bossBudget(li, us, bossHeat(save, li)) : Math.round(rivalBudget(li, us) * (LEVELS[levelOf(save)].gear ?? lerp(0.7, 1.15, heatOf(save)))); };
+const budgetNow = (save, ev, li) => { const us = save.players.slice(0, save.crew); return ev.type === 'boss' || ev.kind === 'duel' ? bossBudget(li, us, duelHeat(save, li, ev)) : Math.round(rivalBudget(li, us) * (LEVELS[levelOf(save)].gear ?? lerp(0.7, 1.15, heatOf(save)))); };
 /** Begin (or restart) an event. State lives in save.active so a cup survives closing the game. */
 export function startEvent(save, id) {
   const { league, li, ev } = findEvent(id), run = record(save, id).runs + 1;
   // Enough rivals for one player. Each extra player takes a rival's place, even if they join halfway through a cup.
-  const count = ev.type === 'boss' || ev.type === 'drift' ? 0 : (ev.field ?? league.field) - 1;
+  const count = ev.type === 'boss' || ev.type === 'drift' || ev.kind === 'duel' || ev.kind === 'final' ? 0 : (ev.field ?? league.field) - 1;
   let field = makeField(`${id}/${run}`, count, li);
   if (ev.type === 'boss') { const r = ev.rival; field = [{ key: 'BOSS', name: r.name, arch: r.arch, look: bossOf(li).look, form: 0, share: 1 }]; }
+  if (ev.kind === 'duel') field = [CRUMPLE]; if (ev.kind === 'final') field = [CRUMPLE, ...LEAGUES.map((_, i) => ({ key: `A${i}`, name: LEAGUES[i].events.at(-1).rival.name, arch: LEAGUES[i].events.at(-1).rival.arch, look: bossOf(i).look, form: -0.004 * i, share: 1 + 0.02 * (i % 4) })).reverse()];
   // The budget is set when an event starts, so anything you buy during a cup is an edge until the next one.
   save.active = { id, run, race: 0, field, budget: budgetNow(save, ev, li), points: {} };
   return save.active;
 }
 
+/** Cornelius Crumple, who has a shortcut for everything, races you once on every sheet, and once more with everybody else. */
+const CRUMPLE = { key: 'BOSS', name: CAST.crumple.name, arch: 'technical', look: CAST.crumple.look, form: 0, share: 1 };
+/** How sharp a boss is; Crumple too forgets a little after every race he has won. */
+const duelHeat = (save, li, ev) => { if (ev.kind !== 'duel') return bossHeat(save, li); const r = record(save, ev.id); return clamp(heatOf(save) + 0.12 + 0.03 * sheetOf(ev.id) - (r.won || !adapts(save) ? 0 : 0.2 * Math.min(7, r.runs)), -0.9, 1.4); };
 /** Everything the race session needs for the current race of the active event. */
 export function currentRace(save) {
   const a = save.active, { league, li, ev } = findEvent(a.id), humans = Array.from({ length: save.crew }, (_, i) => i);
   const spec = ev.type === 'cup' ? ev.races[a.race] : ev, key = `${a.id}/${a.run}/${a.race}`;
   const seed = `${a.id}-${a.race + 1}${a.run > 1 ? `-R${a.run}` : ''}`.toUpperCase();
-  const size = ev.type === 'cup' ? league.field : ev.type === 'boss' ? humans.length + 1 : ev.type === 'drift' ? humans.length : ev.field ?? league.field;
+  const size = ev.type === 'cup' ? league.field : ev.type === 'boss' || ev.kind === 'duel' ? humans.length + 1 : ev.type === 'drift' ? humans.length : ev.field ?? league.field;
   // A full house on a LAN still meets a couple of rivals.
-  const room = ev.type === 'drift' ? 0 : ev.type === 'boss' ? 1 : Math.max(ev.type === 'elimination' ? 1 : 2, size - humans.length);
-  const ais = a.field.slice(0, room).map((x) => toEntrant(x, li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' ? bossHeat(save, li) : heatOf(save)));
+  const room = ev.type === 'drift' ? 0 : ev.type === 'boss' || ev.kind === 'duel' ? 1 : Math.max(ev.type === 'elimination' ? 1 : 2, size - humans.length);
+  const ais = a.field.slice(0, room).map((x) => toEntrant(x, li, key, a.budget ?? budgetNow(save, ev, li), ev.type === 'boss' || ev.kind === 'duel' ? duelHeat(save, li, ev) : heatOf(save)));
   const us = humans.map((i) => humanEntrant(save, i));
   // Rivals start ahead; you earn the front. The boss lines up alongside.
-  return { code: ev.type === 'tour' ? formatCode({ tour: true, seed, wild: 3 }) : formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', lap: ev.type === 'drift' ? 0 : ev.type === 'rally' ? 180 : Math.max(45, lapFor(seed)) }), entrants: [...ais, ...us],
-    opts: { laps: spec.laps ?? 3, mode: { cup: 'circuit', boss: 'duel' }[ev.type] ?? ev.type, timeLimit: ev.seconds ?? 0, target: ev.target ?? 0 },
-    title: ev.name, sub: ev.type === 'cup' ? `Race ${a.race + 1} of ${ev.races.length}` : league.name, li };
+  return { code: ev.type === 'tour' ? formatCode({ tour: true, seed, wild: 3, via: ev.via }) : formatCode({ biome: spec.biome, seed, rally: ev.type === 'rally', lap: ev.type === 'drift' ? 0 : ev.type === 'rally' ? 180 : Math.max(45, lapFor(seed)) }), entrants: [...ais, ...us],
+    opts: { laps: spec.laps ?? 3, mode: { cup: 'circuit', boss: 'duel' }[ev.type] ?? ev.type, timeLimit: ev.seconds ?? 0, target: ev.target ?? 0, ...(ev.kind ? { kind: ev.kind, need: ev.need ?? 0 } : {}) },
+    title: ev.name, sub: ev.kind ? asked(ev) : ev.type === 'cup' ? `Race ${a.race + 1} of ${ev.races.length}` : league.name, li };
 }
+
+const asked = (ev) => ({ race: 'reach the podium', final: 'reach the podium', stamps: `collect ${ev.need} golden stamps`, doors: 'get through every door', duel: 'beat Crumple' })[ev.kind];
 
 // ---------- results
 /** Itemised pay for one racer. mult is the league's pay scale. */
@@ -195,6 +204,7 @@ export function finishRace(save, sim) {
   const top = Math.min(...hs.map((r) => r.rank)), won = ev.type === 'drift' ? !!sim.won : top === 1;
   const pay = hs.map((r) => ({ racer: r, ...payFor(r, { fastest: bestLapOf(r) === fast && sim.mode !== 'drift', mult: league.pay, type: ev.type, won: ev.type === 'boss' ? r.rank === 1 : won }) }));
   const out = { type: ev.type, title: ev.name, won, eventDone: true, bonus: [], unlocked: [], standings: null, pay };
+  const quest = league === ATLAS, was = quest && ATLAS.events.map((e) => [e, passed(save, e), eventOpen(save, e.id)]); if (quest) { out.won = clears(ev, sim); out.kind = ev.kind; out.pass = out.won; out.note = out.won ? 'You did it! This run is done' : { stamps: `${sim.got} of ${ev.need} golden stamps. Not enough yet`, doors: 'A door closed in front of you. Try again', duel: 'Crumple was faster this time. Try again' }[ev.kind] ?? 'The podium was just out of reach. Try again'; }
   const wasWon = !!rec.won, wasOpen = LEAGUES.map((_, i) => leagueOpen(save, i)), bossWas = eventOpen(save, league.events.at(-1).id);
 
   if (ev.type === 'cup') {
@@ -206,7 +216,7 @@ export function finishRace(save, sim) {
       out.standings.forEach((s, i) => { if (!s.human || !CAMPAIGN.pay.cup[i]) return; const amount = Math.round(CAMPAIGN.pay.cup[i] * league.pay / 5) * 5; for (const p of pay) if (s.key === 'T0' || p.racer.key === s.key) { p.items.push({ label: `Cup ${i + 1}${['st', 'nd', 'rd'][i]}`, amount }); p.total += amount; } });
       rec.best = Math.min(rec.best ?? 99, place);
     }
-  } else { rec.best = Math.min(rec.best ?? 99, ev.type === 'drift' ? (won ? 1 : 99) : top); if (rec.best === 99) rec.best = null; if (won) rec.won = true; }
+  } else { rec.best = Math.min(rec.best ?? 99, ev.type === 'drift' ? (won ? 1 : 99) : top); if (rec.best === 99) rec.best = null; if (quest ? out.won && (top === 1 || !['race', 'final'].includes(ev.kind)) : won) rec.won = true; }
 
   for (const p of pay) { const pl = playerAt(save, p.racer.key); if (!pl) continue; const before = playerLevel(pl); p.sequins = sequinsFor(p.total, 'race'); earn(pl, p.total, p.sequins); pl.xp += Math.round(p.total * 0.8) + 40; p.levelUp = playerLevel(pl) > before ? playerLevel(pl) : 0; }
   const best = Math.min(...hs.map((r) => r.finishTime || Infinity)), chase = Math.min(...sim.racers.filter((r) => r.human < 0).map((r) => r.finishTime || Infinity));
@@ -215,7 +225,8 @@ export function finishRace(save, sim) {
   if (Number.isFinite(mine) && mine < (save.records[code] ?? Infinity)) { save.records[code] = mine; out.record = true; }
   if (out.eventDone) { rec.runs = a.run; save.active = null; }
   LEAGUES.forEach((l, i) => { if (wasOpen[i] || !leagueOpen(save, i)) return; out.unlocked.push(`${l.name} unlocked`); const n = PLACES[i].games.length - PLACES[i - 1].games.length; if (n > 0) out.unlocked.push(`${n} new minigames unlocked, in the next hangout and in Party`); });
-  if (!bossWas && eventOpen(save, league.events.at(-1).id)) out.unlocked.push(`${league.events.at(-1).name} unlocked`);
+  if (quest) { for (const [e, had, open] of was) { if (e === ev && !had && passed(save, e)) { out.first = true; const R = reward(save, ev); if (R) { out.reward = R; out.unlocked.push(...R.gift.map((g) => `New in the wardrobe: ${wareOf(...g.split(':')).name}`)); if (R.bucks) out.unlocked.push(`Marguerite's treasure: ${R.bucks.toLocaleString('en-US')} Shrimp Bucks and ${R.sequins.toLocaleString('en-US')} sequins`); else out.unlocked.push(`${R.sequins.toLocaleString('en-US')} sequins for a finished sheet`); } } if (!open && eventOpen(save, e.id) && (e.kind === 'duel' || e.kind === 'final' || e.kind === 'race')) out.unlocked.push(e.kind === 'race' ? `The next sheet is open: ${SHEETS[sheetOf(e.id)].name}` : e === FINAL ? 'The great run is open' : `${e.name} is open`); } }
+  else if (!bossWas && eventOpen(save, league.events.at(-1).id)) out.unlocked.push(`${league.events.at(-1).name} unlocked`);
   if (league.id === 'apex' && ev.type === 'boss' && won && !save.champion) { save.champion = true; out.unlocked.push('You are the Apex Avian Champion'); }
   if (li === LEAGUES.length - 1 && ev.type === 'boss' && won && !wasWon) out.unlocked.push('Campaign complete: the Long Way Round is finished');
   return out;

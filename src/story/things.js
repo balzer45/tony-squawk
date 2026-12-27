@@ -7,6 +7,7 @@ import { FlamingoModel } from '../render/FlamingoModel.js';
 import { INK, canvas, deckArt, many, mesh, paint, put } from '../party/setkit.js';
 import { still } from '../render/Stage.js';
 import { CAST } from './cast.js';
+import { atlasThings } from './atlasThings.js';
 import { roadThings } from './roadThings.js';
 import { ball, box, glow, rnd, sign, tube } from './sets.js';
 
@@ -128,4 +129,5 @@ export const THINGS = {
   scores: { name: 'Beak Ops, all-time high scores', eye: [0, 2.2, 6.6], look: [0, 2.05, 0], build(G) { booth(G, '#7a3a6a', '#874476', 'daisy'); set(G, 0, 2.05, 0, 1.3, (g, W, H) => { g.fillStyle = '#0c1a14'; g.fillRect(0, 0, W, H); g.fillStyle = '#7ee081'; g.font = '40px Menlo,Consolas,monospace'; g.textAlign = 'center'; g.fillText('HIGH SCORES', W / 2, 52); for (let i = 0; i < 6; i++) g.fillText(`${i + 1}. TNY ${99900 - i * 1700}`, W / 2, 112 + i * 48); }); return null; } },
   // act two
   ...roadThings({ booth, group, picture, card, bird, words, label, map, portrait, ease }),
+  ...atlasThings({ booth, group, picture, card, bird, words, ease }),
 };

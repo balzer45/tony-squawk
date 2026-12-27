@@ -55,3 +55,7 @@ Add it to `SCENES`, then a row in `chapterScenes` in `story.js`. `test/story.tes
 ## Recorded voices
 
 Every line can have a recording in `data/voice`, named after who says it and what is said (`src/story/spoken.js`). `list.json` names the ones there are; a line without one is chirped. `node tools/voices.mjs --plan` counts what is missing, and `node tools/voices.mjs` records it with ElevenLabs. It asks for a key and keeps it only in memory. Who has which voice stands at the top of that file. If a line is rewritten, it needs a new recording. Names of players are never recorded: the spoken line leaves them out.
+
+## Marguerite's quest
+
+The scenes of the Grand Tour quest are in `src/story/atlas.js`, their pictures in `atlasThings.js`. They come after `homecoming`: one to begin with, then for each sheet one after two runs, one before the duel and one after it, and two around the great run. Marguerite tells them herself, so Pemberton is not in them: `toldOf` puts her words before and after, with `aside` for the line beside her name. She is also the voice on the grid (`gridVoice`). Her lines and Crumple's were made on a Mac with Qwen3-TTS; `tools/voices.mjs` leaves both alone.

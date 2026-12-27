@@ -13,8 +13,9 @@ export const CLASSIC = 'classic';
 const biomeOf = (seed) => (hashString(seed + '/war') % 7 === 0 ? 'war' : hashString(seed + '/fire') % 6 === 0 ? 'fire' : FIRST[hashString(seed + '/biome') % FIRST.length]);
 const layoutIn = (words, biome) => (words.includes('CLASSIC') ? CLASSIC : BIOMES[biome].style);
 /** The worlds a Grand Tour goes through, from its seed alone: five to seven biomes, no two alike, and no two that look alike. */
-export function planTour(seed, wild = 0) {
-  const rng = makeRng(`${seed}/tour`), deal = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export function planTour(seed, wild = 0, via = null) {
+  const rng = makeRng(`${seed}/tour`); if (via) return via.map((biome, k) => ({ biome, seed: `${seed}-${k + 1}`, rally: true, layout: BIOMES[biome].style, lap: rng.pick([40, 45, 45, 50, 60]) }));   // a route somebody chose
+  const deal = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const n = 5 + Math.floor(rng.next() * 3), worn = new Set(), biomes = deal(wild === 3 ? KEYS : wild === 2 ? SEVENTEEN : SEVEN).filter((k) => !worn.has(BIOMES[k].style) && worn.add(BIOMES[k].style)); return biomes.slice(0, n).map((biome, k) => ({ biome, seed: `${seed}-${k + 1}`, rally: true, layout: BIOMES[biome].style, ...(wild ? { lap: rng.pick([40, 45, 45, 50, 60]) } : {}) }));
 }
 /** How much longer every lap is than it was up to 0.91. */
@@ -28,12 +29,13 @@ export const anyBiome = (seed) => KEYS[hashString(`${seed}/anywhere`) % KEYS.len
 const lapIn = (words) => { const w = words.find((x) => /^\d{2,3}S$/.test(x));  return w ? near(parseInt(w, 10)) : 0; };
 export function parseCode(code) {
   const parts = String(code).trim().toUpperCase().replace(/[^A-Z0-9/_-]/g, '').split('/').filter(Boolean);
-  if (parts[0] === 'TOUR' && parts.length > 1) { const wild = parts.includes('ALL', 2) ? 3 : parts.includes('WORLDS', 2) ? 2 : parts.includes('WILD', 2) ? 1 : 0, end = planTour(parts[1], wild).at(-1); return { tour: true, ...(wild ? { wild } : {}), seed: parts[1], rally: false, biome: end.biome, layout: end.layout }; }   // the world it ends in
+  if (parts[0] === 'TOUR' && parts.length > 1) { const by = parts.find((x, i) => i > 1 && x.startsWith('BY-')), via = by && by.slice(3).split('-').map((x) => KEYS.find((k) => k.toUpperCase() === x)).filter(Boolean).slice(0, 7); if (via?.length > 1) return { tour: true, wild: 3, via, seed: parts[1], rally: false, biome: via.at(-1), layout: BIOMES[via.at(-1)].style };
+    const wild = parts.includes('ALL', 2) ? 3 : parts.includes('WORLDS', 2) ? 2 : parts.includes('WILD', 2) ? 1 : 0, end = planTour(parts[1], wild).at(-1); return { tour: true, ...(wild ? { wild } : {}), seed: parts[1], rally: false, biome: end.biome, layout: end.layout }; }   // the world it ends in
   const named = KEYS.find((k) => k.toUpperCase() === parts[0]), full = named && parts.length > 1, seed = (full ? parts[1] : parts[0]) || 'PINK-LAGOON-1', biome = full ? named : biomeOf(seed), words = parts.slice(full ? 2 : 1);
   const layout = layoutIn(words, biome), lap = layout === CLASSIC ? 0 : lapIn(words); return { biome, seed, rally: words.includes('RALLY'), layout, ...(lap ? { lap } : {}) };
 }
 export const near = (n) => LAPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
-export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild }) => tour ? `TOUR/${seed}${['', '/WILD', '/WORLDS', '/ALL'][wild ?? 0]}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout === CLASSIC ? '/CLASSIC' : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}`;
+export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild, via }) => tour ? `TOUR/${seed}${via ? `/BY-${via.join('-').toUpperCase()}` : ['', '/WILD', '/WORLDS', '/ALL'][wild ?? 0]}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout === CLASSIC ? '/CLASSIC' : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}`;
 
 /** A longer lap has more corners, not just longer straights. */
 const more = (points) => points.map((n) => Math.round(n * 1.3));
@@ -57,6 +59,6 @@ function build(p, key) {
 }
 export function trackFromCode(code) {
   const p = parseCode(code), key = formatCode(p);
-  if (!cache.has(key)) keep(key, p.tour ? joinLegs(key, p.seed, planTour(p.seed, p.wild).map((q) => build(q, formatCode(q)))) : build(p, key));
+  if (!cache.has(key)) keep(key, p.tour ? joinLegs(key, p.seed, planTour(p.seed, p.wild, p.via).map((q) => build(q, formatCode(q)))) : build(p, key));
   return cache.get(key);
 }

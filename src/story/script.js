@@ -3,6 +3,7 @@
 // Options: do: how they hold themselves; cam: 'wide', 'close' or 'two'; if: ['choice key', 'a']; crew: players needed; solo: only when playing alone; fx: something happens on the set; show: what is being talked about, from things.js, in a frame beside the speaker for that line. The radio shows itself.
 // { ask, key, a: [button, who answers, what], b: [...] } is a question for everyone at the screen.
 import { YULETIDE } from './yuletide.js';
+import { ATLAS_SCENES, ATLAS_WHY } from './atlas.js';
 import { ROAD, ROAD_CHAPTERS, ROAD_RADIO, ROAD_WHY } from './road.js';
 
 const two = { p1: [-1.5, 0, 0.5], buddy: [-3.2, -0.6, 0.6] }, trio = (who) => ({ ...two, [who]: [1.9, 0, -0.6] }), nana = trio('nana');
@@ -389,7 +390,7 @@ export const SCENES = {
     ['p1', 'Rematch?', { cam: 'close' }],
     ['buddy', 'REMATCH.', { cam: 'close', do: 'cheer' }],
   ] },
-  ...ROAD,
+  ...ROAD, ...ATLAS_SCENES,
   ...YULETIDE,
 };
 
@@ -410,7 +411,7 @@ export const WHY = {
   'lagoon-cup1': 'They boo when you walk out. Give them something else to shout.', 'lagoon-cup2': 'Two podiums buys you an answer from Duke.', 'lagoon-cup3': 'One race is on the fire track, where it all happened.', 'lagoon-drift': 'Duke is watching this one himself.', 'lagoon-elim': 'A noisy race: the perfect cover for {buddy} to climb the tower.', 'lagoon-rally': 'Something is stored in the caldera.', 'lagoon-boss': 'Beat Duke and he shows the film of that night.',
   'world-cup1': 'Win the right to be heard.', 'world-cup2': 'Two podiums and the Contessa will hear the case.', 'world-cup3': '{buddy} has an idea about those records.', 'world-drift': 'The Contessa admires a bird who can dance on ice.', 'world-elim': 'You have friends in the stands today.', 'world-rally': 'Follow the beams to the mountain.', 'world-boss': 'Beat the Contessa and Tony\'s name is cleared.',
   'apex-cup1': 'Tony is in your ear. Make him proud.', 'apex-cup2': 'Two podiums, and Phoenix has to face you.', 'apex-cup3': 'The last lap before the last lap.', 'apex-drift': 'The infinite groove. It is what all this is for.', 'apex-elim': 'The whole world is watching, free of charge.', 'apex-rally': 'To the top of the world, and one good look down.', 'apex-boss': 'Win, and the champion decides what happens to all that color.',
-  ...ROAD_WHY,
+  ...ROAD_WHY, ...ATLAS_WHY,
 };
 
 /** Al Batross on the radio as a race lines up, a new one each time. After the reveal it is Tony, in your ear. */

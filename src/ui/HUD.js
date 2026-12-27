@@ -80,6 +80,8 @@ export class HUD {
       const score = Math.round(f.stats.driftScore), hit = score >= sim.target; this.text(score, X + m, Y + m + 46 * k, 54 * k, { color: hit ? '#7ff5c0' : '#ffd21f' }); this.text(`Target ${sim.target}`, X + m, Y + m + 72 * k, 19 * k);
       const left = Math.max(0, sim.timeLimit - Math.max(0, sim.time)); this.text(left.toFixed(1), R, Y + m + 34 * k, 40 * k, { align: 'right', color: left < 10 ? '#ff7a7a' : CREAM }); this.text('seconds left', R, Y + m + 54 * k, 15 * k, { align: 'right', color: '#ffc9e3' });
     } else {
+      if (sim.stamps) { const all = sim.got >= sim.need; this.text(`Stamps ${sim.got}/${sim.need}`, X + m, Y + m + 80 * k, 23 * k, { color: all ? '#7ff5c0' : '#ffd21f' }); this.text(all ? 'Bring them home!' : `${sim.stamps.filter((q) => q.leg === f.leg && q.by < 0).length} left in this world`, X + m, Y + m + 100 * k, 15 * k, { color: '#ffc9e3' }); }
+      if (sim.doors && !f.out) { const j = f.leg + (f.warp > 0 ? 1 : 0), more = (sim.doors[j] ?? 0) - (sim.through[j] ?? 0); this.text(j >= sim.doors.length ? 'Every door is behind you' : `This door lets ${more} more through`, X + m, Y + m + 78 * k, 18 * k, { color: j < sim.doors.length && f.rank > sim.doors[j] ? '#ff7a7a' : '#7ff5c0' }); }
       const [, n, suf] = ord(f.rank).match(/(\d+)(\w+)/);
       if (sim.racers.length > 1) { this.text(n, X + m, Y + m + 52 * k, 66 * k, { color: f.rank === 1 ? '#ffd21f' : CREAM }); const nw = g.measureText(n).width;
       this.text(suf, X + m + nw + 4 * k, Y + m + 26 * k, 24 * k); this.text(`/ ${alive}`, X + m + nw + 6 * k, Y + m + 52 * k, 20 * k); }
@@ -107,12 +109,13 @@ export class HUD {
     const ms = 1.12 * k, M0 = this.maps[f.leg ?? 0]; g.save(); g.translate(X + m, Y + H - m - 100 * ms); g.scale(ms, ms); g.lineJoin = 'round';
     g.strokeStyle = INK; g.lineWidth = 9; g.stroke(M0.path); g.strokeStyle = CREAM; g.lineWidth = 4.5; g.stroke(M0.path);
     g.strokeStyle = '#ff1f6b'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(...M0.line[0]); g.lineTo(...M0.line[1]); g.stroke();
+    for (const q of sim.stamps ?? []) { if (q.by >= 0 || q.leg !== f.leg) continue; const [x, y] = M0.at(q.x, q.z); g.fillStyle = '#ffd21f'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.rect(x - 4, y - 5, 8, 10); g.fill(); g.stroke(); }
     for (const o of [...birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg), f]) { const [x, y] = M0.at(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 6 : 4, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
     g.restore();
     // centre messages
     const M = this.msg[i], mid = Y + H * (this.cards?.[i] ? 0.47 : 0.34);
     if (sim.phase === 'countdown' && sim.time > -3) { this.text(Math.ceil(-sim.time), X + W / 2, mid + 40 * k, 110 * k, { align: 'center', color: '#ffd21f' }); this.text(this.title, X + W / 2, mid - 62 * k, 24 * k, { align: 'center' }); }
-    else if (f.out) this.text(`Out! You finished ${ord(f.rank)}`, X + W / 2, mid, 44 * k, { align: 'center', color: '#ff7a7a' });
+    else if (f.out) this.text(sim.doors ? `The door closed! You finished ${ord(f.rank)}` : `Out! You finished ${ord(f.rank)}`, X + W / 2, mid, 44 * k, { align: 'center', color: '#ff7a7a', max: W * 0.86 });
     else if (f.finished && trial) this.text(sim.won ? 'Target hit!' : 'Time up', X + W / 2, mid, 54 * k, { align: 'center', color: sim.won ? '#7ff5c0' : '#ff7a7a' });
     else if (f.finished) { this.text(`Finished ${ord(f.rank)}!`, X + W / 2, mid, 54 * k, { align: 'center', color: '#ffd21f' }); const late = sim.phase === 'done' ? [] : sim.racers.filter((o) => o.human >= 0 && !o.finished && !o.out), left = Math.ceil((sim.firstHome || 0) + sim.homeWait - sim.time); if (late.length && sim.firstHome) this.text(`Waiting for ${late.map((o) => o.name).join(' and ')}: ${Math.max(0, left)} s at most`, X + W / 2, mid + 32 * k, 20 * k, { align: 'center' }); }
     else if (f.wrongT > 0.7) this.text('Wrong way!', X + W / 2, mid, 48 * k, { align: 'center', color: '#ff5a5a' });

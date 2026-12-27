@@ -199,3 +199,22 @@ There are ten leagues, each with its own hangout. The first five chapters are un
 ## The storyteller
 
 Pemberton Plume (`src/ui/teller.js`, words in `BEFORE` and `AFTER` of `src/story/guide.js`) opens every scene and sums up the big ones. He sits beside the text box and looks out of the screen, and he speaks to the person playing: he says "your flamingo" and never uses a name the player chose, so one recording fits everybody. Nobody in a scene sees or hears him. He has the voice of the narrator, so his lines are recorded under `narrator`.
+
+## The Grand Tour quest
+
+When the last race of the story is won, Marguerite Wayward unrolls her map: five sheets with four runs each, and one great run at the end, through all twenty-two worlds. It is on the race board, under **The Grand Tour**.
+
+- The runs are plain data in `src/game/atlasPlan.js`. `ATLAS` looks like one more league, which `findEvent` also knows, but no tab shows it. Its rivals are as good as those of the last five chapters, sheet by sheet.
+- The rules are in `src/game/atlas.js`: `atlasOpen`, `sheetOpen`, `runOpen`, `passed`, `nextRun`, `clears`, `reward`. The first three runs of a sheet are open at once. Two of them bring out the duel, and winning the duel opens the next sheet.
+- Before 0.111.0 every one of the last five chapters had a Grand Tour of its own. Those five are now the first run of each sheet, with the same ids, so nobody lost a result.
+
+| Kind | What it wants | Where it lives |
+|---|---|---|
+| `race`, `final` | the podium | an ordinary tour; in the great run everybody is somebody you have beaten |
+| `stamps` | `need` golden stamps and the finish | `stampsOf` and `touchStamps` in `src/track/quest.js`, drawn by `src/render/stamps.js`. Three in every world, always on the road, never near a jump, a split or a passage. One bird picks them up for the whole crew |
+| `doors` | to be through the last door | `doorsFor` and `throughDoor`. Each portal closes behind a certain number, down to three |
+| `duel` | to beat Cornelius Crumple | a boss race, which gets easier after every defeat unless the level is set by hand |
+
+Beating Crumple on a sheet brings something to wear, and so does the great run. They carry `quest` in `data/cosmetics.json`: no shop sells them, and they are secret until won. On a LAN every guest takes the reward home (`cleanReward`, `hand`).
+
+`test/play-atlas.mjs` plays every sheet with a stand-in driver. Set `LOOK=1` to see all the results without stopping at a failure.

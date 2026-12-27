@@ -6,7 +6,7 @@ import { inSeason, yule } from '../core/season.js';
 /** What hangs there, in this order. No wing trail: nobody runs in a phone game. */
 export const RACKS = ['palette', 'hat', 'eyewear', 'shoes', 'decal', 'dance'];
 /** Christmas things at Christmas, holiday things at their time, and what has to be found in the city stays a secret. */
-export const onRack = (slot) => wares(slot).filter((c) => !farAway(slot, c.id)?.egg && (!seasonal(slot, c.id) || yule()) && (!passing(slot, c.id) || inSeason(passing(slot, c.id).when)));
+export const onRack = (slot) => wares(slot).filter((c) => !farAway(slot, c.id)?.egg && !farAway(slot, c.id)?.quest && (!seasonal(slot, c.id) || yule()) && (!passing(slot, c.id) || inSeason(passing(slot, c.id).when)));
 /** The looks the phone lists, each a whole outfit: name, feathers, hat, eyewear, shoes, pattern, dance. One tap and dressed. */
 const LOOKS = [
   ['Classic Flamingo', 'pink', 'none', 'none', 'none', 'none', 'hop'], ['Disco Royalty', 'disco', 'none', 'discoball', 'mirror', 'none', 'disco'], ['Flower Child', 'sherbet', 'none', 'round', 'sandals', 'daisies', 'twist'],

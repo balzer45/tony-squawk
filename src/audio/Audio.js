@@ -164,6 +164,8 @@ export class GameAudio {
       else if (e.type === 'soar') { this.tone(o, { f0: 60, f1: 30, t: 0.5, type: 'sine', g: 0.9 }); this.tone(o, { f0: 120, f1: 640, t: 1.6, type: 'sine', g: 0.4 }); this.hiss(o, { t: 2.6, f: 620, g: 0.4 }); }
       else if (e.type === 'land' && e.big) { this.tone(o, { f0: 90, f1: 28, t: 0.45, type: 'sine', g: 0.9 }); this.hiss(o, { t: 1.1, f: 900, g: 0.45 }); }
       else if (e.type === 'fling') { this.tone(o, { f0: 90, f1: 420, t: 0.7, type: 'sine', g: 0.5 }); this.hiss(o, { t: 0.7, f: 480, g: 0.3 }); }
+      else if (e.type === 'stamp') { [0, 7, 12, 16].forEach((n, k) => this.tone(o, { f0: 659 * 2 ** (n / 12), t: 0.34, type: 'triangle', g: e.mine ? 0.22 : 0.11, at: this.ctx.currentTime + k * 0.06 })); }
+      else if (e.type === 'door') { this.tone(o, { f0: 120, f1: 36, t: 0.5, type: 'sine', g: 0.8 }); this.hiss(o, { t: 0.3, f: 400, g: 0.4 }); }
       else if (e.type === 'ring') { const f = 523 * 2 ** ([0, 4, 7, 12, 16][Math.min(e.n, 5) - 1] / 12); this.tone(o, { f0: f, t: 0.3, type: 'triangle', g: 0.24 }); this.tone(o, { f0: f * 2, t: 0.2, type: 'sine', g: 0.1 }); }
       else if (e.type === 'eliminated') { if (!e.heard) this.squawk(i); }
       else if (e.type === 'land') this.tone(o, { f0: 110, f1: 50, t: 0.13, type: 'sine', g: 0.45 });

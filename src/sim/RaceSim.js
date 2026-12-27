@@ -4,6 +4,7 @@ import { touchWonders } from '../track/wonders.js';
 import { touchMoments } from '../track/moments.js';
 import { touchWar } from '../track/war.js';
 import { stepYetis, touchYeti, yetisOf } from '../track/yeti.js';
+import { doorsFor, stampsOf, throughDoor, touchStamps } from '../track/quest.js';
 import { farOf, inWarp, roadOf, startWarp, together } from '../track/tour.js';
 
 export const STEP = 1 / 120;
@@ -11,7 +12,7 @@ const DNF_WAIT = 60, TOUR_WAIT = 120; // seconds the other players get after the
 
 /** entrants: [{ name, key, human: 0..3 | -1, ai?: AIDriver, mods? }]. mode: circuit | duel | elimination | drift | rally | tour */
 export class RaceSim {
-  constructor(track, entrants, { laps = 3, mode = 'circuit', timeLimit = 0, target = 0, films = false, open = 0 } = {}) {
+  constructor(track, entrants, { laps = 3, mode = 'circuit', timeLimit = 0, target = 0, films = false, open = 0, kind = '', need = 0 } = {}) {
     Object.assign(this, { track, mode, timeLimit, target, time: -3.2, phase: 'countdown', firstHome: 0, films, open, openHeld: true });   // open: seconds of film before the count
     this.laps = mode === 'rally' || mode === 'tour' ? 1 : mode === 'elimination' ? entrants.length - 1 : mode === 'drift' ? 99 : laps;
     this.racers = entrants.map((e, i) => {
@@ -21,6 +22,7 @@ export class RaceSim {
       return Object.assign(f, { key: e.key ?? `R${i}`, human: e.human ?? -1, ai: e.ai ?? null, lap: 1, lapStart: 0, lapTimes: [], finished: false, finishTime: 0, out: false, rank: i + 1, bestRank: 99, overtakes: 0, prevRank: i + 1, erupted: 0 });
     });
     this.ranked = [...this.racers]; this.yetis = yetisOf(track);
+    if (kind) this.kind = kind; if (kind === 'stamps') Object.assign(this, { stamps: stampsOf(track), got: 0, need }); if (kind === 'doors') Object.assign(this, { doors: doorsFor(entrants.length, track.legs.length - 1), through: track.legs.slice(1).map(() => 0) });   // runs of the Grand Tour quest
   }
 
   /** How long the others get once the first player is home. */
@@ -59,9 +61,10 @@ export class RaceSim {
       touchYeti(r, road, this.yetis, this.time, dt, erupt); const lip = touchMoments(r, road); if (lip) soar(r, lip.v0, road);
       if (r.erupted > 0) r.erupted -= dt;
       else if (r.grounded) for (const g of road.geysers ?? []) if (Math.abs(r.s - g.s) < 2.8 && Math.abs(r.d - g.d) < 2.4 && geyserState(g, this.time) === 'erupt') { erupt(r); r.erupted = 2; }
-      if (startWarp(r, track)) r.events.push({ type: 'warp', leg: r.leg + 1 });
+      if (startWarp(r, track)) { r.events.push({ type: 'warp', leg: r.leg + 1 }); if (this.doors) throughDoor(this, r.leg); }
     }
     for (let i = 0; i < racers.length; i++) for (let j = i + 1; j < racers.length; j++) if (!racers[i].out && !racers[j].out && together(racers[i], racers[j])) collide(racers[i], racers[j]);
+    if (this.stamps) touchStamps(this);
     if (this.phase === 'done') return;                      // birds keep moving behind the results, but nothing counts
     this.laps_(); this.rank_(); this.end_();
   }

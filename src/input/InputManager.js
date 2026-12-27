@@ -206,6 +206,7 @@ export function feedRumble(r, f, rough, events) {
     else if (e.type === 'boost' || e.type === 'nitro') r.jolt(0.8, 0.4, 320);
     else if (e.type === 'geyser') r.jolt(1, 0.8, 420);
     else if (e.type === 'fling') r.jolt(0.9, 0.7, 380);
+    else if (e.type === 'stamp') r.jolt(0.2, 0.5, 140); else if (e.type === 'door') r.jolt(0.7, 0.3, 220);
     else if (e.type === 'ring') r.jolt(0.1, 0.45, 110);
     else if (e.type === 'go') r.jolt(0.5, 0.5, 300);
   }

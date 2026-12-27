@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { gearMaterial, merged } from './gear.js';
 import { CITY_HATS } from './hatsCity.js';
+import { QUEST_HATS } from './hatsQuest.js';
 import { YEAR_HATS } from './hatsYear.js';
 import { lively, livelyMaterial } from './lively.js';
 
@@ -31,4 +32,4 @@ const WORN = {
   topper: () => { const parts = [['#6e3514', put(new THREE.CylinderGeometry(0.035, 0.045, 0.08, 9), 0, 0.03, 0)]]; [[0.23, 0.24, 0.17], [0.18, 0.22, 0.31], [0.125, 0.2, 0.44]].forEach(([r, h, y], k) => { parts.push([k % 2 ? '#2a8a4a' : '#1f7440', put(new THREE.ConeGeometry(r, h, 14), 0, y, 0)]); for (let i = 0; i < 6; i++) { const a = i * 1.047 + k * 0.5; parts.push([['#ffcf4a', '#e0243a', '#4fc3ff'][(i + k) % 3], put(ball(0.024, 8), Math.sin(a) * r * 0.93, y - h / 2 + 0.025, Math.cos(a) * r * 0.93), 1]); } }); parts.push(['#ffd21f', put(star(0.1), 0, 0.6, 0), 1]); return parts; },
 };
 /** What a player has put on, on the head of a FlamingoModel. */
-export function festiveHat(id, tuft, w = 1, h = 1, l = 1) { const m = santaHat(tuft, w, h, l); const live = YEAR_HATS[id], F = WORN[id] ?? CITY_HATS[id] ?? live; if (F) { m.geometry.dispose(); m.material.dispose(); m.geometry = (live ? lively : merged)(F()); m.material = live ? livelyMaterial() : gearMaterial(); m.rotation.x = id === 'elf' ? -0.24 : -0.08; if (id === 'antlers') m.position.y += 0.01; } return m; }
+export function festiveHat(id, tuft, w = 1, h = 1, l = 1) { const m = santaHat(tuft, w, h, l); const live = YEAR_HATS[id] ?? QUEST_HATS[id], F = WORN[id] ?? CITY_HATS[id] ?? live; if (F) { m.geometry.dispose(); m.material.dispose(); m.geometry = (live ? lively : merged)(F()); m.material = live ? livelyMaterial() : gearMaterial(); m.rotation.x = id === 'elf' ? -0.24 : -0.08; if (id === 'antlers') m.position.y += 0.01; } return m; }

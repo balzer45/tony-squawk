@@ -91,6 +91,7 @@
 | 85. Better police | Crimes need a witness who calls them in; officers on the beat, flanking, searching, barriers and a helicopter | Chases at one to five stars driven by a script, the streets viewed; tests for witnesses, the call, the search and the barriers |
 | 86. Playtown | Ten more rows of city in the north, with a real place for every minigame | Every place viewed from the street and from above; a test that every minigame has a place, that its door can be reached and that one press opens it |
 | 87. Flamin-Ace | Arcade tennis for one to four, and the Racket Club in Playtown | Whole matches of computers end with a proper score on every court; serves land in the box; every shot clears the net; a slow-handed simulated person beats easy rivals; every court viewed in the browser |
+| 88. The Grand Tour quest | After the story: Marguerite's five sheets of map, twenty runs of four kinds, a duel with Cornelius Crumple on every sheet, and one great run against everybody | `test/play-atlas.mjs` plays every sheet to the end with a stand-in driver; tests for unlocking, stamps, doors, prizes and old results; every scene and picture looked at |
 
 ## Next
 

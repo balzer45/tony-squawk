@@ -402,7 +402,11 @@
       {"id": "gnome", "name": "The One Who Got Away", "price": 0, "level": 1, "egg": "gnome"},
       {"id": "breakfast", "name": "Ruler of Breakfast", "price": 0, "level": 1, "egg": "crown"},
       {"id": "toaster", "name": "Golden Brown", "price": 0, "level": 1, "egg": "toaster"},
-      {"id": "mirrorball", "name": "The Halftime Show", "price": 0, "level": 1, "egg": "mirror"}
+      {"id": "mirrorball", "name": "The Halftime Show", "price": 0, "level": 1, "egg": "mirror"},
+      {"id": "papership", "name": "The Folded Map", "price": 0, "level": 1, "quest": "atlas"},
+      {"id": "compassrose", "name": "Compass Rose", "price": 0, "level": 1, "quest": "atlas"},
+      {"id": "sandwiches", "name": "Replaced Daily", "price": 0, "level": 1, "quest": "atlas"},
+      {"id": "goldenatlas", "name": "The Golden Atlas", "price": 0, "level": 1, "quest": "atlas"}
     ],
     "palette": [
       {"id": "aftermidnight", "name": "After Midnight", "price": 3600, "level": 1, "at": "tall", "body": "#1c1440", "accent": "#5ff0df", "tip": "#ff3f97", "finish": 1},
@@ -410,7 +414,10 @@
       {"id": "bogstandard", "name": "Bog Standard", "price": 2400, "level": 1, "at": "bog", "body": "#5a7a3a", "accent": "#d8ff7a", "tip": "#2a3a20", "finish": 1},
       {"id": "palomino", "name": "Palomino", "price": 2600, "level": 1, "at": "boot", "body": "#e0a858", "accent": "#fff6e0", "tip": "#7a3a1c", "finish": 1},
       {"id": "highaurora", "name": "Top of the Mountain", "price": 4600, "level": 1, "at": "kettle", "body": "#1f3a6a", "accent": "#7dffcf", "tip": "#b06aff", "finish": 2},
-      {"id": "goldengoose", "name": "The Golden Goose", "price": 0, "level": 1, "egg": "all", "body": "#ffb800", "accent": "#fff6c0", "tip": "#c86a00", "finish": 2}
+      {"id": "goldengoose", "name": "The Golden Goose", "price": 0, "level": 1, "egg": "all", "body": "#ffb800", "accent": "#fff6c0", "tip": "#c86a00", "finish": 2},
+      {"id": "airmail", "name": "Air Mail", "price": 0, "level": 1, "quest": "atlas", "body": "#fdf6e6", "accent": "#e0243a", "tip": "#2f5fd8"},
+      {"id": "blueink", "name": "The Good Ink", "price": 0, "level": 1, "quest": "atlas", "body": "#1c3aa8", "accent": "#fff3d1", "tip": "#0a1444"},
+      {"id": "goldenatlas", "name": "Every Page of It", "price": 0, "level": 1, "quest": "atlas", "body": "#ffd23a", "accent": "#0fb8ae", "tip": "#c2185b", "finish": 2}
     ]
   },
  "year": {

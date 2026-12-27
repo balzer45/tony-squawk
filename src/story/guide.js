@@ -169,7 +169,7 @@ export const ROLES = {
   buddy: [['', 'Your best friend']], nana: [['', 'Raised you'], ['marsh.boss.won', 'Raised you. Used to be Tony Squawk\'s mechanic']],
   greg: [['', 'Champion of the Backyard Pond'], ['pond.boss.won', 'Former pond champion, now a friend']], joan: [['', 'Champion of the marsh, runs the pumps for Everglow'], ['marsh.boss.won', 'Mechanic, now a friend']],
   duke: [['', 'Champion of the lagoon, television star'], ['lagoon.boss.won', 'Television star, now a friend']], contessa: [['', 'Head of the World Federation'], ['world.boss.won', 'Head of the World Federation, now a friend']],
-  phoenix: [['', 'Owner of Everglow']], wayward: [['', 'Drew the map of the Long Way Round']], radio: [['', 'The late-night radio host'], ['world.radio', 'Your coach, on the radio']], al: [['', 'The late-night radio host'], ['world.radio', 'Saved you from the fire. Now your coach']], tony: [['', 'The racer everybody blamed, in 1971']],
+  phoenix: [['', 'Owner of Everglow']], wayward: [['', 'Drew the map of the Long Way Round']], crumple: [['', 'Of Crumple\'s Shortcuts'], ['atlas.5.won', 'Used to sell shortcuts']], radio: [['', 'The late-night radio host'], ['world.radio', 'Your coach, on the radio']], al: [['', 'The late-night radio host'], ['world.radio', 'Saved you from the fire. Now your coach']], tony: [['', 'The racer everybody blamed, in 1971']],
   chick: [['', 'Used to be Phoenix, hatched again']], rita: [['', 'Runs the Halfway Motel']], homer: [['', 'Runs the pigeon post']], owl: [['', 'Keeps the clock and the official book']],
   lou: [['', 'Keeps the lighthouse'], ['light.cup2', 'Your father']], mae: [['', 'Runner number forty-one, your mother']],
 };

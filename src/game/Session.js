@@ -13,6 +13,7 @@ import { Warp } from '../render/warp.js';
 import { BIOMES } from '../core/data.js';
 import { curlCamera, shown } from '../render/moments.js';
 import { World, emitRunner, disposeScene } from '../render/World.js';
+import { Stamps } from '../render/stamps.js';
 import { FlamingoModel, resolveLook } from '../render/FlamingoModel.js';
 import { ChaseCamera, CAMERA_MODES } from '../render/ChaseCamera.js';
 import { RainbowTrail } from '../render/psychedelia.js';
@@ -31,7 +32,7 @@ export class Session {
     Object.assign(this, { race, hud, audio, input, settings, post, acc: 0, slow: 0, idle: 0 });
     this.track = trackFromCode(race.code); const { legs } = this.track;
     this.worlds = (legs ?? [this.track]).map((t) => new World(t)); this.world = this.worlds[0]; if (legs) hangPortals(this.worlds, legs, post);
-    this.sim = new RaceSim(this.track, race.entrants, this.withFilms(race)); this.book = new RaceBook(this.sim); this.watch = new RaceWatch(this.sim); this.worlds.forEach((w, k) => { for (const o of [w.war, w.moments]) if (o) o.cue = (what, x, z) => this.hear(what, x, z, k); });
+    this.sim = new RaceSim(this.track, race.entrants, this.withFilms(race)); this.book = new RaceBook(this.sim); this.watch = new RaceWatch(this.sim); if (this.sim.stamps) this.worlds.forEach((w, k) => { w.stamps = new Stamps(this.sim, k, w.particles); w.scene.add(w.stamps.group); }); this.worlds.forEach((w, k) => { for (const o of [w.war, w.moments]) if (o) o.cue = (what, x, z) => this.hear(what, x, z, k); });
     this.looks = race.entrants.map((e) => e.look); this.models = []; this.trails = []; this.landed = race.entrants.map(() => 0);
     this.sim.racers.forEach((r, i) => this.dress(i));
     this.cams = Array.from({ length: SEATS }, () => new ChaseCamera()); this.snap(); this.build(1);
@@ -129,6 +130,8 @@ export class Session {
       if (e.type === 'land' && e.big) { cam.kick(1); hud.say(h, 'What a landing!', '#7ff5c0'); continue; }
       if (e.type === 'fling') { cam.kick(0.6); hud.say(h, e.say, '#5ff0df'); }
       if (e.type === 'ring' && e.n > 1) hud.say(h, e.n === 5 ? 'Perfect flight!' : `${e.n} rings!`, '#ffe14d');
+      if (e.type === 'stamp') hud.say(h, e.n === e.need ? 'That is all of them! Bring them home!' : e.mine ? `Golden stamp! ${e.n} of ${e.need}` : `Your flock found one! ${e.n} of ${e.need}`, '#ffd21f', e.n === e.need ? 2.6 : 1.6);
+      if (e.type === 'door') hud.say(h, `The door is closed! ${e.left} are still running`, '#7ff5c0', 2.4);
       if (e.type === 'bonk') hud.say(h, e.say, '#ff9a4d');
       if (e.type === 'bombed') { cam.kick(1); hud.say(h, 'Direct hit!', '#ff9a4d'); }
       if (e.type === 'strafed') { cam.kick(0.5); hud.say(h, 'Strafed!', '#ff7a7a'); }
