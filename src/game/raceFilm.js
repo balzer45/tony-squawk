@@ -18,7 +18,7 @@ export class RaceFilm {
   /** What the bird you know makes of the result, once it is one. */
   get reply() { const s = this.ses.sim, r = this.star, q = this.cue; if (!r || s.phase !== 'done') return null; const me = s.racers.find((o) => o.key === q.key && o.human >= 0) ?? s.ranked.find((o) => o.human >= 0); if (!me) return null; return q.foe ? (me.rank < r.rank ? q.lost : q.won) : me.rank === 1 ? q.cheer : null; }
   /** Says a line once. */
-  speak(l, k) { if (this.spoke === k || !l) return; this.spoke = k; this.ses.audio.say?.(l.say, { who: 'bond', after: true }); }
+  speak(l, k) { if (this.spoke === k || !l) return; this.spoke = k; const A = this.ses.audio, old = () => { const m = A.mumble?.(`live/${l.text}`, 'x-side', l.text); if (m) A.say?.(m, { who: 'bond', after: true }); }; if (l.say || !l.text) return void A.say?.(l.say, { who: 'bond', after: true }); /* its own words */ if (A.birds?.on && this.star?.bond) A.birds.say({ id: this.star.bond, foe: this.cue?.foe }, this.star.name, l.text, { who: 'bond', otherwise: old }); else old(); }
   get mode() { const { ses } = this, s = ses.sim; if (!s.films || ses.ctx === 'attract') return ''; if (s.phase === 'countdown' && s.open > 0) return 'open'; return s.phase === 'done' && ses.idle > BOW && this.winner ? (ses.idle > BOW + END && this.reply ? 'reply' : 'end') : ''; }
   get winner() { const s = this.ses.sim, r = s.ranked[0]; return s.racers.length > 1 && r && r.finished && !r.out ? r : null; }
   get stay() { const s = this.ses.sim; return !s.films || !this.winner ? 2.6 : s.endSkip ? 0 : END + (this.reply ? REPLY : 0); }

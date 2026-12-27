@@ -1,5 +1,6 @@
 // Party mode screens: lobby, game picker, rules card, scores and the final podium. main.js owns the page; this file only asks it for things.
 import { behindWheel, parked } from './careerFoe.js';
+import { joinIn, settleUp } from './oldFriends.js';
 import { waitWord } from '../net/pace.js';
 import { park } from './park.js';
 import { HANG } from '../hangout/hang.js';
@@ -194,7 +195,7 @@ export function createParty(ctx) {
       kept = V.folk.map((p) => ({ side: p.side, lock: p.lock })); const us = V.folk.filter((p) => p.side >= 0); if (us.length < cup.rules.players) { const arms = cup.arms; cup = newCup(save(), { ...cup.rules, players: us.length }, cup.games, cup.seed); cup.arms = arms; }
       if (leagueOn()) { fromLeague(us.map((p) => humanEntrant(save(), p.seat)), us); const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: g.extra }, kit)); return play(); }
       field = lineup(save(), cup, us.map((p) => humanEntrant(save(), p.seat))); const A = armsNow(cup); cup.arms[cup.at] = { ...A, deal: { ...A?.deal, ...seatBirds(field, Object.fromEntries(V.folk.map((p) => [p.key, p])), D.size) } };
-      const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: g.extra }, kit)); play();
+      const saga = joinIn(save(), cup, field), g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: { ...g.extra, ...(saga ? { saga } : {}) } }, kit)); play();
     } });
   }
   /** Quick play with the birds of today's league. A party of several games keeps its own birds from start to finish. */
@@ -202,7 +203,7 @@ export function createParty(ctx) {
   function fromLeague(humans, picks) { const o = setupOf(P, 'hoops'), D = court().dials, M = quickMatch({ seed: cup.seed, clubs: [o.home, o.away], humans, picks, level: brains(D), stars: o.cast === 'stars', size: o.size, secs: o.mins * 60, calls: o.calls, control: o.control, dials: D }); field = M.birds; cup.arms[cup.at] = { ...armsNow(cup), deal: M.deal }; }
   /** Rules over a live view of the arena. Nothing moves until someone presses Play. */
   function intro(then = rules) {
-    card = null; if (phones.on && !onAir()) phones.close(); field = lineup(save(), cup, guests()); if (gameOf(cup).motor && !guests()) behindWheel(save(), field, `${cup.seed}/${cup.at}`); if (leagueOn()) { const us = Array.from({ length: cup.rules.players }, (_, i) => humanEntrant(save(), i)), side = firstSides(us.length, armsNow(cup)?.deal?.sides === 'together', setupOf(P, 'hoops').size); fromLeague(us, side.map((q) => ({ side: q, lock: false }))); } stale = false; const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: g.extra }, kit)); if (onAir()) phones.begin(ctx.session().sim); then();
+    card = null; if (phones.on && !onAir()) phones.close(); field = lineup(save(), cup, guests()); if (gameOf(cup).motor && !guests()) behindWheel(save(), field, `${cup.seed}/${cup.at}`); const saga = !gameOf(cup).motor && !guests() && !leagueOn() ? joinIn(save(), cup, field) : null; if (leagueOn()) { const us = Array.from({ length: cup.rules.players }, (_, i) => humanEntrant(save(), i)), side = firstSides(us.length, armsNow(cup)?.deal?.sides === 'together', setupOf(P, 'hoops').size); fromLeague(us, side.map((q) => ({ side: q, lock: false }))); } stale = false; const g = nextGame(cup); ctx.setSession(new PartySession(g.id, field, { seed: g.seed, skill: g.skill, extra: { ...g.extra, ...(saga ? { saga } : {}) } }, kit)); if (onAir()) phones.begin(ctx.session().sim); then();
   }
   /** What the careers need for friends and nemeses: whose story it is, voices, and a stage. */
   const folk = { folk: { save, persist: () => ctx.persist() }, audio, setStage: (s) => ctx.setStage(s), state: (s) => ctx.state(s) };
@@ -243,7 +244,7 @@ export function createParty(ctx) {
 
   /** Called once the winner has had their dance. */
   function finished() {
-    if (board.on) return board.finished(); const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; shown.known = sim.game.motor && !cup.season ? parked(save(), field, sim.birds) : ''; shown.roll = cup.games.length === 1 ? rollDone(save(), sim) : null; ctx.persist(); audio.still = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); if (cup.season) matchOver(sim); else scores();
+    if (board.on) return board.finished(); const sim = ctx.session().sim; shown = finishGame(save(), cup, sim, field); shown.game = sim.game; shown.sim = sim; shown.known = sim.game.motor && !cup.season ? parked(save(), field, sim.birds) : shown.done && !cup.season ? settleUp(save(), cup, sim, field) : ''; shown.roll = cup.games.length === 1 ? rollDone(save(), sim) : null; ctx.persist(); audio.still = false; const best = Math.min(...shown.rows.filter((r) => r.human >= 0).map((r) => r.rank)); audio.cheer(best === 1); ctx.state('results'); if (cup.season) matchOver(sim); else scores();
   }
   function scores() {
     const { rows, table, done, game, sim } = shown, multi = cup.games.length > 1, top = rows.filter((r) => r.rank === 1), solo = rows.length === 1, draw = !solo && top.length === rows.length, title = solo && !game.final ? 'Finished!' : game.final ? esc(game.final(sim)) : sim.clubs && !draw ? `The ${sim.clubs[sim.ranked[0].team].name} win!` : sim.flock > 1 && !draw ? `${sim.ranked.filter((b) => b.rank === 1).map((b) => esc(b.name)).join(', ')} win!` : draw ? 'A draw!' : game.teams ? (rows.every((r) => r.human >= 0) ? `${top.map((r) => esc(r.name)).join(' and ')} win${top.length > 1 ? '' : 's'}!` : top.some((r) => r.human >= 0) ? (rows.some((r) => r.human >= 0 && r.rank !== 1) ? `${TEAM_NAMES[sim.birds.find((b) => b.human === top.find((r) => r.human >= 0).human).team]} team wins!` : 'Your team wins!') : 'Rivals win') : top.length > 1 ? 'A tie at the top!' : `${esc(top[0].name)} wins!`;

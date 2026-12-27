@@ -10,7 +10,7 @@ const pressed = (inputs) => inputs.some((p) => p && (p.jump || p.circle || p.tap
 
 export function startReel(s) {
   s.films = !!s.films; s.cine = null; if (!s.films) return; s.cines = MOST[s.id] ?? 0; s.cineAt = -99; s.cineHeld = true;
-  if (!s.film && !s.game.motor && !OWN.has(s.id) && s.birds.length) s.cine = { k: 'open', wait: 0, left: OPEN, span: OPEN, who: -1, title: '', sub: '', color: '' };
+  if (!s.film && !s.game.motor && !OWN.has(s.id) && s.birds.length) { const S = s.saga && !s.saga.quiet ? s.saga.before.secs + 2 : 0, span = S || OPEN;   /* somebody you know has something to say: their scene takes the place of the introductions */ s.cine = { k: 'open', wait: 0, left: span, span, who: -1, title: '', sub: '', color: '' }; }
 }
 /** Something worth seeing again has just happened to bird b. pre, post: seconds to show from before and after now. wait: how long play goes on first. rate: how slow. */
 export function cue(s, b, title, { sub = '', pre = 1.5, post = 0.6, wait = 0.8, rate = 0.55, color = b?.color ?? '#ffd21f' } = {}) {

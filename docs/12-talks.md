@@ -15,3 +15,5 @@ Choose **Say something yourself** in a talk and type. It works without any downl
 **Each other.** `src/hangout/ties.js`: friends, rivals, relatives and colleagues are fixed and the same in every game. They greet, make up or argue when they meet, and react when something happens to somebody they know. What a player does to one bird never changes another one.
 
 **Looks.** `src/hangout/folkLook.js` gives each of the 1,330 its build, feathers, clothes, hat, glasses and hair, from age, job and temper. `crowdSet.js` draws them all in one go.
+
+**In the minigames.** `src/party/oldFriends.js` seats a friend or a foe in the place of a computer bird, with the skill and parts of the bird it replaces. `src/game/saga.js` writes the scenes, `src/party/sagaFilm.js` draws them. Big ones are for foes, first meetings and offers that are waiting; otherwise there is one line. In a party of several games only the first and the last have scenes, and the total counts once. Not in: Flamingo Party, trivia and phone games. Basketball, golf, the Beakathlon and the island have openings of their own and keep them, so there the bird speaks only afterwards.

@@ -63,7 +63,7 @@ export function createCamp(ctx, net) {
   function results(info, then) { place = 'results'; next = then; all({ t: 'out', out: packOut(info) }); net.wire(null); }
   function arcade(id) {
     sync(); const P = ctx.arcade(), us = seat(roster.players.map((_, i) => C.humanEntrant(table, i))).map((e, i) => ({ ...e, up: roster.players[i].upgrades })); place = 'game'; next = ctx.hang.back; again = () => arcade(id);
-    net.run({ ...net.partySpec(id, us, { level: tooFew(id, us.length, P.level) ? 1 : P.level, own: true, arms: armsOf(P.rules, id) }), camp: 'arcade', back: PLACES[ctx.hang.at].name });
+    net.run({ ...net.partySpec(id, us, { level: tooFew(id, us.length, P.level) ? 1 : P.level, own: true, arms: armsOf(P.rules, id), keyFor: (e) => e.key }), camp: 'arcade', back: PLACES[ctx.hang.at].name });
   }
   function offer() { sync(); place = 'offer'; all({ t: 'offer' }); ctx.crib.page(); }
   function match() { sync(); const { cup, field } = cribMatch(table), list = seat(field), g = nextGame(cup); place = 'game'; next = ctx.crib.leave; again = null; net.run({ kind: 'party', camp: 'crib', id: 'ops', extra: armsNow(cup), seed: g.seed, skill: g.skill, level: 1, entrants: roster.players.length > 6 ? squads(list, 6) : list }); }

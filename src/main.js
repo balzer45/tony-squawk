@@ -512,7 +512,7 @@ function finish() {
     show(() => [`<section class="card"><h2>Race finished</h2><p>The results page could not be drawn, but the race counts.</p><div class="stack">${btn('Continue', 'on', undefined, 'main')}${L ? btn('Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></section>`, { on: () => (ses?.race?.back ? ses.race.back() : camp ? campaign('board') : ses?.party || L ? menu() : quickMenu()), quit: () => L.quit(), menu: () => menu() }]); }
 }
 /** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
-const crier = createCrier(audio, { on: () => settings.crier !== false && settings.voices, seek: () => settings.voices && (settings.crier !== false || settings.ownVoices !== false) }), birdVoices = createBirdVoices(audio, { on: () => settings.ownVoices !== false && settings.voices && crier.there }), talk = createTalk({ on: () => settings.chat !== false });
+const crier = createCrier(audio, { on: () => settings.crier !== false && settings.voices, seek: () => settings.voices && (settings.crier !== false || settings.ownVoices !== false) }), birdVoices = createBirdVoices(audio, { on: () => settings.ownVoices !== false && settings.voices && crier.there }), talk = createTalk({ on: () => settings.chat !== false }); audio.birds = birdVoices;
 const pep = createPep({ save: () => save, settings, audio, persist: () => side(persist), money, esc });
 function results(back = false, told = null) {
   if (!back) side(() => pep.note(ses));

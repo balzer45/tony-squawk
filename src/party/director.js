@@ -3,6 +3,7 @@ import { clamp, lerp, lerpAngle } from '../core/math.js';
 import { clear } from './arena.js';
 import { filmHUD } from './film.js';
 import { HERO, reeling } from './reel.js';
+import { SagaFilm } from './sagaFilm.js';
 
 const { sin, cos, atan2, hypot, max, min } = Math, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, FLY = 2;
 /** Seconds the winner's shot adds to the end of a game, and when it begins. */
@@ -11,15 +12,22 @@ const plain = (v) => v === null || typeof v !== 'object' && typeof v !== 'functi
 const simple = (o) => { const q = {}; for (const k in o) if (plain(o[k]) && !KEEP.has(k)) q[k] = o[k]; return q; };
 
 export class Director {
-  constructor(ses) { this.ses = ses; this.tape = []; this.head = 0; this.at = null; this.say = ''; this.last = null; this.records = ses.sim.cines > 0; }
+  constructor(ses) { this.ses = ses; this.tape = []; this.head = 0; this.at = null; this.say = ''; this.last = null; this.records = ses.sim.cines > 0; this.saga = ses.sim.saga && ses.sim.films ? new SagaFilm(this) : null; }
+  /** The scene of a friend or a foe that is on right now: [scene, seconds into it] or null. */
+  get met() {
+    const F = this.saga, s = this.ses.sim, c = s.cine; if (!F) return null; if (reeling(s)) { const t = c.span - c.left - FLY; return c.k === 'open' && !F.S.quiet && t >= 0 ? [F.S.before, t] : null; }
+    const A = s.phase === 'done' && !s.endSkip ? F.after : null, t = A ? this.ses.idle - this.bows : -1; return A && t >= 0 && t < A.secs + 1 ? [A, t] : null;
+  }
+  /** When the winner has had their moment. */
+  get bows() { return this.winners().length ? OUTRO : 1.4; }
   /** open, replay, hero, end, or nothing at all. */
   get mode() {
-    const { ses } = this, s = ses.sim; if (!s.films) return ''; if (reeling(s)) return s.cine.k === 'open' ? 'open' : s.cine.span - s.cine.left < s.cine.span - HERO && this.tape.length > 9 ? 'replay' : 'hero';
+    const { ses } = this, s = ses.sim; if (!s.films) return ''; if (this.met) return 'saga'; if (reeling(s)) return s.cine.k === 'open' ? 'open' : s.cine.span - s.cine.left < s.cine.span - HERO && this.tape.length > 9 ? 'replay' : 'hero';
     return s.phase === 'done' && !s.film && !s.game.motor && ses.idle > BOW && !ses.kcam?.busy && this.winners().length ? 'end' : '';
   }
   winners() { const s = this.ses.sim; if (s.phase !== 'done' || s.birds.length < 2) return []; if (!s.birds.some((b) => b.rank === 1)) s.rank(); const W = s.birds.filter((b) => b.rank === 1); return W.length < s.birds.length ? W.filter((b) => !b.out && b.y > -9) : []; }
   /** How long the end of the game stays on the screen. */
-  get stay() { const s = this.ses.sim; return !s.films || s.film || s.game.motor || s.birds.length < 2 ? 2.6 : s.endSkip ? 0 : this.winners().length ? OUTRO : 2.6; }
+  get stay() { const s = this.ses.sim; return !s.films || s.film || s.game.motor || s.birds.length < 2 ? 2.6 : s.endSkip ? 0 : this.saga?.after ? this.bows + this.saga.after.secs : this.winners().length ? OUTRO : 2.6; }
 
   // ---------- the tape
   /** After every frame of play. What was drawn is kept as it is: the birds of the next frame are new ones. */
@@ -64,7 +72,7 @@ export class Director {
   cast() { const s = this.ses.sim, H = this.ses.humans.slice(0, 4), rest = s.birds.filter((b) => b.human < 0 && !H.includes(b)).sort((a, b) => !!b.tag - !!a.tag); return (this.list ??= [...H, ...s.birds.filter((b) => b.human >= 4), ...rest].slice(0, max(3, H.length)).filter((b) => !b.out)); }
   shot() {
     const { ses } = this, s = ses.sim, m = this.mode, c = s.cine;
-    this.face = null; if (m === 'open') {
+    this.face = null; if (m === 'saga') return this.saga.shot(...this.met); if (m === 'open') {
       const t = c.span - c.left, L = this.cast(), each = (c.span - FLY) / max(1, L.length); if (t >= FLY && L.length) { const i = min(L.length - 1, Math.floor((t - FLY) / each)), u = (t - FLY) / each - i; this.now = { b: L[i], t: u * each }; return this.close(L[i].id, `o${i}`, 6.6 - u * 0.9, (i % 2 ? -1 : 1) * 0.16 * (u - 0.5)); }
       this.now = null; const h = this.usual(), u = ease(t / FLY); if (h) { const d = [0, 1, 2].map((k) => h.p[k] - h.l[k]), tight = !!s.game.eye, a = tight ? lerp(-0.09, 0.05, u) : lerp(-0.42, 0.06, u), z = tight ? lerp(1, 0.96, u) : lerp(1.18, 0.9, u);   /* a stadium has stands on every side */  return { p: [h.l[0] + (d[0] * cos(a) + d[2] * sin(a)) * z, h.l[1] + d[1] * (tight ? lerp(1.5, 1, u) : lerp(0.82, 0.95, u)), h.l[2] + (d[2] * cos(a) - d[0] * sin(a)) * z], l: h.l, fov: h.fov }; }
       const v = ses.view[L[0]?.id ?? 0], w = v.psi + lerp(2.5, 1.2, u), r = lerp(26, 15, u); return { p: [v.x + sin(w) * r, v.y + lerp(24, 13, u), v.z + cos(w) * r], l: [v.x, v.y + 2, v.z], fov: 52 };
@@ -76,17 +84,17 @@ export class Director {
     if (m === 'hero') return this.close(c.who, `h${c.from}`, 5.8, 0.12 * (HERO - c.left));
     const W = this.winners(), t = ses.idle - BOW, w = W.find((b) => b.human >= 0) ?? W[0]; const e = this.close(w.id, 'end', 7.6 - min(1, t * 0.3), 0.22 * sin(t * 0.7)); e.l[1] += 0.5; return e;   /* room to jump for joy */
   }
-  aim(cam, aspect) { const e = this.shot(), far = max(1, min(1.5, 1.35 / aspect)); cam.fov = e.fov * far; cam.position.set(...e.p); cam.lookAt(...e.l); }
+  aim(cam, aspect) { const e = this.mode === 'saga' ? this.shotNow ?? this.shot() : this.shot(), far = max(1, min(1.5, 1.35 / aspect)); cam.fov = e.fov * far; cam.position.set(...e.p); cam.lookAt(...e.l); }
   /** Once a frame: the sounds that go with a new shot. */
   tick(live) {
-    const { ses } = this, s = ses.sim; if (this.mode && this.mode !== 'replay') { this.shot(); const v = this.face && ses.view[this.face[0]]; if (v && !v.race && !(v.y > 6)) ses.view[this.face[0]] = { ...v, psi: this.face[1] }; }   // whoever is shown turns to the camera
-    const m = live || s.phase === 'done' ? this.mode : '', A = ses.audio, key = m === 'open' ? `open${this.now ? this.now.b.id : ''}` : m; if (key === this.last) return; this.last = key; if (!m) return;
+    const { ses } = this, s = ses.sim; const M = this.met; if (M) { this.shotNow = this.shot(); const f = this.face; ses.view[f[0]] = { ...ses.view[f[0]], psi: f[1] }; } this.saga?.tick(M?.[0] ?? null, live || s.phase === 'done'); if (this.mode && this.mode !== 'replay' && this.mode !== 'saga') { this.shot(); const v = this.face && ses.view[this.face[0]]; if (v && !v.race && !(v.y > 6)) ses.view[this.face[0]] = { ...v, psi: this.face[1] }; }   // whoever is shown turns to the camera
+    const m = live || s.phase === 'done' ? this.mode : '', A = ses.audio, key = m === 'open' ? `open${this.now ? this.now.b.id : ''}` : m; if (key === this.last) return; this.last = key; if (!m || m === 'saga') return;
     if (key === 'open') A.fx?.('curtain'); else if (m === 'open') { const b = this.now.b; A.fx?.('spotlight'); ses.fx.burst(b.x, b.y + 3.6, b.z, 26, [b.color, 0xffffff], 7, 0.9, 5); } else if (m === 'replay') A.fx?.('spotlight'); else if (m === 'hero') A.fx?.('applause'); else if (m === 'end') { A.fx?.('bigCheer'); A.fx?.('confetti', { after: 0.2 }); for (const b of this.winners().slice(0, 4)) ses.fx.burst(b.x, b.y + 5, b.z, 120, [0xff4f8b, 0xffd54f, 0x4fc3ff, 0xffffff, 0x7ee081], 14, 2.6, 5); }
   }
   /** Is this bird the one the camera looks at? Then it shows off. */
   proud(i) { const m = this.mode; return m === 'open' ? this.now?.b.id === i : m === 'hero' ? this.ses.sim.cine.who === i : false; }
   hud(H, w, h, u) {
-    const { ses } = this, s = ses.sim, m = this.mode, c = s.cine; if (m === 'open') { const n = this.now; return n ? filmHUD(H, { title: n.b.name, sub: n.b.tag ? n.b.tag : n.b.human >= 0 ? s.game.teams || s.game.versus ? 'Ready to play' : 'Ready' : 'Out to spoil it', color: n.b.color, t: n.t, card: true }, w, h, u) : filmHUD(H, { title: s.game.name, sub: s.game.title ?? '', t: c.span - c.left - 0.15 }, w, h, u); }
+    const { ses } = this, s = ses.sim, m = this.mode, c = s.cine; if (m === 'saga') return this.saga.hud(H, this.met[0], w, h, u); if (m === 'open') { const n = this.now; return n ? filmHUD(H, { title: n.b.name, sub: n.b.tag ? n.b.tag : n.b.human >= 0 ? s.game.teams || s.game.versus ? 'Ready to play' : 'Ready' : 'Out to spoil it', color: n.b.color, t: n.t, card: true }, w, h, u) : filmHUD(H, { title: s.game.name, sub: s.game.title ?? '', t: c.span - c.left - 0.15 }, w, h, u); }
     if (m === 'end') { const W = this.winners(); return filmHUD(H, { title: s.game.final ? s.game.final(s) : W.length > 3 ? `${W.find((b) => b.human >= 0)?.name ?? W[0].name}'s side wins!` : `${W.map((b) => b.name).join(' and ')} ${W.length > 1 ? 'win' : 'wins'}!`, color: W[0].color, t: ses.idle - BOW, card: true }, w, h, u, 'Any button goes on'); }
     filmHUD(H, { title: c.title, sub: c.sub, color: c.color, t: c.span - c.left, card: true }, w, h, u, m === 'replay' ? 'Replay. Any button skips' : 'Any button skips');
   }
