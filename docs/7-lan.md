@@ -68,7 +68,7 @@ A covered browser window stops sending; after half a second its birds let go of 
 
 Choose Flamingsketball in the room, then Season mode. Up to eight players, from any mix of computers, play for one club or each run their own: choose Clubs when the season starts, or Players and clubs later. The host's computer keeps the league and moves it on from day to day. Whoever runs a club trades, signs, drafts and picks its system from their own computer: the order is done there at once, goes to the host, and the host has the last word (`RUN` in `party/seasonMenu.js`). Everybody else can look at everything and send ideas for trades. Before each match the sides screen opens on every computer. The code is in `net/club.js` and `askSides` in `net/lan.js`. Career mode is in the room too: the career and its screens stay at the host, and the others join its matches on either side. Clubs that somebody built travel with the match (`deal.built`).
 
-**Flootball and Beaksball** have Season mode and Career mode in the room as well. The office stays on the host's screen; the others wait in the room and come along to every match, on either side.
+**Flootball, Beaksball and the Beakiful Game** have Season mode and Career mode in the room as well. The office stays on the host's screen; the others wait in the room and come along to every match, on either side.
 
 **Flamin-Ace, Flamingolf and the Beakathlon** have them too. In a season everybody in the room enters the tournaments with their own flamingo. Whoever has no match takes over one of the rivals, or watches: Settings, Players without a match.
 

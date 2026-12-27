@@ -30,7 +30,8 @@ export const flootball = {
   /** Buttons keep their own names here: what they do depends on the moment. */
   input: readPad,
   eye(s) {
-    const o = s.ball, f = s.face, live = s.play === 'live' || s.play === 'dead', kick = s.P?.kind === 'goal', c = live ? (o.mode === 'air' && !kick ? s.los * 0.45 + o.z * 0.55 : o.z) : s.los, away = live ? clamp((s.los - o.z) * f, 0, 30) : 0, near = [1, 1.28, 0.8][s.zoom ?? 0] * (s.play === 'set' && !s.meter ? 1.24 : 1), back = ((kick ? 30 : 23) + away * 0.25) * near, high = ((kick ? 12 : 16) + away * 0.12) * near;
+    const o = s.ball, f = s.face, live = s.play === 'live' || s.play === 'dead', kick = s.P?.kind === 'goal', L = s.P?.land, c = live ? (o.mode === 'boot' && s.P?.swung && L ? o.z * 0.35 + L.z * 0.65 : o.mode === 'air' && !kick ? s.los * 0.45 + o.z * 0.55 : o.z) : s.los, away = live ? clamp((s.los - o.z) * f, 0, 30) : 0, near = [1, 1.28, 0.8][s.zoom ?? 0] * (s.play === 'set' && !s.meter ? 1.24 : 1), back = ((kick ? 30 : 23) + away * 0.25) * near, high = ((kick ? 12 : 16) + away * 0.12) * near;
+    if (s.swing > 0) { const a = (f > 0 ? 0 : Math.PI) + s.swing, x = clamp(o.x * 0.7, -26, 26); return { p: [x - Math.sin(a) * back, high, c - Math.cos(a) * back], l: [x + Math.sin(a) * 13, 0, c + Math.cos(a) * 13], fov: 48, rate: 10 }; }
     return { p: [clamp(o.x * 0.6, -24, 24), high, c - f * back], l: [clamp(o.x * 0.75, -30, 30), kick ? 3 : 0, c + f * 13], fov: 48, rate: live ? 4.5 : 6, cut: s.play === 'call' && s.t < 0.05 };
   },
   init(s) {
@@ -43,6 +44,7 @@ export const flootball = {
   },
   step(s, dt) {
     const R = s.g; s.t += dt; for (const b of s.birds) { b.tap = {}; b.flick = b.hold = b.push = ''; if (b.human >= 0) sense(s, b, dt); if (b.hitT > 0) b.hitT -= dt; if (b.swatT > 0) b.swatT -= dt; if (b.moveT > 0 && (b.moveT -= dt) <= 0) b.move = ''; if (b.free > 0) b.free -= dt; if (b.tryT > 0) b.tryT -= dt; }
+    if (s.swing > 0) { s.swing = Math.max(0, s.swing - dt * TURN * (0.25 + Math.sin(s.swing))); for (const b of s.birds) b.view = (s.face > 0 ? 0 : Math.PI) + s.swing; }
     if (s.play === 'call') calling(s, dt); else if (s.play === 'set') ready(s, dt); else if (s.play === 'live') live(s, dt); else if (s.play === 'dead') dead(s, dt);
     s.goals = [...R.goals]; for (const b of s.birds) b.score = s.goals[b.team];
   },
@@ -64,7 +66,7 @@ const home = (s) => { for (const b of s.birds) { b.human = b.pilot = b.owner; b.
 
 // ---------- between plays
 function begin(s, first = false) {
-  const R = s.g; if (R.over) { home(s); s.finished = true; return; } home(s); s.dir = dirOf(R, R.off); tape(s, 'down', { d: R.down, to: Math.ceil(R.line - R.at - 0.4), at: Math.round(R.at), goal: R.line >= 100, mode: R.mode, first }); s.play = 'call'; s.t = 0; s.P = null; s.meter = null; const kick = R.mode === 'kick' || R.mode === 'free'; s.face = kick && (crewed(s, 1 - R.off) || !crewed(s, R.off)) ? -s.dir : s.dir; s.los = zOf(s, R.at); s.x0 = ['play', 'fair'].includes(R.mode) && !(R.ot && R.down === 1 && R.at === 75) ? clamp(s.spotx, -HASH * YD, HASH * YD) : 0; if (!first) s.pc = s.admin ? 25 : 40; s.admin = false; s.pre = null; s.ask = 0;
+  const R = s.g; if (R.over) { home(s); s.finished = true; return; } home(s); s.dir = dirOf(R, R.off); tape(s, 'down', { d: R.down, to: Math.ceil(R.line - R.at - 0.4), at: Math.round(R.at), goal: R.line >= 100, mode: R.mode, first }); s.play = 'call'; s.t = 0; s.P = null; s.meter = null; const kick = R.mode === 'kick' || R.mode === 'free'; s.face = kick && (crewed(s, 1 - R.off) || !crewed(s, R.off)) ? -s.dir : s.dir; s.swing = 0; s.los = zOf(s, R.at); s.x0 = ['play', 'fair'].includes(R.mode) && !(R.ot && R.down === 1 && R.at === 75) ? clamp(s.spotx, -HASH * YD, HASH * YD) : 0; if (!first) s.pc = s.admin ? 25 : 40; s.admin = false; s.pre = null; s.ask = 0;
   s.adj = newAdj(); s.walks = -1; for (const D of Object.values(s.desk)) Object.assign(D, newDesk());
   for (const b of s.birds) { b.at = null; b.grab = ''; b.spec = b.tuck = false; b.hitT = b.swatT = 0; b.view = s.face > 0 ? 0 : Math.PI; b.down = false; b.eng = -1; b.free = 0; b.stun = 0; b.move = ''; b.moveT = 0; b.wind = 1; b.blown = false; b.fallT = 0; b.slide = false; b.fair = false; b.aim = -1; b.aimed = -1; b.mind = { t: 0, ft: 0, x: b.x, z: b.z, run: false }; }
   const a = callAttack(R, s.rng), d = callDefence(R, s.rng); s.pick = [0, 1].map((t) => { const mine = t === R.off, c = captain(s, t); const list = callsFor(R, t, mine ? a : d); return { i: 0, ok: !c, list, by: c?.owner ?? -1, tab: 0, page: 0, flip: false, tabs: tabsOf(list, mine, c ? [0, 1, 2].map(() => (mine ? callAttack : callDefence)(R, s.rng)) : []) }; }); arrange(s); Object.assign(s.ball, { mode: 'held', by: -1, x: s.x0, y: 0.35, z: s.los, vx: 0, vy: 0, vz: 0, to: -1, spin: 0 });
@@ -259,8 +261,11 @@ function boot(s) {
   const block = foes(s, q).filter((b) => up(b) && b.eng < 0 && hyp(b.x - o.x, b.z - o.z) < 3.2)[0]; if (block && P.kind !== 'kick' && s.rng.chance(0.55)) { P.blocked = true; shout(s, 'Blocked!', hue(s, block.team)); if (P.kind === 'punt') { P.kind = 'run'; P.free = false; } Object.assign(o, { mode: 'loose', by: -1, y: 1.4, vx: bell(s.rng) * 6, vy: 6, vz: -f * (3 + s.rng.next() * 4) }); s.mark('pow', o.x, 1.5, o.z, { color: block.color }); return; }
   // Straight at the middle of the posts when the meter was stopped dead centre.
   const aim = P.kind === 'goal' ? Math.atan2(-o.x * 1, (END * f - o.z) * f) : 0, w = aim - f * a, y = Math.max(o.y, 0.5); Object.assign(o, { mode: P.kind === 'goal' ? 'goal' : 'boot', by: -1, y, vx: Math.sin(w) * Math.cos(th) * v, vz: Math.cos(w) * Math.cos(th) * v * f, vy: Math.sin(th) * v, bounced: false }); if (P.kind === 'goal') { q.stat.fga += R.mode === 'try' ? 0 : 1; const hurt = foes(s, q).filter((b) => b.human < 0 && b.owner < 0); if (s.rng.chance(0.006) && hurt.length) P.fouls.push({ type: s.rng.chance(0.4) ? 'roughKick' : 'runInto', by: 1 - R.off, at: R.at, bird: hurt[0].id }); }
-  const land = landing(o); P.land = { x: land.x, z: land.z }; for (const b of s.birds) b.tried = false; P.crossed = true; P.free = P.kind !== 'goal';
+  const land = landing(o); P.land = { x: land.x, z: land.z }; for (const b of s.birds) b.tried = false; P.crossed = true; P.free = P.kind !== 'goal'; if (P.kind === 'punt') turnRound(s);
 }
+/** The camera and the sticks change ends: from now on everybody looks the way the other team runs. Once a play. */
+function turnRound(s) { if (s.P.swung) return; s.P.swung = true; s.face = -s.face; s.swing = Math.PI; }
+const TURN = 4.6;
 const landing = (o) => { const T = (o.vy + Math.sqrt(o.vy * o.vy + 2 * BG * Math.max(0, o.y - 1.6))) / BG; return { x: o.x + o.vx * T, z: o.z + o.vz * T, T }; };
 function fall(o, dt) { o.vy -= BG * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.spin += dt * 14; }
 function fly(s, dt) {
@@ -305,7 +310,7 @@ function tip(s, b, word) { const o = s.ball, r = s.rng; o.tipped = true; o.vx = 
 /** One foot in bounds makes it a catch. The inner foot counts, and a bird reaching for the line drags its toes. */
 function caught(s, b) {
   const o = s.ball, P = s.P, R = s.g, lat = o.lateral, drag = b.human >= 0 ? ({ safe: 0.98, high: 0.65 }[b.grab] ?? 0.5) : 0.35 + 0.6 * b.skill, inner = Math.abs(b.x) - drag, deep = Math.abs(b.z) - drag; if (!lat && (inner > SIDE || deep > END)) { shout(s, 'Caught, but no foot in bounds', '#ffc9e3'); return finish(s, { inc: true, quiet: true }); }
-  s.mark('catch', o.x, o.y, o.z, { color: b.color }); s.tell(b, 'tick'); P.caughtAt = P.t; P.gave = true; P.free = true; const at = atOf(s, b.z); if (P.pick && lat) { P.pick = false; P.turned = b.team !== R.off; P.fumbled = { team: 1 - b.team, bird: o.from, at, got: b.id }; if (at < 0 || at > 100) P.push = 1 - b.team; shout(s, 'Stolen!', b.color); } else if (P.pick) { P.turned = true; b.stat.ints++; s.birds[P.passer].stat.pint++; shout(s, 'Intercepted!', b.color); P.push = at <= 100 && at > 95 || at > 100 ? R.off : b.team; if (at > 95 && at <= 100) P.near = P.t; } else if (!lat) { P.catcher = b.id; P.complete = true; } if (b.human >= 0 && b.grab === 'safe') { b.vx *= 0.25; b.vz *= 0.25; } if (b.human >= 0 && b.grab === 'run') { b.vx *= 1.12; b.vz *= 1.12; } for (const d of foes(s, b)) if (d.human >= 0 && d.grab === 'safe' && far(d, b) < 3) { d.hitK = 'wrap'; d.hitT = 0.5; } for (const q of s.birds) q.grab = '';
+  s.mark('catch', o.x, o.y, o.z, { color: b.color }); s.tell(b, 'tick'); P.caughtAt = P.t; P.gave = true; P.free = true; const at = atOf(s, b.z); if (P.pick && lat) { P.pick = false; P.turned = b.team !== R.off; P.fumbled = { team: 1 - b.team, bird: o.from, at, got: b.id }; if (at < 0 || at > 100) P.push = 1 - b.team; shout(s, 'Stolen!', b.color); } else if (P.pick) { P.turned = true; b.stat.ints++; s.birds[P.passer].stat.pint++; shout(s, 'Intercepted!', b.color); turnRound(s); P.push = at <= 100 && at > 95 || at > 100 ? R.off : b.team; if (at > 95 && at <= 100) P.near = P.t; } else if (!lat) { P.catcher = b.id; P.complete = true; } if (b.human >= 0 && b.grab === 'safe') { b.vx *= 0.25; b.vz *= 0.25; } if (b.human >= 0 && b.grab === 'run') { b.vx *= 1.12; b.vz *= 1.12; } for (const d of foes(s, b)) if (d.human >= 0 && d.grab === 'safe' && far(d, b) < 3) { d.hitK = 'wrap'; d.hitT = 0.5; } for (const q of s.birds) q.grab = '';
   take(s, b); if (Math.abs(b.x) + 0.35 > SIDE) { b.x = Math.sign(b.x) * (SIDE - 0.3); o.z = b.z; if (P.complete) shout(s, 'One foot in. That is a catch!', '#7ff5c0'); return finish(s, { by: b.team, at: atOf(s, o.z), out: true }); }
 }
 

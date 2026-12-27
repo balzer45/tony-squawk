@@ -11,6 +11,13 @@ export const POSTS = { P: [60.5, 0], C: [-5, 0], '1B': [108, 37], '2B': [146, 14
 export const bearing = (o) => Math.atan2(-o.x, o.z - HOME), range = (o) => hyp(o.x, o.z - HOME);
 /** 330 feet down the lines, 400 to dead centre. */
 export const fenceAt = (a) => (330 + 70 * Math.max(0, Math.cos(2 * a)) ** 0.8) * FT;
+/** The walls round foul ground: along the stands from the pole to the dugout, in front of the dugout, and the backstop. */
+export const SIDE_WALL = 19.6, GATE = [21.6, -6], BACK = [14, -24.4], FOUL_WALL = 2.6;
+/** Keeps o inside those walls, m metres off them. bounce: how much of its speed it keeps. Returns true when it touched one. */
+export function hemmed(o, m = 0, bounce = 0) {
+  let hit = false; const k = Math.sign(o.x) || 1, off = (nx, nz, by) => { if (by <= 0) return; hit = true; o.x -= k * nx * by; o.z -= nz * by; const v = o.vx * k * nx + o.vz * nz; if (v > 0) { o.vx -= k * nx * v * (1 + bounce); o.vz -= nz * v * (1 + bounce); } }, Z = () => o.z - HOME, X = () => Math.abs(o.x);
+  if (Z() > GATE[1]) off(Math.SQRT1_2, -Math.SQRT1_2, (X() - Z()) * Math.SQRT1_2 - SIDE_WALL + m); else { const dx = GATE[0] - BACK[0], dz = GATE[1] - BACK[1], l = hyp(dx, dz); off(dz / l, -dx / l, ((X() - BACK[0]) * dz - (Z() - BACK[1]) * dx) / l + m); } off(0, -1, BACK[1] - Z() + m); return hit;
+}
 export const inFair = (o) => o.z > HOME && Math.abs(bearing(o)) <= Math.PI / 4 + 0.004;
 
 /** mph; side: how far it breaks towards the pitcher's arm (the batter's right hand), drop: how far down, both in halves of the zone; hard: how difficult it is to place. */
@@ -38,10 +45,10 @@ export function strike(r, { kind, du, dv, err, eye = 1, muscle = 1, hot = 0, mph
 export function fall(o, dt) {
   const v = hyp(o.vx, o.vy, o.vz), air = o.y > 0.2 || o.vy > 0.5; if (air) { const k = (0.002 / FT) * v * dt, L = ((o.lift ?? 0) * 0.00125 * v * dt) / FT, h = hyp(o.vx, o.vz) || 1, ux = o.vx / h, uz = o.vz / h; const vx = o.vx, vy = o.vy; o.vx -= o.vx * k + ux * vy * L; o.vz -= o.vz * k + uz * vy * L; o.vy -= vy * k - h * L + GRAV * dt; void vx; }
   o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; let hit = false; if (o.y <= 0.16) { o.y = 0.16; hit = true; o.lift = 0; if (o.vy < -1.6) { o.vy *= -0.46; o.vx *= 0.84; o.vz *= 0.84; } else { o.vy = 0; const h = hyp(o.vx, o.vz), k = Math.max(0, h - (1.8 + 0.17 * h) * dt) / (h || 1); o.vx *= k; o.vz *= k; } }
-  const d = range(o), a = bearing(o), f = fenceAt(a); if (d > f && o.y < WALL && o.z > HOME && Math.abs(a) < 0.82 && !o.gone) { const nx = o.x / d, nz = (o.z - HOME) / d, k = o.vx * nx + o.vz * nz; if (k > 0) { o.vx -= nx * k * 1.4; o.vz -= nz * k * 1.4; } o.x = nx * f; o.z = HOME + nz * f; } else if (d > f) o.gone = true;
+  const d = range(o), a = bearing(o), f = fenceAt(a); if (d > f && (o.y < WALL || o.kept) && o.z > HOME && Math.abs(a) < 1.1 && !o.gone) { const nx = o.x / d, nz = (o.z - HOME) / d, k = o.vx * nx + o.vz * nz; if (k > 0) { o.vx -= nx * k * 1.4; o.vz -= nz * k * 1.4; } o.x = nx * f; o.z = HOME + nz * f; } else if (d > f && !o.kept) o.gone = true; if (!o.gone && Math.abs(a) > Math.PI / 4 && (o.y < FOUL_WALL || o.kept)) hemmed(o, 0.2, 0.4);
   return hit;
 }
 /** Off the bat. */
-export function launch(o, h) { const a = (h.way * Math.PI) / 180, l = (h.loft * Math.PI) / 180, v = h.ev * MPH; return Object.assign(o, { vx: -Math.sin(a) * Math.cos(l) * v, vz: Math.cos(a) * Math.cos(l) * v, vy: Math.sin(l) * v, lift: clamp((h.loft - 4) / 24, -0.3, 1) * (h.loft > 50 ? 0.6 : 1), gone: false }); }
+export function launch(o, h) { const a = (h.way * Math.PI) / 180, l = (h.loft * Math.PI) / 180, v = h.ev * MPH; return Object.assign(o, { vx: -Math.sin(a) * Math.cos(l) * v, vz: Math.cos(a) * Math.cos(l) * v, vy: Math.sin(l) * v, lift: clamp((h.loft - 4) / 24, -0.3, 1) * (h.loft > 50 ? 0.6 : 1), gone: false, kept: false }); }
 /** Where it will be, fifteen times a second for nine seconds. */
 export function predict(o) { const q = { ...o }, path = []; for (let i = 0; i < 135; i++) { path.push({ t: i / 15, x: q.x, y: q.y, z: q.z, up: !path.down }); for (let j = 0; j < 4; j++) if (fall(q, 1 / 60)) path.down = true; } return path; }

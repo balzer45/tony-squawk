@@ -1,6 +1,6 @@
 // What the league engine (sportLeague.js) has to know about a sport: its clubs, places, skills and numbers, how a game is worked out without playing it, and what a skill means on the field. No screen, no saving.
 import { clamp } from '../core/math.js';
-import { CONFERENCES, DIVISIONS, SCHOOLS, TOWNS } from './sportClubs.js';
+import { CONFERENCES, DIVISIONS, PITCHES, REGIONS, SCHOOLS, TOWNS } from './sportClubs.js';
 
 const round = Math.round, bell = (r) => (r.next() + r.next() + r.next()) / 1.5 - 1, sum = (L, f) => L.reduce((n, x) => n + f(x), 0), m = (mul) => ({ mul, add: 0 });
 /** Somebody out of a list, the likelier the bigger f says. */
@@ -11,7 +11,7 @@ export const thou = (a, b) => (b ? (a / b).toFixed(3).replace(/^0/, '') : '.000'
 
 /** Flootball. Eleven birds play both ways, so every place is two jobs. line: one club's birds in the order of the seats, each { id, r(skill) }. */
 const floot = {
-  id: 'floot', game: 'flootball', name: 'Flootball', where: 'college', one: 'school', many: 'schools', boss: 'Coach', recruits: 'recruits', draft: 'Signing day',
+  id: 'floot', game: 'flootball', name: 'Flootball', where: 'college', one: 'school', many: 'schools', boss: 'Coach', recruits: 'recruits', draft: 'Signing day', onTo: 'signing day', week: 3,
   clubs: SCHOOLS, groups: CONFERENCES, unit: 'points', lead: 'Tackling and throwing', long: { 8: ['8 games', 'A short autumn'], 12: ['12 games', 'The full season: your conference, then five from elsewhere'] }, start: 12, best: 1,
   clock: [[1, '1 minute quarters', 'A handful of drives'], [2, '2 minute quarters', 'About a quarter of an hour'], [3, '3 minute quarters', ''], [5, '5 minute quarters', 'A long afternoon'], [15, '15 minute quarters', 'Exactly as long as the real thing']], clock0: 2, clockName: 'Quarters you play',
   skills: { speed: 'Speed', power: 'Strength', moves: 'Moves', hands: 'Hands', arm: 'Throwing', block: 'Blocking', tackle: 'Tackling', cover: 'Coverage' },
@@ -43,7 +43,7 @@ const floot = {
 
 /** Beaksball. Nine who all bat, the pitcher too. A new arm starts every day. */
 const park = {
-  id: 'park', game: 'baseball', name: 'Beaksball', where: 'league', one: 'club', many: 'clubs', boss: 'Manager', recruits: 'rookies', draft: 'The draft', clubs: TOWNS, groups: DIVISIONS, halves: { s: 'Sunrise League', n: 'Sunset League' }, unit: 'runs',
+  id: 'park', game: 'baseball', name: 'Beaksball', where: 'league', one: 'club', many: 'clubs', boss: 'Manager', recruits: 'rookies', draft: 'The draft', onTo: 'the draft', clubs: TOWNS, groups: DIVISIONS, halves: { s: 'Sunrise League', n: 'Sunset League' }, unit: 'runs',
   long: { 29: ['29 games', 'Everybody once, then best of three'], 58: ['58 games', 'Everybody twice, then best of five'], 162: ['162 games', 'The full season, then best of seven'] }, start: 29, best: { 29: 3, 58: 5, 162: 7 },
   clock: [[3, '3 innings', 'About a quarter of an hour'], [6, '6 innings', ''], [9, '9 innings', 'Exactly as long as the real thing']], clock0: 3, clockName: 'Innings you play',
   skills: { bat: 'Contact', power: 'Power', eye: 'Eye', speed: 'Speed', glove: 'Fielding', stuff: 'Pitch speed', control: 'Control', stay: 'Stamina' },
@@ -75,8 +75,42 @@ const park = {
     for (let n = 1; n < 25; n++) { half(1, n); if (!(n >= 9 && score[0] > score[1])) half(0, n); if (n >= 9 && score[0] !== score[1]) break; } if (score[0] === score[1]) score[0]++; const w = score[0] > score[1] ? 0 : 1; add(arms[w] !== firstArms[w] && rng.chance(0.3) ? arms[w] : firstArms[w], 'won'); return { score, box: tidy(box, park.cols) };
   },
 };
+/** The Beakiful Game. Eleven, by seat: the keeper, four at the back, three in the middle, three up front (pitch.js puts them where the formation says). A draw is a draw until the playoffs. */
+const pitch = {
+  id: 'pitch', game: 'soccer', name: 'The Beakiful Game', where: 'league', one: 'club', many: 'clubs', boss: 'Coach', recruits: 'young birds', draft: 'Youth day', onTo: 'youth day', clubs: PITCHES, groups: REGIONS, unit: 'goals', draws: true, heavy: 0.006, week: 3,
+  long: { 15: ['15 matches', 'Half of the league, chosen by lot'], 31: ['31 matches', 'Everybody once'], 62: ['62 matches', 'Everybody at home and away'] }, start: 15, best: 1,
+  clock: [[2, '2 minute halves', 'One or two chances each'], [3, '3 minute halves', 'About ten minutes with everything'], [5, '5 minute halves', ''], [10, '10 minute halves', 'A long evening'], [45, '45 minute halves', 'Exactly as long as the real thing']], clock0: 3, clockName: 'Halves you play',
+  skills: { speed: 'Speed', shot: 'Shooting', pass: 'Passing', touch: 'Ball control', tackle: 'Tackling', power: 'Strength', stay: 'Stamina', keep: 'Goalkeeping' },
+  pos: { GK: 'Goalkeeper', DF: 'Defender', MF: 'Midfielder', FW: 'Forward' }, also: {}, slots: ['GK', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW', 'FW'], count: { GK: 2, DF: 6, MF: 5, FW: 5 }, hero: ['FW', 'MF', 'DF'],
+  weigh: { GK: { keep: 74, power: 10, pass: 10, touch: 6 }, DF: { tackle: 38, power: 20, speed: 18, pass: 14, stay: 10 }, MF: { pass: 30, touch: 24, stay: 16, tackle: 14, shot: 16 }, FW: { shot: 36, touch: 26, speed: 24, power: 14 } },
+  lean: { GK: { keep: 6, shot: -38, touch: -20, tackle: -30, speed: -18, pass: -10, stay: -16 }, DF: { tackle: 8, power: 5, shot: -18, touch: -8, keep: -52 }, MF: { pass: 6, touch: 4, stay: 6, power: -5, keep: -52 }, FW: { shot: 7, speed: 6, touch: 4, tackle: -24, pass: -4, keep: -52 } },
+  cols: ['g', 'gl', 'as', 'sh', 'on', 'ps', 'pa', 'tk', 'ic', 'sv', 'fl', 'yc', 'rc', 'cs'],
+  line(t, p) { const n = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`; return p.pos === 'GK' ? `${t.cs} matches without a goal against, ${n(t.sv, 'save')}` : p.pos === 'DF' ? `${n(t.tk + t.ic, 'ball')} won, ${n(t.gl, 'goal')}, ${t.cs} without a goal against` : `${n(t.gl, 'goal')}, ${n(t.as, 'assist')}, ${round((100 * t.ps) / Math.max(1, t.pa))}% of passes arrived`; },
+  boards: { gl: ['Goals', (t) => t.gl], as: ['Assists', (t) => t.as], sh: ['Shots', (t) => t.sh], ps: ['Passes that arrived', (t) => t.ps], tk: ['Tackles', (t) => t.tk], ic: ['Passes cut out', (t) => t.ic], sv: ['Saves', (t) => t.sv], cs: ['Matches without a goal against', (t) => t.cs] },
+  worth: (t) => t.g * 0.8 + t.gl * 3.2 + t.as * 2.2 + t.on * 0.35 + t.ps * 0.018 + t.tk * 0.32 + t.ic * 0.28 + t.sv * 0.45 + t.cs * 1.3 - t.yc * 0.6 - t.rc * 3, guard: (t) => t.tk * 0.5 + t.ic * 0.45 + t.sv * 0.75 + t.cs * 2, par: { GK: 3.1, DF: 3.25, MF: 3.25, FW: 2.9 }, prizes: { mvp: 'The Golden Stilt, for the best player in the league', guard: 'Best at stopping goals', young: 'Best newcomer' },
+  perks: { poacher: ['Fox in the box', 'shot', 'Score goals', (t) => t.gl, [4, 25, 90]], maestro: ['Conductor', 'pass', 'Set up goals', (t) => t.as, [3, 18, 65]], velvet: ['Velvet toes', 'touch', 'Pass so that it arrives', (t) => t.ps, [250, 1800, 7000]], jets: ['Jet knees', 'speed', 'Hit the target', (t) => t.on, [8, 50, 180]], hook: ['Fish hook', 'tackle', 'Win the ball in tackles', (t) => t.tk, [18, 120, 450]], wall: ['Harbor wall', 'power', 'Cut out passes', (t) => t.ic, [15, 100, 380]], lungs: ['Third lung', 'stay', 'Play matches', (t) => t.g, [10, 60, 220]] },
+  groupsOf: { shoot: ['Shooting', ['shot', 'touch']], pass: ['Passing', ['pass', 'touch']], stop: ['Defending', ['tackle', 'power']], legs: ['Running', ['speed', 'stay']] },
+  /** pitch.js reads shots from dash and grip, touch and passes from reach, duels from steady, dives from jump. */
+  mods(r, _, pos) { const G = pos === 'GK', hand = k01(G ? r.keep : (r.touch + r.pass) / 2); return { vMax: m(1 + 0.24 * k01(r.speed)), accelMul: m(1 + 0.35 * k01((r.speed + r.touch) / 2)), yawRate: m(1 + 0.5 * k01(r.touch)), boostMul: m(1 + 0.45 * k01(G ? r.keep : r.shot)), slideRetain: m(1 + 0.45 * k01((r.power + r.tackle) / 2)), draftTime: m(1 - 0.3 * hand), draftDrag: m(1 - 0.25 * hand), tankMax: m(1 + 0.5 * k01(r.stay)), gravity: m(1 - 0.12 * k01(G ? r.keep : r.power)), grip: m(1 + 0.25 * k01(G ? r.pass : (r.shot + r.pass) / 2)) }; },
+  /** Whoever stands furthest forward is the one a person starts with. */
+  order: (L) => L.map((_, i) => L.length - 1 - i),
+  power(L) { const av = (I, f) => sum(I, (i) => f(L[i].r)) / I.length, back = [1, 2, 3, 4], mid = [5, 6, 7], front = [8, 9, 10]; return { up: av(front, (r) => r.shot * 0.42 + r.touch * 0.28 + r.speed * 0.3) * 0.65 + av(mid, (r) => r.pass * 0.6 + r.shot * 0.4) * 0.35, mid: av(mid, (r) => r.pass * 0.4 + r.touch * 0.35 + r.stay * 0.25), back: av(back, (r) => r.tackle * 0.5 + r.power * 0.25 + r.speed * 0.25) * 0.75 + av(mid, (r) => r.tackle * 0.5 + r.stay * 0.5) * 0.25, keep: L[0].r.keep }; },
+  /** One match, shot by shot. Returns { score, box }, and pens when it had to be settled from the spot. */
+  sim(L, rng, { neutral = false, knock = false } = {}) {
+    const box = {}, add = (b, k, n = 1) => { const q = (box[b.id] ??= {}); q[k] = (q[k] ?? 0) + n; }, P = L.map(pitch.power), score = [0, 0], luck = [bell(rng) * 5, bell(rng) * 5]; for (const T of L) for (const b of T) add(b, 'g');
+    const S = [0, 3, 3, 4, 4, 9, 13, 13, 26, 26, 34], A = [1, 3, 3, 8, 8, 16, 19, 19, 15, 15, 10], W = [0, 13, 13, 13, 13, 12, 9, 9, 4, 4, 3], who = (T, w, k, not = null) => pickBy(rng, T.filter((b) => b !== not), (b) => w[T.indexOf(b)] * (b.r[k] / 72) ** 3);
+    for (const t of [0, 1]) {
+      const T = L[t], D = L[1 - t], ball = clamp(0.5 + (P[t].mid - P[1 - t].mid) * 0.009, 0.3, 0.7), edge = (P[t].up - P[1 - t].back) * 0.02 + (P[t].mid - P[1 - t].mid) * 0.014 + (neutral ? 0 : t ? -0.09 : 0.09) + luck[t] * 0.03, want = clamp(12 * Math.exp(edge), 3, 28), shots = Math.max(1, round(want + bell(rng) * 3.2)); let kept = 0;
+      for (let i = 0; i < shots; i++) { const b = who(T, S, 'shot'); add(b, 'sh'); if (!rng.chance(clamp(0.4 + (b.r.shot - 74) * 0.004, 0.2, 0.62))) continue; add(b, 'on'); if (rng.chance(clamp(0.285 * Math.exp((b.r.shot - 74) * 0.018 - (D[0].r.keep - 74) * 0.02 + edge * 0.25), 0.08, 0.6))) { score[t]++; add(b, 'gl'); if (rng.chance(0.74)) add(who(T, A, 'pass', b), 'as'); } else kept++; }
+      if (kept) add(D[0], 'sv', kept); const pass = [26, 46, 46, 42, 42, 58, 50, 50, 28, 28, 22]; T.forEach((b, i) => { const n = pass[i] * ball * 2 * rng.range(0.75, 1.25); add(b, 'pa', n); add(b, 'ps', n * clamp(0.8 + (b.r.pass - 74) * 0.005, 0.55, 0.94)); });
+      for (let i = rng.int(13, 21); i > 0; i--) add(who(T, W, 'tackle'), 'tk'); for (let i = rng.int(9, 15); i > 0; i--) add(who(T, W, 'tackle'), 'ic'); for (let i = rng.int(7, 14); i > 0; i--) { const b = T[1 + rng.int(0, 9)]; add(b, 'fl'); if (rng.chance(0.15)) add(b, 'yc'); else if (rng.chance(0.006)) add(b, 'rc'); }
+    }
+    for (const t of [0, 1]) if (!score[1 - t]) for (let i = 0; i < 5; i++) add(L[t][i], 'cs'); const out = { score, box: tidy(box, pitch.cols) }; if (!knock || score[0] !== score[1]) return out;
+    const n = [0, 0], odds = [0, 1].map((t) => clamp(0.76 + (P[t].up - 74) * 0.004 - (P[1 - t].keep - 74) * 0.006, 0.5, 0.92)); for (let i = 1; i < 40; i++) { for (const t of [0, 1]) if (rng.chance(odds[t])) n[t]++; if (i >= 5 && n[0] !== n[1]) break; } if (n[0] === n[1]) n[rng.int(0, 1)]++; return { ...out, pens: n };
+  },
+};
 /** Whole numbers, and only the columns there are. */
 const tidy = (box, cols) => Object.fromEntries(Object.entries(box).map(([id, q]) => [id, Object.fromEntries(Object.entries(q).filter(([k, v]) => cols.includes(k) && v).map(([k, v]) => [k, round(v)]))]));
-export const SPORTS = { floot, park };
+export const SPORTS = { floot, park, pitch };
 /** The league that belongs to a minigame, or undefined. */
 export const sportOf = (game) => Object.keys(SPORTS).find((k) => SPORTS[k].game === game);

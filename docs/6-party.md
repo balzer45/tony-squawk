@@ -40,6 +40,7 @@ The rules run in Node without a screen, like the racing: `PartySim.js` is the sh
 | Flamin-Go-Round | Jump two spinning bars | Shared | Jump, gliding, balance, air control |
 | Flamingoal | Two teams, three a side with rivals, first to five | Shared | Dash, speed, balance, steering |
 | Flamingsketball | Full-court basketball with clubs, quarters, fouls and a box score | Shared | Speed, jump, reach, balance, dash |
+| The Beakiful Game | Real soccer, eleven or seven a side, two halves, or a penalty shootout | Shared | Speed, dash (shots), grip and reach (passes, first touch), balance (duels), jump (headers, dives), tank |
 | Flootball | College football, eleven a side, four quarters | Shared | Speed, balance (tackles and blocks), dash, reach, jump |
 | Flamingolf | Eighteen holes, fewest strokes | Split | Dash (distance), balance (a wider clean zone), off-road, grip, speed, reach, boost tank (power shots) |
 | Beakathlon | All ten events, most points | Split | Every upgrade helps somewhere: speed and accel in the sprints, tank and recharge in the 400 and 1500 metres, jump and glide in the jumps, dash and reach in the throws |
@@ -163,10 +164,11 @@ Left out on purpose or not yet: changing ends at half-time, spoken commentary. T
 
 **Career.** `career.js` puts one flamingo into an ordinary league: `S.career` sits next to the clubs, `careerNight` runs after every day, and the club's own coach does everything a season leaves to you (`hands` in `season.js`). Badges grow by playing and can be bought level by level with feathers (`upgradeBadge`). Every kind of player has limits except **Do-it-all**, where every skill can reach 99 and every badge Hall of Fame; it starts as weak as the others and pays the same. Feathers belong to that file alone, skills and badges also count in quick play; the garage does not count on the court there (`modsOf` and `cardFor`). A game is graded against what is expected at your strength (`gradeOf`), and the same sum gives the letter on the screen during a match. Talks are a list in `careerTalks.js`: the first one whose `when` fits happens. The screens are in `careerMenu.js`.
 
-**Seasons and careers in Flootball and Beaksball.** Both have the two buttons on their rules card too. One engine serves every sport: `sportKinds.js` says what a sport is (clubs, places, skills, prizes, how a game is worked out and how its numbers read), `sportClubs.js` has 32 schools and 30 towns, `sportLeague.js` runs the year (calendar, results, playoffs for eight, draft or signing day, contracts, trades under a cap of 60 million, free agents) and `sportCareer.js` the life of one bird, with its talks in `sportTalks.js`. `sportMenu.js` has all the screens. A new sport is one more entry in `SPORTS`.
+**Seasons and careers in Flootball, Beaksball and the Beakiful Game.** All three have the two buttons on their rules card too. One engine serves every sport: `sportKinds.js` says what a sport is (clubs, places, skills, prizes, how a game is worked out and how its numbers read), `sportClubs.js` has 32 schools, 30 towns and 32 soccer clubs, `sportLeague.js` runs the year (calendar, results, playoffs for eight, draft or signing day, contracts, trades under a cap of 60 million, free agents) and `sportCareer.js` the life of one bird, with its talks in `sportTalks.js`. `sportMenu.js` has all the screens. A new sport is one more entry in `SPORTS`.
 
 - A match gets its clubs through `extra.floot.league` or `extra.base.league`; without it nothing changes in quick play. Names and colours come from `sideName`, `sideShort` and `hue` in `teams.js`; `bright` and `deep` keep every club colour readable.
-- Whatever you play counts like a full game in the numbers (`booked`). Files are of the kinds `floot-season`, `floot-career`, `park-season` and `park-career`, next to those of Flamingsketball.
+- Soccer (`pitch` in `SPORTS`) counts three points for a win and one for a draw, plays its playoffs as single matches with penalties (`knock`, `pens`, `wonBy`), and every club has a formation of its own (`shapesOf`). Clubs in green wear mint white, because green shirts vanish on the grass.
+- Whatever you play counts like a full game in the numbers (`booked`). Files are of the kinds `floot-season`, `floot-career`, `park-season`, `park-career`, `pitch-season` and `pitch-career`, next to those of Flamingsketball.
 - In a career you control your own flamingo all game (`solo` on the entrant) or the whole team. In Beaksball everything that does not concern you goes by four times as fast; in Flootball the coach picks the plays.
 - `node --test test/sport-leagues.test.mjs` plays years, careers and whole matches. `test/sport-fit.js` walks through every screen in `?debug` and keeps them for the squeezed text check.
 
@@ -351,6 +353,19 @@ Nine a side for 1, 3, 6 or 9 innings, chosen on the rules card. A mix of games a
 | `parkHUD.js`, `parkSet.js` | The overlay and the stadium |
 
 Computers against computers land near real averages: about .250 to .270 at bat, 3.5 to 4.5 runs and one home run a side in nine innings.
+
+## The Beakiful Game
+
+Soccer by the real rulebook: eleven or seven a side, halves of 2, 3, 4, 6 or 10 minutes, or a penalty shootout. Throw-ins, corners, goal kicks, offside, fouls, cards, free kicks with a wall, penalties, stoppage time. Flamingoal, the small arcade game with three a side, stays as it is under Arcade sports.
+
+| File | Job |
+|---|---|
+| `pitch.js` | The match: ball, rules, restarts, keepers, tackles, the camera |
+| `pitchPads.js` | What the buttons do: passes, through balls, crosses, finesse and chip shots, tricks, shielding, tackles, changing birds |
+| `pitchMind.js` | The computers: formations, runs, pressing, marking, choosing a pass or a shot |
+| `pitchSet.js`, `pitchHUD.js` | Field, goals with nets, shirts; score, small map, hints |
+
+`node --test test/soccer.test.mjs` plays whole matches. `test/pitch-look.js` jumps to a corner, a penalty or any other moment in `?debug` and has `thumbs`, a stand-in for a person with slow thumbs.
 
 ## Flootball
 

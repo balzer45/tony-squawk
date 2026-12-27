@@ -51,6 +51,7 @@ const COUNTS = {
   hoops: { of: pick(['pts', 'reb', 'ast', 'stl', 'blocks', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta'].map((k) => [k, k])), hi: ['pts'] },
   flootball: { of: pick(['cmp', 'att', 'pass', 'pint', 'car', 'rush', 'rec', 'tds', 'tkl', 'sacks', 'ints', 'fg', 'fga'].map((k) => [k, (b) => b.stat?.[k]])), hi: ['pass', 'rush', 'tds'] },
   baseball: { of: pick([['h', (b) => b.stat?.h ?? b.hits], ['hr', (b) => b.stat?.hr ?? b.homers], ['r', (b) => b.stat?.r ?? b.runs], ...['ab', 'rbi', 'bb', 'so', 'sb', 'k'].map((k) => [k, (b) => b.stat?.[k]])]), hi: ['hr'] },
+  soccer: { of: pick(['gl', 'as', 'sh', 'ps', 'tk', 'ic', 'sv'].map((k) => [k, (b) => b.stat?.[k]])), hi: ['gl'] },
   tennis: { solo: true, of: pick(['ace', 'win', 'hot', 'save'].map((k) => [k, (b) => b.stat?.[k]])), hi: ['win'] },
   golf: { solo: true, of: ([b], s) => { const o = { holes: b.card.length, strokes: sum(b.card, (v) => v), aces: 0, eagles: 0, birdies: 0, pars: 0 }; b.card.forEach((v, i) => { const d = v - holeAt(s.round.from + i).par; if (v === 1) o.aces++; else if (d <= -2) o.eagles++; else if (d === -1) o.birdies++; else if (!d) o.pars++; }); return o; } },
   ops: { solo: true, of: pick([['kills', 'kills'], ['deaths', 'deaths']]), hi: ['kills'] }, royale: { solo: true, of: pick([['kills', 'kills'], ['deaths', (b) => (b.out ? 1 : 0)]]), hi: ['kills'] },

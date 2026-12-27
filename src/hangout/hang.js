@@ -61,10 +61,10 @@ const footwork = (s, b) => { const T = b.job && s.place.things[b.job.i]; return 
 /** Whether something keeps b from running as in a race: only once it has slowed down. */
 const onFoot = (s, b) => { if (!armed(b) && !b.walk && !b.cover && !footwork(s, b)) return false; if (b.race && b.speed < 8) { b.spare = b.race.tank; b.race = null; } return !b.race; };
 const stroll = (s, b, inp, dt) => s.move(b, inp.wx, inp.wz, inp, dt, { ...HANG.feel(s, b), ...gait(s, s.court, b), more: onCourt(s, b, 1) ? 0.38 : undefined });
-/** Trampolines and warm air. Returns the trampoline that threw the bird, if one did. */
+/** Trampolines and warm air, for whoever holds the jump button. Nobody is thrown about for walking across. Returns the trampoline that threw the bird, if one did. */
 function lifted(s, b, dt) {
-  let thrown = null; for (const q of s.place.bounce) { const [x, z, r, h, up] = q; if (b.grounded && Math.abs(b.y - h) < 0.1 && hyp(b.x - x, b.z - z) < r) { b.vy = up * Math.sqrt(b.S.jump); b.grounded = false; s.tell(b, 'jump'); thrown = q; } }
-  for (const [x, z, r, h] of s.place.vents) if (hyp(b.x - x, b.z - z) < r && b.y < h) { b.vy = Math.min(b.vy + 62 * dt, 11); b.grounded = false; } return thrown;
+  const go = b.held.jump && !b.race && b.stun <= 0; let thrown = null, on = false; for (const q of s.place.bounce) { const [x, z, r, h, up] = q; if (hyp(b.x - x, b.z - z) >= r || Math.abs(b.y - h) > 0.5) continue; if (b.grounded) on = true; if (go && (b.grounded || (b.vy > 0 && b.airTime < 0.06))) { b.vy = up * Math.sqrt(b.S.jump); b.grounded = false; s.tell(b, 'jump'); thrown = q; } }
+  for (const [x, z, r, h] of s.place.vents) if (hyp(b.x - x, b.z - z) < r && b.y < h) { if (b.grounded && !b.race) on = true; if (go) { b.vy = Math.min(b.vy + 62 * dt, 11); b.grounded = false; } } if (on && !b.lift && !(b.toldLift > 1) && b.human >= 0) { b.toldLift = (b.toldLift ?? 0) + 1; s.say(b, 'Hold jump here to fly up', '#7ff5c0'); } b.lift = on; return thrown;
 }
 /** What happens to a bird by the way: trampolines, dripping, feathers. */
 function passing(s, b, dt) {

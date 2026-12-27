@@ -15,6 +15,7 @@ export const VENUES = [
   { id: 'paddock', name: 'The Grand Prix House', games: ['formula'], at: [3, 1, 2, 2], icon: '🏎️', ink: '#ff4f5f' },
   { id: 'racket', name: 'The Racket Club', games: ['tennis'], at: [6, 1, 2, 2], icon: '🎾', ink: '#e8ff4a' },
   { id: 'bigegg', name: 'The Big Egg', games: ['flamingoal'], at: [9, 1, 2, 2], icon: '⚽', ink: '#7ff5c0' },
+  { id: 'beakiful', name: 'The Beakiful Ground', games: ['soccer'], at: [11, 8, 2, 2], icon: '🥅', ink: '#7ff5c0' },
   { id: 'goose', name: 'Goose Field', games: ['royale'], at: [19, 1, 2, 2], icon: '🪂', ink: '#b45cff' },
   { id: 'tenevents', name: 'The Bowl', games: ['decathlon'], spot: [288, -83, 0], icon: '🏅', ink: '#ffd21f' },
   // nights out
@@ -92,6 +93,10 @@ const LOOKS = {
   bigegg(H, o) {
     const { d } = H; grass(H, o, 32, 24, '#5cc86a', '#52b860', 10); line(H, o.x, o.z, 0.3, 48); d('ring', '#ffffff', o.x, 0.1, o.z, 7, 7, 0.8, { rx: PI / 2 }); for (const e of [-1, 1]) { line(H, o.x + e * 32, o.z, 0.3, 48); line(H, o.x, o.z + e * 24, 64, 0.3); line(H, o.x + e * 25, o.z, 0.3, 20); d('box', '#ffffff', o.x + e * 33, 5, o.z, 0.4, 0.4, 14); for (const f of [-1, 1]) d('box', '#ffffff', o.x + e * 33, 2.5, o.z + f * 7, 0.4, 5, 0.4); for (let i = 0; i < 8; i++) d('box', '#e8e0f0', o.x + e * 35, 2.4, o.z - 6 + i * 1.7, 0.06, 4.8, 0.06); }
     stands(H, o, 37, 26, ['#35c4ff', '#ffffff', '#ffd21f'], 4); H.add('stack', o.x, o.z, 2.6, 0, 6, { hide: true }); d('ball', '#fff3d8', o.x, 3.6, o.z, 2.9, 3.6, 2.9); for (let i = 0; i < 8; i++) d('ball', NEON[i % 5], o.x + sin(i * 0.785) * 2.75, 3 + (i % 3) * 0.9, o.z + cos(i * 0.785) * 2.75, 0.5, 0.6, 0.5);
+  },
+  beakiful(H, o) {
+    const { d } = H; grass(H, o, 42, 27, '#4fb45e', '#45a654', 14); d('ring', '#ffffff', o.x, 0.1, o.z, 7, 7, 0.5, { rx: PI / 2 }); line(H, o.x, o.z, 0.3, 54); for (const e of [-1, 1]) { line(H, o.x + e * 42, o.z, 0.3, 54); line(H, o.x, o.z + e * 27, 84, 0.3); line(H, o.x + e * 29, o.z, 0.3, 32); for (const f of [-1, 1]) { line(H, o.x + e * 35.5, o.z + f * 16, 13, 0.3); d('box', '#ffffff', o.x + e * 42, 1.8, o.z + f * 3.6, 0.25, 3.6, 0.25); } d('box', '#ffffff', o.x + e * 42, 3.6, o.z, 0.25, 0.25, 7.4); for (let i = 0; i < 6; i++) d('box', '#e8e0f0', o.x + e * 44, 1.7, o.z - 3 + i * 1.2, 0.05, 3.4, 0.05); }
+    stands(H, o, 46, 29, ['#7ff5c0', '#8a5cff', '#ffffff'], 5); /* the cup above the far stand, as tall as a house */ d('tube', '#5b2a7d', o.x, 5.4, o.z + 47, 3, 10.8, 3); d('cone', '#ffc61a', o.x, 14, o.z + 47, 2.2, 5, 2.2, G); d('dome', '#ffd21f', o.x, 21, o.z + 47, 5, -5.5, 5, G); d('ring', '#ffd21f', o.x, 21, o.z + 47, 5.3, 5.3, 3, { rx: PI / 2 }); d('ball', '#ffffff', o.x, 24, o.z + 47, 3.4, 3.4, 3.4, { glow: 1.1 }); for (let i = 0; i < 6; i++) d('ball', '#ff3f97', o.x + sin(i * 1.047) * 2.9, 24 + cos(i * 1.047 * 3) * 0.9, o.z + 47 + cos(i * 1.047) * 2.9, 0.9, 0.9, 0.9);
   },
   racket(H, o) {
     const { add, d, tree } = H, court = (x, z, inn, out) => { d('box', out, x, 0.04, z, 24, 0.06, 40); d('box', inn, x, 0.08, z, 14.4, 0.05, 26); for (const e of [-1, 1]) { line(H, x + e * 7.2, z, 0.16, 26); line(H, x + e * 5.4, z, 0.16, 26); line(H, x, z + e * 13, 14.4, 0.16); line(H, x, z + e * 7, 10.8, 0.16); d('tube', '#ffd21f', x + e * 8, 0.7, z, 0.12, 1.4, 0.12); } line(H, x, z, 0.16, 14); add('wall', x, z, 8, 0.15, 1.1, { hide: true }); d('box', '#ffffff', x, 1.06, z, 16, 0.14, 0.1); for (let i = 0; i < 16; i++) d('box', '#3a2a5a', x - 7.5 + i, 0.5, z, 0.06, 1, 0.05); for (let i = 1; i < 4; i++) d('box', '#3a2a5a', x, i * 0.27, z, 16, 0.04, 0.05); };

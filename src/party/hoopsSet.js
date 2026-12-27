@@ -51,9 +51,9 @@ export const boards = (w, d, A, B, full = true) => canvas(Math.round(w * 50), Ma
 });
 
 /** A club shirt with a number, worn over whatever the bird has on. */
-function shirt(model, club, n) {
+export function shirt(model, club, n) {
   const art = canvas(512, 256, (g, w, h) => { g.fillStyle = club.color; g.fillRect(0, 0, w, h); g.fillStyle = club.trim; g.fillRect(0, h * 0.8, w, 14); g.fillRect(0, h * 0.13, w, 12); g.font = 'bold 118px "Arial Rounded MT Bold",system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = club.trim; g.fillStyle = INK; for (const x of [0, 0.25, 0.5, 0.75, 1]) { g.strokeText(n, w * x, h * 0.47); g.fillText(n, w * x, h * 0.47); } });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), paint('#ffffff', { map: art, roughness: 0.7 })); m.scale.set(0.462, 0.478, 0.55); m.position.set(0, 0.012, 0.02); m.castShadow = true; model.hull.add(m);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), paint('#ffffff', { map: art, roughness: 0.7 })); m.scale.set(0.462, 0.478, 0.55); m.position.set(0, 0.012, 0.02); m.castShadow = true; model.hull.add(m); return m;
 }
 /** Remembers the last few seconds, keeps the best play of each period, and shows it again in the break. */
 function filmOf(s, ses) {

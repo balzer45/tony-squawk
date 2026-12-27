@@ -68,7 +68,7 @@ const OWN = {
   hoops({ B, C }) { const X = 36.4, Z = 20.6; for (const s of [-1, 1]) stand(B, C, 'concrete', s * X, -0.05, Z, Math.PI, 0.5); for (let i = 0; i < 12; i++) garland(B, [-X + i * 6.07, 4.6, Z + 2.2], [-X + (i + 1) * 6.07, 4.6, Z + 2.2], C, { sag: 0.8, gap: 0.6, s: 0.13 }); },
   quiz({ B, C }) { for (const s of [-1, 1]) { stand(B, C, 'casino', s * 14.6, 0.05, 6, Math.PI, 0.72); stand(B, C, 'gifts', s * 12.2, 0.05, 3.6, Math.PI + s * 0.4, 0.6); } for (let i = 0; i < 6; i++) garland(B, [-15 + i * 5, 11.6 - Math.abs(i - 3) * 0.8, 10.6], [-10 + i * 5, 11.6 - Math.abs(i - 2) * 0.8, 10.6], C, { sag: 1, gap: 0.6, s: 0.16 }); },
   golf() {},
-  flockcar() {}, formula() {}, tennis: ground, baseball: ground, flootball: ground, decathlon: ground,
+  flockcar() {}, formula() {}, tennis: ground, baseball: ground, flootball: ground, soccer: ground, decathlon: ground,
 };
 /** Dress a minigame. built: what its set has put into the scene. */
 export function dressGame(id, s, scene, built) {

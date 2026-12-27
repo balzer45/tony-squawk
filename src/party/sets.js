@@ -10,6 +10,7 @@ import { opsSet } from './opsSet.js';
 import { brawlSet } from './brawlSet.js';
 import { baseballSet } from './baseballSet.js';
 import { tennisSet } from './tennisSet.js';
+import { pitchSet } from './pitchSet.js';
 import { parkSet } from './parkSet.js';
 import { flootSet } from './flootSet.js';
 import { golfSet } from './golfSet.js';
@@ -74,5 +75,5 @@ export const SETS = {
   },
   rollOut: rollSet,
   longShot: longShotSet,
-  tennis: tennisSet, brawl: brawlSet, baseball: (s, ...more) => (s.game.park ? parkSet : baseballSet)(s, ...more), flootball: flootSet, hoops: hoopsSet, fishing: fishingSet,
+  tennis: tennisSet, soccer: pitchSet, brawl: brawlSet, baseball: (s, ...more) => (s.game.park ? parkSet : baseballSet)(s, ...more), flootball: flootSet, hoops: hoopsSet, fishing: fishingSet,
 };

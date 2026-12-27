@@ -5,7 +5,7 @@ export const OPEN = 5.4, HERO = 1.5;
 /** Openings of their own, or none at all. */
 const OWN = new Set(['hoops', 'golf', 'decathlon', 'royale', 'hang']);
 /** How many big moments a game may stop for, and how far apart they have to be. The last seconds of a close game are left alone. */
-const MOST = { flamingoal: 5, tennis: 6, baseball: 5, flootball: 7 }, APART = 9;
+const MOST = { flamingoal: 5, tennis: 6, baseball: 5, flootball: 7, soccer: 6 }, APART = 9;
 const pressed = (inputs) => inputs.some((p) => p && (p.jump || p.circle || p.taps?.length || p.phone?.do === 'buzz'));
 
 export function startReel(s) {

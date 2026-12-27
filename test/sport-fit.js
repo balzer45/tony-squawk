@@ -1,4 +1,4 @@
-// Dev helper for /?debug: walks through every screen of the seasons and careers in Flootball and Beaksball and keeps them for menu-fit.js. F = await import('/test/sport-fit.js'); F.walk(3); later F.state, then (await import('/test/menu-fit.js')).check('~').
+// Dev helper for /?debug: walks through every screen of the seasons and careers in Flootball, Beaksball and the Beakiful Game (walk(2, ['soccer'])) and keeps them for menu-fit.js. F = await import('/test/sport-fit.js'); F.walk(3); later F.state, then (await import('/test/menu-fit.js')).check('~').
 import { seen } from './menu-fit.js';
 export const state = { log: [], done: false, error: '' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), card = () => document.querySelector('.card'), all = (q) => [...document.querySelectorAll(`.card ${q}`)];
