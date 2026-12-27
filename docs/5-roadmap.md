@@ -108,6 +108,7 @@
 | 102. Quick doors | Scenes open faster: shaders are kept between scenes and handed to the graphics driver all together before the first picture, roads are worked out in less than half the time, engine notes are made while the rules are on the screen. | Six scenes compared pixel by pixel, 528 roads and five circuits compared to the last digit, loading timed on a Mac against the version before. Not timed on the Linux laptop yet |
 | 103. The right chip | On Linux with an NVIDIA chip and Google Chrome, the game opens in a Chrome window of its own on that chip. Of two browsers' saves the newest counts, unless it has come less far, and the other is set aside | The launcher run against stand-in browsers: working, crashing, missing, switched off. The way to the chip was measured on the Linux laptop |
 | 104. Out of the way | The garland of the menus scrolls away with a long menu instead of hanging over its words. What a field of rivals is made of has a file of its own (src/game/field.js), apart from saves and minigames | Looked at in the browser at four places of the scroll; 600 fields compared with the version before |
+| 105. The whole car | The corner of the car games shows the car from above with every part in the color of its damage, and each part by name with a number: front, rear, both sides, engine, steering, and the four tires with heat and wear. In every view, the cockpit too (src/motor/carPanel.js) | Looked at in both games from behind, from the seat, over the hood and with four players; a test paints every part in every view |
 
 ## Next
 
