@@ -86,8 +86,8 @@ export class Director {
   }
   aim(cam, aspect) { const e = this.mode === 'saga' ? this.shotNow ?? this.shot() : this.shot(), far = max(1, min(1.5, 1.35 / aspect)); cam.fov = e.fov * far; cam.position.set(...e.p); cam.lookAt(...e.l); }
   /** Once a frame: the sounds that go with a new shot. */
-  tick(live) {
-    const { ses } = this, s = ses.sim; const M = this.met; if (M) { this.shotNow = this.shot(); const f = this.face; ses.view[f[0]] = { ...ses.view[f[0]], psi: f[1] }; } this.saga?.tick(M?.[0] ?? null, live || s.phase === 'done'); if (this.mode && this.mode !== 'replay' && this.mode !== 'saga') { this.shot(); const v = this.face && ses.view[this.face[0]]; if (v && !v.race && !(v.y > 6)) ses.view[this.face[0]] = { ...v, psi: this.face[1] }; }   // whoever is shown turns to the camera
+  tick(live, dt = 0) {
+    const { ses } = this, s = ses.sim; this.saga?.hold(live, dt); const M = this.met; if (M) { this.shotNow = this.shot(); const f = this.face; ses.view[f[0]] = { ...ses.view[f[0]], psi: f[1] }; } this.saga?.tick(M?.[0] ?? null, live || s.phase === 'done'); if (this.mode && this.mode !== 'replay' && this.mode !== 'saga') { this.shot(); const v = this.face && ses.view[this.face[0]]; if (v && !v.race && !(v.y > 6)) ses.view[this.face[0]] = { ...v, psi: this.face[1] }; }   // whoever is shown turns to the camera
     const m = live || s.phase === 'done' ? this.mode : '', A = ses.audio, key = m === 'open' ? `open${this.now ? this.now.b.id : ''}` : m; if (key === this.last) return; this.last = key; if (!m || m === 'saga') return;
     if (key === 'open') A.fx?.('curtain'); else if (m === 'open') { const b = this.now.b; A.fx?.('spotlight'); ses.fx.burst(b.x, b.y + 3.6, b.z, 26, [b.color, 0xffffff], 7, 0.9, 5); } else if (m === 'replay') A.fx?.('spotlight'); else if (m === 'hero') A.fx?.('applause'); else if (m === 'end') { A.fx?.('bigCheer'); A.fx?.('confetti', { after: 0.2 }); for (const b of this.winners().slice(0, 4)) ses.fx.burst(b.x, b.y + 5, b.z, 120, [0xff4f8b, 0xffd54f, 0x4fc3ff, 0xffffff, 0x7ee081], 14, 2.6, 5); }
   }

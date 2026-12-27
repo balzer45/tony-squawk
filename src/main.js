@@ -20,12 +20,13 @@ import { gunOf } from './party/ops.js';
 import { VIEWS, nextView } from './party/hoopsCam.js';
 import { BOOTH } from './party/booth.js';
 import { wheelOf } from './input/wheels.js';
-import { HEADS, WHEEL_ASKS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
+import { BTN, HEADS, WHEEL_ASKS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
 import { CHOICES, FLOOR, LOOKS, PRESETS, SHARPEST, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
 import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
 import { createCreator } from './ui/creator.js';
+import { createKeys, isText } from './ui/keys.js';
 import { resolveLook } from './render/FlamingoModel.js';
 import { SIDES, TUNES } from './audio/tunes.js';
 import { GameAudio, LEVELS as VOLUMES, LOUDEST, cleanLevels } from './audio/Audio.js';
@@ -576,6 +577,13 @@ function menuNav(m) {
   if (m.back) panel.querySelector('[data-do=resume]')?.click() ?? panel.querySelector('[data-do=back]')?.click();
 }
 
+/** Text fields of the menus, with a controller: a press on one brings up the keys. True while they are there. */
+const keys = createKeys({ esc }); panel.addEventListener('keydown', (e) => { if (keys.on && e.isTrusted) keys.shut(); });
+function keysOn(m, dt) {
+  if (keys.on && (panel.hidden || !panel.contains(keys.field))) keys.shut(); if (keys.on) { const L = input.slots.filter((q) => q.index >= 0), B = { du: BTN.UP, dd: BTN.DOWN, dl: BTN.LEFT, dr: BTN.RIGHT, jump: BTN.CROSS, circle: BTN.CIRCLE, sq: BTN.SQUARE, tri: BTN.TRIANGLE, l1: BTN.L1, r2: BTN.R2 }, far = (k) => L.reduce((a, q) => (Math.abs(q[k] ?? 0) > Math.abs(a) ? q[k] : a), 0); keys.tick({ ...Object.fromEntries(Object.entries(B).map(([k, b]) => [k, L.some((q) => q.prev?.[b])])), mx: far('stickX'), my: -far('stickY') }, dt); /* straight from the controllers: players hear nothing of them while a menu is up */ return true; }
+  const el = document.activeElement; if (!m.ok || mouse || panel.hidden || !panel.contains(el) || !isText(el)) return false; const slot = input.slots.find((s) => s.index >= 0); if (!slot) return false; keys.open(el, { loose: true, id: slot.id, send: 'Done' }); return true;
+}
+
 /** Hold left or right on a pad to move the slider under the highlight; it speeds up the longer you hold. */
 let pushT = 0, pushN = 0;
 function nudge(push, dt) {
@@ -601,7 +609,7 @@ function tick(dt, time) {
   const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
-  if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
+  if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (keysOn(m, dt)) { /* the keys on the screen have the controller */ } else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
   watchFocus(); crier.tick(dt); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); runPirates(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
@@ -623,7 +631,7 @@ function tick(dt, time) {
     if (live && ses.sim.phase === 'done' && ses.idle > (ses.director?.stay ?? ses.stay ?? 2.6)) finish();
   }
   pep.tick(dt);
-  input.flushRumble(!live); if (triggers.on) triggers.frame(stage ? null : feelFor(ses, players, { live, gunOf }), pads()); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update(); hang.typingNow(post.dt || 1 / 60);
+  input.flushRumble(!live); if (triggers.on) triggers.frame(stage ? null : feelFor(ses, players, { live, gunOf }), pads()); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update(); hang.typingNow(post.dt || 1 / 60, players);
 }
 /** Nobody touching anything: what a hangout hears from players who are busy in a menu. */
 const idle = () => Array.from({ length: SEATS }, () => ({ ...REST, taps: [] }));

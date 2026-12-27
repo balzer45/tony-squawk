@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createStudio, findStudio, serveStudio } from '../voxforge.mjs';
+import { createStudio, findStudio, pathFor, serveStudio } from '../voxforge.mjs';
 import { CRIES, createCrier, cryFor, sayable } from '../src/audio/crier.js';
 const open = (h) => new Promise((ok) => { const s = http.createServer(h).listen(0, '127.0.0.1', () => ok([s, `http://127.0.0.1:${s.address().port}`])); });
 const body = async (q) => { const p = []; for await (const d of q) p.push(d); return JSON.parse(Buffer.concat(p)); };
@@ -37,4 +37,9 @@ test('he waits for others, never too long, and is not there without the studio',
   const none = make('none'); none.C.tick(0.1); await rest(); assert.equal(none.C.there, false); assert.equal(none.C.result(order), false);
   const a = make('on'); a.C.tick(0.1); await rest(); assert.ok(a.C.there); a.lips.set('story', { on: true }); assert.ok(a.C.result(order)); await rest(); a.C.tick(1); assert.equal(a.said.length, 0, 'somebody is talking'); a.lips.get('story').on = false; a.C.tick(1); assert.deepEqual(a.said, ['crier']); a.C.tick(1); assert.equal(a.said.length, 1);
   a.lips.get('story').on = true; a.C.result(order); await rest(); a.C.tick(9); a.lips.get('story').on = false; a.C.tick(1); assert.equal(a.said.length, 1, 'too late is left out');
+});
+test('the studio finds ffmpeg when the game is opened by its icon, and still speaks where there is none', async () => {
+  assert.match(pathFor({ PATH: '/usr/bin:/bin' }, 'darwin').PATH, /^\/usr\/bin:\/bin:\/opt\/homebrew\/bin:/); assert.equal(pathFor({ PATH: 'C:' }, 'win32').PATH, 'C:');
+  const asked = []; let pitch = 0; const S = http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => { if (q.url === '/api/voices/custom') { pitch = JSON.parse(b).acoustic.pitch_semitones; return r.writeHead(200, { 'content-type': 'application/json' }).end('{"id":"bird1"}'); } if (q.url === '/api/game/speak') { asked.push(pitch); return pitch || JSON.parse(b).emotion ? r.writeHead(500).end() : r.writeHead(200, { 'content-type': 'audio/wav' }).end(Buffer.alloc(99)); } r.writeHead(200).end(); }); }); await new Promise((ok) => S.listen(0, '127.0.0.1', ok));
+  const st = createStudio('/nowhere', { url: `http://127.0.0.1:${S.address().port}`, env: { VOXFORGE_DIR: 'off' } }), v = { blend: { am_adam: 1 }, pitch: -2, speed: 1 }; assert.equal((await st.speak({ voice: v, text: 'Hello.', emotion: 'angry' })).length, 99); assert.equal((await st.speak({ voice: v, text: 'Again.', emotion: 'joyful' })).length, 99); assert.deepEqual(asked, [-2, 0, 0]); S.close(); S.closeAllConnections?.();
 });

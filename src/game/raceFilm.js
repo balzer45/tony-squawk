@@ -3,6 +3,7 @@ import { entrance } from '../hangout/bondHUD.js';
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math.js';
 import { filmHUD } from '../party/film.js';
+import { BRIEF, Line, dots } from '../ui/dots.js';
 
 /** Seconds of the opening (sim.open counts them down), the flight's share of it, and when the winner is shown. */
 export const OPENING = 5.2, FLY = 2.4, BOW = 1.1, END = 5.2, WORD = 4.2, REPLY = 5;
@@ -14,11 +15,11 @@ const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }; let see
 export const opens = (race) => { const key = `${race.code}|${race.title}`, again = key === seen; seen = key; return race.entrants.length > 1 && race.entrants.some((e) => e.human >= 0) && !again; };
 
 export class RaceFilm {
-  constructor(ses) { this.ses = ses; this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 1400); this.last = ''; const S = ses.sim.racers, H = S.filter((r) => r.human >= 0); this.cast = [...H, ...S.filter((r) => r.human < 0).slice(-2)].slice(0, Math.max(2, Math.min(4, H.length))); const k = teller(ses.race), r = S[k]; this.open = openingOf(ses.race); if (r) { this.star = r; this.cue = ses.race.entrants[k].cue; this.cast = this.cast.filter((q) => q !== r); } }
+  constructor(ses) { this.ses = ses; this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 1400); this.last = ''; const S = ses.sim.racers, H = S.filter((r) => r.human >= 0); this.cast = [...H, ...S.filter((r) => r.human < 0).slice(-2)].slice(0, Math.max(2, Math.min(4, H.length))); const k = teller(ses.race), r = S[k]; this.open = openingOf(ses.race); if (r) { this.star = r; this.cue = ses.race.entrants[k].cue; this.cast = this.cast.filter((q) => q !== r); const A = ses.audio, l = this.cue.before; if (l?.say) A?.fetchLine?.(l.say); else if (l?.text && A?.birds?.on && r.bond) A.birds.ahead({ id: r.bond, foe: this.cue.foe }, r.name, l.text); } }
   /** What the bird you know makes of the result, once it is one. */
   get reply() { const s = this.ses.sim, r = this.star, q = this.cue; if (!r || s.phase !== 'done') return null; const me = s.racers.find((o) => o.key === q.key && o.human >= 0) ?? s.ranked.find((o) => o.human >= 0); if (!me) return null; return q.foe ? (me.rank < r.rank ? q.lost : q.won) : me.rank === 1 ? q.cheer : null; }
   /** Says a line once. */
-  speak(l, k) { if (this.spoke === k || !l) return; this.spoke = k; const A = this.ses.audio, old = () => { const m = A.mumble?.(`live/${l.text}`, 'x-side', l.text); if (m) A.say?.(m, { who: 'bond', after: true }); }; if (l.say || !l.text) return void A.say?.(l.say, { who: 'bond', after: true }); /* its own words */ if (A.birds?.on && this.star?.bond) A.birds.say({ id: this.star.bond, foe: this.cue?.foe }, this.star.name, l.text, { who: 'bond', otherwise: old }); else old(); }
+  speak(l, k) { if (this.spoke === k || !l) return; this.spoke = k; const A = this.ses.audio, line = (this.line = new Line(l.text ?? '')), then = (secs) => line.start(secs), old = () => { const m = A.mumble?.(`live/${l.text}`, 'x-side', l.text); if (!m || !A.say?.(m, { who: 'bond', after: true, then })) then(); }; if (l.say || !l.text) { if (!A.say?.(l.say, { who: 'bond', after: true, then })) then(); return; } /* its own words */ if (A.birds?.on && this.star?.bond) A.birds.say({ id: this.star.bond, foe: this.cue?.foe }, this.star.name, l.text, { who: 'bond', otherwise: old, started: then }); else old(); }
   get mode() { const { ses } = this, s = ses.sim; if (!s.films || ses.ctx === 'attract') return ''; if (s.phase === 'countdown' && s.open > 0) return 'open'; return s.phase === 'done' && ses.idle > BOW && this.winner ? (ses.idle > BOW + END && this.reply ? 'reply' : 'end') : ''; }
   get winner() { const s = this.ses.sim, r = s.ranked[0]; return s.racers.length > 1 && r && r.finished && !r.out ? r : null; }
   get stay() { const s = this.ses.sim; return !s.films || !this.winner ? 2.6 : s.endSkip ? 0 : END + (this.reply ? REPLY : 0); }
@@ -37,13 +38,13 @@ export class RaceFilm {
   }
   hud(H) {
     const { ses } = this, s = ses.sim, u = clamp(Math.min(H.w / 1200, H.h / 760), 0.55, 1.4) * (H.size ?? 1), n = this.now; if (this.mode === 'end') { const r = this.winner; return filmHUD(H, { title: `${r.name} wins!`, color: ses.colors[r.id], t: ses.idle - BOW, card: true }, H.w, H.h, u, 'Any button goes on'); }
-    if (this.mode === 'reply') return told(H, this.cue, this.star.name, this.reply.text, ses.idle - BOW - END, u, 'Any button goes on');
-    if (n?.cue) return told(H, n.cue, n.r.name, n.cue.before.text, n.t, u, 'Press any button to skip');
+    if (this.mode === 'reply') return told(H, this.cue, this.star.name, this.reply.text, ses.idle - BOW - END, u, this.line, 'Any button goes on');
+    if (n?.cue) return told(H, n.cue, n.r.name, n.cue.before.text, n.t, u, this.line, 'Press any button to skip');
     if (n) return filmHUD(H, { title: n.r.name, sub: n.r.human >= 0 ? `Starts in place ${n.r.rank} of ${s.racers.length}` : 'Out to beat you', color: ses.colors[n.r.id], t: n.t, card: true }, H.w, H.h, u); filmHUD(H, { title: H.title, sub: s.laps > 1 && s.laps < 90 ? `${s.laps} laps` : '', t: this.open - s.open - 0.15 }, H.w, H.h, u);
   }
 }
 /** The bird you know, with name, title and what they say, in as many rows as that needs. */
-function told(H, cue, name, text, t, u, skip) {
+function told(H, cue, name, text, t, u, line, skip) { /* dots until it is heard, but never for long: the race does not wait */ const wait = line && !line.ready && t < 2.2; if (wait) text = '';
   const g = H.g, z = 24 * u, bw = Math.min(H.w * 0.86, 820 * u), x = (H.w - bw) / 2; entrance(H, { word: cue.rank, title: cue.title, kind: !cue.foe }, name, 0, 0, H.w, H.h, u, t); H.text('', 0, 0, z); const rows = ['']; for (const w of text.split(' ')) { const r = rows.at(-1); if (r && g.measureText(`${r} ${w}`).width > bw - 48 * u) rows.push(w); else rows[rows.length - 1] = r ? `${r} ${w}` : w; }
-  const h = (30 + rows.length * 31) * u, y = H.h * 0.89 - h; g.globalAlpha = 0.95; g.fillStyle = '#1d0b2e'; g.beginPath(); g.roundRect(x, y, bw, h, 18 * u); g.fill(); g.globalAlpha = 1; g.lineWidth = 3 * u; g.strokeStyle = cue.foe ? '#ff5a5a' : '#7ff5c0'; g.stroke(); rows.forEach((r, i) => H.text(r, x + 24 * u, y + (36 + i * 31) * u, z, { w: 0.01 })); H.text(skip, H.w - 22 * u, H.h * 0.966, 17 * u, { align: 'right', color: '#e2c4ff' });
+  const h = (30 + rows.length * 31) * u, y = H.h * 0.89 - h; g.globalAlpha = 0.95; g.fillStyle = '#1d0b2e'; g.beginPath(); g.roundRect(x, y, bw, h, 18 * u); g.fill(); g.globalAlpha = 1; g.lineWidth = 3 * u; g.strokeStyle = cue.foe ? '#ff5a5a' : '#7ff5c0'; g.stroke(); if (wait && t > BRIEF) dots(g, x + 32 * u, y + 28 * u, z, t); rows.forEach((r, i) => H.text(r, x + 24 * u, y + (36 + i * 31) * u, z, { w: 0.01 })); H.text(skip, H.w - 22 * u, H.h * 0.966, 17 * u, { align: 'right', color: '#e2c4ff' });
 }

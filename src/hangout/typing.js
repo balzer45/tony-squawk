@@ -4,6 +4,7 @@ import * as Bonds from '../game/bonds.js';
 import { storyOf } from './lives.js';
 import { LONGEST, personal, plain, sorted, sorting, spokenOf, telling, typed, grave, HELP } from './mind.js';
 import { gossip } from './ties.js';
+import { createKeys } from '../ui/keys.js';
 
 const H = { 'x-tony-squawk': 'chat' }, LATE = 22000, big = (n) => `${(n / 1e9).toFixed(1)} GB`;
 /** The way to the model. Only the computer that runs the game has one; anywhere else state stays 'never'. */
@@ -30,15 +31,20 @@ export async function converseWith(talk, save, q, key, me, text, o = {}, sim = n
 
 /** The box. It sits right above the words of the talk, and is only there while somebody is typing. send(text or null). */
 export function createBox(talk, { esc }) {
-  const el = document.body.appendChild(Object.assign(document.createElement('form'), { id: 'typing', hidden: true, autocomplete: 'off' })); let who = null, send = null, was = '';
+  const el = document.body.appendChild(Object.assign(document.createElement('form'), { id: 'typing', hidden: true, autocomplete: 'off' })); const keys = createKeys({ esc }); let who = null, send = null, was = '', byHand = false;
   el.innerHTML = `<label for="typed"></label><div class="line"><input id="typed" type="text" maxlength="${LONGEST}" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send"><button class="main" type="submit">Say it</button><button type="button" data-t="no">Never mind</button></div><div class="how"></div>`;
   const input = el.querySelector('input'), label = el.querySelector('label'), how = el.querySelector('.how'), done = (t) => { const f = send; send = null; f?.(t); };
-  el.addEventListener('submit', (e) => { e.preventDefault(); const t = typed(input.value); if (t) done(t); }); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); done(null); } }); el.addEventListener('keyup', (e) => e.stopPropagation());
+  el.addEventListener('submit', (e) => { e.preventDefault(); const t = typed(input.value); if (t) done(t); }); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.isTrusted && !e.repeat) { byHand = true; keys.shut(); }   /* somebody types on a real keyboard after all */ if (e.key === 'Escape') { e.preventDefault(); done(null); } }); el.addEventListener('keyup', (e) => e.stopPropagation());
   el.addEventListener('click', (e) => { const k = e.target.dataset?.t; if (k === 'no') done(null); else if (['get', 'cancel'].includes(k)) { talk[k](); input.focus(); } });
   const words = (own) => { const I = talk.info; if (!own || I.state === 'never') return ''; if (I.state === 'getting') return `<span>Downloading: ${Math.floor(I.got * 100)}%. Until then the birds use their written answers.</span><button type="button" data-t="cancel">Stop</button>`; if (I.state === 'none') return `<span>${I.why ? `${esc(I.why)} ` : ''}The birds use written answers now. With one download of ${big(I.size)} they answer in their own words, and nothing you type leaves this computer.${I.short ? ' This computer has little memory, so the game may get slower.' : ''}</span><button type="button" data-t="get">Download ${big(I.size)}</button>`; return `<span>${talk.ready ? 'A small language model on this computer makes up the answers. They can be wrong or odd.' : 'Answers in their own words are switched off in the options.'}</span>`; };
   return {
+    /** The keys on the screen, for a player with a controller. p: what the controller does. pad: its id, or null without one. They step aside for a real keyboard and come back at the next press. */
+    pad(p, id, dt) {
+      if (el.hidden || id === null || !p) { keys.shut(); return; } if (byHand && (p.jump || p.sq || p.tri || p.du || p.dd || p.dl || p.dr)) byHand = false; if (byHand) return;
+      if (!keys.on) keys.open(input, { parent: el, id, send: 'Say it', leave: 'never mind', extras: () => [...how.querySelectorAll('button')], done: (sure) => { const t = typed(input.value); if (sure && t) done(t); else if (sure === false) done(null); } }); keys.tick(p, dt); el.classList.toggle('padded', keys.on);
+    },
     /** at: { x, y, w } of the talk box on the page. own: this computer does the thinking. */
-    show(name, id, at, own, f) { if (who !== id) { who = id; input.value = ''; el.hidden = false; label.textContent = `Say something to ${name}`; was = null; setTimeout(() => input.focus(), 30); talk.wake(); } send = f; const w = Math.max(300, Math.min(at.w, innerWidth - 20)); el.style.width = `${w}px`; el.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, at.x + (at.w - w) / 2))}px`; el.style.bottom = `${Math.max(10, innerHeight - at.y + 8)}px`; const t = words(own); if (t !== was) { was = t; how.innerHTML = t; how.hidden = !t; } if (document.activeElement === document.body) input.focus(); },
-    hide() { if (el.hidden) return; el.hidden = true; who = null; send = null; input.blur(); }, get open() { return !el.hidden; },
+    show(name, id, at, own, f) { if (who !== id) { who = id; input.value = ''; el.hidden = false; label.textContent = `Say something to ${name}`; was = null; setTimeout(() => input.focus(), 30); talk.wake(); } send = f; const z = Math.max(1, Math.min(4, at.w / 838)), w = Math.min(innerWidth - 20, Math.max(keys.on ? 470 : 300, at.w)); /* on a large screen everything in it grows along */ el.style.zoom = z; el.style.width = `${w / z}px`; el.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, at.x + (at.w - w) / 2)) / z}px`; el.style.bottom = `${Math.max(10, Math.min(innerHeight - at.y + 8, innerHeight - el.getBoundingClientRect().height - 10)) / z}px`; const t = words(own); if (t !== was) { was = t; how.innerHTML = t; how.hidden = !t; } if (document.activeElement === document.body) input.focus(); },
+    hide() { if (el.hidden) return; el.hidden = true; keys.shut(); byHand = false; el.classList.remove('padded'); who = null; send = null; input.blur(); }, get open() { return !el.hidden; },
   };
 }

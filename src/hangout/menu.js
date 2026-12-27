@@ -43,9 +43,9 @@ export function createHang(ctx) {
     converseWith(talk, s, q, C.keyOf(s, i), s.players[i].name, text, { race: !link(), bucks: s.players[i].bucks }, ses.sim).catch(() => null).then((R) => { if (cur !== ses) return; HANG.answered(ses.sim, b, T, R ?? { ...Bonds.greet(s, q, C.keyOf(s, i)), live: false }); ctx.persist(); });
   }
   /** Once a frame: the box to type in, for the first player at this computer who wants it. */
-  function typingNow(dt) {
+  function typingNow(dt, players = []) {
     const L = link(), ses = L ? cur : ctx.session(), b = ses === cur && ses?.sim && ctx.playing() ? ses.sim.birds.find((q) => here(q.human) && q.talk?.typing && ses.talkAt?.[q.id]) : null; talk.tick(dt, !!b); const chatting = ses === cur && ses?.sim && ctx.playing() && ses.sim.birds.some((q) => q.talk?.bond); if (chatting && !warmed) talk.wake(); warmed = !!chatting; if (!b) return box.hide(); const at = ses.talkAt[b.id];
-    box.show(b.talk.who.name.split(' ')[0], `${b.id}/${b.talk.bond.id}`, at, !L || L.host, (t) => { if (!L || L.host) typed(b.id, t); else L.tell({ t: 'want', act: 'typed', who: b.human, text: t }); });
+    box.show(b.talk.who.name.split(' ')[0], `${b.id}/${b.talk.bond.id}`, at, !L || L.host, (t) => { if (!L || L.host) typed(b.id, t); else L.tell({ t: 'want', act: 'typed', who: b.human, text: t }); }); const slot = kit.input.slots[b.human]; box.pad(players[b.human], slot?.index >= 0 ? slot.id : null, dt);
   }
   /** Somebody of the city was run over or shot at, and may well remember it. */
   function grudge(s, i, who, what, luck) { const id = `c${i}`, q = Bonds.birdOf(s, id) ?? Bonds.meet(s, id, { name: theFolk()[i].name, li, at: P().name }), had = q.foe, R = Bonds.wronged(s, q, C.keyOf(s, who), what, luck); if (R?.turned && !had) tell(who, `${q.name} will never forgive you. You have a nemesis`, '#ff5a5a', 4.5); else if (R && R.was !== R.now && q.seen) tell(who, `${q.name}: ${R.now.toLowerCase()}`, '#ffb09a', 2.4); }

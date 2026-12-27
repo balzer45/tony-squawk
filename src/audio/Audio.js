@@ -1,6 +1,6 @@
 // Voices, the soundtrack (tunes.js) and most effects (foley.js) are recordings. The rest is synthesised, and also stands in for any recording that is missing: footsteps, squawks, wind, nitro, and the band.
 import { haunt } from './ghost.js';
-import { babble, beakOf, beats, chatterOf, fromVoice, sayIt, stitch } from './babble.js';
+import { evenly, babble, beakOf, beats, chatterOf, fromVoice, sayIt, stitch } from './babble.js';
 import { clip } from '../story/spoken.js';
 import { clamp } from '../core/math.js';
 import { Band } from './Band.js';
@@ -124,7 +124,7 @@ export class GameAudio {
   /** The recorded syllables a line of babble needs, or null if they are not there: then it is squawked. */
   async syllables([who, text]) {
     const how = chatterOf(who), need = [...new Set(beats(text, how).map((b) => b.q).filter(Boolean))], ids = need.map((q) => clip(how[0], sayIt(q))); if (!need.length || !ids.every((id) => this.known?.has(id))) return null; const kept = (this.beakfuls ??= new Map());
-    try { return Object.fromEntries(await Promise.all(need.map(async (q, i) => { const id = ids[i]; if (!kept.has(id)) kept.set(id, fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => fromVoice(b.getChannelData(0), b.sampleRate))); return [q, await kept.get(id)]; }))); } catch { kept.clear(); return null; }
+    try { return Object.fromEntries(await Promise.all(need.map(async (q, i) => { const id = ids[i]; if (!kept.has(id)) kept.set(id, fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => { const x = fromVoice(b.getChannelData(0), b.sampleRate); evenly(x, how[4]); return x; })); return [q, await kept.get(id)]; }))); } catch { kept.clear(); return null; }
   }
   /** Fetches a recording, so that it starts at once when it is wanted. */
   fetchLine(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { const B = this.babbles.get(id); c = B ? this.syllables(B).then((bank) => { const x = bank ? stitch(B[1], chatterOf(B[0]), bank) : babble(B[1], beakOf(B[0])), buf = this.ctx.createBuffer(1, x.length, 24000); buf.getChannelData(0).set(x); buf.level = loudness(x); return buf; }) : fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { buf.level = loudness(buf.getChannelData(0)); return buf; }).catch(() => null); this.clips.set(id, c); if (this.clips.size > (this.keep ?? 24)) this.clips.delete(this.clips.keys().next().value); } return c; }

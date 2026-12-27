@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { fateOf } from '../game/saga.js';
 import { point } from './hoopsFlair.js';
+import { BRIEF, Line, PATIENT, dots } from '../ui/dots.js';
 
 const { sin, cos, abs, PI, hypot, atan2, min, max, floor } = Math, ENTER = 1.7, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wide = { up: 0, reach: 1.6 };
 /** Moves, in the shape of a dance step (FlamingoModel.pose). t: seconds, u: 0 to 1 as the move sets in. */
@@ -69,16 +70,22 @@ export class SagaFilm {
   over(P) {
     const { ses, S, D } = this, a = ses.view[S.pal], dx = a.x - P.x, dz = a.z - P.z, d = hypot(dx, dz); if (a.out || d < 3 || d > 12 || abs(a.y - P.y) > 1.5) return null; for (const k of [1, -1]) { const p = [a.x + (dx / d) * 3.6 + (dz / d) * 1.9 * k, a.y + 3.9, a.z + (dz / d) * 3.6 - (dx / d) * 1.9 * k], l = [P.x, P.y + 1.8, P.z]; if (D.open(p, l, S.who)) return { p, l, fov: 44, pal: a }; } return null;
   }
+  /** The scene stands still until the voice for this moment is there, and does not go on before it has finished. Guests on a LAN go by the host's clock. */
+  hold(live, dt) {
+    const { ses } = this, s = ses.sim, c = s.cine, L = this.line, N = this.N, before = s.phase !== 'done'; if (!L || !this.key || !(live || !before)) return void (this.stop = null); if (this.stop && (this.stop.c !== c || (c && !(c.left > 0)) || s.endSkip)) { this.stop = null; return; }
+    const far = ses.wire?.guest && before; L.tick(dt, far ? 1.5 : PATIENT); const wait = !L.ready || (N?.beat && N.at > N.beat.secs - 0.25 && this.over10 < 10 && (!L.done || ses.audio.talking?.('saga'))); if (!wait || far) { this.stop = null; return; }
+    this.stop ??= { c, left: c?.left, idle: ses.idle }; this.extra += dt; if (L.ready) this.over10 += dt; if (before) { if (c) c.left = this.stop.left; } else ses.idle = this.stop.idle;
+  }
   /** Once a frame, on or off: words, sounds, and what stands beside the bird. */
   tick(scene, live) {
-    const A = this.ses.audio; if (!scene) { if (this.set) this.set.visible = false; if (this.key) { this.key = ''; if (!this.ended) { for (const q of this.queue) q.drop = true; this.queue = []; } }   /* skipped: what was not said yet stays unsaid. Over by itself: the last words are still finished */ this.drain(); return; }
-    const N = this.N, S = this.S; if (!N) return; this.ended = N.i === scene.beats.length - 1 && N.at > N.beat.secs - 0.3; this.dress(N); const key = `${this.spotOf}${N.i}`; if (live && key !== this.key) { this.key = key; if (N.i < 0 || (N.i === 0 && !scene.enter)) A.fx?.(scene.sound); if (N.i < 0 && ['drop', 'dash'].includes(scene.enter)) this.puff = true; if (N.beat) { this.typed = 0; this.queue.push({ beat: N.beat, key }); if (this.voices?.on) for (const b of scene.beats) this.voices.ahead(this.bird(), S.name, b.text); } }
+    const A = this.ses.audio; if (!scene) { if (this.set) this.set.visible = false; if (this.key) { this.key = ''; this.line = null; if (!this.ended) { for (const q of this.queue) q.drop = true; this.queue = []; } }   /* skipped: what was not said yet stays unsaid. Over by itself: the last words are still finished */ this.drain(); return; }
+    const N = this.N, S = this.S; if (!N) return; this.ended = N.i === scene.beats.length - 1 && N.at > N.beat.secs - 0.3; this.dress(N); const key = `${this.spotOf}${N.i}`; if (live && key !== this.key) { this.key = key; if (N.i < 0 || (N.i === 0 && !scene.enter)) A.fx?.(scene.sound); if (N.i < 0 && ['drop', 'dash'].includes(scene.enter)) this.puff = true; if (N.beat) { this.extra = this.over10 = 0; this.stop = null; this.line = new Line(N.beat.text); this.queue.push({ beat: N.beat, key, line: this.line }); if (this.voices?.on) for (const b of scene.beats) this.voices.ahead(this.bird(), S.name, b.text); } }
     if (this.puff && N.in > 0.62) { this.puff = false; const P = this.spot; this.ses.fx.burst(P.x, P.y + 0.2, P.z, 26, [S.sig.light, 0xffffff], 7, 0.8, 5); } this.drain();
   }
   /** One line after the other: nobody is cut off, and nobody talks over themselves. */
   drain() {
-    const A = this.ses.audio, q = this.queue[0]; if (!q || this.asking || A.talking?.('saga')) return; this.queue.shift(); const { beat: b } = q, S = this.S, old = () => { if (b.say && A.say?.(b.say, { who: 'saga', rate: S.rate })) return; const m = A.mumble?.(`live/${b.text}`, 'x-side', b.text); if (m) A.say?.(m, { who: 'saga', rate: S.rate }); };
-    if (!this.voices?.on) return old(); this.asking = true; this.voices.say(this.bird(), S.name, b.text, { who: 'saga', still: () => { this.asking = false; return !q.drop; }, otherwise: old });
+    const A = this.ses.audio, q = this.queue[0]; if (!q || this.asking || A.talking?.('saga')) return; this.queue.shift(); const { beat: b } = q, begin = (secs) => q.line.start(secs), S = this.S, old = () => { if (b.say && A.say?.(b.say, { who: 'saga', rate: S.rate, then: begin })) return; const m = A.mumble?.(`live/${b.text}`, 'x-side', b.text); if (!m || !A.say?.(m, { who: 'saga', rate: S.rate, then: begin })) begin(); };
+    if (!this.voices?.on) return old(); this.asking = true; this.voices.say(this.bird(), S.name, b.text, { who: 'saga', still: () => { this.asking = false; return !q.drop; }, otherwise: old, started: begin });
   }
   /** The light, and whatever it has brought along. */
   dress(N) {
@@ -88,14 +95,14 @@ export class SagaFilm {
   /** How the bird holds itself right now, or null for everybody else. */
   pose(i, scene) {
     if (!scene || !this.N || i !== this.S.who) return null; const N = this.N, q = this.S.sig.speed; if (N.in < 1) { const w = this.way; if (w.wing) return { ...wide, wing: (k) => point(k, 1, 0.4 + 0.4 * sin(N.t * 16), 0), head: [0.1, 0, 0], reach: 2 }; return w.act ? MOVES[w.act](N.t * q, 1) : { head: [0, 0, 0] }; }
-    const u = ease(N.at * 3), J = MOVES[scene.sulk && N.i % 2 === 0 ? 'sulk' : N.beat.act](N.at * q, u), talk = N.at < N.beat.secs - 0.7 ? 0.05 * sin(N.at * 15) * sin(N.at * 3.7) : 0; return { ...J, head: [(J.head?.[0] ?? 0) + talk, J.head?.[1] ?? 0, J.head?.[2] ?? 0] };
+    const at = N.at + (this.extra ?? 0), L = this.line, u = ease(at * 3), J = MOVES[scene.sulk && N.i % 2 === 0 ? 'sulk' : N.beat.act](at * q, u), talk = L?.ready && (!L.done || this.ses.audio?.talking?.('saga')) ? 0.05 * sin(at * 15) * sin(at * 3.7) : 0; return { ...J, head: [(J.head?.[0] ?? 0) + talk, J.head?.[1] ?? 0, J.head?.[2] ?? 0] };
   }
   hud(H, scene, w, h, u) {
     const N = this.N, S = this.S, g = H.g, bar = h * 0.09; if (!N) return; g.save(); g.fillStyle = '#12061c'; g.fillRect(0, 0, w, bar); g.fillRect(0, h - bar, w, bar); g.restore(); const color = S.foe ? '#ff6f6f' : S.warm ? '#7ee081' : '#ffd21f';
     if (!N.beat) { H.text(S.name, w / 2, h * 0.76, 54 * u, { align: 'center', color, max: w * 0.9 }); H.text(S.rank, w / 2, h * 0.76 + 40 * u, 26 * u, { align: 'center', max: w * 0.9 }); }
     else {
-      const size = Math.min(34 * u, w / 22), most = min(w * 0.86, 1000 * u), L = wrap(H, N.beat.text, size, most), y0 = h - bar - 22 * u - (L.length - 1) * size * 1.25, box = L.length * size * 1.25 + 58 * u; g.save(); g.globalAlpha = 0.82; g.fillStyle = '#1c0a30'; g.beginPath(); g.roundRect((w - most) / 2 - 26 * u, h - bar - box - 6 * u, most + 52 * u, box, 18 * u); g.fill(); g.restore();
-      H.text(S.name, (w - most) / 2, h - bar - box + 24 * u, 24 * u, { color, max: most * 0.5 }); let left = floor(N.at * 46); L.forEach((t, i) => { if (left > 0) H.text(t.slice(0, left), (w - most) / 2, y0 + i * size * 1.25, size, {}); left -= t.length; });
+      const size = Math.min(34 * u, w / 22), most = min(w * 0.86, 1000 * u), line = this.line, wait = !line?.ready, L = wait ? [''] : wrap(H, N.beat.text, size, most), y0 = h - bar - 22 * u - (L.length - 1) * size * 1.25, box = L.length * size * 1.25 + 58 * u; g.save(); g.globalAlpha = 0.82; g.fillStyle = '#1c0a30'; g.beginPath(); g.roundRect((w - most) / 2 - 26 * u, h - bar - box - 6 * u, most + 52 * u, box, 18 * u); g.fill(); g.restore();
+      H.text(S.name, (w - most) / 2, h - bar - box + 24 * u, 24 * u, { color, max: most * 0.5 }); if (wait && line?.t > BRIEF) dots(g, (w - most) / 2 + 8 * u, y0 - size * 0.3, size, line.t); let left = line?.n ?? 0; L.forEach((t, i) => { if (left > 0) H.text(t.slice(0, left), (w - most) / 2, y0 + i * size * 1.25, size, {}); left -= t.length; });
     } H.text('Any button skips', w - 22 * u, h - bar * 0.38, 17 * u, { align: 'right' });
   }
 }
