@@ -350,14 +350,14 @@ export const TOUGH = [
     ["Figment the purple dragon was thought up by him","Dreamfinder",["Doctor Channing","Professor Marvel","Merlin"],"Figment (Disney)"],
     ["The ride about the future that gave way to Mission: Space","Horizons",["World of Motion","Body Wars","The Living Seas"],"Horizons (Epcot)"],
     ["The last country to join World Showcase, in 1988","Norway",["Morocco","Germany","Canada"],"Epcot"],
-  ], "Epcot and Friends"],
+  ], "Around the Lagoon"],
   ["Under the Kingdom","world", [
     ["The height of Cinderella Castle in Florida, in feet","189",["77","147","249"],"Cinderella Castle"],
     ["The year Florida's Space Mountain opened, before California's","1975",["1971","1977","1982"],"Space Mountain (Magic Kingdom)"],
     ["The nickname of the tunnels below Magic Kingdom","Utilidors",["Catacombs","Mole holes","Mouse ways"],"Disney utilidor system"],
     ["The coaster in the middle of New Fantasyland since 2014","Seven Dwarfs Mine Train",["Barnstormer","Big Thunder Mountain","Slinky Dog Dash"],"Seven Dwarfs Mine Train"],
     ["The Liberty Square show with Washington, Lincoln and all who held their job","The Hall of Presidents",["The American Adventure","Great Moments with Mr. Lincoln","America Sings"],"The Hall of Presidents"],
-  ], "Magic Kingdom"],
+  ], "Disney in Florida"],
   ["Castles Round the World","world", [
     ["The name of the Paris resort when it opened in 1992","Euro Disney",["Disney Paris","Magic Europe","Disneyland France"],"Disneyland Paris"],
     ["Hong Kong Disneyland was built on this island","Lantau",["Kowloon","Lamma","Cheung Chau"],"Hong Kong Disneyland"],

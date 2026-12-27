@@ -12,6 +12,7 @@ export const CAST = {
   'x-ember': 'Gruff | #m', 'x-lush': 'Glamorous | #f', 'x-silk': 'Smooth | #m', 'x-index': 'Prim | #f', 'x-creak': 'Old | #m', 'x-sugar': 'Sweet | #f', 'x-ode': 'Dramatic | #m', 'x-slate': 'Deadpan | #f',   // the birds you get to know, made the same way as Quill
   'x-wayward': 'Glamorous | #f / Bright | #f',   // made the same way as Quill
   'x-crumple': 'Pompous | #m / Posh | #m',   // made the same way as Quill
+  'x-dottie': 'Warm | #f',   // the board hostess, made the same way
   'x-quill': 'Glamorous | #f / Velvety | #f',   // made on a Mac with Qwen3-TTS, not with ElevenLabs (tools/voices.mjs leaves them alone)
   'x-baroness': 'Baroness / Duchess | grand villain / Madame | theatrical dramatic / Countess / Victoria | dramatic #f', 'x-tuck': 'Nervous | #m / Jittery / Anxious / Squeaky | #m / Nerdy | #m',
   // the lounge of the phone games
@@ -30,6 +31,6 @@ export const CAST = {
   s0: 'Bubba Marshal', s1: 'Maya', s2: 'Boone', s3: 'Cera',
 };
 /** Who is recorded first, in case the credits do not reach for everybody. Whoever is not in here goes before all of them. */
-export const FIRST = ['x-velvet', 'x-quill', 'x-mortimer', 'x-wayward', 'x-crumple', 'x-pep', 'x-ember', 'x-lush', 'x-silk', 'x-index', 'x-creak', 'x-sugar', 'x-ode', 'x-slate', 'b-host', 'b-side', 'x-tuck', 'x-baroness', 'x-wrench', 'x-tower', 'x-scoop', 'x-gavel', 'x-horn', 'x-hank', 'x-birdie', 'x-ada', 'x-buck', 'x-static', 'x-moth', 'x-roz', 'x-duke', 'x-bea', 'x-cleo', 'x-abe', 'x-cyrus', 'n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'x-santa', 'x-mitzi'];
+export const FIRST = ['x-velvet', 'x-quill', 'x-dottie', 'x-mortimer', 'x-wayward', 'x-crumple', 'x-pep', 'x-ember', 'x-lush', 'x-silk', 'x-index', 'x-creak', 'x-sugar', 'x-ode', 'x-slate', 'b-host', 'b-side', 'x-tuck', 'x-baroness', 'x-wrench', 'x-tower', 'x-scoop', 'x-gavel', 'x-horn', 'x-hank', 'x-birdie', 'x-ada', 'x-buck', 'x-static', 'x-moth', 'x-roz', 'x-duke', 'x-bea', 'x-cleo', 'x-abe', 'x-cyrus', 'n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'x-santa', 'x-mitzi'];
 /** Only the best will do: any voice of the library that takes credits, in finer sound, and it can be heard and chosen before it is recorded. */
 export const RICH = ['x-santa'];

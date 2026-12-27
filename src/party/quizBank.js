@@ -19,7 +19,7 @@ export const BANK = [
     ["Disneyland's Space Mountain stands in this land","Tomorrowland",["Frontierland","Fantasyland","Adventureland"],"Space Mountain (Disneyland)"],
     ["The year Disneyland's Space Mountain opened","1977",["1967","1987","1955"],"Space Mountain (Disneyland)"],
     ["This astronaut spoke when the ride reopened in July 2005","Neil Armstrong",["Buzz Aldrin","John Glenn","Sally Ride"],"Space Mountain (Disneyland)"],
-    ["The composer of the ride's 2005 score","Michael Giacchino",["Hans Zimmer","Danny Elfman","Alan Menken"],"Space Mountain (Disneyland)"],
+    ["The composer of Space Mountain's music of 2005","Michael Giacchino",["Hans Zimmer","Danny Elfman","Alan Menken"],"Space Mountain (Disneyland)"],
     ["The Disney designer Walt first approached in 1964 with the idea of an indoor coaster in the dark","John Hench",["Marc Davis","Mary Blair","Ub Iwerks"],"Space Mountain (Disneyland)"],
   ]],
   ["The Jungle Cruise","park", [
@@ -95,7 +95,7 @@ export const BANK = [
   ["Galaxy's Edge","park", [
     ["Galaxy's Edge opened at Disneyland in this year","2019",["2012","2015","2023"],"Star Wars: Galaxy's Edge"],
     ["The planet where Galaxy's Edge takes place","Batuu",["Tatooine","Endor","Naboo"],"Star Wars: Galaxy's Edge"],
-    ["The village on that planet","Black Spire Outpost",["Mos Eisley","Cloud City","Jedha City"],"Star Wars: Galaxy's Edge"],
+    ["The village you visit in Galaxy's Edge","Black Spire Outpost",["Mos Eisley","Cloud City","Jedha City"],"Star Wars: Galaxy's Edge"],
     ["Guests fly this ship in Smugglers Run","The Millennium Falcon",["The Razor Crest","Slave I","The Ghost"],"Millennium Falcon: Smugglers Run"],
     ["The pirate who hires crews for Smugglers Run","Hondo Ohnaka",["Jabba the Hutt","Boba Fett","Lando Calrissian"],"Millennium Falcon: Smugglers Run"],
   ]],
@@ -180,7 +180,7 @@ export const BANK = [
     ["The proud hunter who wants to marry Belle","Gaston",["LeFou","Lumiere","Maurice"],"Beauty and the Beast (1991 film)"],
     ["Lumiere was turned into this","A candelabra",["A clock","A teapot","A feather duster"],"Beauty and the Beast (1991 film)"],
     ["Cogsworth was turned into this","A clock",["A wardrobe","A footstool","A candlestick"],"Beauty and the Beast (1991 film)"],
-    ["It was the first animated film nominated for this Oscar","Best Picture",["Best Director","Best Actress","Best Sound"],"Beauty and the Beast (1991 film)"],
+    ["Beauty and the Beast was the first animated film nominated for this Oscar","Best Picture",["Best Director","Best Actress","Best Sound"],"Beauty and the Beast (1991 film)"],
     ["She was the voice of Mrs. Potts","Angela Lansbury",["Julie Andrews","Bea Arthur","Betty White"],"Beauty and the Beast (1991 film)"],
   ]],
   ["A Whole New World","film", [
@@ -381,7 +381,7 @@ export const BANK = [
   ]],
   ["California Adventure","anaheim", [
     ["The year Disney California Adventure opened","2001",["1991","1995","2012"],"Disney California Adventure"],
-    ["It was built on what used to be Disneyland's","Parking lot",["Orange grove","Campground","Golf course"],"Disney California Adventure"],
+    ["California Adventure was built where Disneyland used to have this","Parking lot",["Orange grove","Campground","Golf course"],"Disney California Adventure"],
     ["Cars Land opened in this year","2012",["2001","2006","2019"],"Cars Land"],
     ["The big ride of Cars Land","Radiator Springs Racers",["Radiator Springs Rally","Route 66 Road Race","Ornament Valley Speedway"],"Cars Land"],
     ["The coaster on Pixar Pier belongs to this family","The Incredibles",["The Robinsons","The Madrigals","The Darlings"],"Incredicoaster"],
@@ -491,7 +491,7 @@ export const BANK = [
     ["Hong Kong's Mystic Manor stars Lord Henry and this monkey","Albert",["Abu","George","Rajah"],"Mystic Manor"],
     ["Disney's own island for its cruise ships","Castaway Cay",["Treasure Island","Neverland Key","Discovery Island"],"Castaway Cay"],
   ]],
-  ["Magic Kingdom","world", [
+  ["Disney in Florida","world", [
     ["The number of theme parks at Walt Disney World","Four",["Two","Six","Eight"],"Walt Disney World"],
     ["Cinderella Castle also stands in this other country's park","Japan",["France","China","Canada"],"Cinderella Castle"],
     ["Magic Kingdom opened in this month of 1971","October",["July","March","December"],"Magic Kingdom"],

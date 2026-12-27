@@ -95,6 +95,8 @@
 | 89. Two more leagues | Season mode and career mode for Flootball and Beaksball, alone, together and on a LAN | Tests play six years, whole careers and real matches between clubs; 132 screens walked through at four window sizes for squeezed text; a league match between two computers played to the end |
 | 90. Three tours | Season mode and career mode for Flamin-Ace, Flamingolf and the Beakathlon: world ranking, draws, leaderboards, big weeks | Tests play six years, whole careers and real rounds; 114 screens walked through at four window sizes; a tennis tour between two computers |
 | 91. The Beakiful Game | Real soccer with seasons and careers | Whole matches of computers end with believable scores; a slow-handed stand-in beats easy rivals and loses to the hardest; tests play six years and whole careers; 78 screens walked through at four window sizes |
+| 92. Friends and nemeses | Every bird remembers you, in the open world, in races and in the leagues | Tests check that what you do to one bird changes only that bird |
+| 93. Subjects explained | Dottie introduces every trivia subject, you can pick your own, and unclear clues were reworded | Every subject has its sentence; boards never mix up twin subjects; phones and board checked at narrow sizes |
 
 ## Next
 

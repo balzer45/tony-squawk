@@ -12,6 +12,10 @@ const GALLERY = (i) => [(i - 2) * -6.1, 8.7, 9.5];   // where the portraits of t
 const MUSIC = { fowl: 'cueFowl', quiz: 'cueShow', kingdom: 'cueKingdom', who: 'cueParlor' };
 /** The opening is on. */
 export const filming = (s) => !!s.film && s.phase === 'play' && s.stage === (s.id === 'quiz' ? 'film' : 'hello');
+/** A subject is being introduced on the great screen (quizScreen.js). */
+export const presenting = (s) => !!s.film && s.id === 'quiz' && s.phase === 'play' && s.stage === 'intro';
+/** Where the camera comes from for each subject, and where it comes to rest: [from, to, from there it looks at]. */
+const INTROS = [[[0, 2.6, -21], [0, 8.4, -13.5], [0, 13, 8]], [[-14, 4, -10], [-5, 7.6, -13], [-8, 5, 4]], [[12, 2.4, -10], [5, 6.8, -13], [6, 4, 0]], [[0, 12, -27], [0, 8.8, -11.5], [0, 5, 0]], [[-7, 17, -9], [-2.5, 9.4, -13.5], [-3, 3, -2]], [[15, 10, -7], [4, 8.6, -13.5], [9, 9, 6]]];
 /** Any fresh press ends it, whoever it comes from: the same on every computer, because it goes by the same buttons as the game. */
 export function skipFilm(s, inputs) { const mid = cutting(s); if (!mid && !filming(s)) return false; const on = inputs.some((p) => p && (p.jump || p.circle || p.taps?.length || p.phone?.do === 'buzz')); if (on && s.filmHeld === false && (mid ? s.span - s.left : s.time) > 0.5) s.left = 0; s.filmHeld = on; return true; }
 /** Who is being introduced: { i, t } or null. t runs from 0 to 1. */
@@ -59,6 +63,7 @@ export function shotOf(s, view) {
     const u = ease(clamp((t - s.span + LAST) / LAST, 0, 1)), g = s.game.camera; return { p: between(flat ? [-11, 8, -19] : [-15, 5, -9], [0, g.y, -g.z], u), l: between([2, 3, 0], [0, g.look ?? 0, g.at ?? 0], u), fov: lerp(52, g.fov, u), cut: u < 0.03 };
   }
   if (cutting(s)) return shotOfCut(s, view);
+  if (presenting(s)) { const [a, b, l] = INTROS[(s.nth + (s.round - 1) * 3) % INTROS.length], t = s.time - (s.introAt ?? s.time), u = ease(clamp(t / 2.2, 0, 1)), c = [0, 8.2, 8.6]; return { p: between(a, b, u).map((v, i) => v + (i === 2 ? Math.min(1.2, Math.max(0, t - 1.6) * 0.12) : 0)), l: between(l, c, ease(clamp(t / 1.5, 0, 1))), fov: 46, cut: t < 0.03 }; }
   if (s.id === 'quiz' && s.phase === 'play' && s.stage === 'wager' && s.span - s.left < 2.4 && s.who >= 0) { const v = at(s.birds[s.who]), u = ease((s.span - s.left) / 2.4); return { p: [v.x + 2.4 - u * 2, v.y + 3 - u * 0.4, v.z - 9 + u * 3.2], l: [v.x, v.y + 2.1, v.z], fov: 42, cut: u < 0.02 }; }
   if (s.phase === 'done' && s.film) { const b = s.birds.find((q) => q.rank === 1), v = b && at(b); if (!v) return null; s.bow ??= s.time; if (flat) {
     const l = [v.x, v.y + 2.2, v.z], cam = (w, r) => [v.x + Math.sin(w) * r, v.y + 3, v.z + Math.cos(w) * r]; if (s.bowed === undefined) { s.bowed = null; for (const [r, w] of [[7.4, 0.45], [6.4, 0.25], [5.4, 0.1]]) { const a = freeAngle(s, b, view, l, (q) => [cam(q - w, r), cam(q, r), cam(q + w, r)]); if (a !== null) { s.bowed = [a, r, w]; break; } } }
@@ -70,10 +75,11 @@ export function shotOf(s, view) {
 export class FilmSound {
   constructor(audio) { this.audio = audio; this.at = ''; this.seen = -1; }
   tick(ses, live) {
-    const s = ses.sim, A = this.audio; if (!live && s.phase !== 'done') return; const on = filming(s), now = on ? 'film' : cutting(s) ? `cut${s.no}` : s.phase === 'done' ? 'done' : s.id === 'quiz' && s.stage === 'wager' ? `bet${s.no}` : '';
+    const s = ses.sim, A = this.audio; if (!live && s.phase !== 'done') return; const on = filming(s), now = on ? 'film' : cutting(s) ? `cut${s.no}` : presenting(s) ? `sub${s.no}` : s.phase === 'done' ? 'done' : s.id === 'quiz' && s.stage === 'wager' ? `bet${s.no}` : '';
     if (on) { const m = meeting(s); if (m && m.i !== this.seen) { this.seen = m.i; A.fx?.('spotlight'); A.honk?.(Math.min(3, m.i)); ses.fx.burst(s.birds[m.i].x, s.birds[m.i].y + 3.4, s.birds[m.i].z, 30, [s.birds[m.i].color, 0xffffff], 7, 0.9, 5); } }
     if (now === this.at) return; const was = this.at; this.at = now;
     if (now === 'film') { A.quiet?.(true); A.fx?.('curtain'); A.fx?.(MUSIC[s.id] ?? 'cueParlor', { out: 'music' }); A.fx?.('applause', { after: 0.6 }); if (yule()) ses.callSanta = true; } else if (was === 'film') A.quiet?.(false);
+    if (now.startsWith('sub')) { A.fx?.('spotlight'); ses.fx.burst(0, 12.4, 7.6, 46, [0xffd54f, 0xff4f8b, 0xffffff], 9, 1.3, 5); }
     if (now.startsWith('cut')) { const [, , , sound, glad] = CUTS[s.cut.kind], b = s.birds[s.cut.who]; A.fx?.(sound); A.fx?.('spotlight'); if (glad) { A.fx?.('applause', { after: 0.3 }); if (b) ses.fx.burst(b.x, b.y + 4.4, b.z, 70, [b.color, 0xffd54f, 0xffffff], 9, 1.8, 5); } }
     if (now.startsWith('bet')) A.fx?.('cueDouble', { out: 'music' }); if (now === 'done' && s.film) { A.fx?.('cueWinner', { out: 'music' }); A.fx?.('bigCheer', { after: 0.3 }); A.fx?.('confetti', { after: 0.2 }); const b = s.birds.find((q) => q.rank === 1); if (b) ses.fx.burst(b.x, b.y + 5, b.z, 160, [0xff4f8b, 0xffd54f, 0x4fc3ff, 0xffffff, 0x7ee081], 14, 2.6, 5); }
   }

@@ -142,11 +142,11 @@ export const MORE = [
     ["The voice of the bear Lotso","Ned Beatty",["Kelsey Grammer","Don Rickles","Brian Dennehy"],"Toy Story 3"],
   ]],
   ["The Scare Floor","pixar", [
-    ["The city where the monsters live","Monstropolis",["Zootopia","Metroville","Monster Bay"],"Monsters, Inc."],
+    ["The city where the monsters of Monsters, Inc. live","Monstropolis",["Zootopia","Metroville","Monster Bay"],"Monsters, Inc."],
     ["Mike and Sulley are banished and meet him in the snow","The Abominable Snowman",["Bigfoot","Jack Frost","Marshmallow"],"Monsters, Inc."],
     ["Sulley and Mike pledge this fraternity of misfits","Oozma Kappa",["Roar Omega Roar","Jaws Theta Chi","Python Nu Kappa"],"Monsters University"],
     ["The strict dean of the School of Scaring","Dean Hardscrabble",["Dean Roz","Dean Waternoose","Dean Umbridge"],"Monsters University"],
-    ["The great actress who voiced that school's dean","Helen Mirren",["Judi Dench","Maggie Smith","Jennifer Tilly"],"Monsters University"],
+    ["The great actress who voiced the dean in Monsters University","Helen Mirren",["Judi Dench","Maggie Smith","Jennifer Tilly"],"Monsters University"],
   ]],
   ["Ants and Grasshoppers","pixar", [
     ["The hungry caterpillar of the circus","Heimlich",["Francis","Manny","Dim"],"A Bug's Life"],
@@ -186,7 +186,7 @@ export const MORE = [
   ["Paradise Falls","pixar", [
     ["Carl's wife","Ellie",["Emma","Edith","Elsie"],"Up (2009 film)"],
     ["The boy scout, called a Wilderness Explorer","Russell",["Kevin","Dug","Wilbur"],"Up (2009 film)"],
-    ["The dog who talks through his collar","Dug",["Alpha","Beta","Bolt"],"Up (2009 film)"],
+    ["The dog in Up who talks through his collar","Dug",["Alpha","Beta","Bolt"],"Up (2009 film)"],
     ["The falls Carl flies to are on this continent","South America",["Africa","Asia","Australia"],"Up (2009 film)"],
     ["He wrote the Oscar-winning music of Up","Michael Giacchino",["Thomas Newman","Randy Newman","Patrick Doyle"],"Up (2009 film)"],
   ]],
@@ -225,7 +225,7 @@ export const MORE = [
     ["He played the professor's nervous helper Conseil","Peter Lorre",["Paul Lukas","Boris Karloff","Claude Rains"],"20,000 Leagues Under the Sea (1954 film)"],
     ["The director of 20,000 Leagues Under the Sea","Richard Fleischer",["Robert Stevenson","Ken Annakin","Byron Haskin"],"20,000 Leagues Under the Sea (1954 film)"],
   ]],
-  ["Shrunk and Swapped","live", [
+  ["The Inventor's Children","live", [
     ["In a 1989 film, an inventor's machine does this to his children","Shrinks them",["Copies them","Makes them invisible","Sends them back in time"],"Honey, I Shrunk the Kids"],
     ["He played the inventor Wayne Szalinski","Rick Moranis",["Robin Williams","Tim Allen","Steve Guttenberg"],"Honey, I Shrunk the Kids"],
     ["In Honey, I Shrunk the Kids, the tiny children have to cross this","Their own back yard",["Their school's football field","A supermarket parking lot","Their neighbor's flower bed"],"Honey, I Shrunk the Kids"],
@@ -318,7 +318,7 @@ export const MORE = [
   ]],
   ["Hollywood in Florida","world", [
     ["The Twilight Zone tower drops this","An elevator",["An airplane","A hot-air balloon","A chandelier"],"The Twilight Zone Tower of Terror"],
-    ["The haunted hotel's name","Hollywood Tower Hotel",["Overlook Hotel","Sunset Plaza","Hotel Hightower"],"The Twilight Zone Tower of Terror"],
+    ["The name of Florida's haunted hotel with the falling elevator","Hollywood Tower Hotel",["Overlook Hotel","Sunset Plaza","Hotel Hightower"],"The Twilight Zone Tower of Terror"],
     ["The hotel in Rod Serling's story was struck by this in 1939","Lightning",["An earthquake","A fire","A hurricane"],"The Twilight Zone Tower of Terror"],
     ["The rock band of the coaster at Hollywood Studios until 2026","Aerosmith",["Queen","Kiss","Van Halen"],"Rock 'n' Roller Coaster"],
     ["Mickey & Minnie's Runaway Railway took the place of this ride","The Great Movie Ride",["The Backlot Tour","Star Tours","Muppet Vision"],"Mickey & Minnie's Runaway Railway"],
@@ -361,7 +361,7 @@ export const MORE = [
   ["The Nine Old Men","people", [
     ["Walt's joke name came from the \"nine old men\" of this","The Supreme Court",["A baseball team","The Senate","A poker club"],"Disney's Nine Old Men"],
     ["The first of the Nine Old Men to join Disney, in 1927","Les Clark",["Marc Davis","Milt Kahl","John Lounsbery"],"Disney's Nine Old Men"],
-    ["The one who designed Jiminy Cricket","Ward Kimball",["Les Clark","John Lounsbery","Milt Kahl"],"Ward Kimball"],
+    ["Which of the Nine Old Men designed Jiminy Cricket","Ward Kimball",["Les Clark","John Lounsbery","Milt Kahl"],"Ward Kimball"],
     ["Kimball played this in the Firehouse Five Plus Two","Trombone",["Trumpet","Banjo","Piano"],"Ward Kimball"],
     ["Ollie Johnston loved these, and owned a full-size one","Steam trains",["Sailboats","Race cars","Carousels"],"Ollie Johnston"],
   ]],
@@ -432,8 +432,8 @@ export const MORE = [
     ["The haunted house of Disneyland Paris stands in this land","Frontierland",["Adventureland","Fantasyland","Discoveryland"],"Phantom Manor"],
     ["In Tokyo the Haunted Mansion stands in this land","Fantasyland",["Westernland","Adventureland","Tomorrowland"],"The Haunted Mansion"],
     ["The haunted house of Hong Kong that has no ghosts","Mystic Manor",["Phantom Manor","Hightower Hall","Shadow House"],"Mystic Manor"],
-    ["The magic object that wakes everything up in that manor","A music box",["A mirror","A lamp","A crystal ball"],"Mystic Manor"],
-    ["The composer of that manor's music","Danny Elfman",["John Debney","Buddy Baker","Hans Zimmer"],"Mystic Manor"],
+    ["The magic object that wakes everything up in Hong Kong's strange manor","A music box",["A mirror","A lamp","A crystal ball"],"Mystic Manor"],
+    ["The composer of the music in Hong Kong's strange manor","Danny Elfman",["John Debney","Buddy Baker","Hans Zimmer"],"Mystic Manor"],
   ]],
   ["Pirate Life","park", [
     ["The pirates sing \"Yo ho, yo ho, a pirate's life for\"","Me",["Thee","All","Jack"],"Yo Ho (A Pirate's Life for Me)"],
@@ -444,7 +444,7 @@ export const MORE = [
   ]],
   ["Secret Places","park", [
     ["The private club of New Orleans Square has this for a name","A number",["A color","An animal","A flower"],"Club 33"],
-    ["For decades the club was the only place in the park that served this","Alcohol",["Coffee","Ice cream","Popcorn"],"Club 33"],
+    ["For decades Club 33 was the only place in Disneyland that served this","Alcohol",["Coffee","Ice cream","Popcorn"],"Club 33"],
     ["A second Club 33 opened in this far country's Disneyland","Japan",["France","China","Spain"],"Club 33"],
     ["Walt planned a private one of these over the pirate ride for his family","An apartment",["An office","An art studio","A movie theater"],"Disneyland Dream Suite"],
     ["The apartment Walt planned over the pirate ride is called this today","The Disneyland Dream Suite",["The Royal Suite","The Walt Rooms","The Lillian Suite"],"Disneyland Dream Suite"],
@@ -472,8 +472,8 @@ export const MORE = [
   ]],
   ["Bears and Honey","park", [
     ["The ride in Critter Country about a bear who loves honey","The Many Adventures of Winnie the Pooh",["The Bare Necessities of Baloo the Bear","The Vacation Hoedown of the Country Bears","The Great Woodland Escape of Brother Bear"],"The Many Adventures of Winnie the Pooh (attraction)"],
-    ["On the Winnie the Pooh ride at Disneyland you sit in one of these","A beehive",["A honey pot","A teacup","A balloon"],"The Many Adventures of Winnie the Pooh (attraction)"],
     ["Tokyo's ride about the bear is called Pooh's this","Hunny Hunt",["Honey Pot","Big Picnic","Blustery Ride"],"Pooh's Hunny Hunt"],
+    ["On the Winnie the Pooh ride at Disneyland you sit in one of these","A beehive",["A honey pot","A teacup","A balloon"],"The Many Adventures of Winnie the Pooh (attraction)"],
     ["Tokyo's honey pots need none of these on the ground","Rails",["Wheels","Drivers","Lights"],"Pooh's Hunny Hunt"],
     ["The show of singing bears came here from this place","Walt Disney World",["Tokyo","Paris","New York"],"Country Bear Jamboree"],
   ]],
@@ -620,8 +620,8 @@ export const MORE = [
   ["A Strange World","film", [
     ["The family in Strange World has this last name","Clade",["Parr","Hawkins","Rover"],"Strange World (film)"],
     ["Searcher Clade has this job","Farmer",["Pilot","Miner","Teacher"],"Strange World (film)"],
-    ["The plant that gives the land its power","Pando",["Zinko","Lumo","Vento"],"Strange World (film)"],
-    ["The strange world turns out to be this","A living creature",["A dream","Another planet","A video game"],"Strange World (film)"],
+    ["The plant that powers everything in the film Strange World","Pando",["Zinko","Lumo","Vento"],"Strange World (film)"],
+    ["The land they explore in Strange World turns out to be this","A living creature",["A dream","Another planet","A video game"],"Strange World (film)"],
     ["He is the voice of Searcher Clade","Jake Gyllenhaal",["Dennis Quaid","Chris Evans","Ryan Reynolds"],"Strange World (film)"],
   ]],
   ["Mowgli Comes Back","film", [
@@ -646,10 +646,10 @@ export const MORE = [
     ["Pablo, the cold-blooded one in the film, is one of these","A penguin",["A snake","A polar bear","A frog"],"The Three Caballeros"],
   ]],
   ["Fun and Fancy Free","film", [
-    ["The bear who runs away from the circus","Bongo",["Baloo","Humphrey","Koda"],"Fun and Fancy Free"],
+    ["The bear in Fun and Fancy Free who runs away from the circus","Bongo",["Baloo","Humphrey","Koda"],"Fun and Fancy Free"],
     ["Mickey sells the cow and climbs this","A beanstalk",["A tower","A mountain","A ladder to the moon"],"Fun and Fancy Free"],
-    ["The giant's name","Willie",["Gus","Tiny","Bruno"],"Fun and Fancy Free"],
-    ["The stolen instrument that sings","A harp",["A flute","A violin","A drum"],"Fun and Fancy Free"],
+    ["The name of the giant in Mickey and the Beanstalk","Willie",["Gus","Tiny","Bruno"],"Fun and Fancy Free"],
+    ["The singing instrument the giant stole in Mickey and the Beanstalk","A harp",["A flute","A violin","A drum"],"Fun and Fancy Free"],
     ["The year Fun and Fancy Free came out","1947",["1937","1955","1961"],"Fun and Fancy Free"],
   ]],
   ["Sleepy Hollow","film", [
@@ -710,7 +710,7 @@ export const MORE = [
   ]],
   ["Ever After and After","film", [
     ["In Cinderella III the stepmother steals this","The magic wand",["The castle keys","The ring","The carriage"],"Cinderella III: A Twist in Time"],
-    ["The stepmother uses the stolen wand to do this","Turns back time",["Turns to gold","Flies away","Becomes a cat"],"Cinderella III: A Twist in Time"],
+    ["In Cinderella III, the stepmother uses the stolen wand to do this","Turns back time",["Turns to gold","Flies away","Becomes a cat"],"Cinderella III: A Twist in Time"],
     ["The two mice who help Cinderella are Jaq and him","Gus",["Bernard","Basil","Timothy"],"Cinderella III: A Twist in Time"],
     ["The stepsister who falls for a baker in Cinderella II","Anastasia",["Drizella","Prunella","Beatrice"],"Cinderella II: Dreams Come True"],
     ["Cinderella III came out in this year","2007",["1998","2002","2013"],"Cinderella III: A Twist in Time"],
@@ -730,9 +730,9 @@ export const MORE = [
     ["Finding Dory came out in this year","2016",["2009","2012","2019"],"Finding Dory"],
   ]],
   ["Family of Supers","pixar", [
-    ["While Elastigirl is out fighting crime in the second film, he stays home with the kids","Mr. Incredible",["Frozone","Rick Dicker","Syndrome"],"Incredibles 2"],
     ["The baby with many powers","Jack-Jack",["Dash","Boo","Junior"],"Incredibles 2"],
     ["The one who goes out to fight crime in Incredibles 2","Elastigirl",["Violet","Edna Mode","Void"],"Incredibles 2"],
+    ["While Elastigirl is out fighting crime in the second film, he stays home with the kids","Mr. Incredible",["Frozone","Rick Dicker","Syndrome"],"Incredibles 2"],
     ["People who look at these fall under the villain's spell in Incredibles 2","Screens",["Music","Perfume","A pocket watch"],"Incredibles 2"],
     ["Incredibles 2 came out in this year","2018",["2010","2014","2021"],"Incredibles 2"],
   ]],
@@ -745,9 +745,9 @@ export const MORE = [
   ]],
   ["Element City","pixar", [
     ["Ember in Elemental is made of this","Fire",["Water","Earth","Air"],"Elemental (2023 film)"],
-    ["Wade, whom she falls for, is made of this","Water",["Fire","Sand","Clouds"],"Elemental (2023 film)"],
-    ["Ember's family runs one of these","A shop",["A school","A theater","A hotel"],"Elemental (2023 film)"],
-    ["Wade has this job","City inspector",["Lifeguard","Fireman","Cook"],"Elemental (2023 film)"],
+    ["Wade, whom Ember falls for in Elemental, is made of this","Water",["Fire","Sand","Clouds"],"Elemental (2023 film)"],
+    ["Ember's family in Elemental runs one of these","A shop",["A school","A theater","A hotel"],"Elemental (2023 film)"],
+    ["Wade in Elemental has this job","City inspector",["Lifeguard","Fireman","Cook"],"Elemental (2023 film)"],
     ["He directed Elemental","Peter Sohn",["Pete Docter","Lee Unkrich","Dan Scanlon"],"Elemental (2023 film)"],
   ]],
   ["Space Ranger Stories","pixar", [
@@ -760,19 +760,19 @@ export const MORE = [
   ["Boy and Dinosaur","pixar", [
     ["The young dinosaur in The Good Dinosaur","Arlo",["Aladar","Rex","Littlefoot"],"The Good Dinosaur"],
     ["The human friend of Arlo the dinosaur","Spot",["Boo","Kevin","Sam"],"The Good Dinosaur"],
-    ["In this story, the asteroid does this","Misses the Earth",["Hits the moon","Lands in the sea","Turns to gold"],"The Good Dinosaur"],
-    ["The dinosaur family does this for a living","Farms",["Fishes","Hunts","Builds roads"],"The Good Dinosaur"],
+    ["In The Good Dinosaur, the asteroid does this","Misses the Earth",["Hits the moon","Lands in the sea","Turns to gold"],"The Good Dinosaur"],
+    ["In The Good Dinosaur, Arlo's family does this for a living","Farms",["Fishes","Hunts","Builds roads"],"The Good Dinosaur"],
     ["The Good Dinosaur came out in this year","2015",["2009","2012","2018"],"The Good Dinosaur"],
   ]],
   ["More Miles","pixar", [
     ["In Cars 2, Mater is taken for one of these","A spy",["A prince","A doctor","A race car"],"Cars 2"],
     ["The British secret agent car in Cars 2","Finn McMissile",["James Bumper","Francesco Bernoulli","Miles Axlerod"],"Cars 2"],
     ["The new racer who beats Lightning in Cars 3","Jackson Storm",["Chick Hicks","Cal Weathers","Rod Redline"],"Cars 3"],
-    ["The yellow car who trains him in Cars 3","Cruz Ramirez",["Sally Carrera","Holley Shiftwell","Louise Nash"],"Cars 3"],
+    ["The yellow car who trains McQueen in Cars 3","Cruz Ramirez",["Sally Carrera","Holley Shiftwell","Louise Nash"],"Cars 3"],
     ["Cars 3 came out in this year","2017",["2009","2013","2020"],"Cars 3"],
   ]],
   ["Teenage Feelings","pixar", [
-    ["Four new emotions come in Inside Out 2: Anxiety, Envy, Ennui and this","Embarrassment",["Love","Surprise","Pride"],"Inside Out 2"],
+    ["How old Riley is in Inside Out 2","13",["9","11","16"],"Inside Out 2"],
     ["Riley's two best friends in the film are Bree and her","Grace",["Meg","Dani","Mia"],"Inside Out 2"],
     ["The big pink one who hides in his hood","Embarrassment",["Envy","Nostalgia","Fear"],"Inside Out 2"],
     ["The bored one who lies on the couch with a phone","Ennui",["Envy","Disgust","Sadness"],"Inside Out 2"],
@@ -846,11 +846,11 @@ export const MORE = [
     ["The candle of the family in Encanto is magic, and so is this","The house",["The river","The boat","The bell"],"Encanto"],
     ["\"We Don't Talk About Bruno\" reached this place on the American chart","Number one",["Number three","Number ten","Number forty"],"We Don't Talk About Bruno"],
     ["Bruno, his sisters Julieta and Pepa: together they are these","Triplets",["Cousins","Twins","Neighbors"],"Encanto"],
-    ["The Spanish song about two caterpillars, or this","Dos Oruguitas",["Colombia, Mi Encanto","La Bamba","Un Poco Loco"],"Dos Oruguitas"],
+    ["The Spanish song about two caterpillars in Encanto","Dos Oruguitas",["Colombia, Mi Encanto","La Bamba","Un Poco Loco"],"Dos Oruguitas"],
   ]],
   ["Songs by Heart","music", [
-    ["\"Remember Me\" won this year's Oscar ceremony","2018",["2008","2014","2022"],"Remember Me (Coco song)"],
     ["\"Under the Sea\" won this prize","An Oscar",["A Pulitzer","An Emmy","A Tony"],"Under the Sea"],
+    ["The year \"Remember Me\" from Coco won its Oscar","2018",["2008","2014","2022"],"Remember Me (Coco song)"],
     ["\"I Just Can't Wait to Be\" this, sings Simba","King",["Free","Big","Home"],"I Just Can't Wait to Be King"],
     ["\"You've Got a Friend in Me\" was first heard in this film","Toy Story",["Cars","Up","Monsters, Inc."],"You've Got a Friend in Me"],
     ["\"Heigh-Ho\" is sung by them","The Seven Dwarfs",["The Lost Boys","The Three Caballeros","The Aristocats"],"Heigh-Ho"],
@@ -1061,7 +1061,7 @@ export const MORE = [
   ["Trouble on the Ranch","film", [
     ["In Home on the Range, three of these save a farm","Cows",["Pigs","Horses","Hens"],"Home on the Range (2004 film)"],
     ["The cattle thief hypnotizes cows by doing this","Yodeling",["Whistling","Dancing","Playing the flute"],"Home on the Range (2004 film)"],
-    ["Alameda Slim has this job on the side of the law he breaks","Cattle rustler",["Bank clerk","Sheriff","Cook"],"Home on the Range (2004 film)"],
+    ["What Alameda Slim, the villain of Home on the Range, really is","Cattle rustler",["Bank clerk","Sheriff","Cook"],"Home on the Range (2004 film)"],
     ["Buck is this animal","A horse",["A bull","A goat","A dog"],"Home on the Range (2004 film)"],
     ["She is the voice of Maggie the cow","Roseanne Barr",["Judi Dench","Whoopi Goldberg","Bette Midler"],"Home on the Range (2004 film)"],
   ]],
@@ -1090,7 +1090,7 @@ export const MORE = [
     ["In The Wild, a father looks for his lost son; they are these","Lions",["Bears","Giraffes","Koalas"],"The Wild"],
     ["Dinosaur's hero Aladar is this kind of dinosaur","An iguanodon",["An allosaurus","An ankylosaurus","An apatosaurus"],"Dinosaur (2000 film)"],
     ["Aladar grows up with these animals","Lemurs",["Wolves","Birds","Bears"],"Dinosaur (2000 film)"],
-    ["Dinosaur put computer animals in front of this","Real landscapes",["Painted cardboard","Black curtains","Models only"],"Dinosaur (2000 film)"],
+    ["The film Dinosaur put computer-made animals in front of this","Real landscapes",["Painted cardboard","Black curtains","Models only"],"Dinosaur (2000 film)"],
     ["Dinosaur came out in this year","2000",["1993","1997","2005"],"Dinosaur (2000 film)"],
   ]],
   ["Zootopia Again","film", [
@@ -1126,11 +1126,11 @@ export const MORE = [
     ["On the Skyway in 1960 you paid with a coupon of this letter","D",["A","B","C"],"yesterland.com/dl1960.html"],
     ["In 1960 a ride on the Main Street Omnibus cost this many cents","10",["1","50","75"],"yesterland.com/dl1960.html"],
     ["What the park sign gave for \"Population\" in 1960: 22 of these","Million",["Hundred","Thousand","Billion"],"yesterland.com/dl1960.html"],
-    ["The nickname of the geyser that never did what it should","Ol' Unfaithful",["Big Boiler","Steamy Sam","Old Reliable"],"yesterland.com/dl1960.html"],
+    ["The nickname of Disneyland's geyser that never did what it should","Ol' Unfaithful",["Big Boiler","Steamy Sam","Old Reliable"],"yesterland.com/dl1960.html"],
   ]],
   ["Little Cars, Little Town","park", [
     ["The Midget Autopia was made for these drivers","Young children",["Grandparents","Race drivers","Dogs"],"yesterland.com/autopia3.html"],
-    ["The state its old cars went to, where Walt grew up","Missouri",["Kansas","Ohio","Texas"],"yesterland.com/autopia3.html"],
+    ["The state where Midget Autopia's old cars went, and where Walt grew up","Missouri",["Kansas","Ohio","Texas"],"yesterland.com/autopia3.html"],
     ["The Midget Autopia had this many little cars","Ten",["Two","Fifty","One hundred"],"yesterland.com/autopia3.html"],
     ["On today's Autopia an old little car stands as a statue in this metal","Bronze",["Gold","Tin","Silver"],"yesterland.com/autopia3.html"],
     ["Walt's hometown museum used to be this","A train station",["A school","A bank","A barn"],"yesterland.com/autopia3.html"],
@@ -1164,7 +1164,7 @@ export const MORE = [
     ["The birthday Goofy had in 1992","His 60th",["His 25th","His 40th","His 100th"],"yesterland.com/goofyparade.html"],
   ]],
   ["Lions on Parade","park", [
-    ["The Lion King's parade had this many floats","Six",["One","Two","Twenty"],"yesterland.com/lionking.html"],
+    ["The lion parade had this many floats","Six",["One","Two","Twenty"],"yesterland.com/lionking.html"],
     ["The song the lion parade moved to: \"I Just Can't Wait to Be\" this","King",["Home","Free","Big"],"yesterland.com/lionking.html"],
     ["The hero whose Victory Tour took over from the lions in 1997","Hercules",["Tarzan","Mulan","Aladdin"],"yesterland.com/lionking.html"],
     ["After the parade, some of the floats moved to this Florida park","Animal Kingdom",["Epcot","Hollywood Studios","Typhoon Lagoon"],"yesterland.com/lionking.html"],
@@ -1203,7 +1203,7 @@ export const MORE = [
     ["The company of the farm's tractors","Caterpillar",["John Deere","Ford","Ferrari"],"yesterland.com/farmmural.html"],
     ["Flik, who \"built\" the flying ride in a bug's land, is one of these","An ant",["An aphid","A ladybug","A grasshopper"],"yesterland.com/fliksflyers.html"],
     ["Flik's ride now belongs to this film on Pixar Pier","Inside Out",["Up","Coco","Soul"],"yesterland.com/fliksflyers.html"],
-    ["What stands where the bugs lived","Avengers Campus",["Cars Land","A hotel","A parking lot"],"yesterland.com/fliksflyers.html"],
+    ["What stands today where a bug's land used to be","Avengers Campus",["Cars Land","A hotel","A parking lot"],"yesterland.com/fliksflyers.html"],
   ]],
   ["Snow and Glow","anaheim", [
     ["In 2015 this film took over the park's Hollywood land","Frozen",["Moana","Brave","Tangled"],"yesterland.com/freezethenight.html"],
@@ -1243,7 +1243,7 @@ export const MORE = [
   ["Mermaid's Garden","park", [
     ["King Triton's Garden by the Matterhorn had a statue of this daughter","Ariel",["Melody","Attina","Aurora"],"yesterland.com/triton.html"],
     ["How many daughters King Triton has","Seven",["Two","Three","Twelve"],"yesterland.com/triton.html"],
-    ["The fairies who took over the garden live here","Pixie Hollow",["Never Land","Fairy Glen","Avalon"],"yesterland.com/triton.html"],
+    ["The fairies who took over Triton's garden come from here","Pixie Hollow",["Never Land","Fairy Glen","Avalon"],"yesterland.com/triton.html"],
     ["The most famous fairy you can meet there","Tinker Bell",["Merryweather","Flora","The Blue Fairy"],"yesterland.com/triton.html"],
     ["In the fairy garden you are said to do this","Shrink",["Fly","Vanish","Fall asleep"],"yesterland.com/triton.html"],
   ]],
@@ -1262,8 +1262,8 @@ export const MORE = [
     ["The Swan's giant birds are 47 of these high","Feet",["Inches","Floors","Yards"],"yesterland.com/swandolphin.html"],
   ]],
   ["Fast Cars at Epcot","world", [
-    ["On the Epcot ride sponsored by General Motors, you are strapped into one of these","A test car",["A race truck","A fire engine","A space capsule"],"yesterland.com/testtrack.html"],
     ["The car maker behind the first Test Track","General Motors",["Ford","Honda","Ferrari"],"yesterland.com/testtrack.html"],
+    ["On the Epcot ride sponsored by General Motors, you are strapped into one of these","A test car",["A race truck","A fire engine","A space capsule"],"yesterland.com/testtrack.html"],
     ["At the last second, this opens so you don't crash","A barrier",["A roof","A parachute","An umbrella"],"yesterland.com/testtrack.html"],
     ["Test Track replaced this old ride: World of this","Motion",["Wheels","Wonders","Roads"],"yesterland.com/testtrack.html"],
     ["Test Track opened for good in this year","1999",["1982","1989","2006"],"yesterland.com/testtrack.html"],
@@ -1277,7 +1277,7 @@ export const MORE = [
   ]],
   ["Mickey's Birthday Land","world", [
     ["The Florida land of 1988 was a party for this birthday of Mickey","His 60th",["His 10th","His 40th","His 100th"],"yesterland.com/toontownstn.html"],
-    ["Grandma Duck had one of these there","A farm",["A castle","A boat","A school"],"yesterland.com/toontownstn.html"],
+    ["Grandma Duck had one of these in Mickey's Birthdayland","A farm",["A castle","A boat","A school"],"yesterland.com/toontownstn.html"],
     ["From 1996 the land was called Mickey's Toontown this","Fair",["Farm","Square","Village"],"yesterland.com/toontownstn.html"],
     ["The circus land there now is named after this kind of book","Storybook",["Cookbook","Comic book","Songbook"],"yesterland.com/toontownstn.html"],
     ["The birthday land had its own stop for this","The railroad",["The monorail","The Skyway","The bus"],"yesterland.com/toontownstn.html"],
@@ -1313,7 +1313,7 @@ export const MORE = [
   ["Skies over the Castle","park", [
     ["Jack Skellington's ghost dog who flies over the castle at Halloween","Zero",["Max","Boo","Bones"],"Halloween Screams"],
     ["The Halloween fireworks: Halloween this","Screams",["Bangs","Wishes","Nights"],"Halloween Screams"],
-    ["The sea witch who comes first among the villains in those fireworks","Ursula",["Morgana","Medusa","Narissa"],"Halloween Screams"],
+    ["The sea witch who comes first among the villains in the Halloween fireworks","Ursula",["Morgana","Medusa","Narissa"],"Halloween Screams"],
     ["The goodbye song of the show Disneyland Forever: \"A Kiss\" this","Goodnight",["Forever","Goodbye","at Midnight"],"Disneyland Forever"],
     ["Disneyland Forever painted moving pictures on the castle and this mountain","The Matterhorn",["The Big Thunder Mountain","The Grizzly Peak","The Space Mountain"],"Disneyland Forever"],
   ]],
@@ -1327,8 +1327,8 @@ export const MORE = [
   ["A Parade of Dreams","park", [
     ["The park's birthday that Walt Disney's Parade of Dreams celebrated","The 50th",["The 5th","The 25th","The 75th"],"Walt Disney's Parade of Dreams"],
     ["The Parade of Dreams had this many floats","Eight",["Two","Four","Twenty"],"Walt Disney's Parade of Dreams"],
-    ["A lucky family could sleep in this mouse-shaped star's penthouse at the hotel","Mickey",["Jaq","Bernard","Remy"],"Walt Disney's Parade of Dreams"],
-    ["A small parade before it advertised this 2007 film about a cooking rat","Ratatouille",["Flushed Away","Chicken Little","Bolt"],"Walt Disney's Parade of Dreams"],
+    ["A lucky family could sleep in this star's penthouse at the Disneyland Hotel","Mickey",["Jaq","Bernard","Remy"],"Walt Disney's Parade of Dreams"],
+    ["A little show ahead of the Parade of Dreams advertised this 2007 film about a cooking rat","Ratatouille",["Flushed Away","Chicken Little","Bolt"],"Walt Disney's Parade of Dreams"],
     ["The Parade of Dreams came to an end in this year","2008",["1998","2015","2020"],"Walt Disney's Parade of Dreams"],
   ]],
   ["Singers on Main Street","park", [
@@ -1371,7 +1371,7 @@ export const MORE = [
     ["The voice of that robot, also Timon in The Lion King","Nathan Lane",["Billy Crystal","Robin Williams","Danny DeVito"],"Innoventions (Disneyland)"],
     ["The shape of the building where Innoventions was","Round",["Square","Triangular","Eight-sided"],"Innoventions (Disneyland)"],
     ["In 2015 a Launch Bay for these films opened in the building","Star Wars",["Toy Story","Tron","Avatar"],"Innoventions (Disneyland)"],
-    ["Before that, you could meet heroes of this comic company there","Marvel",["DC","Archie","Dark Horse"],"Innoventions (Disneyland)"],
+    ["Before Star Wars moved into Innoventions, you could meet heroes of this comic company there","Marvel",["DC","Archie","Dark Horse"],"Innoventions (Disneyland)"],
   ]],
   ["Shrunk!","park", [
     ["In Honey, I Shrunk the Audience, everybody put these on","3-D glasses",["Headphones","Safety helmets","Rubber gloves"],"Honey, I Shrunk the Audience!"],
@@ -1382,7 +1382,7 @@ export const MORE = [
   ]],
   ["In the Castle's Shadow","park", [
     ["What sticks in the anvil in front of the carousel","A sword",["A spoon","An arrow","A key"],"Fantasyland"],
-    ["The wizard who used to help a child pull it out","Merlin",["Yen Sid","Jafar","Mickey"],"Fantasyland"],
+    ["The wizard who used to help a child pull the sword from the stone","Merlin",["Yen Sid","Jafar","Mickey"],"Fantasyland"],
     ["Since 1983, Fantasyland looks like a village in this part of Germany","Bavaria",["Saxony","Hamburg","The Rhineland"],"Fantasyland"],
     ["What lies buried in front of the castle","A time capsule",["A treasure","A tunnel","A horse"],"Fantasyland"],
     ["The Australian cartoon dog with a show at the Fantasyland Theatre since 2026","Bluey",["Scooby-Doo","Snoopy","Clifford"],"Fantasyland"],
@@ -1404,15 +1404,15 @@ export const MORE = [
   ["House in a Tree","park", [
     ["How you get around in the treehouse","On foot",["By boat","In a chair","On a slide"],"Swiss Family Treehouse"],
     ["The treehouse family's rooms are furnished with things from this","A shipwreck",["A palace","A shop","A circus"],"Swiss Family Treehouse"],
-    ["The Disney film of 1960 behind the first treehouse: Swiss Family this","Robinson",["Crusoe","Tell","Miller"],"Swiss Family Treehouse"],
     ["Tarzan's tree in Disneyland had 300,000 of these, made of vinyl","Leaves",["Bananas","Birds","Vines"],"Tarzan's Treehouse"],
+    ["The Disney film of 1960 behind the first treehouse: Swiss Family this","Robinson",["Crusoe","Tell","Miller"],"Swiss Family Treehouse"],
     ["In Hong Kong you go to Tarzan's treehouse this way","On a raft",["By train","Through a tunnel","On an elephant"],"Tarzan's Treehouse"],
   ]],
   ["Apples and Pies","park", [
     ["What guests kept trying to steal on the old Snow White ride","The poisoned apple",["The mirror","A lantern","A dwarf's hat"],"Snow White's Enchanted Wish"],
     ["What you smell in the new Snow White ride","Baking pies",["Roses","Pine trees","Popcorn"],"Snow White's Enchanted Wish"],
     ["What Snow White does in the new ride","Dances",["Flies","Fights","Sails"],"Snow White's Enchanted Wish"],
-    ["On the first ride nobody met the heroine, because she was meant to be this","You, the guest",["Asleep","A ghost","On holiday"],"Snow White's Enchanted Wish"],
+    ["On the first Snow White ride nobody met Snow White, because she was meant to be this","You, the guest",["Asleep","A ghost","On holiday"],"Snow White's Enchanted Wish"],
     ["From outside, Snow White's ride at Disneyland looks like the castle of her","The Evil Queen",["Maleficent","The Queen of Hearts","Lady Tremaine"],"Snow White's Enchanted Wish"],
   ]],
   ["Down Alice's Garden","park", [
@@ -1425,8 +1425,8 @@ export const MORE = [
   ["Young Jedi","park", [
     ["In the Jedi show at Tomorrowland, these guests got to train","Children",["Dogs","Grandparents","Pilots"],"Jedi Training: Trials of the Temple"],
     ["The young Jedi were given a robe and this","A lightsaber",["A cape","A droid","A helmet"],"Jedi Training: Trials of the Temple"],
-    ["The black-masked father of Luke they had to fight","Darth Vader",["Kylo Ren","Boba Fett","The Emperor"],"Jedi Training: Trials of the Temple"],
-    ["The villain with the red and black face they fought too","Darth Maul",["Jabba","Grievous","Count Dooku"],"Jedi Training: Trials of the Temple"],
+    ["Luke's black-masked father, whom the young Jedi at Disneyland had to fight","Darth Vader",["Kylo Ren","Boba Fett","The Emperor"],"Jedi Training: Trials of the Temple"],
+    ["The villain with the red and black face whom the young Jedi at Disneyland fought too","Darth Maul",["Jabba","Grievous","Count Dooku"],"Jedi Training: Trials of the Temple"],
     ["What each young Jedi was given in the end","A diploma",["A trophy","A crown","A star"],"Jedi Training: Trials of the Temple"],
   ]],
   ["Your Job on the Falcon","park", [
@@ -1447,7 +1447,7 @@ export const MORE = [
     ["The street of shops between the two parks and the hotels","Downtown Disney",["Main Street","Buena Vista Street","Harbor Boulevard"],"Downtown Disney"],
     ["The shop at Downtown Disney that sells colored building bricks","The Lego Store",["The Disney Store","The Build-A-Bear Store","The Star Wars Store"],"Downtown Disney"],
     ["The old Downtown Disney restaurant with roaring gorillas and thunderstorms","Rainforest Cafe",["Hard Rock Cafe","Trader Sam's","Planet Hollywood"],"Downtown Disney"],
-    ["The big parking house near it is named after Mickey and these","Friends",["Pals","Family","Neighbors"],"Downtown Disney"],
+    ["The resort's big parking house is named after Mickey and these","Friends",["Pals","Family","Neighbors"],"Downtown Disney"],
     ["The shopping street opened in January of this year","2001",["1955","1988","2012"],"Downtown Disney"],
   ]],
   ["Building the Resort","anaheim", [
@@ -1496,8 +1496,8 @@ export const MORE = [
     ["Luigi's little cars in Cars Land do this with you","Dance",["Fly","Wash","Swim"],"Luigi's Rollickin' Roadsters"],
     ["The country Luigi's cousins come from","Italy",["Spain","France","Mexico"],"Luigi's Rollickin' Roadsters"],
     ["What Luigi's little cars do not need","Tracks",["Wheels","Drivers","Music"],"Luigi's Rollickin' Roadsters"],
-    ["Before the dancing cars, you floated there on these","Tires",["Boats","Clouds","Carpets"],"Luigi's Rollickin' Roadsters"],
-    ["What Luigi sells in his shop in Radiator Springs","Tires",["Gas","Pizza","Horns"],"Luigi's Rollickin' Roadsters"],
+    ["Before Luigi's cars danced in Cars Land, guests floated over the same floor on these","Tires",["Boats","Clouds","Carpets"],"Luigi's Rollickin' Roadsters"],
+    ["The kind of small car Luigi is","A Fiat 500",["A Mini Cooper","A Volkswagen Beetle","A Citroën 2CV"],"Cars (film)"],
   ]],
   ["Lights On in Radiator Springs","anaheim", [
     ["Every evening these come on, one after another, in Cars Land","Neon lights",["Candles","Fountains","Headlights"],"Cars Land"],
@@ -1507,7 +1507,7 @@ export const MORE = [
     ["On Radiator Springs Racers, the winner of the race is decided this way","By chance",["The heavier car","The red car always","By a judge"],"Radiator Springs Racers"],
   ]],
   ["Slinging Webs","anaheim", [
-    ["You visit Spider-Man's workshop on Web Slingers on this day of the year","Open house",["Moving day","Halloween","His birthday"],"Web Slingers: A Spider-Man Adventure"],
+    ["On Web Slingers, you come to Spider-Man's workshop for this","Open house",["Moving day","Halloween","His birthday"],"Web Slingers: A Spider-Man Adventure"],
     ["The student who shows you the new web car, before he rushes off","Peter Parker",["Tony Stark","Bruce Banner","Miles Morales"],"Web Slingers: A Spider-Man Adventure"],
     ["What the runaway robots on Web Slingers keep doing","Copying themselves",["Falling asleep","Singing","Hiding coins"],"Web Slingers: A Spider-Man Adventure"],
     ["The test kitchen the robots break into belongs to him","Hank Pym",["Thor","Nick Fury","Gordon Ramsay"],"Web Slingers: A Spider-Man Adventure"],
@@ -1517,7 +1517,7 @@ export const MORE = [
     ["What Goofy teaches you at his Sky School","To fly a plane",["To ski","To surf","To drive a bus"],"Goofy's Sky School"],
     ["Goofy's last lesson: how to do this","Land",["Take off","Nosedive","Turn"],"Goofy's Sky School"],
     ["Goofy's coaster is the type named after this wild animal","A mouse",["A cat","A horse","A boar"],"Goofy's Sky School"],
-    ["Before Goofy, it was a mad drive on a road of this city","Los Angeles",["San Francisco","Las Vegas","San Diego"],"Goofy's Sky School"],
+    ["Before Goofy's Sky School, the coaster was a mad drive on a road of this city","Los Angeles",["San Francisco","Las Vegas","San Diego"],"Goofy's Sky School"],
     ["What you sat in on Mulholland Madness, before Goofy came with his planes","Cars",["Boats","Surfboards","Trains"],"Goofy's Sky School"],
   ]],
   ["Swings and Jellyfish","anaheim", [
@@ -1528,9 +1528,9 @@ export const MORE = [
     ["The old orange smell at the swings had to go because these came","Real bees",["Real ants","Bears","Birds"],"Silly Symphony Swings"],
   ]],
   ["Ding Ding at the Park","anaheim", [
-    ["The color of the old trolley at California Adventure","Red",["Green","Yellow","Blue"],"Red Car Trolley"],
+    ["The color of the old trolley that rolled along Buena Vista Street","Red",["Green","Yellow","Blue"],"Red Car Trolley"],
     ["Where the trolley really got its power","Batteries",["The overhead wire","Coal","Horses"],"Red Car Trolley"],
-    ["Trolley car 623 stands for the year Walt came here","California",["Florida","New York","Paris"],"Red Car Trolley"],
+    ["Trolley car 623 is named for the year Walt came to this state","California",["Florida","New York","Paris"],"Red Car Trolley"],
     ["Trolley car 717 stands for this date","July 17",["July 7","January 7","July 1"],"Red Car Trolley"],
     ["The last year you could ride the park's old trolley","2025",["2005","2012","2019"],"Red Car Trolley"],
   ]],
@@ -1579,23 +1579,23 @@ export const MORE = [
   ["The Golden Birthday","park", [
     ["In 2005 Disneyland was this many years old","50",["25","40","75"],"Happiest Homecoming on Earth"],
     ["The Mary Poppins star who gave a speech at the party","Julie Andrews",["Emily Blunt","Hayley Mills","Angela Lansbury"],"Happiest Homecoming on Earth"],
-    ["The pop star who sang \"When You Wish Upon a Star\" there","Christina Aguilera",["Britney Spears","Celine Dion","Miley Cyrus"],"Happiest Homecoming on Earth"],
+    ["The pop star who sang \"When You Wish Upon a Star\" at Disneyland's 50th birthday","Christina Aguilera",["Britney Spears","Celine Dion","Miley Cyrus"],"Happiest Homecoming on Earth"],
     ["A giant picture was made of these, held up by the park's workers","Photographs",["Flowers","Umbrellas","Flags"],"Happiest Homecoming on Earth"],
     ["The comedian, once a worker in the park, who opened the birthday show in 2005","Steve Martin",["Robin Williams","Billy Crystal","Jim Carrey"],"Happiest Homecoming on Earth"],
   ]],
   ["Wondrous Nights","park", [
     ["Wondrous Journeys was made for this birthday of the Disney company","The 100th",["The 50th","The 75th","The 25th"],"Wondrous Journeys"],
-    ["The show has a moment from this many of the studio's films: all of these","61",["10","25","150"],"Wondrous Journeys"],
+    ["How many Disney animated films have a moment in the show Wondrous Journeys","61",["10","25","150"],"Wondrous Journeys"],
     ["The year Wondrous Journeys was first shown","2023",["1955","2005","2015"],"Wondrous Journeys"],
     ["The boat ride whose front is one of the show's four screens","It's a Small World",["Jungle Cruise","Storybook Land","Splash Mountain"],"Wondrous Journeys"],
     ["Mickey's magic broom scene in the show comes from this film","Fantasia",["Dumbo","Bambi","Cinderella"],"Wondrous Journeys"],
   ]],
   ["The Park in a Video Game","park", [
     ["In a video game of 1990, you must find these for Mickey","Silver keys",["Gold coins","Balloons","Maps"],"Adventures in the Magic Kingdom"],
-    ["Who left the golden castle key inside","Goofy",["Donald","Pluto","Minnie"],"Adventures in the Magic Kingdom"],
-    ["In the haunted level, you throw these at ghosts","Candles",["Eggs","Pumpkins","Stones"],"Adventures in the Magic Kingdom"],
+    ["In the 1990 video game, who left the golden castle key inside the park","Goofy",["Donald","Pluto","Minnie"],"Adventures in the Magic Kingdom"],
+    ["In the haunted house of the 1990 video game, you throw these at ghosts","Candles",["Eggs","Pumpkins","Stones"],"Adventures in the Magic Kingdom"],
     ["In the Disneyland game of 2011, you controlled everything with this","Your body",["Your voice","Your phone","Your eyes"],"Kinect: Disneyland Adventures"],
-    ["The magic helper who talked to you in that game was a golden one of these","Ticket",["Egg","Bird","Key"],"Kinect: Disneyland Adventures"],
+    ["The magic helper who talks to you in the 2011 Disneyland video game is a golden one of these","Ticket",["Egg","Bird","Key"],"Kinect: Disneyland Adventures"],
   ]],
   ["Before Disneyland, a Berry Farm","park", [
     ["Knott's, near Disneyland, began by selling this at the roadside","Berries",["Oranges","Fish","Hats"],"Knott's Berry Farm"],
@@ -1731,7 +1731,7 @@ export const MORE = [
     ["What the helper at the top of the snow hill told you","Let it go!",["Look out!","Heigh-Ho!","Hold tight!"],"yesterland.com/olafssnowfest.html"],
   ]],
   ["A Party with Presents","park", [
-    ["Whose house Mickey's friends went to in the 2001 Christmas show","Minnie's",["Donald's","Goofy's","Daisy's"],"yesterland.com/minniesparty.html"],
+    ["Whose house everybody went to in the 2001 Christmas show","Minnie's",["Donald's","Goofy's","Daisy's"],"yesterland.com/minniesparty.html"],
     ["What Goofy, Pluto and the chipmunks all came dressed as","Santa",["Snowmen","Elves","Reindeer"],"yesterland.com/minniesparty.html"],
     ["The last guest at Minnie's party, who became the real Santa","Mickey",["Donald","Scrooge","Goofy"],"yesterland.com/minniesparty.html"],
     ["The two chipmunks at Minnie's Christmas party","Chip 'n' Dale",["Alvin and Simon","Gus and Jaq","Timon and Pumbaa"],"yesterland.com/minniesparty.html"],
@@ -1791,9 +1791,9 @@ export const MORE = [
     ["What a fountain at the garden shop was built from","Watering cans",["Boots","Teapots","Umbrellas"],"yesterland.com/santarosa.html"],
     ["The garden shop at California Adventure sold plush toys from this film","A Bug's Life",["Ratatouille","The Princess and the Frog","Finding Nemo"],"yesterland.com/santarosa.html"],
     ["The circus bug with a name for the shop's next owner: this Flea Market","P.T.",["Flik's","Heimlich's","Hopper's"],"yesterland.com/santarosa.html"],
-    ["What had to make room, and shop with it, in 2010","A bug's land",["Condor Flats","Pacific Wharf","Golden State vineyards"],"yesterland.com/santarosa.html"],
+    ["The land that the garden shop had to make way for in 2010","Cars Land",["Avengers Campus","Pixar Pier","Grizzly Peak"],"yesterland.com/santarosa.html"],
   ]],
-  ["Tower and Lanterns","film", [
+  ["The Girl in the Tower","film", [
     ["What Rapunzel hits Flynn over the head with when they first meet","A frying pan",["A broom","A candlestick","A book"],"Tangled"],
     ["What the lost princess's parents send into the sky every year on her birthday","Lanterns",["Kites","Doves","Fireworks"],"Tangled"],
     ["The false name Eugene goes by as a thief in Tangled","Flynn Rider",["Robin Locksley","Jack Swift","Max Stabbington"],"Tangled"],
@@ -1860,8 +1860,8 @@ export const MORE = [
     ["The bear who sings about the bare necessities is a friend of this boy","Mowgli",["Taran","Arthur","Koda"],"The Jungle Book (1967 film)"],
     ["What Kaa tries to do to Mowgli with his eyes","Hypnotize him",["Scare him","Copy him","Warm him up"],"The Jungle Book (1967 film)"],
     ["The three kittens in The Aristocats: Marie, Berlioz and this one","Toulouse",["Monet","Picasso","Napoleon"],"The Aristocats"],
-    ["What the butler puts into the cats' milk","Sleeping pills",["Pepper","Itching powder","Paint"],"The Aristocats"],
     ["Who will inherit the old lady's fortune first in The Aristocats","Her cats",["Her niece","Her milkman","Her lawyer"],"The Aristocats"],
+    ["What the butler puts into the cats' milk","Sleeping pills",["Pepper","Itching powder","Paint"],"The Aristocats"],
   ]],
   ["Mermaid Mix","film", [
     ["What Ariel gives up to be human","Her voice",["Her red hair","Her crown","Her memory"],"The Little Mermaid (1989 film)"],
@@ -1870,7 +1870,7 @@ export const MORE = [
     ["Ursula's pet eels: Jetsam and this one","Flotsam",["Fathom","Ripple","Driftwood"],"The Little Mermaid (1989 film)"],
     ["How long Ariel has to get a kiss of true love","Three days",["One night","A week","A year"],"The Little Mermaid (1989 film)"],
   ]],
-  ["Ice Cream on Main Street","park", [
+  ["Sweets on Main Street","park", [
     ["What the Carnation Parlor on Main Street was famous for","Ice cream",["Popcorn","Pancakes","Pickles"],"yesterland.com/carnation.html"],
     ["The color of the umbrellas at Main Street's Carnation tables, next to white","Red",["Blue","Green","Yellow"],"yesterland.com/carnation.html"],
     ["The sundae at Carnation with rocky road and hot caramel, named after a train ride","Big Thunder",["Casey Jr.","Monorail","Lilly Belle"],"yesterland.com/carnation.html"],
@@ -1919,7 +1919,7 @@ export const MORE = [
     ["What Gus does when he thinks his stork has left him","Storms and cries",["Turns pink","Floats away","Falls asleep"],"Partly Cloudy"],
     ["What Night has inside when happy, in the short Day & Night","Fireworks",["Rainbows","Butterflies","Sunshine"],"Day & Night (2010 film)"],
   ]],
-  ["Moon Sweepers and Volcanoes","pixar", [
+  ["Moon Sweepers and Other Shorts","pixar", [
     ["What the family in La Luna sweeps off the moon","Stars",["Dust","Cheese crumbs","Snow"],"La Luna (2011 film)"],
     ["How the boy in La Luna gets up to the moon","He climbs a ladder",["He rides a rocket","He flies a kite","He jumps from a tree"],"La Luna (2011 film)"],
     ["What the two lovers in the short Lava are","Volcanoes",["Whales","Palm trees","Sea turtles"],"Lava (2014 film)"],
@@ -1961,14 +1961,14 @@ export const MORE = [
     ["What the father puts in Alex's backpack to keep him down in Float","Rocks",["Books","Bricks","Bowling balls"],"Float (2019 film)"],
     ["The boat the two kids share in the short Loop","A canoe",["A sailboat","A raft","A submarine"],"Loop (2020 film)"],
   ]],
-  ["Pickles at Bat","pixar", [
+  ["Before the Big Game","pixar", [
     ["The sport the kids play in the series Win or Lose","Softball",["Soccer","Hockey","Volleyball"],"Win or Lose (miniseries)"],
     ["The team's name in Win or Lose","The Pickles",["The Onions","The Tigers","The Peppers"],"Win or Lose (miniseries)"],
     ["Laurie's imaginary worry friend in Win or Lose","Sweaty",["Shaky","Gloomy","Grumbly"],"Win or Lose (miniseries)"],
     ["What powers Monstropolis in the series Monsters at Work","Laughter",["Screams","Wind","Coal"],"Monsters at Work"],
     ["Tylor's job at the start of Monsters at Work","Mechanic",["Cook","Scarer","Janitor"],"Monsters at Work"],
   ]],
-  ["Beaver Business","pixar", [
+  ["Hopping into Nature","pixar", [
     ["The animal whose robot body Mabel takes over in Hoppers","A beaver",["A bear","A squirrel","An otter"],"Hoppers (film)"],
     ["George the beaver's royal title in Hoppers","The Mammal King",["The River Prince","The Dam Duke","The Forest Emperor"],"Hoppers (film)"],
     ["What Mayor Jerry wants to build through Mabel's glade","A road",["A mall","An airport","A golf course"],"Hoppers (film)"],
@@ -1983,8 +1983,8 @@ export const MORE = [
     ["The sport Lightning McQueen is a star of","Stock car racing",["Drag racing","Go-kart racing","Truck racing"],"Lightning McQueen"],
   ]],
   ["Christmas Eve on the Roof","live", [
-    ["What Scott must do in the film with Tim Allen, once he puts on the suit from the roof","Become Santa",["Pay for the roof","Marry an elf","Move to Alaska"],"The Santa Clause"],
     ["The star of The Santa Clause, who is also a famous Pixar voice","Tim Allen",["Tom Hanks","Billy Crystal","Craig T. Nelson"],"The Santa Clause"],
+    ["What Scott must do in the film with Tim Allen, once he puts on the suit from the roof","Become Santa",["Pay for the roof","Marry an elf","Move to Alaska"],"The Santa Clause"],
     ["Who plays Bob Cratchit in The Muppet Christmas Carol","Kermit the Frog",["Fozzie Bear","Gonzo","Rizzo the Rat"],"The Muppet Christmas Carol"],
     ["Who tells the story as Charles Dickens in the Muppets' Christmas film","Gonzo",["Kermit","Animal","Sam Eagle"],"The Muppet Christmas Carol"],
     ["Scott's young son in The Santa Clause","Charlie",["Tommy","Neal","Bernard"],"The Santa Clause"],
@@ -2015,7 +2015,7 @@ export const MORE = [
     ["Where the two girls of The Parent Trap meet","At summer camp",["On a ship","At a wedding","In a museum"],"The Parent Trap (1998 film)"],
     ["The actress who plays both girls in the 1998 Parent Trap","Lindsay Lohan",["Hilary Duff","Anne Hathaway","Raven-Symoné"],"The Parent Trap (1998 film)"],
     ["What the girls want their divorced parents to do in The Parent Trap","Get back together",["Buy a horse","Move to Paris","Open a camp"],"The Parent Trap (1998 film)"],
-    ["The day of the week the mother and daughter swap in the 1976 film","Friday the 13th",["Easter Sunday","Blue Monday","Leap day"],"Freaky Friday (1976 film)"],
+    ["The day the mother and daughter swap in the 1976 film","Friday the 13th",["Easter Sunday","Blue Monday","Leap day"],"Freaky Friday (1976 film)"],
   ]],
   ["Swinging Through the Vines","live", [
     ["Who raised the clumsy George, who swings into trees","Apes and jungle animals",["Pirates and sailors","Wolves and bears","Elephants and parrots"],"George of the Jungle (film)"],
@@ -2069,11 +2069,11 @@ export const MORE = [
   ["Songs of the Jungle","music", [
     ["Who sings The Bare Necessities to Mowgli","Baloo",["Bagheera","Kaa","King Louie"],"The Bare Necessities"],
     ["Who sings I Wan'na Be Like You","King Louie",["Shere Khan","Colonel Hathi","Baloo"],"I Wan'na Be Like You (The Monkey Song)"],
-    ["What King Louie wants to be, in his song with Mowgli","Like you",["A tiger","Rich","A bird"],"I Wan'na Be Like You (The Monkey Song)"],
+    ["What King Louie wants to become, in his song with Mowgli","A man",["A tiger","An elephant","A bird"],"I Wan'na Be Like You (The Monkey Song)"],
     ["Who Tarzan falls for in the song Strangers Like Me","Jane",["Terk","Kala","Meg"],"Strangers Like Me"],
     ["What Tarzan learns to be while Son of Man plays","An ape",["An explorer","A gentleman","A hunter"],"Son of Man (song)"],
   ]],
-  ["Songs of Snow White and Cinderella","music", [
+  ["Songs of the First Princesses","music", [
     ["Who sings Someday My Prince Will Come","Snow White",["Aurora","Cinderella","Rapunzel"],"Someday My Prince Will Come"],
     ["What Snow White says to do while you work","Whistle",["Dance","Hum","Smile"],"Whistle While You Work"],
     ["Who sings Bibbidi-Bobbidi-Boo","The Fairy Godmother",["Cinderella","Lady Tremaine","The mice"],"Bibbidi-Bobbidi-Boo"],
@@ -2085,7 +2085,7 @@ export const MORE = [
     ["The guest at the table in Be Our Guest","Belle",["Gaston","Maurice","Chip"],"Be Our Guest"],
     ["Gaston's friend who starts the song about him","LeFou",["Lumiere","Philippe","Cogsworth"],"Gaston (song)"],
     ["What Gaston eats piles of, according to his song","Eggs",["Oysters","Apples","Pancakes"],"Gaston (song)"],
-    ["The bookish girl the villagers sing about in the morning","Belle",["Ariel","Mulan","Alice"],"Belle (Disney song)"],
+    ["What the villagers think of Belle, in the song that has her name","That she is strange",["That she is rich","That she is lazy","That she is a witch"],"Belle (Disney song)"],
   ]],
   ["Songs of the Snow Queen's Sister","music", [
     ["Who sings Do You Want to Build a Snowman?","Anna",["Elsa","Olaf","Kristoff"],"Do You Want to Build a Snowman?"],
@@ -2094,7 +2094,7 @@ export const MORE = [
     ["What Anna wants to stuff in her face in For the First Time in Forever","Chocolate",["Ice cream","Cake","Cheese"],"For the First Time in Forever"],
     ["Who sings the rock ballad Lost in the Woods in Frozen 2","Kristoff",["Olaf","Hans","Mattias"],"Lost in the Woods"],
   ]],
-  ["Songs of the Tower and the Genie","music", [
+  ["Songs of Lanterns and Lamps","music", [
     ["Who sings When Will My Life Begin? in her tower","Rapunzel",["Aurora","Merida","Anna"],"When Will My Life Begin?"],
     ["The false parent of Rapunzel who sings to her in Tangled","Mother Gothel",["Lady Tremaine","Queen Narissa","Queen Grimhilde"],"Mother Knows Best (song)"],
     ["Who leads the parade singing Prince Ali","The Genie",["Iago","Abu","The Sultan"],"Prince Ali (song)"],
@@ -2113,7 +2113,7 @@ export const MORE = [
     ["Who has the strange dream along with Dumbo","Timothy Mouse",["The Ringmaster","Mrs. Jumbo","Casey Junior"],"Pink Elephants on Parade"],
     ["Where Dumbo wakes up after Pink Elephants on Parade","In a tree",["In a boat","On the train","In a haystack"],"Pink Elephants on Parade"],
     ["The princess who sings Once Upon a Dream","Aurora",["Snow White","Tiana","Merida"],"Once Upon a Dream (Sleeping Beauty song)"],
-    ["What Aurora and Phillip's song happens once upon","A dream",["A star","A time","A mattress"],"Once Upon a Dream (Sleeping Beauty song)"],
+    ["The kind of dance music Once Upon a Dream is","A waltz",["A march","A tango","A polka"],"Once Upon a Dream (Sleeping Beauty song)"],
   ]],
   ["Toys, Rivers and Stars","music", [
     ["The toy whose sad story is told in When She Loved Me","Jessie",["Bo Peep","Bullseye","Barbie"],"When She Loved Me"],
@@ -2129,14 +2129,14 @@ export const MORE = [
     ["The proud sailing song of Moana's ancestors","We Know the Way",["Row, Row, Row","Sail Away Home","Over the Reef"],"We Know the Way"],
     ["The holy place where Esmeralda sings God Help the Outcasts","Notre Dame",["The Vatican","Westminster","Mont-Saint-Michel"],"Someday (Disney song)"],
   ]],
-  ["Two Brothers, Many Songs","music", [
-    ["What Robert and Richard, who wrote It's a Small World, were to each other","Brothers",["Cousins","Father and son","Neighbors"],"Robert B. Sherman"],
-    ["The songwriting brothers' film with a magical nanny","Mary Poppins",["Nanny McPhee","Pete's Dragon","The Sound of Music"],"Robert B. Sherman"],
-    ["The brothers' ride song, maybe the most performed in the world","It's a Small World",["Yo Ho","Grim Grinning Ghosts","The Tiki Room"],"Robert B. Sherman"],
+  ["The Shermans and Friends","music", [
+    ["What Robert and Richard Sherman were to each other","Brothers",["Cousins","Father and son","Neighbors"],"Robert B. Sherman"],
+    ["The Shermans' film with a magical nanny","Mary Poppins",["Nanny McPhee","Pete's Dragon","The Sound of Music"],"Robert B. Sherman"],
+    ["The Shermans' ride song, maybe the most performed in the world","It's a Small World",["Yo Ho","Grim Grinning Ghosts","The Tiki Room"],"Robert B. Sherman"],
     ["The instrument Phil Collins of Tarzan is most famous for playing","Drums",["Violin","Trumpet","Harp"],"Phil Collins"],
     ["The famous parade that uses the tune Baroque Hoedown","Main Street Electrical Parade",["Pixar Play Parade","Festival of Fantasy","Christmas Fantasy Parade"],"Baroque Hoedown"],
   ]],
-  ["Three Little Nephews","people", [
+  ["Donald's Nephews","people", [
     ["How many nephews go everywhere with Donald: Huey, Dewey and Louie","Three",["Two","Four","Seven"],"Huey, Dewey, and Louie"],
     ["The color Huey wears","Red",["Blue","Green","Yellow"],"Huey, Dewey, and Louie"],
     ["The color Dewey wears","Blue",["Red","Green","Orange"],"Huey, Dewey, and Louie"],
@@ -2193,7 +2193,7 @@ export const MORE = [
     ["What the Ugly Duckling really is","A swan",["A goose","A chicken","An owl"],"The Ugly Duckling (1939 film)"],
   ]],
   ["Short and Sweet","people", [
-    ["In the black and white short Paperman, a gust of wind and this start the love story","A piece of paper",["A hat","An umbrella","A balloon"],"Paperman"],
+    ["In the short Paperman, a gust of wind and this start the love story","A piece of paper",["A hat","An umbrella","A balloon"],"Paperman"],
     ["What lands on George's paper in Paperman","A lipstick kiss",["A drop of coffee","A white feather","A blot of ink"],"Paperman"],
     ["Winston, the hungry star of the short film Feast, is one of these","A dog",["A cat","A pig","A baby"],"Feast (2014 film)"],
     ["The subject Donald learns to love in Mathmagic Land","Math",["History","Music","Spelling"],"Donald in Mathmagic Land"],
@@ -2241,21 +2241,21 @@ export const MORE = [
     ["The sport the Angels play in Anaheim","Baseball",["Basketball","Football","Soccer"],"Anaheim, California"],
     ["What people in Anaheim mostly did before Disneyland opened","Farming",["Fishing","Coal mining","Making films"],"Anaheim, California"],
   ]],
-  ["The Road Through Radiator Springs","anaheim", [
-    ["The gang from Radiator Springs celebrates this kind of day in Cars Land","Race day",["Payday","Moving day","Market day"],"Cars Land"],
+  ["The Road Through Cars Land","anaheim", [
+    ["The whole town celebrates this kind of day in Cars Land","Race day",["Payday","Moving day","Market day"],"Cars Land"],
     ["What the lights that glow in Cars Land at sunset are","Neon",["Candles","Lanterns","Lasers"],"Cars Land"],
     ["The town that Cars Land copies","Radiator Springs",["Carburetor City","Piston Falls","Ornament Valley"],"Cars Land"],
     ["The tow truck who pulled out a jukebox in Cars Land's story","Mater",["Luigi","Sarge","Fillmore"],"Cars Land"],
     ["Where Luigi's dancing cousins in Cars Land come from","Carsoli, in Italy",["Maranello, in Italy","Monte Carlo, in Monaco","Marseille, in France"],"Cars Land"],
   ]],
   ["Sleep Tight in the Tower","anaheim", [
-    ["The make-believe city where the spooky Tower of Terror hotel stands","Hollywood",["New Orleans","New York","London"],"The Twilight Zone Tower of Terror"],
     ["The kind of building the Tower of Terror pretends to be","A hotel",["A bank","A school","A hospital"],"The Twilight Zone Tower of Terror"],
+    ["The make-believe city where the spooky Tower of Terror hotel stands","Hollywood",["New Orleans","New York","London"],"The Twilight Zone Tower of Terror"],
     ["The spooky TV show behind the Tower of Terror","The Twilight Zone",["The Addams Family","The Munsters","Scooby-Doo"],"The Twilight Zone Tower of Terror"],
     ["What the tower in California Adventure is still the most of at the resort","The tallest",["The oldest","The smallest","The darkest"],"The Twilight Zone Tower of Terror"],
     ["Which heroes moved into California's Tower of Terror","Guardians of the Galaxy",["The Agents of S.H.I.E.L.D.","The Fantastic Four","The Big Hero 6 team"],"The Twilight Zone Tower of Terror"],
   ]],
-  ["Bread and Chocolate","anaheim", [
+  ["Sweet and Sour California","anaheim", [
     ["What the Boudin bakers in California Adventure are famous for","Sourdough bread",["Pretzels","Donuts","Tortillas"],"Boudin Bakery"],
     ["What the Ghirardelli shop is famous for","Chocolate",["Cheese","Pasta","Tea"],"Ghirardelli Chocolate Company"],
     ["The city both Boudin bread and Ghirardelli grew up in","San Francisco",["Los Angeles","San Diego","Sacramento"],"Boudin Bakery"],
@@ -2265,8 +2265,8 @@ export const MORE = [
   ["Floats That Glow","anaheim", [
     ["What covers the floats of the Main Street Electrical Parade","Lights",["Flowers","Mirrors","Balloons"],"Main Street Electrical Parade"],
     ["When the Electrical Parade rolls","At night",["At noon","At breakfast","At sunrise"],"Main Street Electrical Parade"],
-    ["What the floats of the Pixar Play Parade shot at the crowd","Water",["Candy","Bubbles","Confetti"],"Pixar Play Parade"],
     ["The studio whose films the Play Parade was about","Pixar",["Marvel","Lucasfilm","The Muppets"],"Pixar Play Parade"],
+    ["What the floats of the Pixar Play Parade shot at the crowd","Water",["Candy","Bubbles","Confetti"],"Pixar Play Parade"],
     ["The other nighttime parade with lights: this the Night","Paint",["Ride","Light","Color"],"Main Street Electrical Parade"],
   ]],
   ["Color on the Lagoon","anaheim", [
@@ -2279,7 +2279,7 @@ export const MORE = [
   ["Mountains and Trolleys","anaheim", [
     ["The animal Grizzly Peak is named for","A bear",["An eagle","A wolf","A moose"],"Grizzly Peak Airfield"],
     ["The kind of place Grizzly Peak is made to look like","A national park",["A jungle","A desert","A beach"],"Grizzly Peak Airfield"],
-    ["What one old trolley still waits on Buena Vista Street for","Photos",["Ice cream sales","Parades","Repairs"],"Red Car Trolley"],
+    ["What the old trolley parked on Buena Vista Street is still there for","Photos",["Ice cream sales","Parades","Repairs"],"Red Car Trolley"],
     ["The bear from Donald's cartoons with a shop at Grizzly Peak","Humphrey",["Baloo","Koda","Little John"],"Grizzly Peak Airfield"],
     ["The Trail for climbers at Grizzly Peak: Redwood this Challenge Trail","Creek",["Canyon","Cave","Castle"],"Grizzly Peak Airfield"],
   ]],
@@ -2353,7 +2353,7 @@ export const MORE = [
     ["What people mostly do at Disney Springs","Shop and eat",["Swim","See animals","Ride coasters"],"Disney Springs"],
     ["The kind of train that runs on one rail at Walt Disney World","Monorail",["Subway","Tram","Funicular"],"Walt Disney World Monorail System"],
   ]],
-  ["Volcanoes and Sailors of Japan","world", [
+  ["Volcanoes and Sailors","world", [
     ["The country where the park called DisneySea is","Japan",["China","France","Australia"],"Journey to the Center of the Earth (attraction)"],
     ["The mountain that spits fire at DisneySea is this","A volcano",["An iceberg","A sand dune","A glacier"],"Mysterious Island (Tokyo DisneySea)"],
     ["The captain whose secret base is in DisneySea's volcano","Nemo",["Hook","Sparrow","Ahab"],"Mysterious Island (Tokyo DisneySea)"],
@@ -2619,7 +2619,7 @@ export const MORE = [
     ["The stuff Han Solo is frozen into in The Empire Strikes Back","Carbonite",["Ice","Amber","Steel"],"The Empire Strikes Back"],
     ["What Luke loses in his duel with Darth Vader in The Empire Strikes Back","His hand",["His eye","His ship","His helmet"],"The Empire Strikes Back"],
   ]],
-  ["Ewoks and Emperors","live", [
+  ["Forest Moons and Emperors","live", [
     ["The furry forest folk of Return of the Jedi","Ewoks",["Wookiees","Jawas","Porgs"],"Return of the Jedi"],
     ["The gangster who keeps Han Solo on his wall in Return of the Jedi","Jabba the Hutt",["Greedo","Watto","Bib Fortuna"],"Return of the Jedi"],
     ["What Luke learns Leia is to him in Return of the Jedi","His twin sister",["His cousin","His mother","His teacher"],"Return of the Jedi"],
@@ -2651,7 +2651,7 @@ export const MORE = [
     ["What the Mandalorian does for a living","Hunts bounties",["Smuggles spice","Builds droids","Teaches Jedi"],"The Mandalorian"],
     ["The actor who plays the Mandalorian","Pedro Pascal",["Oscar Isaac","Diego Luna","Temuera Morrison"],"The Mandalorian"],
     ["The real name of the one fans called Baby Yoda","Grogu",["Yaddle","Greef","Din"],"Grogu"],
-    ["How old the little green one is when we meet him","50",["5","12","200"],"Grogu"],
+    ["How old Baby Yoda is when we first meet him","50",["5","12","200"],"Grogu"],
     ["The creator of The Mandalorian","Jon Favreau",["Dave Filoni","George Lucas","Taika Waititi"],"The Mandalorian"],
   ]],
   ["Whip and Hat","live", [
@@ -2717,7 +2717,7 @@ export const MORE = [
     ["The actor who plays Davy Jones","Bill Nighy",["Stellan Skarsgård","Geoffrey Rush","Jonathan Pryce"],"Pirates of the Caribbean: Dead Man's Chest"],
     ["The Rolling Stone who plays Jack Sparrow's father","Keith Richards",["Mick Jagger","Ronnie Wood","Charlie Watts"],"Pirates of the Caribbean: At World's End"],
   ]],
-  ["Through the Wardrobe","live", [
+  ["Into Narnia","live", [
     ["Where the Pevensie children find the way into Narnia","A wardrobe",["A cellar","A mirror","A painting"],"The Chronicles of Narnia: The Lion, the Witch and the Wardrobe"],
     ["The great lion of Narnia","Aslan",["Mufasa","Peter","Oreius"],"The Chronicles of Narnia: The Lion, the Witch and the Wardrobe"],
     ["The White Witch's sweet for Edmund","Turkish delight",["Gingerbread","Toffee","Marzipan"],"The Chronicles of Narnia: The Lion, the Witch and the Wardrobe"],
@@ -2754,10 +2754,10 @@ export const MORE = [
   ]],
   ["Back on the Grid","live", [
     ["The hero of Tron: Legacy, Kevin Flynn's son","Sam",["Alan","Clu","Ed"],"Tron: Legacy"],
+    ["What the programs throw at each other in the games of Tron: Legacy","Discs",["Spears","Balls","Boomerangs"],"Tron: Legacy"],
     ["The program Kevin Flynn made in his own image in Tron: Legacy","Clu",["Rinzler","Zuse","Gem"],"Tron: Legacy"],
     ["The last of the ISOs, played by Olivia Wilde in Tron: Legacy","Quorra",["Gem","Yori","Siren"],"Tron: Legacy"],
     ["The director of Tron: Legacy","Joseph Kosinski",["Steven Lisberger","Duncan Jones","Zack Snyder"],"Tron: Legacy"],
-    ["Who Rinzler turns out to be","Tron",["Clu","Sam","Zuse"],"Tron: Legacy"],
   ]],
   ["Beds, Beetles and Treehouses","live", [
     ["What Miss Price is learning by mail in Bedknobs and Broomsticks","Witchcraft",["Cooking","French","Piano"],"Bedknobs and Broomsticks"],
@@ -2769,14 +2769,14 @@ export const MORE = [
   ["New Looks, Old Tales","live", [
     ["The actress who plays Ursula in The Little Mermaid of 2023","Melissa McCarthy",["Lizzo","Queen Latifah","Rebel Wilson"],"The Little Mermaid (2023 film)"],
     ["The actor who plays King Triton in The Little Mermaid of 2023","Javier Bardem",["Idris Elba","Antonio Banderas","Jason Momoa"],"The Little Mermaid (2023 film)"],
-    ["The voice of Sebastian in the film of 2023 in The Little Mermaid","Daveed Diggs",["Lin-Manuel Miranda","Jacob Tremblay","Titus Burgess"],"The Little Mermaid (2023 film)"],
+    ["The voice of Sebastian in the 2023 film The Little Mermaid","Daveed Diggs",["Lin-Manuel Miranda","Jacob Tremblay","Titus Burgess"],"The Little Mermaid (2023 film)"],
     ["What Stefan cuts off and steals from Maleficent","Her wings",["Her horns","Her hair","Her crown"],"Maleficent (film)"],
     ["Maleficent's raven, whom she can turn into a man","Diaval",["Diablo","Iago","Balthazar"],"Maleficent (film)"],
   ]],
   ["New Looks, Old Tales: Part Two","live", [
     ["The voice of Baloo in The Jungle Book of 2016","Bill Murray",["John Goodman","Seth Rogen","Idris Elba"],"The Jungle Book (2016 film)"],
-    ["The voice of Shere Khan in the film of 2016 in The Jungle Book","Idris Elba",["Benedict Cumberbatch","Jeremy Irons","Ben Kingsley"],"The Jungle Book (2016 film)"],
-    ["The voice of Kaa in the film of 2016 in The Jungle Book","Scarlett Johansson",["Lupita Nyong'o","Cate Blanchett","Emma Stone"],"The Jungle Book (2016 film)"],
+    ["The voice of Shere Khan in the 2016 film The Jungle Book","Idris Elba",["Benedict Cumberbatch","Jeremy Irons","Ben Kingsley"],"The Jungle Book (2016 film)"],
+    ["The voice of Kaa in the 2016 film The Jungle Book","Scarlett Johansson",["Lupita Nyong'o","Cate Blanchett","Emma Stone"],"The Jungle Book (2016 film)"],
     ["The actor who plays the circus owner Max Medici in Dumbo","Danny DeVito",["Michael Keaton","Alan Arkin","Colin Farrell"],"Dumbo (2019 film)"],
     ["The actress who plays Jasmine in Aladdin of 2019","Naomi Scott",["Priyanka Chopra","Golshifteh Farahani","Yara Shahidi"],"Aladdin (2019 film)"],
   ]],
@@ -2794,19 +2794,19 @@ export const MORE = [
     ["The city where the Russo wizards live","New York",["London","New Orleans","San Francisco"],"Wizards of Waverly Place"],
     ["How many of the three Russo children may keep their magic in the end","One",["None","Two","All three"],"Wizards of Waverly Place"],
   ]],
-  ["Cory and Topanga","people", [
+  ["Cory's World","people", [
     ["The teacher who is also Cory's neighbor in Boy Meets World","Mr. Feeny",["Mr. Moseby","Mr. Turner","Mr. Ratburn"],"Boy Meets World"],
     ["Cory's best friend in Boy Meets World","Shawn",["Eric","Farkle","Lucas"],"Boy Meets World"],
     ["The girl Cory loves in Boy Meets World","Topanga",["Angela","Rachel","Morgan"],"Boy Meets World"],
     ["Cory's daughter in Girl Meets World","Riley",["Maya","Morgan","Topanga"],"Girl Meets World"],
     ["What Cory does for a living in Girl Meets World","He teaches",["He cooks","He writes books","He drives a taxi"],"Girl Meets World"],
   ]],
-  ["The Tri-State Area","people", [
+  ["Backyard Inventions","people", [
     ["Perry the Platypus has this secret name","Agent P",["Agent X","Double O Duck","Major M"],"Perry the Platypus"],
     ["What Dr. Doofenshmirtz wants to rule","The tri-state area",["The moon","The whole galaxy","The North Pole"],"Dr. Doofenshmirtz"],
     ["The ending of the names of Dr. Doofenshmirtz's inventions","-inator",["-omatic","-atron","-o-rama"],"Perry the Platypus"],
     ["The sound Perry the Platypus makes comes from this","His beak",["His tail","His hat","His feet"],"Perry the Platypus"],
-    ["The boys' tree in the back yard hides the way to this","Perry's lair",["A swimming pool","A roller coaster","A candy shop"],"Perry the Platypus"],
+    ["The tree in Phineas and Ferb's back yard hides the way to this","Perry's lair",["A swimming pool","A roller coaster","A candy shop"],"Perry the Platypus"],
   ]],
   ["New Cartoon Neighbors","people", [
     ["The girl who finds her way into a world of witches in The Owl House","Luz",["Star","Anne","Mabel"],"The Owl House"],
@@ -2817,8 +2817,8 @@ export const MORE = [
   ]],
   ["For the Smallest Viewers","people", [
     ["What Doc McStuffins repairs","Toys",["Cars","Shoes","Clocks"],"Doc McStuffins"],
-    ["The doctor's tool that brings toys to life for Doc McStuffins","A stethoscope",["A bandage","A thermometer","A white coat"],"Doc McStuffins"],
     ["What Sofia wears that lets her talk with animals","An amulet",["A crown","A ring","A pair of slippers"],"Sofia the First"],
+    ["The doctor's tool that brings toys to life for Doc McStuffins","A stethoscope",["A bandage","A thermometer","A white coat"],"Doc McStuffins"],
     ["The kind of dog Bluey is","Blue Heeler",["Beagle","Poodle","Border Collie"],"Bluey (TV series)"],
     ["The little flying helper you call for in Mickey Mouse Clubhouse","Toodles",["Tootles","Pluto","Jaq"],"Mickey Mouse Clubhouse"],
   ]],
@@ -2830,7 +2830,7 @@ export const MORE = [
     ["The insect who teaches Pinocchio to whistle in a song","A cricket",["A ladybug","A bee","A firefly"],"Give a Little Whistle"],
   ]],
   ["Strong Songs of Encanto","music", [
-    ["The strong sister who sings \"Surface Pressure\" in Encanto","Luisa",["Isabela","Dolores","Pepa"],"Surface Pressure"],
+    ["The strong sister who carries the donkeys in Encanto","Luisa",["Isabela","Dolores","Pepa"],"Surface Pressure"],
     ["What Luisa feels too much of in her song in Encanto","Pressure",["Hunger","Love","Boredom"],"Encanto"],
     ["The songwriter of \"Surface Pressure\" from Encanto","Lin-Manuel Miranda",["Germaine Franco","Robert Lopez","Alan Menken"],"Surface Pressure"],
     ["Who sings as Luisa in Encanto","Jessica Darrow",["Stephanie Beatriz","Diane Guerrero","Adassa"],"Surface Pressure"],
@@ -2843,15 +2843,15 @@ export const MORE = [
     ["The robot who sings a bit of the park's pirate song in Treasure Planet","B.E.N.",["WALL-E","Baymax","R2-D2"],"Yo Ho (A Pirate's Life for Me)"],
     ["The Pointer Sisters recorded their own version of the song of this ride","Pirates of the Caribbean",["Splash Mountain","The Enchanted Tiki Room","Country Bear Jamboree"],"Yo Ho (A Pirate's Life for Me)"],
   ]],
-  ["Newspapers and Summer Camps","music", [
+  ["Three Musicals","music", [
     ["What the singing boys of the film Newsies sell in the street","Newspapers",["Flowers","Apples","Matches"],"Newsies"],
     ["The newspaper Jack Kelly sells in the film Newsies","New York World",["New York Times","Daily News","The Sun"],"Newsies"],
-    ["What Mitchie's mother does at the summer camp of Camp Rock","She cooks",["She teaches guitar","She drives the bus","She is the nurse"],"Camp Rock"],
     ["Demi Lovato's character Mitchie spends her summer at this camp","Camp Rock",["Camp Anawanna","Camp Half-Blood","Camp Walden"],"Camp Rock"],
+    ["What Mitchie's mother does at the summer camp of Camp Rock","She cooks",["She teaches guitar","She drives the bus","She is the nurse"],"Camp Rock"],
     ["Where Troy and the Wildcats work in High School Musical 2","A country club",["A cruise ship","A pizza place","A theme park"],"High School Musical 2"],
   ]],
   ["Around the World in Six Resorts","world", [
-    ["The country with a Disney park called Tokyo DisneySea","Japan",["China","Thailand","South Korea"],"Tokyo DisneySea"],
+    ["The country with two Disney parks side by side, one of them all about the sea","Japan",["China","Thailand","South Korea"],"Tokyo DisneySea"],
     ["The Chinese city whose Disney park opened in 2016","Shanghai",["Beijing","Shenzhen","Guangzhou"],"Shanghai Disneyland"],
     ["Shanghai Disneyland was the first to open a whole land about this film with a rabbit police officer","Zootopia",["Robin Hood","Alice in Wonderland","Bambi"],"Shanghai Disneyland"],
     ["The most visited theme park in Europe","Disneyland Paris",["Europa-Park","Efteling","Tivoli Gardens"],"Disneyland Paris"],

@@ -1,5 +1,7 @@
 // The studio of Flamingenius: a wall of glowing screens, a lectern with a buzzer lamp for every bird, bulbs that chase each other, and an audience.
 import * as THREE from 'three';
+import { presenting } from './film.js';
+import { quizScreen } from './quizScreen.js';
 import { canvas, crowd, deck, disc, many, mesh, paint, put, INK, C } from './setkit.js';
 
 const PI = Math.PI, ROSE = new THREE.Color('#ff3f97');
@@ -17,13 +19,13 @@ export function quizSet(s, scene) {
   const lamps = s.birds.map((b) => { const z = b.z - 1.75; mesh(scene, new THREE.CylinderGeometry(1, 0.7, 2, 6).rotateY(PI / 6), paint(b.color), b.x, 1, z); mesh(scene, new THREE.CylinderGeometry(1.18, 1.05, 0.2, 6).rotateY(PI / 6), gold, b.x, 2.08, z); mesh(scene, new THREE.CylinderGeometry(1.5, 1.65, 1.5, 28), paint(b.color), b.x, 0.74, b.z); return mesh(scene, new THREE.SphereGeometry(0.38, 18, 12, 0, 7, 0, PI / 2), paint('#7a2038', { emissive: '#ff3030', emissiveIntensity: 0 }), b.x, 2.17, z); });
   const spots = [-1, 1].map((k) => { const m = mesh(scene, new THREE.ConeGeometry(3.4, 20, 26, 1, true).translate(0, -10, 0), new THREE.MeshBasicMaterial({ color: k < 0 ? '#ff8ad0' : '#8fe8ff', transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), k * 13, 18, 6, false); return m; });
   const seats = []; for (const k of [-1, 1]) for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const a = k * (1.05 + i * 0.13), d = 24.5 + r * 2.4; seats.push([Math.sin(a) * d, 0.4 + r * 1.5, Math.cos(a) * d - 4, a + PI, i * 3 + r]); } const cheer = crowd(scene, seats); for (const k of [-1, 1]) for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const a = k * (1.05 + i * 0.13), d = 24.5 + r * 2.4; mesh(scene, new THREE.BoxGeometry(3.4, 0.6 + r * 1.5, 2.3), paint(r % 2 ? '#8b2f8f' : '#6a2478'), Math.sin(a) * d, (0.6 + r * 1.5) / 2 - 0.4, Math.cos(a) * d - 4, false).rotation.y = a; }
-  let joy = 0;
+  let joy = 0; const big = quizScreen(scene);
   return { update(dt, t) {
-    name.visible = s.phase !== 'countdown';
+    const up = big.show(presenting(s) ? s.board[s.nth] : null, s.nth, dt); name.visible = s.phase !== 'countdown' && up < 0.05;
     const happy = s.stage === 'tell' && s.birds.some((b) => b.last > 0 && s.time - b.when < 2.5) || s.stage === 'end' || s.phase === 'done'; joy += ((happy ? 1 : 0.06) - joy) * Math.min(1, dt * 4); cheer(t, joy);
     const lit = s.who >= 0 ? s.birds[s.who].color : null; for (let i = 0; i < N * M; i++) { const w = 0.5 + 0.5 * Math.sin(t * 0.9 + (i % N) * 0.55 + Math.floor(i / N) * 0.8); if (lit) C.set(lit).multiplyScalar(0.45 + 0.35 * w); else C.setHSL(0.63 + 0.12 * w, 0.75, 0.24 + 0.14 * w); cells.setColorAt(i, C); } cells.instanceColor.needsUpdate = true; cells.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < arch; i++) { const v = 0.5 + 0.5 * Math.cos((i / arch) * PI * 12 - t * 2.2); C.set('#ffd21f').lerp(new THREE.Color('#ff3f97'), 1 - v).multiplyScalar(0.55 + 0.45 * v); bulbs.setColorAt(i, C); } bulbs.instanceColor.needsUpdate = true; bulbs.instanceMatrix.needsUpdate = true;
     lamps.forEach((m, i) => { const on = s.who === i || ((s.stage === 'pick' || s.stage === 'hand') && s.turn === i); m.material.emissiveIntensity += ((on ? 2.2 : 0) - m.material.emissiveIntensity) * Math.min(1, dt * 9); });
-    spots.forEach((m, k) => { m.rotation.z = Math.sin(t * 0.5 + k * 2) * 0.35 + (k ? -0.45 : 0.45); });
+    spots.forEach((m, k) => { m.visible = up < 0.05; m.rotation.z = Math.sin(t * 0.5 + k * 2) * 0.35 + (k ? -0.45 : 0.45); });
   } };
 }

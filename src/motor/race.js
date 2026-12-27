@@ -38,7 +38,7 @@ export function motorGame(kind, info) {
       if (!grand && s.rules && o.laps >= 12) { let at = 0; for (const n of V.stages) { at += Math.max(3, Math.round(n * s.frac)); if (at < o.laps - 3) s.stages.push(at); } }
       if (grand && s.rules && o.laps >= 5 && !s.wet) s.twoKinds = true;
       let rival = 0; s.birds.forEach((b, i) => {
-        const own = b.human >= 0 || !!o.same, K = b.cars?.[kind] ?? {}, crew = crewOf(kind, own && !grand ? 37 - (i % 4) : i); if (!own) { while (!grand && rival > 33) rival--; const c = crewOf(kind, grand ? i : rival++); Object.assign(crew, c); b.name = crew.name; }
+        const own = b.human >= 0 || !!o.same, K = b.cars?.[kind] ?? {}, crew = crewOf(kind, own && !grand ? 37 - (i % 4) : i); if (!own) { while (!grand && rival > 33) rival--; const c = crewOf(kind, grand ? i : rival++); Object.assign(crew, c); if (!b.tag) b.name = crew.name; }
         b.car = { no: own ? K.no ?? (grand ? [7, 8, 9, 13][i % 4] : [8, 88, 99, 13][i % 4]) : crew.no, a: own ? b.color : crew.a, b: own ? K.trim ?? '#ffffff' : crew.b, art: own ? K.art ?? 0 : crew.art ?? 0, by: own ? 'Team Squawk' : crew.by, team: grand ? i % 11 : i }; if (own) b.color = b.car.a; else b.color = crew.a;
         const assists = cleanAssists(K.assists), spec = specOf(s, K.tune, b.S), compound = grand ? (s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : own ? K.tire ?? 'medium' : s.rng.pick(['soft', 'medium', 'medium', 'hard'])) : s.wet > 0.15 ? 'wets' : 'slick';
         const c = newCar(spec, { tire: compound, fuel: grand ? clamp((o.laps * T.len) / 305000 + 0.06, 0.1, 1) : 1 }); fit(c, compound, undefined, grand ? 85 : 78);

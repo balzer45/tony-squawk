@@ -42,7 +42,8 @@ test('the tally is on disk too: another browser goes on from there, and nothing 
 });
 test('a repeated fact is a repeat: ten games in a row never ask one twice, in whatever words, and hardly ever want the same answer again', () => {
   for (const [id, extra] of [['kingdom', { trip: { len: 'short', set: 'park', level: 'hard' } }], ['quiz', { show: { len: 'normal', topic: 'park', level: 'hard' } }]]) {
-    remember(box()); const all = []; let same = 0; for (let g = 0; g < 10; g++) for (const q of play(id, `facts-${g}`, extra)) { assert.ok(!all.some((o) => twins(o, q)), `${id}: ${q}`); all.push(q); same += echo(q); } assert.ok(same < all.length * 0.04, `${id}: ${same} of ${all.length}`); remember(null);
+    let same = 0, n = 0; for (let k = 0; k < 4; k++) { remember(box()); const all = []; for (let g = 0; g < 10; g++) for (const q of play(id, `facts-${k ? `${k}-` : ''}${g}`, extra)) { assert.ok(!all.some((o) => twins(o, q)), `${id}: ${q}`); all.push(q); same += echo(q); } n += all.length; remember(null); }   // four rows of ten games: one row alone is a matter of luck
+    assert.ok(same < n * 0.01, `${id}: ${same} of ${n}`);
   }
 });
 test('no category has the same fact in it twice', () => { for (const l of Object.keys(LEVELS)) for (const c of columns(l, 'all')) c[2].forEach((x, i) => c[2].slice(i + 1).forEach((y) => assert.ok(!twins(x[0], y[0]), `${c[0]}: ${x[0]} / ${y[0]}`))); });

@@ -7,6 +7,7 @@ import { wrapAngle } from '../core/math.js';
 import { hit, mix } from './feet.js';
 import { LANDS, LEVELS, age, akin, decks, echo, spare } from './quizPool.js';
 import { about } from './quizAbout.js';
+import { whatIs } from './quizTopics.js';
 
 export { LEVELS };
 export const SETS = { park: ['Disney parks only', 'Main Street to Tomorrowland, the ghosts, the secrets and the parks elsewhere'], all: ['Parks, films and songs', 'Cartoons, Pixar, songs, people, Disneyland and the other parks'] };
@@ -56,7 +57,7 @@ function choice(s, b, land, last, pins = pinsOf(b)) {
 const subject = (s, l) => [...decks(s.trip.set, s.trip.level)[l], ...spare(s.trip.set, s.trip.level)[l]], entry = (s, n) => { const l = Math.floor(n / MANY), own = decks(s.trip.set, s.trip.level)[l], i = n % MANY; return own[i] ?? spare(s.trip.set, s.trip.level)[l][i - own.length]; };
 function draw(s, b, land, last) {
   const { x: { row: [q, a, wrong, page], cat, hard }, id } = s.rng.pick(choice(s, b, land, last)); s.used.push(id);
-  const four = mix(s.rng, [a, ...wrong]); return { q, cat, sub: about([q, a, wrong, page], cat), four, ok: four.indexOf(a), page, land, hard, last };
+  const four = mix(s.rng, [a, ...wrong]); return { q, cat, sub: about([q, a, wrong, page], cat) || whatIs(cat), four, ok: four.indexOf(a), page, land, hard, last };
 }
 const knows = (b, q) => Math.min(0.95, 0.3 + b.skill * 0.68 - q.hard * (0.075 - b.skill * 0.035));
 

@@ -7,8 +7,12 @@ import { DRIVING } from '../motor/cars.js';
 import { lapsFor } from '../motor/race.js';
 import { ADAPT, FASTEST, paceWord } from '../motor/level.js';
 import { HOW, LEVELS, SHOWS, TOPICS } from './quiz.js';
-import { columns, decks } from './quizPool.js';
+import { SHELVES, columns, decks, shelfOf } from './quizPool.js';
+import { whatIs } from './quizTopics.js';
 import { tally } from './asked.js';
+const OWN = ['Custom', 'You pick the subjects yourself'], EXPERT = ['Everything', 'Disneyland, the hard way'], topicsFor = (level) => (level === 'expert' ? { all: EXPERT, own: OWN } : { ...TOPICS, own: OWN });
+/** The subjects a player picked that exist at this level, and how many this show has room for. */
+const mine = (o) => { const L = new Set(o.own); return columns(o.level, 'all').filter((c) => L.has(c[0])); }, room = (o) => SHOWS[o.len][2] * SHOWS[o.len][3] + (SHOWS[o.len][5] ? 1 : 0);
 /** A line about a level, and how many of its questions were heard on this computer. */
 const heard = (w, rows) => { const t = tally([...new Set(rows.map((r) => r[0]))]); return t ? `${w}. ${t}` : w; };
 import { CASES, CHAT, HOW as FHOW } from './fake.js';
@@ -40,7 +44,7 @@ export const COURSES = { full: ['All 18 holes', 0, 18], front: ['Front nine', 0,
 const starsOf = (n) => { const k = rollNow().stars[n] ?? 0; return k ? ` ${'★'.repeat(k)}${'☆'.repeat(3 - k)}` : ''; };
 /** Four ways to throw in Flootball. */
 const THROWS = { classic: ['Classic', 'Press and it goes where the receiver is running. The stick does nothing'], place: ['Placement', 'The left stick leads the receiver: in front, behind, high up the field'], aim: ['Placement and accuracy', 'The stick moves the target further. The closer to the receiver, the surer the throw'], meter: ['Power meter', 'Hold to fill: let go in the blue for a good throw, on the gold for a perfect one. Red sails away'] };
-export const VOICES = { people: ['Rex and Pip', 'Recorded voices. The newest questions have none yet, so those are babbled'], babble: ['Flamingo babble', 'Every word in little squawks. You still read along on the screen'] };
+export const VOICES = { people: ['Rex and Pip', 'Recorded voices. The few lines without a recording are babbled'], babble: ['Flamingo babble', 'Every word in little squawks. You still read along on the screen'] };
 /** The phone games all ask the same two things. */
 const gabSetup = (id) => ({
   start: { len: 'normal', pace: 'normal', bots: 'need' }, rows: (o) => [...(GAB[id]?.people ? [] : [['bots', 'Computer birds', BOTS[o.bots][0]]]), ['len', 'How long', LONG[id][o.len]], ...(id === 'peck' ? [] : [['pace', 'Time to write and draw', PACE[o.pace][0]]])],
@@ -54,9 +58,10 @@ export const SETUPS = {
   ...Object.fromEntries([...GAB_IDS, 'fowl'].map((id) => [id, gabSetup(id)])),
   flockcar: motorSetup('stock'), formula: motorSetup('grand'),
   quiz: {
-    start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard', voice: 'people' }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ...(o.level === 'expert' ? [] : [['topic', 'Subjects', TOPICS[o.topic][0]]]), ['voice', 'Hosts', VOICES[o.voice][0]]],
-    list: (o, k, crew = 1) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries({ how: HOW, topic: TOPICS, level: LEVELS, voice: VOICES }[k]).filter(([i]) => i !== 'pass' || crew > 1).map(([i, [n, w]]) => [i, n, k === 'level' ? heard(w, columns(i, o.topic).flatMap((c) => c[2])) : w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ film: true, show: { len: o.len, how: o.how, topic: o.topic, level: o.level, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && !!TOPICS[o.topic] && !!LEVELS[o.level] && !!VOICES[o.voice],
+    start: { len: 'normal', how: 'buzz', topic: 'all', level: 'hard', voice: 'people', intro: true, own: [] }, rows: (o) => [['level', 'How hard', LEVELS[o.level][0]], ['how', 'How to play', HOW[o.how][0]], ['len', 'How long', SHOWS[o.len][0]], ['topic', 'Subjects', (topicsFor(o.level)[o.topic] ?? EXPERT)[0]], ...(o.topic === 'own' ? [['own', 'Your subjects', mine(o).length ? `${mine(o).length} picked` : 'None yet']] : []), ['intro', 'Introduce the subjects', o.intro ? 'On' : 'Off'], ['voice', 'Hosts', VOICES[o.voice][0]]],
+    many: { own: { rows: (o, shelf) => columns(o.level, 'all').filter((c) => shelfOf(c) === shelf).map((c) => [c[0], c[0], whatIs(c[0])]).sort((a, b) => a[0].localeCompare(b[0])), has: (o, v) => o.own.includes(v), head: (o) => { const n = mine(o).length, need = room(o); return `${n} picked. This show has room for ${need}${n > need ? ', so it draws from yours' : n === need ? ', so yours are the ones that come up' : ', and fills the rest with surprises'}.`; } } },
+    list: (o, k, crew = 1) => (k === 'intro' ? [[true, 'On'], [false, 'Off']] : k === 'own' ? Object.entries(SHELVES).map(([i, n]) => { const L = columns(o.level, 'all').filter((c) => shelfOf(c) === i), on = L.filter((c) => o.own.includes(c[0])).length; return [i, n, `${on} of ${L.length}`, L.length]; }).filter((r) => r[3]).map((r) => r.slice(0, 3)) : k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, SHOWS[i][0], SHOWS[i][1]]) : Object.entries({ how: HOW, topic: topicsFor(o.level), level: LEVELS, voice: VOICES }[k]).filter(([i]) => i !== 'pass' || crew > 1).map(([i, [n, w]]) => [i, n, k === 'level' ? heard(w, columns(i, o.topic).flatMap((c) => c[2])) : w])), put(o, k, v) { if (k !== 'own') o[k] = v; else if (v?.names) o.own = v.on ? [...new Set([...o.own, ...v.names])] : o.own.filter((n) => !v.names.includes(n)); },
+    extra: (o) => ({ film: true, show: { len: o.len, how: o.how, topic: o.topic, level: o.level, voice: o.voice, intro: o.intro, ...(o.topic === 'own' ? { own: mine(o).map((c) => c[0]) } : {}) } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!HOW[o.how] && (o.topic === 'own' || !!TOPICS[o.topic]) && !!LEVELS[o.level] && !!VOICES[o.voice] && typeof o.intro === 'boolean' && Array.isArray(o.own) && o.own.every((n) => typeof n === 'string'),
   },
   who: {
     start: { play: 'parlor', how: 'bird', cases: 3, chat: 45, odd: true }, rows: (o) => [['play', 'What to play', FIBS[o.play][0]], ...(o.play === 'parlor' ? [['how', 'Who acts', FHOW[o.how][0]], ['cases', 'How long', CASES[o.cases][0]], ['chat', 'Time to talk', CHAT[o.chat][0]], ['odd', 'Surprises', o.odd ? 'On' : 'Off']] : [])],
@@ -119,7 +124,7 @@ export function setupOf(P, id) { const S = SETUPS[id]; if (!S) return null; cons
 /** The rows of the card. act: the name of the click handler, which gets the row's key. */
 export const setupRows = (P, id, crew, act = 'deal', skip = []) => (SETUPS[id] ? SETUPS[id].rows(setupOf(P, id), crew).filter(([k]) => !skip.includes(k)).map(([k, n, v]) => optRow(n, v, act, k, SETUPS[id].list(P[id], k, crew).length < 3)).join('') : '');
 /** One row of the card as a list to choose from, for pickOne. */
-export const setupPick = (P, id, k, crew) => ({ title: [...SETUPS[id].rows(setupOf(P, id), crew), ...SETUPS[id].rows({ ...SETUPS[id].start }, crew)].find((q) => q[0] === k)[1], rows: () => SETUPS[id].list(setupOf(P, id), k, crew), now: () => setupOf(P, id)[k], set: (v) => SETUPS[id].put(setupOf(P, id), k, v) });
+export const setupPick = (P, id, k, crew) => ({ title: [...SETUPS[id].rows(setupOf(P, id), crew), ...SETUPS[id].rows({ ...SETUPS[id].start }, crew)].find((q) => q[0] === k)[1], rows: () => SETUPS[id].list(setupOf(P, id), k, crew), many: SETUPS[id].many?.[k] && { rows: (shelf) => SETUPS[id].many[k].rows(setupOf(P, id), shelf), has: (v) => SETUPS[id].many[k].has(setupOf(P, id), v), head: () => SETUPS[id].many[k].head(setupOf(P, id)) }, now: () => setupOf(P, id)[k], set: (v) => SETUPS[id].put(setupOf(P, id), k, v) });
 /** What the player asked for, for whichever game is about to start alone. */
 export const armsOf = (P, id) => (SETUPS[id] ? { ...setupOf(P, id) } : id === 'ops' || id === 'royale' ? { ...P[id] } : undefined);
 /** Box scores and scorecards on a results card. */

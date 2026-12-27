@@ -12,7 +12,15 @@ export function createPicker(ctx) {
    * title: the heading. rows(): [[value, name, note, { off: why it cannot be had, dot: a colour, sw: an art style, see: what to show before it is chosen, see previews.js, group: a heading to stand under }]]. now(): the value in use. set(value): use it, and store it.
    * back(): draw the screen this came from again, when showing it once more is not enough. head(): anything to show above the list. always: a list even for two, because the notes matter. look(value): show a row in the screen's own way while the highlight is on it; look(null): back to what is chosen.
    */
-  return function pickOne({ title, rows, now, set, back, head, always, look }) {
+  /** As many as you like, from a long list in chapters. rows(): the chapters, [[id, name, how many]]. many: { rows(chapter): [[value, name, note]], has(value), head(): a line about what is picked }. set({ names, on }): tick or untick these. */
+  function pickMany({ title, rows, many, set, back }) {
+    const shelf = (id, name) => { const S = ctx.show(() => { const L = many.rows(id); return [`<section class="card mid tall pick"><h2>${name}</h2><p>${many.head()}</p><p class="hint">Tick as many as you want, then press ${backWords(ctx.families())} or Esc to go back.</p><div class="pair"><button data-do="all">Tick all</button><button data-do="none">Clear</button></div><div class="ticks" role="group" aria-label="${name}">${L.map(([v, n, note], i) => `<button class="tick" role="checkbox" aria-checked="${many.has(v)}" data-do="take" data-arg="${i}"${i ? '' : ' data-first'}><i class="box"></i><span>${n}</span>${note ? `<small>${note}</small>` : ''}</button>`).join('')}</div><div class="stack done"><button class="main" data-do="back">Done</button></div></section>`,
+      { take: (i) => { const v = L[+i][0]; set({ names: [v], on: !many.has(v) }); if (S.on()) S.redraw(); }, all: () => { set({ names: L.map((r) => r[0]), on: true }); if (S.on()) S.redraw(); }, none: () => { set({ names: L.map((r) => r[0]), on: false }); if (S.on()) S.redraw(); }, back: () => S.before() }]; }); };
+    const T = ctx.show(() => { const R = rows(); return [`<section class="card mid tall pick"><h2>${title}</h2><p>${many.head()}</p><div class="stack">${R.map(([id, n, note], i) => optRow(n, note, 'shelf', i)).join('')}</div><div class="stack done"><button data-do="none">Clear all</button><button class="main" data-do="back">Done</button></div></section>`,
+      { shelf: (i) => shelf(R[+i][0], R[+i][1]), none: () => { set({ names: R.flatMap((r) => many.rows(r[0]).map((q) => q[0])), on: false }); if (T.on()) T.redraw(); }, back: () => (back ? back() : T.before()) }]; });
+  }
+  return function pickOne({ title, rows, now, set, back, head, always, look, many }) {
+    if (many) return pickMany({ title, rows, many, set, back });
     const first = rows();
     if (first.length < 3 && !always) { const next = first.find((r) => r[0] !== now()) ?? first[0]; if (next[3]?.off) return; set(next[0]); return back ? back() : ctx.redraw(); }
     if (look) ctx.looks?.((i) => look(i === null ? null : rows()[+i]?.[0]));

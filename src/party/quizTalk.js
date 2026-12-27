@@ -4,6 +4,7 @@ import { BANK } from './quizBank.js';
 import { DEEP } from './quizDeep.js';
 import { MORE } from './quizMore.js';
 import { HARDER } from './quizHarder.js';
+import { DOTTIE, WHAT, intro, whatIs } from './quizTopics.js';
 import { GUEST } from './quizGuest.js';
 import { TOUGH } from './quizTough.js';
 import { clip } from '../story/spoken.js';
@@ -57,6 +58,12 @@ SAID.c_meet = hers(['Two birds on one spot. Shall I leave you alone?', 'Well, we
 SAID.c_final = hers(['Hush, everybody. This one is for the kingdom.', 'One question between this bird and a crown.', 'I can hardly look. Yes, I can.']);
 SAID.c_closing = hers(['Last round, my lovelies! The lamps are going out.']);
 SAID.kRight = SAID.right.filter(([, t]) => !t.includes('board')); SAID.kWrong = SAID.wrong.filter(([, t]) => !t.includes('cost'));
+/** Dottie turns the board and tells everybody what each subject is about. */
+const dot = (L) => L.map((t) => [DOTTIE, t]);
+SAID.dHello = dot(['Hello, everybody! I am Dottie, and this is what we have tonight.', 'Dottie here! Let me show you around the board.', 'Good evening! I am Dottie, and I turned every one of these myself.', 'Hello, birds! Dottie at the board. Here come your subjects.', 'I am Dottie. I will tell you what is what, and then it is all up to you.']);
+SAID.dNext = dot(['New subjects! Let me tell you what they are.', 'Look what I found for the second board.', 'Fresh from the back room. Here is what they are about.']);
+SAID.dOwn = dot(['You picked these subjects yourselves, so no complaining!', 'These are the subjects you asked for. Good taste!', 'Your very own board tonight. Let me read it to you.']);
+SAID.dLast = dot(['The very last subject of the night.', 'One more subject, and I saved it for the end.', 'And here is what the last clue is about.', 'The last subject. Take a good look at it.']);
 const asked = new Map([...BANK, ...MORE, ...DEEP, ...TOUGH, ...HARDER].flatMap(([, , list]) => list.map((x) => [x[0], x])));
 /** A question mark or a full stop tells the reader to let its voice fall. */
 const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`);
@@ -65,7 +72,7 @@ export const guest = (q) => GUEST.has(clip(HOST, tail(q)).slice(0, 7)), clueLine
 /** The clue, and the first time in a show a word from her before it; later on only now and then. */
 const reads = (q, once) => { const L = [clueLine(q)]; if (!guest(q)) { once.hers = false; return L; } if (!once.met) { once.met = once.hers = true; return [once('qHello'), ...L]; } const took = !once.hers && Math.random() < 0.3; once.hers = true; return took ? [once('qTake'), ...L] : L; };
 /** Everything that can be said, for recording: [[voice, text]]. */
-export const quizLines = () => [...Object.values(SAID).flat(), ...Object.values(JOKES).flat().filter(([v]) => v === 'x-pip2'), ...[...asked.values()].flatMap(([q, a]) => [clueLine(q), answerLine(a, q)])];
+export const quizLines = () => [...Object.keys(WHAT).map(intro), ...Object.values(SAID).flat(), ...Object.values(JOKES).flat().filter(([v]) => v === 'x-pip2'), ...[...asked.values()].flatMap(([q, a]) => [clueLine(q), answerLine(a, q)])];
 /** What belongs to this moment, as a list of lines, or null for nothing new. once(kind) picks one of a kind. */
 export function cue(s, once) {
   if (s.phase === 'done') return [once('bye')]; if (s.phase === 'countdown') return s.film ? [] : [once(s.trip ? 'kHello' : 'hello')]; const q = s.q, st = s.stage; if (cutting(s)) return SAID[`c_${s.cut.kind}`] ? [once(`c_${s.cut.kind}`)] : null; if (filming(s)) return [once(yule() ? 'noel' : s.trip ? 'kHello' : 'hello'), once('meet')];
@@ -73,7 +80,7 @@ export function cue(s, once) {
     const b = s.birds[s.turn], ok = b.pick === q?.ok; if (st === 'hello') return []; if (st === 'roll') return s.tries || b.at === undefined ? [] : [once('kTurn')]; if (st === 'ask') return q.last ? [once('kCastle'), clueLine(q.q)] : reads(q.q, once);
     if (st === 'tell') return ok ? [once(b.last ? (b.score >= s.need ? 'kReady' : 'kPin') : 'kRight')] : [once(b.pick < 0 ? 'late' : 'kWrong'), once(guest(q.q) ? 'qWas' : 'was'), answerLine(q.four[q.ok], q.q)]; if (st === 'won') return [once(s.winner >= 0 ? 'kWin' : 'kShut')]; return null;
   }
-  if (st === 'board') return [once(s.round > 1 ? 'board2' : 'board')]; if (st === 'wager') return [once('twice')]; if (st === 'read') return reads(q.q, once); if (st === 'last' || st === 'each' || st === 'ask') return reads(q.q, once); if (st === 'stakes') return [once('stakes')]; if (st === 'end') return [once('end')];
+  if (st === 'board') return s.show?.intro === false ? [once(s.round > 1 ? 'board2' : 'board')] : [once(s.round > 1 ? 'board2' : 'board'), once(s.round > 1 ? 'dNext' : s.show?.own?.length && s.show?.topic === 'own' ? 'dOwn' : 'dHello')]; if (st === 'intro') return whatIs(s.board[s.nth]?.name) ? [intro(s.board[s.nth].name)] : []; if (st === 'wager') return [once('twice')]; if (st === 'read') return reads(q.q, once); if (st === 'last' || st === 'each' || st === 'ask') return reads(q.q, once); if (st === 'stakes') return whatIs(q?.cat) ? [once('stakes'), once('dLast'), intro(q.cat)] : [once('stakes')]; if (st === 'end') return [once('end')];
   if (st === 'open') return s.birds.some((b) => b.tried) ? [once('again')] : null; if (st === 'answer') return s.pass || q.twice ? reads(q.q, once) : [];
   const last = s.birds.filter((b) => b.tried).sort((a, b) => b.when - a.when)[0]; if (st === 'no') return [once(last?.pick < 0 ? 'late' : 'wrong')];
   if (st === 'tell') { const hit = s.birds.some((b) => b.tried && b.pick === q.ok), hers = guest(q.q), was = answerLine(q.four[q.ok], q.q); return hit ? [once(q.twice ? 'bigWin' : s.show?.how === 'each' ? 'kRight' : 'right')] : !last ? [once(hers ? 'qNobody' : 'nobody'), was] : [once(q.twice ? 'bigLoss' : hers ? 'qWas' : 'was'), was]; }
@@ -87,7 +94,7 @@ export function createTalk(audio, s) {
     get busy() { return V.busy; },
     tick(live) {
       // The welcome runs on over the first board, and "anybody else?" waits for "no, I am sorry".
-      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = V.busy; if (L && !(busy && s.stage === 'board' && s.round < 2 && s.phase === 'play')) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') V.add(more); else V.say(more); } }
+      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = V.busy; if (busy && s.stage === 'board' && s.round < 2 && s.phase === 'play') { if (!s.trip && s.show?.intro !== false) V.add([id(once(s.show?.topic === 'own' && s.show?.own?.length ? 'dOwn' : 'dHello'))].filter((k) => audio.has?.(k))); } else if (L) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') V.add(more); else V.say(more); } }
       V.tick(s.phase === 'done');
     },
     end() { V.end(); },

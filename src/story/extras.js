@@ -39,6 +39,7 @@ export const EXTRAS = {
   'x-slate': ['Deadpan', 'Is having the time of her life, and nobody can tell'],
   'x-wayward': ['Marguerite Wayward', 'The voice of the Flockfinder, has never been lost, only early'],
   'x-crumple': ['Cornelius Crumple', 'Of Crumple\'s Shortcuts, has been everywhere and seen none of it'],
+  'x-dottie': ['Dottie Boardwalk', 'Turns the board of the quiz show and says what every subject is about'],
   'x-quill': ['Delphine Quill', 'Guest host of the quiz shows, keeps the new questions in her handbag'],
   'x-baroness': ['The Baroness', 'Owns the Fibbing Parlor, adores a good liar'], 'x-tuck': ['Tuck', 'Her stagehand, close to fainting'],
   'x-mitzi': ['Mitzi Marabou', 'Hosts the phone games from her lounge, and has seen it all'],

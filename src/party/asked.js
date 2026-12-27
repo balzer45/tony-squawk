@@ -35,6 +35,6 @@ export function note(q) {
 /** The ones never asked here; if there are none, a third of them: those asked least often, and of those the longest ago. */
 export function rested(L, q = (x) => x) { const N = L.filter((x) => !asked(q(x))); if (N.length || L.length < 2) return N.length ? N : L; return [...L].sort((a, b) => times(q(a)) - times(q(b)) || asked(q(a)) - asked(q(b))).slice(0, Math.max(1, Math.ceil(L.length / 3))); }
 /** How worn a column of questions is: first by how often its questions were asked here, then by how old they are in the game and how many of their answers were heard before (old and echo: functions), then by how recently. */
-export const worn = (rows, old = () => 0, echo = () => false) => (store ? rows.reduce((n, [q]) => n + times(q) * 1e6 + (echo(q) ? 6e4 : 0), 0) + Math.max(...rows.map(([q]) => old(q))) * 1e5 + Math.max(0, ...rows.map(([q]) => asked(q))) : 0);
+export const worn = (rows, old = () => 0, echo = () => false) => (store ? rows.reduce((n, [q]) => n + times(q) * 1e6 + (echo(q) ? 4e5 : 0), 0) + Math.max(...rows.map(([q]) => old(q))) * 1e5 + Math.max(0, ...rows.map(([q]) => asked(q))) : 0);
 /** "You have heard 120 of these 1,650", or nothing when that is none. */
 export function tally(qs) { if (!store || !list.size) return ''; const n = qs.reduce((k, q) => k + (asked(q) ? 1 : 0), 0), s = (v) => v.toLocaleString('en-US'); return n ? `Heard here so far: ${s(n)} of ${s(qs.length)}` : ''; }
