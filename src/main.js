@@ -19,9 +19,10 @@ import { feelFor } from './input/triggers.js';
 import { gunOf } from './party/ops.js';
 import { VIEWS, nextView } from './party/hoopsCam.js';
 import { BOOTH } from './party/booth.js';
-import { HEADS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
+import { wheelOf } from './input/wheels.js';
+import { HEADS, WHEEL_ASKS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
-import { CHOICES, FLOOR, LOOKS, PRESETS, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
+import { CHOICES, FLOOR, LOOKS, PRESETS, SHARPEST, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
 import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
 import { createCreator } from './ui/creator.js';
@@ -155,9 +156,9 @@ const OPTIONS = {
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */
-const onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low', mobile: 'Mobile', custom: 'Your own mix' }, GROUPS = {
+const dots = (v) => { const k = Math.min(devicePixelRatio, SHARPEST) * v; return `${Math.floor(innerWidth * k)} × ${Math.floor(innerHeight * k)}`; }, onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = { ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low', mobile: 'Mobile', custom: 'Your own mix' }, GROUPS = {
   Picture: {
-    res: ['Sharpness', CHOICES.res, (v) => `${Math.round(v * 100)}%`, 'How many points the picture is drawn with. The biggest saving there is for a slow computer.', 3], upscale: ['Sharp upscaling', CHOICES.upscale, onOff], sharpen: ['Crispness', CHOICES.sharpen, much('Off', 'Normal', 'Strong'), 'Brings out fine detail after everything is drawn.', 1],
+    res: ['Resolution', CHOICES.res, (v) => `${dots(v)} (${Math.round(v * 100)}%)`, 'How many points the picture is drawn with, in this window. The biggest saving there is for a slow computer. For the most points, play in full screen.', 3], upscale: ['Sharp upscaling', CHOICES.upscale, onOff], sharpen: ['Crispness', CHOICES.sharpen, much('Off', 'Normal', 'Strong'), 'Brings out fine detail after everything is drawn.', 1],
     smooth: ['Smooth edges', CHOICES.smooth, (v) => ({ 8: 'Best (8x)', 4: 'Fine (4x)', 2: 'Good (2x)', 0: 'Off' })[v], 'Takes the stair steps off the edges of things.', 3], polish: ['Smooth patterns and lines', CHOICES.polish, onOff], aniso: ['Textures at a slant', CHOICES.aniso, (v) => ({ 16: 'Sharpest (16x)', 8: 'Sharp (8x)', 4: 'Normal (4x)', 1: 'Simple' })[v], 'Keeps signs and floors readable when you see them from the side.', 1],
   },
   'Light and shadow': {
@@ -166,7 +167,8 @@ const onOff = (v) => (v ? 'On' : 'Off'), much = (...w) => (v) => w[v], NAMES = {
   },
   Surfaces: { shine: ['Reflections', CHOICES.shine, much('Off', 'Normal', 'Fine'), 'Feathers, gear and polished things mirror the sky of the world they are in.', 1], fine: ['Fine grain in roads and ground', CHOICES.fine, onOff] },
   Colors: { colour: ['Color', LOOKS.colour, (v) => ({ natural: 'As painted', vivid: 'Vivid', soft: 'Soft' })[v], 'A matter of taste. It costs nothing.', 0], film: ['Gentle highlights', LOOKS.film, onOff], frame: ['Darker corners', LOOKS.frame, onOff], grain: ['Film grain', LOOKS.grain, onOff] },
-  Speed: { hz: ['Frame rate limit', [0, 120, 60, 30], (v) => (v ? `${v} a second` : 'None, follow the screen'), 'A limit keeps a laptop cooler and its battery going longer.', 0], steady: ['Lower sharpness when it gets slow', [true, false], onOff], fps: ['Show frame rate', [true, false], onOff] },
+  'Car games': { cars: ['Flockcar and Formula Flamingo', LOOKS.cars, (v) => (v === 'classic' ? 'Classic' : 'Realistic')] },
+  Speed: { hz: ['Frame rate limit', [0, 120, 60, 30], (v) => (v ? `${v} a second` : 'None, follow the screen'), 'A limit keeps a laptop cooler and its battery going longer.', 0], steady: ['Lower the resolution when it gets slow', [true, false], onOff], fps: ['Show frame rate', [true, false], onOff] },
 }, GRAPHICS = Object.assign({}, ...Object.values(GROUPS)), WORK = ['Costs no speed.', 'Easy work for the graphics chip.', 'Some work for the graphics chip.', 'Hard work for the graphics chip. Lower this first if the game is slow.'];
 const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
 const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => k !== 'voices' || audio.known?.size).map(([k, v]) => choice(k, v)).join('');
@@ -209,7 +211,8 @@ applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
 /** Who holds what, for the players who are racing plus any extra pad that has checked in. */
 const padText = () => { const keys = input.layouts(); return input.slots.map((s, i) => (i >= Math.max(input.crew, 2) && s.index < 0 ? '' : `Player ${i + 1}: ${s.index >= 0 ? `${s.model} connected` : keys[i] >= 0 ? `keyboard (${LAYOUTS[keys[i]]}). Press any controller button to join` : 'needs a controller. Press any button on one'}`)).filter(Boolean).join('<br>'); };
 const setCrew = (n) => { if (input.crew !== n) { input.crew = n; input.onChange(); } };
-input.onChange = () => { if (seating) { redraw?.(); return document.activeElement?.blur(); } const p = panel.querySelector('.pads'); if (p) p.innerHTML = padText(); };
+input.onChange = () => { if (seating) { redraw?.(); return document.activeElement?.blur(); } const p = panel.querySelector('.pads'); if (p) p.innerHTML = padText(); for (const s of input.slots) if (s.index >= 0 && wheelOf(s.id)?.unsure && !input.maps[s.id] && !greeted.has(s.id)) { greeted.add(s.id); toast(`${s.model} found. If a pedal or button is wrong: Car garage, Set up your wheel`); } };
+const greeted = new Set();
 input.onLost = (i, model) => { if (state === 'race' && ses.sim.locals().some((r) => r.human === i)) pause(`Player ${i + 1}'s ${model} disconnected. Reconnect it and press any button.`); };
 const controls = () => { const F = input.families(); return `<div class="scroll"><table><tr><th></th>${F.map((f) => `<th>${HEADS[f]}</th>`).join('')}<th>WASD keys</th><th>Arrow keys</th></tr>${[['Sprint', 'R2', 'W', 'Up'], ['Brake, reverse', 'L2', 'S', 'Down'], ['Steer', 'Left stick', 'A D', 'Left Right'], ['Drift', 'R1 or Circle', 'Space', 'Right Shift'], ['Nitro', 'Cross', 'Left Shift', 'Enter'], ['Look behind', 'Square', 'Q', ','], ['Squawk', 'Triangle', 'E', '.'], ['Camera', 'D-pad up, touchpad', 'C', 'M'], ['Reset to track', 'D-pad down', 'R', 'Backspace'], ['Nose down / up', 'Stick forward / back', 'G / T', '] / ['], ['Pause', 'Options', 'Esc', 'Esc']].map((r) => `<tr>${[r[0], ...F.map((f) => padWords(r[1], f)), ...r.slice(2)].map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`; };
 
@@ -268,11 +271,11 @@ function buttonsMenu() {
 /** One question at a time: press this, then this. Skips itself, so a pad with few buttons never gets stuck. */
 let setupUI = null;
 function setupMenu(seat, back) {
-  const S = input.setup, fam = input.families(seat)[0], word = () => { const k = S.asking; return /stick|D-pad/.test(k) ? `Push the ${k.replace(/^D/, 'd').replace(/^L/, 'l').replace(/^R/, 'r')}` : `Press ${({ Cross: 'the bottom face button', Circle: 'the right face button', Square: 'the left face button', Triangle: 'the top face button', L1: 'the left shoulder button', R1: 'the right shoulder button', L2: 'the left trigger', R2: 'the right trigger', R3: 'down on the right stick', Options: 'Start or Pause', touchpad: 'Select or View' })[k]}${fam === 'plain' || k === 'R3' ? '' : ` (${padWords(k, fam)})`}`; };
+  const S = input.setup, fam = input.families(seat)[0], word = () => { const k = S.asking; return S.wheel ? WHEEL_ASKS[k] : /stick|D-pad/.test(k) ? `Push the ${k.replace(/^D/, 'd').replace(/^L/, 'l').replace(/^R/, 'r')}` : `Press ${({ Cross: 'the bottom face button', Circle: 'the right face button', Square: 'the left face button', Triangle: 'the top face button', L1: 'the left shoulder button', R1: 'the right shoulder button', L2: 'the left trigger', R2: 'the right trigger', R3: 'down on the right stick', Options: 'Start or Pause', touchpad: 'Select or View' })[k]}${fam === 'plain' || k === 'R3' ? '' : ` (${padWords(k, fam)})`}`; };
   const stop = () => { input.setup = null; setupUI = null; input.waiting.clear(); input.slots[seat].prev = Array(18).fill(true); back(); };
-  const finish = () => { if (Object.keys(S.map).length > 3) { input.maps[S.id] = S.map; settings.padMaps = input.maps; savePrefs(); } stop(); };
-  setupUI = (dt) => { let raw = null; try { raw = navigator.getGamepads()[S.index]; } catch { /* not allowed here */ } if (!raw) return stop(); if (S.step(raw, dt)) { input.slots[seat].rumble.jolt(0.3, 0.6, 120); audio.ui(); if (S.done) return finish(); redraw(); } const bar = panel.querySelector('.wait'); if (bar) bar.textContent = S.rest ? `Skips in ${Math.max(1, Math.ceil(9 - S.t))}` : 'Let go of everything first'; };
-  show(() => [`<section class="card mid"><h2>Player ${seat + 1}: ${esc(input.slots[seat].model)}</h2><p style="font-size:26px;line-height:1.25;color:var(--gold)">${word()}</p><p>${S.at + 1} of ${S.list.length}. <span class="wait"></span></p><p>Does your controller not have it? Wait, or skip.</p><div class="stack">${btn('Skip this one', 'skip', undefined, 'main')}${btn('Stop and keep the old buttons', 'back')}</div></section>`, { skip: () => { S.skip(); S.done ? finish() : redraw(); }, back: stop }]);
+  const finish = () => { if (Object.keys(S.map).length > (S.wheel ? 2 : 3)) { input.maps[S.id] = S.map; settings.padMaps = input.maps; savePrefs(); } stop(); };
+  setupUI = (dt) => { let raw = null; try { raw = navigator.getGamepads()[S.index]; } catch { /* not allowed here */ } if (!raw) return stop(); if (S.step(raw, dt)) { input.slots[seat].rumble.jolt(0.3, 0.6, 120); audio.ui(); if (S.done) return finish(); redraw(); } const bar = panel.querySelector('.wait'); if (bar) bar.textContent = S.rest ? `Skips in ${Math.max(1, Math.ceil(9 - S.t))}` : S.wheel ? 'Feet off the pedals and let go of the buttons first' : 'Let go of everything first'; };
+  show(() => [`<section class="card mid"><h2>Player ${seat + 1}: ${esc(input.slots[seat].model)}</h2><p style="font-size:26px;line-height:1.25;color:var(--gold)">${word()}</p><p>${S.at + 1} of ${S.list.length}. <span class="wait"></span></p><p>Does your ${S.wheel ? 'wheel' : 'controller'} not have it? Wait, or skip.</p><div class="stack">${btn('Skip this one', 'skip', undefined, 'main')}${btn('Stop and keep the old buttons', 'back')}</div></section>`, { skip: () => { S.skip(); S.done ? finish() : redraw(); }, back: stop }]);
 }
 let erasing = -1;
 /** Everything a flamingo ever did, one page for each player who has one. */
@@ -642,6 +645,7 @@ const party = createParty({
   portrait: (look, slot) => portrait(renderer, look, slot),
   coach, storage, panel,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, glitter, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
+  wheel: { name: (i) => { const s = input.slots[i]; return s?.index >= 0 ? wheelOf(s.id)?.name ?? '' : ''; }, setup: (i, back) => { if (input.configure(i)) setupMenu(i, back); } },
   birds: () => birds, save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({

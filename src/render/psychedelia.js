@@ -537,14 +537,17 @@ export class TripPost {
             vec2 q=uPx*px/uRect.zw; vec3 near=(texture2D(tNow,at(u+vec2(q.x,0.))).rgb+texture2D(tNow,at(u-vec2(q.x,0.))).rgb+texture2D(tNow,at(u+vec2(0.,q.y))).rgb+texture2D(tNow,at(u-vec2(0.,q.y))).rgb)*.25;
             col=max(col+clamp(now-near,-.12,.12)*.55,0.); col+=halo(u,2.6*px,.6)*.28; col=mix(col,vec3(.006,.004,.02),edge(u,.8*px)*.6); col*=1.-.22*smoothstep(.45,.8,length(c)); }
           else if(uStyle==4){ col+=halo(u,7.*px,.8)*.5; col=mix(col,vec3(.004,.003,.01),edge(u,1.8*px)); }
-          col*=1.-uFrame*smoothstep(.40,.80,length(c)); gl_FragColor=vec4(max(col,0.),1.); }`,
+          if(uStyle==98) col=now*(1.-uFrame*2.4*smoothstep(.34,.86,length(c)));   /* a photograph: nothing is painted over it, and the corners fall off as in a lens */
+          else col*=1.-uFrame*smoothstep(.40,.80,length(c)); gl_FragColor=vec4(max(col,0.),1.); }`,
     });
     this.copy = new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, vertexShader: vs, uniforms: { ...TRIP, tNow: { value: null }, tCalm: { value: null }, uKeep: { value: new THREE.Vector4() }, uFilm: { value: 1 }, uTone: { value: new THREE.Vector3(1, 0, 1) } },
-      fragmentShader: `${GLSL} varying vec2 vU; uniform sampler2D tNow,tCalm; uniform vec4 uKeep; uniform float uFilm; uniform vec3 uTone;
+      depthTest: false, depthWrite: false, vertexShader: vs, uniforms: { ...TRIP, tNow: { value: null }, tCalm: { value: null }, uKeep: { value: new THREE.Vector4() }, uFilm: { value: 1 }, uLens: { value: 0 }, uTone: { value: new THREE.Vector3(1, 0, 1) } },
+      fragmentShader: `${GLSL} varying vec2 vU; uniform sampler2D tNow,tCalm; uniform vec4 uKeep; uniform float uFilm,uLens; uniform vec3 uTone;
+        // The film curve of the cinema (ACES, after Stephen Hill's fit). uLens: how long the light falls on it, 0 for every painted look.
+        vec3 aces(vec3 c){ c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
         // Bright colours ease into white instead of hitting a wall, everything darker stays exactly as it was painted (after the Khronos neutral tone curve).
         vec3 film(vec3 c){ float p=max(c.r,max(c.g,c.b)); if(p<.9) return c; float n=1.-.01/(p-.8); vec3 h=min(c,1.); c=mix(c*n/p,h,.6); return mix(c,vec3(n),1.-1./(.08*(p-n)+1.)); }
-        void main(){ vec3 c=texture2D(tNow,vU).rgb; c=uFilm>.5?film(c):min(c,1.); vec2 k=texture2D(tCalm,vU).rg;
+        void main(){ vec3 c=texture2D(tNow,vU).rgb; c=uLens>0.?aces(c*uLens/.6):uFilm>.5?film(c):min(c,1.); vec2 k=texture2D(tCalm,vU).rg;
         c*=(k.r+.004)/(k.g+.004); c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722)))*vec3(.94,.98,1.06),all(greaterThan(vU,uKeep.xy))&&all(lessThan(vU,uKeep.xy+uKeep.zw))?0.:uGray);
         float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,uTone.x),0.); c=mix(c,c*c*(3.-2.*c),uTone.y);
         c+=(hash(vU*917.+fract(uTime))-.5)*.018*c*uTone.z; gl_FragColor=sRGBTransferOETF(vec4(clamp(c,0.,1.),1.)); }`,
@@ -610,7 +613,7 @@ export class TripPost {
     for (const [i, p] of panes.entries()) { if (p.look) setLook(p.look); q.uCut.value = first || p.cut ? 1 : 0; q.uRect.value.set(p.x, p.y, p.w, p.h); q.uFree.value = this.moving(p, i); q.uKeen.value = p.free ? 1 : this.keen ?? (p.crisp || TRIP.uStyle.value === 5 || TRIP.uStyle.value > 7 ? 0.85 : TRIP.uStyle.value === 1 ? 0.4 : 0.5); small(this.calmA, p); }
     this.quad.material = this.soft;
     for (const p of panes) { S.uRect.value.set(p.x, p.y, p.w, p.h); S.tNow.value = this.calmA.texture; S.uWay.value.set(1 / 80, 0); small(this.softA, p); S.tNow.value = this.softA.texture; S.uWay.value.set(0, 1 / 60); small(this.softB, p); }
-    const end = this.finish.more; this.quad.material = this.copy; this.copy.uniforms.uFilm.value = Q.film; this.copy.uniforms.uTone.value.set(...{ natural: [1, 0], vivid: [1.16, 0.18], soft: [0.84, 0] }[Q.colour], Q.grain); this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.setRenderTarget(end ? this.finish.ldrA : null); r.render(this.qs, this.cam); if (end) this.finish.toScreen();
+    const end = this.finish.more; this.quad.material = this.copy; this.copy.uniforms.uFilm.value = Q.film; this.copy.uniforms.uLens.value = world.userData.photo?.exposure ?? 0; this.copy.uniforms.uTone.value.set(...{ natural: [1, 0], vivid: [1.16, 0.18], soft: [0.84, 0] }[Q.colour], Q.grain); this.copy.uniforms.tNow.value = this.a.texture; this.copy.uniforms.tCalm.value = this.softB.texture; r.setRenderTarget(end ? this.finish.ldrA : null); r.render(this.qs, this.cam); if (end) this.finish.toScreen();
     [this.calmA, this.calmB] = [this.calmB, this.calmA];
     [this.a, this.b] = [this.b, this.a];
   }

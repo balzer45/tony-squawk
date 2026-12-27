@@ -12,16 +12,16 @@ export const PRESETS = {
   mobile: { res: 1, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0.5, shafts: 0, fine: 0, aniso: 4 },   // a small screen has few points, so it can afford all of them; the costly extras hardly show on it
 };
 export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [1, 0], sharpen: [2, 1, 0], smooth: [8, 4, 2, 0], polish: [1, 0], shadow: [2, 1, 0.5], contact: [2, 1, 0], shine: [2, 1, 0], bloom: [1, 0.5, 0], shafts: [1, 0], fine: [1, 0], aniso: [16, 8, 4, 1] };
-/** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. */
-export const LOOKS = { film: [1, 0], colour: ['natural', 'vivid', 'soft'], frame: [1, 0], grain: [1, 0], edge: ['soft', 'crisp'] };
-export const PLAIN = { film: 1, colour: 'natural', frame: 1, grain: 1, edge: 'soft' };
+/** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. cars: how the two car games look, realistic (src/motor/photo.js) or as they always did. */
+export const LOOKS = { film: [1, 0], colour: ['natural', 'vivid', 'soft'], frame: [1, 0], grain: [1, 0], edge: ['soft', 'crisp'], cars: ['real', 'classic'] };
+export const PLAIN = { film: 1, colour: 'natural', frame: 1, grain: 1, edge: 'soft', cars: 'real' };
 export const FLOOR = 0.6, SHARPEST = 1.5;   // never blurrier than this, by choice or by itself: a bird far away has to stay visible for everybody
 export const Q = { ...PRESETS.high, ...PLAIN, turn: 0 };
 /** Which preset these settings are, or 'custom'. */
 export const presetOf = (s) => Object.keys(PRESETS).find((k) => Object.keys(CHOICES).every((c) => PRESETS[k][c] === s[c])) ?? 'custom';
 /** Fills in what is missing and drops anything that is not on the list, so an edited settings file cannot ask for more, or less, than the screen offers. What is missing comes from the preset nearest to the sharpness, so an older, slower computer is not handed the heavy extras. */
 export function cleanQuality(s) {
-  const near = PRESETS[!CHOICES.res.includes(s.res) || s.res >= 1 ? 'high' : s.res >= 0.85 ? 'medium' : 'low']; for (const k in CHOICES) if (!CHOICES[k].includes(s[k])) s[k] = near[k]; for (const k in LOOKS) if (!LOOKS[k].includes(s[k])) s[k] = PLAIN[k]; return s;
+  const near = PRESETS[!CHOICES.res.includes(s.res) || s.res >= 1 ? 'high' : s.res >= 0.85 ? 'medium' : 'low']; for (const k in CHOICES) if (!CHOICES[k].includes(s[k])) s[k] = near[k]; for (const k in LOOKS) if (!LOOKS[k].includes(s[k])) s[k] = k === 'cars' && near === PRESETS.low ? 'classic' : PLAIN[k]; return s;
 }
 export function setQuality(s) { let changed = false; for (const k of [...Object.keys(CHOICES), ...Object.keys(LOOKS)]) if (s[k] !== undefined && Q[k] !== s[k]) { Q[k] = s[k]; changed = true; } if (changed) Q.turn++; }
 /** Screen pixels per page pixel that are really drawn. auto: what the frame rate guard allows, 1 or less. */

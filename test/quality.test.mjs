@@ -15,7 +15,7 @@ test('every preset is made of values that are on offer, and each one is lighter 
   for (const k in PRESETS) assert.equal(presetOf({ ...PRESETS[k], sound: true }), k); assert.equal(presetOf({ ...PRESETS.high, smooth: 0 }), 'custom');
 });
 test('fair: settings change only how finely the picture is drawn, and never beyond the limits', () => {
-  assert.deepEqual([...Object.keys(CHOICES), ...Object.keys(LOOKS)].sort(), ['aniso', 'bloom', 'colour', 'contact', 'edge', 'film', 'fine', 'frame', 'grain', 'polish', 'res', 'shadow', 'shafts', 'sharpen', 'shine', 'smooth', 'upscale'], 'a new setting must not change what a player can see: think about fairness first');
+  assert.deepEqual([...Object.keys(CHOICES), ...Object.keys(LOOKS)].sort(), ['aniso', 'bloom', 'cars', 'colour', 'contact', 'edge', 'film', 'fine', 'frame', 'grain', 'polish', 'res', 'shadow', 'shafts', 'sharpen', 'shine', 'smooth', 'upscale'], 'a new setting must not change what a player can see: think about fairness first');
   assert.ok(Math.min(...CHOICES.shadow) > 0, 'shadows give birds away, so nobody can turn them off'); assert.ok(Math.min(...CHOICES.res) >= FLOOR);
   for (const p of Object.values(PRESETS)) { setQuality(p); for (const d of [1, 1.5, 2, 3]) for (const a of [1, 0.7, 0.1]) { const k = pixelsFor(d, a); assert.ok(k >= Math.min(d, SHARPEST) * FLOOR - 1e-9 && k <= SHARPEST); } } setQuality(PRESETS.high);
   assert.deepEqual(cleanQuality({ res: 9, smooth: -1, shadow: 0, colour: 'xray', edge: 'none' }), { ...PRESETS.high, ...PLAIN }, 'an edited settings file gains nothing');
@@ -23,7 +23,7 @@ test('fair: settings change only how finely the picture is drawn, and never beyo
 });
 test('fair: the rules, the rivals and LAN know nothing about graphics settings', () => {
   const files = readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js')).map(String), users = files.filter((f) => /quality\.js'/.test(read(f)));
-  assert.deepEqual(users.sort(), ['main.js', 'render/finish.js', 'render/psychedelia.js']);
+  assert.deepEqual(users.sort(), ['main.js', 'motor/photo.js', 'render/finish.js', 'render/psychedelia.js']);
   for (const f of files) if (/^(sim|net|party|game)\//.test(f)) assert.doesNotMatch(read(f), /presetOf|pixelsFor|setQuality/, f);
 });
 test('shadows follow the setting and go back again', () => {

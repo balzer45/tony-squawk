@@ -9,6 +9,7 @@ import { envFor, wallsAt, rainOn, roadOf, wearIn } from './road.js';
 import { planOf, steerTo } from './driver.js';
 import { ADAPT, ASSISTS, FASTEST, awake, cleanAssists, skillFor, tideFor } from './level.js';
 import { inGrip } from './hands.js';
+import { VIEWS } from './garage.js';
 import { TEAMS, crewOf, gridOf, makers, seatOf } from './crews.js';
 import { makeRng as lots } from '../core/rng.js';
 import { drama, startDrama, touched } from './drama.js';
@@ -46,7 +47,7 @@ export function motorGame(kind, info) {
         const assists = cleanAssists(K.assists), spec = specOf(s, K.tune, b.S), compound = grand ? (s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : own ? K.tire ?? 'medium' : s.rng.pick(['soft', 'medium', 'medium', 'hard'])) : s.wet > 0.15 ? 'wets' : 'slick';
         const c = newCar(spec, { tire: compound, fuel: grand ? clamp((o.laps * T.len) / 305000 + 0.06, 0.1, 1) : 1 }); fit(c, compound, undefined, grand ? 85 : 78);
         const sk = clamp(b.skill, 0.02, 1.06); b.mind = { t: 0, inp: {}, spec, c, p: {}, env: { air: 1, down: 1, front: 0, side: 0, twist: 0 }, ctl: {}, assists, was: {}, pace: (grand ? 0.65 + 0.315 * sk ** 1.1 : 0.835 + 0.15 * sk ** 0.85) + s.rng.range(-0.006, 0.006), gas: own ? 1 : Math.min(1, grand ? 0.58 + 0.42 * sk ** 1.3 : 0.86 + 0.14 * sk), lane: null, laneT: 0, think: s.rng.range(0, 0.2), fault: 0, stuck: 0, prev: 0, warn: 0 };
-        Object.assign(b, { run: 0, lap: -1, d: 0, at: 0, steerW: 0, rpm: spec.idle, gear: 1, thr: 0, brk: 0, lat: 0, lon: 0, skid: 0, wing: 0, store: 1, boosting: 0, over: false, pit: 0, pitReq: false, stops: 0, tire: compound, tires: [0, 0, 0, 0], heats: [80, 80, 80, 80], flat: [0, 0, 0, 0], fuel: 1, water: 88, dent: [0, 0, 0, 0, 0], off: false, dead: false, dnf: false, fin: 0, pen: 0, owed: 0, warns: 0, best: 0, last: 0, from: 0, gap: 0, points: 0, blue: false, kinds: [compound], row: 0, plan: grand ? { tire: s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : compound === 'hard' ? 'medium' : 'hard', fix: true } : { tires: 4, fuel: 1, wedge: 0, fix: true }, job: null, auto: true, hold: 0, place: i + 1, camera: 0, held: {} });
+        Object.assign(b, { run: 0, lap: -1, d: 0, at: 0, steerW: 0, rpm: spec.idle, gear: 1, thr: 0, brk: 0, lat: 0, lon: 0, skid: 0, wing: 0, store: 1, boosting: 0, over: false, pit: 0, pitReq: false, stops: 0, tire: compound, tires: [0, 0, 0, 0], heats: [80, 80, 80, 80], flat: [0, 0, 0, 0], fuel: 1, water: 88, dent: [0, 0, 0, 0, 0], off: false, dead: false, dnf: false, fin: 0, pen: 0, owed: 0, warns: 0, best: 0, last: 0, from: 0, gap: 0, points: 0, blue: false, kinds: [compound], row: 0, plan: grand ? { tire: s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : compound === 'hard' ? 'medium' : 'hard', fix: true } : { tires: 4, fuel: 1, wedge: 0, fix: true }, job: null, auto: true, hold: 0, place: i + 1, camera: VIEWS[b.cars?.view]?.[2] ?? 0, held: {} });
       });
       // The grid. Qualifying is worked out for the computers and, unless the players drive for it, they start where the menu said.
       const people = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0).sort((a, b) => b.mind.pace + 0 - a.mind.pace); rest.forEach((b, i) => { b.mind.q = i + s.rng.range(-3, 3); }); rest.sort((a, b) => a.mind.q - b.mind.q); const where = o.grid === 'front' ? 0 : o.grid === 'back' ? rest.length : Math.floor(rest.length / 2); s.order = [...rest.slice(0, where), ...people, ...rest.slice(where)].map((b) => b.id); s.order.forEach((id, i) => { s.birds[id].place = s.birds[id].from = i + 1; });
@@ -193,11 +194,13 @@ function helping(s, b, M, v) {
   if (A.stops !== 'off' && v > 9 && X.goal < v - 0.6) { const f = A.stops === 'full' ? 1 : 0.75; I.brk = Math.max(I.brk, Math.min(1, X.brk * f)); I.thr = Math.min(I.thr, Math.max(X.thr, 0.05)); }
   if (A.steer === 'strong' && v > 9) { const own = Math.min(1, Math.abs(I.steer) * M.spec.lock / (M.spec.slipA * 1.2)); I.steer = clamp(I.steer * (0.45 + 0.35 * own) + X.steer * (0.75 - 0.4 * own), -1, 1); }
 }
+/** The order the camera button goes through: behind, further behind, cockpit, sim rig, hood, trackside. */
+const CAMS = [0, 1, 2, 5, 3, 4];
 /** The crew panel: up and down choose a line, left and right change it. On the keyboard T is next line and R changes it. */
 export const rowsOf = (kind) => (kind === 'grand' ? ['pit', 'tire', 'fix', 'mix', 'bias'] : ['pit', 'tires', 'fuel', 'wedge', 'fix', 'mix', 'bias']);
 function panel(s, b, q) {
   const M = b.mind, W = M.was, R = rowsOf(M.spec.kind), hit = (k, on) => { const h = on && !W[k]; W[k] = on; return h; }, key = !!q.keys, down = hit('dd', !!q.dd || (key && !!q.next)), up = hit('du', !!q.du), left = hit('dl', !!q.dl), right = hit('dr', !!q.dr || (key && !!q.sq)); if (hit('pitb', !!q.r1)) { b.pitReq = !b.pitReq; if (!b.pitReq) putOff(s, b); s.tell(b, 'click'); s.say(b, b.pitReq ? 'Box, box. Come in this lap' : 'Stay out', '#ffd21f'); }
-  if (hit('cam', !!q.r3 || (key && !!q.view))) b.camera = (b.camera + 1) % 5; b.back = !!q.l1; if (down || up) { b.row = (b.row + (down ? 1 : R.length - 1)) % R.length; b.shown = 5; s.tell(b, 'click'); }
+  if (hit('cam', !!q.r3 || (key && !!q.view))) b.camera = CAMS[(CAMS.indexOf(b.camera) + 1) % CAMS.length]; b.back = !!q.l1; if (down || up) { b.row = (b.row + (down ? 1 : R.length - 1)) % R.length; b.shown = 5; s.tell(b, 'click'); }
   if (left || right) { if (!(b.shown > 0)) b.row = 1; /* with the list closed, left and right choose the next tires */ const d = right ? 1 : -1, k = R[b.row], P = b.plan, cyc = (list, now) => list[(list.indexOf(now) + d + list.length) % list.length]; b.shown = 5; s.tell(b, 'click'); if (k === 'pit') { b.pitReq = !b.pitReq; if (!b.pitReq) putOff(s, b); } else if (k === 'mix') b.lean = !b.lean; else if (k === 'tire') P.tire = cyc(['soft', 'medium', 'hard', 'inter', 'wet'], P.tire); else if (k === 'tires') P.tires = cyc([0, 2, 4], P.tires); else if (k === 'fuel') P.fuel = cyc([0, 0.5, 1], P.fuel); else if (k === 'wedge') P.wedge = clamp(P.wedge + d, -3, 3); else if (k === 'fix') P.fix = !P.fix; else if (k === 'bias') { b.bias = clamp((b.bias ?? 0) + d, -5, 5); M.spec.bias = clamp(M.spec.bias + d * 0.005, 0.45, 0.8); } } b.shown = Math.max(0, (b.shown ?? 0) - STEP);
 }
 

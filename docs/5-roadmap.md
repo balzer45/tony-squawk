@@ -98,6 +98,7 @@
 | 92. Friends and nemeses | Every bird remembers you, in the open world, in races and in the leagues | Tests check that what you do to one bird changes only that bird |
 | 93. Subjects explained | Dottie introduces every trivia subject, you can pick your own, and unclear clues were reworded | Every subject has its sentence; boards never mix up twin subjects; phones and board checked at narrow sizes |
 | 94. Constructors | Two cars for every formula constructor, their own table, and a championship with two titles | Tests seat every field size in pairs and play whole years; points of drivers and constructors always add up to the same |
+| 95. Cars like on television | A realistic look for Flockcar and Formula Flamingo beside the classic one, new bodies and wheels for both cars, a view for sim rigs, Moza and PXN wheels, a resolution setting in pixels, and the calm stick as the usual steering | Tests check springs, brakes, smoke and the choice of look; day, night, damp and rain looked at on screen; both looks timed against each other |
 
 ## Next
 

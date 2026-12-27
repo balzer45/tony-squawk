@@ -123,6 +123,8 @@ trigger = clamp((v − 0.04) / 0.92, 0, 1)
 
 **In the two car games** (`src/motor/hands.js`) the Car garage has three settings per player: *Stick feel* (Calm, Normal, Quick), *Gear buttons* (Cross and Square, or R1 and L1, which moves the pit call to Cross) and *Vibration*. The car never turns its front wheels much past the angle at which they grip best, because a stick cannot tell you when that is. Racing wheels skip all of this.
 
+**Racing wheels** are in `src/input/wheels.js`, by name and by USB number: Logitech, Thrustmaster, Fanatec, Simagic, Moza (every base; the buttons follow Moza's own numbering of the ES wheel) and PXN (V9, V10, V12, V12 Lite, VD6). Nobody has published where Moza and PXN put their pedals, so those layouts are marked `unsure`: the game guesses, learns from the first word of each pedal at which end it rests, and says where to go if the guess is wrong. *Set up your wheel and pedals* in the Car garage asks for the wheel, both pedals, the paddles and the buttons one by one (`WHEEL_ASKS` in `pads.js`). A wheel that passes itself off as an Xbox controller gets *Your controller is a racing wheel*. Force feedback from the game reaches only Logitech's classic wheels. Not tried with a real wheel yet.
+
 **Rumble.** Each source asks for a low (left motor) and high (right motor) level. The loudest wins, sent as 90 ms effects every 45 ms because each new effect replaces the last.
 
 | Source | Low | High |

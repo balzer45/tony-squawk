@@ -5,7 +5,9 @@ import { Q } from './quality.js';
 
 /** How much of each effect an art style can take, in the order of styles.json: glow, contact shade, sun shafts, fine grain in the ground. Flat print stays flat. */
 const TASTE = [[0.5, 1, 0.8, 1], [0.8, 0.5, 0, 0.7], [0, 0.45, 0, 0], [0, 0.7, 0, 0], [0.4, 0.8, 0.5, 0.5], [0.6, 0.9, 0, 1], [0.6, 0.9, 0.5, 1], [0, 0.45, 0, 0], [0.18, 1, 0.4, 0.5], [0.35, 1, 0.8, 0.8], [0, 0.35, 0, 0], [0.25, 0.8, 0.5, 0.6], [0.6, 0.8, 0.4, 0.3], [0.5, 1, 0.9, 0.7], [0.25, 0.25, 0, 0], [0.2, 1, 0.4, 0], [0.2, 0.55, 0.5, 0.2], [0.85, 0.7, 0, 0.3], [0.45, 0.8, 0.4, 0.3], [0.55, 0.8, 0.2, 0]];
-export const tasteOf = (style) => TASTE[style] ?? TASTE[0];
+export const tasteOf = (style) => (style === 98 ? PHOTO : TASTE[style] ?? TASTE[0]);
+/** The realistic car games: a little glow round lamps and sun glints, strong shade where a tire stands on the road. */
+const PHOTO = [0.3, 1, 0.35, 1];
 /** Where every painted sky has its sun. */
 export const SUN = new THREE.Vector3(0.45, 0.30, 0.84).normalize();
 
@@ -33,7 +35,7 @@ export class Finish {
     // Glow: the bright parts shrink step by step and grow back, adding up on the way. Wide and soft without the ghosts a single wide blur leaves.
     // Every view keeps to its own part of the picture, so a bright world next door does not shine into it.
     const near = 'uniform sampler2D tNow; uniform vec2 uPx; uniform vec4 uRect; vec3 T(float x,float y){ return texture2D(tNow,clamp(uRect.xy+vU*uRect.zw+vec2(x,y)*uPx,uRect.xy+uPx*.5,uRect.xy+uRect.zw-uPx*.5)).rgb; }';
-    this.first = pass({ tNow: null, uPx: v2(), uRect: v4(), uMuch: 1 }, `${near} uniform float uMuch; vec3 hot(vec3 c){ c=clamp(c,0.,6.); float l=dot(c,vec3(.25,.6,.15))*.55+max(c.r,max(c.g,c.b))*.45, k=clamp(l-.85,0.,.4); k=k*k/1.6; c*=max(k,l-1.05)/max(l,1e-4); return c/(1.+dot(c,vec3(.25,.6,.15))); }
+    this.first = pass({ tNow: null, uPx: v2(), uRect: v4(), uMuch: 1, uCut: 0 }, `${near} uniform float uMuch,uCut; vec3 hot(vec3 c){ c=clamp(c,0.,6.); float l=dot(c,vec3(.25,.6,.15))*.55+max(c.r,max(c.g,c.b))*.45, k=clamp(l-.85-uCut,0.,.4); k=k*k/1.6; c*=max(k,l-1.05-uCut)/max(l,1e-4); return c/(1.+dot(c,vec3(.25,.6,.15))); }
       void main(){ gl_FragColor=vec4((hot(T(-1.,-1.))+hot(T(1.,-1.))+hot(T(-1.,1.))+hot(T(1.,1.)))*.25*uMuch,1.); }`);
     this.down = pass({ tNow: null, uPx: v2(), uRect: v4() }, `${near} void main(){ vec3 a=T(-1.,-1.)+T(1.,-1.)+T(-1.,1.)+T(1.,1.), b=T(-2.,-2.)+T(2.,-2.)+T(-2.,2.)+T(2.,2.), c=T(0.,-2.)+T(-2.,0.)+T(2.,0.)+T(0.,2.); gl_FragColor=vec4(a*.125+b*.03125+c*.0625+T(0.,0.)*.125,1.); }`);
     this.up = pass({ tNow: null, uPx: v2(), uRect: v4() }, `${near} void main(){ vec3 a=T(-1.,-1.)+T(1.,-1.)+T(-1.,1.)+T(1.,1.), c=T(0.,-1.)+T(-1.,0.)+T(1.,0.)+T(0.,1.); gl_FragColor=vec4(a*.0625+c*.125+T(0.,0.)*.25,1.); }`, { blending: THREE.AdditiveBlending, transparent: true });
@@ -75,7 +77,7 @@ export class Finish {
   /** The steps of glow and sun shafts. taste: see TASTE. steps: how wide the glow spreads. sky: whether this scene shows the painted one. */
   light(p, from, taste, steps, sky) {
     const much = Q.bloom * taste[0], sun = Q.shafts && sky ? this.sunIn(p, taste[2]) : null; if (!much && !sun) return []; const M = this.mips.slice(0, much ? steps : 2), list = [];
-    const go = (mat, tex, w, h, to, add) => () => { const u = mat.uniforms; u.tNow.value = tex; u.uPx.value.set(1 / w, 1 / h); u.uRect.value.set(p.x, p.y, p.w, p.h); if (!add && to === M[0]) u.uMuch.value = much; this.r.autoClear = !add; this.draw(mat, to, p); };
+    const go = (mat, tex, w, h, to, add) => () => { const u = mat.uniforms; u.tNow.value = tex; u.uPx.value.set(1 / w, 1 / h); u.uRect.value.set(p.x, p.y, p.w, p.h); if (!add && to === M[0]) { u.uMuch.value = much; u.uCut.value = taste === PHOTO ? 0.35 : 0; } this.r.autoClear = !add; this.draw(mat, to, p); };
     let was = from, w = this.w, h = this.h; M.forEach((m, i) => { list.push(go(i ? this.down : this.first, was, w, h, m)); was = m.texture; w = m.width; h = m.height; });
     if (sun) list.push(() => { const u = this.rays.uniforms; u.uSun.value.set(...sun); u.tNow.value = from; u.tDepth.value = this.depth; u.uRect.value.set(p.x, p.y, p.w, p.h); u.uWide.value = p.camera.aspect ?? 1; this.r.autoClear = false; this.draw(this.rays, M[1], p); });
     for (let i = M.length - 1; i > 0; i--) list.push(go(this.up, M[i].texture, M[i].width, M[i].height, M[i - 1], true)); return list;
@@ -107,12 +109,12 @@ export class Surroundings {
   constructor(r) { this.r = r; this.kept = new Map(); this.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial()); this.sun.material.color.setRGB(7, 6.4, 5.4); this.sun.position.copy(SUN).multiplyScalar(80);
     this.hall = new THREE.Scene(); this.hall.background = new THREE.Color(0.05, 0.045, 0.07); const lamp = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); lamp.color.setRGB(7, 6.6, 6); for (const [x, z] of [[-9, -7], [9, -7], [-9, 7], [9, 7], [0, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.4).rotateX(Math.PI / 2), lamp); m.position.set(x, 13, z); this.hall.add(m); } }
   use(scene, key) {
-    if (!Q.shine) return hang(null); const id = `${key}/${Q.shine}`; let K = this.kept.get(scene.uuid);
+    const own = scene.userData.around; if (!Q.shine && !own) return hang(null); const id = `${key}/${Q.shine}`; let K = this.kept.get(scene.uuid);
     if (!K || K.id !== id) {
-      this.gen ??= new THREE.PMREMGenerator(this.r); const sky = scene.userData.sky, size = Q.shine > 1 ? 256 : 128, was = this.r.getRenderTarget(), old = K; let from = this.hall; if (sky?.visible) { from = this.open ??= new THREE.Scene(); from.clear(); const s = new THREE.Mesh(sky.geometry, sky.material); s.frustumCulled = false; from.add(s, this.sun); }
+      this.gen ??= new THREE.PMREMGenerator(this.r); const sky = scene.userData.sky, size = Q.shine > 1 || own ? 256 : 128, was = this.r.getRenderTarget(), old = K; let from = own ?? this.hall; if (!own && sky?.visible) { from = this.open ??= new THREE.Scene(); from.clear(); const s = new THREE.Mesh(sky.geometry, sky.material); s.frustumCulled = false; from.add(s, this.sun); }
       const shadows = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false; const t = this.gen.fromScene(from, 0.02, 0.5, 2000, { size }); this.r.shadowMap.autoUpdate = shadows; this.r.setRenderTarget(was); K = { id, t }; this.kept.set(scene.uuid, K); old?.t.dispose(); while (this.kept.size > 6) { const [k, o] = this.kept.entries().next().value; if (o.t.texture === sheen) break; o.t.dispose(); this.kept.delete(k); }
     } else { this.kept.delete(scene.uuid); this.kept.set(scene.uuid, K); }
-    hang(K.t.texture);
+    if (own) scene.environment = K.t.texture; hang(Q.shine ? K.t.texture : null);
   }
 }
 

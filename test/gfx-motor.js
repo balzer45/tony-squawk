@@ -18,8 +18,8 @@ export function plan() { const s = sim(); if (s.flag === 'film') { s.film = 0.01
 export { run };
 /** One car on the turntable from several sides: [turn, height, distance]. */
 export async function car(kind, angles = [[0.6, 2.2, 7], [2.5, 2.2, 7], [1.57, 1.4, 7], [0, 5, 5]], art = 0) {
-  const { CarStage } = await import('/src/motor/garageMenu.js'), st = new CarStage(), R = g().renderer, src = R.domElement, cv = document.createElement('canvas'); document.querySelector('#sheet')?.remove(); st.show(kind, { no: 8, a: '#ff5fa2', b: '#ffffff', art, by: 'Team Squawk' }, 'medium'); cv.width = 1280; cv.height = 800; cv.id = 'sheet'; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:9999'; const c = cv.getContext('2d');
-  angles.forEach(([a, h, d], i) => { st.turn = a; st.update(0); st.frame(1.6, 0, [0, h, d], [0, 0.9, 0]); R.setRenderTarget(null); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); R.clear(); R.render(st.scene, st.cam); c.drawImage(src, (i % 2) * 640, Math.floor(i / 2) * 400, 640, 400); }); document.body.append(cv);
+  const { CarStage } = await import('/src/motor/garageMenu.js'), st = new CarStage(), R = g().renderer, src = R.domElement, cv = document.createElement('canvas'); document.querySelector('#sheet')?.remove(); st.show(kind, { no: 8, a: '#e02a32', b: '#ffffff', art, by: 'Team Squawk' }, 'medium'); cv.width = 1280; cv.height = 800; cv.id = 'sheet'; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:9999'; const c = cv.getContext('2d');
+  angles.forEach(([a, h, d], i) => { st.turn = a; st.update(0); st.frame(1.6, 0, [0, h, d], [0, 0.9, 0]); st.update(0); st.frame(1.6, 0, [0, h, d], [0, 0.75, 0]); g().post.render(st.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: st.cam, rush: 0 }]); c.drawImage(src, (i % 2) * 640, Math.floor(i / 2) * 400, 640, 400); }); document.body.append(cv);
 }
 /** Many tracks on one page, each at one moment of its opening film or after some seconds of racing. */
 export async function tour(id, venues, at = 2.4, cols = 6, race = 0, cam = 0) {

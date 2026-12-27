@@ -48,8 +48,8 @@ test('the radio says what matters first, one voice at a time, and quiets the car
   const D = radio(() => true, [{ id: 0 }, { id: 1 }]); D.ev(0, 'Inside.'); D.tick(0.2); assert.equal(D.log.length, 0, 'no spotter on a shared screen'); D.R.stop();
 });
 
-test('the stick is gentle in the middle, whole at the end, and a wheel is left alone', () => {
-  for (const f in FEELS) { let was = -1; for (let x = 0; x <= 1.0001; x += 0.02) { const y = stick(x, f); assert.ok(y >= was - 1e-9 && y <= 1.0001); assert.ok(Math.abs(stick(-x, f) + y) < 1e-9); was = y; } assert.equal(stick(0.02, f), 0); } assert.equal(stick(1), 1); assert.ok(stick(0.3) < 0.3);
+test('the stick is gentle in the middle, whole at the end except when calm, and a wheel is left alone', () => {
+  for (const f in FEELS) { let was = -1; for (let x = 0; x <= 1.0001; x += 0.02) { const y = stick(x, f); assert.ok(y >= was - 1e-9 && y <= 1.0001); assert.ok(Math.abs(stick(-x, f) + y) < 1e-9); was = y; } assert.equal(stick(0.02, f), 0); } assert.equal(stick(1, 'normal'), 1); assert.equal(stick(1, 'quick'), 1); assert.equal(stick(1), stick(1, 'calm'), 'calm is the usual one'); assert.ok(stick(1) > 0.8 && stick(1) < 1, 'and holds a little back at the very end'); assert.ok(stick(0.3) < 0.3);
   const w = { raw: 0.5, steer: 0.5, wheel: true, throttle: 0.5 }; assert.deepEqual(padInto({ ...w }, { feel: 'calm' }, true), w);
   const q = padInto({ raw: 0, r1: true, l1: false, jump: false, sq: true }, { shift: 'shoulder' }, true); assert.ok(q.jump && !q.r1 && !q.sq && q.l1); const menu = padInto({ raw: 0, r1: true, jump: false }, { shift: 'shoulder' }, false); assert.ok(menu.r1 && !menu.jump);
   const S = { input: { families: () => ['sony'] } }; assert.equal(ICON(S, { human: 0, cars: { shift: 'face' } }).stop, 'R1'); assert.equal(ICON(S, { human: 0, cars: { shift: 'shoulder' } }).stop, '✕');

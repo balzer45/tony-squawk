@@ -2,13 +2,13 @@
 import { clamp } from '../core/math.js';
 
 /** Stick feel: [name, word, how round the curve is, share of the lock at the end of the stick]. */
-export const FEELS = { calm: ['Calm', 'Small corrections stay small. Best at high speed', 1.95, 0.86], normal: ['Normal', 'Gentle in the middle, quick at the edge', 1.55, 1], quick: ['Quick', 'Answers at once. For steady thumbs', 1.18, 1] };
+export const FEELS = { calm: ['Calm', 'Soft and steady: small corrections stay small. The usual', 1.95, 0.86], normal: ['Normal', 'Gentle in the middle, quick at the edge', 1.55, 1], quick: ['Quick', 'Answers at once. For steady thumbs', 1.18, 1] };
 export const SHIFTS = { face: ['✕ and ▢', 'Pit call on R1, look back on L1'], shoulder: ['R1 and L1', 'Pit call on ✕, look back on ▢'] };
 export const SHAKES = { full: ['Everything', 'Tires, curbs, turbulence and hits', 1], soft: ['Softer', 'The same, at half strength', 0.5], off: ['Off', 'No vibration in the cars', 0] };
 const REST = 0.035;
 
 /** A bare stick position, -1 to 1, turned into steering. A small rest zone, then a curve with a straight part in it, so the first millimetre already does something. */
-export function stick(x, feel = 'normal') { const [, , p, end] = FEELS[feel] ?? FEELS.normal, m = clamp((Math.abs(x) - REST) / (0.98 - REST), 0, 1); return Math.sign(x) * (0.18 * m + 0.82 * m ** p) * end; }
+export function stick(x, feel = 'calm') { const [, , p, end] = FEELS[feel] ?? FEELS.calm, m = clamp((Math.abs(x) - REST) / (0.98 - REST), 0, 1); return Math.sign(x) * (0.18 * m + 0.82 * m ** p) * end; }
 /** Pedals on short triggers: the first half is finer than the second. */
 export const gas = (v) => clamp(v, 0, 1) ** 1.25, brake = (v) => clamp(v, 0, 1) ** 1.4;
 
