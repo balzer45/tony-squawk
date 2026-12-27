@@ -102,6 +102,7 @@
 | 96. AMD FSR 1 | A third way to upscale in the graphics settings: crisp edges at a lower resolution, on any graphics chip | Compared with the full picture at 60% and 85%, and timed, on a Mac. Not tried on the Linux laptop |
 | 97. Smaller updates | An update downloads only the files that changed, a few MB instead of 550, each checked by its fingerprint; the whole game only when that fails | Tests with a stand-in for GitHub, and a real copy of 0.119.0 on a Mac |
 | 98. Force feedback for more wheels | Moza, PXN and other wheels that speak USB PID push back in the car games, with a strength and a direction setting | A make-believe wheel that takes the bytes apart, and a swing test with bases of 2.5 to 9 Nm. No real wheel yet |
+| 99. Air control | Aero makes a flamingo steer quicker in jumps and further to the side on the big flights, whose autopilot now follows the stick instead of pulling against it | Timed weaving at every aero level, and whole races with rivals who fly with it |
 
 ## Next
 

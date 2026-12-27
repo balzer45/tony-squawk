@@ -21,7 +21,7 @@ test('data is consistent: 10 leagues, 10 tiers, cups of 3 to 5 races, valid biom
 
 test('every upgrade tier improves the bird', () => {
   const at = (n) => buildTuning(C.modsFor(Object.fromEntries(statKeys.map((k) => [k, n]))));
-  for (let n = 1; n <= C.TIERS; n++) { const a = at(n - 1), b = at(n); for (const k of ['vMax', 'accelMul', 'grip', 'driftGrip', 'offroad', 'downforce', 'wingDrag', 'tankMax', 'driftChargeRate', 'boostMul']) assert.ok(b[k] > a[k], k); for (const k of ['roughness', 'landingLoss', 'glideGravity']) assert.ok(b[k] < a[k], k); assert.ok(b.dragK > 0 && b.roughness > 0); }
+  for (let n = 1; n <= C.TIERS; n++) { const a = at(n - 1), b = at(n); for (const k of ['vMax', 'accelMul', 'grip', 'driftGrip', 'offroad', 'downforce', 'wingDrag', 'tankMax', 'driftChargeRate', 'boostMul', 'airTurn', 'airReach']) assert.ok(b[k] > a[k], k); for (const k of ['roughness', 'landingLoss', 'glideGravity']) assert.ok(b[k] < a[k], k); assert.ok(b.dragK > 0 && b.roughness > 0); }
 });
 
 test('shop: cannot overspend, exceed fifty levels, or wear locked gear', () => {
@@ -66,7 +66,7 @@ test('saves survive storage, export, corruption and hostile input', () => {
 });
 
 test('each upgrade helps on its own, at every level, and lifts everything its pieces stand for', () => {
-  const base = { up: ['vMax', 'accelMul', 'grip', 'driftGrip', 'offroad', 'downforce', 'wingDrag', 'tankMax', 'driftChargeRate', 'boostMul', 'yawRate', 'slideRetain', 'brake', 'nitroMul', 'driftYawMax'], down: ['roughness', 'landingLoss', 'glideGravity', 'shiftTime', 'minRadius', 'driftMinSpeed', 'draftTime', 'draftDrag', 'nitroBurn', 'gravity'] };
+  const base = { up: ['vMax', 'accelMul', 'grip', 'driftGrip', 'offroad', 'downforce', 'wingDrag', 'tankMax', 'driftChargeRate', 'boostMul', 'yawRate', 'slideRetain', 'brake', 'nitroMul', 'driftYawMax', 'airTurn', 'airReach'], down: ['roughness', 'landingLoss', 'glideGravity', 'shiftTime', 'minRadius', 'driftMinSpeed', 'draftTime', 'draftDrag', 'nitroBurn', 'gravity'] };
   for (const k of statKeys) for (let n = 1; n <= C.TIERS; n++) { const a = buildTuning(C.modsFor({ [k]: n - 1 })), b = buildTuning(C.modsFor({ [k]: n })); assert.ok(base.up.some((s) => b[s] > a[s]) || base.down.some((s) => b[s] < a[s]), k); for (const q of PIECES[k]) for (const s of Object.keys(UPGRADES.pieces[q].perLevel)) if (n <= 25) assert.notEqual(b[s], a[s], `${k} ${n} leaves out ${s}`); assert.ok(base.up.every((s) => b[s] >= a[s]) && base.down.every((s) => b[s] <= a[s]), `${k} makes something worse`); }
   const full = buildTuning(C.modsFor(Object.fromEntries(statKeys.map((k) => [k, C.TIERS])))); for (const [k, v] of Object.entries(full)) if (typeof v === 'number') assert.ok(Number.isFinite(v) && v >= -1e-9, k); assert.ok(full.slideRetain < 1 && full.vMax < 67);
 });

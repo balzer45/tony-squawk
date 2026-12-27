@@ -1,4 +1,4 @@
-# 0.120.0
+# 0.121.0
 5c349448f06aed959e6f 445 x Play.command
 e37ef0329e08cd9d0259 14596 - README.md
 8cd082b15324fa1f8f7e 1772 x Tony Squawk (Linux).sh
@@ -916,8 +916,8 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 6b8985b8306dcab6e71c 962537 - data/resort.json
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
-52d5c422c1f964327c1c 6440 - data/upgrades.json
-92c31acee865a2605d75 23 - data/version.json
+a33e2a67a451d2383f13 6593 - data/upgrades.json
+ce56965a8da912334c56 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -20456,10 +20456,10 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 050bd685a4c8798d5f12 1825 - docs/11-voices.md
-b3a36d9f82034d6c2e79 10219 - docs/2-physics-and-controllers.md
+dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
-c15a57fad3dc58f6e091 16969 - docs/4-campaign-and-data.md
-0156b09353e73b49883f 28160 - docs/5-roadmap.md
+edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
+be7c1f59dfa83c9e4a40 28420 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -20497,8 +20497,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 7d4937d72b2db021752f 675006 - node_modules/three/build/three.module.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
-3c50ec80686e55f6ebea 528 - package-lock.json
-73824a1cb2a2be34d0f1 234 - package.json
+af566d46dbee94da3062 528 - package-lock.json
+cfe41013206f2b75ab71 234 - package.json
 744100e4169a05a8b3ac 44257 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 4c003eb7731ad32b4953 5631 - server.mjs
@@ -20532,7 +20532,7 @@ df373592b21bb80f0752 1465 - src/core/parts.js
 dd966e9f3eea5a845d6d 18721 - src/game/Session.js
 3150a950946e825c5f97 4015 - src/game/atlas.js
 15c8beda83d4b2cbd46b 3774 - src/game/atlasPlan.js
-d285dbcfa202ec34d18b 2314 - src/game/attributes.js
+11584dd03a5a153a9ac4 2388 - src/game/attributes.js
 a0c8d42e48cdb64451d0 52368 - src/game/bondTalk.js
 a7c37fff02cba928746f 19740 - src/game/bonds.js
 dd6f5a9357ad1dc4bd36 5105 - src/game/courtFiles.js
@@ -20618,7 +20618,7 @@ fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
 b584b534f394e0a93a8a 11073 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 311a2723510b2975b3e0 5244 - src/input/wheels.js
-40a800aaaba91822e635 111112 - src/main.js
+3e99cddbb1fd5d06cd60 111123 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 7f191c3db44bd81598c1 44089 - src/motor/carModel.js
 581de607c62d54ae8f9e 11176 - src/motor/cars.js
@@ -20654,7 +20654,7 @@ ce5a00d20cae785f0923 941 - src/motor/signs.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
-bef9e9d7e82c19da94fd 42942 - src/net/lan.js
+0696e11c9b0be56c2fb1 42942 - src/net/lan.js
 a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
@@ -20934,9 +20934,9 @@ d736f40946120f44b3c6 12871 - src/resort/theatre.js
 a7bbadac1411c2dd8739 35518 - src/resort/wareSet.js
 a4e317a81896932c80b7 16014 - src/resort/wares.js
 a89ee99fe3f48290c4f0 11351 - src/sim/AIDriver.js
-c4936202fb4b5a08d126 18520 - src/sim/FlamingoPhysics.js
+12651b840162d9f3215a 20591 - src/sim/FlamingoPhysics.js
 5970edc7a92bcd91673e 10364 - src/sim/RaceSim.js
-46ffa08f1c2589528705 4030 - src/sim/tuning.js
+38a50e502c83c4e3b3b4 4350 - src/sim/tuning.js
 77ce74f77f3c43179eb4 11073 - src/story/SceneStage.js
 41a943d7468e60ec5da7 23359 - src/story/atlas.js
 1841eb9842f9b1566528 10472 - src/story/atlasThings.js
@@ -21007,6 +21007,7 @@ e593ed9c076230e87ac6 61 - test/ai-sunken.test.mjs
 44dda664e021ae5caad1 62 - test/ai-volcano.test.mjs
 90dc70a4edde8ccbe430 58 - test/ai-war.test.mjs
 a010a72c63cd424e7733 60 - test/ai-works.test.mjs
+20c71c50c0fe2ed5c276 6908 - test/air.test.mjs
 dd8c7e2f2cc077002211 6198 - test/asked.test.mjs
 edb7d33405ffcfccaef8 60 - test/atlas-1.test.mjs
 eee87c1880c79c2ac747 60 - test/atlas-2.test.mjs
@@ -21022,7 +21023,7 @@ e26c3a4727453ad808cf 12811 - test/board.test.mjs
 f0c34e07f549c34fab7d 6300 - test/booth.test.mjs
 54c52128ef6dfc474dd3 6200 - test/browser-harness.js
 d565f3e0e15805cf9db7 2958 - test/camp-check.js
-01b496e0b555b773b477 20198 - test/campaign.test.mjs
+f62199128b82d79ecd0a 20244 - test/campaign.test.mjs
 8c17a6cddc13123f4001 5924 - test/career-foe.test.mjs
 8dd7901f9fd0c077a364 11162 - test/career.test.mjs
 7fb0276194165ad3b1ea 2784 - test/carmodel.test.mjs
@@ -21079,7 +21080,7 @@ bb2c7cbcc977f1aa77bf 2869 - test/gfx-yeti.js
 ccfb8d5fd754690252e1 1948 - test/gfx-yeti2.js
 5efadee8c195e1dfab4e 9921 - test/golf.test.mjs
 abf260ce769222ddec97 4539 - test/gps.test.mjs
-a4ab637a0b02b1ac259d 4456 - test/handling.test.mjs
+1167700cff30b477feab 4549 - test/handling.test.mjs
 56228a8b3abc9274c814 5400 - test/hang-acts.test.mjs
 db5a8f8c1b7eb02154ec 1420 - test/hang-check.js
 464b82714fbf7dfd924c 1721 - test/hang-look.js

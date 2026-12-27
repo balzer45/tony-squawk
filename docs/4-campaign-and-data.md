@@ -71,7 +71,7 @@ What a flamingo wears for them is made of the 25 pieces below, ten looks each: e
 | Aero | Head Crest | Slipstream kicks in sooner and pulls harder |
 | Aero | Neck Cowl | Streamlined for top speed |
 | Aero | Air Brakes | Shorter stopping distance |
-| Aero | Glide Fringe | Longer, floatier jumps |
+| Aero | Glide Fringe | Longer, floatier jumps, and steering in the air: up to 2.4 times as quick, and twice as far to the side on the big flights |
 | Boost | Diet & Lungs | Boost tank, drift charge, boost power |
 | Boost | Nitro Pipes | Faster nitro |
 | Boost | Fuel Gullet | Nitro lasts longer |

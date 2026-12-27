@@ -60,7 +60,7 @@ test('ramp launches a glide; landing is graded by pitch', () => {
   const ramp = (s) => (s > 40 && s < 56 ? ((s - 40) / 16) ** 2 * 1.8 : 0);
   const tr = plane('asphalt', { heightAt: ramp }), grade = (pitch) => drive(at(44, tr), tr, 4, (t, f) => ({ throttle: 1, pitch: pitch(f) })).find((e) => e.type === 'land')?.grade;
   assert.equal(grade((f) => (f.pitch > 0.04 ? 1 : 0)), 'clean');
-  assert.equal(grade(() => 1), 'stumble');
+  assert.equal(grade(() => 1), 'ok', 'a dive held to the ground is safe, and earns nothing'); assert.equal(grade(() => -1), 'stumble');
 });
 
 test('drafting for 1.5 s then pulling out gives a slingshot', () => {

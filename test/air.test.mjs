@@ -1,0 +1,34 @@
+// Steering in the air, and what Aero does for it.
+import test from 'node:test';
+import { assert, NO_INPUT, STEP, createFlamingo, placeOnTrack, stepFlamingo } from './helpers.mjs';
+import { MOMENTS, flight, overGap } from '../src/track/moments.js';
+import { formatCode, trackFromCode } from '../src/track/library.js';
+import { soar } from '../src/sim/FlamingoPhysics.js';
+import { modsFor } from '../src/game/Campaign.js';
+import { gains } from '../src/game/attributes.js';
+
+const sky = { L: 1e6, shoulder: 3, sample: (s) => ({ x: 0, y: -1e4, z: s, psi: 0, kappa: 0, half: 9, bank: 0 }), project(x, z, o) { o.s = z; o.d = -x; }, heightAt: () => -1e4, surfaceAt: () => 'asphalt' };
+const up = (aero, big) => { const f = createFlamingo(0, { mods: modsFor({ aero }) }); placeOnTrack(f, sky, 0, 0); f.y = 0; f.vz = f.speed = 47; f.grounded = false; f.airTime = 0.2; if (big) soar(f, 18, sky); return f; }, go = (f, steer) => { stepFlamingo(f, { ...NO_INPUT, throttle: 1, steer }, STEP, sky); f.events.length = 0; };
+/** Seconds to get five metres to one side, and from there back to the middle. */
+const weave = (aero, big, side = 1) => { const f = up(aero, big); let t = 0, out = 0; while (side * f.d < 5 && t < 5) { go(f, side); t += STEP; } out = t; while (side * f.d > 0 && t < 9) { go(f, -side); t += STEP; } return [out, t - out]; };
+
+test('every stretch of aero makes a bird steer quicker in the air, both ways, in jumps and on the big flights', () => { for (const big of [false, true]) for (const side of [1, -1]) { let was = weave(0, big, side); const first = was; for (const aero of [10, 20, 30, 40, 50]) { const now = weave(aero, big, side); assert.ok(now[0] <= was[0] && now[1] <= was[1], `${big} ${aero}: ${was} ${now}`); was = now; } assert.ok(was[0] < first[0] * 0.7 && was[1] < first[1] * 0.6, `${first} to ${was}`); } });
+test('on a big flight nothing pulls against the stick, and the edge is never hit', () => { for (const aero of [0, 25, 50]) { const f = up(aero, true); let was = 0; f.stats.wallHits = 0; for (let t = 0; t < 4; t += STEP) { go(f, 1); assert.ok(f.d >= Math.min(8, was - 1e-6), 'never back toward the middle while steering out'); was = f.d; } assert.ok(f.d > 8 && f.stats.wallHits === 0, `${aero}: ${f.d}`); } });
+test('hands off, a big flight still finds the middle by itself', () => { for (const aero of [0, 50]) { const f = up(aero, true); for (let t = 0; t < 0.8; t += STEP) go(f, 1); const side = f.d; for (let t = 0; t < 2.5; t += STEP) go(f, 0); assert.ok(Math.abs(f.d) < side); } });
+test('the garage names it', () => { const names = gains({ aero: 3 }, 'aero').map((g) => g.name); assert.ok(names.includes('Air control') && names.includes('Reach on big flights')); assert.ok(!gains({ grip: 3 }, 'grip').some((g) => g.name === 'Air control')); });
+
+test('like an airplane: stick forward goes down, back holds up, and aero does more of both', () => {
+  const drop = (aero, pitch, big) => { const f = up(aero, big); if (!big) f.vy = 6; for (let t = 0; t < 1; t += STEP) { stepFlamingo(f, { ...NO_INPUT, throttle: 1, pitch }, STEP, big ? gap : sky); f.events.length = 0; } return f.y; }, gap = { ...sky, moments: [{ kind: 'leap', s0: -5, s1: 400, hops: [{ a: 0, b: 190, v0: 18 }] }] };
+  for (const big of [false, true]) { let was = [0, big ? 0 : -99], top = -99; for (const aero of [0, 15, 30, 50]) { const mid = drop(aero, 0, big), high = drop(aero, -1, big), now = [mid - drop(aero, 1, big), high - mid]; assert.ok(now[0] > was[0] && (big ? now[1] > was[1] : high > top && now[1] > 0.8), `${big} ${aero}: ${was} ${now}`); was = now; top = high; if (!aero) assert.ok(now[0] > 2 && now[1] > 0.8, `${now}`); } }
+  assert.ok(up(50).T.glideGravity < up(0).T.glideGravity, 'and still floats longer');
+});
+test('no way of holding the stick on a big flight misses the far side', () => {
+  for (const H of [-60, -30, 0, 0.001, 50, 80]) { const f0 = H > 0 ? flight(H, 11) : flight(H, H < 0 ? 1.5 : 28), a = 22, b = a + f0.gap, road = (s) => (H > 0 ? (s >= b ? H : 0) : s > a ? H : 0), T = { ...sky, moments: [{ kind: 'leap', s0: 0, s1: b + 80, hops: [{ a, b, v0: f0.v0 }] }], sample: (s) => ({ x: 0, y: road(s), z: s, psi: 0, kappa: 0, half: 9, bank: 0 }), heightAt: (s) => (s > a && s < b ? -400 : road(s)) };
+    for (const aero of [0, 25, 50]) for (const v of [30, 47, 70]) for (const [n, P] of Object.entries({ down: () => 1, up: () => -1, late: (t) => (t < 1 ? -1 : 1), weave: (t) => Math.sin(t * 5), none: () => 0, pull: (t) => (t < 1.2 ? 1 : -1) })) { const f = createFlamingo(0, { mods: modsFor({ aero }) }); placeOnTrack(f, T, a, 0); f.vz = f.speed = v; soar(f, f0.v0, T); let t = 0, most = 0; while (f.fly && t < 12) { stepFlamingo(f, { ...NO_INPUT, throttle: 1, pitch: P(t), steer: P(t) }, STEP, T); most = Math.max(most, Math.abs(f.riseV)); f.events.length = 0; t += STEP; } assert.ok(f.grounded && f.s >= b - 1 && f.y > road(b + 1) - 0.5, `${H} m, aero ${aero}, ${v} m/s, ${n}: landed at ${f.s.toFixed(0)} of ${b.toFixed(0)}, ${f.y.toFixed(1)} high`); assert.ok(f.s < b + 75, `${H} ${aero} ${n}: ${f.s - b} too far`); } }
+});
+test('diving at the road does not end in a stumble', () => { for (const aero of [0, 25, 50]) { const flat = { ...sky, sample: (s) => ({ ...sky.sample(s), y: 0 }), heightAt: () => 0 }, f = createFlamingo(0, { mods: modsFor({ aero }) }); placeOnTrack(f, flat, 0, 0); f.vz = f.speed = 45; f.grounded = false; f.airTime = 0.16; f.vy = 9; let got = null; for (let t = 0; t < 4 && !got; t += STEP) { stepFlamingo(f, { ...NO_INPUT, throttle: 1, pitch: 1 }, STEP, flat); got = f.events.find((e) => e.type === 'land'); f.events.length = 0; } assert.notEqual(got.grade, 'stumble', `${aero}`); } });
+test('on real roads every flight ends on the far side, whatever the stick does', () => {
+  const seen = new Set(), kinds = Object.keys(MOMENTS).filter((k) => MOMENTS[k].fly), mods = [0, 50].map((aero) => modsFor({ aero })); for (const kind of kinds) for (let n = 0; n < 60 && !seen.has(kind); n++) { const t = trackFromCode(formatCode({ biome: MOMENTS[kind].home, seed: `AIR-${n}`, lap: 60 })), q = t.moments?.find((o) => o.kind === kind); if (!q) continue; seen.add(kind);
+    for (const m of mods) for (const [p, st] of [[1, 0], [-1, 0], [1, 1], [-1, -1], [0, 1], [0, 0]]) for (const h of q.hops) { const f = createFlamingo(0, { mods: m }); placeOnTrack(f, t, h.a, 0); f.vx *= 1; f.speed = 47; soar(f, h.v0, t); let k = 0, low = 1e9; while (f.fly && k++ < 1500) { stepFlamingo(f, { ...NO_INPUT, throttle: 1, pitch: p, steer: st }, STEP, t); f.events.length = 0; if (f.fly && overGap(t, f.s)) low = Math.min(low, f.y - t.sample(f.s).y); } const far = (((f.s - h.b) % t.L) + t.L) % t.L; assert.ok(f.grounded && far < 90, `${kind} ${p} ${st}: ${far.toFixed(0)} m past`); assert.ok(low > -1, `${kind} ${p} ${st}: ${low.toFixed(1)} above the road below`); } }
+  assert.equal(seen.size, kinds.length, `not seen: ${kinds.filter((k) => !seen.has(k))}`);
+});

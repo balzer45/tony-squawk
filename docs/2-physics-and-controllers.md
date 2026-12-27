@@ -72,7 +72,8 @@ Boosts push with `clamp(3·(limit − u), 0, 20)`. A weaker burst never shortens
 - **Brake:** `24·(0.5 + 0.5·grip) + 0.006·u²`. The second term is the flared wings. 45 m/s to rest takes 1.4 s. Held at a standstill for 0.15 s, it becomes a backwards shuffle, up to 9 m/s.
 - **Draft:** sit 2.5 to 16 m behind a bird, within 2.2 m sideways, for 1.5 s. Drag drops 38% and the tank fills. Pulling out fires a ×1.17 slingshot for 1 s.
 - **Nitro:** burns 0.34 of a tank per second at ×1.27. Drifts, drafts, pads and clean landings refill it.
-- **Jumps:** the bird leaves the ground whenever its ballistic path rises above the road. Gravity is 22, or 14 gliding. The nose floats up by itself; ease forward to match the slope.
+- **Jumps:** the bird leaves the ground whenever its ballistic path rises above the road. Gravity is 22, or 14 gliding. The nose floats up by itself; ease forward to match the slope. The stick flies the bird like an airplane: forward brings the path down, back holds it up a little longer (never below 30% of the gliding gravity), and Aero makes both stronger, along with steering in the air (`airTurn`). A dive levels out close above the ground: it never ends in a stumble, but only easing off in time makes it a clean landing.
+- **Big flights:** the path over a gap is the same for everybody, and `climb` lets the stick go above and below it (`airReach`), with room that closes before the far side, so nobody falls short. Sideways the bird follows the road below, on whichever side the stick asks for.
 
 | Landing error | Result |
 |---|---|
@@ -112,7 +113,7 @@ There are four seats and two keyboard layouts. Players 1 and 2 own a layout each
 | Squawk (rattles rivals within 13 m) | Triangle | E | . |
 | Camera | D-pad up, touchpad | C | M |
 | Reset to track | D-pad down | R | Backspace |
-| Nose down / up | Stick forward / back | G / T | ] / [ |
+| Fly down / up | Stick forward / back | G / T | ] / [ |
 
 In party mode: left stick moves, right stick aims, Cross jumps (hold to glide), Circle or R1 dashes, R2 fires. Each game shows its controls first.
 

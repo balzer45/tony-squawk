@@ -30,6 +30,8 @@ export const BASE = Object.freeze({
   wingDrag: 0.006,          // air-brake, multiplied by v squared
   downforce: 0,             // extra grip per (v / vMax) squared
   gravity: 22, glideGravity: 14,
+  airTurn: 0.55,            // how fast the path bends to the stick in the air, rad/s; big flights answer four times as quickly, and the nose follows its root
+  airReach: 3,              // on a big flight: metres to the side it heads for, twelve metres on, at full stick; up and down it is two and a half times as much
   // Diet / Lungs (nitro)
   tankMax: 1, nitroBurn: 0.34, nitroMul: 1.27, boostMul: 1,
   // Knees & Ankles (suspension)

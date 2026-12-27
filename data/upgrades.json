@@ -3,7 +3,7 @@
   "upgrades": {
     "engine": {"name": "Engine", "role": "Everything that makes you fast in a straight line"},
     "grip": {"name": "Grip", "role": "Everything that keeps you on the road, in bends, in drifts and off the road"},
-    "aero": {"name": "Aero", "role": "Everything the wind does for you: braking, slipstream, long jumps"},
+    "aero": {"name": "Aero", "role": "Everything the wind does for you: braking, slipstream, long jumps and steering in the air"},
     "boost": {"name": "Boost", "role": "Everything about nitro, drift boosts and boost pads"},
     "balance": {"name": "Balance", "role": "Everything that takes bumps, landings and hills in stride"}
   },
@@ -23,7 +23,7 @@
     "crest": {"group": "aero", "name": "Head Crest", "role": "Slipstream kicks in sooner and pulls harder", "perLevel": {"draftTime": {"mul": -0.08}, "draftDrag": {"mul": -0.05}}, "more": {"draftTime": {"mul": -0.06}, "draftDrag": {"mul": -0.03}}},
     "neck": {"group": "aero", "name": "Neck Cowl", "role": "Streamlined for top speed", "perLevel": {"vMax": {"mul": 0.005}}, "more": {"vMax": {"mul": 0.0025}}},
     "brakes": {"group": "aero", "name": "Air Brakes", "role": "Shorter stopping distance", "perLevel": {"brake": {"mul": 0.05}}, "more": {"brake": {"mul": 0.025}}},
-    "glider": {"group": "aero", "name": "Glide Fringe", "role": "Longer, floatier jumps", "perLevel": {"glideGravity": {"mul": -0.04}}, "more": {"glideGravity": {"mul": -0.02}}},
+    "glider": {"group": "aero", "name": "Glide Fringe", "role": "Longer, floatier jumps that go where you steer", "perLevel": {"glideGravity": {"mul": -0.04}, "airTurn": {"mul": 0.2}, "airReach": {"mul": 0.14}}, "more": {"glideGravity": {"mul": -0.02}, "airTurn": {"mul": 0.08}, "airReach": {"mul": 0.06}}},
     "diet": {"group": "boost", "core": true, "name": "Diet & Lungs", "role": "Boost tank, drift charge, boost power", "perLevel": {"tankMax": {"mul": 0.12}, "driftChargeRate": {"mul": 0.07}, "boostMul": {"mul": 0.06}}, "more": {"tankMax": {"mul": 0.06}, "driftChargeRate": {"mul": 0.035}, "boostMul": {"mul": 0.03}}},
     "nitro": {"group": "boost", "name": "Nitro Pipes", "role": "Faster nitro", "perLevel": {"nitroMul": {"mul": 0.008}}, "more": {"nitroMul": {"mul": 0.004}}},
     "gullet": {"group": "boost", "name": "Fuel Gullet", "role": "Nitro lasts longer", "perLevel": {"nitroBurn": {"mul": -0.05}}, "more": {"nitroBurn": {"mul": -0.035}}},

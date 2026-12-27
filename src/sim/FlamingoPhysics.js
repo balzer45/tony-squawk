@@ -2,7 +2,7 @@
 // Heading psi: forward = (sin psi, cos psi) in xz. Positive yaw turns LEFT, so steer (+right) is negated.
 import { clamp, lerp, damp, dampAngle, wrapAngle, smoothstep, DEG } from '../core/math.js';
 import { FLY, overGap, sticky } from '../track/moments.js';
-import { SURFACES, BURSTS, SLINGSHOT, PAD, LAUNCH, buildTuning } from './tuning.js';
+import { SURFACES, BURSTS, SLINGSHOT, PAD, LAUNCH, BASE, buildTuning } from './tuning.js';
 
 export const NO_INPUT = Object.freeze({
   throttle: 0, brake: 0, steer: 0, pitch: 0, drift: false, boost: false, lookBack: false,
@@ -18,7 +18,7 @@ export function createFlamingo(id, opts = {}) {
     drift: { mode: 'none', dir: 0, charge: 0, tier: 0, held: false },
     boost: { t: 0, mul: 1, tier: 0 }, tank: 0.35, nitro: false,
     draft: { t: 0, active: false, target: -1 },
-    fly: 0, near: 0, settleT: 0, revT: 0, stuckT: 0, wrongT: 0,
+    fly: 0, rise: 0, riseV: 0, near: 0, settleT: 0, revT: 0, stuckT: 0, wrongT: 0,
     padT: 0, s: 0, d: 0, dist: 0, surface: 'asphalt',
     stats: { topSpeed: 0, driftDist: 0, driftScore: 0, airTime: 0, wallHits: 0, resets: 0 },
     events: [],
@@ -54,6 +54,16 @@ function startBoost(f, b, tier) {
 /** How fast the road falls away under a bird moving as it is now: 0 on the flat and uphill, below 0 on the way down. */
 function groundRate(track, f) { const c = track.sample(f.s), g = (track.heightAt(f.s + 1.5, f.d) - track.heightAt(f.s - 1.5, f.d)) / 3; return clamp(g * (f.vx * Math.sin(c.psi) + f.vz * Math.cos(c.psi)), -FALL, 0); }
 const FALL = 30;
+
+/** Gravity in a jump. The stick flies the bird like an airplane: forward sends it down, back holds it up a little longer, both more so with better wings. */
+const stickGravity = (T, nose, stick) => Math.max(0.3 * T.glideGravity, T.glideGravity * (1 - 0.4 * nose) + stick * T.airTurn * (stick > 0 ? 16 : 4));
+/** Up and down on a big flight: rise is how far above its usual path a bird is. The room for it closes again before the far side, so nobody falls short of it. Past that the stick can only bring it down sooner. */
+function climb(f, stick, track, ground, dt) {
+  const T = f.T, fast = 3 * T.airReach, h = overGap(track, f.s), was = f.rise, v0 = f.riseV; let v = damp(v0, h ? -stick * fast : -Math.max(0, stick) * fast, 4 * T.airTurn, dt);
+  if (h && !stick) v = damp(v0, clamp(-f.rise * 0.8, -fast, fast), 4 * T.airTurn, dt); let to = was + v * dt;
+  if (h) { const room = Math.min(2.5 * T.airReach, 0.7 * fast * Math.max(0, (h.b - 5 - f.s) / Math.max(20, f.speed))); to = clamp(to, -Math.min(room, Math.max(0, f.y - was - ground - 4)), room); }
+  f.rise = to; f.riseV = (to - was) / dt; f.vy += f.riseV - v0;
+}
 
 const torque = (rpm) => 0.7 + 0.3 * Math.sin(Math.PI * clamp(rpm, 0, 1));
 
@@ -185,8 +195,9 @@ export function stepFlamingo(f, inp, dt, track) {
     f.vx = fx * u + rx * w1; f.vz = fz * u + rz * w1;
   } else {
     // Airborne: wings give a little authority over heading and path.
-    let turn = -steer * (D.mode === 'hop' ? 1.1 : 0.55) * dt;
-    if (f.fly) { const c = track.sample(f.s + 12); turn += wrapAngle(Math.atan2(c.x - Math.cos(c.psi) * f.d * 0.9 - f.x, c.z + Math.sin(c.psi) * f.d * 0.9 - f.z) - Math.atan2(f.vx, f.vz)) * Math.min(1, 2.2 * dt); f.psi = dampAngle(f.psi, Math.atan2(f.vx, f.vz), 3, dt); }   // a long flight follows the road below by itself
+    let turn = -steer * (D.mode === 'hop' ? 1.1 : T.airTurn) * dt;
+    if (!f.fly && D.mode !== 'hop' && turn * wrapAngle(track.sample(f.s).psi - Math.atan2(f.vx, f.vz)) > 0) turn *= 1 + 0.6 * clamp(T.airTurn / BASE.airTurn - 1, 0, 1);   // steering back in line with the road: what good wings help with most
+    if (f.fly) { const c = track.sample(f.s + 12), room = Math.max(Math.abs(f.d), c.half + track.shoulder - 2.8), to = clamp(f.d * (steer * f.d > 0 ? lerp(0.9, 1, Math.abs(steer)) : 0.9) + steer * T.airReach, -room, room); turn = wrapAngle(Math.atan2(c.x - Math.cos(c.psi) * to - f.x, c.z + Math.sin(c.psi) * to - f.z) - Math.atan2(f.vx, f.vz)) * Math.min(1, 4 * T.airTurn * dt); f.psi = dampAngle(f.psi, Math.atan2(f.vx, f.vz), 3, dt); }   // a long flight follows the road below by itself, on whichever side of it the stick asks for, and never into its edge
     f.psi += turn;
     const th = Math.atan2(f.vx, f.vz) + turn;
     v = f.fly ? damp(v, clamp(v, FLY.v * FLY.lo, FLY.v * FLY.hi), 5, dt) : Math.max(0, v + (a + (f.airTime > 0.15 ? -4 * f.pitch : 0)) * dt); if (f.fly) v = Math.max(v, FLY.v * FLY.lo);
@@ -254,14 +265,15 @@ export function stepFlamingo(f, inp, dt, track) {
   } else {
     f.airTime += dt;
     const gliding = f.airTime > 0.15 && D.mode !== 'hop';
-    if (f.fly) { f.pitch = damp(f.pitch, clamp(f.vy * 0.022, -0.75, 0.7), 5, dt); f.stats.airTime += dt; } else if (gliding) {
-      // The nose floats up on its own; ease forward to match the ground and stick the landing.
+    if (f.fly) { climb(f, clamp(inp.pitch, -1, 1), track, c.y, dt); f.pitch = damp(f.pitch, clamp(f.vy * 0.022, -0.75, 0.7), 5, dt); f.stats.airTime += dt; } else if (gliding) {
+      // The nose floats up on its own; ease forward to match the ground and stick the landing. A dive levels out close above the ground: no stumble, but only easing off makes it a clean landing.
       f.pitch = Math.abs(inp.pitch) > 0.15
-        ? clamp(f.pitch - inp.pitch * 2.2 * dt, -0.7, 0.7)
+        ? clamp(f.pitch - inp.pitch * 2.2 * Math.sqrt(T.airTurn / BASE.airTurn) * dt, -0.7, 0.7)
         : f.pitch + clamp(0.35 - f.pitch, -0.6 * dt, 0.6 * dt);
       f.stats.airTime += dt;
     }
-    f.vy -= (f.fly ? FLY.g : gliding ? T.glideGravity * (1 - 0.4 * f.pitch) : T.gravity) * dt;
+    if (gliding && !f.fly && inp.pitch > 0.15) { const near = (f.y - hG) / Math.max(1, -f.vy), low = lerp(slope - 0.3, -0.7, smoothstep(0.1, 0.4, near)); if (f.pitch < low) f.pitch = Math.min(low, f.pitch + 5 * dt); }
+    f.vy -= (f.fly ? FLY.g : gliding ? stickGravity(T, f.pitch, clamp(inp.pitch, -1, 1)) : T.gravity) * dt;
     f.y += f.vy * dt;
     if (f.y <= hG) {
       const fall = groundRate(track, f), impact = Math.max(0, fall - f.vy);   // on a downhill the ground is falling too: land on it, do not bounce off it
@@ -297,7 +309,7 @@ export function erupt(f, type = 'geyser') {
 /** Thrown forward and up by a launcher: no speed lost, wings open at once. */
 export function fling(f, v) { f.grounded = false; f.airTime = 0.16; f.vy = v; f.pitch = f.slope + 0.2; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0, over: false }); startBoost(f, LAUNCH, 2); }
 /** Off the lip of a giant moment: always hard enough to reach the far side, whatever speed the bird came at. */
-export function soar(f, v0, track) { const c = track.sample(f.s), v = Math.max(FLY.v * FLY.lo, Math.min(FLY.v * FLY.hi, f.speed)); f.grounded = false; f.airTime = 0.16; f.fly = 1; f.vy = v0; f.y = Math.max(f.y, c.y); f.vx = Math.sin(c.psi) * v; f.vz = Math.cos(c.psi) * v; f.speed = v; f.psi = c.psi; f.boost.t = 0; f.boost.mul = 1; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0, over: false }); f.events.push({ type: 'soar' }); }
+export function soar(f, v0, track) { const c = track.sample(f.s), v = Math.max(FLY.v * FLY.lo, Math.min(FLY.v * FLY.hi, f.speed)); f.grounded = false; f.airTime = 0.16; f.fly = 1; f.rise = f.riseV = 0; f.vy = v0; f.y = Math.max(f.y, c.y); f.vx = Math.sin(c.psi) * v; f.vz = Math.cos(c.psi) * v; f.speed = v; f.psi = c.psi; f.boost.t = 0; f.boost.mul = 1; Object.assign(f.drift, { mode: 'none', charge: 0, tier: 0, over: false }); f.events.push({ type: 'soar' }); }
 export const geyserState = (g, time) => { const t = (((time + g.phase) % g.period) + g.period) % g.period; return t < 1.1 ? 'erupt' : t > g.period - 0.9 ? 'warn' : 'idle'; };
 
 /** Slipstream: sit in the wake for draftTime, then pull out for a slingshot. */
