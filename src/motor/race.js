@@ -2,6 +2,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { GRAND, STOCK, venueOf } from './venues.js';
 import { packGround } from './feel.js';
+import { easedBy, steward, unsafe } from './steward.js';
 import { along, headingAt, locate, near0, place, surface, trackOf } from './track.js';
 import { TIRES, drive, fit, newCar, wakeAt } from './physics.js';
 import { callIn, firstPlan, linesOf, putOff, startPlan, stopDone, turnPlan } from './strategy.js';
@@ -51,7 +52,7 @@ export function motorGame(kind, info) {
         const c = newCar(spec, { tire: compound, fuel: grand ? clamp((o.laps * T.len) / 305000 + 0.06, 0.1, 1) : 1 }); fit(c, compound, undefined, grand ? 85 : 78);
         const sk = clamp(b.skill, 0.02, 1.06); b.mind = { t: 0, inp: {}, spec, c, p: {}, env: { air: 1, down: 1, front: 0, side: 0, twist: 0 }, ctl: {}, assists, was: {}, pace: (grand ? 0.65 + 0.315 * sk ** 1.1 : 0.835 + 0.15 * sk ** 0.85) + s.rng.range(-0.006, 0.006), quick: dev?.[4] ?? 0, halt: line && o.halt?.[i] > 0 ? o.halt[i] * o.laps * T.len : 0, gas: own ? 1 : Math.min(1, grand ? 0.58 + 0.42 * sk ** 1.3 : 0.86 + 0.14 * sk), lane: null, laneT: 0, think: s.rng.range(0, 0.2), fault: 0, stuck: 0, prev: 0, warn: 0 };
         if (!own) b.mind.pace *= pacedBy(dev); b.dropped = line && s.rules ? o.drop?.[i] ?? 0 : 0;
-        Object.assign(b, { run: 0, lap: -1, d: 0, at: 0, steerW: 0, rpm: spec.idle, gear: 1, thr: 0, brk: 0, lat: 0, lon: 0, skid: 0, wing: 0, store: 1, boosting: 0, over: false, pit: 0, pitReq: false, stops: 0, tire: compound, tires: [0, 0, 0, 0], heats: [80, 80, 80, 80], flat: [0, 0, 0, 0], fuel: 1, water: 88, dent: [0, 0, 0, 0, 0], bent: 0, under: 0, rub: 0, off: false, dead: false, dnf: false, fin: 0, pen: 0, owed: 0, warns: 0, best: 0, last: 0, from: 0, gap: 0, points: 0, blue: false, kinds: [compound], row: 0, plan: grand ? { tire: s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : compound === 'hard' ? 'medium' : 'hard', fix: true } : { tires: 4, fuel: 1, wedge: 0, fix: true }, job: null, auto: true, hold: 0, place: i + 1, camera: VIEWS[b.cars?.view]?.[2] ?? 0, held: {} });
+        Object.assign(b, { run: 0, lap: -1, d: 0, at: 0, steerW: 0, rpm: spec.idle, gear: 1, thr: 0, brk: 0, lat: 0, lon: 0, skid: 0, wing: 0, store: 1, boosting: 0, over: false, pit: 0, pitReq: false, stops: 0, tire: compound, tires: [0, 0, 0, 0], heats: [80, 80, 80, 80], flat: [0, 0, 0, 0], fuel: 1, water: 88, dent: [0, 0, 0, 0, 0], bent: 0, under: 0, rub: 0, orange: false, off: false, dead: false, dnf: false, fin: 0, pen: 0, owed: 0, warns: 0, best: 0, last: 0, from: 0, gap: 0, points: 0, blue: false, kinds: [compound], row: 0, plan: grand ? { tire: s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : compound === 'hard' ? 'medium' : 'hard', fix: true } : { tires: 4, fuel: 1, wedge: 0, fix: true }, job: null, auto: true, hold: 0, place: i + 1, camera: VIEWS[b.cars?.view]?.[2] ?? 0, held: {} });
       });
       // The grid. Qualifying is worked out for the computers and, unless the players drive for it, they start where the menu said.
       const people = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0).sort((a, b) => b.mind.pace + 0 - a.mind.pace); rest.forEach((b, i) => { b.mind.q = i + s.rng.range(-3, 3); }); rest.sort((a, b) => a.mind.q - b.mind.q); const where = o.grid === 'front' ? 0 : o.grid === 'back' ? rest.length : Math.floor(rest.length / 2); s.order = [...rest.slice(0, where), ...people, ...rest.slice(where)].map((b) => b.id); s.order = dropped(s, s.order); s.order.forEach((id, i) => { s.birds[id].place = s.birds[id].from = i + 1; });
@@ -92,7 +93,7 @@ function advance(s, dt) {
   if (s.flag === 'plan') { planStep(s, dt); publish(s, dt); return; }
   if (s.flag === 'quali') qualiStep(s, dt); else if (s.flag !== 'grid') s.clock += dt;
   if (s.flag === 'grid') gridStep(s, dt); if (s.pace) paceCar(s, dt); if (s.caution) cautionStep(s, dt);
-  air(s); for (const b of A) if (!b.gone) driveOne(s, b, dt); touch(s); for (const b of A) if (!b.gone) lapsOf(s, b, dt); ranking(s); if (s.flag !== 'quali') referee(s, dt); publish(s, dt);
+  air(s); for (const b of A) if (!b.gone) driveOne(s, b, dt); touch(s); for (const b of A) if (!b.gone) lapsOf(s, b, dt); ranking(s); if (s.flag !== 'quali') referee(s, dt); else watch(s, dt); publish(s, dt);
 }
 /** Before the start: every player goes over the race with the crew. Several players do it at the same time, and nobody waits for ever. */
 function planning(s) { const P = people(s).filter((b) => !b.dnf); if (!P.length) return ready(s); s.flag = 'plan'; s.t = 0; for (const b of P) { b.book = firstPlan(s, b, b.cars?.grand?.tire ?? 'medium'); b.mind.was.jump = b.mind.was.fire = true; } }
@@ -162,6 +163,7 @@ function driveOne(s, b, dt) {
   else if (inPits) void 0; else if (paced && b.auto) { pacing(s, b, M); } else if (s.caution && b.auto) steerTo(spec, T, c, b, p, { d: b.hold2, cap: s.caution.step === 'slow' ? Math.max(paceOf2(s), v - 9 * dt - 0.4) : paceOf2(s) }, planFor(s, b, M), I);
   else if (b.fin) steerTo(spec, T, c, b, p, { k: 0.72, cap: 45 }, planFor(s, b, M), I);
   else if (me && !s.self) { mine = true; hands(s, b, M, inp, v); } else if (s.flag === 'grid') { I.thr = grand && s.lights > 3 ? 0.2 : 0; I.brk = 1; I.steer = 0; } else rival(s, b, M, v, dt);
+  if (!me && s.spots?.length && !b.pit && !b.auto) { const e = easedBy(s, b), cap = along(T, planFor(s, b, M).v, p.s) * e; if (e < 1 && v > cap) { I.thr = Math.min(I.thr, 0.1); if (v > cap + 5) I.brk = Math.max(I.brk, 0.2); } }
   if (s.vsc > 0 && !b.pit) { const cap = along(T, planFor(s, b, M).v, p.s) * 0.62; if (v > cap) { I.thr = Math.min(I.thr, 0.05); if (v > cap + 4) I.brk = Math.max(I.brk, 0.25); } }
   if (M.react > 0) { M.react -= dt; I.thr = 0; }
   if (s.flag === 'grid' && grand && !me) { I.brk = 1; I.thr = 0; }
@@ -179,7 +181,7 @@ function driveOne(s, b, dt) {
   // A car nobody drives would creep round for ever: 45 seconds of racing without a touch and it is parked.
   if (me && !b.auto && !b.pit && !b.fin && !b.dnf && (s.flag === 'green' || s.flag === 'quali')) { M.idle = inp.throttle > 0.05 || inp.brake > 0.05 || Math.abs(inp.steer ?? 0) > 0.05 ? 0 : (M.idle ?? 0) + dt; if (M.idle > 45) { b.dnf = true; b.gone = true; s.say(b, 'Nobody is driving. The car is parked', '#ff5c5c'); } }
   if (M.halt && b.run > M.halt && !b.dead && !b.fin && !b.pit && s.flag === 'green') { M.halt = 0; b.dead = true; c.dead = true; s.say(b, 'Something broke in the engine', '#ff5c5c'); s.tell(b, 'puncture'); }
-  if (b.dead && !b.dnf) { M.deadT = (M.deadT ?? 0) + dt; if (M.deadT > 5 || v < 0.5) { b.dnf = true; s.say(b, 'The car is done. You are out of the race', '#ff5c5c'); if (s.flag === 'green') hazard(s, b, 2); } } if (b.dnf) { M.outT = (M.outT ?? 0) + dt; if (M.outT > 9 || s.caution?.step === 'stops') b.gone = true; }
+  if (b.dead && !b.dnf) { M.deadT = (M.deadT ?? 0) + dt; if (M.deadT > 5 || v < 0.5) { b.dnf = true; s.say(b, 'The car is done. You are out of the race', '#ff5c5c'); } } if (b.dnf) { M.outT = (M.outT ?? 0) + dt; if (M.outT > 9 || s.caution?.step === 'stops') b.gone = true; }
 }
 /** Long straights, where the wings of a formula car may lie flat. */
 export function zonesOf(T) { const n = T.n, on = new Uint8Array(n); let run = 0; for (let i = 0; i < n * 2; i++) { if (Math.abs(T.K[i % n]) < 1 / 650) run++; else { if (run * T.ds > 330) for (let k = 14; k < run - Math.ceil(30 / T.ds); k++) on[(i - run + k + n * 2) % n] = 1; run = 0; } } return on; }
@@ -271,7 +273,7 @@ function tapped(s, b, M, J, dt) {
 /** When will this computer driver stop? */
 function strategy(s, b, M) { const grand = M.spec.kind === 'grand', left = s.laps - Math.max(0, b.lap); if (!grand) { b.stopAt = null; return; } if (b.kinds.length === 1 || !s.twoKinds) b.stopAt = b.stopAt ?? null; const list = left > 12 / Math.max(1, s.scale / 3) ? ['hard', 'medium'] : ['medium', 'soft']; b.plan.tire = s.wet > 0.6 ? 'wet' : s.wet > 0.15 ? 'inter' : list.find((t) => t !== b.tire) ?? 'hard'; }
 function wantsPit(s, b, M) {
-  const c = M.c, u = Math.max(c.u0, c.u1, c.u2, c.u3), left = s.laps - b.lap, flat = Math.max(c.f0, c.f1, c.f2, c.f3), burn = b.burn || (M.spec.tank * 0.03 * s.scale) / 2; if (left <= 1) return false; if (flat > 0.3 || (c.dent.front > 0.5 && left > 3)) return true; if (M.spec.kind !== 'grand') return c.fuel < burn * 1.6 && left > c.fuel / burn || (u > 0.92 && left > 6);
+  const c = M.c, u = Math.max(c.u0, c.u1, c.u2, c.u3), left = s.laps - b.lap, flat = Math.max(c.f0, c.f1, c.f2, c.f3), burn = b.burn || (M.spec.tank * 0.03 * s.scale) / 2; if (left <= 1) return false; if (flat > 0.3 || (left > 3 && (c.dent.front > 0.5 || unsafe(M.spec.kind, c)))) return true; if (M.spec.kind !== 'grand') return c.fuel < burn * 1.6 && left > c.fuel / burn || (u > 0.92 && left > 6);
   if (s.twoKinds && b.kinds.length < 2) { b.stopAt ??= Math.max(1, Math.round(s.laps * ({ soft: 0.3, medium: 0.45, hard: 0.62 }[b.tire] ?? 0.4) + s.rng.range(-1, 1) * Math.max(0.6, s.laps * 0.06))); if (b.lap >= b.stopAt || left <= 2) return true; } return u > 0.88 && left > 3;
 }
 
@@ -333,18 +335,19 @@ function penalty(s, b, secs, why) { if (T0(s) === 'grand') { b.pen += secs; b.ow
 
 /** Something is lying about on the road. how: 1 a hard crash, 2 a dead car. */
 function hazard(s, b, how) {
-  if (!s.rules || s.caution || s.flag !== 'green' || s.checkered || s.since < 5) return; if (grandOf(s)) { if (how === 2 && !s.safety) { s.vsc = 0; caution(s, `Safety car. ${b.name} is out`); } else if (!(s.vsc > 0) && b.mind.c.vx < 12) { s.vsc = 12; everyone(s, 'Virtual safety car. Slow down', '#ffd21f'); } } else caution(s, `Caution! Trouble for ${b.name}`);
+  if (!s.rules || s.caution || s.flag !== 'green' || s.checkered || (how !== 2 && s.since < 5)) return; if (grandOf(s)) { if (how === 2 && !s.safety) { s.vsc = 0; caution(s, `${b.name} is on fire`); } else if (!(s.vsc > 0) && b.mind.c.vx < 12) { s.vsc = 12; everyone(s, 'Virtual safety car. Slow down', '#ffd21f'); } } else caution(s, how === 2 ? `${b.name} is on fire` : `Caution! Trouble for ${b.name}`);
 }
+const watch = (s, dt) => steward(s, dt, { full: (b) => hazard(s, b, 2), tell: (text, color) => everyone(s, text, color) });
 function referee(s, dt) {
-  const T = s.track, grand = grandOf(s); if (s.vsc > 0) { s.vsc -= dt; if (s.vsc <= 0) everyone(s, 'Virtual safety car over', '#4fe07f'); }
+  watch(s, dt); const T = s.track, grand = grandOf(s); if (s.vsc > 0) { s.vsc -= dt; if (s.vsc <= 0) everyone(s, 'Virtual safety car over', '#4fe07f'); }
   if (s.flag === 'green' && !s.checkered) for (const b of s.birds) { if (b.gone || b.pit || b.fin) continue; const M = b.mind, c = M.c, v = hyp(c.vx, c.vy), turned = Math.cos(b.psi - T.H[M.p.i]) < 0.35, w = T.hw[M.p.i];
-    if ((turned && v > 2) || (v < 4 && Math.abs(b.d) < w + 3)) M.trouble = (M.trouble ?? 0) + dt; else M.trouble = 0; if (M.trouble > (grand ? 2.4 : T.oval ? 1.1 : 3.6) && s.since > (T.oval ? 12 : 25)) hazard(s, b, 1);
+    if ((turned && v > 2) || (v < 4 && Math.abs(b.d) < w + 3)) M.trouble = (M.trouble ?? 0) + dt; else M.trouble = 0; if (M.trouble > (grand ? 2.4 : T.oval ? 1.1 : 3.6) && s.since > (T.oval ? 6 : 10)) hazard(s, b, 1);
     // Track limits: all four wheels over the white line, and not because of a crash.
     if (grand && s.rules) { const out = Math.abs(b.d) > w + M.spec.wide / 2 + 0.25; if (out && !M.out && v > 25) { M.out = true; b.cut = true; if (b.human >= 0 && ++b.warns >= 4) { b.warns = 3; penalty(s, b, 5, 'Track limits'); } else if (b.human >= 0) s.say(b, `Track limits, warning ${b.warns}${b.warns === 3 ? '. The next one costs 5 seconds' : ''}`, '#ffb51c'); } else if (!out) M.out = false; }
     // On the two biggest ovals the apron is out of bounds for passing.
     if (!grand && s.rules && T.V.type === 'super' && b.d < -w - 1.6 && !b.pitReq && v > 40) { M.low = (M.low ?? 0) + dt; if (M.low > 0.5 && !M.lowSaid) { M.lowSaid = 6; s.say(b, 'Stay above the yellow line', '#ffd21f'); M.lowRank = b.place; } } else M.low = 0; if (M.lowSaid > 0) { M.lowSaid -= dt; if (M.lowSaid <= 0) { if (b.place < M.lowRank && b.human >= 0) penalty(s, b, 0, 'Passing below the yellow line'); M.lowSaid = 0; } }
   }
-  if (s.checkered) { const P = people(s), done = P.length ? P.every((b) => b.fin || b.dnf) : s.birds.some((b) => b.fin); s.tail = (s.tail ?? 0) + (done ? dt : 0); if (s.tail > 7 || s.clock - s.flagAt > 240 || s.birds.every((b) => b.fin || b.dnf)) s.flag = 'over'; } else if (s.birds.every((b) => b.dnf || b.gone) || (people(s).length && people(s).every((b) => b.dnf) && (s.tail = (s.tail ?? 0) + dt) > 9)) s.flag = 'over';
+  if (s.checkered) { const P = people(s), done = P.length ? P.every((b) => b.fin || b.dnf) : s.birds.some((b) => b.fin); s.tail = (s.tail ?? 0) + (done ? dt : 0); if (s.tail > 7 || s.clock - s.flagAt > 240 || (s.birds.every((b) => b.fin || b.dnf) && (s.flag !== 'yellow' || s.tail > 4))) s.flag = 'over'; } else if (s.birds.every((b) => b.dnf || b.gone) || (people(s).length && people(s).every((b) => b.dnf) && (s.tail = (s.tail ?? 0) + dt) > 9)) s.flag = 'over';
 }
 function endStage(s) { const n = ++s.stage; s.order.slice(0, 10).forEach((id, i) => { s.birds[id].points += STAGE_POINTS[i]; s.birds[id].stageWins = (s.birds[id].stageWins ?? 0) + (i === 0 ? 1 : 0); }); const W = s.birds[s.order[0]]; people(s).forEach((b) => { if (b.place <= 10) s.say(b, `Stage ${n}: ${nth(b.place)}, ${STAGE_POINTS[b.place - 1]} points`, '#7ff5c0'); }); caution(s, `Stage ${n} goes to ${W.name}`, true); }
 
@@ -352,7 +355,7 @@ function endStage(s) { const n = ++s.stage; s.order.slice(0, 10).forEach((id, i)
 function caution(s, why, planned = false) {
   if (s.caution) return; const T = s.track, grand = grandOf(s); if (s.white && !planned) { if (!grand) { s.flag = 'yellow'; s.checkered = true; s.flagAt = s.clock; everyone(s, 'Caution on the last lap. The race is over', '#ffd21f'); for (const b of s.birds) if (!b.fin && !b.dnf) { b.fin = ++s.finishers; b.laps = Math.floor(b.run / T.len); b.time2 = s.clock + b.place * 0.001; b.auto = true; } } return; }
   // The field is frozen the moment the yellow comes out.
-  s.flag = 'yellow'; s.caution = { step: 'slow', t: 0, why, planned }; s.count = (s.count ?? 0) + 1; s.vsc = 0; const L = s.birds[s.order[0]]; s.lead = Math.max(s.lead, L.lap); for (const b of s.birds) { b.auto = true; b.hold2 = clamp(b.d, -T.hw[0] + 1.5, T.hw[0] - 1.5); b.down = Math.max(0, Math.floor((L.run - b.run) / T.len)); b.choice = null; s.tell(b, 'yellow'); } everyone(s, why, '#ffd21f'); if (!grand && !planned) { const lucky = s.order.map((id) => s.birds[id]).find((b) => b.down > 0 && !b.dnf); if (lucky) { lucky.down--; s.say(lucky, 'Free pass! You get a lap back', '#7ff5c0'); } }
+  s.flag = 'yellow'; s.caution = { step: 'slow', t: 0, why, planned }; s.count = (s.count ?? 0) + 1; s.vsc = 0; const L = s.birds[s.order[0]]; s.lead = Math.max(s.lead, L.lap); for (const b of s.birds) { b.auto = true; b.hold2 = clamp(b.d, -T.hw[0] + 1.5, T.hw[0] - 1.5); b.down = Math.max(0, Math.floor((L.run - b.run) / T.len)); b.choice = null; if (b.dead && !b.dnf) { b.dnf = true; s.say(b, 'The car is done. You are out of the race', '#ff5c5c'); } s.tell(b, 'yellow'); } everyone(s, why, '#ffd21f'); if (!grand && !planned) { const lucky = s.order.map((id) => s.birds[id]).find((b) => b.down > 0 && !b.dnf); if (lucky) { lucky.down--; s.say(lucky, 'Free pass! You get a lap back', '#7ff5c0'); } }
 }
 function cautionStep(s, dt) {
   const C = s.caution, T = s.track, P = T.pit, live = s.birds.filter((b) => !b.gone && !b.dnf); C.t += dt;

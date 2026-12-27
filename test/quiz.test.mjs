@@ -54,12 +54,13 @@ test('with one controller the first seat plays for everybody, and all get the sa
 test('its card offers only choices that make sense', () => { const S = SETUPS.quiz, o = setupOf({}, 'quiz'); assert.equal(S.rows(o, 1).length, 6); assert.equal(S.rows({ ...o, level: 'expert' }, 3).length, 6); assert.equal(S.rows({ ...o, topic: 'own' }, 1).length, 7); assert.ok(!S.list(o, 'how', 1).some(([v]) => v === 'pass')); for (const [k] of S.rows(o, 3)) for (const [v] of S.list(o, k, 3)) { const q = { ...o }; S.put(q, k, v); assert.ok(S.ok(q)); } });
 test('the host has something to say at every turn, reads each clue, and never gives the answer away', async () => {
   const { createTalk, quizLines, answerLine, SAID } = await import('../src/party/quizTalk.js'), { clip } = await import('../src/story/spoken.js'), all = new Map(quizLines().map(([v, t]) => [clip(v, t), t])), kinds = new Set();
-  for (const len of ['short', 'long']) {
+  const KINDS = ['hello', 'board', 'board2', 'right', 'wrong', 'stakes', 'end', 'twice'];   // lines are drawn by chance, and Pip's jokes can take every 'wrong' of a game: more games, up to five, until all have been heard
+  for (const [n, len] of ['short', 'long', 'long', 'long', 'long', 'long'].entries()) { if (n > 1 && KINDS.every((k) => kinds.has(k))) break;
     const g = new PartySim('quiz', Array.from({ length: 6 }, (_, i) => ({ key: `T${i}`, name: `T${i}`, human: -1, mods: {}, look: {}, skill: i / 5 })), { seed: `talk/${len}`, extra: { show: { len, how: 'buzz', topic: 'all' } } }); let said = [], busy = 0, clues = 0, heard = 0; const talk = createTalk({ has: (id) => all.has(id), mumble(id, v, t) { all.set(`~${id}`, t); return `~${id}`; }, fetchLine() {}, hush() { busy = 0; }, talking: () => busy > 0, say(id) { said.push(all.get(id)); busy = 60; }, quiet() {} }, g);
     for (let i = 0; i < 60 * 1500 && g.phase !== 'done'; i++) { g.step([]); for (const b of g.birds) b.events.length = 0; g.marks.length = 0; said = []; busy--; talk.tick(true); for (const t of said) { heard++; for (const [k, L] of Object.entries(SAID)) if (L.some((x) => x[1] === t)) kinds.add(k); if (t.startsWith(g.q?.q ?? '\0')) clues++; if (g.q && !['tell', 'end', 'board', 'pick'].includes(g.stage)) assert.notEqual(t, answerLine(g.q.four[g.q.ok])[1]); } }
     talk.tick(false); assert.equal(g.phase, 'done'); assert.ok(clues >= (len === 'short' ? 12 : 60), `${clues} clues read`); assert.ok(heard > clues * 1.5);
   }
-  for (const k of ['hello', 'board', 'board2', 'right', 'wrong', 'stakes', 'end', 'twice']) assert.ok(kinds.has(k), k);
+  for (const k of KINDS) assert.ok(kinds.has(k), k);
 });
 
 test('the host is never cut off: a line in the air is finished, then comes the newest news', async () => {
