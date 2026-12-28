@@ -1,0 +1,43 @@
+// Tony Squawk as an application of its own. The same game, the same server and the same saves as the browser version; LAN guests still join in their browsers.
+// Run it with Electron: electron desktop/main.mjs   (tools/desktop.mjs fetches Electron into runtime/, which is never published).
+import { app, BrowserWindow, Menu, session, shell } from 'electron';
+import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+
+const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`;
+let mine = false, win = null;
+const version = () => { try { return JSON.parse(readFileSync(path.join(root, 'data', 'version.json'), 'utf8')).version; } catch { return ''; } };
+const answers = async () => { try { const r = await fetch(`http://127.0.0.1:${port}/about`, { signal: AbortSignal.timeout(1200) }); return r.ok ? await r.json() : null; } catch { return null; } };
+
+/** Wheels and other USB devices the game may speak to. The player still chooses which one, in the game's own list. */
+function usb() {
+  const s = session.defaultSession;
+  s.on('select-hid-device', (event, details, callback) => { event.preventDefault(); const d = details.deviceList.find((q) => [0x346e, 0x046d, 0x11ff, 0x36e6].includes(q.vendorId) || q.collections?.some((c) => c.usagePage === 0x0f)); callback(d?.deviceId ?? details.deviceList[0]?.deviceId ?? ''); });
+  s.setDevicePermissionHandler((e) => e.deviceType === 'hid');
+  s.setPermissionRequestHandler((w, p, ok) => ok(p === 'hid'));
+}
+
+async function begin() {
+  if (!existsSync(path.join(root, 'node_modules', 'three', 'build', 'three.module.js'))) throw new Error('Some of the game is missing. Copy the whole game folder and try again.');
+  if (!process.env.NO_UPDATE) { const { update } = await import('../update.mjs'); try { await update(root, { say: (t) => console.log(t) }); } catch { /* without a network the version that is here simply starts */ } }
+  let there = await answers();
+  if (!there) {
+    process.env.PORT = String(port); delete process.env.QUIT_IDLE; mine = true;
+    await import('../server.mjs');
+    for (let i = 0; i < 60 && !there; i++) { await new Promise((ok) => setTimeout(ok, 150)); there = await answers(); }
+  }
+  usb();
+  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  win.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Tony Squawk', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'quit' }] }]));
+  win.on('closed', () => { win = null; app.quit(); });
+  await win.loadURL(url);
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => { if (mine) fetch(`http://127.0.0.1:${port}/quit`, { method: 'POST', headers: { 'x-tony-squawk': 'bye' } }).catch(() => {}); });
+  app.whenReady().then(begin).catch((e) => { console.error(e); app.exit(1); });
+}
