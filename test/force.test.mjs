@@ -59,3 +59,6 @@ test('a name without a maker number is not refused, and a different maker is', a
   pushWheel(1, { id: 'MOZA R3 Base', strength: 'strong' }, t); await wait(10); assert.ok(w.force > 0.2, 'Windows gives no vendor number');
   pushWheel(1, { id: 'Wheel (Vendor: 046d Product: c24f)', strength: 'off' }, t + 100); await wait(10); assert.equal(w.force > 0.2, true, 'another maker does not move it'); restWheel(); await wait(20);
 });
+test('one refused USB interface does not stop the wheel that answers', async () => {
+  const bad = new Wheel({ locked: true, collections: [] }), good = new Wheel(); browser([bad, good]); assert.equal(await connectForce(), 'on'); assert.ok(good.opened); assert.ok(good.power); await good.stop?.(); restWheel(); await wait(20);
+});

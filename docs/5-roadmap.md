@@ -128,6 +128,7 @@
 | 122. The whole wheel | Wheel setup asks for full lock and holds it, and uses that measurement for the steering; steering lock from 180 to 1200 degrees. Moza force feedback on Windows: the HID choices Chrome scrambles are put back in USB PID order, 0..0 flags work, and a name without a maker number is not refused. Setup shows every button and axis it can see. Low force boost and a scrub shiver in the force | test/force.test.mjs, test/wheels.test.mjs |
 | 123. An application of its own | The game runs as a real app on Windows, Mac and Linux, in its own window, with the same saves and server; LAN guests keep using a browser. Electron is downloaded once, checked against its published fingerprints, and never published with the game | test/desktop.test.mjs |
 | 124. Paddles, PL and R | Wheel setup no longer waits for pedal axes to sit still, never takes a floating axis for a button or paddle, and counts a pedal when it is held still. The wheel's own USB reports are listened to once force feedback is connected, so buttons past the browser's 32-button limit (Moza ES PL and R) work too, in the desktop app as well | test/wheels.test.mjs, test/usb.test.mjs |
+| 125. One locked USB part is not the whole wheel | Force feedback tries the force interface first and keeps going when Windows refuses another interface, instead of failing the whole wheel; the desktop app picks the force interface too | test/force.test.mjs |
 
 ## Next
 

@@ -12,7 +12,7 @@ const answers = async () => { try { const r = await fetch(`http://127.0.0.1:${po
 /** Wheels and other USB devices the game may speak to. The player still chooses which one, in the game's own list. */
 function usb() {
   const s = session.defaultSession;
-  s.on('select-hid-device', (event, details, callback) => { event.preventDefault(); const d = details.deviceList.find((q) => [0x346e, 0x046d, 0x11ff, 0x36e6].includes(q.vendorId) || q.collections?.some((c) => c.usagePage === 0x0f)); callback(d?.deviceId ?? details.deviceList[0]?.deviceId ?? ''); });
+  s.on('select-hid-device', (event, details, callback) => { event.preventDefault(); const pid = (q) => q.collections?.some((c) => c.usagePage === 0x0f || c.children?.some((k) => k.usagePage === 0x0f)), d = details.deviceList.find(pid) ?? details.deviceList.find((q) => [0x346e, 0x046d, 0x11ff, 0x36e6].includes(q.vendorId));   /* the force-feedback interface first, not the gamepad one */ callback(d?.deviceId ?? details.deviceList[0]?.deviceId ?? ''); });
   s.setDevicePermissionHandler((e) => e.deviceType === 'hid');
   s.setPermissionRequestHandler((w, p, ok) => ok(p === 'hid'));
 }

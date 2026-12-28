@@ -1,4 +1,4 @@
-# 0.144.0
+# 0.145.0
 e01c0779e0b6b95ba78e 15277 - AGENTS.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -922,7 +922,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-e552d512c196c97648e4 23 - data/version.json
+a47404384946a4a2d7a7 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21756,16 +21756,16 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 3903fa409e28b5ae845f 20684 - data/voice/1z0tnjr180japf.mp3
 391ca74725768fc56182 21260 - data/voice/1z0wy4c068qm31.mp3
 df32345f253e9599dba0 347584 - data/voice/list.json
-e89f2e16a92d401bfebf 3411 - desktop/main.mjs
+95ed6ab2efc116de735b 3567 - desktop/main.mjs
 d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 28a3665ec4e9ef046084 3221 - docs/11-voices.md
 83079d8f412291b33490 3579 - docs/12-talks.md
 c8a83fa81956e1114571 1771 - docs/13-desktop.md
-56dc8bff5b9e63cd792a 12157 - docs/2-physics-and-controllers.md
+edb11121dd437a71eb25 12300 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-131e2fe9c8a0af022c53 39622 - docs/5-roadmap.md
+c8c9ff577933259b94da 39883 - docs/5-roadmap.md
 aeba6c7ee1dc08aee1ef 76443 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21804,8 +21804,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-e2b6e185e806a219563b 528 - package-lock.json
-0756934f02fcad58f9b5 234 - package.json
+2d63abb9efed98a09304 528 - package-lock.json
+d65dd64ed840cafb75a7 234 - package.json
 b38f94676d7177f809a5 44934 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -21932,7 +21932,7 @@ fc553098b827779b9673 11513 - src/hangout/ties.js
 5aeb98cf642eb67e1b57 24914 - src/hangout/yule.js
 b76e049f06e90baa7a28 19791 - src/input/InputManager.js
 fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
-579074a0c2b28dfc332f 13628 - src/input/force.js
+a832512875e1dae89d1a 13901 - src/input/force.js
 c1ce1c6278716f22118b 12425 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 889dcfd015c29064f0bb 3453 - src/input/usb.js
@@ -22396,7 +22396,7 @@ cba8c9876199d5e9c005 6057 - test/flock.test.mjs
 bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
-5ab6c75a9a0c43fccaeb 11120 - test/force.test.mjs
+75b9ca25b6849aebd076 11450 - test/force.test.mjs
 c988f0fae1e11aced822 5449 - test/form.test.mjs
 2c334aed665f397a8e22 8226 - test/fowl.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
