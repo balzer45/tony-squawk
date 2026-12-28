@@ -23,7 +23,7 @@ import { SEATS } from '../input/InputManager.js';
 export function createHang(ctx) {
   const { btn, show, hide, esc, money, glitter, audio, hud, kit, C, padText } = ctx; let li = 0, spots = null; const save = () => ctx.save(), H = () => (save().hang ??= newHang()), P = () => PLACES[li];
   const link = () => ctx.link(), here = (h) => h >= 0 && h < SEATS;   // link: the LAN campaign, when there is one
-  const talk = ctx.talk, box = createBox(talk, { esc }); let warmed = false, cur = null;                                         // the hangout that is going on, on screen or not
+  const talk = ctx.talk, boxes = Array.from({ length: SEATS }, () => createBox(talk, { esc })); let warmed = false, cur = null;                                         // the hangout that is going on, on screen or not
   /** Money for player i of the crew, wherever they are sitting. */
   const pay = (i, n, how = 'fun') => { const p = save().players[i], q = C.sequinsFor(n, how); if (!n) return; C.earn(p, n, q); link()?.paid(i, n, q); }, both = (n) => `+${n} SB and sequins`, payAll = (n) => { for (let i = 0; i < save().crew; i++) pay(i, n); };
   const tell = (i, words, color, time, cheer) => { const L = link(); if (L) return L.note(i, words, color, time, cheer); hud.say(i, words, color, time); }, tellAll = (...a) => { for (let i = 0; i < save().crew; i++) tell(i, ...a); };
@@ -42,10 +42,10 @@ export function createHang(ctx) {
     const ses = cur, s = save(), b = ses?.sim.birds[i], id = b?.talk?.bond?.id, q = id && Bonds.birdOf(s, id); if (!b?.talk?.typing) return; const text = words === null ? '' : cleanTyped(words), T = HANG.typed(ses.sim, b, text); if (!T || !q) return;
     converseWith(talk, s, q, C.keyOf(s, i), s.players[i].name, text, { race: !link(), bucks: s.players[i].bucks }, ses.sim).catch(() => null).then((R) => { if (cur !== ses) return; HANG.answered(ses.sim, b, T, R ?? { ...Bonds.greet(s, q, C.keyOf(s, i)), live: false }); ctx.persist(); });
   }
-  /** Once a frame: the box to type in, for the first player at this computer who wants it. */
+  /** Once a frame: the box to type in, one for every player at this computer who wants it. */
   function typingNow(dt, players = []) {
-    const L = link(), ses = L ? cur : ctx.session(), b = ses === cur && ses?.sim && ctx.playing() ? ses.sim.birds.find((q) => here(q.human) && q.talk?.typing && ses.talkAt?.[q.id]) : null; talk.tick(dt, !!b); const chatting = ses === cur && ses?.sim && ctx.playing() && ses.sim.birds.some((q) => q.talk?.bond); if (chatting && !warmed) talk.wake(); warmed = !!chatting; if (!b) return box.hide(); const at = ses.talkAt[b.id];
-    box.show(b.talk.who.name.split(' ')[0], `${b.id}/${b.talk.bond.id}`, at, !L || L.host, (t) => { if (!L || L.host) typed(b.id, t); else L.tell({ t: 'want', act: 'typed', who: b.human, text: t }); }); const slot = kit.input.slots[b.human]; box.pad(players[b.human], slot?.index >= 0 ? slot.id : null, dt);
+    const L = link(), ses = L ? cur : ctx.session(), all = ses === cur && ses?.sim && ctx.playing() ? ses.sim.birds.filter((q) => here(q.human) && q.talk?.typing && ses.talkAt?.[q.id]) : []; talk.tick(dt, all.length > 0); const chatting = ses === cur && ses?.sim && ctx.playing() && ses.sim.birds.some((q) => q.talk?.bond); if (chatting && !warmed) talk.wake(); warmed = !!chatting; boxes.forEach((x, i) => { if (!all.some((b) => b.human === i)) x.hide(); });
+    for (const b of all) { const box = boxes[b.human], slot = kit.input.slots[b.human], held = slot?.index >= 0; box.show(b.talk.who.name.split(' ')[0], `${b.id}/${b.talk.bond.id}`, ses.talkAt[b.id], !L || L.host, (t) => { if (!L || L.host) typed(b.id, t); else L.tell({ t: 'want', act: 'typed', who: b.human, text: t }); }, held); box.pad(players[b.human], held ? slot.id : null, dt); }
   }
   /** Somebody of the city was run over or shot at, and may well remember it. */
   function grudge(s, i, who, what, luck) { const id = `c${i}`, q = Bonds.birdOf(s, id) ?? Bonds.meet(s, id, { name: theFolk()[i].name, li, at: P().name }), had = q.foe, R = Bonds.wronged(s, q, C.keyOf(s, who), what, luck); if (R?.turned && !had) tell(who, `${q.name} will never forgive you. You have a nemesis`, '#ff5a5a', 4.5); else if (R && R.was !== R.now && q.seen) tell(who, `${q.name}: ${R.now.toLowerCase()}`, '#ffb09a', 2.4); }
