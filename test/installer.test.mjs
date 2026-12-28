@@ -1,4 +1,4 @@
-// The Windows installer config: per-user, loose files so the updater works, built by a manual workflow.
+// The Windows installer config: per-user, loose files so the updater works, built by a manual workflow; debug launch opens tools and logs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -12,5 +12,6 @@ test('the installer is per-user, loose and keeps the moza downloader', () => {
 });
 test('the workflow builds on Windows and can be started by hand', () => {
   const w = read('.github/workflows/windows-installer.yml');
-  assert.match(w, /workflow_dispatch/); assert.match(w, /runs-on: windows-latest/); assert.match(w, /electron-builder@26\.18\.0/); assert.match(w, /upload-artifact/); assert.match(w, /dist-desktop\/\*\.exe/);
+  assert.match(w, /workflow_dispatch/); assert.match(w, /runs-on: windows-latest/); assert.match(w, /electron-builder@26\.18\.0/); assert.match(w, /Check packaged app files/); assert.match(w, /upload-artifact/); assert.match(w, /dist-desktop\/\*\.exe/);
 });
+test('the app has a debug launch mode', () => { const m = read('desktop/main.mjs'); assert.match(m, /--debug/); assert.match(m, /openDevTools/); assert.match(m, /console-message/); assert.match(m, /tony-squawk\.log/); assert.match(read('tools/desktop.mjs'), /args\.push\('--debug'\)/); });

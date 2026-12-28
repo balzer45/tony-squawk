@@ -34,3 +34,7 @@ Tried on this Mac before the Moza bridge was added: the window opens, the game s
 - If loading Moza's DLL or koffi fails, the garage shows links to Microsoft's Visual C++ v14 Redistributable and Moza Pit House. Nothing is checked at startup.
 - The `.bat` launchers stay as they are for anyone who prefers them.
 - The installer is not code-signed, so Windows SmartScreen may ask for confirmation the first time.
+
+## Debug mode
+
+Start with `--debug` (for example `"C:\Users\<you>\AppData\Local\Programs\Tony Squawk\TonySquawk.exe" --debug`, or `node tools/desktop.mjs --debug` for the .bat app) to open Developer Tools in a separate window and show the menu bar. F12 toggles Developer Tools at any time. The app always writes console errors and load failures to `tony-squawk.log` in its logs folder (on Windows `%APPDATA%\Tony Squawk\logs`).

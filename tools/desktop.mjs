@@ -46,7 +46,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const program = await fetchElectron();
   if (!process.argv.includes('--get')) {
     const { spawn } = await import('node:child_process');
-    const p = spawn(program, [path.join(ROOT, 'desktop', 'main.mjs')], { cwd: ROOT, stdio: 'inherit', env: process.env });
+    const args = [path.join(ROOT, 'desktop', 'main.mjs')]; if (process.argv.includes('--debug')) args.push('--debug');
+    const p = spawn(program, args, { cwd: ROOT, stdio: 'inherit', env: process.env });
     p.on('exit', (code) => process.exit(code ?? 0));
   } else console.log(`Ready: ${program}`);
 }

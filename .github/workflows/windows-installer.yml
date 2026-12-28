@@ -18,6 +18,13 @@ jobs:
         run: npx electron-builder --win nsis --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Check packaged app files
+        shell: pwsh
+        run: |
+          $app = "dist-desktop\win-unpacked\resources\app"
+          foreach ($f in @("index.html", "src\main.js", "node_modules\three\build\three.module.js", "node_modules\three\build\three.core.js", "data\version.json", "desktop\main.mjs", "desktop\preload.cjs", "server.mjs", "tools\moza.mjs")) { "$f -> $(Test-Path (Join-Path $app $f))" }
+          "top: " + ((Get-ChildItem $app | Select-Object -ExpandProperty Name) -join ", ")
+          "node_modules: " + ((Get-ChildItem (Join-Path $app "node_modules") -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", ")
       - uses: actions/upload-artifact@v4
         with:
           name: tony-squawk-windows-installer

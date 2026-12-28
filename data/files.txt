@@ -1,4 +1,4 @@
-# 0.151.0
+# 0.152.0
 e01c0779e0b6b95ba78e 15277 - AGENTS.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -923,7 +923,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-0de5ed434a505281f4fc 23 - data/version.json
+2f09d3eab3c9e345a208 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21757,7 +21757,7 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 3903fa409e28b5ae845f 20684 - data/voice/1z0tnjr180japf.mp3
 391ca74725768fc56182 21260 - data/voice/1z0wy4c068qm31.mp3
 df32345f253e9599dba0 347584 - data/voice/list.json
-b529a7c9ceae8ecfe0cd 5595 - desktop/main.mjs
+600948f2a9e1df28c955 6987 - desktop/main.mjs
 70cdf9e856c12b93fcb3 2502 - desktop/moza.cjs
 1d076f6a0f111492546a 1572 - desktop/mozaWorker.mjs
 0440c3043880f340607c 553 - desktop/preload.cjs
@@ -21765,11 +21765,11 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 28a3665ec4e9ef046084 3221 - docs/11-voices.md
 83079d8f412291b33490 3579 - docs/12-talks.md
-a2b6669ff008d1c47d75 3756 - docs/13-desktop.md
+9de7fb8c935493f9bca5 4185 - docs/13-desktop.md
 16b2e55f9f51267da029 12538 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-8781d56f86e024f1aea1 41410 - docs/5-roadmap.md
+11f3bab1bb5746e8427b 41598 - docs/5-roadmap.md
 aeba6c7ee1dc08aee1ef 76443 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21809,8 +21809,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-cf017b3286edad93f4d8 528 - package-lock.json
-68ebeed1ab3e8e362a29 383 - package.json
+7bb22ec18b5d64d54fef 528 - package-lock.json
+b43364c7bce8a5d9d201 383 - package.json
 b38f94676d7177f809a5 44934 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -22457,7 +22457,7 @@ fe233b3750b16ec8a92f 8392 - test/hoops-plays.test.mjs
 f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 87143bb43c186cadb822 6984 - test/hoops-touches.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
-1c0944de763b33023f56 1364 - test/installer.test.mjs
+7eab297dc7270de93b2c 1734 - test/installer.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 70644c9e6b6293fd7be4 1853 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs
@@ -22608,7 +22608,7 @@ e18dfe8b15a401fd7ff9 4916 - test/yule-look.js
 c0260341cfca8c854738 3629 - test/yule-shop.test.mjs
 d339943f1dfd7ab6d141 8217 - test/yule.test.mjs
 38897b25e40187e08080 6273 - tools/cast.mjs
-677e33c24f909d10a62b 4551 - tools/desktop.mjs
+f663229edc31e5ca1e7a 4634 - tools/desktop.mjs
 e9bc6c893e0e87eb1702 1470 - tools/files.mjs
 074659cbf06955628dbf 13272 - tools/fowlmusic.py
 b95eabd9be4fd8d0485e 5960 - tools/moza.mjs

@@ -4,10 +4,13 @@ import { app, BrowserWindow, Menu, ipcMain, session, shell, utilityProcess } fro
 import { mozaReady } from '../tools/moza.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 
+const DEBUG = process.argv.includes('--debug') || process.env.TONY_DEBUG === '1';
 const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`;
 let mine = false, win = null, moza = null, mozaStarting = null, mozaError = '', mozaLinks = false, mozaProgress = null;
+const logFile = () => { try { const d = app.getPath('logs'); mkdirSync(d, { recursive: true }); return path.join(d, 'tony-squawk.log'); } catch { return null; } };
+const log = (m) => { const line = `${new Date().toISOString()} ${m}`; try { const f = logFile(); if (f) appendFileSync(f, line + '\n'); } catch { /* nowhere to write */ } if (DEBUG) console.log(line); };
 const version = () => { try { return JSON.parse(readFileSync(path.join(root, 'data', 'version.json'), 'utf8')).version; } catch { return ''; } };
 const answers = async () => { try { const r = await fetch(`http://127.0.0.1:${port}/about`, { signal: AbortSignal.timeout(1200) }); return r.ok ? await r.json() : null; } catch { return null; } };
 
@@ -48,11 +51,17 @@ async function begin() {
     for (let i = 0; i < 60 && !there; i++) { await new Promise((ok) => setTimeout(ok, 150)); there = await answers(); }
   }
   usb(); mozaIpc();
-  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(root, 'desktop', 'preload.cjs') } });
+  log(`start ${version()} debug=${DEBUG} root=${root} url=${url}`);
+  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: !DEBUG, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(root, 'desktop', 'preload.cjs') } });
   win.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
+  win.webContents.on('console-message', (e, a, b, c) => { const lvl = typeof a === 'object' ? a.level : a, msg = typeof a === 'object' ? a.message : b, src = typeof a === 'object' ? a.sourceId : c, line = typeof a === 'object' ? a.lineNumber : ''; if (DEBUG || lvl === 'error' || lvl === 3 || lvl === 'warning' || lvl === 2) log(`[page ${lvl}] ${msg} (${src}:${line})`); });
+  win.webContents.on('did-fail-load', (e, code, desc, u) => log(`load failed ${code} ${desc} ${u}`));
+  win.webContents.on('render-process-gone', (e, d) => log(`renderer gone ${d?.reason}`));
+  win.webContents.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && input.key === 'F12') { win.webContents.toggleDevTools(); e.preventDefault(); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Tony Squawk', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'quit' }] }]));
   win.on('closed', () => { win = null; app.quit(); });
   await win.loadURL(url);
+  if (DEBUG) win.webContents.openDevTools({ mode: 'detach' });
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -60,5 +69,5 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => { try { moza?.postMessage({ stop: true }); moza?.kill(); } catch { /* the wheel is already gone */ } if (mine) fetch(`http://127.0.0.1:${port}/quit`, { method: 'POST', headers: { 'x-tony-squawk': 'bye' } }).catch(() => {}); });
-  app.whenReady().then(begin).catch((e) => { console.error(e); app.exit(1); });
+  app.whenReady().then(begin).catch((e) => { log(`startup failed: ${e?.stack || e}`); console.error(e); app.exit(1); });
 }
