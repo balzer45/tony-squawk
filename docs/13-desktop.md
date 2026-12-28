@@ -29,6 +29,7 @@ Tried on this Mac before the Moza bridge was added: the window opens, the game s
 `.github/workflows/windows-installer.yml` builds a per-user NSIS installer with electron-builder on a Windows runner. Start it from the repository's Actions tab (**Windows installer → Run workflow**) or with `gh workflow run windows-installer.yml`. The installer lands in the run's artifacts as `TonySquawk-Setup-<version>.exe`.
 
 - It installs under `%LOCALAPPDATA%\Programs` with a Start Menu and desktop shortcut, so there is no `.bat`, no Node and no visible PowerShell.
+- three's one addon is kept in `src/vendor/three/` because electron-builder drops `node_modules/**/examples` by default.
 - `asar: false` keeps the game as loose files in the installed app folder, which is writable, so the normal in-game updater keeps working; saves stay in the shared saves folder.
 - The Moza SDK is still downloaded on demand, never bundled in the installer.
 - If loading Moza's DLL or koffi fails, the garage shows links to Microsoft's Visual C++ v14 Redistributable and Moza Pit House. Nothing is checked at startup.

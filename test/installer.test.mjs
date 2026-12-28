@@ -15,3 +15,7 @@ test('the workflow builds on Windows and can be started by hand', () => {
   assert.match(w, /workflow_dispatch/); assert.match(w, /runs-on: windows-latest/); assert.match(w, /electron-builder@26\.18\.0/); assert.match(w, /Check packaged app files/); assert.match(w, /upload-artifact/); assert.match(w, /dist-desktop\/\*\.exe/);
 });
 test('the app has a debug launch mode', () => { const m = read('desktop/main.mjs'); assert.match(m, /--debug/); assert.match(m, /openDevTools/); assert.match(m, /console-message/); assert.match(m, /tony-squawk\.log/); assert.match(read('tools/desktop.mjs'), /args\.push\('--debug'\)/); });
+test('the one three addon is kept in src so the installer cannot drop it', () => {
+  assert.match(read('index.html'), /"three\/addons\/":"\/src\/vendor\/three\/"/); assert.ok(existsSync(new URL('src/vendor/three/utils/BufferGeometryUtils.js', root)));
+  assert.doesNotMatch(read('index.html').split('</script>')[0], /three\/examples/);
+});

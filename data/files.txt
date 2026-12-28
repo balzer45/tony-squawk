@@ -1,4 +1,4 @@
-# 0.152.0
+# 0.153.0
 e01c0779e0b6b95ba78e 15277 - AGENTS.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -923,7 +923,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-2f09d3eab3c9e345a208 23 - data/version.json
+0321cdbf6eca16671d7f 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21765,11 +21765,11 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 28a3665ec4e9ef046084 3221 - docs/11-voices.md
 83079d8f412291b33490 3579 - docs/12-talks.md
-9de7fb8c935493f9bca5 4185 - docs/13-desktop.md
+0af31b93cf25ccf906a4 4306 - docs/13-desktop.md
 16b2e55f9f51267da029 12538 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-11f3bab1bb5746e8427b 41598 - docs/5-roadmap.md
+6a557c0c68faa4dde314 41897 - docs/5-roadmap.md
 aeba6c7ee1dc08aee1ef 76443 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21780,7 +21780,7 @@ b7f4e940bb73c8264338 1381 - get-node.ps1
 b412f2bbfcaf7d8f469d 3001 - get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
 e03833d9ed73a10f9d70 34938 - icon.png
-aef24c9586b9bfce667b 29858 - index.html
+e562dfc661dd71dd5fb7 29843 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
 90d680bf1f082e8917ab 5068 - launch.mjs
 87b13e1299880ed29cd5 2325 - make-mac-app.sh
@@ -21809,8 +21809,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-7bb22ec18b5d64d54fef 528 - package-lock.json
-b43364c7bce8a5d9d201 383 - package.json
+0074e052bd4329920cf9 528 - package-lock.json
+96d0a0af8a1c07cde711 383 - package.json
 b38f94676d7177f809a5 44934 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -22325,6 +22325,7 @@ d7cbc01edc35ff1feca0 2987 - src/ui/qr.js
 90563346ffab88e0903d 3291 - src/ui/scale.js
 a3e8b563c22174216629 6689 - src/ui/teller.js
 3173cf772acaedd3113f 7977 - src/ui/tinsel.js
+e6bdf1728bac0e2a2cda 41512 - src/vendor/three/utils/BufferGeometryUtils.js
 c13d6bf14b5f6bcf3e66 9897 - talker.mjs
 4223e5801d2027be56c9 8021 - test/act-bots.js
 d5ec312622dfa8901846 61 - test/ai-bazaar.test.mjs
@@ -22457,7 +22458,7 @@ fe233b3750b16ec8a92f 8392 - test/hoops-plays.test.mjs
 f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 87143bb43c186cadb822 6984 - test/hoops-touches.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
-7eab297dc7270de93b2c 1734 - test/installer.test.mjs
+7d63c760eb7e260e3117 2074 - test/installer.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 70644c9e6b6293fd7be4 1853 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs

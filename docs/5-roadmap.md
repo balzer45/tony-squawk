@@ -136,6 +136,7 @@
 | 130. The download that could not count | Moza's downloader read fetch chunks as Buffers, which failed on Windows with chunk.copy is not a function; it now collects Uint8Array chunks properly. Found by running tools/moza.mjs on the user's Windows machine | test/moza.test.mjs |
 | 131. A proper Windows installer | electron-builder NSIS per-user installer built by a manual Windows GitHub Actions workflow; loose files so the in-game updater keeps working; Moza SDK still on demand; VC++ and Pit House links only when the DLL or koffi fails to load | test/installer.test.mjs |
 | 132. Debug mode | `--debug` opens Developer Tools and the menu; F12 toggles them; page errors, failed loads and startup failures always go to tony-squawk.log | test/installer.test.mjs |
+| 133. The addon the installer dropped | electron-builder ignores examples folders in node_modules, so three's BufferGeometryUtils (the game's only addon) was missing and the installed app showed a blank window. It now lives in src/vendor and the import map points there | test/installer.test.mjs |
 
 ## Next
 
