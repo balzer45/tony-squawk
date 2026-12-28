@@ -25,3 +25,32 @@ test('both car games show all of it in every view, on a big screen and in a quar
     }
   }
 });
+test('timing tower never reaches the mini-map and end cards stay framed in the lower third without overlap, up to four players and 48-letter names', () => {
+  const longName = 'featherstonehaugh-montgomery-flamingo-the-third'; assert.equal(longName.length, 47);
+  for (const [id, venue] of [['formula', 'spielberg'], ['flockcar', 'bristol']]) {
+    const s = new PartySim(id, field('hud', 3, 14).map((e, i) => ({ ...e, name: i < 2 ? `${longName}${i}` : e.name, human: i < 4 ? i : -1 })), { seed: 'fit', extra: { car: { venue, laps: 5, field: 14, drama: false } } });
+    for (let i = 0; i < 6000 && ['film', 'plan'].includes(s.flag); i++) { for (const b of s.birds) if (b.book) b.book.ready = true; s.step([]); }
+    s.caution = { why: 'Debris', step: 'form', t: 1 };
+    const cam = { projectionMatrix: { elements: Array(16).fill(0) }, matrixWorldInverse: { elements: Array(16).fill(0) } };
+    for (const [w, h, rects] of [[1280, 720, [[0, 0, 1, 1]]], [1280, 720, [[0, 0.5, 1, 0.5], [0, 0, 1, 0.5]]], [960, 720, [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]]], [1024, 600, [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5]]]]) {
+      const g = canvas(), H = { g, w, h, msg: [], size: 1, text() {} }, ses = { sim: s, time: 8, humans: rects.map((_, i) => s.birds[i]), view: s.birds.map((q) => ({ id: q.id, x: q.x, y: q.y, z: q.z })), pads: [], seats: [], input: null, icon: () => ({}) };
+      const panes = rects.map(([x, y, pw, ph], i) => ({ x, y, w: pw, h: ph, seat: s.birds[i], camera: cam }));
+      motorHUD(H, ses, panes, 1 / 60);
+      rects.forEach(([px, py, pw, ph]) => {
+        const X = px * w, Y = (1 - py - ph) * h, W = pw * w, B = ph * h, k = Math.min(1.5, Math.max(0.5, Math.min(W / 1000, B / 600)));
+        if (B >= 280 * k) {
+          const mapTop = Y + B - 132 * k, leftCol = g.said.filter(([, tx, ty]) => tx >= X && tx < X + 210 * k && ty >= Y && ty < Y + B);
+          assert.ok(leftCol.every(([, , ty]) => ty < mapTop), `${id} ${w}x${h} pane ${B}: tower (${Math.max(...leftCol.map((q) => q[2]))}) stays above map (${mapTop})`);
+        }
+      });
+      s.flag = 'over'; const g2 = canvas(), H2 = { g: g2, w, h, msg: [], size: 1, text() {} };
+      motorHUD(H2, ses, panes, 0.6); motorHUD(H2, ses, panes, 0.6);
+      rects.forEach(([px, py, pw, ph]) => {
+        const X = px * w, Y = (1 - py - ph) * h, W = pw * w, B = ph * h, cardWords = g2.said.filter(([, tx, ty]) => tx >= X && tx <= X + W && ty >= Y && ty <= Y + B);
+        assert.ok(cardWords.length >= 3, `${id} ${w}x${h} end card drawn`);
+        assert.ok(cardWords.every(([, tx, ty]) => tx >= X + 8 && tx <= X + W - 8 && ty > Y + B * 0.42 && ty <= Y + B - 6), `${id} ${w}x${h} end card framed in lower half inside pane`);
+      });
+      s.flag = 'green';
+    }
+  }
+});

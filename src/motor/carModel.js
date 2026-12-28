@@ -166,12 +166,45 @@ function bends(m, kind, name, more = (s) => s) {
 /** The schemes: how much of the second color there is at a place on the body. One clean line each, at any distance. */
 const SCHEME = { grand: 'float scheme(vec3 p,float art){ float side=smoothstep(.20,.30,abs(p.x)); float k=edge(p.z-2.02-(p.y-.3)*.5); k=max(k,edge(-1.02-p.z-(p.y-.55)*1.1)); k=max(k,side*edge(.335-p.z*.13-p.y+.05*sin(p.z*2.2))*step(p.z,.44)); return k; }',
   stock: 'float scheme(vec3 p,float art){ float skirt=edge(.36-p.z*.035-p.y); if(art<.5) return skirt; if(art<1.5) return edge(p.z-.95-(p.y-.5)*.7); if(art<2.5) return max(skirt,edge(p.y-.70)*edge(.70-abs(p.x))*max(edge(p.z-.70),edge(-1.70-p.z))); if(art<3.5){ float f=fract((p.z+p.y*.75+6.)/2.7), w=fwidth((p.z+p.y*.75)/2.7); return clamp((.25-abs(f-.5))/max(w,1e-4)+.5,0.,1.); } return edge(-.85+(p.y-.5)*.9-p.z); }' };
-const paintMat = (kind) => bends(shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.2, side: THREE.DoubleSide }), 1.1), kind, 'paint', (s) => {
+const paintMat = (kind, sky = false) => bends(shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sky ? 0.36 : 0.3, metalness: sky ? 0.28 : 0.2, side: THREE.DoubleSide }), 1.1), kind, `paint-${sky}`, (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 toneA; attribute vec3 toneB; varying vec3 vO, vA, vB; varying float vSlot, vArt;').replace('vec3 transformed=bentAt;', 'vec3 transformed=bentAt; vO=position; vA=toneA; vB=toneB; vSlot=mark.x; vArt=mods.y;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO, vA, vB; varying float vSlot, vArt; float edge(float d){ return clamp(d/max(fwidth(d),1e-4)+.5,0.,1.); } ${SCHEME[kind]}`).replace('#include <color_fragment>', '#include <color_fragment>\n{ float k=scheme(vO,vArt); if(vSlot>2.5) diffuseColor.rgb=mix(vA,vB,k); else if(vSlot>1.5) diffuseColor.rgb=vB; else if(vSlot>.5) diffuseColor.rgb=vA; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06),vDirt); }');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO, vA, vB; varying float vSlot, vArt; float vStripe=0.; float edge(float d){ return clamp(d/max(fwidth(d),1e-4)+.5,0.,1.); } ${SCHEME[kind]}`)
+    .replace('#include <color_fragment>', `#include <color_fragment>\n{ float k=scheme(vO,vArt); vStripe=vSlot>2.5?k:vSlot>1.5?1.:0.; if(vSlot>2.5) diffuseColor.rgb=mix(vA,vB,k); else if(vSlot>1.5) diffuseColor.rgb=vB; else if(vSlot>.5) diffuseColor.rgb=vA;${sky ? ' float flake=.97+.06*fract(sin(dot(floor(vO*260.),vec3(12.9898,78.233,37.719)))*43758.5453); diffuseColor.rgb*=flake;' : ''} diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06),vDirt); }`);
+  if (!sky) return;
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.33+.09*vStripe,.84,clamp(vDirt*1.3,0.,1.));')
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(.32-.12*vStripe,.06,clamp(vDirt*1.3,0.,1.));')
+    .replace('#include <opaque_fragment>', `{ float coat=(1.-clamp(vDirt*1.45,0.,.96))*mix(1.,.78,vStripe), ccR=mix(.048,.38,clamp(vDirt*1.3,0.,1.)), nv=saturate(dot(geometryNormal,geometryViewDir)), fcc=(.04+.96*pow(1.-nv,5.))*coat;
+      vec3 ccInd=vec3(0.), ccDir=vec3(0.);
+      #ifdef USE_ENVMAP
+       ccInd=getIBLRadiance(geometryViewDir,geometryNormal,ccR);
+      #endif
+      #if NUM_DIR_LIGHTS > 0
+       vec3 ld=directionalLights[0].direction, h=normalize(ld+geometryViewDir); float nl=saturate(dot(geometryNormal,ld)), nh=saturate(dot(geometryNormal,h)), vh=saturate(dot(geometryViewDir,h));
+       ccDir=directionalLights[0].color*(nl*(.04+.96*pow(1.-vh,5.))*min(D_GGX(ccR*ccR,nh),42.)/max(4.*nv*nl,.22));
+      #endif
+      outgoingLight=outgoingLight*(1.-fcc*.72)+ccInd*fcc+ccDir*coat; }\n#include <opaque_fragment>`);
 });
-const carbonMat = (kind) => bends(shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1, bumpMap: weave(), bumpScale: 0.6, roughnessMap: weave(), side: THREE.DoubleSide }), 0.9), kind, 'carbon');
-const glassMat = (kind) => bends(shine(new THREE.MeshStandardMaterial({ color: '#0e151b', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), 1), kind, 'glass');
+const carbonMat = (kind, sky = false) => bends(shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1, bumpMap: weave(), bumpScale: 0.6, roughnessMap: weave(), side: THREE.DoubleSide }), 0.9), kind, `carbon-${sky}`, (s) => {
+  if (!sky) return;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying float vWeave;').replace('vec3 transformed=bentAt;', 'vec3 transformed=bentAt; vO=position; vWeave=step(1e-4,abs(uv.x)+abs(uv.y));');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying float vWeave; float vTrim=0.;')
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      { float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1)), colSpan=abs(diffuseColor.r-diffuseColor.b), pat=.9+.2*sin(vO.z*3.9+vO.x*5.3)*cos(vO.y*6.1-vO.z*2.1);
+        vTrim=vWeave>.5?1.:colSpan<.05&&lum>.06?2.:lum<.006?0.:3.;
+        roughnessFactor=vTrim>.5&&vTrim<1.5?clamp((.22+.36*roughnessFactor)*pat,0.16,0.72):vTrim>1.5&&vTrim<2.5?clamp(.22+.08*pat,.16,.36):vTrim<.5?.90:.66;
+        roughnessFactor=mix(roughnessFactor,.86,clamp(vDirt*1.2,0.,1.)); }`)
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=vTrim>1.5&&vTrim<2.5?.84:vTrim>.5&&vTrim<1.5?.16:.03;')
+    .replace('#include <opaque_fragment>', `{ if(vTrim>.5&&vTrim<1.5){ float nv=saturate(dot(geometryNormal,geometryViewDir)), fc=(.035+.52*pow(1.-nv,5.))*(1.-clamp(vDirt*1.4,0.,1.));
+      #ifdef USE_ENVMAP
+       outgoingLight=outgoingLight*(1.-fc*.45)+getIBLRadiance(geometryViewDir,geometryNormal,.16)*fc;
+      #endif
+      } }\n#include <opaque_fragment>`);
+});
+const glassMat = (kind, sky = false) => bends(shine(new THREE.MeshStandardMaterial({ color: '#0e151b', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), 1.25), kind, `glass-${sky}`, (s) => {
+  if (!sky) return;
+  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{ float nv=saturate(dot(geometryNormal,geometryViewDir)), gf=.06+.94*pow(1.-nv,4.2); diffuseColor.a=clamp(mix(.34,.92,gf),0.,1.); }\n#include <opaque_fragment>');
+});
 const shadeMat = (kind) => { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${SHAPE(kind)}`).replace('#include <begin_vertex>', 'vec3 transformed=position; vec3 spare=vec3(0.,1.,0.); bend(transformed,spare);'); }; m.customProgramCacheKey = () => `car-shade-${kind}`; return m; };
 const marksMat = (sheet, kind) => bends(new THREE.MeshStandardMaterial({ map: sheet.t, transparent: true, alphaTest: 0.05, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }), kind, `marks-${sheet.row.toFixed(6)}`, (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 cell; attribute float word; const float rowDown=${sheet.row.toFixed(6)};`).replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vec2(cell.x+uv.x*cell.z,cell.y+uv.y*cell.w-word*rowDown);'); });
 /** Light from the whole sky instead of gloss alone, for the realistic look. */
@@ -183,12 +216,24 @@ const WIDE = { grand: 0.33, stock: 0.3 }, RIM = 0.236;
 export const wheelGeo = (kind) => once(`wheel-${kind}`, () => {
   const R = CARS[kind].radius, h = WIDE[kind] / 2, side = [[RIM, h - 0.034], [RIM + 0.006, h - 0.006], [RIM + 0.03, h + 0.002], [lerp(RIM, R, 0.62), h + 0.003], [R - 0.022, h - 0.01], [R - 0.006, h - 0.03], [R, h - 0.062]], pts = [...side.map(([r, y]) => [r, -y]), ...[...side].reverse()].map(([r, y]) => new THREE.Vector2(r, y)), tire = new THREE.LatheGeometry(pts, 18).rotateZ(-PI / 2), faces = BOTH.map((s) => new THREE.CircleGeometry(RIM + 0.004, 18).rotateY((s * PI) / 2).translate(s * (h - 0.032), 0, 0)); return mergeGeometries([tire, mergeGeometries(faces)], true);
 });
-const rubberMat = () => once('rubber', () => new THREE.MeshStandardMaterial({ color: '#1c1c1e', roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
+const rubberMat = (spin = false) => once(`rubber-${!!spin}`, () => {
+  const m = new THREE.MeshStandardMaterial({ color: '#1c1c1e', roughness: 0.88, metalness: 0, side: THREE.DoubleSide }); if (!spin) return m;
+  inSky(m, 0.75); m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float turning; varying vec3 vTire; varying float vTurn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTire=position; vTurn=turning;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTire; varying float vTurn; float vSide=0.;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float r=length(vTire.yz), ax=abs(vTire.x), ang=atan(vTire.y,vTire.z); vSide=smoothstep(.105,.142,ax);
+          float scuff=(1.-vSide)*(.92+.14*sin(ax*95.)*cos(ang*14.)*(1.-.85*vTurn)), rib=vSide*smoothstep(.005,.0,abs(r-.282))*0.18;
+          diffuseColor.rgb*=mix(.84*scuff,1.06+rib,vSide); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.74-.08*vTurn,.48,vSide);');
+  }; m.customProgramCacheKey = () => 'car-rubber-spin'; return m;
+});
 /** spin: the wheels say how fast they turn and how hot their brakes are. Fast spokes run into one another, and the glow shows between them. */
-const rimMat = (kind, spin) => once(`rim-${kind}-${!!spin}`, () => { const m = new THREE.MeshStandardMaterial({ map: rimPicture(), color: kind === 'stock' ? '#ffffff' : '#9a9da6', roughness: 0.42, metalness: 0.55 }); if (!spin) return m;
-  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float turning; attribute vec3 heat; varying float vTurn; varying vec3 vHeat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTurn=turning; vHeat=heat;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTurn; varying vec3 vHeat;').replace('#include <map_fragment>', `vec4 face=texture2D(map,vMapUv); vec2 from=vMapUv-.5; if(vTurn>.02){ vec3 sum=face.rgb; for(int i=1;i<6;i++){ float a=float(i)*.2094*vTurn, c=cos(a), n=sin(a); sum+=texture2D(map,.5+mat2(c,n,-n,c)*from).rgb; } face.rgb=sum/6.; } diffuseColor*=face;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float r=length(from), open=1.-smoothstep(.02,.16,max(face.r,face.g)); totalEmissiveRadiance+=vHeat*open*smoothstep(.13,.18,r)*(1.-smoothstep(.34,.41,r)); }'); }; m.customProgramCacheKey = () => 'car-rim-spin'; return m; });
-export const wheelMats = (kind, spin = false) => [rubberMat(), rimMat(kind, spin)];
+const rimMat = (kind, spin) => once(`rim-${kind}-${!!spin}`, () => { const m = new THREE.MeshStandardMaterial({ map: rimPicture(), color: kind === 'stock' ? '#ffffff' : '#aeb2bc', roughness: spin ? 0.28 : 0.42, metalness: spin ? 0.76 : 0.55 }); if (!spin) return m;
+  inSky(shine(m, 1.15), 1.15); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float turning; attribute vec3 heat; varying float vTurn; varying vec3 vHeat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTurn=turning; vHeat=heat;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTurn; varying vec3 vHeat;').replace('#include <map_fragment>', `vec4 face=texture2D(map,vMapUv); vec2 from=vMapUv-.5; if(vTurn>.015){ vec3 sum=face.rgb*1.4; float wSum=1.4; for(int i=1;i<=4;i++){ float fi=float(i), w=1.36-fi*.22, a=fi*.157*vTurn, c=cos(a), n=sin(a); sum+=(texture2D(map,.5+mat2(c,n,-n,c)*from).rgb+texture2D(map,.5+mat2(c,-n,n,c)*from).rgb)*w; wSum+=2.*w; } face.rgb=sum/wSum; } diffuseColor*=face;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float r=length(from), open=1.-smoothstep(.04,.24,max(face.r,face.g)*(1.-.38*vTurn)), disc=smoothstep(.13,.175,r)*(1.-smoothstep(.34,.405,r)), slot=.8+.2*sin(r*185.)*(1.-.55*vTurn), pad=1.+.65*smoothstep(.12,.92,normalize(from+1e-5).x); totalEmissiveRadiance+=vHeat*open*disc*slot*pad; }'); }; m.customProgramCacheKey = () => 'car-rim-spin'; return m; });
+export const wheelMats = (kind, spin = false) => [rubberMat(spin), rimMat(kind, spin)];
 /** The colored ring on the side of a tire. */
 export const bandGeo = (kind) => once(`band-${kind}`, () => { const g = kind === 'grand', r = lerp(RIM, CARS[kind].radius, 0.6), w = g ? 0.011 : 0.006; return mergeGeometries(BOTH.map((s) => new THREE.RingGeometry(r - w, r + w, 36).rotateY((s * PI) / 2).translate(s * (WIDE[kind] / 2 + 0.0065), 0, 0))); });
 /** Where the wheels are, seen from the middle of the car: [x, z]. Left is plus x. */
@@ -200,8 +245,8 @@ export class Fleet {
   constructor(kind, cars, sheet, scene, { first = 0, sky = false } = {}) {
     const n = cars.length, S = shapesOf(kind), list = (size) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); this.kind = kind; this.dent = list(4); this.mods = list(2); this.toneA = list(3); this.toneB = list(3); this.cell = list(4); for (const a of [this.dent, this.mods]) a.setUsage(THREE.DynamicDrawUsage);
     cars.forEach((c, i) => { C.set(c.a); this.toneA.setXYZ(i, C.r, C.g, C.b); C.set(c.b); this.toneB.setXYZ(i, C.r, C.g, C.b); this.mods.setXY(i, 0, c.art ?? 0); const [u0, v0, u1, v1] = sheet.uv(first + i, false); this.cell.setXYZW(i, u0, v0, u1 - u0, v1 - v0); });
-    const add = (geo, mat, cast, get, extra = {}) => { const g = share(geo); g.setAttribute('dent', this.dent); g.setAttribute('mods', this.mods); for (const [k, a] of Object.entries(extra)) g.setAttribute(k, a); const m = new THREE.InstancedMesh(g, mat, n); m.castShadow = cast; m.receiveShadow = get; m.frustumCulled = false; for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO); scene.add(m); return m; }, mat = (k, f, gloss) => { const m = once(`${k}-${kind}-${sky}`, () => f(kind)); return sky ? inSky(m, gloss) : m; };
-    this.paint = add(S.paint, mat('paint', paintMat, 1.1), true, true, { toneA: this.toneA, toneB: this.toneB }); this.paint.customDepthMaterial = once(`shade-${kind}`, () => shadeMat(kind)); this.black = add(S.black, mat('carbon', carbonMat, 0.9), false, true); this.marks = add(S.marks, marksMat(sheet, kind), false, true, { cell: this.cell }); this.marks.renderOrder = 1; this.glass = S.glass ? add(S.glass, mat('glass', glassMat, 1), false, false) : null; if (this.glass) this.glass.renderOrder = 5; this.post = S.post ? add(S.post, mat('carbon', carbonMat, 0.9), false, true) : null; this.all = [this.paint, this.black, this.marks]; this.cars = cars.map((_, i) => new Car(this, i));
+    const add = (geo, mat, cast, get, extra = {}) => { const g = share(geo); g.setAttribute('dent', this.dent); g.setAttribute('mods', this.mods); for (const [k, a] of Object.entries(extra)) g.setAttribute(k, a); const m = new THREE.InstancedMesh(g, mat, n); m.castShadow = cast; m.receiveShadow = get; m.frustumCulled = false; for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO); scene.add(m); return m; }, mat = (k, f, gloss) => { const m = once(`${k}-${kind}-${sky}`, () => f(kind, sky)); return sky ? inSky(m, gloss) : m; };
+    this.paint = add(S.paint, mat('paint', paintMat, 1.2), true, true, { toneA: this.toneA, toneB: this.toneB }); this.paint.customDepthMaterial = once(`shade-${kind}`, () => shadeMat(kind)); this.black = add(S.black, mat('carbon', carbonMat, 0.95), false, true); this.marks = add(S.marks, marksMat(sheet, kind), false, true, { cell: this.cell }); this.marks.renderOrder = 1; this.glass = S.glass ? add(S.glass, mat('glass', glassMat, 1.3), false, false) : null; if (this.glass) this.glass.renderOrder = 5; this.post = S.post ? add(S.post, mat('carbon', carbonMat, 0.95), false, true) : null; this.all = [this.paint, this.black, this.marks]; this.cars = cars.map((_, i) => new Car(this, i));
   }
 }
 /** One car of a fleet. root stands on the road, tilt leans; whatever belongs in the car hangs on tilt. Call place() when both are right. */
