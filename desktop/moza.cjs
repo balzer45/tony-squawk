@@ -9,18 +9,21 @@ const magnitude = (f) => Math.round(Math.max(-1, Math.min(1, Number.isFinite(f) 
 function bind(lib) {
   return {
     install: lib.func('installMozaSDK_C', 'void', []), remove: lib.func('removeMozaSDK_C', 'void', []),
-    create: lib.func('createWheelbaseETConstantForce_C', 'void*', ['void*', 'int*']),
-    duration: lib.func('Effect_setDuration', 'void', ['void*', 'uint32']), magnitude: lib.func('ETConstantForce_setMagnitude', 'void', ['void*', 'long']),
-    start: lib.func('Effect_start', 'void', ['void*']), stop: lib.func('Effect_stop', 'void', ['void*']), stopAll: lib.func('stopForceFeedback_C', 'int', []), free: lib.func('freeEffectHandle_C', 'void', ['void*']),
+    create: lib.func('createWheelbaseETConstantForce_C', 'uint64', ['uint64', 'int*']),
+    duration: lib.func('Effect_setDuration', 'void', ['uint64', 'uint32']), magnitude: lib.func('ETConstantForce_setMagnitude', 'void', ['uint64', 'long']),
+    start: lib.func('Effect_start', 'void', ['uint64']), stop: lib.func('Effect_stop', 'void', ['uint64']), stopAll: lib.func('stopForceFeedback_C', 'int', []), free: lib.func('freeEffectHandle_C', 'void', ['uint64']),
   };
 }
+
+/** A window handle is a number, never the bytes that hold it. Passing a Buffer to a void* parameter gives the DLL the address of the buffer, which crashed Moza's SDK. */
+const hwndValue = (h) => typeof h === 'bigint' ? h : typeof h === 'number' ? BigInt(h) : Buffer.isBuffer(h) ? (h.length >= 8 ? h.readBigUInt64LE(0) : BigInt(h.readUInt32LE(0))) : 0n;
 
 /** Open the wheel. Throws with a plain reason when the SDK or the wheel is not there. */
 function openMoza(koffi, dllDir, hwnd) {
   koffi.load(path.join(dllDir, 'MOZA_SDK.dll'));   /* the bridge depends on it; loading it first leaves no DLL search to chance */
   const api = bind(koffi.load(path.join(dllDir, 'MOZA_API_C.dll'))); api.install();
-  const err = Buffer.alloc(4), effect = api.create(hwnd, err);
-  if (!effect || (koffi.address(effect) === 0n)) { api.remove(); throw new Error(`Moza did not make a force effect (code ${err.readInt32LE(0)}). Is the R3 connected and in PC mode?`); }
+  const err = Buffer.alloc(4), effect = api.create(hwndValue(hwnd), err);
+  if (!effect) { api.remove(); throw new Error(`Moza did not make a force effect (code ${err.readInt32LE(0)}). Is the R3 connected and in PC mode?`); }
   api.duration(effect, 1000);   // the force dies by itself after a second unless driving keeps it alive
   api.magnitude(effect, 0); api.start(effect);
   let last = -1e9, live = true;
@@ -30,4 +33,4 @@ function openMoza(koffi, dllDir, hwnd) {
     stop() { if (!live) return; live = false; try { api.stop(effect); } finally { api.stopAll(); api.free(effect); api.remove(); } },
   };
 }
-module.exports = { bind, magnitude, openMoza };
+module.exports = { bind, magnitude, openMoza, hwndValue };
