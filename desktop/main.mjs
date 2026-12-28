@@ -1,11 +1,13 @@
 // Tony Squawk as an application of its own. The same game, the same server and the same saves as the browser version; LAN guests still join in their browsers.
 // Run it with Electron: electron desktop/main.mjs   (tools/desktop.mjs fetches Electron into runtime/, which is never published).
-import { app, BrowserWindow, Menu, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, session, shell } from 'electron';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`;
-let mine = false, win = null;
+const require = createRequire(import.meta.url);
+let mine = false, win = null, moza = null, mozaStarting = null, mozaError = '';
 const version = () => { try { return JSON.parse(readFileSync(path.join(root, 'data', 'version.json'), 'utf8')).version; } catch { return ''; } };
 const answers = async () => { try { const r = await fetch(`http://127.0.0.1:${port}/about`, { signal: AbortSignal.timeout(1200) }); return r.ok ? await r.json() : null; } catch { return null; } };
 
@@ -17,6 +19,18 @@ function usb() {
   s.setPermissionRequestHandler((w, p, ok) => ok(p === 'hid'));
 }
 
+async function mozaAvailable() {
+  if (process.platform !== 'win32') return false;
+  if (moza) return true;
+  if (!mozaStarting) mozaStarting = (async () => { const { ensureMoza } = await import('../tools/moza.mjs'), dir = await ensureMoza(root); moza = require('./moza.cjs').openMoza(require(path.join(dir, 'node_modules', 'koffi')), dir, win.getNativeWindowHandle()); return true; })().catch((e) => { mozaError = e.message; mozaStarting = null; console.error('Moza SDK:', e.message); return false; });
+  return mozaStarting;
+}
+function mozaIpc() {
+  ipcMain.handle('tony-moza-available', mozaAvailable);
+  ipcMain.on('tony-moza-force', (e, f, t) => moza?.level(f, t));
+  ipcMain.on('tony-moza-stop', () => { moza?.stop(); moza = null; });
+}
+
 async function begin() {
   if (!existsSync(path.join(root, 'node_modules', 'three', 'build', 'three.module.js'))) throw new Error('Some of the game is missing. Copy the whole game folder and try again.');
   if (!process.env.NO_UPDATE) { const { update } = await import('../update.mjs'); try { await update(root, { say: (t) => console.log(t) }); } catch { /* without a network the version that is here simply starts */ } }
@@ -26,8 +40,8 @@ async function begin() {
     await import('../server.mjs');
     for (let i = 0; i < 60 && !there; i++) { await new Promise((ok) => setTimeout(ok, 150)); there = await answers(); }
   }
-  usb();
-  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  usb(); mozaIpc();
+  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(root, 'desktop', 'preload.cjs') } });
   win.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Tony Squawk', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'quit' }] }]));
   win.on('closed', () => { win = null; app.quit(); });
@@ -38,6 +52,6 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => { if (mine) fetch(`http://127.0.0.1:${port}/quit`, { method: 'POST', headers: { 'x-tony-squawk': 'bye' } }).catch(() => {}); });
+  app.on('will-quit', () => { try { moza?.stop(); } catch { /* the wheel is already gone */ } if (mine) fetch(`http://127.0.0.1:${port}/quit`, { method: 'POST', headers: { 'x-tony-squawk': 'bye' } }).catch(() => {}); });
   app.whenReady().then(begin).catch((e) => { console.error(e); app.exit(1); });
 }

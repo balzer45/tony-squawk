@@ -1,0 +1,32 @@
+// Moza's own force feedback on Windows, through the plain C bridge in its official SDK. Loaded only in the desktop app's main process.
+// The renderer never sees the DLL. Everything is clamped here too, and stopForceFeedback is called when the app closes.
+const path = require('node:path');
+
+/** The SDK counts constant force up to 800 (its own example). Our -1..1 becomes that, never more. */
+const magnitude = (f) => Math.round(Math.max(-1, Math.min(1, Number.isFinite(f) ? f : 0)) * 800);
+
+/** The small set of C calls we use. Kept separate so a fake library can test exactly what would be called. */
+function bind(lib) {
+  return {
+    install: lib.func('installMozaSDK_C', 'void', []), remove: lib.func('removeMozaSDK_C', 'void', []),
+    create: lib.func('createWheelbaseETConstantForce_C', 'void*', ['void*', 'int*']),
+    duration: lib.func('Effect_setDuration', 'void', ['void*', 'uint32']), magnitude: lib.func('ETConstantForce_setMagnitude', 'void', ['void*', 'long']),
+    start: lib.func('Effect_start', 'void', ['void*']), stop: lib.func('Effect_stop', 'void', ['void*']), stopAll: lib.func('stopForceFeedback_C', 'int', []), free: lib.func('freeEffectHandle_C', 'void', ['void*']),
+  };
+}
+
+/** Open the wheel. Throws with a plain reason when the SDK or the wheel is not there. */
+function openMoza(koffi, dllDir, hwnd) {
+  koffi.load(path.join(dllDir, 'MOZA_SDK.dll'));   /* the bridge depends on it; loading it first leaves no DLL search to chance */
+  const api = bind(koffi.load(path.join(dllDir, 'MOZA_API_C.dll'))); api.install();
+  const err = Buffer.alloc(4), effect = api.create(hwnd, err);
+  if (!effect || (koffi.address(effect) === 0n)) { api.remove(); throw new Error(`Moza did not make a force effect (code ${err.readInt32LE(0)}). Is the R3 connected and in PC mode?`); }
+  api.duration(effect, 1000);   // the force dies by itself after a second unless driving keeps it alive
+  api.magnitude(effect, 0); api.start(effect);
+  let last = -1e9, live = true;
+  return {
+    level(f, now = Date.now()) { if (!live) return; api.magnitude(effect, magnitude(f)); if (now - last >= 400) { api.start(effect); last = now; } },
+    stop() { if (!live) return; live = false; try { api.stop(effect); } finally { api.stopAll(); api.free(effect); api.remove(); } },
+  };
+}
+module.exports = { bind, magnitude, openMoza };

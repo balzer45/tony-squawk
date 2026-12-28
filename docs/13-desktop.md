@@ -12,6 +12,7 @@ The first start downloads the application frame (Electron, about 110 MB) into `r
 
 ## How it works
 
+- On Windows, Moza wheels can use Moza's official SDK: the first force-feedback connection downloads the SDK and koffi into `runtime/moza`, both checked against pinned fingerprints. `desktop/moza.cjs` calls the plain C bridge (`MOZA_API_C.dll`), and `desktop/preload.cjs` lets the page ask only for force, stop and availability. The effect dies after a second unless driving refreshes it, and the force is stopped when the app closes. If the SDK cannot be used, the ordinary USB path is tried next. PXN has no public SDK and keeps the USB path. Tests: `test/moza.test.mjs`.
 - `desktop/main.mjs` is the application. It runs the ordinary updater, starts `server.mjs` inside itself if no game is running yet, and opens one window on it. It has no Node access in the page, and no remote content.
 - Closing the window stops the game. A second start focuses the window that is already open.
 - Wheels and other USB devices are allowed through the same choice list as in Chrome, so force feedback works the same way. The app's gamepad list has the same 32-button limit as Chrome; `src/input/usb.js` reads the rest straight from the wheel.
@@ -21,4 +22,4 @@ The first start downloads the application frame (Electron, about 110 MB) into `r
 
 It is not a different game engine. It does not change physics, saves, LAN or updates, and it does not make a controller readable that the system itself cannot see. The frame is not published with the game; each computer fetches it once.
 
-Tried on this Mac: the window opens, the game shows and plays in it, and closing the window stops its server. Windows and Linux have not been tried yet.
+Tried on this Mac before the Moza bridge was added: the window opens, the game shows and plays in it, and closing the window stops its server. Windows, Linux and the Moza SDK on a real wheel have not been tried yet.

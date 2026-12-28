@@ -1,0 +1,24 @@
+// Moza's C bridge: the calls the Windows app makes, tested with a fake DLL. Real hardware is still the user's to try.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { sha256, sha512, DLLS } from '../tools/moza.mjs';
+const { bind, magnitude, openMoza } = createRequire(import.meta.url)('../desktop/moza.cjs');
+
+function fake() {
+  const calls = [], handle = { ptr: 1 }, api = {};
+  const lib = { func: (name) => { api[name] = (...v) => { calls.push([name, ...v]); if (name === 'createWheelbaseETConstantForce_C') return handle; }; return api[name]; } };
+  return { calls, handle, koffi: { load: (p) => { calls.push(['load', p]); return lib; }, address: (p) => BigInt(p.ptr) }, api };
+}
+test('force is clamped to the SDK range and the effect dies after a second unless refreshed', () => {
+  assert.equal(magnitude(0.5), 400); assert.equal(magnitude(-2), -800); assert.equal(magnitude(NaN), 0);
+  const F = fake(), w = openMoza(F.koffi, '/x', null);
+  assert.ok(F.calls.some(([n, p]) => n === 'load' && p.endsWith('MOZA_SDK.dll'))); assert.ok(F.calls.some(([n, p]) => n === 'load' && p.endsWith('MOZA_API_C.dll')));
+  assert.deepEqual(F.calls.find(([n]) => n === 'Effect_setDuration').slice(2), [1000]);
+  w.level(0.5, 1000); assert.ok(F.calls.some(([n, h, v]) => n === 'ETConstantForce_setMagnitude' && h === F.handle && v === 400));
+  const starts = F.calls.filter(([n]) => n === 'Effect_start').length; w.level(0.4, 1100); assert.equal(F.calls.filter(([n]) => n === 'Effect_start').length, starts, 'no restart inside 400 ms'); w.level(0.4, 1500); assert.equal(F.calls.filter(([n]) => n === 'Effect_start').length, starts + 1);
+  const before = F.calls.filter(([n]) => n === 'ETConstantForce_setMagnitude').length; w.stop(); assert.equal(F.calls.at(-1)[0], 'removeMozaSDK_C'); assert.ok(F.calls.some(([n]) => n === 'stopForceFeedback_C')); w.level(1, 2000); assert.equal(F.calls.filter(([n]) => n === 'ETConstantForce_setMagnitude').length, before, 'a stopped wheel is never driven again');
+});
+test('the checked downloads have real fingerprints', () => {
+  assert.equal(sha256(Buffer.from('x')), '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'); assert.equal(sha512(Buffer.from('x')).length, 88); assert.deepEqual(DLLS, ['MOZA_API_C.dll', 'MOZA_SDK.dll']);
+});
