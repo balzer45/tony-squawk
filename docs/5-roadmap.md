@@ -130,6 +130,7 @@
 | 124. Paddles, PL and R | Wheel setup no longer waits for pedal axes to sit still, never takes a floating axis for a button or paddle, and counts a pedal when it is held still. The wheel's own USB reports are listened to once force feedback is connected, so buttons past the browser's 32-button limit (Moza ES PL and R) work too, in the desktop app as well | test/wheels.test.mjs, test/usb.test.mjs |
 | 125. One locked USB part is not the whole wheel | Force feedback tries the force interface first and keeps going when Windows refuses another interface, instead of failing the whole wheel; the desktop app picks the force interface too | test/force.test.mjs |
 | 126. Moza's own force feedback | The Windows app can use Moza's official SDK through its C bridge, with checked one-time downloads, a one-second force timeout and a USB fallback. PXN has no public SDK and keeps USB PID | test/moza.test.mjs, test/force.test.mjs |
+| 127. Wheel support never freezes the window | Moza's SDK, its download and DLL setup run in a separate process; the game asks and waits with a message. The force pauses between corners instead of rebuilding the effect | test/moza.test.mjs |
 
 ## Next
 

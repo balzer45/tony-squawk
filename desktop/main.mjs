@@ -1,12 +1,11 @@
 // Tony Squawk as an application of its own. The same game, the same server and the same saves as the browser version; LAN guests still join in their browsers.
 // Run it with Electron: electron desktop/main.mjs   (tools/desktop.mjs fetches Electron into runtime/, which is never published).
-import { app, BrowserWindow, Menu, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, session, shell, utilityProcess } from 'electron';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`;
-const require = createRequire(import.meta.url);
 let mine = false, win = null, moza = null, mozaStarting = null, mozaError = '';
 const version = () => { try { return JSON.parse(readFileSync(path.join(root, 'data', 'version.json'), 'utf8')).version; } catch { return ''; } };
 const answers = async () => { try { const r = await fetch(`http://127.0.0.1:${port}/about`, { signal: AbortSignal.timeout(1200) }); return r.ok ? await r.json() : null; } catch { return null; } };
@@ -22,13 +21,18 @@ function usb() {
 async function mozaAvailable() {
   if (process.platform !== 'win32') return false;
   if (moza) return true;
-  if (!mozaStarting) mozaStarting = (async () => { const { ensureMoza } = await import('../tools/moza.mjs'), dir = await ensureMoza(root); moza = require('./moza.cjs').openMoza(require(path.join(dir, 'node_modules', 'koffi')), dir, win.getNativeWindowHandle()); return true; })().catch((e) => { mozaError = e.message; mozaStarting = null; console.error('Moza SDK:', e.message); return false; });
+  if (!mozaStarting) mozaStarting = new Promise((ok) => {
+    const child = utilityProcess.fork(path.join(root, 'desktop', 'mozaWorker.mjs'), [], { stdio: 'inherit' }), timer = setTimeout(() => { mozaError = 'Moza support did not answer in time.'; try { child.kill(); } catch { /* already gone */ } mozaStarting = null; ok(false); }, 180000);
+    child.on('message', (m) => { if (m?.note) console.log(m.note); if (m?.error) { mozaError = m.error; clearTimeout(timer); mozaStarting = null; try { child.kill(); } catch { /* already gone */ } ok(false); } if (m?.ready) { clearTimeout(timer); moza = child; ok(true); } });
+    child.on('exit', () => { if (moza !== child) { clearTimeout(timer); mozaStarting = null; ok(false); } else moza = null; });
+    child.once('spawn', () => child.postMessage({ hwnd: [...win.getNativeWindowHandle()] }));
+  });
   return mozaStarting;
 }
 function mozaIpc() {
   ipcMain.handle('tony-moza-available', mozaAvailable);
-  ipcMain.on('tony-moza-force', (e, f, t) => moza?.level(f, t));
-  ipcMain.on('tony-moza-stop', () => { moza?.stop(); moza = null; });
+  ipcMain.on('tony-moza-force', (e, f, t) => moza?.postMessage({ force: f, now: t }));
+  ipcMain.on('tony-moza-stop', () => { try { moza?.postMessage({ pause: true }); } catch { /* already gone */ } });
 }
 
 async function begin() {
@@ -52,6 +56,6 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => { try { moza?.stop(); } catch { /* the wheel is already gone */ } if (mine) fetch(`http://127.0.0.1:${port}/quit`, { method: 'POST', headers: { 'x-tony-squawk': 'bye' } }).catch(() => {}); });
+  app.on('will-quit', () => { try { moza?.postMessage({ stop: true }); moza?.kill(); } catch { /* the wheel is already gone */ } if (mine) fetch(`http://127.0.0.1:${port}/quit`, { method: 'POST', headers: { 'x-tony-squawk': 'bye' } }).catch(() => {}); });
   app.whenReady().then(begin).catch((e) => { console.error(e); app.exit(1); });
 }

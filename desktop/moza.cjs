@@ -26,6 +26,7 @@ function openMoza(koffi, dllDir, hwnd) {
   let last = -1e9, live = true;
   return {
     level(f, now = Date.now()) { if (!live) return; api.magnitude(effect, magnitude(f)); if (now - last >= 400) { api.start(effect); last = now; } },
+    pause() { if (!live) return; api.magnitude(effect, 0); api.stop(effect); last = -1e9; },   // resting between corners: the wheel goes free, the effect stays ready
     stop() { if (!live) return; live = false; try { api.stop(effect); } finally { api.stopAll(); api.free(effect); api.remove(); } },
   };
 }

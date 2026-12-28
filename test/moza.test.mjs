@@ -17,6 +17,7 @@ test('force is clamped to the SDK range and the effect dies after a second unles
   assert.deepEqual(F.calls.find(([n]) => n === 'Effect_setDuration').slice(2), [1000]);
   w.level(0.5, 1000); assert.ok(F.calls.some(([n, h, v]) => n === 'ETConstantForce_setMagnitude' && h === F.handle && v === 400));
   const starts = F.calls.filter(([n]) => n === 'Effect_start').length; w.level(0.4, 1100); assert.equal(F.calls.filter(([n]) => n === 'Effect_start').length, starts, 'no restart inside 400 ms'); w.level(0.4, 1500); assert.equal(F.calls.filter(([n]) => n === 'Effect_start').length, starts + 1);
+  w.pause(); assert.equal(F.calls.filter(([n]) => n === 'ETConstantForce_setMagnitude').at(-1)[2], 0, 'resting goes free'); w.level(0.5, 1600); assert.ok(F.calls.filter(([n]) => n === 'ETConstantForce_setMagnitude').at(-1)[2] > 0, 'and driving takes hold again');
   const before = F.calls.filter(([n]) => n === 'ETConstantForce_setMagnitude').length; w.stop(); assert.equal(F.calls.at(-1)[0], 'removeMozaSDK_C'); assert.ok(F.calls.some(([n]) => n === 'stopForceFeedback_C')); w.level(1, 2000); assert.equal(F.calls.filter(([n]) => n === 'ETConstantForce_setMagnitude').length, before, 'a stopped wheel is never driven again');
 });
 test('the checked downloads have real fingerprints', () => {
