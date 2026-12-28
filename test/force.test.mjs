@@ -46,3 +46,16 @@ test('the car pulls the wheel to the middle, more in a corner, less when the fro
     for (const nm of [2.5, 5.5, 9]) { let x = 0.3, v = 0; const old = [0, 0]; let late = 0; for (let i = 0; i < 480; i++) { old.push(forceOf({ lat: 2.5 }, x, v, kind)); const f = old.shift() * STRENGTHS[nm > 5 ? 'medium' : 'strong'][2] * nm / 0.02 / 7.85; for (let k = 0; k < 8; k++) { v += f / 480; x += v / 480; } if (i > 300) late = Math.max(late, Math.abs(x)); } assert.ok(late < 0.1, `${kind} ${nm} Nm settles, hands off: ${late}`); } }
 });
 test('strength and direction are kept, and nonsense is not', () => { assert.equal(cleanCars({}).force, 'medium'); assert.equal(cleanCars({ force: 'light', flip: true }).force, 'light'); assert.equal(cleanCars({ flip: true }).flip, true); assert.equal(cleanCars({ force: 'max', flip: 1 }).force, 'medium'); assert.equal(cleanCars({ flip: 1 }).flip, false); assert.equal(STRENGTHS.off[2], 0); const sh = readFileSync(new URL('../Wheel force feedback (Linux).sh', import.meta.url), 'utf8'); for (const v of ['046d', '346e', '11ff', '36e6']) assert.ok(sh.includes(v)); });
+test('on Windows the choices in a list are put back in the order USB PID says, and a flag that says 0..0 can still say 1', async () => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Windows NT 11' } });
+  try {
+    const F = await import('../src/input/force.js?windows'), messy = () => { const C = TELLS(); for (const c of C) for (const r of [...(c.outputReports ?? []), ...(c.featureReports ?? [])]) for (const i of r.items) if (i.isArray && i.usages) i.usages = [...i.usages].reverse(); const set = C[0].outputReports[0].items.find((i) => i.usages?.includes(P(0x56))); set.logicalMinimum = 0; set.logicalMaximum = 0; return C; };
+    const w = new Wheel({ collections: messy() }), p = new F.PidWheel(w, F.readPID(messy())); await p.start(); await p.level(0.5, 1000); assert.equal(w.force, 0.5, 'a real constant force, not a silent other effect'); assert.equal(w.bits, 4, 'the direction flag is on'); await p.stop();
+  } finally { if (old) Object.defineProperty(globalThis, 'navigator', old); else delete globalThis.navigator; }
+});
+test('a name without a maker number is not refused, and a different maker is', async () => {
+  const w = new Wheel(); browser([w]); assert.equal(await connectForce(), 'on'); const t = performance.now() + 5000;
+  pushWheel(1, { id: 'MOZA R3 Base', strength: 'strong' }, t); await wait(10); assert.ok(w.force > 0.2, 'Windows gives no vendor number');
+  pushWheel(1, { id: 'Wheel (Vendor: 046d Product: c24f)', strength: 'off' }, t + 100); await wait(10); assert.equal(w.force > 0.2, true, 'another maker does not move it'); restWheel(); await wait(20);
+});

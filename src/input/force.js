@@ -9,8 +9,16 @@ export const STRENGTHS = { off: ['Off', 'The wheel turns freely', 0], light: ['L
 // ---------- the wheel's own description
 /** Every field of a report: [{ item, at, n }], at: its first bit. Of several places that describe the same report, the most complete one counts. */
 function layouts(collections, kind) {
-  const best = new Map(), walk = (c) => { for (const r of c[kind] ?? []) { let at = 0; const f = []; for (const item of r.items ?? []) { f.push({ item, at, n: item.reportCount }); at += item.reportSize * item.reportCount; } if (at > (best.get(r.reportId)?.bits ?? 0)) best.set(r.reportId, { id: r.reportId, bits: at, fields: f }); } for (const k of c.children ?? []) walk(k); };
+  const best = new Map(), walk = (c) => { for (const r of c[kind] ?? []) { let at = 0; const f = []; for (const item of r.items ?? []) { mend(item); f.push({ item, at, n: item.reportCount }); at += item.reportSize * item.reportCount; } if (at > (best.get(r.reportId)?.bits ?? 0)) best.set(r.reportId, { id: r.reportId, bits: at, fields: f }); } for (const k of c.children ?? []) walk(k); };
   for (const c of collections ?? []) walk(c); return [...best.values()];
+}
+const WINDOWS = typeof navigator !== 'undefined' && /windows/i.test(navigator.userAgent ?? '');
+/* The order USB PID says these choices come in. Chrome on Windows cannot read the real description and mixes them up, which sends the wrong effect and leaves the motor silent. */
+const SPEC_ORDER = [[0x26, 0x27, 0x30, 0x31, 0x32, 0x33, 0x34, 0x40, 0x41, 0x42, 0x43], [0x79, 0x7a, 0x7b], [0x8c, 0x8d, 0x8e], [0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c]].map((L) => L.map(P));
+function mend(item) {
+  if (!item.isConstant && item.logicalMinimum === 0 && item.logicalMaximum === 0) item.logicalMaximum = 2 ** item.reportSize - 1;   /* a flag that says 0..0 means one bit */
+  if (WINDOWS && item.isArray && Array.isArray(item.usages)) for (const order of SPEC_ORDER) { const have = item.usages.filter((u) => order.includes(u)); if (have.length >= 2 && have.every((u, i) => u === order[i])) continue; if (have.length === item.usages.length && have.length >= 2 && order.slice(0, have.length).every((u) => have.includes(u))) { const fixed = [...item.usages].sort((a, b) => order.indexOf(a) - order.indexOf(b)); if (fixed.some((u, i) => u !== item.usages[i])) item.usages = fixed; break; } }
+  return item;
 }
 const nth = (item, u) => { if (item.isConstant) return -1; if (item.isRange) return u >= item.usageMinimum && u <= item.usageMaximum ? u - item.usageMinimum : -1; return (item.usages ?? []).indexOf(u); };
 /** Where a usage is: a value of its own ({ at, item }), or one of the words a list may say ({ at, item, word }). */
@@ -53,7 +61,13 @@ export class LogiWheel {
 
 // ---------- which force a car gives
 /** What the front tires do to the steering wheel, -1 to 1. turned: how far, 1 is 450 degrees to the right, spin: how fast, in the same measure per second. The pull to the middle grows with the cornering, goes light when the front slides, and a little resistance keeps a strong wheel from swinging by itself. road: what the ground adds, below 0 pulls left. loose: 0 to 1, how much of the front is on grass or gravel, where there is little to hold the wheel. */
-export function forceOf(b, turned, spin, kind, road = 0, loose = 0) { const pull = clamp(0.12 + Math.abs(b.lat ?? 0) * (kind === 'grand' ? 0.17 : 0.3), 0, 0.85) * (1 - 0.55 * (b.skid ?? 0)) * (1 - 0.35 * loose); return clamp(-clamp(turned * 3, -1, 1) * pull - clamp(spin * 0.35, -0.45, 0.45) + road, -1, 1); }
+export function forceOf(b, turned, spin, kind, road = 0, loose = 0) {
+  const slide = clamp(b.skid ?? 0, 0, 1), pull = clamp(0.12 + Math.abs(b.lat ?? 0) * (kind === 'grand' ? 0.17 : 0.3), 0, 0.85) * (1 - 0.55 * slide) * (1 - 0.35 * loose);
+  const base = -clamp(turned * 3, -1, 1) * pull - clamp(spin * 0.35, -0.45, 0.45);   /* the tires pull the wheel back to the middle, and go light when they slide */
+  const lifted = Math.abs(base) < 0.001 ? 0 : base + Math.sign(base) * Math.min(0.07, Math.abs(base) * 0.6 + 0.02);   /* a little low force boost, so a small pull is still felt */
+  const slip = slide > 0.35 ? Math.sin((b.at ?? 0) * 9) * 0.055 * slide : 0;   /* tires scrubbing, on top of what the ground does */
+  return clamp(lifted + road + slip, -1, 1);
+}
 
 // ---------- the one wheel that is connected
 let on = null, name = '', maker = '', want = 0, now0 = 0, sent = -1e9, last = 0, busy = false, watch = null, nudging = false;
@@ -68,7 +82,7 @@ export async function connectForce(degrees = 900) {
 export async function resumeForce(degrees = 900) { if (!hasForce() || on || busy) return; busy = true; try { await take1(await navigator.hid.getDevices(), degrees); } catch { drop(); } finally { busy = false; } }
 async function out(f, t) { if (busy || !on) return; busy = true; try { sent = t; last = f; await on.level(f, t); } catch { drop(); } finally { busy = false; } }
 /** f: -1 pulls left, 1 pulls right. id: the pad the turning came from, so one player's wheel never feels another's car. It changes at most by a quarter of its reach per message, so nothing jerks out of a hand. */
-export function pushWheel(f, { id = '', strength = 'medium', flip = false } = {}, t = performance.now()) { if (!on || nudging || (id && /vendor|[0-9a-f]{4}-[0-9a-f]{4}/i.test(id) && !id.toLowerCase().includes(maker))) return; want = clamp(f, -1, 1) * (STRENGTHS[strength] ?? STRENGTHS.medium)[2] * (flip ? -1 : 1); now0 = t; if (t - sent < 8 || busy) return; const next = last + clamp(want - last, -0.25, 0.25); if (Math.abs(next - last) < 0.002 && t - sent < 200) return; out(next, t); }
+export function pushWheel(f, { id = '', strength = 'medium', flip = false } = {}, t = performance.now()) { const said = /vendor:\s*([0-9a-f]{4})/i.exec(id)?.[1] ?? /\b([0-9a-f]{4})-[0-9a-f]{4}/i.exec(id)?.[1]; if (!on || nudging || (said && said !== maker)) return;   /* a name without a maker number (Windows often drops it) must not be refused */ want = clamp(f, -1, 1) * (STRENGTHS[strength] ?? STRENGTHS.medium)[2] * (flip ? -1 : 1); now0 = t; if (t - sent < 8 || busy) return; const next = last + clamp(want - last, -0.25, 0.25); if (Math.abs(next - last) < 0.002 && t - sent < 200) return; out(next, t); }
 export function restWheel() { want = 0; const w = on; last = 0; if (w) (async () => { for (let i = 0; busy && i < 50; i++) await new Promise((ok) => setTimeout(ok, 4)); try { await w.stop(); } catch { if (on === w) drop(); } })(); }
 /** Which way is right? A soft push that grows until the wheel moves tells it. Returns true when its directions are swapped, false when not, null when it did not move. */
 export async function feelOut(turns = () => [...(navigator.getGamepads?.() ?? [])].filter((p) => p?.id.toLowerCase().includes(maker)).map((p) => p.axes[0])) {   // pedals and shifters of the same maker may be devices of their own, so all are watched

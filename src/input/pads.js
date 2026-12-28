@@ -58,18 +58,18 @@ export function normal(raw, map) {
 /** Accepts anything from storage and keeps only maps that make sense. */
 export function cleanMaps(raw) {
   const out = {}; if (!raw || typeof raw !== 'object') return out; const known = new Set([...CONTROLS, ...Object.keys(STICKS)]);
-  for (const [id, m] of Object.entries(raw)) { if (!m || typeof m !== 'object') continue; const o = {}; for (const [k, s] of Object.entries(m)) if (known.has(k) && s && (Number.isInteger(s.b) || (Number.isInteger(s.a) && (Number.isFinite(s.hat) || (Number.isFinite(s.r) && Math.abs(s.s) === 1))))) o[k] = s; if (Object.keys(o).length) out[id] = o; }
+    for (const [id, m] of Object.entries(raw)) { if (!m || typeof m !== 'object') continue; const o = {}; for (const [k, s] of Object.entries(m)) { if (!(known.has(k) && s && (Number.isInteger(s.b) || (Number.isInteger(s.a) && (Number.isFinite(s.hat) || (Number.isFinite(s.r) && Math.abs(s.s) === 1)))))) continue; o[k] = { ...s }; if (!(Number.isFinite(s.lock) && s.lock >= 0.08 && s.lock <= 2)) delete o[k].lock; } if (Object.keys(o).length) out[id] = o; }
   return out;
 }
 
 /** What a racing wheel is asked for, and in which words. The first three are all a car needs. */
-export const WHEEL_ASKS = { 'Left stick right': 'Turn the wheel a quarter to the right', R2: 'Press the gas pedal all the way', L2: 'Press the brake pedal all the way', R1: 'Pull the right paddle: next gear', L1: 'Pull the left paddle: gear down', Cross: 'Press the button you want for yes', Circle: 'Press the button you want for back', 'D-pad up': 'Press up on the little cross or stick', 'D-pad right': 'Press right on the little cross or stick', 'D-pad down': 'Press down on the little cross or stick', 'D-pad left': 'Press left on the little cross or stick', Options: 'Press the button you want for pause', R3: 'Press the button that should change the camera', Square: 'Press the button that should call a pit stop', Triangle: 'Press the button that should open the wing of a formula car', L3: 'Press the button that should look back' };
+export const WHEEL_ASKS = { 'Left stick right': 'Turn the wheel all the way to the right, as far as it goes, and keep it there until it is counted', R2: 'Press the gas pedal all the way', L2: 'Press the brake pedal all the way', R1: 'Pull the right paddle: next gear', L1: 'Pull the left paddle: gear down', Cross: 'Press the button you want for yes', Circle: 'Press the button you want for back', 'D-pad up': 'Press up on the little cross or stick', 'D-pad right': 'Press right on the little cross or stick', 'D-pad down': 'Press down on the little cross or stick', 'D-pad left': 'Press left on the little cross or stick', Options: 'Press the button you want for pause', R3: 'Press the button that should change the camera', Square: 'Press the button that should call a pit stop', Triangle: 'Press the button that should open the wing of a formula car', L3: 'Press the button that should look back' };
 /** Walks a player through their pad, one control at a time, by watching what moves. */
 export class PadSetup {
   constructor(raw) { this.index = raw.index; this.id = raw.id; this.map = {}; this.list = [...CONTROLS.slice(0, 4), ...CONTROLS.slice(12), 'Left stick right', 'Left stick left', 'Left stick down', 'Left stick up', 'Right stick right', 'Right stick left', 'Right stick down', 'Right stick up', 'L1', 'R1', 'L2', 'R2', 'R3', 'Options', 'touchpad']; this.at = 0; this.t = 0; this.rest = null; this.calm = false; this.total = this.list.length; this.wheel = !!wheelOf(raw.id) && raw.mapping !== 'standard'; if (this.wheel) { this.list = Object.keys(WHEEL_ASKS); this.total = this.list.length; } }
   get asking() { return this.list[this.at]; }
   get done() { return this.at >= this.list.length; }
-  skip() { this.t = 0; this.calm = false; this.at++; }
+  skip() { this.t = 0; this.calm = false; this.at++; this.peak = 0; this.held = 0; }
   /** Call once a frame with the raw pad. Returns true when the question changes. */
   step(raw, dt) {
     if (this.done || !raw) return false; const idle = !raw.buttons.some((b) => b.pressed || b.value > 0.3); this.rest ??= idle ? [...raw.axes] : null; if (!this.rest) return false;
@@ -82,6 +82,8 @@ export class PadSetup {
     if (!src || (src.a !== undefined && src.hat === undefined && this.t < 0.1)) return false;
     // The same control twice means the player is guessing, so ask again. A stick's other direction follows from the first.
     if (Object.values(this.map).some((o) => JSON.stringify(o) === JSON.stringify(src))) { this.calm = false; return false; }
+    // Full lock, not a quarter turn: while the wheel is still turning we keep watching, and it counts once it has been held at its stop for a moment.
+    if (this.wheel && this.asking === 'Left stick right' && src.a !== undefined && src.hat === undefined) { const v = Math.abs(raw.axes[src.a] ?? 0); if (v > (this.peak ?? 0) + 0.004) { this.peak = v; this.held = this.t; } if (this.t - (this.held ?? 0) < 0.7) return false; src.lock = Math.max(0.08, this.peak ?? v); }
     const k = this.asking; this.map[k] = src; const [axis, sign] = STICKS[k] ?? []; if (src.r === 0 && src.s && axis !== undefined) { const other = Object.keys(STICKS).find((o) => STICKS[o][0] === axis && STICKS[o][1] === -sign); if (!this.map[other]) { this.map[other] = { a: src.a, s: -src.s, r: 0 }; this.list = this.list.filter((o) => o !== other); } }
     this.skip(); return true;
   }

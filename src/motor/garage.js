@@ -8,7 +8,7 @@ import { STRENGTHS } from '../input/force.js';
 export const KINDS = ['stock', 'grand'], TRIMS = ['#ffffff', '#15161c', '#ffd21f', '#ff3b30', '#ff8a1f', '#4fe07f', '#19b8ff', '#7a3ae0', '#ff5fa8', '#c9ced8'], SCHEMES = ['Skirts', 'Two-tone', 'Roof and sills', 'Diagonal stripes', 'Dipped tail'];
 export const HANDS = { keys: ['Keys', 'Or whatever controller or wheel is in your hands'], mouse: ['Mouse', 'Left and right steers, left button is the gas, right button the brake, the scroll wheel changes gear'] };
 /** How far a racing wheel turns from lock to lock, in degrees, as set in its own driver. */
-export const TURNS = [270, 360, 540, 900, 1080];
+export const TURNS = [180, 270, 360, 450, 540, 720, 900, 1080, 1200];
 /** The view a race starts with: [name, word, number of the camera]. Any of them can be changed while driving. */
 export const VIEWS = { chase: ['Behind the car', 'The usual', 0], far: ['Further behind', '', 1], cockpit: ['Cockpit', 'Steering wheel and wings in view', 2], sim: ['Sim rig', 'For a real wheel in front of the screen: no wheel and no hands in the picture, and the view never sways', 5], hood: ['Hood', '', 3] };
 /** How much the sim rig view takes in, in degrees from top to bottom. */

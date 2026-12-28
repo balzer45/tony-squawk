@@ -1,4 +1,4 @@
-# 0.141.0
+# 0.142.0
 e01c0779e0b6b95ba78e 15277 - AGENTS.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -919,7 +919,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-47aa1628987b17b651a9 23 - data/version.json
+8dbbb713c39ca678aa0c 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21757,10 +21757,10 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 28a3665ec4e9ef046084 3221 - docs/11-voices.md
 83079d8f412291b33490 3579 - docs/12-talks.md
-dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
+37cfee904156c4b5795e 11649 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-da0f2593e9354afcfc41 38456 - docs/5-roadmap.md
+608f5752816b7816dd5d 38913 - docs/5-roadmap.md
 aeba6c7ee1dc08aee1ef 76443 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21799,8 +21799,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-553466a4a1c709526c06 528 - package-lock.json
-904153fdf97be92dbade 234 - package.json
+d52739e26c3c350919d5 528 - package-lock.json
+b83d916bb7f5edbffdae 234 - package.json
 b38f94676d7177f809a5 44934 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -21927,11 +21927,11 @@ fc553098b827779b9673 11513 - src/hangout/ties.js
 5aeb98cf642eb67e1b57 24914 - src/hangout/yule.js
 ff2a4fcac3fa75676a4a 19742 - src/input/InputManager.js
 fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
-1e4ba63d08bf62a7f3ac 11728 - src/input/force.js
-b584b534f394e0a93a8a 11073 - src/input/pads.js
+0f2fb49fdf4f6cfcfde1 13509 - src/input/force.js
+405612fac4a6d98ea772 11742 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
-311a2723510b2975b3e0 5244 - src/input/wheels.js
-edd87deec712e82996dc 114666 - src/main.js
+f59b2535ba9373ead037 5352 - src/input/wheels.js
+35af939782fbd6f745ff 115101 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 531b2f46a383ac2862d4 48999 - src/motor/carModel.js
 50a5270a202316ac88b2 3624 - src/motor/carPanel.js
@@ -21949,7 +21949,7 @@ b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
 2781abc0bb90a6999240 4204 - src/motor/feel.js
 88cc8c36829d33455c44 9738 - src/motor/form.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
-89a9b5993d08a09e95fb 3283 - src/motor/garage.js
+b7d9ac7f009165fc8191 3304 - src/motor/garage.js
 f8b91754f21bd06e6692 16198 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 f2df6157f8ef5504607d 3555 - src/motor/hands.js
@@ -22389,7 +22389,7 @@ cba8c9876199d5e9c005 6057 - test/flock.test.mjs
 bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
-6c273e431a786fa758d4 9412 - test/force.test.mjs
+5ab6c75a9a0c43fccaeb 11120 - test/force.test.mjs
 c988f0fae1e11aced822 5449 - test/form.test.mjs
 2c334aed665f397a8e22 8226 - test/fowl.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
@@ -22586,7 +22586,7 @@ e923038c70bf0064b0ec 2772 - test/voice-wait.test.mjs
 e20b5bff59e3c089f614 8136 - test/voxforge.test.mjs
 da241757f398f82c09e6 3181 - test/war-check.js
 c1408dfed7eb562a8cb6 5000 - test/war.test.mjs
-29053a29975938018349 4442 - test/wheels.test.mjs
+eb2a8e6f6c6f892c6e95 4583 - test/wheels.test.mjs
 33b8eb6eb2b9c58b84c0 2093 - test/wonders.test.mjs
 1bf728fe5dfaff185771 5618 - test/yeti.test.mjs
 e18dfe8b15a401fd7ff9 4916 - test/yule-look.js
