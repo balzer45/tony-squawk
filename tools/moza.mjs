@@ -15,8 +15,9 @@ export const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 export const sha512 = (b) => createHash('sha512').update(b).digest('base64');
 export const mozaDir = (root = ROOT) => path.join(root, 'runtime', 'moza');
 export function mozaReady(root = ROOT) { const d = mozaDir(root); return DLLS.every((f) => existsSync(path.join(d, f))) && existsSync(path.join(d, 'node_modules', 'koffi', 'index.js')) && existsSync(path.join(d, 'node_modules', 'koffi', NATIVE_AT)); }
-async function get(url, ms = 600000, on = null) { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${r.status} for ${url}`); const total = Number(r.headers.get('content-length')) || 0; if (!on || !r.body) return Buffer.from(await r.arrayBuffer());
-  const out = Buffer.alloc(total || 0); let done = 0; for await (const chunk of r.body) { if (done + chunk.length > out.length) { const big = Buffer.alloc(Math.max(out.length * 2, done + chunk.length)); out.copy(big, 0, 0, done); chunk.copy(big, done); out = big; } chunk.copy(out, done); done += chunk.length; on(done, total || done); } return out.subarray(0, done); }
+/** Reads a download body to the end, telling how much has arrived. Chunks from fetch are Uint8Array, not Buffer. */
+export async function collect(body, total, on) { const parts = []; let done = 0; for await (const chunk of body) { parts.push(Buffer.from(chunk)); done += chunk.length; on?.(done, total || done); } return Buffer.concat(parts, done); }
+async function get(url, ms = 600000, on = null) { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${r.status} for ${url}`); return collect(r.body, Number(r.headers.get('content-length')) || 0, on); }
 
 /** Downloads and checks both. Returns the folder the DLLs live in. */
 export async function ensureMoza(root = ROOT, { say = console.log, progress = () => {} } = {}) {

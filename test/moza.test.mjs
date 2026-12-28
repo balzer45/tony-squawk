@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { sha256, sha512, DLLS, NATIVE } from '../tools/moza.mjs';
+import { sha256, sha512, DLLS, NATIVE, collect } from '../tools/moza.mjs';
 const { bind, magnitude, openMoza } = createRequire(import.meta.url)('../desktop/moza.cjs');
 
 function fake() {
@@ -24,3 +24,7 @@ test('the checked downloads have real fingerprints', () => {
   assert.equal(sha256(Buffer.from('x')), '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'); assert.equal(sha512(Buffer.from('x')).length, 88); assert.deepEqual(DLLS, ['MOZA_API_C.dll', 'MOZA_SDK.dll']);
 });
 test('the Windows koffi native part is named and fingerprinted', () => { assert.ok(NATIVE.url.endsWith('koffi-win32-x64-3.5.1.tgz')); assert.equal(NATIVE.sha512.length, 88); });
+test('download chunks arrive as Uint8Array and progress counts them', async () => {
+  async function* body() { yield new Uint8Array([1, 2, 3]); yield new TextEncoder().encode('abc'); }   // exactly what fetch hands over
+  const seen = [], out = await collect(body(), 6, (d, t) => seen.push([d, t])); assert.deepEqual([...out], [1, 2, 3, 97, 98, 99]); assert.deepEqual(seen, [[3, 6], [6, 6]]);
+});
