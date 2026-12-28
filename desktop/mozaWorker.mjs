@@ -23,6 +23,6 @@ async function start() {
   let koffi, openMoza;
   try { koffi = require(path.join(dir, 'node_modules', 'koffi')); ({ openMoza } = require('./moza.cjs')); }
   catch (e) { tell({ error: e.message || String(e), links: true }); begun = false; return; }   // koffi's native module did not load
-  try { wheel = openMoza(koffi, dir, hwnd); tell({ ready: true }); }
-  catch (e) { const m = e.message || String(e); tell({ error: m, links: !/did not make a force effect/.test(m) }); begun = false; }   // a missing DLL or entry point needs the redistributable or Pit House
+  try { wheel = await openMoza(koffi, dir, hwnd); tell({ ready: true }); }
+  catch (e) { const m = e.message || String(e); tell({ error: m, links: !/did not make a force effect|MOZA Pit House/.test(m) }); begun = false; }   // a missing DLL or entry point needs the redistributable or Pit House
 }

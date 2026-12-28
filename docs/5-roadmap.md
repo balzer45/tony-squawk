@@ -139,6 +139,7 @@
 | 133. The addon the installer dropped | electron-builder ignores examples folders in node_modules, so three's BufferGeometryUtils (the game's only addon) was missing and the installed app showed a blank window. It now lives in src/vendor and the import map points there | test/installer.test.mjs |
 | 134. Fast Moza unpack and real logs | Moza's zip is unpacked with tar instead of PowerShell 5.1's slow Expand-Archive, DLLs copied with Node, CLI shows progress; SDK worker errors now go into tony-squawk.log | test/moza.test.mjs |
 | 135. The window handle the DLL needed | Moza's SDK crashed with 0xC0000409 because createWheelbaseETConstantForce received the bytes of the window handle instead of its value; the handle and effect are now passed as 64-bit numbers | test/moza.test.mjs |
+| 136. The SDK works | Before loading the SDK, close Pit House (the SDK relaunches it itself; an old copy holds the wheel and Effect_start aborts). Wait 3 s after install and 500 ms after create like Moza's example, set full gain, long 64-bit duration and magnitude, and drive the wheel continuously | test/moza.test.mjs |
 
 ## Next
 
