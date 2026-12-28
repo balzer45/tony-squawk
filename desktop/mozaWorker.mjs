@@ -17,9 +17,12 @@ process.parentPort?.on('message', (e) => {
 
 async function start() {
   if (begun) return; begun = true;
-  try {
-    const dir = await ensureMoza(root, { say: (m) => tell({ note: m }), progress: (p) => tell({ progress: p }) });
-    const koffi = require(path.join(dir, 'node_modules', 'koffi')), { openMoza } = require('./moza.cjs');
-    wheel = openMoza(koffi, dir, hwnd); tell({ ready: true });
-  } catch (e) { tell({ error: e.message || String(e) }); begun = false; }
+  let dir;
+  try { dir = await ensureMoza(root, { say: (m) => tell({ note: m }), progress: (p) => tell({ progress: p }) }); }
+  catch (e) { tell({ error: e.message || String(e), links: false }); begun = false; return; }
+  let koffi, openMoza;
+  try { koffi = require(path.join(dir, 'node_modules', 'koffi')); ({ openMoza } = require('./moza.cjs')); }
+  catch (e) { tell({ error: e.message || String(e), links: true }); begun = false; return; }   // koffi's native module did not load
+  try { wheel = openMoza(koffi, dir, hwnd); tell({ ready: true }); }
+  catch (e) { const m = e.message || String(e); tell({ error: m, links: !/did not make a force effect/.test(m) }); begun = false; }   // a missing DLL or entry point needs the redistributable or Pit House
 }

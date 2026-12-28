@@ -134,6 +134,7 @@
 | 128. Koffi's Windows part | The downloader now also fetches koffi's separate Windows native package, checked by fingerprint, and places it where koffi looks; the folder layout was checked with koffi on the Mac | test/moza.test.mjs |
 | 129. A visible Moza download | The garage says a Moza wheel needs a one-time ~60 MB download, and shows the live percentage and megabytes while it downloads instead of a silent wait | test/moza.test.mjs |
 | 130. The download that could not count | Moza's downloader read fetch chunks as Buffers, which failed on Windows with chunk.copy is not a function; it now collects Uint8Array chunks properly. Found by running tools/moza.mjs on the user's Windows machine | test/moza.test.mjs |
+| 131. A proper Windows installer | electron-builder NSIS per-user installer built by a manual Windows GitHub Actions workflow; loose files so the in-game updater keeps working; Moza SDK still on demand; VC++ and Pit House links only when the DLL or koffi fails to load | test/installer.test.mjs |
 
 ## Next
 

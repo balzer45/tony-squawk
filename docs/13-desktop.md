@@ -23,3 +23,14 @@ The first start downloads the application frame (Electron, about 110 MB) into `r
 It is not a different game engine. It does not change physics, saves, LAN or updates, and it does not make a controller readable that the system itself cannot see. The frame is not published with the game; each computer fetches it once.
 
 Tried on this Mac before the Moza bridge was added: the window opens, the game shows and plays in it, and closing the window stops its server. Windows, Linux and the Moza SDK on a real wheel have not been tried yet.
+
+## The Windows installer
+
+`.github/workflows/windows-installer.yml` builds a per-user NSIS installer with electron-builder on a Windows runner. Start it from the repository's Actions tab (**Windows installer → Run workflow**) or with `gh workflow run windows-installer.yml`. The installer lands in the run's artifacts as `TonySquawk-Setup-<version>.exe`.
+
+- It installs under `%LOCALAPPDATA%\Programs` with a Start Menu and desktop shortcut, so there is no `.bat`, no Node and no visible PowerShell.
+- `asar: false` keeps the game as loose files in the installed app folder, which is writable, so the normal in-game updater keeps working; saves stay in the shared saves folder.
+- The Moza SDK is still downloaded on demand, never bundled in the installer.
+- If loading Moza's DLL or koffi fails, the garage shows links to Microsoft's Visual C++ v14 Redistributable and Moza Pit House. Nothing is checked at startup.
+- The `.bat` launchers stay as they are for anyone who prefers them.
+- The installer is not code-signed, so Windows SmartScreen may ask for confirmation the first time.

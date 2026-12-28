@@ -1,13 +1,16 @@
 {
   "name": "tony-squawk",
-  "version": "0.150.0",
+  "version": "0.151.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "win:installer": "npx --yes electron-builder@26.18.0 --win nsis --x64 --publish never"
   },
   "dependencies": {
     "three": "^0.188.0"
-  }
+  },
+  "main": "desktop/main.mjs",
+  "author": "Tony Squawk"
 }

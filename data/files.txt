@@ -1,4 +1,4 @@
-# 0.150.0
+# 0.151.0
 e01c0779e0b6b95ba78e 15277 - AGENTS.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -9,6 +9,7 @@ e01c0779e0b6b95ba78e 15277 - GEMINI.md
 45271b43dd52b1d6b9a7 753 - Tony Squawk (Windows App).bat
 ed879f64f71afa994771 917 - Tony Squawk (Windows).bat
 e6b8b79207618b8304ee 1112 x Wheel force feedback (Linux).sh
+86c967f351d2e218d66e 62742 - build/icon.ico
 adb7cdd033e5bf1f8403 4397 - data/ai.json
 da2b5fe64bf4856c745e 411 - data/app.webmanifest
 577534cdfc0bc6bcffd2 15522 - data/biomes.json
@@ -922,7 +923,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-7a98aded7446bb5d6cfb 23 - data/version.json
+0de5ed434a505281f4fc 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21756,24 +21757,25 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 3903fa409e28b5ae845f 20684 - data/voice/1z0tnjr180japf.mp3
 391ca74725768fc56182 21260 - data/voice/1z0wy4c068qm31.mp3
 df32345f253e9599dba0 347584 - data/voice/list.json
-97444c7106ecdb164bc8 5431 - desktop/main.mjs
+b529a7c9ceae8ecfe0cd 5595 - desktop/main.mjs
 70cdf9e856c12b93fcb3 2502 - desktop/moza.cjs
-62cc7b7012872361c479 1180 - desktop/mozaWorker.mjs
-f0d05ca049865033622a 499 - desktop/preload.cjs
+1d076f6a0f111492546a 1572 - desktop/mozaWorker.mjs
+0440c3043880f340607c 553 - desktop/preload.cjs
 d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 28a3665ec4e9ef046084 3221 - docs/11-voices.md
 83079d8f412291b33490 3579 - docs/12-talks.md
-3a4fb83a9d8d0cc5d0a2 2668 - docs/13-desktop.md
+a2b6669ff008d1c47d75 3756 - docs/13-desktop.md
 16b2e55f9f51267da029 12538 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-787a9fdb88ca4a294f2b 41112 - docs/5-roadmap.md
+8781d56f86e024f1aea1 41410 - docs/5-roadmap.md
 aeba6c7ee1dc08aee1ef 76443 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 0fbf7dd86e8f2cbf4be0 19732 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
+6fabcdb4112ab9f2deb0 961 - electron-builder.yml
 b7f4e940bb73c8264338 1381 - get-node.ps1
 b412f2bbfcaf7d8f469d 3001 - get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
@@ -21807,8 +21809,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-922e93903f48e27f1b94 528 - package-lock.json
-253968ea4242b2baa2aa 234 - package.json
+cf017b3286edad93f4d8 528 - package-lock.json
+68ebeed1ab3e8e362a29 383 - package.json
 b38f94676d7177f809a5 44934 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -21959,7 +21961,7 @@ b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
 88cc8c36829d33455c44 9738 - src/motor/form.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
 b7d9ac7f009165fc8191 3304 - src/motor/garage.js
-9944bde2e937c78a2048 17068 - src/motor/garageMenu.js
+328b580db7fd373eae91 17594 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 f2df6157f8ef5504607d 3555 - src/motor/hands.js
 10281b00d174b667e902 63708 - src/motor/land.js
@@ -22455,6 +22457,7 @@ fe233b3750b16ec8a92f 8392 - test/hoops-plays.test.mjs
 f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 87143bb43c186cadb822 6984 - test/hoops-touches.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
+1c0944de763b33023f56 1364 - test/installer.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 70644c9e6b6293fd7be4 1853 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs

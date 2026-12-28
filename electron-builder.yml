@@ -1,0 +1,40 @@
+# Windows desktop installer, built on a Windows runner (.github/workflows/windows-installer.yml).
+# Installed per user under %LOCALAPPDATA%\Programs so the game's own updater can keep writing into the game folder.
+appId: com.tonysquawk.app
+productName: Tony Squawk
+executableName: TonySquawk
+electronVersion: 45.8.2
+asar: false
+npmRebuild: false
+directories:
+  output: dist-desktop
+  buildResources: build
+files:
+  - "**/*"
+  - "!test/**"
+  - "!docs/**"
+  - "!my-tools/**"
+  - "!milestone-1/**"
+  - "!runtime/**"
+  - "!dist-desktop/**"
+  - "!.github/**"
+  - "!.git/**"
+  - "!*.command"
+  - "!*.sh"
+  - "!*.bat"
+  - "!AGENTS.md"
+  - "!electron-builder.yml"
+artifactName: TonySquawk-Setup-${version}.${ext}
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tony Squawk
+  deleteAppDataOnUninstall: false
+publish: null
