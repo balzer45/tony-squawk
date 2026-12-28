@@ -21,19 +21,26 @@ export function readPhone(raw) {
   if (m.do === 'text') { out.x = short(m.x, 80).replace(/\s+/g, ' ').trim(); if (!out.x) return null; } if (m.do === 'draw') { out.d = readDrawing(m.d); if (!out.d) return null; } return out;
 }
 /** The people on phones, without any network: who is here, which bird is whose, what each one sees. send(id, text), drop(id). dress(p, bird, slot): somebody has changed clothes, and wants to see a picture (null: nobody can take one). */
-export function createFolk({ send, drop = () => {}, changed = () => {}, dress = () => {}, now = () => performance.now() / 1000, later = setTimeout }) {
+export function createFolk({ send, drop = () => {}, changed = () => {}, joined = () => {}, dress = () => {}, now = () => performance.now() / 1000, later = setTimeout }) {
   let asks = 0, settling = false; const people = [], by = (id) => people.find((p) => p.id === id); let show = null;
   /** What somebody looks like: a bird of their own, made from their phone, with the clothes they chose over it. */
   const lookOf = (p) => putOn((p.born ??= toEntrant(makeField(`phone/${p.key}`, 1, 2)[0], 2, 'phone').look), p.outfit ?? {});
+  /** A look belongs to one person at a time: until they change, or have been away for a while and are not in the game that is on. No two people ever stand there dressed alike. */
+  const mark = (o) => RACKS.map((s) => o[s]).join('/'), dressed = (p) => { const w = wearing(lookOf(p)); p.mark = w.palette ? mark(w) : null; }, holds = (q) => q.id !== null || now() - q.left < AWAY || (!!show && q.show === show), taken = (m, p) => !!m && people.some((q) => q !== p && q.mark === m && holds(q)), called = (m) => looks().find((L) => mark(L[2]) === m)?.[0];
+  /** Tells a phone which looks are gone, and what it wears itself. */
+  const racks = (p, no) => { const t = JSON.stringify({ t: 'taken', taken: (p.racks ?? []).filter((L) => taken(L[1], p)).map((L) => L[0]), worn: p.outfit ?? {} }); if (p.id === null || (t === p.told && !no)) return; p.told = t; send(p.id, no ? JSON.stringify({ ...JSON.parse(t), no }) : t); };
+  /** Somebody comes in with a look that is already here: they get another one. */
+  const unlike = (p) => { p.swap = ''; dressed(p); if (!taken(p.mark, p)) return; const was = called(p.mark), L = looks().filter((o) => !taken(mark(o[2]), p)); if (!L.length) return; const o = L[Math.floor(Math.random() * L.length)]; p.outfit = o[2]; dressed(p); p.swap = `${was ? `${was} is taken` : 'Somebody already looks like that'}, so you are ${o[0]} for now`; racks(p, 'in'); };
   const here = () => people.filter((p) => p.id !== null), birdOf = (p) => (show && p.show === show ? show.birds[p.bird] : null);
   const tell = (p, v, more) => { const t = JSON.stringify(v); if (p.id === null || p.sent === t) return; p.sent = t; send(p.id, JSON.stringify({ ...v, ...more })); };
   return {
     people, here,
     hear(id, raw) {
       const m = readPhone(raw), p = by(id); if (!m) return;
-      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0, asked: 0, outfit: m.outfit }); const b = birdOf(q); if (b) b.human = q.seat; changed(); return; }
+      if (m.t === 'hi') { let q = people.find((o) => o.key === m.key); if (p && p !== q) return; const fresh = !q || (q.id === null && now() - q.left > AWAY);   /* a phone that was only gone for a moment has not joined again */
+         if (!q) { if (people.length >= 24) { const i = people.findIndex((o) => o.id === null); if (i < 0) return; people.splice(i, 1); } people.push((q = { key: m.key })); } else if (q.id !== null && q.id !== id) drop(q.id); Object.assign(q, { id, name: m.name, sent: '', press: null, left: 0, asked: 0, outfit: m.outfit, racks: null, told: '' }); unlike(q); const b = birdOf(q); if (b) b.human = q.seat; if (fresh) joined(q); changed(); return; }
       if (m.t === 'pong') { if (p && m.n === p.asked) p.asked = 0; return; }
-      if (!p) return; if (m.t === 'closet' || m.t === 'wear') { if (!p.free) return; if (m.t === 'wear') p.outfit = m.outfit; else if (!m.slot) send(p.id, JSON.stringify({ t: 'closet', looks: looks(), on: wearing(lookOf(p)) })); return dress(p, birdOf(p), m.slot ?? 'palette', lookOf(p)); }
+      if (!p) return; if (m.t === 'closet' || m.t === 'wear') { if (!p.free) return; if (m.t === 'wear') { const was = p.outfit; p.outfit = m.outfit; dressed(p); if (taken(p.mark, p)) { p.outfit = was; dressed(p); return racks(p, 'taken'); } p.swap = ''; racks(p); } else if (!m.slot) { p.racks = looks().map((L) => [L[0], mark(L[2])]); p.told = ''; send(p.id, JSON.stringify({ t: 'closet', looks: looks(), on: wearing(lookOf(p)) })); racks(p); } return dress(p, birdOf(p), m.slot ?? 'palette', lookOf(p)); }
       p.press = m;
     },
     /** Before a game starts, every phone has to answer, and one that has just dropped out gets the chance to come back. slow(names) is told once it takes a while. Nobody waits longer than PATIENCE seconds. */
@@ -55,19 +62,19 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, dress = 
       if (sim !== show) show = sim && people.some((p) => p.show === sim) ? sim : null;
       const free = on !== 'play' && on !== 'paused', more = free ? { dress: true } : {};   // between two games the wardrobe is open
       for (const p of people) {
-        p.free = free;
+        p.free = free; if (free && p.racks && p.id !== null) racks(p);
         const b = birdOf(p); if (b && p.id === null) { if (now() - p.left > AWAY && b.human >= 0) b.human = -1; continue; } if (p.id === null) continue;
         if (b && on === 'paused') tell(p, { st: 'wait', name: b.name, color: b.color, say: 'Paused' }); else if (b && (on === 'play' || sim.phase === 'done')) tell(p, { ...sim.game.view(sim, b), ...more }, { left: sim.left, span: sim.span });
         else if (!b && sim?.game.audience && (on === 'play' || sim.phase === 'done') && sim.birds.some((o) => o.phone)) tell(p, { ...sim.game.audience(sim, p.key), name: p.name, ...more }, { left: sim.left, span: sim.span });
-        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! It starts soon' : on === 'play' ? 'This game has started. You are in the next one' : 'Connected. Look at the big screen', ...more });
+        else tell(p, { st: 'wait', name: b?.name ?? p.name, color: b?.color ?? '#ff8ad0', say: b ? 'You are in! It starts soon' : on === 'play' ? 'This game has started. You are in the next one' : p.swap || 'Connected. Look at the big screen', ...more });
       }
     },
   };
 }
 /** The door and the wire. */
-export function createPhones({ toast, changed, dress }) {
+export function createPhones({ toast, changed, joined, dress }) {
   let ws = null, door = null, opening = false; const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(globalThis.location?.hostname ?? ''), post = (what) => fetch(`/phones/${what}`, { method: 'POST', headers: { 'x-tony-squawk': 'lan' } });
-  const say = (t) => { if (ws?.readyState === 1) ws.send(t); }, folk = createFolk({ send: (id, t) => say(`${id}|${t}`), drop: (id) => say(`x${id}|`), changed, dress: (p, b, slot, look) => dress?.(p, b, slot, look, (pic) => { if (p.id !== null) say(`${p.id}|${JSON.stringify({ t: 'mirror', ...pic })}`); }) });
+  const say = (t) => { if (ws?.readyState === 1) ws.send(t); }, folk = createFolk({ send: (id, t) => say(`${id}|${t}`), drop: (id) => say(`x${id}|`), changed, joined, dress: (p, b, slot, look) => dress?.(p, b, slot, look, (pic) => { if (p.id !== null) say(`${p.id}|${JSON.stringify({ t: 'mirror', ...pic })}`); }) });
   const close = () => { if (!ws) return; const S = ws; ws = null; door = null; folk.people.splice(0); S.close(); post('close').catch(() => {}); changed(); };
   return {
     ...folk, close, can: local, get on() { return !!ws; },

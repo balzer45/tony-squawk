@@ -51,7 +51,7 @@ main:has(#mirror){display:grid;grid-template-columns:minmax(0,38vw) minmax(0,1fr
 /* the sheet leaves room for the colors and buttons below it, whatever the phone's browser bars are doing */
 canvas{background:#fff;border-radius:16px;width:100%;max-width:min(100%,max(170px,calc(100vh - 396px)));max-width:min(100%,max(170px,calc(100dvh - 396px)));aspect-ratio:1;align-self:center;touch-action:none}.inks{display:flex;gap:6px}.inks button{border:2px solid var(--cream);min-height:42px;padding:0;font-size:14px;flex:1}
 #mirror{position:sticky;top:0;z-index:2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;background:var(--ink);padding-bottom:6px}#mirror>:first-child{width:min(50vw,23vh);aspect-ratio:5/6;border-radius:18px;border:4px solid var(--me);background:var(--plum) 0 0/auto 100% no-repeat}#mirror b{font-size:17px;text-align:center}
-.wares{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.wares button{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 10px;font-size:15px;text-align:left;border-width:3px}.wares span{min-width:0;overflow-wrap:anywhere}.wares i{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid var(--ink)}
+.wares{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.wares button{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 10px;font-size:15px;text-align:left;border-width:3px}.wares span{min-width:0;overflow-wrap:anywhere}.wares small{display:none;font-size:12px}.wares .gone{opacity:.5;border-style:dashed}.wares .gone small{display:block}.wares i{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid var(--ink)}
 @media (max-height:620px) and (orientation:portrait){#mirror>:first-child{width:min(40vw,17vh)}}
 main .foot #dress{font-size:clamp(15px,min(4.6vw,5.4vh),20px)}#dress{background:var(--plum);color:var(--cream);min-height:52px}
 /* Christmas: a string of lights along the edge, from December 24 to January 1 */
@@ -106,23 +106,24 @@ function door() {
 }
 function connect() {
   clearTimeout(again); if (!joined || ws?.readyState < 2) return; if (!V) { if (held < 0) main.replaceChildren(); $('#say').textContent = 'Connecting…'; } const S = (ws = new WebSocket(`ws://${location.host}/join`));
-  S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name, outfit: worn })); S.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ping') return S.send(JSON.stringify({ t: 'pong', n: m.n })); if (m.t === 'closet') { C = m; return closet(); } if (m.t === 'mirror') { pic = m; return mirror(); } V = m; if (C && V.dress) return; C = null; draw(); };
+  S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name, outfit: worn })); S.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ping') return S.send(JSON.stringify({ t: 'pong', n: m.n })); if (m.t === 'closet') { C = m; return closet(); } if (m.t === 'mirror') { pic = m; return mirror(); } if (m.t === 'taken') { worn = m.worn; if (m.no === 'taken') keep('tony-outfit', JSON.stringify(worn)); gone = new Set(m.taken); late = m.no === 'taken'; if (C) remark?.(); return; } V = m; if (C && V.dress) return; C = null; draw(); };
   S.onclose = () => { if (ws !== S) return; ws = null; V = null; C = null; /* half a sentence or a drawing stays where it is */ if (held < 0) main.replaceChildren(); $('#bar').hidden = true; $('#say').textContent = 'Looking for the game…'; again = setTimeout(connect, 1200); };
 }
 addEventListener('visibilitychange', () => { if (ac) loud(); if (!document.hidden) connect(); });
 /* After a call or a look at another app the sound sleeps until the next touch. */
 for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => { if (joined && (!ac || ac.state !== 'running' || (APPLE && hear === 'on' && (!clips || hush?.paused)))) wake(); }, { capture: true, passive: true });
 /** The wardrobe, open between two games: the computer sends what hangs there, and a picture of the bird after every change. The outfit stays on this phone for next time. */
-let C = null, pic = null, sew = 0, worn = {}; try { worn = JSON.parse(keep('tony-outfit') || '{}') || {}; } catch { /* never mind */ }
+let C = null, pic = null, sew = 0, gone = new Set(), late = false, remark = null, worn = {};   /* gone: looks somebody else has on. The computer decides, so nobody can sneak one */
+ try { worn = JSON.parse(keep('tony-outfit') || '{}') || {}; } catch { /* never mind */ }
 const tellCloset = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 function mirror() { const d = $('#mirror div'); if (!d || !pic) return; clearInterval(sew); d.style.backgroundImage = `url(${pic.pic})`; let i = 0; const step = () => { d.style.backgroundPositionX = pic.steps > 1 ? `${(i++ % pic.steps) / (pic.steps - 1) * 100}%` : '50%'; }; step(); if (pic.steps > 1) sew = setInterval(step, 200); }
-function wear(o) { worn = o; keep('tony-outfit', JSON.stringify(worn)); thump(15); tellCloset({ t: 'wear', slot: 'palette', outfit: worn }); }
+function wear(o) { late = false; worn = o; keep('tony-outfit', JSON.stringify(worn)); thump(15); tellCloset({ t: 'wear', slot: 'palette', outfit: worn }); }
 /** One list of whole looks: tap one, and that is it. */
 function closet() {
-  const same = ([, , o]) => Object.keys(o).every((k) => (worn[k] ?? C.on[k]) === o[k]), name = el('b'), mark = () => { name.textContent = C.looks.find(same)?.[0] ?? 'Your own look'; main.querySelectorAll('.wares button').forEach((b, i) => { const me = same(C.looks[i]); b.className = me ? 'on' : ''; b.setAttribute('aria-pressed', me); }); };
+  const same = ([, , o]) => Object.keys(o).every((k) => (worn[k] ?? C.on[k]) === o[k]), name = el('b'), mark = remark = () => { name.textContent = late ? 'Somebody just took that one' : C.looks.find(same)?.[0] ?? 'Your own look'; main.querySelectorAll('.wares button').forEach((b, i) => { const me = same(C.looks[i]), no = !me && gone.has(C.looks[i][0]); b.className = me ? 'on' : no ? 'gone' : ''; b.disabled = no; b.setAttribute('aria-pressed', me); }); };
   $('#say').textContent = 'Pick a look'; $('#bar').hidden = true;
-  const list = el('div', { className: 'wares' }, ...C.looks.map(([t, c, o]) => { const d = el('i'); d.style.background = c; return press(el('button', {}, d, el('span', { textContent: t })), () => { wear(o); mark(); }); }));
-  const wild = press(el('button', { id: 'dress', textContent: 'Surprise me' }), () => { const L = C.looks.filter((q) => !same(q)); wear(L[Math.floor(Math.random() * L.length)][2]); mark(); });
+  const list = el('div', { className: 'wares' }, ...C.looks.map(([t, c, o]) => { const d = el('i'); d.style.background = c; return press(el('button', {}, d, el('span', {}, t, el('small', { textContent: 'Taken' }))), () => { if (gone.has(t)) return; wear(o); mark(); }); }));
+  const wild = press(el('button', { id: 'dress', textContent: 'Surprise me' }), () => { const L = C.looks.filter((q) => !same(q) && !gone.has(q[0])); if (!L.length) return; wear(L[Math.floor(Math.random() * L.length)][2]); mark(); });
   const done = press(el('button', { className: 'big', textContent: 'Done' }), () => { C = null; clearInterval(sew); if (V) { draw(); } });
   main.replaceChildren(el('div', { id: 'mirror' }, el('div', { role: 'img', ariaLabel: 'Your flamingo' }), name), list, el('div', { className: 'foot' }, wild, done)); mark(); mirror(); measure(); main.scrollTop = 0; edge();
 }

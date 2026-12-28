@@ -72,3 +72,17 @@ test('emoji: each counts as one letter, none is cut in two, and answers made of 
   for (const e of odd) { assert.equal(letters(e).length, 1, e); const hi = readPhone(JSON.stringify({ t: 'hi', key: 'abcdefgh', name: e.repeat(60) })); assert.equal(hi.name, e.repeat(NAME)); assert.equal(halves(e.repeat(20)).join(''), e.repeat(20)); assert.equal(readPhone(JSON.stringify({ t: 'do', do: 'text', n: 1, k: 1, x: `So ${e}!` })).x, `So ${e}!`); }
   assert.equal(short(`a${'\u0301'.repeat(500)}b`, 48), 'b', 'no towers of accents'); assert.deepEqual(halves('Grandma Rose of the Great Salt Lake'), ['Grandma Rose of the', 'Great Salt Lake']);
 });
+test('one pop for everybody who joins, none for a phone that was only gone for a moment', () => {
+  const clock = { t: 0 }, pops = [], F = createFolk({ send: () => {}, joined: (p) => pops.push(p.name), now: () => clock.t }), hi = (id, key, name) => F.hear(id, JSON.stringify({ t: 'hi', key, name }));
+  hi(1, 'phone0001', 'Ann'); hi(2, 'phone0002', 'Bo'); assert.deepEqual(pops, ['Ann', 'Bo']); hi(1, 'phone0001', 'Anna'); hi(3, 'phone0001', 'Anna'); assert.equal(pops.length, 2);
+  F.gone(3); clock.t = 5; hi(4, 'phone0001', 'Anna'); assert.equal(pops.length, 2); F.gone(4); clock.t = 60; hi(5, 'phone0001', 'Anna'); assert.equal(pops.length, 3); F.hear(6, 'nonsense'); assert.equal(pops.length, 3);
+});
+test('a look belongs to one player at a time', () => {
+  const clock = { t: 0 }, box = {}, F = createFolk({ send: (id, t) => { const m = JSON.parse(t); (box[id] ??= {})[m.t ?? 'view'] = m; }, now: () => clock.t }), [A, B, D] = looks(), hi = (id, outfit) => F.hear(id, JSON.stringify({ t: 'hi', key: `phone000${id}`, name: `P${id}`, outfit })), wear = (id, L) => F.hear(id, JSON.stringify({ t: 'wear', slot: 'palette', outfit: L[2] })), at = (i) => F.people[i].outfit, step = () => F.frame(null, 'menu');
+  hi(1, A[2]); hi(2, B[2]); step(); F.hear(1, '{"t":"closet"}'); F.hear(2, '{"t":"closet"}'); assert.deepEqual(box[1].taken.taken, [B[0]]); assert.deepEqual(box[2].taken.taken, [A[0]]);
+  wear(2, A); assert.deepEqual(at(1), B[2], 'refused'); assert.equal(box[2].taken.no, 'taken'); assert.deepEqual(box[2].taken.worn, B[2]); wear(2, B); assert.deepEqual(at(1), B[2], 'their own is always allowed');
+  wear(1, D); step(); assert.deepEqual(box[2].taken.taken, [D[0]], 'the other phone hears of it'); wear(2, A); assert.deepEqual(at(1), A[2], 'free again');
+  hi(3, A[2]); step(); assert.notDeepEqual(at(2), A[2], 'remembered from last time, but gone'); assert.match(box[3].view.say, new RegExp(`^${A[0]} is taken, so you are `)); assert.deepEqual(box[3].taken.worn, at(2)); assert.equal(new Set(F.people.map((p) => JSON.stringify(p.outfit))).size, 3);
+  F.gone(2); clock.t = 5; wear(1, A); assert.deepEqual(at(0), D[2], 'kept for somebody whose phone slept for a moment'); clock.t = 5 + AWAY; wear(1, A); assert.deepEqual(at(0), A[2], 'given away once they have left');
+  for (let i = 4; i < 10; i++) hi(i, A[2]); assert.equal(new Set(F.people.filter((p) => p.id !== null).map((p) => JSON.stringify(p.outfit))).size, 8, 'everybody is different');
+});

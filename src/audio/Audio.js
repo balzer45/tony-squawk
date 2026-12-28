@@ -236,6 +236,11 @@ export class GameAudio {
     if (n % 2 === 0) B.drum('k', at, 0.9); else B.drum('o', at, 0.9); if (n % 4 === 2) B.drum('p', at, 0.8); B.drum('h', at, 0.6); if (n >= 0) this.band.bass('synth', root * [1, 2, 1, 2, 1, 2, 1.5, 2][m % 8], at, 0.2); if (m % 8 === 4 && n >= 0) B.chord('clean', [root * 4, root * 4.76, root * 6], at, 0.3, n);
   }
   /** ok: allowed or not. name: which of the menu sounds; at Christmas they jingle. */
+  /** One bubble pops: somebody has joined with a phone. */
+  bubble() {
+    if (!this.ctx) return; const c = this.ctx, at = c.currentTime, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(320, at); o.frequency.exponentialRampToValueAtTime(520, at + 0.045); o.frequency.exponentialRampToValueAtTime(1500, at + 0.085);   /* it swells, then snaps upward and is gone */
+    a.gain.setValueAtTime(0.0001, at); a.gain.exponentialRampToValueAtTime(0.42, at + 0.012); a.gain.setValueAtTime(0.42, at + 0.06); a.gain.exponentialRampToValueAtTime(0.0001, at + 0.11); o.connect(a).connect(this.lanes.menu); o.start(at); o.stop(at + 0.12);
+  }
   ui(ok = true, name = ok ? 'uiOk' : 'uiNo') { if (this.ctx && !this.foley.play(this.foley.dress(name), { out: 'menu' }) && !this.foley.play(name, { out: 'menu' }) && name !== 'uiMove' && name !== 'uiOpen') this.tone(this.lanes.menu, { f0: ok ? 620 : 220, f1: ok ? 930 : 160, t: 0.09, type: 'triangle', g: 0.16 }); }
   /** Podium: applause, whoops and a little fanfare. */
   cheer(won) {

@@ -131,7 +131,7 @@ export function createParty(ctx) {
   const looks = () => Array.from({ length: P.players }, (_, i) => lookOfPlayer(save().players[i]));
 
   // ---------- phones as buzzers and answer sheets for the trivia games. card: which of the two cards that name them is up
-  let card = null, stale = false; const phones = createPhones({ toast: ctx.toast, dress: tailor, changed: () => { stale = true; if (card === 'phones') ctx.redraw(); else if (card === 'rules' && document.querySelector('#panel [data-do="join"]')) intro(); } });   // stale: somebody came or went since the birds were lined up
+  let card = null, stale = false; const phones = createPhones({ toast: ctx.toast, dress: tailor, joined: () => audio.bubble(), changed: () => { stale = true; if (card === 'phones') ctx.redraw(); else if (card === 'rules' && document.querySelector('#panel [data-do="join"]')) intro(); } });   // stale: somebody came or went since the birds were lined up
   /** Somebody on a phone has changed clothes: their bird on the big screen changes too, and the phone gets a picture of it. */
   function tailor(p, bird, slot, look, send) { const S = ctx.session(), i = bird ? S?.sim?.birds?.indexOf(bird) ?? -1 : -1; if (i >= 0 && S.looks) S.redress(i, bird.name, look, {}); const f = field?.find((e) => e.phone && e.human === p.seat); if (f) f.look = look; const pic = ctx.portrait?.(look, slot); if (pic) send(pic); }
   const onAir = () => phones.on && cup?.games.length === 1 && !!gameOf(cup).view;
