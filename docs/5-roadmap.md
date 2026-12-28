@@ -137,6 +137,7 @@
 | 131. A proper Windows installer | electron-builder NSIS per-user installer built by a manual Windows GitHub Actions workflow; loose files so the in-game updater keeps working; Moza SDK still on demand; VC++ and Pit House links only when the DLL or koffi fails to load | test/installer.test.mjs |
 | 132. Debug mode | `--debug` opens Developer Tools and the menu; F12 toggles them; page errors, failed loads and startup failures always go to tony-squawk.log | test/installer.test.mjs |
 | 133. The addon the installer dropped | electron-builder ignores examples folders in node_modules, so three's BufferGeometryUtils (the game's only addon) was missing and the installed app showed a blank window. It now lives in src/vendor and the import map points there | test/installer.test.mjs |
+| 134. Fast Moza unpack and real logs | Moza's zip is unpacked with tar instead of PowerShell 5.1's slow Expand-Archive, DLLs copied with Node, CLI shows progress; SDK worker errors now go into tony-squawk.log | test/moza.test.mjs |
 
 ## Next
 

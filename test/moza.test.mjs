@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { sha256, sha512, DLLS, NATIVE, collect } from '../tools/moza.mjs';
 const { bind, magnitude, openMoza } = createRequire(import.meta.url)('../desktop/moza.cjs');
 
@@ -28,3 +29,4 @@ test('download chunks arrive as Uint8Array and progress counts them', async () =
   async function* body() { yield new Uint8Array([1, 2, 3]); yield new TextEncoder().encode('abc'); }   // exactly what fetch hands over
   const seen = [], out = await collect(body(), 6, (d, t) => seen.push([d, t])); assert.deepEqual([...out], [1, 2, 3, 97, 98, 99]); assert.deepEqual(seen, [[3, 6], [6, 6]]);
 });
+test('the Moza unpack does not use slow PowerShell 5.1 Expand-Archive', () => { const t = readFileSync(new URL('../tools/moza.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(t, /Expand-Archive|Copy-Item|powershell/); assert.match(t, /tar', \['-xf'/); });

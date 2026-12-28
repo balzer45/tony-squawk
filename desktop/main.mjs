@@ -27,8 +27,8 @@ async function mozaAvailable() {
   if (moza) return true;
   if (!mozaStarting) { mozaError = ''; mozaLinks = false; mozaProgress = { label: mozaReady() ? 'Starting Moza support' : "Getting Moza's support, about 60 MB, once", done: 0, total: 0 }; mozaStarting = new Promise((ok) => {
     const child = utilityProcess.fork(path.join(root, 'desktop', 'mozaWorker.mjs'), [], { stdio: 'inherit' }), timer = setTimeout(() => { mozaError = 'Moza support did not answer in time.'; try { child.kill(); } catch { /* already gone */ } mozaStarting = null; ok(false); }, 180000);
-    child.on('message', (m) => { if (m?.progress) { mozaProgress = m.progress; return; } if (m?.note) console.log(m.note); if (m?.error) { mozaError = m.error; mozaLinks = !!m.links; clearTimeout(timer); mozaStarting = null; try { child.kill(); } catch { /* already gone */ } ok(false); } if (m?.ready) { clearTimeout(timer); moza = child; ok(true); } });
-    child.on('exit', () => { if (moza !== child) { clearTimeout(timer); mozaStarting = null; ok(false); } else moza = null; });
+    child.on('message', (m) => { if (m?.progress) { mozaProgress = m.progress; return; } if (m?.note) { log(m.note); console.log(m.note); } if (m?.error) { log(`Moza error: ${m.error} (links=${!!m.links})`); mozaError = m.error; mozaLinks = !!m.links; clearTimeout(timer); mozaStarting = null; try { child.kill(); } catch { /* already gone */ } ok(false); } if (m?.ready) { clearTimeout(timer); moza = child; ok(true); } });
+    child.on('exit', (code) => { if (moza !== child) { log(`Moza worker exited (${code})`); clearTimeout(timer); mozaStarting = null; ok(false); } else { log(`Moza worker exited (${code})`); moza = null; } });
     child.once('spawn', () => child.postMessage({ hwnd: [...win.getNativeWindowHandle()] }));
   }); }
   return mozaStarting;

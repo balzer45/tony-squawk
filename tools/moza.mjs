@@ -2,7 +2,7 @@
 // Both are checked against a pinned fingerprint before anything is used. Nothing is installed anywhere else, and PXN and other wheels never need this.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -28,7 +28,7 @@ export async function ensureMoza(root = ROOT, { say = console.log, progress = ()
     say("Getting Moza's own wheel support, once. About 60 MB."); progress({ label: "Downloading Moza's support", done: 0, total: 0 });
     const zip = await get(SDK.url, 600000, (done, total) => progress({ label: "Downloading Moza's support", done, total })); if (sha256(zip) !== SDK.sha256) throw new Error('The Moza SDK download did not match the checked copy. Nothing was installed.');
     const pack = path.join(work, 'sdk.zip'); writeFileSync(pack, zip);
-    execFileSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${pack}' -DestinationPath '${path.join(work, 'sdk')}' -Force`], { stdio: 'ignore', windowsHide: true });
+    mkdirSync(path.join(work, 'sdk'), { recursive: true }); execFileSync('tar', ['-xf', pack, '-C', path.join(work, 'sdk')], { stdio: 'ignore', windowsHide: true });   /* tar unpacks zip in seconds where PowerShell 5.1 takes minutes */
     progress({ label: 'Unpacking Moza support', done: 0, total: 0 });
     const from = path.join(work, 'sdk', 'MOZA_SDK', 'SDK_CSharp', 'x64'); for (const f of DLLS) { if (!existsSync(path.join(from, f))) throw new Error(`The Moza SDK has no ${f}.`); }
     progress({ label: 'Downloading the wheel bridge', done: 0, total: 0 });
@@ -39,9 +39,9 @@ export async function ensureMoza(root = ROOT, { say = console.log, progress = ()
     writeFileSync(path.join(work, 'native.tgz'), native); mkdirSync(path.join(work, 'native'), { recursive: true }); execFileSync('tar', ['-xzf', path.join(work, 'native.tgz'), '-C', path.join(work, 'native')], { stdio: 'ignore', windowsHide: true });
     const bin = path.join(work, 'native', 'package', 'win32_x64', 'koffi.node'); if (!existsSync(bin)) throw new Error('The koffi Windows part has no native module.'); mkdirSync(path.join(work, 'koffi', 'package', 'build', 'koffi', 'win32_x64'), { recursive: true }); renameSync(bin, path.join(work, 'koffi', 'package', NATIVE_AT));
     const to = mozaDir(root); rmSync(to, { recursive: true, force: true }); mkdirSync(path.dirname(to), { recursive: true });
-    for (const f of DLLS) execFileSync('powershell', ['-NoProfile', '-Command', `Copy-Item -LiteralPath '${path.join(from, f)}' -Destination '${path.join(work, f)}'`], { stdio: 'ignore', windowsHide: true });
+    for (const f of DLLS) copyFileSync(path.join(from, f), path.join(work, f));
     mkdirSync(path.join(work, 'node_modules'), { recursive: true }); renameSync(path.join(work, 'koffi', 'package'), path.join(work, 'node_modules', 'koffi'));
     renameSync(work, to); return to;
   } finally { rmSync(work, { recursive: true, force: true }); }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) console.log(await ensureMoza());
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) console.log(await ensureMoza(ROOT, { progress: (p) => { if (p.total > 0) process.stdout.write(`\r${p.label}: ${Math.round(100 * p.done / p.total)}%   `); else if (p.label) process.stdout.write(`\r${p.label}...   `); } }));
