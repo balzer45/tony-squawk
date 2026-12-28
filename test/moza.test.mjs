@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { sha256, sha512, DLLS } from '../tools/moza.mjs';
+import { sha256, sha512, DLLS, NATIVE } from '../tools/moza.mjs';
 const { bind, magnitude, openMoza } = createRequire(import.meta.url)('../desktop/moza.cjs');
 
 function fake() {
@@ -23,3 +23,4 @@ test('force is clamped to the SDK range and the effect dies after a second unles
 test('the checked downloads have real fingerprints', () => {
   assert.equal(sha256(Buffer.from('x')), '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'); assert.equal(sha512(Buffer.from('x')).length, 88); assert.deepEqual(DLLS, ['MOZA_API_C.dll', 'MOZA_SDK.dll']);
 });
+test('the Windows koffi native part is named and fingerprinted', () => { assert.ok(NATIVE.url.endsWith('koffi-win32-x64-3.5.1.tgz')); assert.equal(NATIVE.sha512.length, 88); });
