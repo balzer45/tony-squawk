@@ -3,6 +3,7 @@ import { clamp } from '../core/math.js';
 
 import { BTN, PadSetup, familyOf, identifyPad, normal } from './pads.js';
 import { awake, readWheel, wheelOf } from './wheels.js';
+import { withUsb } from './usb.js';
 export { BTN, identifyPad };
 
 const KEYS = [
@@ -118,7 +119,7 @@ export class InputManager {
   /** Call once per rendered frame. Returns { players: [input per seat], menu, seats: [who pressed what, for the controller screen] }. */
   poll() {
     const up = this.menuUp(); for (const c of this.dead) if (!this.keys.has(c) && !this.pressed.has(c)) this.dead.delete(c); if (up) for (const c of this.keys) if (MENU_KEYS.has(c)) this.dead.add(c);
-    const busy = this.setup?.index, raws = [...(padList() ?? [])].map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set()), this.maps[p.id], (this.rests ??= new Map())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
+    const busy = this.setup?.index, raws = [...(padList() ?? [])].map(withUsb).map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set()), this.maps[p.id], (this.rests ??= new Map())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
     this.touched = pads.some((p) => p?.connected && p.buttons.some((q) => q.pressed));
     if (this.order) this.takeSeats(pads); else for (const pad of pads) {
       if (!pad?.connected || this.slots.some((s) => s.index === pad.index)) continue;

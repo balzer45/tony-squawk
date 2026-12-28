@@ -14,7 +14,7 @@ The first start downloads the application frame (Electron, about 110 MB) into `r
 
 - `desktop/main.mjs` is the application. It runs the ordinary updater, starts `server.mjs` inside itself if no game is running yet, and opens one window on it. It has no Node access in the page, and no remote content.
 - Closing the window stops the game. A second start focuses the window that is already open.
-- Wheels and other USB devices are allowed through the same choice list as in Chrome, so force feedback works the same way.
+- Wheels and other USB devices are allowed through the same choice list as in Chrome, so force feedback works the same way. The app's gamepad list has the same 32-button limit as Chrome; `src/input/usb.js` reads the rest straight from the wheel.
 - `tools/desktop.mjs` fetches and checks the frame. `--get` only downloads it. Tests: `test/desktop.test.mjs`.
 
 ## What it does not do

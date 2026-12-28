@@ -75,11 +75,14 @@ export class PadSetup {
     if (this.done || !raw) return false; const idle = !raw.buttons.some((b) => b.pressed || b.value > 0.3); this.rest ??= idle ? [...raw.axes] : null; if (!this.rest) return false;
     if (this.wheel) raw.axes.forEach((v, i) => { if (Math.abs(v) > 1.05 || (i > 0 && this.rest[i] === 0 && Math.abs(v) > 0.9)) this.rest[i] = v; });   // a pedal says nothing until it is touched, and its first word is where it rests
     const moved = raw.axes.map((v, i) => v - this.rest[i]), far = this.wheel && STICKS[this.asking] ? 0.12 : 0.6; this.t += dt;
-    if (!this.calm) { this.calm = idle && moved.every((d, i) => (this.wheel && i === 0) || Math.abs(d) < 0.25); return false; }      // let go of the last one first
+    if (!this.calm) { this.calm = idle && (this.wheel || moved.every((d) => Math.abs(d) < 0.25)); return false; }      // let go of the last button first. A wheel's pedal axes can float and jitter, so they never hold a wheel back
     if (this.t > 9) { this.skip(); return true; }
     const b = raw.buttons.findIndex((q) => q.pressed || q.value > 0.6); let src = null;
     if (b >= 0) src = { b }; else { let a = -1; moved.forEach((d, i) => { if (Math.abs(d) > far && !(this.wheel && STICKS[this.asking] ? i > 0 : this.wheel && i === 0) && (a < 0 || Math.abs(d) > Math.abs(moved[a]))) a = i; }); if (a >= 0) { const r = this.rest[a]; src = Math.abs(r) > 1.05 ? { a, hat: raw.axes[a] } : { a, s: Math.sign(moved[a]), r: Math.abs(r) < 0.3 ? 0 : Math.sign(r) }; } }
+    if (this.wheel && src?.a !== undefined && src.hat === undefined && !STICKS[this.asking] && !['L2', 'R2'].includes(this.asking)) src = null;   // a floating pedal axis is not a button: paddles, the D-pad and face buttons bind to real buttons (or a hat)
     if (!src || (src.a !== undefined && src.hat === undefined && this.t < 0.1)) return false;
+    // A pedal counts when it is pressed and held, not while an unplugged or noisy axis wanders.
+    if (this.wheel && ['L2', 'R2'].includes(this.asking) && src.a !== undefined) { const v = raw.axes[src.a]; if (this.steady === undefined || Math.abs(v - this.steady) > 0.05) { this.steady = v; this.held = this.t; } if (this.t - this.held < 0.35) return false; }
     // The same control twice means the player is guessing, so ask again. A stick's other direction follows from the first.
     if (Object.values(this.map).some((o) => JSON.stringify(o) === JSON.stringify(src))) { this.calm = false; return false; }
     // Full lock, not a quarter turn: while the wheel is still turning we keep watching, and it counts once it has been held at its stop for a moment.

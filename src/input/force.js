@@ -2,6 +2,7 @@
 // Logitech's classic wheels know short messages of their own. Most others (Moza, PXN and many direct drive wheels) speak the standard one, USB PID, usage page 0x0F: the wheel itself
 // describes which reports it takes, one constant force is made in its memory, and from then on only its strength is sent.
 import { clamp } from '../core/math.js';
+import { hearUsb } from './usb.js';
 
 const LOGI = [0xc24f, 0xc29b, 0xc299, 0xc29a, 0xc260, 0xc267], P = (u) => 0x0f0000 | u, HOLD = 1000, AGAIN = 400;   // HOLD: a force dies by itself after this many ms, so a frozen window never leaves a wheel pulling
 export const STRENGTHS = { off: ['Off', 'The wheel turns freely', 0], light: ['Light', 'For strong direct drive wheels, and a safe start', 0.3], medium: ['Medium', 'The usual', 0.6], strong: ['Strong', 'All your wheel can do. Hold it with both hands', 1] };
@@ -73,7 +74,7 @@ export function forceOf(b, turned, spin, kind, road = 0, loose = 0) {
 let on = null, name = '', maker = '', want = 0, now0 = 0, sent = -1e9, last = 0, busy = false, watch = null, nudging = false;
 export const hasForce = () => typeof navigator !== 'undefined' && !!navigator.hid; export const forceName = () => (on?.dev.opened ? name : '');
 const drop = () => { on = null; name = ''; }, kindOf = (d, degrees) => (d.vendorId === 0x046d && LOGI.includes(d.productId) ? new LogiWheel(d, degrees) : readPID(d.collections) ? new PidWheel(d) : null);
-async function take1(list, degrees) { for (const d of list) { const w = kindOf(d, degrees); if (!w) continue; if (!d.opened) await d.open(); await w.start(); on = w; name = d.productName || 'your wheel'; maker = d.vendorId.toString(16).padStart(4, '0'); want = last = 0; sent = -1e9; watch ??= setInterval(() => { if (on && !nudging && last && performance.now() - now0 > 300) restWheel(); }, 150); watch.unref?.(); return true; } return false; }
+async function take1(list, degrees) { for (const d of list) { if (!d.opened) await d.open(); hearUsb(d); const w = kindOf(d, degrees); if (!w) continue;   /* even a wheel that takes no force can still tell us its buttons */ await w.start(); on = w; name = d.productName || 'your wheel'; maker = d.vendorId.toString(16).padStart(4, '0'); want = last = 0; sent = -1e9; watch ??= setInterval(() => { if (on && !nudging && last && performance.now() - now0 > 300) restWheel(); }, 150); watch.unref?.(); return true; } return false; }
 /** Asks which wheel. Returns 'on', 'none' (nothing chosen), 'mute' (this one takes no force from a browser) or 'shut' (the computer does not let the browser in). */
 export async function connectForce(degrees = 900) {
   try { const list = await navigator.hid.requestDevice({ filters: [...LOGI.map((productId) => ({ vendorId: 0x046d, productId })), { vendorId: 0x346e }, { vendorId: 0x11ff }, { vendorId: 0x36e6 }, { usagePage: 1, usage: 4 }, { usagePage: 0x0f }] }); if (!list.length) return 'none'; restWheel(); return (await take1(list, degrees)) ? 'on' : 'mute'; } catch { drop(); return 'shut'; }
