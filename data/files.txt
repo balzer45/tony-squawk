@@ -1,4 +1,4 @@
-# 0.139.1
+# 0.140.0
 5c349448f06aed959e6f 445 x Play.command
 14b4a691711a7509ac37 15083 - README.md
 6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
@@ -917,7 +917,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-c719b1b95a966e11db49 23 - data/version.json
+a87f0cea618d3cd5bdfc 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21758,7 +21758,7 @@ d473427860c4dc70fe37 17815 - docs/1-architecture.md
 dd5f15a306421dd0c464 10839 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-756b792434495141d960 37227 - docs/5-roadmap.md
+e39c4fd7ab144c87b5e0 37575 - docs/5-roadmap.md
 1edf063719be8012632f 75069 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21797,8 +21797,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-756a3ec679465d29d309 528 - package-lock.json
-92c00b55531e4e5c1976 234 - package.json
+8139257c304882428ba4 528 - package-lock.json
+962e6affd4a8da99645e 234 - package.json
 4573710f6e59fde26b93 44275 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -21848,7 +21848,7 @@ db435558cac307f48948 1945 - src/game/diskSaves.js
 ca255acf26f3d5631094 12610 - src/game/saga.js
 299e72b149db31539e90 10212 - src/game/statsPage.js
 0145d1d994995038f9ea 10784 - src/game/tally.js
-98d92fe81d9a521734f1 45233 - src/hangout/HangSession.js
+3d241e05debe396dd6dc 45665 - src/hangout/HangSession.js
 ed70bfed692ab5e4038b 1004 - src/hangout/actDraw.js
 06326a5da09c59a21cd4 910 - src/hangout/actKit.js
 e10ed377c861bd21eb9f 21578 - src/hangout/actSets.js
@@ -21859,13 +21859,13 @@ a4754cfbd788fee46c35 22789 - src/hangout/actSets3.js
 662c031b3b443a497ccf 25973 - src/hangout/acts2.js
 c8a1dd145377c4b0b625 22151 - src/hangout/acts3.js
 b51a52fe36565fe34689 24083 - src/hangout/acts4.js
-0f21f33033fb9e2102df 12978 - src/hangout/bigmap.js
+60ef6d621fc0f581ac1f 17160 - src/hangout/bigmap.js
 c4359c8e15c3c2ab0ed6 4510 - src/hangout/bondHUD.js
 4da88afeb003fc62569f 6948 - src/hangout/bricks.js
 dd46e3822ddd4046271a 34761 - src/hangout/city.js
 f16b24fc00cf6a0eae99 229 - src/hangout/cityGrid.js
-22921343effe47bf0256 3286 - src/hangout/cityHUD.js
-308fc98fa3b293dbb3cc 7378 - src/hangout/cityPic.js
+b6651edf57b234481db0 4325 - src/hangout/cityHUD.js
+0e30edc493a64de3477b 7362 - src/hangout/cityPic.js
 6f9d0345aef224393bec 4485 - src/hangout/cityRooms.js
 1eef398b85e079b768e0 25942 - src/hangout/citySet.js
 0c9f0afe1bc11427114b 17049 - src/hangout/citySpots.js
@@ -21904,8 +21904,9 @@ a72294672cb3fdbcea05 16537 - src/hangout/kits/marsh.js
 66b486dcd26e91cc42f7 15255 - src/hangout/kits/pond.js
 085a270e5985575e813c 17908 - src/hangout/kits/world.js
 b49da1989ead0bf9e9c9 9806 - src/hangout/lives.js
+94b961bfba0af35cca38 3670 - src/hangout/mapPeople.js
 f6a4afd44c19b8c05a24 2051 - src/hangout/mapPlaces.js
-58b1462c4c7e451dc319 19495 - src/hangout/menu.js
+d8b2d7acff40d097adb7 19719 - src/hangout/menu.js
 0e96651765f39bad4010 10808 - src/hangout/mind.js
 11ed69a5714a92f093c2 8979 - src/hangout/outskirts.js
 47c59bdcfe5d3fb0f6ee 56091 - src/hangout/people.js
@@ -22464,6 +22465,7 @@ e25cb01b9303c7725382 63 - test/league-6.test.mjs
 dd5c5b3421b7e150366d 6887 - test/level.test.mjs
 8dbca8cc575418172718 2911 - test/line.test.mjs
 f3b6f44a81cd9589329c 5408 - test/longshot.test.mjs
+8900ed83cceabf09f835 3252 - test/map-people.test.mjs
 e74cd94b428a729eb29c 3895 - test/menu-check.js
 05c7f7851894d44869bd 2856 - test/menu-fit.js
 0a4c51a6c4610d0ec527 2262 - test/menu-input.test.mjs
