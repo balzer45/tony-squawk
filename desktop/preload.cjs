@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('mozaWheel', {
   available: () => ipcRenderer.invoke('tony-moza-available'),
+  progress: () => ipcRenderer.invoke('tony-moza-progress'),
   force: (f, now) => ipcRenderer.send('tony-moza-force', f, now),
   stop: () => ipcRenderer.send('tony-moza-stop'),
 });

@@ -1,12 +1,13 @@
 // Tony Squawk as an application of its own. The same game, the same server and the same saves as the browser version; LAN guests still join in their browsers.
 // Run it with Electron: electron desktop/main.mjs   (tools/desktop.mjs fetches Electron into runtime/, which is never published).
 import { app, BrowserWindow, Menu, ipcMain, session, shell, utilityProcess } from 'electron';
+import { mozaReady } from '../tools/moza.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`;
-let mine = false, win = null, moza = null, mozaStarting = null, mozaError = '';
+let mine = false, win = null, moza = null, mozaStarting = null, mozaError = '', mozaProgress = null;
 const version = () => { try { return JSON.parse(readFileSync(path.join(root, 'data', 'version.json'), 'utf8')).version; } catch { return ''; } };
 const answers = async () => { try { const r = await fetch(`http://127.0.0.1:${port}/about`, { signal: AbortSignal.timeout(1200) }); return r.ok ? await r.json() : null; } catch { return null; } };
 
@@ -21,16 +22,17 @@ function usb() {
 async function mozaAvailable() {
   if (process.platform !== 'win32') return false;
   if (moza) return true;
-  if (!mozaStarting) mozaStarting = new Promise((ok) => {
+  if (!mozaStarting) { mozaProgress = { label: mozaReady() ? 'Starting Moza support' : "Getting Moza's support, about 60 MB, once", done: 0, total: 0 }; mozaStarting = new Promise((ok) => {
     const child = utilityProcess.fork(path.join(root, 'desktop', 'mozaWorker.mjs'), [], { stdio: 'inherit' }), timer = setTimeout(() => { mozaError = 'Moza support did not answer in time.'; try { child.kill(); } catch { /* already gone */ } mozaStarting = null; ok(false); }, 180000);
-    child.on('message', (m) => { if (m?.note) console.log(m.note); if (m?.error) { mozaError = m.error; clearTimeout(timer); mozaStarting = null; try { child.kill(); } catch { /* already gone */ } ok(false); } if (m?.ready) { clearTimeout(timer); moza = child; ok(true); } });
+    child.on('message', (m) => { if (m?.progress) { mozaProgress = m.progress; return; } if (m?.note) console.log(m.note); if (m?.error) { mozaError = m.error; clearTimeout(timer); mozaStarting = null; try { child.kill(); } catch { /* already gone */ } ok(false); } if (m?.ready) { clearTimeout(timer); moza = child; ok(true); } });
     child.on('exit', () => { if (moza !== child) { clearTimeout(timer); mozaStarting = null; ok(false); } else moza = null; });
     child.once('spawn', () => child.postMessage({ hwnd: [...win.getNativeWindowHandle()] }));
-  });
+  }); }
   return mozaStarting;
 }
 function mozaIpc() {
   ipcMain.handle('tony-moza-available', mozaAvailable);
+  ipcMain.handle('tony-moza-progress', () => mozaProgress);
   ipcMain.on('tony-moza-force', (e, f, t) => moza?.postMessage({ force: f, now: t }));
   ipcMain.on('tony-moza-stop', () => { try { moza?.postMessage({ pause: true }); } catch { /* already gone */ } });
 }

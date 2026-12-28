@@ -18,7 +18,7 @@ process.parentPort?.on('message', (e) => {
 async function start() {
   if (begun) return; begun = true;
   try {
-    const dir = await ensureMoza(root, { say: (m) => tell({ note: m }) });
+    const dir = await ensureMoza(root, { say: (m) => tell({ note: m }), progress: (p) => tell({ progress: p }) });
     const koffi = require(path.join(dir, 'node_modules', 'koffi')), { openMoza } = require('./moza.cjs');
     wheel = openMoza(koffi, dir, hwnd); tell({ ready: true });
   } catch (e) { tell({ error: e.message || String(e) }); begun = false; }

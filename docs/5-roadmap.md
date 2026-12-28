@@ -132,6 +132,7 @@
 | 126. Moza's own force feedback | The Windows app can use Moza's official SDK through its C bridge, with checked one-time downloads, a one-second force timeout and a USB fallback. PXN has no public SDK and keeps USB PID | test/moza.test.mjs, test/force.test.mjs |
 | 127. Wheel support never freezes the window | Moza's SDK, its download and DLL setup run in a separate process; the game asks and waits with a message. The force pauses between corners instead of rebuilding the effect | test/moza.test.mjs |
 | 128. Koffi's Windows part | The downloader now also fetches koffi's separate Windows native package, checked by fingerprint, and places it where koffi looks; the folder layout was checked with koffi on the Mac | test/moza.test.mjs |
+| 129. A visible Moza download | The garage says a Moza wheel needs a one-time ~60 MB download, and shows the live percentage and megabytes while it downloads instead of a silent wait | test/moza.test.mjs |
 
 ## Next
 

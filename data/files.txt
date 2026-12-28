@@ -1,4 +1,4 @@
-# 0.148.0
+# 0.149.0
 e01c0779e0b6b95ba78e 15277 - AGENTS.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -922,7 +922,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-b07df39bd0c368434d67 23 - data/version.json
+3c02a1dfebd186dd6cfc 23 - data/version.json
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
 65cf6b77cb224264dbcb 6860 - data/voice/00022u21wr1pxr.mp3
 4fb8d31772de4c39b13b 26012 - data/voice/0004uqf0uc35av.mp3
@@ -21756,19 +21756,19 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 3903fa409e28b5ae845f 20684 - data/voice/1z0tnjr180japf.mp3
 391ca74725768fc56182 21260 - data/voice/1z0wy4c068qm31.mp3
 df32345f253e9599dba0 347584 - data/voice/list.json
-22fc2f3368549e1d33e8 5113 - desktop/main.mjs
+97444c7106ecdb164bc8 5431 - desktop/main.mjs
 70cdf9e856c12b93fcb3 2502 - desktop/moza.cjs
-cc959c9778181120b973 1140 - desktop/mozaWorker.mjs
-b820ab8f42830baafac3 439 - desktop/preload.cjs
+62cc7b7012872361c479 1180 - desktop/mozaWorker.mjs
+f0d05ca049865033622a 499 - desktop/preload.cjs
 d473427860c4dc70fe37 17815 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 28a3665ec4e9ef046084 3221 - docs/11-voices.md
 83079d8f412291b33490 3579 - docs/12-talks.md
-5592371c930d8cde4291 2567 - docs/13-desktop.md
+3a4fb83a9d8d0cc5d0a2 2668 - docs/13-desktop.md
 16b2e55f9f51267da029 12538 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-e7043153b197e8e2473c 40626 - docs/5-roadmap.md
+5740973721cc09f11525 40833 - docs/5-roadmap.md
 aeba6c7ee1dc08aee1ef 76443 - docs/6-party.md
 3ffd11228b45fea41e97 9818 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21807,8 +21807,8 @@ a654c9e9711daccaca82 6134 - milestone-1/src/ui/HUD.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-f4d4d36cb573b4c9a7c6 528 - package-lock.json
-0c5708b2b1960f9404c1 234 - package.json
+99f86a33fa76c3853a86 528 - package-lock.json
+48d2426c0715c31b8b75 234 - package.json
 b38f94676d7177f809a5 44934 - phone.html
 ddb8689df8bcf79791e0 7818 - saves.mjs
 0f61a5a0608fd19a8e28 6146 - server.mjs
@@ -21959,7 +21959,7 @@ b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
 88cc8c36829d33455c44 9738 - src/motor/form.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
 b7d9ac7f009165fc8191 3304 - src/motor/garage.js
-1e5088c7dfbbac44438d 16302 - src/motor/garageMenu.js
+9944bde2e937c78a2048 17068 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 f2df6157f8ef5504607d 3555 - src/motor/hands.js
 10281b00d174b667e902 63708 - src/motor/land.js
@@ -22608,7 +22608,7 @@ d339943f1dfd7ab6d141 8217 - test/yule.test.mjs
 677e33c24f909d10a62b 4551 - tools/desktop.mjs
 e9bc6c893e0e87eb1702 1470 - tools/files.mjs
 074659cbf06955628dbf 13272 - tools/fowlmusic.py
-3422313f9118a552b502 5058 - tools/moza.mjs
+74e1d746ba80017834f8 6025 - tools/moza.mjs
 946f0b5912cd437e22f4 2647 - tools/music.mjs
 a906aba05ce4619d059b 34687 - tools/parkbands.py
 cb612fa8956f54434843 16697 - tools/parkmusic.py
