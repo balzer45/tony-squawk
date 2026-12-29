@@ -1,4 +1,4 @@
-// The 1970s look, drawn sixteen ways: 0 liquid light, 1 black light, 2 rock poster, 3 op art, 4 stained glass, 5 outer space, 6 inferno, 7 war comic. 8 to 15 are in skins.js.
+﻿// The 1970s look, drawn sixteen ways: 0 liquid light, 1 black light, 2 rock poster, 3 op art, 4 stained glass, 5 outer space, 6 inferno, 7 war comic. 8 to 15 are in skins.js.
 // Everything reads shared uniforms, so one switch calms the whole game and one number repaints it.
 // Rules for every style: colours drift, never flash; bold stripes run along the road, or repeat every 20 m or more if they cross it (under 3 a second at speed); the road is
 // darker than its kerbs; surfaces keep their own hue; the screen centre is never warped.
@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { Q, samples, tune } from './quality.js';
 import { Finish, Surroundings, settle, shine, tasteOf } from './finish.js';
 import { SKIN_GROUND, SKIN_LIB, SKIN_POST, SKIN_PROP, SKIN_SKY, SKIN_TRACK } from './skins.js';
+import { usable, trackNode, groundNode, propNode, plumageNode, skyFor, repaint, setSceneLook, advance, worldWeather, trail, uniformOf } from './tsl/index.js';
 
 const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); };
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn. */
@@ -22,13 +23,14 @@ export const TRIP = {
 };
 /** Repaint the world from styles.js lookOf(). Takes effect on the next frame; nothing is recompiled. */
 export function setLook(l) {
-  TRIP.uSnow.value = yule() ? 1 : 0;
+  TRIP.uSnow.value = yule() ? 1 : 0; repaint(l, TRIP.uSnow.value);   // the node materials read their own copy of the same numbers
   TRIP.uStyle.value = l.index; TRIP.uInk.value = l.ink.map(linear); TRIP.uHorizon.value = linear(l.horizon); TRIP.uSkyDim.value = l.skyDim;
   TRIP.uRoadA.value = linear(l.road[0]); TRIP.uRoadB.value = linear(l.road[1]);
 }
 export function advanceTrip(dt, level) {
   TRIP.uTrip.value += (level - TRIP.uTrip.value) * Math.min(1, dt * 3);
   TRIP.uTime.value += dt * (0.25 + 0.75 * TRIP.uTrip.value);
+  if (usable()) advance(dt, level);   // the node materials read their own clock, kept at the same speed
 }
 
 export const GLSL = /* glsl */`
@@ -87,6 +89,7 @@ export function patch(mat, key, { vertHead = '', vert = '', fragHead = '', frag,
 export const KIND = { asphalt: 0, sand: 1, lagoon: 2, boardwalk: 3, ice: 4, mud: 5, kerb: 6, wall: 7, skirt: 8, ramp: 9, plain: 10, pad: 11, geyser: 12, snow: 13, lava: 14, ash: 15 };
 
 export function trackMaterial() {
+  if (usable()) return trackNode();
   return patch(shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 0.16), 'track', {
     vertHead: 'attribute vec4 aTrk; varying vec4 vTrk; varying vec3 vW;', vert: 'vTrk = aTrk; vW = position;',
     fragHead: `varying vec4 vTrk; varying vec3 vW; ${SKIN_TRACK}`,
@@ -180,6 +183,7 @@ export function trackMaterial() {
 }
 
 export function groundMaterial() {
+  if (usable()) return groundNode();
   return patch(new THREE.MeshStandardMaterial({ roughness: 1 }), 'ground', {
     vertHead: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;', fragHead: `varying vec3 vW; ${SKIN_GROUND}`,
     frag: /* glsl */`
@@ -220,6 +224,7 @@ export function groundMaterial() {
 
 /** Scenery: concentric bands that crawl up the object. */
 export function propMaterial(shift, scale = 0.35, glowAmt = 0.25) {
+  if (usable()) return propNode(shift, scale, glowAmt);
   return patch(shine(new THREE.MeshStandardMaterial({ roughness: 0.7 }), 0.5), `prop${shift}/${scale}/${glowAmt}`, {
     vertHead: 'varying vec3 vL; varying float vId, vUp;', vert: 'vL=position; vId=0.; vec3 up3=normal; \n#ifdef USE_INSTANCING\n vId=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071); up3=mat3(instanceMatrix)*up3;\n#endif\n vUp=normalize(mat3(modelMatrix)*up3).y;',
     fragHead: `varying vec3 vL; varying float vId, vUp; ${SKIN_PROP}`,
@@ -311,6 +316,7 @@ vec3 decal(int m, vec3 L, vec3 base, vec3 acc){
 `;
 /** Lit feathers: soft paisley drift, warm rim. decal: a pattern above. finish: 1 shot silk, 2 sequins. */
 export function plumage(color, decal = 0, { accent = '#ffffff', finish = 0, tip = null } = {}) {
+  if (usable()) return plumageNode(color, decal, { accent, finish, tip });
   return patch(shine(new THREE.MeshStandardMaterial({ color, roughness: 0.6 }), 0.45), 'plumage', {
     uniforms: { uDecal: { value: decal }, uFinish: { value: finish }, uAccent: { value: new THREE.Color(accent) }, uSheen: { value: new THREE.Color(tip ?? accent) } },
     vertHead: 'varying vec3 vL; varying vec3 vVN;', vert: 'vL=position; vVN=normalMatrix*normal;', fragHead: `varying vec3 vL; varying vec3 vVN; uniform float uDecal; uniform int uFinish; uniform vec3 uAccent, uSheen; ${DECALS}`,
@@ -327,6 +333,8 @@ export function plumage(color, decal = 0, { accent = '#ffffff', finish = 0, tip 
 }
 
 export function makeSky() {
+  // The node sky: its own sky for the core styles, the shared poster sky until skins.js is ported.
+  if (usable()) return skyFor();
   const m = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...TRIP },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
@@ -455,6 +463,7 @@ export class RainbowTrail {
     this.pos = new THREE.BufferAttribute(new Float32Array(n * 6), 3);
     g.setAttribute('position', this.pos); this.uv = new THREE.BufferAttribute(uv, 2); g.setAttribute('uv', this.uv); g.setIndex(idx);
     this.u = { ...TRIP, uPow: { value: 0 }, uMode: { value: mode }, uLen: { value: 8 } };
+    if (usable()) { const up = uniformOf(this.u.uPow, 'float'), um = uniformOf(this.u.uMode, 'float'), ul = uniformOf(this.u.uLen, 'float'); this.mesh = new THREE.Mesh(g, trail(up, um, ul)); this.nodeMat = this.mesh.material; this.nodeMat.userData = { uPow: up, uLen: ul }; this.mesh.frustumCulled = false; return; }
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vU; varying float vNear; void main(){ vU=uv; vec4 m=modelViewMatrix*vec4(position,1.); vNear=smoothstep(1.5,4.5,-m.z); gl_Position=projectionMatrix*m; }',   // vNear: ribbons run back through the camera, so they fade before they can fill the view
@@ -478,6 +487,7 @@ export class RainbowTrail {
   draw(want, dt, bank = 0) {
     this.u.uPow.value += (want * (0.45 + 0.55 * TRIP.uTrip.value) - this.u.uPow.value) * Math.min(1, dt * 5);
     this.mesh.visible = this.u.uPow.value > 0.03 && this.pts.length > 3;   // a collapsed ribbon draws as stray dashes
+    if (this.nodeMat) { this.nodeMat.userData.uPow.value = this.u.uPow.value; this.nodeMat.userData.uLen.value = this.u.uLen.value; }
     // Patterns are laid out in metres behind the bird, so hearts and dots keep their shape and stay put at any speed.
     const far = [0]; for (let i = 1; i < this.n; i++) { const a = this.pts[i - 1], b = this.pts[i]; far.push(far[i - 1] + (a && b ? Math.hypot(a.x - b.x, a.z - b.z) : 0)); }
     const len = this.u.uLen.value = Math.max(4, far.at(-1)); for (let i = 0; i < this.n; i++) { this.uv.setX(i * 2, far[i] / len); this.uv.setX(i * 2 + 1, far[i] / len); } this.uv.needsUpdate = true;
@@ -491,8 +501,9 @@ export class RainbowTrail {
 }
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
-/** Scene -> melt/echo per pane -> canvas. Effects fade in toward pane edges only. */
-export class TripPost {
+/** The hand-written GLSL post chain, for WebGLRenderer. A WebGPURenderer cannot draw a GLSL ShaderMaterial, so it is given the node twin below;
+ *  everything either chain draws, and the order it draws it in, is the same. */
+class GlslPost {
   constructor(renderer) {
     this.r = renderer;
     // Bright light in 32 bits a pixel instead of 64: nothing here needs see-through, and half the traffic pays for the glow, shade and shafts.
@@ -628,6 +639,45 @@ export class TripPost {
   }
 }
 
+/** Scene -> melt/echo per pane -> canvas. Effects fade in toward pane edges only. A WebGPURenderer cannot draw the GLSL passes above, so it is
+ *  given the node twin (tsl/postRun.js) instead: the same targets, the same order, the same pane scissor and the same guard state. The GLSL chain
+ *  stays for WebGLRenderer, where it is exactly what it always was. Nothing of the node code is loaded until a node post chain is asked for. */
+export class TripPost {
+  constructor(renderer) {
+    if (!renderer.isWebGPURenderer) return new GlslPost(renderer);
+    if (NodePost) return new NodePost(renderer);   // made already: the ordinary synchronous door, after boot has loaded it
+    // A WebGPU renderer whose node chain was never loaded: wait for it before the first picture, then make it. boot() does this load up front,
+    // so this path is only a fallback for a renderer handed to TripPost without one.
+    return new LazyPost(renderer);
+  }
+}
+/** A post chain that is made the moment its node code has loaded, and drops every picture until then. Nothing is drawn half-made. Every number
+ *  the game writes (dt, side) is kept here and handed on the moment the chain exists, so nothing set during the wait is lost. */
+class LazyPost {
+  constructor(renderer) {
+    this.r = renderer; this.ready = false; this.w = this.h = 2; this.dt = 1 / 60; this.side = null;
+    prepareNodePost().then(() => {
+      this.inner = new NodePost(renderer);
+      Object.assign(this.inner, { w: this.w, h: this.h, dt: this.dt, side: this.side });
+      this.inner.resize(this.w, this.h); this.inner.cut(); this.ready = true;
+    }).catch((e) => console.warn('[gpu] the node post chain could not be loaded', e));
+  }
+  get kiln() { return this.inner?.kiln ?? { look: () => true, most: 260, busy: false, patient: false }; }
+  set dt(v) { this.valueDt = v; if (this.inner) this.inner.dt = v; }
+  get dt() { return this.valueDt; }
+  set side(v) { this.valueSide = v; if (this.inner) this.inner.side = v; }
+  get side() { return this.valueSide; }
+  resize(w, h) { this.w = w; this.h = h; if (this.inner) this.inner.resize(w, h); }
+  render(world, panes, keep) { if (this.inner) return this.inner.render(world, panes, keep); this.r.setRenderTarget(null); return false; }
+  paint(world, panes, keep) { return this.render(world, panes, keep); }
+  cut() { this.inner?.cut(); }
+  /** A scene's picture to hang inside another one; while the chain is still loading there is none, and the caller gets a target that disposes. */
+  photo(world, camera, size, look) { return this.inner ? this.inner.photo(world, camera, size, look) : new THREE.WebGLRenderTarget(2, 2); }
+}
+/** The node post chain, loaded the first time a WebGPU renderer asks for one. boot() awaits this before it makes the game's post chain. */
+let NodePost = null;
+export async function prepareNodePost() { const m = await import('./tsl/postRun.js'); NodePost = m.TripPostNode; m.setPaint(setLook); return m; }
+
 /** Snow, embers, petals or fireflies: a box of points that wraps around whichever camera is drawing. */
 export class Weather {
   constructor(kind) {
@@ -636,6 +686,10 @@ export class Weather {
     const g = new THREE.BufferGeometry(), p = new Float32Array(S.n * 3).map(() => Math.random() * 80);
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     this.cam = { value: new THREE.Vector3() };
+    // The node twin of the flecks below (render/tsl/fx.js's worldWeather): the same box, the same drift, the same round fleck. That port hands
+    // back a bundle of its own ({ mesh, run }), where Weather has always been a { mesh }: the mesh is taken and a run hook, if the port has one,
+    // is kept beside it, so scene.add() is never given a plain object (it warned "object not an instance of THREE.Object3D" and drew no flecks).
+    if (usable()) { const w = worldWeather(kind, this.cam), m = w?.mesh ?? w; this.mesh = m?.isPoints ? m : null; this.run = w?.run ?? null; return; }
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
       uniforms: { ...TRIP, uCam: this.cam, uV: { value: new THREE.Vector3(...S.v) }, uCol: { value: linear(S.col) }, uSize: { value: S.size }, uSway: { value: S.sway }, uPane: PANE },
       vertexShader: `uniform float uTime,uSize,uSway,uPane; uniform vec3 uCam,uV; varying float vA,vH; void main(){ float h=fract(position.x*7.13+position.z*3.7);
@@ -645,3 +699,4 @@ export class Weather {
     this.mesh.frustumCulled = false;
   }
 }
+

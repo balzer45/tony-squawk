@@ -1,0 +1,10 @@
+name = "tony-squawk-cloud"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# After running: npx wrangler d1 create tony-squawk-cloud
+# Replace YOUR_D1_DATABASE_ID with the database_id printed by Wrangler.
+[[d1_databases]]
+binding = "DB"
+database_name = "tony-squawk-cloud"
+database_id = "d14a1937-d3a8-4089-9b06-31080c72728b"

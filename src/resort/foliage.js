@@ -1,6 +1,7 @@
 // Trees, palms, pines and hedges out of leaves: many small cards with real gaps between the leaves, lit as if the whole crown were one round thing.
 import * as THREE from 'three';
 import { PART, stuff } from './real.js';
+import * as TSL from '../render/tsl/index.js';
 const { sin, cos, PI, hypot: hyp } = Math, TAU = PI * 2;
 let sheet = null;
 /** Four pictures of leaves: a broad-leaved twig, a palm frond, a spray of needles, small round hedge leaves. */
@@ -34,7 +35,11 @@ let kit = null;
 /** The kit for small things, which thin out right in front of the camera. */
 export const nearKit = () => ({ ...realKit(), flat: stuff({}, { part: true }), round: stuff({}, { round: true, part: true }), sharp: stuff({ flatShading: true }, { part: true }) });
 export function realKit() {
-  if (kit) return kit; const map = leaves(), m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.78 });
+  if (kit) return kit; const map = leaves();
+  // The node twin of the leaf material below (render/tsl/real.js's leafMaterial): the same picture, the same light on it, the same thinning.
+  if (TSL.usable()) { const own = TSL.leaf(map, { part: false }), near = TSL.leaf(map, { part: true }); const K = { flat: stuff({}), round: stuff({}, { round: true }), sharp: stuff({ flatShading: true }), geo: { crown: () => crown(50, 0.76, 0, -0.95), shrub: () => crown(20, 1.0, 3, -0.2), palm, needles: pine, lump: core, boulder }, own: { crown: near, shrub: near, palm: near, needles: near } };
+    return (kit = K); }
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.78 });
   m.customProgramCacheKey = () => 'foliage'; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${PART}`).replace('#include <map_fragment>', 'vec4 tw=texture2D(map,vMapUv); tw.rgb/=max(tw.a,.25); diffuseColor.rgb*=tw.rgb*1.75; diffuseColor.a*=tw.a;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;'); };
   m.addEventListener('dispose', () => { kit = null; }); return (kit = { flat: stuff({}), round: stuff({}, { round: true }), sharp: stuff({ flatShading: true }), geo: { crown: () => crown(50, 0.76, 0, -0.95), shrub: () => crown(20, 1.0, 3, -0.2), palm, needles: pine, lump: core, boulder }, own: { crown: m, shrub: m, palm: m, needles: m } });
 }

@@ -114,20 +114,35 @@ export class GameAudio {
   chatter(form = {}, radio = false) { if (!this.ctx) return; const up = 2 ** ((form.voice ?? 0) * 0.9) * (0.88 + Math.random() * 0.26), long = 1.4 ** (form.rasp ?? 0), husk = form.husk ?? 0; if (husk > 0.1 && !radio) this.hiss(this.lanes.speech, { t: 0.07 * long, f: 1300, g: 0.05 * husk }); this.tone(this.lanes.speech, { f0: 330 * up * (1 + (Math.random() - 0.5) * 0.7 * (form.wobble ?? 0)), f1: 250 * up * (0.8 + Math.random() * 0.5), t: 0.075 * long, type: radio ? 'square' : 'sawtooth', g: radio ? 0.035 : 0.055, lp: radio ? [1500, 1100] : [1900, 650] }); }
   /** Bring the band down while somebody talks. */
   /** The recorded voices: the list of what there is, asked for once. */
-  async voicesFrom(dir = 'data/voice/') { this.dir = dir; this.clips = new Map(); this.has = (id) => this.spoken !== false && !!id && (this.known.has(id) || this.babbles.has(id)); this.known = new Set(); try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ } }
+  async voicesFrom(dir = 'data/voice/') { this.dir = dir; this.clips = new Map(); this.has = (id) => this.spoken !== false && !!id && (this.known.has(id) || this.babbles.has(id) || this.liveLines.has(id)); this.known = new Set(); try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ } }
   has() { return false; }
   /** Lines without a recording, squawked instead: name of the line, who, and the words. Returns the name to ask for. */
   babbles = new Map();
+  /** Custom trivia lines voiced from pre-baked pack audio or live VoxForge Studio, falling back to babble. */
+  liveLines = new Map();
   /** Lines that are said with something done to the voice (ghost.js): name of the line -> which mood. */
   moods = new Map(); mood(id, kind) { if (kind) this.moods.set(id, kind); return id; }
   mumble(id, who, text) { const k = `~${id}`; if (this.babbles.size > 60) this.babbles.delete(this.babbles.keys().next().value); this.babbles.set(k, [who, text]); return k; }
+  live(id, spec) { const k = `^${id}`; if (this.liveLines.size > 80) this.liveLines.delete(this.liveLines.keys().next().value); this.liveLines.set(k, spec); return k; }
   /** The recorded syllables a line of babble needs, or null if they are not there: then it is squawked. */
   async syllables([who, text]) {
     const how = chatterOf(who), need = [...new Set(beats(text, how).map((b) => b.q).filter(Boolean))], ids = need.map((q) => clip(how[0], sayIt(q))); if (!need.length || !ids.every((id) => this.known?.has(id))) return null; const kept = (this.beakfuls ??= new Map());
     try { return Object.fromEntries(await Promise.all(need.map(async (q, i) => { const id = ids[i]; if (!kept.has(id)) kept.set(id, fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => { const x = fromVoice(b.getChannelData(0), b.sampleRate); evenly(x, how[4]); return x; })); return [q, await kept.get(id)]; }))); } catch { kept.clear(); return null; }
   }
+  /** Fetches a pre-baked custom clip or asks local VoxForge Studio to voice a custom trivia line, falling back to babble. */
+  async makeLive({ who = 'x-rex', text, url, voice, emotion = null }) {
+    const decode = async (r) => { if (!r?.ok) return null; const buf = await this.ctx.decodeAudioData(await r.arrayBuffer()); buf.level = loudness(buf.getChannelData(0)); return buf; };
+    if (url) { try { const b = await decode(await fetch(url)); if (b) return b; } catch { /* try live studio */ } }
+    try {
+      const hostVoice = voice ?? { blend: { bm_george: 0.65, am_michael: 0.35 }, speed: 1.02, pitch: 0, low: true, british: false };
+      const b = await decode(await fetch('/voice', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ voice: hostVoice, text: String(text ?? '').slice(0, 240), emotion }) }));
+      if (b) return b;
+    } catch { /* studio not running */ }
+    const bank = await this.syllables([who, text]), x = bank ? stitch(text, chatterOf(who), bank) : babble(text, beakOf(who)), buf = this.ctx.createBuffer(1, x.length, 24000);
+    buf.getChannelData(0).set(x); buf.level = loudness(x); return buf;
+  }
   /** Fetches a recording, so that it starts at once when it is wanted. */
-  fetchLine(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { const B = this.babbles.get(id); c = B ? this.syllables(B).then((bank) => { const x = bank ? stitch(B[1], chatterOf(B[0]), bank) : babble(B[1], beakOf(B[0])), buf = this.ctx.createBuffer(1, x.length, 24000); buf.getChannelData(0).set(x); buf.level = loudness(x); return buf; }) : fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { buf.level = loudness(buf.getChannelData(0)); return buf; }).catch(() => null); this.clips.set(id, c); if (this.clips.size > (this.keep ?? 24)) this.clips.delete(this.clips.keys().next().value); } return c; }
+  fetchLine(id) { if (!this.ctx || !this.has(id)) return null; let c = this.clips.get(id); if (!c) { const B = this.babbles.get(id), L = this.liveLines.get(id); c = L ? this.makeLive(L).catch(() => null) : B ? this.syllables(B).then((bank) => { const x = bank ? stitch(B[1], chatterOf(B[0]), bank) : babble(B[1], beakOf(B[0])), buf = this.ctx.createBuffer(1, x.length, 24000); buf.getChannelData(0).set(x); buf.level = loudness(x); return buf; }) : fetch(`${this.dir}${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { buf.level = loudness(buf.getChannelData(0)); return buf; }).catch(() => null); this.clips.set(id, c); if (this.clips.size > (this.keep ?? 24)) this.clips.delete(this.clips.keys().next().value); } return c; }
   /** Says something that was made just now (crier.js). A line that is being said by the same voice is never cut off. */
   sayMade(buf, { who = 'crier' } = {}) { if (!this.ctx || !buf || this.spoken === false || this.talking(who)) return false; const x = this.ctx, s = x.createBufferSource(), g = x.createGain(), me = { on: true, s }; (this.lips ??= new Map()).set(who, me); s.buffer = buf; g.gain.value = loudness(buf.getChannelData(0)); s.connect(g); g.connect(this.lanes.speech); s.onended = () => { me.on = false; }; s.start(); return true; }
   /** Says a line. who: one voice at a time for each of these. wire: over the radio. then(seconds) once it starts. Returns false if there is no recording. */

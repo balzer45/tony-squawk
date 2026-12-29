@@ -19,7 +19,12 @@ let there = await whoIsThere(), now = there ? await about() : null; if (there ==
 if (there === 'other' && !now) { stopOld(); await new Promise((ok) => setTimeout(ok, 300)); there = await whoIsThere(); }
 if (there === 'other') stop(`Another program is using port ${port}, which Tony Squawk needs. Close it and try again.`);
 // A newer version on GitHub is fetched first, unless this computer is hosting a LAN game. Then the new launcher takes over.
-if (!now?.busy && await update(root, { say: console.log })) { try { execFileSync(process.execPath, [path.join(root, 'launch.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, NO_UPDATE: '1' } }); process.exit(0); } catch (e) { process.exit(e.status || 1); } }
+if (!now?.busy && await update(root, { say: console.log })) {
+  if (process.platform === 'win32') {
+    try { const { syncTaskbarShortcuts } = await import('./desktop/taskbar.mjs'); syncTaskbarShortcuts(root); } catch { /* non-fatal */ }
+  }
+  try { execFileSync(process.execPath, [path.join(root, 'launch.mjs')], { cwd: root, stdio: 'inherit', env: { ...process.env, NO_UPDATE: '1' } }); process.exit(0); } catch (e) { process.exit(e.status || 1); }
+}
 // After an update or a move the old server is still running in the background. Swap it, unless a LAN game is on.
 if (there === 'ours') {
   const made = [...['server.mjs', 'lan-server.mjs'].map((f) => Math.round(statSync(path.join(root, f)).mtimeMs)), statSync(root).ino].join('.');

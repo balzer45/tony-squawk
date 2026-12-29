@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
+import * as TSL from '../render/tsl/index.js';
 import { Q } from '../render/quality.js';
 import { SUN } from '../render/finish.js';
 import { many } from '../party/setkit.js';
@@ -52,8 +53,11 @@ const dice = () => made.dice ??= (() => { const r = makeRng('dice'), t = new THR
 const NOISE = 'uniform sampler2D tDice; float ph(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.); } float pn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(tDice,(i+f+.5)/256.,0.).r; }';
 const taps = () => (Q.fine ? 4 : 2);
 /** A lit material that also knows where it is in the world. color, rough, bend: lines of shader. bend may set `slope`, metres of rise in x and z. */
-function dress(m, name, tex, { color = '', rough = '', bend = '', head = '', uniforms = {} }) {
-  const n = taps(); m.userData.layer = { soil: 4, leaves: 3, wall: 2, curb: 2, line: 2 }[name] ?? 3; m.onBeforeCompile = (s) => {
+function dress(m, name, tex, { color = '', rough = '', bend = '', head = '', uniforms = {} } = {}) {
+  const n = taps(); m.userData.layer = { soil: 4, leaves: 3, wall: 2, curb: 2, line: 2 }[name] ?? 3;
+  // The node twin of the six bodies below (render/tsl/photo.js's photoSurface()): the same grain, the same colour, the same roughness.
+  if (TSL.usable()) { const uTone = uniforms.uTone?.value ?? new THREE.Vector2(0, 0), uWet = uniforms.uWet?.value ?? 0; return TSL.photoSurface(name, { source: m, grainTex: tex, diceTex: dice(), uClock: TSL.clock(CLOCK), uTone, wet: uWet }); }
+  m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tGrain: { value: tex }, tDice: { value: dice() }, uGo: GO, uClock: CLOCK, ...uniforms });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec2 vTr;').replace('#include <begin_vertex>', `#include <begin_vertex>
 vec4 wq=vec4(position,1.);
@@ -71,6 +75,7 @@ vec4 grain(vec2 p, float k){ vec2 u=p*k, dx=dFdx(u), dy=dFdy(u), v=uGo*k*smooths
 // ---------- the sky, as bright as a sky is
 const SKY = { day: ['#1f5fb4', '#9cc3e6', 0.36, 1, 1], damp: ['#74879b', '#bcc9d4', 0.85, 0.12, 0.8], rain: ['#4b5764', '#8b97a2', 1, 0, 0.55], night: ['#03060f', '#131a30', 0.3, 0, 1] };
 function skyMesh(kind) {
+  if (TSL.usable()) return TSL.photoSky(kind, SKY[kind], SUN, dice());   // the node twin of the sky below: the same clouds and the same night
   const P = SKY[kind], lin = (c) => ({ value: new THREE.Color(c) }), m = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTop: lin(P[0]), uLow: lin(P[1]), uMuch: { value: P[2] }, uSun: { value: P[3] }, uLit: { value: P[4] }, uNight: { value: kind === 'night' ? 1 : 0 }, uT: { value: 0 }, tDice: { value: dice() }, uAt: { value: SUN } },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
     fragmentShader: `varying vec3 vD; uniform vec3 uTop,uLow,uAt; uniform float uMuch,uSun,uLit,uNight,uT; ${NOISE} float fbm(vec2 p,int n){ float s=0.,a=.5; for(int i=0;i<n;i++){ s+=a*pn(p); p=mat2(1.62,1.18,-1.18,1.62)*p+17.; a*=.5; } return s; }
@@ -93,8 +98,8 @@ function around(sky, kind, ground) {
 const LIGHT = { day: ['#cfe0f6', '#77705f', 0.5, '#fff0d6', 4.3, 1.24, 1.06], damp: ['#e2eaf2', '#84867f', 0.7, '#ffffff', 1.15, 1.2, 1.1], rain: ['#cdd6e0', '#74797c', 0.7, '#ffffff', 0.52, 1.38, 1.24], night: ['#8c9cd0', '#3c3b46', 0.42, '#fff1dc', 3.1, 1.15, 1.2] };
 
 // ---------- shade under the tires and chassis, and smoke
-const soft = (w, d, k) => [new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vU; void main(){ vec2 q=(vU-.5)*2.; float r=length(q*vec2(1.06,.94)), core=smoothstep(.64,.12,r), halo=smoothstep(1.,.14,abs(q.x))*smoothstep(1.,.12,abs(q.y)); gl_FragColor=vec4(0.,0.,0.,clamp(core*.58+halo*.42,0.,1.)*${k}); }` })];
-const underCar = (grand) => [new THREE.PlaneGeometry(grand ? 2.46 : 2.58, grand ? 5.96 : 5.46).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+const soft = (w, d, k) => [new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), TSL.usable() ? TSL.photoShade({ kind: 'soft', k }) : new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vU; void main(){ vec2 q=(vU-.5)*2.; float r=length(q*vec2(1.06,.94)), core=smoothstep(.64,.12,r), halo=smoothstep(1.,.14,abs(q.x))*smoothstep(1.,.12,abs(q.y)); gl_FragColor=vec4(0.,0.,0.,clamp(core*.58+halo*.42,0.,1.)*${k}); }` })];
+const underCar = (grand) => [new THREE.PlaneGeometry(grand ? 2.46 : 2.58, grand ? 5.96 : 5.46).rotateX(-PI / 2), TSL.usable() ? TSL.photoShade({ kind: 'body', grand }) : new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
   vertexShader: 'attribute float lift; varying vec2 vP; varying float vL; void main(){ vP=position.xz; vL=lift; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }',
   fragmentShader: grand
     ? 'varying vec2 vP; varying float vL; float box(vec2 p,vec2 b,float s){ vec2 d=abs(p)-b; return 1.-smoothstep(-s,s,max(d.x,d.y)); } void main(){ float sp=.22+max(0.,vL)*1.4, fl=box(vP-vec2(0.,-.42),vec2(.78,1.38),sp), ns=box(vP-vec2(0.,1.72),vec2(mix(.28,.12,clamp((vP.y-.8)/1.85,0.,1.)),.92),sp*.85), fw=box(vP-vec2(0.,2.43),vec2(.91,.24),sp*.75)*.72, rw=box(vP-vec2(0.,-2.16),vec2(.53,.36),sp*.8)*.74; float a=max(max(fl*.9,ns*.78),max(fw,rw))*clamp(1.-vL*1.85,.35,1.06); gl_FragColor=vec4(0.,0.,0.,a*.86); }'
@@ -137,7 +142,7 @@ export function photoKit({ T, scene, sky, wet = 0, n, ground = '#6f7f58' }) {
     wall(m) { return dress(m, 'wall', stones(), { head: 'vec4 G;', color: 'vec2 q=vec2(vW.x+vW.z,vW.y); G=grain(q,.3); float run=pn(vec2(q.x*.9,q.y*.25))*.6+pn(vec2(q.x*4.,q.y*.6))*.4, rub=smoothstep(.65,.18,vW.y-floor(vW.y))*smoothstep(.56,.82,pn(q*1.8)); diffuseColor.rgb*=(.72+.36*G.b)*(1.-.38*smoothstep(.45,.85,run))*(1.-rub*.45); diffuseColor.rgb*=1.-.25*pn(vec2(q.x*.05,2.));', rough: 'roughnessFactor=.58+.36*G.a;' }); },
     leaves(m) { return dress(m, 'leaves', blades(), { head: 'vec4 G;', color: 'vec2 q=vW.xz*.8+vW.y*vec2(.63,.41); G=grain(q,.34); diffuseColor.rgb*=vec3(.66,.68,.58)*(.32+1.3*G.b)*(.8+.4*pn(vW.xz*.6+vW.y));', rough: 'roughnessFactor=.8;', bend: 'slope.xy=(G.rg-.502)*2.4;' }); },
     /** Foliage for a kind of tree: [its shape, its material]. Palms and cactuses keep theirs. */
-    tree(fir) { const m = new THREE.MeshStandardMaterial({ map: spray(fir), alphaTest: 0.42, roughness: 0.85, side: THREE.DoubleSide }); dress(m, `spray${fir ? '-fir' : ''}`, blades(), { color: 'float cover=clamp((diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.02)+.5,0.,1.); diffuseColor.a=cover; diffuseColor.rgb*=vec3(1.0,1.02,.86)*(.75+.5*pn(vW.xz*.23+vW.y*.4))*(.55+.45*smoothstep(-.6,.7,normalize(vNormal).y));', bend: 'normal=normalize(vNormal);' }); return [crown(fir), m]; },
+    tree(fir) { const sprayTex = spray(fir), m = new THREE.MeshStandardMaterial({ map: sprayTex, alphaTest: 0.42, roughness: 0.85, side: THREE.DoubleSide }); if (!TSL.usable()) dress(m, `spray${fir ? '-fir' : ''}`, blades(), { color: 'float cover=clamp((diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.02)+.5,0.,1.); diffuseColor.a=cover; diffuseColor.rgb*=vec3(1.0,1.02,.86)*(.75+.5*pn(vW.xz*.23+vW.y*.4))*(.55+.45*smoothstep(-.6,.7,normalize(vNormal).y));', bend: 'normal=normalize(vNormal);' }); return [crown(fir), TSL.usable() ? TSL.photoLeaf(sprayTex, { diceTex: dice() }) : m]; },
     // ---- the cars
     /** Moves a body on its springs. Gives [roll, pitch, height]: the nose goes down on the brakes and up under power, and the body leans out of a bend. */
     ride(i, b, sp, dt) {
@@ -157,13 +162,13 @@ export function photoKit({ T, scene, sky, wet = 0, n, ground = '#6f7f58' }) {
     },
     hide(i) { chassis.setMatrixAt(i, HIDE); for (let k = 0; k < 4; k++) { patch.setMatrixAt(i * 4 + k, HIDE); } for (let k = 0; k < REAR.length; k++) rear.setMatrixAt(i * REAR.length + k, HIDE); for (let k = 0; k < FRONT.length; k++) front.setMatrixAt(i * FRONT.length + k, HIDE); },
     /** Once a frame, after the cars. */
-    update(time) { CLOCK.value = time % 1000; dome.material.uniforms.uT.value = time; turning.needsUpdate = glowing.needsUpdate = clearance.needsUpdate = true; for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } },
+    update(time) { CLOCK.value = time % 1000; if (dome.material.uniforms) dome.material.uniforms.uT.value = time; else dome.material.userData.tick?.(time); turning.needsUpdate = glowing.needsUpdate = clearance.needsUpdate = true; for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } },
     /** Before a view is drawn. seat: whose view. The shutter is open for a hundredth of a second. */
     before(seat, still) { const k = still ? 0 : 0.01; GO.value.set((seat.vx ?? 0) * k, (seat.vz ?? 0) * k); if (GO.value.length() < 0.06) GO.value.set(0, 0); },
     /** How far sideways a car slides, 0 to 1, from the way it points and the way it goes. */
     slide(b, v) { const sp = v.speed; if (sp < 6) return 0; const a = Math.atan2(b.vx, b.vz) - v.psi; return clamp((abs(Math.atan2(sin(a), cos(a))) - 0.11) / 0.3, 0, 1); },
     /** Everything the venue is made of takes its light from the sky too. Birds keep the light they always had. */
-    settle(root) { root.traverse((o) => { for (const m of o.material ? [].concat(o.material) : []) if (m.defines && 'GLOSS_ONLY' in m.defines) { delete m.defines.GLOSS_ONLY; m.envMapIntensity = L[5]; m.needsUpdate = true; } }); },
+    settle(root) { root.traverse((o) => { for (const m of o.material ? [].concat(o.material) : []) if ((m.defines && 'GLOSS_ONLY' in m.defines) || m.userData?.glossOnly) { delete m.defines?.GLOSS_ONLY; m.userData && (m.userData.glossOnly = false); m.envMapIntensity = L[5]; m.needsUpdate = true; } }); },
     /** What is nearest is drawn first, so that nothing is painted twice. */
     order(root) { root.traverse((o) => { const m = o.material; if (!m?.userData?.layer || m.transparent) return; o.renderOrder = m.userData.layer; }); }, dice: { value: dice() },
     dispose() { GO.value.set(0, 0); for (const o of scene.userData.around?.userData?.own ?? []) o.dispose(); scene.environment = null; delete scene.userData.around; delete scene.userData.photo; },

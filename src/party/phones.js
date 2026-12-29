@@ -85,7 +85,8 @@ export function createPhones({ toast, changed, joined, dress }) {
       try {
         const r = await post('open'), d = await r.json().catch(() => ({})); if (!r.ok) return toast(d.error ?? 'The game was updated while it was open. Open Tony Squawk again from its icon first.');
         door = d; const S = (ws = new WebSocket(`ws://${location.host}/phones/host?${d.token}`)); S.onerror = () => {}; S.onclose = () => { if (ws !== S) return; ws = null; door = null; folk.people.splice(0); toast('The phones have lost the game. Let them join again.'); changed(); };
-        S.onmessage = (e) => { const t = e.data; if (t[0] === '{') { const m = JSON.parse(t); if (m.left) folk.gone(m.left); return; } const i = t.indexOf('|'); folk.hear(+t.slice(0, i), t.slice(i + 1)); }; changed();
+        // hear may be async: its refusal is caught here, or it escapes the socket handler with nothing to catch it.
+        S.onmessage = async (e) => { const t = e.data; if (t[0] === '{') { const m = JSON.parse(t); if (m.left) folk.gone(m.left); return; } const i = t.indexOf('|'); try { await folk.hear(+t.slice(0, i), t.slice(i + 1)); } catch (err) { console.warn('Phone request failed', err); } }; changed();
       } catch { toast('Could not open the door for phones. Close the game, start it again and retry.'); } finally { opening = false; }
     },
   };

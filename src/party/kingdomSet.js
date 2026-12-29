@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { C, INK, HIDE, canvas, deck, disc, many, mesh, paint, put } from './setkit.js';
 import { merged } from '../render/gear.js';
-import { LANDS } from './quizPool.js';
+import { landsFor } from './customPack.js';
 import { wrapAngle } from '../core/math.js';
 import { cutting } from './cut.js';
 import { Pins } from './pins.js';
@@ -27,7 +27,7 @@ const label = (text, color) => canvas(512, 128, (g, w, h) => { let z = 62; do g.
 
 export function kingdomSet(s, scene, ses) {
   const badges = ses?.models ? new Pins(ses, scene) : null;
-  const L = LANDS[s.trip.set], n = PLACES.length, solid = (list) => new THREE.Mesh(merged(list), paint('#ffffff', { vertexColors: true })); disc(scene, 23.5, deck('#4fae72', '#5dbb7e', '#ffe9b0', 'daisy'), paint('#7a4a2e'));
+  const L = landsFor(s.trip), n = PLACES.length, solid = (list) => new THREE.Mesh(merged(list), paint('#ffffff', { vertexColors: true })); disc(scene, 23.5, deck('#4fae72', '#5dbb7e', '#ffe9b0', 'daisy'), paint('#7a4a2e'));
   mesh(scene, new THREE.RingGeometry(15.2, 18.8, 96).rotateX(-PI / 2), paint('#f3dcb0'), 0, 0.02, 0).castShadow = false; for (let c = 0; c < 6; c++) { const a = (c / 6) * PI * 2, m = mesh(scene, new THREE.PlaneGeometry(2.7, 13).rotateX(-PI / 2), paint('#f3dcb0'), Math.sin(a) * 9.4, 0.015, -Math.cos(a) * 9.4); m.rotation.y = -a; m.castShadow = false; }
   mesh(scene, new THREE.CircleGeometry(5.4, 48).rotateX(-PI / 2), paint('#f3dcb0'), 0, 0.025, 0).castShadow = false;
   const pads = many(scene, cyl(1, 1.06, 0.16, 32), paint('#ffffff', { roughness: 0.45 }), n - 1), rims = many(scene, new THREE.TorusGeometry(1, 0.07, 8, 40).rotateX(PI / 2), paint('#fff8e6'), n - 1, false), size = (p) => (p.kind === 'pin' ? 1.7 : 1.16);

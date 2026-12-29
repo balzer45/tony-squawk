@@ -1,6 +1,6 @@
 // Mingo Kingdom on screen: whose turn it is, the die, where one can go, the question, and everybody's pins.
 import { box, clock, four, heading, snug, words } from './quizHUD.js';
-import { LANDS } from './quizPool.js';
+import { landsFor } from './customPack.js';
 import { HUB, PLACES, colorOf, givesPin, nameOf } from './kingdom.js';
 
 const CREAM = '#fff3d1', INK = '#2a0d3f', GOLD = "#ffd21f", DOTS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
@@ -20,7 +20,7 @@ export function plates(H, s, view, w, h, u, cam) {
   for (const { b, x, y, foot, W } of L) { const on = b === one && s.phase === 'play' && s.stage !== 'hello', color = on ? GOLD : b.color; g.strokeStyle = color; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(x, y); g.lineTo(x, foot + 8 * u); g.stroke(); box(g, x - W / 2, y - 30 * u, W, 30 * u, 15 * u, INK, color, (on ? 4 : 2.5) * u); g.font = `${z}px "Arial Rounded MT Bold",system-ui`; g.fillStyle = color; g.textAlign = 'center'; snug(g, b.name, x, y - 8 * u, W - 18 * u, z); }
 }
 export function kingdomHUD(H, ses, w, h, u, cam) {
-  const g = H.g, s = ses.sim, st = s.stage, n = s.birds.length, L = LANDS[s.trip.set], T = (t, x, y, z, o) => H.text(t, x, y, z, o), b = s.birds[s.turn]; if (s.phase !== 'done') plates(H, s, ses.view, w, h, u, cam); if (s.phase === 'countdown') return; g.textBaseline = 'alphabetic';
+  const g = H.g, s = ses.sim, st = s.stage, n = s.birds.length, L = landsFor(s.trip), T = (t, x, y, z, o) => H.text(t, x, y, z, o), b = s.birds[s.turn]; if (s.phase !== 'done') plates(H, s, ses.view, w, h, u, cam); if (s.phase === 'countdown') return; g.textBaseline = 'alphabetic';
   const cw = Math.min(200 * u, (w - 24 * u) / n - 8 * u), x0 = w / 2 - ((cw + 8 * u) * n - 8 * u) / 2, cy = h - 72 * u;
   s.birds.forEach((o, i) => { const X = x0 + i * (cw + 8 * u), on = o === b && s.phase !== 'done'; box(g, X, cy, cw, 64 * u, 16 * u, INK, on ? GOLD : o.color, (on ? 5 : 2.5) * u); g.font = `${20 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'center'; g.fillStyle = o.color; snug(g, o.name, X + cw / 2, cy + 25 * u, cw - 16 * u, 20 * u); const r = Math.min(9.5 * u, cw / 16), gap = r * 2.6; o.pins.forEach((has, k) => pin(g, X + cw / 2 + (k - 2.5) * gap, cy + 45 * u, r * (has && o.got === k && s.time - o.when < 1.6 ? 1.35 : 1), L[k][1], has)); });
   if (s.phase === 'done') return;

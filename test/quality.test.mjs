@@ -19,11 +19,11 @@ test('fair: settings change only how finely the picture is drawn, and never beyo
   assert.ok(Math.min(...CHOICES.shadow) > 0, 'shadows give birds away, so nobody can turn them off'); assert.ok(Math.min(...CHOICES.res) >= FLOOR);
   for (const p of Object.values(PRESETS)) { setQuality(p); for (const d of [1, 1.5, 2, 3]) for (const a of [1, 0.7, 0.1]) { const k = pixelsFor(d, a); assert.ok(k >= Math.min(d, SHARPEST) * FLOOR - 1e-9 && k <= SHARPEST); } } setQuality(PRESETS.high);
   assert.deepEqual(cleanQuality({ res: 9, smooth: -1, shadow: 0, colour: 'xray', edge: 'none' }), { ...PRESETS.high, ...PLAIN }, 'an edited settings file gains nothing');
-  const s = read('render/finish.js'); assert.match(s, /#ifndef GLOSS_ONLY/, 'reflections add gloss and never lighten a bird');
+  const s = read('render/finish.js'); assert.match(s, /GLOSS_ONLY/, 'reflections add gloss and never lighten a bird'); assert.doesNotMatch(s, /ShaderChunk\.\w+ =/, 'no global shader chunk is edited for it'); assert.match(read('render/tsl/lit.js'), /addAssign: \(\) => \{\}, add: \(n\) => n/, 'the node side takes the sky\'s brightness out the same way, per material');
 });
 test('fair: the rules, the rivals and LAN know nothing about graphics settings', () => {
-  const files = readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js')).map(String), users = files.filter((f) => /quality\.js'/.test(read(f)));
-  assert.deepEqual(users.sort(), ['main.js', 'motor/cockpit.js', 'motor/photo.js', 'render/finish.js', 'render/psychedelia.js']);
+  const files = readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js')).map((f) => String(f).replace(/\\/g, '/')), users = files.filter((f) => /quality\.js'/.test(read(f)));
+  assert.deepEqual(users.sort(), ['main.js', 'motor/cockpit.js', 'motor/photo.js', 'render/finish.js', 'render/psychedelia.js', 'render/tsl/postRun.js'], 'render/backend.js draws nothing, so it does not read the graphics settings; postRun.js is the node post chain and reads the same settings');
   assert.match(read('motor/cockpit.js'), /if \(!Q\.shine\) return this\.mirrors\.forEach\(\(m\) => m\.paint\(\)\)/, 'without reflections the mirrors still show every car behind');
   for (const f of files) if (/^(sim|net|party|game)\//.test(f)) assert.doesNotMatch(read(f), /presetOf|pixelsFor|setQuality/, f);
 });

@@ -1,4 +1,4 @@
-// How finely the picture is drawn, and how much beauty goes on top. The rule for everything in here: nobody sees less, more or farther than anybody else.
+﻿// How finely the picture is drawn, and how much beauty goes on top. The rule for everything in here: nobody sees less, more or farther than anybody else.
 // A setting may draw the same picture coarser, or add gloss, glow and soft shade to it. No setting touches how far you see, fog, smoke, bushes, cover, shadows being there, how bright a bird is,
 // the field of view, or the rules, which run on a clock of their own.
 
@@ -40,7 +40,7 @@ export function tune(scene) {
 export const samples = () => Q.smooth;
 /** The graphics chip the browser draws with, in plain words. soft: no chip at all, the processor draws everything. */
 export function chipOf(gl) {
-  const x = gl.getExtension('WEBGL_debug_renderer_info'), raw = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  const x = gl && gl.getExtension ? gl.getExtension('WEBGL_debug_renderer_info') : null; const raw = gl && gl.getParameter ? String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '') : (window.__game?.backend?.adapter || '');
   return nameChip(raw);
 }
 export function nameChip(raw) {
@@ -48,3 +48,4 @@ export function nameChip(raw) {
   const name = part.replace(/^ANGLE Metal Renderer: /, '').replace(/ ?\(0x[0-9a-f]+\)/gi, '').replace(/ (Direct3D|OpenGL|vs_|D3D)\S*.*$/, '').replace(/^Mesa /, '').replace(/\/PCIe.*$| ?\((TM|R)\)/gi, '').replace(/, or similar$/, '').trim();
   return { name: name || 'unknown', soft: /swiftshader|llvmpipe|softpipe|software|basic render/i.test(raw) };
 }
+

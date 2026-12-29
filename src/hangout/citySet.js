@@ -6,6 +6,7 @@ import { Bricks } from './bricks.js';
 import { crowdSet } from './crowdSet.js';
 import { troubleSet } from './troubleSet.js';
 import { VENUES } from './venues.js';
+import * as TSL from '../render/tsl/index.js';
 import { BOUNDS, BOWL, COLS, DECK, DECKS, HALF, KICKS, PITCH, RAMP, ROWS, RUNWAY, WIDE, X0, Z0, HILL, block, hillAt, sideBridge, sideStreet, theCity, upBridge, upStreet, PAVED } from './city.js';
 
 const GROUND = { t: '#8d86a6', m: '#a79cb4', o: '#c9b08c', v: '#7dbd68', b: '#f0dca0', h: '#8f8f9c', i: '#a08a84', q: '#e2cdb6', c: '#5fb05c', a: '#94b07c', s: '#8a7fa8', f: '#a8b85a', P: '#ecdcb0', k: '#8fc06a', g: '#7f7a90', e: '#f0d8d4', x: '#f8e8c0', y: '#f6e6bc', w: '#6f7a3c', n: '#a89a58', r: '#d0a884', l: '#c4b4a4', p: '#6f8a4a', M: '#7fa05a', A: '#cfc0d8', B: '#d8c4d0', C: '#c8c4dc', D: '#d4c8c8', G: '#d6c8dc', '~': '#2f9fc4' }, CODES = Object.keys(GROUND);
@@ -16,6 +17,7 @@ const BRICK = new Set(['hotel', 'tower', 'shop', 'house', 'ware', 'hangar', 'con
 function groundPaint() {
   const N = 64, data = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - 32, z = j - 32, k = (j * N + i) * 4, b = block(x, z); data[k] = upStreet(x, z) ? (upBridge(x, z) ? 160 : 255) : 0; data[k + 1] = sideStreet(x, z) ? (sideBridge(x, z) ? 160 : 255) : 0; data[k + 2] = b ? CODES.indexOf(b) + 1 : 0; data[k + 3] = PAVED.has(b) ? 255 : 0; }
   const map = new THREE.DataTexture(data, N, N); map.needsUpdate = true; const inks = [new THREE.Color('#f0dca0'), ...CODES.map((c) => new THREE.Color(GROUND[c]))], m = paint('#ffffff', { roughness: 0.95 });
+  if (TSL.usable()) { TSL.cityMaps(map, inks); return TSL.cityGround(); }   // the node twin reads the same picture and the same inks
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uCells: { value: map }, uInks: { value: inks }, uClock: CLOCK }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = (modelMatrix * vec4(position, 1.0)).xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -46,6 +48,7 @@ function groundPaint() {
 }
 /** Walls with windows: some lit, some dark, a door band at street level. The windows melt into one even tone far away instead of flickering. */
 function wallPaint() {
+  if (TSL.usable()) return TSL.cityWall();
   const m = paint('#ffffff', { roughness: 0.7 }); m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aSize; attribute vec2 aKind; varying vec3 vB; varying vec3 vNo; varying vec3 vS; varying vec2 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position * aSize; vNo = normal; vS = aSize; vK = aKind;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying vec3 vNo; varying vec3 vS; varying vec2 vK; float hsh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float lit = 0.0; vec3 lamp = vec3(0.0);')
@@ -70,6 +73,7 @@ const slope = () => { const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5,
 /** Mount Flockmore: grass at the foot, rock above, snow on top, with a trail winding up and a stream coming down. */
 function mountain(scene) {
   const W = HILL.x1 - HILL.x0, n = 112, g = new THREE.PlaneGeometry(W, W, n, n).rotateX(-Math.PI / 2), P = g.attributes.position, X = (HILL.x0 + HILL.x1) / 2, m = paint('#ffffff', { roughness: 0.95 }); for (let i = 0; i < P.count; i++) P.setY(i, hillAt(P.getX(i) + X, P.getZ(i)) - 0.02); g.computeVertexNormals();
+  if (TSL.usable()) { const o = mesh(scene, g, TSL.cityMountain(), X, 0, 0); o.receiveShadow = true; o.castShadow = false; return; }
   m.onBeforeCompile = (s) => { s.uniforms.uClock = CLOCK; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz; vUp = normal.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vUp; uniform float uClock;').replace('#include <color_fragment>', `#include <color_fragment>
       { if (vW.y < 0.0) discard; float n = sin(vW.x * 0.23 + 2.0 * sin(vW.z * 0.13)) * sin(vW.z * 0.19 + 1.7 * sin(vW.x * 0.11)), y = vW.y + n * 3.0; vec3 c = mix(vec3(0.42, 0.56, 0.28), vec3(0.34, 0.47, 0.25), smoothstep(-0.2, 0.3, n)); vec3 rock = mix(vec3(0.60, 0.50, 0.46), vec3(0.70, 0.60, 0.55), 0.5 + 0.5 * sin(vW.y * 1.1 + n * 2.0)); c = mix(c, rock, max(smoothstep(0.90, 0.80, vUp), smoothstep(30.0, 36.0, y))); c = mix(c, vec3(0.95, 0.96, 1.0), smoothstep(47.0, 50.0, y) * smoothstep(0.68, 0.8, vUp));
@@ -114,6 +118,6 @@ export function buildCity(S) {
   /* the wheel at the end of Pelican Pier, and the beam of the last lighthouse */
   const wheel = new THREE.Group(); wheel.position.set(580, 17, -540); { const W2 = new Bricks(wheel, { size: 400 }), HUE = ['#ff3f97', '#ffd21f', '#5ff0df', '#ff7a14', '#8a5cff']; for (const e of [-1, 1]) { W2.put('hoop', '#fff8ea', 0, 0, e * 1.6, 13, 13, 9); for (let i = 0; i < 12; i++) W2.put('box', '#fff8ea', 0, 0, e * 1.6, 0.16, 26, 0.16, { rz: (i * Math.PI) / 12 }); for (let i = 0; i < 40; i++) W2.put('ball', HUE[i % 5], Math.sin(i * 0.15708) * 13, Math.cos(i * 0.15708) * 13, e * 1.9, 0.3, 0.3, 0.3, { glow: 1.2 }); } W2.done(); } const cars = []; for (let i = 0; i < 10; i++) { const c = new THREE.Group(); mesh(c, new THREE.BoxGeometry(2.2, 1.3, 2.4), paint(['#ff7ab0', '#ffd21f', '#5fd0c8', '#ff9a5a', '#a88aff'][i % 5]), 0, -1.6, 0); mesh(c, new THREE.ConeGeometry(1.9, 0.9, 8), paint('#fff8ea'), 0, 0.3, 0); wheel.add(c); cars.push(c); } scene.add(wheel);
   const beam = new THREE.Group(); beam.position.set(544, 33, -1214.6); for (const s of [0, Math.PI]) { const b = new THREE.Mesh(new THREE.ConeGeometry(7, 90, 20, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 45), new THREE.MeshBasicMaterial({ color: '#ffe9a0', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.rotation.y = s; beam.add(b); } scene.add(beam);
-  const crowd = crowdSet(S); S.crowd = crowd; let bad = null; S.trouble = (m) => bad?.mark(m); return { update(t, dt) { bad ??= troubleSet(S); sails.rotation.z = t * 0.5; CLOCK.value = t % 6283.2; beam.rotation.y = t * 0.35; wheel.rotation.z = t * 0.12; cars.forEach((c, i) => { const q = i * 0.62832; c.position.set(Math.sin(q) * 13, Math.cos(q) * 13, 0); c.rotation.z = -wheel.rotation.z; }); crowd.update(t, dt, S.view); bad.update(t, dt); } };
+  const crowd = crowdSet(S); S.crowd = crowd; let bad = null; S.trouble = (m) => bad?.mark(m); return { update(t, dt) { bad ??= troubleSet(S); sails.rotation.z = t * 0.5; CLOCK.value = t % 6283.2; if (TSL.usable()) TSL.cityTick(t % 6283.2); beam.rotation.y = t * 0.35; wheel.rotation.z = t * 0.12; cars.forEach((c, i) => { const q = i * 0.62832; c.position.set(Math.sin(q) * 13, Math.cos(q) * 13, 0); c.rotation.z = -wheel.rotation.z; }); crowd.update(t, dt, S.view); bad.update(t, dt); } };
 }
 const hyp = Math.hypot; void DECK; void COLS; void ROWS; void X0; void Z0;

@@ -8,6 +8,7 @@ import { BOMB, STRAFE, bombs, laneAt, strafes, trenchAt } from '../track/war.js'
 import { K, Sculpt, wonderMaterial } from './wonders/kit.js';
 import { ARMY, bombShape, fighter, soldier } from './wonders/warbirds.js';
 import { GLSL, TRIP } from './psychedelia.js';
+import * as TSL from './tsl/index.js';
 
 const PI = Math.PI, m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(), pos = new THREE.Vector3(), size = new THREE.Vector3(), tint = new THREE.Color();
 /** An instanced mesh filled afresh every frame: begin, put as many as are wanted, end. */
@@ -18,9 +19,11 @@ class Pool {
   end() { this.im.instanceMatrix.needsUpdate = true; if (this.colored) this.im.instanceColor.needsUpdate = true; }
 }
 /** Smoke draws back from any camera that comes near, so running through a blast never blinds a player. */
-const smoke = () => { const m = new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.04 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n { float r = length(instanceMatrix[0].xyz); transformed *= smoothstep(r + 2., r + 14., distance((modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, cameraPosition)); }\n#endif'); }; return m; };
+const smoke = () => { if (TSL.usable()) return TSL.warSmoke();   // the node twin of the patch below: smoke draws back from the camera
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.04 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n { float r = length(instanceMatrix[0].xyz); transformed *= smoothstep(r + 2., r + 14., distance((modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, cameraPosition)); }\n#endif'); }; return m; };
 /** A star never covers more of the view than it does from 36 m away, and is gone by the time a camera reaches it. */
-const starMaterial = (map) => { const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('* scale;', '* scale * min(1., -mvPosition.z / 36.) * smoothstep(5., 13., -mvPosition.z);'); }; return m; };
+const starMaterial = (map) => { if (TSL.usable()) return TSL.starSprite(map);   // a star never covers more of the view than it would from 36 m
+  const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('* scale;', '* scale * min(1., -mvPosition.z / 36.) * smoothstep(5., 13., -mvPosition.z);'); }; return m; };
 const noise = (a, b) => { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); };
 
 const SIGNS = ['NO MAN\'S PUDDLE', 'MIND THE BIRDS', 'SHRIMP THIS WAY', 'DUCK! (NO, FLAMINGO)', 'KNEES TOGETHER', 'NO STANDING ON ONE LEG', 'WASH YOUR BEAK', 'HOME: 412 MILES', 'WET PAINT, WET EVERYTHING', 'KEEP YOUR NECK DOWN'];
@@ -40,14 +43,14 @@ class Mark {
     this.n = 18; this.rings = [0.02, 0.35, 0.62, 0.84, 1]; const g = new THREE.BufferGeometry(), k = this.rings.length * this.n, idx = []; g.setAttribute('position', this.p = new THREE.BufferAttribute(new Float32Array(k * 3), 3)); g.setAttribute('aL', this.l = new THREE.BufferAttribute(new Float32Array(k * 2), 2));
     for (let r = 0; r < this.rings.length - 1; r++) for (let i = 0; i < this.n; i++) { const a = r * this.n + i, b = r * this.n + ((i + 1) % this.n), c = a + this.n, d = b + this.n; idx.push(a, b, c, b, d, c); } g.setIndex(idx);
     this.u = { ...TRIP, uU: { value: -9 }, uId: { value: 0 } }; this.id = null;
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: 'attribute vec2 aL; varying vec2 vL; void main(){ vL=aL; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    this.mesh = new THREE.Mesh(g, TSL.usable() ? TSL.warMark(BOMB, TSL.clock(this.u.uU), TSL.clock(this.u.uId)) : new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: 'attribute vec2 aL; varying vec2 vL; void main(){ vL=aL; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `${GLSL} varying vec2 vL; uniform float uU,uId; void main(){ float r=length(vL), a=atan(vL.y,vL.x), al=0.; vec3 c=lin(vec3(1.,.93,.78)), red=lin(vec3(.93,.16,.10));
         if(uU<0.){ float p=clamp(1.+uU/${BOMB.warn.toFixed(2)},0.,1.), R=${BOMB.r.toFixed(2)}; float rim=smoothstep(.34,.26,abs(r-R+.4)), inn=smoothstep(.30,.22,abs(r-mix(R-.8,.5,p))), cross=smoothstep(.20,.13,min(abs(vL.x),abs(vL.y)))*step(R*.55,r)*step(r,R-.5);
           c=mix(red,c,step(.5,fract(a*1.9099+uTime*.15))*rim); al=max(max(rim,inn),max(cross,(.16+.26*p)*step(r,R-.4)))*smoothstep(0.,.08,p); }
         else { float w=1.+.22*sin(a*5.+uId)+.12*sin(a*9.+uId*2.), hole=r/(${BOMB.crater.toFixed(2)}*w), fade=smoothstep(${BOMB.scar.toFixed(2)},${(BOMB.scar - 1.4).toFixed(2)},uU); float n=noise(vL*1.7+uId); c=mix(lin(vec3(.10,.07,.07)),lin(vec3(.36,.24,.14)),smoothstep(.55,1.15,hole+.25*n)); c=mix(c,uInk[1],smoothstep(.62,.74,n)*smoothstep(1.,.3,hole)*exp(-uU*.6)); al=smoothstep(1.55,1.2,hole+.3*n)*fade*.94; }
         if(al<.02) discard; gl_FragColor=vec4(c,al); }` })); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 2;
   }
-  lay(track, b) { this.id = b.id; this.u.uId.value = b.id % 61; let k = 0; for (const r of this.rings) for (let i = 0; i < this.n; i++, k++) { const a = (i / this.n) * TAU, x = Math.cos(a) * r * (BOMB.r + 0.4), y = Math.sin(a) * r * (BOMB.r + 0.4), s = b.s + x, d = b.d + y, c = track.sample(s); this.p.setXYZ(k, c.x - Math.cos(c.psi) * d, track.heightAt(s, d) + 0.1, c.z + Math.sin(c.psi) * d); this.l.setXY(k, x, y); } this.p.needsUpdate = this.l.needsUpdate = true; }
+  lay(track, b) { this.id = b.id; this.u.uId.value = b.id % 61; TSL.syncClock(this.u.uId); let k = 0; for (const r of this.rings) for (let i = 0; i < this.n; i++, k++) { const a = (i / this.n) * TAU, x = Math.cos(a) * r * (BOMB.r + 0.4), y = Math.sin(a) * r * (BOMB.r + 0.4), s = b.s + x, d = b.d + y, c = track.sample(s); this.p.setXYZ(k, c.x - Math.cos(c.psi) * d, track.heightAt(s, d) + 0.1, c.z + Math.sin(c.psi) * d); this.l.setXY(k, x, y); } this.p.needsUpdate = this.l.needsUpdate = true; }
 }
 
 export class WarScene {
@@ -94,7 +97,7 @@ export class WarScene {
     const live = bombs(track, time), ids = new Set(live.map((b) => b.id)); for (const m of this.marks) if (m.id !== null && !ids.has(m.id)) { m.id = null; m.mesh.visible = false; }
     for (const b of live) {
       const p = P(b.s, b.d, track.heightAt(b.s, b.d)), d = far(p[0], p[2]), before = this.was.get(b.id); this.was.set(b.id, b.u);
-      if (d < 260) { let m = this.marks.find((k) => k.id === b.id); if (!m && (m = this.marks.find((k) => k.id === null))) { m.lay(track, b); m.mesh.visible = true; } if (m) m.u.uU.value = b.u; }
+      if (d < 260) { let m = this.marks.find((k) => k.id === b.id); if (!m && (m = this.marks.find((k) => k.id === null))) { m.lay(track, b); m.mesh.visible = true; } if (m) { m.u.uU.value = b.u; TSL.syncClock(m.u.uU); } }
       if (b.u < 0) { const f = -b.u / BOMB.warn, h = 105 * f ** 1.15; this.bombs.put(p[0] + 20 * f, p[1] + h, p[2] + 14 * f, 1.5, b.id, 0.25 * f, 0); if (!jump && before === undefined && d < 150) this.cue?.('whistle', p[0], p[2]); }
       else { this.boom(p[0], p[1], p[2], b.u, 1.5, b.id); if (!jump && before < 0) { this.cue?.('boom', p[0], p[2]); if (d < 170) { this.dirt(p[0], p[1] + 0.3, p[2], 46, 19); this.say(p[0], p[1] + 8.5, p[2], 1); } } }
     }

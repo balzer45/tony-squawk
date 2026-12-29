@@ -1,4 +1,4 @@
-// The only thing the game page can reach in the desktop app: Moza force feedback, by asking the main process. No Node, no files, no arbitrary calls.
+// The only things the game page can reach in the desktop app: Moza force feedback and the native CSV file picker, by asking the main process. No Node, no arbitrary files.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('mozaWheel', {
   available: () => ipcRenderer.invoke('tony-moza-available'),
@@ -6,4 +6,7 @@ contextBridge.exposeInMainWorld('mozaWheel', {
   error: () => ipcRenderer.invoke('tony-moza-error'),
   force: (f, now) => ipcRenderer.send('tony-moza-force', f, now),
   stop: () => ipcRenderer.send('tony-moza-stop'),
+});
+contextBridge.exposeInMainWorld('tonyDesktop', {
+  pickCSV: () => ipcRenderer.invoke('tony-pick-csv'),
 });

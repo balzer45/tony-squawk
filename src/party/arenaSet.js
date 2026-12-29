@@ -1,5 +1,6 @@
 // The arena of the party game: polished maple, glass boards, a full house in the dark, a scoreboard over the middle and three officials in stripes. The hangouts keep their painted street courts.
 import * as THREE from 'three';
+import * as TSL from '../render/tsl/index.js';
 import { clamp, damp, lerpAngle } from '../core/math.js';
 import { FlamingoModel } from '../render/FlamingoModel.js';
 import { merged } from '../render/gear.js';
@@ -49,8 +50,8 @@ const upper = (home) => { const t = canvas(2048, 512, (g, w, h) => { const s = g
 /** A full stand in one draw call: the birds never move in memory, the graphics card makes them bounce. */
 function house(scene, seats, tones, dim) {
   const PI = Math.PI, geo = merged([['#ffffff', new THREE.SphereGeometry(0.6, 8, 6).scale(1, 0.95, 1.15).translate(0, 0.6, 0)], ['#ffffff', new THREE.CylinderGeometry(0.12, 0.17, 1.2, 5).translate(0, 1.4, 0.42)], ['#ffffff', new THREE.SphereGeometry(0.27, 7, 5).translate(0, 2, 0.5)], ['#2a1a26', new THREE.ConeGeometry(0.14, 0.5, 5).rotateX(PI / 2 + 0.5).translate(0, 1.9, 0.88)]]);
-  const time = { value: 0 }, joy = { value: 0 }, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); mat.onBeforeCompile = (s) => { s.uniforms.uT = time; s.uniforms.uJoy = joy; s.vertexShader = `attribute float seat; uniform float uT, uJoy;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += max(0., sin(uT * (2. + mod(seat, 3.) * .4) + seat * 1.7)) * uJoy * .75; transformed.x += sin(uT * .7 + seat) * .05 * step(1.2, position.y);')}`; };
-  const m = new THREE.InstancedMesh(geo, mat, seats.length), M = new THREE.Matrix4(), c = new THREE.Color(); m.frustumCulled = false; geo.setAttribute('seat', new THREE.InstancedBufferAttribute(Float32Array.from(seats, (q, i) => (i * 7) % 97), 1)); seats.forEach(([x, y, z, a], i) => { m.setMatrixAt(i, M.makeRotationY(a).setPosition(x, y, z)); m.setColorAt(i, c.set(tones[Math.floor(Math.abs(Math.sin(i * 127.1 + 3.7)) * 9973) % tones.length]).multiplyScalar(dim)); }); scene.add(m); return { m, run(t, j) { time.value = t; joy.value = j; } };
+  const time = { value: 0 }, joy = { value: 0 }, mat = TSL.usable() ? TSL.crowdBounce() : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); if (!TSL.usable()) mat.onBeforeCompile = (s) => { s.uniforms.uT = time; s.uniforms.uJoy = joy; s.vertexShader = `attribute float seat; uniform float uT, uJoy;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += max(0., sin(uT * (2. + mod(seat, 3.) * .4) + seat * 1.7)) * uJoy * .75; transformed.x += sin(uT * .7 + seat) * .05 * step(1.2, position.y);')}`; };
+  const m = new THREE.InstancedMesh(geo, mat, seats.length), M = new THREE.Matrix4(), c = new THREE.Color(); m.frustumCulled = false; geo.setAttribute('seat', new THREE.InstancedBufferAttribute(Float32Array.from(seats, (q, i) => (i * 7) % 97), 1)); seats.forEach(([x, y, z, a], i) => { m.setMatrixAt(i, M.makeRotationY(a).setPosition(x, y, z)); m.setColorAt(i, c.set(tones[Math.floor(Math.abs(Math.sin(i * 127.1 + 3.7)) * 9973) % tones.length]).multiplyScalar(dim)); }); scene.add(m); return { m, run(t, j) { time.value = t; joy.value = j; mat.userData?.run?.(t, j); } };
 }
 /** One side of the bowl. a: which way it looks away from the court. from: how far out the first row is. n seats in a row. */
 function bank(scene, a, from, rows, n, tones, look) {

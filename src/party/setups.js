@@ -18,6 +18,8 @@ const mine = (o) => { const L = new Set(o.own); return columns(o.level, 'all').f
 const heard = (w, rows) => { const t = tally([...new Set(rows.map((r) => r[0]))]); return t ? `${w}. ${t}` : w; };
 import { CASES, CHAT, HOW as FHOW } from './fake.js';
 import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
+import { getPack, listPacks } from './customPack.js';
+const kingdomSets = () => ({ ...SETS, ...Object.fromEntries(listPacks().map((p) => [p.id, [p.name, `${p.count} custom questions across ${p.categories.length} ${p.categories.length === 1 ? 'category' : 'categories'}`]])) });
 import { BOTS, GAB, GAB_IDS, LONG, PACE } from './gab.js';
 import { COURTS as TENNIS_COURTS, LENGTHS as TENNIS_LEN } from './tennis.js';
 import { SHAPES as LINEUPS } from './pitch.js';
@@ -70,9 +72,9 @@ export const SETUPS = {
     extra: (o) => (o.play === 'parlor' ? { film: true, parlor: { how: o.how, cases: o.cases, chat: o.chat, odd: o.odd } } : {}), ok: (o) => !!FIBS[o.play] && !!FHOW[o.how] && !!CASES[o.cases] && !!CHAT[o.chat] && typeof o.odd === 'boolean',
   },
   kingdom: {
-    start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', voice: 'people' }, rows: (o, crew = 1) => [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' ? [] : [['set', 'Subjects', SETS[o.set][0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : []), ['voice', 'Hosts', VOICES[o.voice][0]]],
-    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['tough', LEVELS.tough[0], LEVELS.tough[1]], ['expert', LEVELS.expert[0], LEVELS.expert[1]]].map(([i, n, w]) => [i, n, heard(w, decks(o.set, i).flat().map((q) => q.row))]) : Object.entries({ set: SETS, clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => ({ film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice } }), ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!SETS[o.set] && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
+    start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', voice: 'people' }, rows: (o, crew = 1) => { const S = kingdomSets(), custom = !!getPack(o.set); return [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' && !custom ? [] : [['set', 'Subjects', (S[o.set] ?? SETS.park)[0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : []), ['voice', 'Hosts', VOICES[o.voice][0]]]; },
+    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['tough', LEVELS.tough[0], LEVELS.tough[1]], ['expert', LEVELS.expert[0], LEVELS.expert[1]]].map(([i, n, w]) => [i, n, getPack(o.set) ? w : heard(w, decks(o.set, i).flat().map((q) => q.row))]) : Object.entries({ set: kingdomSets(), clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
+    extra: (o) => { const pack = getPack(o.set); return { film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice, ...(pack ? { pack } : {}) } }; }, ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!(SETS[o.set] || getPack(o.set)) && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
   },
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'croakers', control: 'team', calls: 'full', cast: 'league', level: 'pro' },

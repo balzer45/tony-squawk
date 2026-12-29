@@ -20,6 +20,8 @@ import { dressTrack } from './yule.js';
 import { flurry } from './flurry.js';
 import { KIND, trackMaterial, groundMaterial, propMaterial, flameMaterial, makeSky, setLook, Weather, PANE } from './psychedelia.js';
 import { lookOf } from './styles.js';
+import { setSceneLook as bindScene } from './tsl/index.js';
+import * as TSL from './tsl/index.js';
 import { WarScene } from './war.js';
 import { trenchAt } from '../track/war.js';
 
@@ -200,6 +202,7 @@ function scenery(track, biome) {
 }
 
 function roundPoints() {
+  if (TSL.usable()) return TSL.weather();   // the node twin: round flecks in the colours each point carries, sized with the pane
   const m = new THREE.PointsMaterial({ size: 0.34, vertexColors: true, sizeAttenuation: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uPane = PANE; sh.vertexShader = `uniform float uPane;\n${sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n gl_PointSize = min(gl_PointSize * uPane, 26. * uPane);')}`;
@@ -259,7 +262,7 @@ export class World {
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
   /** A world is always drawn the way that belongs to it. */
-  setLook() { const l = lookOf(this.track.biome); this.style = l.key; this.look = l; setLook(l); this.scene.fog.color.copy(l.fog); this.hemi.intensity = 1.9 * l.light; this.sun.intensity = 2.4 * l.light; }
+  setLook() { const l = lookOf(this.track.biome); this.style = l.key; this.look = l; setLook(l); bindScene(this.scene, l); this.scene.fog.color.copy(l.fog); this.hemi.intensity = 1.9 * l.light; this.sun.intensity = 2.4 * l.light; }
   update(dt, time, eyes) {
     const r = () => Math.random() - 0.5;
     for (const v of this.vents) {

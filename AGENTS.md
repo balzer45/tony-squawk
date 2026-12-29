@@ -215,3 +215,28 @@ Explain first that every player gets it at their next start and that it cannot b
 8. Write the version in the handback.
 
 Never use `--force`.
+
+## WebGPU migration addendum (applies to webgpu-migration branch work)
+
+- Phase 4 MUST be executed as separate commits, each passing npm test before the next:
+  4a post-pipeline PASSTHROUGH (scene -> RenderTarget -> straight blit, no shader math;
+  defers depth input but keeps the legacy strobe-guard material active so photosafety
+  never lapses) -> 4b depth-texture outline -> 4c film/ACES copy pass (verify gamma is
+  applied exactly once end-to-end) -> 4d strobe-guard feedback loop (calm/soft, keep
+  constants in one shared module imported by both backends; ping-pong swap order and
+  uDt preserved exactly) -> 4e surroundings mesh + Finish -> 4f Kiln compileAsync gate.
+- If one sub-problem in 4b or 4d burns more than 90 minutes without progress, ship a
+  documented visual fallback and record it in my-tools/webgpu-migration-notes.md
+  instead of grinding.
+- If npm test fails ~10 consecutive attempts on a step, STOP, write the exact errors
+  to my-tools/webgpu-migration-notes.md, and move on only if the next step is
+  independent.
+- Strobe-guard constants (cell size 80x60, recovery rates, thresholds) are
+  safety-critical: any change to them is a BLOCKING finding, never cosmetic.
+- Do not widen scope into milestone-1/ or non-render layers to fix render problems.
+
+- When a migration session resolves findings from my-tools/webgpu-migration-notes.md,
+  mark each fixed line in that file with "RESOLVED <commit-hash>" and reference the
+  finding in the commit message ("fixes notes: photoSky mesh/uniform"). Never delete
+  a finding line - resolving it means marking it, so the file stays a complete ledger
+  of every reported defect and its outcome.

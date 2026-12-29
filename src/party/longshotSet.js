@@ -4,12 +4,13 @@ import { clamp } from '../core/math.js';
 import { gearMaterial, merged } from '../render/gear.js';
 import { END, RAMP, RINGS, whereX } from './longshot.js';
 import { C, HIDE, INK, calmLand, canvas, deck, many, mesh, paint, put, shrimpGeo } from './setkit.js';
+import * as TSL from '../render/tsl/index.js';
 
 const PI = Math.PI, ball = (r, d = 2) => new THREE.IcosahedronGeometry(r, d), cyl = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n), MAX = 40;
 const stripes = (n) => canvas(512, 64, (g, w, h) => { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b9b2c4'; g.fillRect((i * w) / n, 0, w / n + 1, h); } });
 const strata = () => canvas(64, 256, (g, w, h) => { const c = ['#ffb98a', '#f08a6a', '#ffd0a0', '#d9705f', '#f5a07a']; for (let y = 0, i = 0; y < h; i++) { const t = 14 + ((i * 37) % 22); g.fillStyle = c[i % 5]; g.fillRect(0, y, w, t + 1); y += t; } });
 /** Warm air: pale bands climbing a column. */
-const warm = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform float uT; void main(){ float w=sin((vU.y*9.+vU.x*2.-uT*.9)*6.283)*.5+.5; float e=smoothstep(0.,.12,vU.y)*smoothstep(1.,.7,vU.y); gl_FragColor=vec4(mix(vec3(1.,.62,.3),vec3(1.,.93,.62),w),(.10+.24*smoothstep(.55,.95,w))*e); }' });
+const warm = () => { const c = { value: 0 }, at = TSL.usable() ? TSL.clock(c) : null; return at ? Object.assign(TSL.warmAir(at), { tick: (t) => { c.value = t; at.value = t; } }) : new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: c }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform float uT; void main(){ float w=sin((vU.y*9.+vU.x*2.-uT*.9)*6.283)*.5+.5; float e=smoothstep(0.,.12,vU.y)*smoothstep(1.,.7,vU.y); gl_FragColor=vec4(mix(vec3(1.,.62,.3),vec3(1.,.93,.62),w),(.10+.24*smoothstep(.55,.95,w))*e); }' }); };
 
 export function longShotSet(s, scene, ses) {
   calmLand(ses, '#2b86b5', '#3193c0'); ses.land.position.z = END / 2; ses.land.scale.setScalar(2.6); ses.land.material.map.repeat.set(44, 44); ses.land.material.roughness = 0.4; scene.fog = new THREE.Fog('#f2a0a8', 420, 1500);
@@ -44,7 +45,7 @@ export function longShotSet(s, scene, ses) {
   return {
     mark(m) { if (m.whale) { up = 0; whale.position.set(m.x, -8, m.z); } },
     update(dt, t) {
-      if (s.round !== round) lay(); clock = t; haze.uniforms.uT.value = t; isle.position.set(s.goal.x, 0, s.goal.z); sock.rotation.y = s.wind > 0 ? 0 : PI; sock.position.x = Math.sign(s.wind) * 1.5; sock.scale.setScalar(0.7 + Math.abs(s.wind) * 0.12 + 0.04 * Math.sin(t * 5));
+      if (s.round !== round) lay(); clock = t; if (haze.uniforms) haze.uniforms.uT.value = t; else haze.tick(t); isle.position.set(s.goal.x, 0, s.goal.z); sock.rotation.y = s.wind > 0 ? 0 : PI; sock.position.x = Math.sign(s.wind) * 1.5; sock.scale.setScalar(0.7 + Math.abs(s.wind) * 0.12 + 0.04 * Math.sin(t * 5));
       at.balloon.forEach((o, i) => { const x = whereX(s, o), y = o.y + Math.sin(t * 0.6 + o.p) * 0.5; put(envelope, i, x, y, o.z, o.r, o.r, o.r, 0, o.p + t * 0.06); put(under, i, x, y, o.z, o.r, o.r, o.r, 0, o.p + t * 0.06); }); at.cloud.forEach((o, i) => put(clouds, i, whereX(s, o), o.y, o.z, o.r * 0.95, o.r * 0.9, o.r * 0.9, 0, Math.sin(o.p + t * 0.2) * 0.3)); for (const m of [envelope, under, clouds]) m.instanceMatrix.needsUpdate = true;
       up += dt; whale.visible = up < 1.7; if (whale.visible) { const q = up / 1.7; whale.position.y = -8 + Math.sin(q * PI) * 9; whale.rotation.x = -0.9 + q * 1.5; }
     },

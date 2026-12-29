@@ -24,10 +24,12 @@ import { wheelOf } from './input/wheels.js';
 import { BTN, HEADS, WHEEL_ASKS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
 import { CHOICES, FLOOR, LOOKS, PRESETS, SHARPEST, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
+import { createBackend } from './render/backend.js';
 import { GarageStage, LineupStage, PodiumStage } from './render/Stage.js';
 import { HUD, fmt, ord } from './ui/HUD.js';
 import { createCreator } from './ui/creator.js';
 import { createKeys, isText } from './ui/keys.js';
+import { shouldPlayIntro, startIntro } from './ui/intro.js';
 import { resolveLook } from './render/FlamingoModel.js';
 import { SIDES, TUNES } from './audio/tunes.js';
 import { GameAudio, LEVELS as VOLUMES, LOUDEST, cleanLevels } from './audio/Audio.js';
@@ -44,6 +46,7 @@ import { createLan } from './net/lan.js';
 import { REST } from './net/wire.js';
 import { adopt, courtFiles } from './game/courtFiles.js';
 import { diskSaves } from './game/diskSaves.js';
+import { createCloudSync, openCloudModal } from './net/cloudSync.js';
 import { clipOf } from './story/spoken.js';
 import { createCrier } from './audio/crier.js';
 import { createBirdVoices } from './audio/birdVoice.js';
@@ -88,14 +91,23 @@ remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings,
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
 if (Number.isFinite(quick.lap) && !quick.long) quick.lap = near(quick.lap * 1.5); quick.long = true;   // laps became half as long again in 0.92.0
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
-const disk = diskSaves(), store = new SaveStore(storage, disk.copy);
+const disk = diskSaves(), store = new SaveStore(storage, disk.copy), cloud = createCloudSync({ storage });
 const flock = createFlock(storage, disk.copy); flock.hold(); store.gather(flock); let slot = settings.slot, save = store.load(slot); if (save) flock.take(save);
 /** The campaign on screen: the LAN host's while you are visiting, otherwise your own. mates: players of it at this computer. */
 const T = () => lan.camp.table ?? save, mates = () => (lan.camp.on ? lan.camp.link.here : save.crew);
-const persist = () => { lan.camp.changed(); if (save) flock.keep(save); if (save && !store.write(slot, save)) toast('Could not save. Browser storage is full or blocked.'); };
+const persist = () => { lan.camp.changed(); if (save) flock.keep(save); if (save && !store.write(slot, save)) toast('Could not save. Browser storage is full or blocked.'); cloud.schedulePush(store, flock); };
+const onCloudSynced = (res) => { if (!res?.ok) return; if (res.restored?.length) { store.gather(flock); if (!save || !store.has(slot) || res.newer?.includes(slot)) { if (!res.restored.includes(slot)) { slot = settings.slot = res.restored[0]; savePrefs(); } save = store.load(slot); if (save) flock.take(save); } } else if (res.flamingos) { store.gather(flock); } if (state === 'menu') menu(); };
+const cloudMenu = (firstTime = false) => openCloudModal(cloud, { store, flock, firstTime, onSynced: onCloudSynced, onClose: () => { if (state === 'menu' && screen?.id === 'menu') redraw?.(); }, toast });
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), powerPreference: 'high-performance', depth: false, stencil: false }); renderer.shadowMap.enabled = true;
-renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');   // asking for its remarks makes the driver finish one shader before the next
+// The renderer is made in one place now (backend.js): ?gpu=auto|webgl|webgpu|nodes picks it, and it writes what it chose, and what WebGPU this browser has, to the page's log.
+const back = await createBackend($('#gl'), { debug: params.has('debug') }), renderer = back.renderer; renderer.shadowMap.enabled = true;
+// The node materials are loaded before the first scene is built, so the sky and the road of the first picture are already TSL: for a
+// WebGPURenderer always (usable() must be true before any scene builder runs, or it hands back a GLSL material the renderer cannot draw),
+// and for ?gpu=nodes on the WebGL bridge. The ordinary ?gpu=webgl game never loads them: three/webgpu is 2.5 MB and nothing of it is needed.
+// If the node code cannot be loaded at all, the game still runs: usable() stays false and every scene keeps its GLSL material.
+if (back.kind === 'webgpu' || back.requested === 'nodes') await import('./render/tsl/index.js').then((m) => m.prepareTSL()).catch((e) => console.warn('[gpu] node materials unavailable; the game keeps its GLSL ones', e));
+// A WebGPURenderer draws the node post chain (tsl/postRun.js), not the hand-written GLSL one, so it is loaded before the game's first picture.
+if (back.kind === 'webgpu') await import('./render/psychedelia.js').then((m) => m.prepareNodePost()).catch((e) => console.warn('[gpu] node post chain unavailable', e));
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
 audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn(); if (PHONE) { post.kiln.most = 90; audio.keep = 10; audio.foley.keep = 45; }   // a phone gives a page little memory
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
@@ -176,7 +188,8 @@ const dots = (v) => { const k = Math.min(devicePixelRatio, SHARPEST) * v; return
   'Car games': { cars: ['Flockcar and Formula Flamingo', LOOKS.cars, (v) => (v === 'classic' ? 'Classic' : 'Realistic')] },
   Speed: { hz: ['Frame rate limit', [0, 120, 60, 30], (v) => (v ? `${v} a second` : 'None, follow the screen'), 'A limit keeps a laptop cooler and its battery going longer.', 0], steady: ['Lower the resolution when it gets slow', [true, false], onOff], fps: ['Show frame rate', [true, false], onOff] },
 }, GRAPHICS = Object.assign({}, ...Object.values(GROUPS)), WORK = ['Costs no speed.', 'Easy work for the graphics chip.', 'Some work for the graphics chip.', 'Hard work for the graphics chip. Lower this first if the game is slow.'];
-const chip = chipOf(renderer.getContext()), SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
+const chip = renderer.getContext ? chipOf(renderer.getContext()) : { name: 'the graphics chip', soft: false };   // a WebGPU renderer has no WebGL context to ask; the ?gpu log names its adapter instead
+const SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
 const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => (k !== 'voices' || audio.known?.size) && (!['crier', 'ownVoices'].includes(k) || crier.there) && (k !== 'chat' || ['ready', 'on'].includes(talk.info.state))).map(([k, v]) => choice(k, v)).join('');
 /** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
 const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
@@ -206,7 +219,7 @@ setInterval(lookForNewer, 180000); addEventListener('focus', lookForNewer);
 fetch('/data/version.json').then((r) => r.json()).then((v) => { version = v.version; try { fresh = !!localStorage.tonyVersion && localStorage.tonyVersion !== version; localStorage.tonyVersion = version; } catch { /* no storage */ } const p = panel.querySelector('#version'); if (p) p.textContent = versionLine(); }).catch(() => {});
 fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = u; }).catch(() => {});
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
-const optionsPage = () => `${optionList()}<div class="stack" style="margin-top:10px">${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`;
+const optionsPage = () => { const cs = cloud.getSession(); return `${optionList()}<div class="stack" style="margin-top:10px"><button class="opt" data-do="cloud">Cloud sync <b>${cs?.username ? esc(cs.username) : 'Off (optional)'}</b></button>${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`; };
 const full = keepFull(() => settings.full);
 const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'chatgone') { talk.remove(); setTimeout(() => redraw?.(), 700); return; } if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
   else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v), '', { see: k === 'music' ? `song:${v}` : k === 'split' || k === 'court' ? `${k}:${v}` : '' }]), always: k === 'split' || k === 'court', now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
@@ -226,9 +239,10 @@ const controls = () => { const F = input.families(); return `<div class="scroll"
 function attract(code = `${Object.keys(BIOMES)[Math.floor(Math.random() * Object.keys(BIOMES).length)].toUpperCase()}/${randomSeedName()}/60S`) { const seed = parseCode(code).seed, field = C.makeField(seed, 6, 3); setSession({ code, title: '', entrants: field.map((f) => C.toEntrant(f, 3, seed)), opts: { laps: 99 } }, 'attract'); }
 function menu() {
   lookForNewer(); state = 'menu'; setCrew(1); if (ses?.ctx !== 'attract') attract();
+  const cs = cloud.getSession();
   show(() => [`<section class="card"><h1>Tony Squawk</h1>${save?.players.slice(0, save.crew).filter((p) => p.refund).map((p) => `<p class="aim">${owed(p)} Spend it in the garage.</p>`).join('') ?? ''}<div class="stack">
-    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('Flockland Resort', 'resort', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn(flock.size ? 'Your flamingos' : 'Create your flamingo', 'create', undefined, 'alt')}${save ? btn('Career stats', 'stats') : ''}${btn('Soundtrack', 'album')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}${iconTip(canFull)}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
-  { reload: () => { persist(); disk.flush().finally(() => location.reload()); }, campaign: () => { if (save && (made(save.players[0]) || Object.keys(save.events).length)) return campaign(); save ??= newSave(); persist(); const begin = () => levelMenu(() => campaign(), 'How hard should the campaign be?'); if (flock.size) return birds.who(0, { back: menu, then: begin }); creator.open(0, { back: begin, done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); if (flock.size) return birds.home(); creator.open(0, { back: menu }); }, party: () => party.open(), resort: () => resort.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, album: albumMenu, stats: () => statsMenu(), quit: quitMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
+    ${newer ? btn(`Switch to version ${newer}`, 'reload', undefined, 'main') : ''}${btn(save ? 'Continue campaign' : 'Start campaign', 'campaign', undefined, 'main')}${btn('Party', 'party', undefined, 'main')}${btn('Quick race', 'quick', undefined, 'alt')}${btn('Flockland Resort', 'resort', undefined, 'alt')}${btn('LAN game', 'lan', undefined, 'alt')}${btn(flock.size ? 'Your flamingos' : 'Create your flamingo', 'create', undefined, 'alt')}${save ? btn('Career stats', 'stats') : ''}${btn(cs?.username ? `Cloud sync (${cs.username})` : 'Cloud sync', 'cloud')}${btn('Soundtrack', 'album')}${btn('Controllers', 'seats')}${btn('Save slots', 'slots')}${btn('Options', 'options')}${btn('Controls', 'controls')}${btn('Quit game', 'quit')}</div><p class="pads" style="margin-bottom:0">${padText()}</p>${chip.soft ? `<p class="pads">${SLOW_CHIP}</p>` : ''}${iconTip(canFull)}<p id="version" style="margin:8px 0 0;font-size:13px;color:#ffc9e3">${versionLine()}</p></section>`,
+  { reload: () => { persist(); Promise.allSettled([disk.flush(), cloud.flush()]).finally(() => location.reload()); }, campaign: () => { if (save && (made(save.players[0]) || Object.keys(save.events).length)) return campaign(); save ??= newSave(); persist(); const begin = () => levelMenu(() => campaign(), 'How hard should the campaign be?'); if (flock.size) return birds.who(0, { back: menu, then: begin }); creator.open(0, { back: begin, done: 'Start campaign' }); }, create: () => { save ??= newSave(); persist(); if (flock.size) return birds.home(); creator.open(0, { back: menu }); }, party: () => party.open(), resort: () => resort.open(), lan: () => lan.open(), seats: () => seatsMenu(menu), quick: quickMenu, slots: slotsMenu, cloud: () => cloudMenu(false), album: albumMenu, stats: () => statsMenu(), quit: quitMenu, options: () => simple('Options', optionsPage), controls: () => simple('Controls', controls) }], 'menu');
 }
 // ---------- quitting: save, stop the little server behind the game, and close the window. Most browsers only let a page close itself if nothing else was open in it, so otherwise a last page says it is done
 // gone: nothing runs or saves any more. A window left open like that must not write its old save over a newer one
@@ -236,7 +250,7 @@ let gone = false;
 const BYE = (own) => `<div style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2a1040;color:#fff3d1;font-size:20px"><h1 style="margin:0 0 8px;color:#ffd21f;font-size:44px">See you, flamingo</h1><p style="margin:0">Your game is saved. You can close this window.</p>${own ? '<p style="margin:8px 0 0;font-size:15px;color:#ffc9e3">To play again, start Tony Squawk the way you always do.</p>' : ''}</div>`;
 function quitMenu() { let going = false; show(() => [`<section class="card"><h2>${going ? 'Saving…' : 'Quit game?'}</h2>${going ? '' : `<p>Everything is saved first.</p><div class="stack">${btn('Quit game', 'yes', undefined, 'main')}${btn('Keep playing', 'back')}</div>`}</section>`, { back: menu, yes: () => { if (going) return; going = true; redraw(); quitGame(); } }], 'quit'); }
 async function quitGame() {
-  persist(); await Promise.race([Promise.allSettled([disk.flush(), files.flush()]), new Promise((ok) => setTimeout(ok, 3000))]);
+  persist(); await Promise.race([Promise.allSettled([disk.flush(), files.flush(), cloud.flush()]), new Promise((ok) => setTimeout(ok, 3000))]);
   const own = !lan.visiting && await fetch('/quit', { method: 'POST', headers: { 'x-tony-squawk': 'bye' }, signal: AbortSignal.timeout(2000) }).then((r) => r.json()).then((o) => o.bye).catch(() => false);
   gone = true; triggers.rest(); audio.ctx?.suspend(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); document.body.innerHTML = BYE(own); window.close();
 }
@@ -247,7 +261,7 @@ function albumMenu() {
     ${J.album ? `<div class="stack">${btn('Stop the album', 'stop')}</div>` : ''}${SIDES.map(([title, L], i) => `<h3>Side ${'ABCD'[i]}: ${title}</h3><div class="stack">${L.map((k) => item(`${++n}. ${esc(TUNES[k].name)}`, `${TUNES[k].feel}. ${where(k)}`, J.album === k ? 'Playing' : '', 'play', k, { off: !J.has(k), cls: J.album === k ? 'on' : '' })).join('')}</div>`).join('')}<div class="stack done">${btn('Back', 'back', undefined, 'main')}</div></section>`,
   { play: (k) => { if (!J.has(k)) return; J.playAlbum(k); redraw(); }, stop: () => { J.playAlbum(null); redraw(); }, back: menu }]; }, 'album');
 }
-function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates }], title); }
+function simple(title, body) { show(() => [`<section class="card mid tall"><h2>${title}</h2>${body()}<div class="stack" style="margin-top:14px">${btn('Back', 'back', undefined, 'main')}</div></section>`, { back: menu, opt, buttons: buttonsMenu, updates: flipUpdates, cloud: () => cloudMenu(false) }], title); }
 // ---------- controllers: everyone stands up, then takes a seat in player order
 function seatsMenu(back, seatsWanted = state === 'menu' && input.crew === 1 ? SEATS : input.crew) {
   state = state === 'paused' ? 'paused' : 'menu'; const max = Math.min(SEATS, Math.max(1, seatsWanted)), taken = (s) => s.index >= 0 || s.kb >= 0; seating = { glow: Array(SEATS).fill(0), max }; input.startOrder(max);
@@ -658,7 +672,7 @@ const coach = createHoopsPause({ show, esc, btn, pickOne, audio, kit, grab, toas
 for (const e of ['keydown', 'keyup']) panel.addEventListener(e, (ev) => { if ((input.shut || ev.repeat || performance.now() < calm) && (ev.code === 'Enter' || ev.code === 'Space') && !ev.target.matches?.('input[type=text],input:not([type]),textarea')) { ev.preventDefault(); ev.stopPropagation(); } }, true);   // somebody else paused
 progress.save = () => save;
 const party = createParty({
-  portrait: (look, slot) => portrait(renderer, look, slot),
+  portrait: async (look, slot) => portrait(renderer, look, slot),   // a promise: the picture is read back off the card a frame or two later
   coach, storage, panel,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, glitter, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
   wheel: { name: (i) => { const s = input.slots[i]; return s?.index >= 0 ? wheelOf(s.id)?.name ?? '' : ''; }, setup: (i, back) => { if (input.configure(i)) setupMenu(i, back); } },
@@ -688,7 +702,23 @@ const lan = createLan({ coach, cards, mine, S, story, crib, hang, campaign, laun
   begin: (race, isRace) => { setSession(isRace ? race : new PartySession(race.id, race.entrants, race.opts, kit), 'lan'); setCrew(Math.max(1, ses.sim.locals().length)); }, lineup: (looks) => { if (stage instanceof LineupStage) stage.show(looks); else setStage(new LineupStage(looks)); },
   create: (crew, back) => creator.open(0, { crew, back }), podium: (list, race, at) => setStage(new PodiumStage(list, at ? at.biome : race ? ses?.finale ?? parseCode(race.code).biome : 'salt', at?.style)),
 });
-menu(); if (lan.visiting) lan.open(); requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
-if (params.has('debug')) window.__game = { triggers, get parked() { return parked; }, T, post, get ses() { return ses; }, put(id, birds, opts) { setSession(new PartySession(id, birds, opts, kit), 'party'); resume(); return ses; }, get sim() { return ses?.sim; }, get track() { return ses?.track; }, get state() { return state; }, get save() { return save; }, set save(s) { save = s; }, get stage() { return stage; }, get auto() { return auto; }, set auto(v) { auto = v; resize(); }, resize, opt, chip, tick, input, renderer, settings, quick, startQuick, launch, garage, campaign, C, results, audio, party, lan, seatsMenu, creator, story, crib, hang, resort, S, codec };
+const afterMenuReady = () => {
+  if (cloud.getSession()?.token) {
+    cloud.syncNow(store, flock, { idle: () => state === 'menu' }).then((r) => { if (r?.ok) onCloudSynced(r); }).catch(() => {});
+  } else if (cloud.shouldPromptFirstTime({ visiting: lan.visiting, params })) {
+    cloudMenu(true);
+  }
+};
+if (shouldPlayIntro(params, lan.visiting)) {
+  state = 'intro';
+  attract();
+  startIntro({ audio, versionLine: versionLine(), onDone: () => { menu(); afterMenuReady(); } });
+} else {
+  menu();
+  if (lan.visiting) lan.open();
+  else afterMenuReady();
+}
+requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
+if (params.has('debug')) window.__game = { backend: { kind: back.kind, drawing: back.drawing, requested: back.requested }, triggers, get parked() { return parked; }, T, post, get ses() { return ses; }, put(id, birds, opts) { setSession(new PartySession(id, birds, opts, kit), 'party'); resume(); return ses; }, get sim() { return ses?.sim; }, get track() { return ses?.track; }, get state() { return state; }, get save() { return save; }, set save(s) { save = s; }, get stage() { return stage; }, get auto() { return auto; }, set auto(v) { auto = v; resize(); }, resize, opt, chip, tick, input, renderer, settings, quick, startQuick, launch, garage, campaign, C, results, audio, party, lan, seatsMenu, creator, story, crib, hang, resort, S, codec };
 // Saves the browser has lost come back from the copies on disk.
 disk.sync(store, flock, () => state === 'menu').then((back) => { if (back.length) store.gather(flock); if (save && back.length && !disk.newer?.includes(slot)) flock.take(save); if (!back.length) { if (disk.flamingos && state === 'menu') { toast('Your flamingos are back.'); menu(); } return; } if (!save || !store.has(slot) || disk.newer?.includes(slot)) { if (!back.includes(slot)) { slot = settings.slot = back[0]; savePrefs(); } save = store.load(slot); if (save) flock.take(save); } if (state === 'menu') menu(); toast(disk.newer?.length === back.length ? 'You played on in another browser. This is the newest save.' : `Your saves are back: ${back.map((n) => `slot ${n + 1}`).join(', ')}.`); });

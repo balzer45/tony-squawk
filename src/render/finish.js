@@ -7,7 +7,7 @@ import { Q } from './quality.js';
 const TASTE = [[0.5, 1, 0.8, 1], [0.8, 0.5, 0, 0.7], [0, 0.45, 0, 0], [0, 0.7, 0, 0], [0.4, 0.8, 0.5, 0.5], [0.6, 0.9, 0, 1], [0.6, 0.9, 0.5, 1], [0, 0.45, 0, 0], [0.18, 1, 0.4, 0.5], [0.35, 1, 0.8, 0.8], [0, 0.35, 0, 0], [0.25, 0.8, 0.5, 0.6], [0.6, 0.8, 0.4, 0.3], [0.5, 1, 0.9, 0.7], [0.25, 0.25, 0, 0], [0.2, 1, 0.4, 0], [0.2, 0.55, 0.5, 0.2], [0.85, 0.7, 0, 0.3], [0.45, 0.8, 0.4, 0.3], [0.55, 0.8, 0.2, 0]];
 export const tasteOf = (style) => (style === 98 ? PHOTO : TASTE[style] ?? TASTE[0]);
 /** The realistic car games: a little glow round lamps and sun glints, strong shade where a tire stands on the road. */
-const PHOTO = [0.3, 1, 0.35, 1];
+export const PHOTO = [0.3, 1, 0.35, 1];
 /** Where every painted sky has its sun. */
 export const SUN = new THREE.Vector3(0.45, 0.30, 0.84).normalize();
 
@@ -117,10 +117,18 @@ export class Finish {
 }
 
 // ---------- reflections: the sky of the place you are in, blurred to every roughness, on everything that shines. Only the gloss: how light or dark a bird is does not change, so it is no easier or harder to spot.
-THREE.ShaderChunk.lights_fragment_maps = THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', '\n#ifndef GLOSS_ONLY\n irradiance += getIBLIrradiance( geometryNormal );\n#endif\n');
+// A material marked by shine() is given its own gloss-only environment node (tsl/lit.js), so no global shader chunk is ever edited: the old here
+// patched THREE.ShaderChunk.lights_fragment_maps for every glossy material in the game, which a WebGPU renderer has no way to do.
+/** The name of the mark shine() leaves on a material. A GLSL material reads it as the define GLOSS_ONLY and the patch the world's lit-material
+ *  patch() drops into it; a node material reads the same name off `userData.glossOnly` and gets a gloss-only environment node from tsl/lit.js.
+ *  One name, both backends, and no global shader chunk is edited anywhere. */
+export const GLOSS_ONLY = 'GLOSS_ONLY';
 const glossy = new Set(); let sheen = null;
 /** Marks a lit material as one that reflects. k: how strongly. */
-export function shine(mat, k = 0.6) { mat.defines = { ...mat.defines, GLOSS_ONLY: '' }; mat.envMapIntensity = k; mat.envMap = sheen; const ref = new WeakRef(mat); glossy.add(ref); mat.addEventListener('dispose', () => glossy.delete(ref)); return mat; }
+export function shine(mat, k = 0.6) {
+  mat.defines = { ...mat.defines, [GLOSS_ONLY]: '' }; mat.userData = { ...mat.userData, glossOnly: true };   // the node side reads userData, the GLSL side the define
+  mat.envMapIntensity = k; mat.envMap = sheen; const ref = new WeakRef(mat); glossy.add(ref); mat.addEventListener('dispose', () => glossy.delete(ref)); return mat;
+}
 /** At night there is less to reflect. k: 1 by day. Only touches what is alive, and gives it all back. */
 export const dimGloss = (k) => { for (const ref of glossy) { const m = ref.deref(); if (m) m.envMapIntensity = (m.userData.gloss ??= m.envMapIntensity) * k; } };
 const hang = (tex) => { if (tex === sheen) return; sheen = tex; for (const ref of glossy) { const m = ref.deref(); if (!m) { glossy.delete(ref); continue; } if (!m.envMap !== !tex) m.needsUpdate = true; m.envMap = tex; } };
@@ -136,8 +144,13 @@ export class Surroundings {
   use(scene, key) {
     const own = scene.userData.around; if (!Q.shine && !own) return hang(null); const id = `${key}/${Q.shine}`; let K = this.kept.get(scene.uuid);
     if (!K || K.id !== id) {
-      this.gen ??= new THREE.PMREMGenerator(this.r); const sky = scene.userData.sky, size = Q.shine > 1 || own ? 256 : 128, was = this.r.getRenderTarget(), old = K; let from = own ?? this.hall; if (!own && sky?.visible) from = this.under(sky);
-      const shadows = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false; const t = this.gen.fromScene(from, 0.02, 0.5, 2000, { size }); this.r.shadowMap.autoUpdate = shadows; this.r.setRenderTarget(was); K = { id, t }; this.kept.set(scene.uuid, K); old?.t.dispose(); while (this.kept.size > 6) { const [k, o] = this.kept.entries().next().value; if (o.t.texture === sheen) break; o.t.dispose(); this.kept.delete(k); }
+      // Both renderers give their own PMREMGenerator (`renderer.getPMREMGenerator()`, the same method the node environment uses), so the picture of
+      // the sky is made by the same code three's own environment reads: one blurred sky per place, as small as the graphics setting allows.
+      const gen = this.r.getPMREMGenerator ? this.r.getPMREMGenerator() : (this.gen ??= new THREE.PMREMGenerator(this.r));
+      const sky = scene.userData.sky, size = Q.shine > 1 || own ? 256 : 128, was = this.r.getRenderTarget(), old = K; let from = own ?? this.hall; if (!own && sky?.visible) from = this.under(sky);
+      const shadows = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false;
+      const t = gen.fromScene(from, 0.02, 0.5, 2000, { size });
+      this.r.shadowMap.autoUpdate = shadows; this.r.setRenderTarget(was); K = { id, t }; this.kept.set(scene.uuid, K); old?.t.dispose(); while (this.kept.size > 6) { const [k, o] = this.kept.entries().next().value; if (o.t.texture === sheen) break; o.t.dispose(); this.kept.delete(k); }
     } else { this.kept.delete(scene.uuid); this.kept.set(scene.uuid, K); }
     if (own) scene.environment = K.t.texture; hang(Q.shine ? K.t.texture : null);
   }

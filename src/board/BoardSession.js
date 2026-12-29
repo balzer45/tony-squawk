@@ -17,6 +17,7 @@ import { flurry } from '../render/flurry.js';
 import { ITEMS, UPSETS, kindNow, wild } from './rules.js';
 import { BoardSet, eggModel, gooseModel } from './boardSet.js';
 import { boardHUD } from './boardHUD.js';
+import { setSceneLook as bindScene } from '../render/tsl/index.js';
 
 const PI = Math.PI, v3 = new THREE.Vector3(), ease = (t) => t * t * (3 - 2 * t), GOLD = '#ffd21f', GOOD = '#7ff5c0', BAD = '#ff7a7a';
 let faces = null; const numberFace = (n) => { faces ??= {}; return (faces[n] ??= canvas(256, 256, (g) => { g.fillStyle = '#fff3d1'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#ff3f97'; g.lineWidth = 22; g.strokeRect(11, 11, 234, 234); g.fillStyle = '#2a0d3f'; g.font = `900 ${n > 9 ? 150 : 180}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 128, 140); })); };
@@ -26,7 +27,7 @@ export class BoardSession {
   constructor(G, was, beats, looks, { hud, audio, input, settings }, hooks) {
     Object.assign(this, { party: true, board: true, id: 'board', first: false, shared: true, humans: [], idle: 0, time: 0, G, V: structuredClone(was), queue: [...beats], hooks, hud, audio, input, settings, looks, focus: null, seen: null, pick: 0, map: false, told: null, big: null, floats: [], reel: null, tab: null, pace: 1, acting: -1, aside: null });
     const B = (this.B = BOARDS[G.board]), look = lookOf(B.biome, B.style), lit = look.light > 0.8 ? 1 : 0.85; this.inks = look; setLook(look); this.sim = { id: 'board', phase: 'play', time: 0, limit: 1e9, birds: [], game: { name: 'Flamingo party', keys: ['boardMove', 'boardOk', 'boardMap', 'boardFast'] }, locals: () => [], humans: () => [] };
-    const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.75 * lit)); const sun = (this.sun = new THREE.DirectionalLight(0xfff0d8, 2.5 * lit)); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 130 }); sun.shadow.bias = -0.0012; scene.add(sun, sun.target);
+    const scene = new THREE.Scene(); bindScene(scene, look); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.75 * lit)); const sun = (this.sun = new THREE.DirectionalLight(0xfff0d8, 2.5 * lit)); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 130 }); sun.shadow.bias = -0.0012; scene.add(sun, sun.target);
     this.land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); this.land.rotation.x = -PI / 2; this.land.position.y = -14 * BIG; scene.add(this.land); this.fx = new Particles(1600); scene.add(this.fx.mesh, flurry());
     this.set = new BoardSet(this, scene, B); dressBoard(B, scene, [this.set.grown]); this.set.kind = (i) => kindNow(this.V, i); this.set.show(this.V);
     this.models = looks.map((l, i) => new FlamingoModel(l, { simple: !G.people[i].human, npc: !G.people[i].human, light: looks.length > 4 })); this.models.forEach((m) => scene.add(m.root)); this.birds = this.V.people.map((p, i) => ({ ...this.nest(p.pos, i), psi: PI, speed: 0, stride: i, up: 0, mood: undefined, hidden: false }));

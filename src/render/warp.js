@@ -9,6 +9,7 @@ import { clamp, damp, lerp } from '../core/math.js';
 import { WARP, takePortal } from '../track/tour.js';
 import { ChaseCamera } from './ChaseCamera.js';
 import { curlCamera } from './moments.js';
+import * as TSL from './tsl/index.js';
 
 const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); }, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const R = 17, LONG = 700, MID = 4;
@@ -37,7 +38,10 @@ export class Warp {
     this.out = new THREE.PerspectiveCamera(70, 1, 0.1, 1400); this.eye = new ChaseCamera(); this.place = new THREE.Matrix4(); this.first = { p: new THREE.Vector3(), q: new THREE.Quaternion() }; this.last = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xc9a0ff, 2.2)); const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(-5, 12, -8); this.scene.add(key);
     this.scene.add(flurry());
-    const mat = (wall, frag, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, uWall: { value: wall } }, ...o, vertexShader: `${BEND} varying vec2 vU; varying vec3 vL,vW; void main(){ vU=uv; vL=position; vec3 p=bend(vL); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader: `${LIB} varying vec2 vU; varying vec3 vL,vW; ${frag.replace('main(){', 'main(){ if(vL.z<uFrom_||vL.z>uTo_) discard;')}` });
+    // The node twin of the tunnel's three shaders, taken only when the node materials are loaded. Every number the GLSL reads is a node
+    // here too, pointed at the very object the game writes, so one write paints both backends and neither can lag the other.
+    const N = TSL.usable() ? TSL.tunnelNodes(U) : null;
+    const mat = (wall, frag, o = {}) => N ? (wall ? TSL.warpWall({ ...N, uWall: wall }) : TSL.warpRoad(N)) : new THREE.ShaderMaterial({ uniforms: { ...U, uWall: { value: wall } }, ...o, vertexShader: `${BEND} varying vec2 vU; varying vec3 vL,vW; void main(){ vU=uv; vL=position; vec3 p=bend(vL); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader: `${LIB} varying vec2 vU; varying vec3 vL,vW; ${frag.replace('main(){', 'main(){ if(vL.z<uFrom_||vL.z>uTo_) discard;')}` });
     const add = (m, order) => { m.frustumCulled = false; m.renderOrder = order; this.scene.add(m); return m; };
     // The wall: slow clouds of colour, and four layers of light streaming past at different speeds. At the start they are stars, then they stretch.
     const wall = new THREE.CylinderGeometry(R, R, LONG + 40, 72, 90, true).rotateX(Math.PI / 2).translate(0, MID, LONG / 2 - 20);
@@ -52,12 +56,12 @@ export class Warp {
     add(new THREE.Mesh(road, mat(0, `void main(){ float x=abs(vL.x)/5.5, z=vL.z; float side=smoothstep(.1,0.,abs(x-.9)), lane=smoothstep(.035,0.,abs(x-.32))*(.8+.2*sin((z+uRun)*.02));
       vec3 c=to(z*.002+uRun*.0006); gl_FragColor=vec4((c*(.16+1.1*side+.7*lane)+.25*side)*uFade, (.45+.5*side+.3*lane)*smoothstep(430.,200.,z)); }`, { transparent: true, depthWrite: false })), 1);
     // The end of the tunnel: light in the colours of the next world, which clears once that world is there, and a rim that stays.
-    this.disc = add(new THREE.Mesh(new THREE.CircleGeometry(R, 72).rotateY(Math.PI), new THREE.ShaderMaterial({ uniforms: { ...U, uWall: { value: 0 } }, transparent: true, side: THREE.DoubleSide,
+    this.disc = add(new THREE.Mesh(new THREE.CircleGeometry(R, 72).rotateY(Math.PI), N ? TSL.warpDisc(N) : new THREE.ShaderMaterial({ uniforms: { ...U, uWall: { value: 0 } }, transparent: true, side: THREE.DoubleSide,
       vertexShader: `${BEND} varying vec3 vL; void main(){ vL=position; vec4 w=modelMatrix*vec4(0.,0.,0.,1.); gl_Position=projectionMatrix*viewMatrix*vec4(bend(w.xyz)+position,1.); }`,
       fragmentShader: `${LIB} uniform float uOpen; varying vec3 vL; void main(){ float r=length(vL.xy)/${R}., a=atan(vL.y,vL.x)/6.2832; vec3 rim=to(a*2.+uNow*.08)*1.1+.15, light=to(uNow*.05+.1)*1.15+.22; float edge=smoothstep(.86,.97,r);
         gl_FragColor=vec4(mix(light,rim,edge),max(1.-uOpen,edge)*smoothstep(1.,.985,r)); }` })), 2);
     // Laid over the next world, everything outside the hole starts again from nothing: black, and as far away as can be.
-    this.blank = add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthFunc: THREE.AlwaysDepth, vertexShader: 'varying vec3 vD; uniform mat4 uInv; void main(){ vec4 a=uInv*vec4(position.xy,-1.,1.), b=uInv*vec4(position.xy,1.,1.); vD=b.xyz/b.w-a.xyz/a.w; gl_Position=vec4(position.xy,0.,1.); }',
+    this.blank = add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), N ? TSL.warpBlank(N) : new THREE.ShaderMaterial({ uniforms: U, depthFunc: THREE.AlwaysDepth, vertexShader: 'varying vec3 vD; uniform mat4 uInv; void main(){ vec4 a=uInv*vec4(position.xy,-1.,1.), b=uInv*vec4(position.xy,1.,1.); vD=b.xyz/b.w-a.xyz/a.w; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `varying vec3 vD; uniform vec3 uHole; void main(){ vec3 e=uHole-cameraPosition; if(e.z<=0.) discard; if(vD.z>0.){ vec2 q=vD.xy*(e.z/vD.z)-e.xy; if(length(q)<${R}.*.99) discard; } gl_FragDepth=1.; gl_FragColor=vec4(0.,0.,0.,1.); }` })), -9); this.blank.visible = false;
   }
   /** Get ready for the jump out of leg - 1. a, b: the road it leaves and the road it comes out on. */

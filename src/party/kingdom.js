@@ -6,7 +6,8 @@ import { cut } from './cut.js';
 import { FILM } from './film.js';
 import { wrapAngle } from '../core/math.js';
 import { hit, mix } from './feet.js';
-import { LANDS, LEVELS, age, akin, decks, echo, spare } from './quizPool.js';
+import { LEVELS, age, akin, echo } from './quizPool.js';
+import { decksFor, getPack, isCustomSet, landsFor, spareFor } from './customPack.js';
 import { about } from './quizAbout.js';
 import { whatIs } from './quizTopics.js';
 
@@ -33,13 +34,13 @@ const local = (b) => b.human >= 0 && b.human < 4, turnOf = (s) => s.birds[s.turn
 const go = (s, stage, t) => { s.stage = stage; s.left = s.span = t; s.no++; }, host = (s, text, color = '#ffd21f') => { s.line = { text, color }; };
 export const pinsOf = (b) => b.pins.filter(Boolean).length, ready = (s, b) => pinsOf(b) >= s.need;
 /** What a space is called, on the screen and on a phone. */
-export const nameOf = (s, id) => { const p = PLACES[id]; return p.kind === 'castle' ? 'The castle' : p.kind === 'again' ? 'Roll again' : LANDS[s.trip.set][p.land][0]; };
-export const colorOf = (s, id) => { const p = PLACES[id]; return p.kind === 'castle' ? '#ffd21f' : p.kind === 'again' ? '#fff3d1' : LANDS[s.trip.set][p.land][1]; };
+export const nameOf = (s, id) => { const p = PLACES[id]; return p.kind === 'castle' ? 'The castle' : p.kind === 'again' ? 'Roll again' : landsFor(s.trip)[p.land][0]; };
+export const colorOf = (s, id) => { const p = PLACES[id]; return p.kind === 'castle' ? '#ffd21f' : p.kind === 'again' ? '#fff3d1' : landsFor(s.trip)[p.land][1]; };
 export const givesPin = (s, b, id) => { const p = PLACES[id]; return p.land >= 0 && !b.pins[p.land] && !ready(s, b) && (s.any || p.kind === 'pin'); };
 /** Where a bird stands on its space, so that six fit on one. At the castle they stand in an arc before the gate, never behind it. */
 export const spotOf = (s, b, id = b.at) => { const p = PLACES[id], n = s.birds.length, a = id === HUB ? Math.PI + (b.id - (n - 1) / 2) * Math.min(0.75, 2.9 / Math.max(1, n - 1)) : (b.id / n) * Math.PI * 2, r = id === HUB ? 4.6 : s.birds.length > 1 ? 0.62 : 0; return { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; };
 /** The board for a phone, drawn the way the big screen shows it: [x, y, color, size] for every space. */
-const plans = {}, planOf = (s) => (plans[s.trip.set] ??= PLACES.map((p) => [-Math.round(p.x * 10), -Math.round(p.z * 10), colorOf(s, p.id), p.kind === 'castle' ? 26 : p.kind === 'pin' ? 14 : 10]));
+const plans = {}, planOf = (s) => { const k = `${s.trip.set}:${landsFor(s.trip).map((l) => l[1]).join('')}`; return (plans[k] ??= PLACES.map((p) => [-Math.round(p.x * 10), -Math.round(p.z * 10), colorOf(s, p.id), p.kind === 'castle' ? 26 : p.kind === 'pin' ? 14 : 10])); };
 const steps = (() => { const D = PLACES.map(() => Infinity); D[HUB] = 0; const Q = [HUB]; while (Q.length) { const i = Q.shift(); for (const n of PLACES[i].next) if (D[n] === Infinity) { D[n] = D[i] + 1; Q.push(n); } } return D; })();
 /** How much a bird wants to stand on a space. */
 const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kind === 'castle' ? 100 : 20 - steps[id]; if (givesPin(s, b, id)) return p.kind === 'pin' ? 12 : 10; if (p.kind === 'again') return 6; if (p.kind === 'castle') return 9; return 2 - (s.any ? 0 : Math.min(...b.pins.map((h, c) => (h ? 9 : Math.min(Math.abs(c * 6 - id), RING - Math.abs(c * 6 - id)))).slice(0, 6)) * 0.2); };
@@ -47,18 +48,18 @@ const wish = (s, b, id) => { const p = PLACES[id]; if (ready(s, b)) return p.kin
 const MANY = 100000;   // more than any subject has questions
 /** Which question of a subject comes next: more pins, harder questions; the last one of all is as hard as they come. */
 function choice(s, b, land, last, pins = pinsOf(b)) {
-  const own = decks(s.trip.set, s.trip.level)[land], L = subject(s, land), top = Math.max(...own.map((q) => q.hard)), low = Math.min(...own.map((q) => q.hard)), warm = s.trip.level === 'easy' ? 0.5 : 1.5, want = last ? top : low + ((top - low) * (pins + warm)) / (s.need + warm);   // only the friendly level begins with the very easiest
+  const own = decksFor(s.trip)[land], L = subject(s, land), top = Math.max(...own.map((q) => q.hard)), low = Math.min(...own.map((q) => q.hard)), warm = s.trip.level === 'easy' ? 0.5 : 1.5, want = last ? top : low + ((top - low) * (pins + warm)) / (s.need + warm);   // only the friendly level begins with the very easiest
   /* Nothing comes twice in a game, and nothing much like what was asked before while there is anything else. A subject that has run dry takes what the other levels have about it, and then what is left of the others. */
   const used = new Set(s.used), all = L.map((x, i) => ({ x, id: land * MANY + i })), left = all.filter((o) => !used.has(o.id)), old = s.used.map((n) => entry(s, n).row), good = (A) => A.filter((o) => !old.some((r) => akin(r, o.x.row))), mine = good(left.filter((o) => o.id % MANY < own.length));
   const free = mine.length ? mine : [() => good(left), () => left, () => [0, 1, 2, 3, 4, 5].flatMap((l) => (l === land ? [] : subject(s, l).map((x, i) => ({ x, id: l * MANY + i })))).filter((o) => !used.has(o.id)), () => all].reduce((A, f) => (A.length ? A : f()), []);
   const best = Math.min(...free.map((o) => Math.abs(o.x.hard - want))); const near = (d) => free.filter((o) => Math.abs(o.x.hard - want) <= best + d), text = (o) => o.x.row[0];
   /* One that was never asked on this computer, the newest in the game first, if need be easier or harder; then one whose answer was heard with another question, and then those heard least often. */
-  if (tallying()) for (const again of [false, true]) for (const [d, old] of [[0.6, 0], [1.6, 0], [0.6, 1], [1.6, 1], [0.6, 2], [1.6, 2], [2.6, 2], [9, 2]]) { const N = near(d).filter((o) => age(text(o)) <= old && !asked(text(o)) && (again || !echo(text(o)))); if (N.length) return N; } return rested(near(0.6), text);
+  if (tallying() && !isCustomSet(s.trip.set)) for (const again of [false, true]) for (const [d, old] of [[0.6, 0], [1.6, 0], [0.6, 1], [1.6, 1], [0.6, 2], [1.6, 2], [2.6, 2], [9, 2]]) { const N = near(d).filter((o) => age(text(o)) <= old && !asked(text(o)) && (again || !echo(text(o)))); if (N.length) return N; } return rested(near(0.6), text);
 }
-const subject = (s, l) => [...decks(s.trip.set, s.trip.level)[l], ...spare(s.trip.set, s.trip.level)[l]], entry = (s, n) => { const l = Math.floor(n / MANY), own = decks(s.trip.set, s.trip.level)[l], i = n % MANY; return own[i] ?? spare(s.trip.set, s.trip.level)[l][i - own.length]; };
+const subject = (s, l) => [...decksFor(s.trip)[l], ...spareFor(s.trip)[l]], entry = (s, n) => { const l = Math.floor(n / MANY), own = decksFor(s.trip)[l], i = n % MANY; return own[i] ?? spareFor(s.trip)[l][i - own.length]; };
 function draw(s, b, land, last) {
   const { x: { row: [q, a, wrong, page], cat, hard }, id } = s.rng.pick(choice(s, b, land, last)); s.used.push(id);
-  const four = mix(s.rng, [a, ...wrong]); return { q, cat, sub: about([q, a, wrong, page], cat) || whatIs(cat), four, ok: four.indexOf(a), page, land, hard, last };
+  const custom = isCustomSet(s.trip.set) || !!s.trip.pack, four = mix(s.rng, [a, ...wrong]); return { q, cat, sub: custom ? (page || '') : (about([q, a, wrong, page], cat) || whatIs(cat)), four, ok: four.indexOf(a), page: custom ? '' : page, land, hard, last, custom };
 }
 const knows = (b, q) => Math.min(0.95, 0.3 + b.skill * 0.68 - q.hard * (0.075 - b.skill * 0.035));
 
@@ -97,11 +98,11 @@ function given(s, b, i) {
   const q = s.q, right = i === q.ok; b.pick = i; b.tried = true; b.when = s.time; b.last = 0; s.tries++; b.asked++; if (right) b.right++;
   if (right && q.pin) { b.pins[q.land] = true; b.last = 1; b.got = q.land; } b.score = pinsOf(b);
   b[right ? 'gotQ' : 'missQ'] = (b[right ? 'gotQ' : 'missQ'] ?? 0) + 1; if (!right) { host(s, i < 0 ? `Time is up, ${b.name}` : `No, sorry, ${b.name}`, '#ff9a8a'); s.tell(b, 'bump', { force: 0.4 }); go(s, 'tell', 4.4); return; }
-  s.tell(b, 'driftTier', { tier: q.pin || q.last ? 3 : 1 }); s.mark('ring', b.x, b.y + 1.5, b.z, { color: LANDS[s.trip.set][q.land][1] });
+  s.tell(b, 'driftTier', { tier: q.pin || q.last ? 3 : 1 }); s.mark('ring', b.x, b.y + 1.5, b.z, { color: landsFor(s.trip)[q.land][1] });
   if (q.last) { s.winner = b.id; b.score = 99; host(s, `${b.name} wins the kingdom!`); s.mark('call', 0, 0, 0, { sound: 'whistle' }); go(s, 'won', 6); return; } host(s, b.last ? (ready(s, b) ? `${b.name} has the pins! Now to the castle` : `${b.name} gets the pin!`) : `${b.name} is right!`, '#7ff5c0'); go(s, 'tell', 3);
 }
 function told(s, seen) {
-  const b = turnOf(s), n = pinsOf(b); if (!seen && b.last && b.pick === s.q.ok && (b.human >= 0 || ready(s, b) || n === 1 || n === Math.ceil(s.need / 2)) && cut(s, 'pin', ready(s, b) ? 'gate' : 'on', { who: b.id, n, of: s.need, what: LANDS[s.trip.set][b.got][2] })) return;
+  const b = turnOf(s), n = pinsOf(b); if (!seen && b.last && b.pick === s.q.ok && (b.human >= 0 || ready(s, b) || n === 1 || n === Math.ceil(s.need / 2)) && cut(s, 'pin', ready(s, b) ? 'gate' : 'on', { who: b.id, n, of: s.need, what: landsFor(s.trip)[b.got][2] })) return;
   if (b.pick !== s.q.ok || s.tries >= TRIES) { begin(s); return; } s.q = null; host(s, `Right, so ${b.name} rolls again`, b.color); go(s, 'roll', b.human < 0 ? 0.9 : s.wait); }
 
 /** What a camera must not go through or look through: [x, z, radius, height] of the castle and the scenes at the corners. */
@@ -113,7 +114,7 @@ export const kingdom = {
   name: 'Mingo Kingdom', blurb: 'The Disney parks as a board game. Walk round the park, answer for a pin in every land, then win it all at the castle. One bird at a time, with all the time you need.', keys: ['kingRoll', 'kingWay', 'quizAnswer'], helps: [], unit: 'pins', mindful: true, ghosts: true,
   camera: { y: 41, z: 28, fov: 42, at: -3.6 }, biome: 'boardwalk', style: 'popup', time: 21600, floor: () => 0, card: (s, b) => (s.winner === b.id ? 'The kingdom' : `${pinsOf(b)} pin${pinsOf(b) === 1 ? '' : 's'}`), worth: (s, b) => (s.winner === b.id ? 1000 : pinsOf(b) * 10 + b.right / (b.asked + 1)),
   init(s) {
-    s.trip = { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', ...s.trip }; if (s.trip.level === 'expert') s.trip.set = 'park';   // all the hard ones are about the parks
+    s.trip = { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', ...s.trip }; const pack = s.trip.pack ?? getPack(s.trip.set); if (pack) s.trip.pack = pack; else if (s.trip.level === 'expert') s.trip.set = 'park';   // all the hard ones are about the parks
     const [, , need, any, rounds] = TRIPS[s.trip.len]; Object.assign(s, { need, any, rounds, pass: s.trip.how === 'pass' && !s.birds.some((b) => b.human > 3), used: [], no: 0, round: 1, q: null, opts: [], pick: 0, die: 1, way: [], ways: [], winner: -1, tries: 0, line: null, wait: s.trip.len === 'dash' ? 15 : 45 }); if (s.trip.len === 'dash') { s.limit = 140; s.trip.clock = 'half'; }   // inside a party nobody waits long
     s.birds.forEach((b) => { Object.assign(b, { at: HUB, pins: [false, false, false, false, false, false], pick: -1, tried: false, asked: 0, right: 0, last: 0, when: -9, got: -1, rep: 0, wait: 0 }); const p = spotOf(s, b); s.spawnAt(b, p.x, p.z); });
     s.first = s.rng.int(0, s.birds.length - 1); s.turn = (s.first + s.birds.length - 1) % s.birds.length; s.round = 0; host(s, 'Welcome to the park!'); go(s, 'hello', s.film ? FILM : 1.6);
@@ -139,7 +140,7 @@ export const kingdom = {
   },
   /** What a phone shows to the bird that holds it. */
   view(s, b) {
-    const st = s.stage, q = s.q, mine = b.id === s.turn, L = LANDS[s.trip.set], me = { k: s.no, st, name: b.name, color: b.color, say: s.line?.text ?? '', can: '', pins: L.map(([, c], i) => [c, b.pins[i]]) };
+    const st = s.stage, q = s.q, mine = b.id === s.turn, L = landsFor(s.trip), me = { k: s.no, st, name: b.name, color: b.color, say: s.line?.text ?? '', can: '', pins: L.map(([, c], i) => [c, b.pins[i]]) };
     if (s.phase === 'countdown') return { ...me, st: 'soon', say: 'Get ready!' }; if (s.phase === 'done') return { ...me, st: 'over', say: b.rank === 1 ? 'You win!' : `You finished number ${b.rank}` };
     if (mine && st === 'roll') return { ...me, can: 'roll', say: 'Your turn' }; if (mine && st === 'go') return { ...me, can: 'map', say: `A ${s.die}! Where to?`, plan: planOf(s), here: b.at, on: s.pick, list: s.ways.map(([id, way]) => [`${nameOf(s, id)}${givesPin(s, b, id) ? ', for a pin' : id === HUB ? (ready(s, b) ? ', to win it all' : ', for any pin') : ''}`, colorOf(s, id), way]) }; if (mine && st === 'subject') return { ...me, can: 'list', say: 'Pick a subject', list: L.map(([n, c], i) => [`${n}${b.pins[i] ? '' : ', for a pin'}`, c]) };
     if (q && ['ask', 'tell', 'won'].includes(st)) return { ...me, q: q.q, cat: q.cat, sub: q.sub, can: mine && st === 'ask' ? 'tap' : '', four: q.four, shut: [], free: s.span >= EVER, ...(mine && st === 'ask' ? { say: 'Your answer?' } : {}), ok: st === 'ask' ? -1 : q.ok, ...(st === 'ask' ? {} : { pick: turnOf(s).pick, hit: mine ? b.pick === q.ok : undefined }) }; return me;

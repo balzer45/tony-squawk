@@ -31,10 +31,13 @@ win:
     - target: nsis
       arch: [x64]
 nsis:
-  oneClick: true
+  oneClick: false
+  allowToChangeInstallationDirectory: false
   perMachine: false
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Tony Squawk
+  include: build/installer.nsh
   deleteAppDataOnUninstall: false
+  runAfterFinish: true
 publish: null

@@ -13,6 +13,7 @@ import { cutting } from './cut.js';
 import { filming } from './film.js';
 import { JOKES, picker } from './jokes.js';
 import { createVoice } from './voice.js';
+import { clipKey } from './customPack.js';
 
 const HOST = 'x-rex', QUILL = 'x-quill';
 /** By occasion: [who, what]. */
@@ -88,13 +89,18 @@ export function cue(s, once) {
 }
 /** Speaks for one show. Whatever has no recording, as the newest clues do, is babbled; and everything is, for those who chose that. */
 export function createTalk(audio, s) {
-  let at = ''; const V = createVoice(audio), all = (s.show ?? s.trip)?.voice === 'babble', once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
-  const id = ([v, t]) => { const k = clip(v, t); return !all && audio.has?.(k) ? k : audio.mumble?.(k, v, t) ?? k; };
+  let at = ''; const V = createVoice(audio), all = (s.show ?? s.trip)?.voice === 'babble', pack = s.trip?.pack ?? null, once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
+  const id = ([v, t]) => {
+    const k = clip(v, t);
+    if (!all && audio.has?.(k)) return k;
+    if (!all && pack && audio.live) { const f = pack.clips?.[clipKey(t)], url = f && pack.voiceDir ? `${pack.voiceDir}${f}` : ''; return audio.live(k, { who: v, text: t, url }); }
+    return audio.mumble?.(k, v, t) ?? k;
+  };
   return {
     get busy() { return V.busy; },
     tick(live) {
       // The welcome runs on over the first board, and "anybody else?" waits for "no, I am sorry".
-      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = V.busy; if (busy && s.stage === 'board' && s.round < 2 && s.phase === 'play') { if (!s.trip && s.show?.intro !== false) V.add([id(once(s.show?.topic === 'own' && s.show?.own?.length ? 'dOwn' : 'dHello'))].filter((k) => audio.has?.(k))); } else if (L) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') V.add(more); else V.say(more); } }
+      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = V.busy; if (busy && s.stage === 'board' && s.round < 2 && s.phase === 'play') { if (!s.trip && s.show?.intro !== false) V.add([id(once(s.show?.topic === 'own' && s.show?.own?.length ? 'dOwn' : 'dHello'))].filter((k) => audio.has?.(k))); } else if (L) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') V.add(more); else V.say(more); if (pack && s.stage === 'ask' && s.q) audio.fetchLine?.(id(answerLine(s.q.four[s.q.ok], s.q.q))); } }
       V.tick(s.phase === 'done');
     },
     end() { V.end(); },

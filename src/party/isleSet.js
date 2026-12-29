@@ -1,6 +1,7 @@
 // The battle royale island on screen: hills, roads, sea, trees, towns, what lies about, the golden goose and the haze.
 // A town is only painted in full when somebody is near it; from far off it is a set of plain blocks. isle.js knows where everything is.
 import { yule } from '../core/season.js';
+import * as TSL from '../render/tsl/index.js';
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { HIDE, INK, C, calmLand, canvas, many, mesh, paint, put } from './setkit.js';
@@ -103,9 +104,10 @@ function goose(scene) {
 }
 /** A wall of purple weather. */
 function weather(scene) {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uR: { value: 1000 } }, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  // The node twin of the wall of purple weather (render/tsl/fx.js's weatherWall()); its two numbers follow the GLSL's own uniforms.
+  const uT = { value: 0 }, uR = { value: 1000 }, m = TSL.usable() ? Object.assign(TSL.weatherWall(TSL.clock(uT), TSL.clock(uR)), { gpu: { uT, uR } }) : new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT, uR }, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: 'varying vec3 vP; uniform float uT,uR; void main(){ float a=atan(vP.z,vP.x), h=vP.y*360., s=max(6.,floor(uR*.07)); float w=sin(a*s+sin(h*.035+uT*.7)*1.7+uT*.35)+.6*sin(a*s*2.+h*.06-uT*.8); vec3 c=mix(vec3(.36,.05,.62),vec3(.98,.24,.72),smoothstep(-.8,1.4,w)); c=mix(c,vec3(1.,.72,.95),smoothstep(1.15,1.45,w)); float up=smoothstep(1.,.35,vP.y); gl_FragColor=vec4(c,(.44+.2*smoothstep(-.5,1.2,w))*up); }' });
-  const o = mesh(scene, new THREE.CylinderGeometry(1, 1, 1, 160, 1, true).translate(0, 0.5, 0), m, 0, -12, 0, false); o.renderOrder = 5; o.frustumCulled = false; return (h, t) => { o.visible = h.i >= 0; m.uniforms.uT.value = t; m.uniforms.uR.value = h.r; o.position.set(h.x, -12, h.z); o.scale.set(Math.max(0.5, h.r), 360, Math.max(0.5, h.r)); };
+  const o = mesh(scene, new THREE.CylinderGeometry(1, 1, 1, 160, 1, true).translate(0, 0.5, 0), m, 0, -12, 0, false); o.renderOrder = 5; o.frustumCulled = false; return (h, t) => { o.visible = h.i >= 0; if (m.uniforms) { m.uniforms.uT.value = t; m.uniforms.uR.value = h.r; } else { m.gpu.uT.value = t; m.gpu.uR.value = h.r; TSL.syncClock(m.gpu.uT); TSL.syncClock(m.gpu.uR); } o.position.set(h.x, -12, h.z); o.scale.set(Math.max(0.5, h.r), 360, Math.max(0.5, h.r)); };
 }
 
 export function isleSet(s, scene, ses) {

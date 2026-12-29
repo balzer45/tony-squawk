@@ -33,6 +33,7 @@ import { Director } from './director.js';
 import { cinema } from '../core/cinema.js';
 import { partyStats } from './stats.js';
 import { buildTuning } from '../sim/tuning.js';
+import { setSceneLook as bindScene } from '../render/tsl/index.js';
 
 export const calm = { drift: { mode: 'none', dir: 0, tier: 0 }, draft: { active: false }, boost: { tier: 0 }, pitch: 0, slope: 0, steer: 0, throttle: 0, brake: 0 };
 const v3 = new THREE.Vector3(), here = (h) => h >= 0 && h < 4;
@@ -45,7 +46,7 @@ export class PartySession {
     const films = opts?.extra?.films ?? cinema.on; opts = { ...opts, extra: { ...opts?.extra, films, ...(!films && opts?.extra?.film ? { film: false } : {}) } };   // films switched off: straight to the game
     Object.assign(this, { party: true, hud, audio, input, settings, acc: 0, idle: 0, time: 0, looks: entrants.map((e) => e.look), born: entrants.map((e) => e.look), played: entrants.map((e) => e.human >= 0) });
     this.book = new GameBook(this); this.sim = new PartySim(id, entrants.map((e) => ({ ...e, human: e.boss ?? e.human })), opts); const s = this.sim; this.seats = new Map(); entrants.forEach((e, i) => { const b = s.birds[i]; if (b.human >= 0) this.seats.set(b.human, e.human); b.human = e.human; }); /* boss: the seat the hosting computer knows a player by */ const G = s.game, look = opts?.look ?? lookOf(G.biome, G.style), lit = look.light > 0.8 ? 1 : 0.8; this.id = id; this.humans = s.locals().sort((a, b) => a.human - b.human); this.shared = typeof G.camera === 'object'; this.first = G.camera === 'first'; this.motor = !!G.motor; this.gore = settings.gore !== false; this.taps = [[], [], [], []]; if (G.view) this.talk = (G.web ? gabTalk : id === 'who' ? fakeTalk : createTalk)(audio, this.sim);
-    this.inks = look; setLook(look); const scene = new THREE.Scene(); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.7 * lit));
+    this.inks = look; setLook(look); const scene = new THREE.Scene(); bindScene(scene, look); this.world = { scene }; this.sky = makeSky(); scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0x9a78c8, 1.7 * lit));
     this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4 * lit); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); const w = s.isle ? 52 : this.first ? Math.max(62, Math.hypot(s.hx, s.hz) * 0.98) : id === 'baseball' ? (s.game.park ? 62 : 42) : id === 'flootball' ? 58 : id === 'soccer' ? 46 : id === 'tennis' ? 30 : id === 'hang' ? 40 : id === 'golf' ? 44 : id === 'decathlon' ? 34 : this.shared ? 24 : 32; Object.assign(this.sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: s.isle ? 260 : this.first ? 190 : 120 }); this.sun.shadow.bias = -0.0012; scene.add(this.sun, this.sun.target);
     const drop = { longShot: -1.2, tennis: -2, rollOut: (s.course?.low ?? 0) - 38, baseball: -0.6, flootball: -0.6, soccer: -0.6, hoops: -1.9, hang: 0 }[id] ?? -16; const land = new THREE.Mesh(new THREE.CircleGeometry(700, 64), groundMaterial()); land.renderOrder = 800; land.rotation.x = -Math.PI / 2; land.position.y = drop; scene.add(land); this.land = land;
     this.fx = new Particles(1400); scene.add(this.fx.mesh, flurry());

@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLSL, TRIP, patch } from '../psychedelia.js';
 import { SKIN_WONDER } from '../skins.js';
+import * as TSL from '../tsl/index.js';
 
 /** What a surface is made of. The material below draws each one, then the art style has its say. */
 export const K = { plain: 0, bands: 1, glass: 2, water: 3, lava: 4, windows: 5, neon: 6, bone: 7, velvet: 8, ice: 9, gold: 10, wing: 11, checker: 12, rock: 13, dye: 14, lamp: 15, flesh: 16, crust: 17, mirror: 18, bob: 19, ring: 20 };
 
 /** haze: how much of the fog it takes. melt: it dissolves before the camera can touch it, for things that fly low over the road (true), or only right in front of it, for what stands on the road ('near'). */
 export function wonderMaterial(haze = 0.5, melt = false) {
+  if (TSL.usable()) return TSL.wonder(haze, melt);   // the node twin draws the core styles; a style of skins.js keeps its surface colour, as its sky keeps the poster sky
   const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), `wonder${haze}${melt ? `melt${melt}` : ''}`, {
     vertHead: 'attribute vec4 aW; varying vec4 vK; varying vec3 vW; uniform float uTime;',
     vert: /* glsl */`vK=aW; float ph=0.; vec3 org=vec3(0.);
@@ -66,6 +68,7 @@ export function wonderMaterial(haze = 0.5, melt = false) {
 
 /** Light you can see through. mode 0: a beam fading along v. 1: aurora. 2: a glass bubble. 3: a whirl of fire. 4: a soft sheet of spray. */
 export function veil(mode, { hue = 0, power = 1 } = {}) {
+  if (TSL.usable()) return TSL.veil(mode, { hue, power });
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: mode === 2 ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { ...TRIP, uHue: { value: hue }, uPow: { value: power } },
     vertexShader: 'varying vec2 vU; varying vec3 vN,vV; varying float vFar; uniform float uTime; void main(){ vU=uv; vec3 p=position; ' + (mode === 1 ? 'p.xz+=vec2(sin(uv.x*9.+uTime*.22),cos(uv.x*7.-uTime*.18))*14.*(.4+uv.y); ' : mode === 3 ? 'float a=uTime*.5+p.y*.05; p.xz+=vec2(sin(a),cos(a*.8))*p.y*.10; ' : '') + 'vec4 w=modelMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); vFar=length(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',   // vFar: a sheet the camera flies through thins out first, or it would wash over the whole picture for a blink

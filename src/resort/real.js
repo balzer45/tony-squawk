@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { shine, SUN } from '../render/finish.js';
 import { yule } from '../core/season.js';
+import * as TSL from '../render/tsl/index.js';
 
 /** The materials, in the order of the tiles. Each: metres a tile covers. */
 export const KIND = { paint: 0, brick: 1, boards: 2, stone: 3, plaster: 4, rock: 5, shingle: 6, planks: 7, leaf: 8, asphalt: 9, pavers: 10, slabs: 11, grass: 12, panel: 13, dirt: 14, thatch: 15, glass: 16, metal: 17, water: 18 };
@@ -53,7 +54,12 @@ export const PART = 'if(length(vViewPosition)<6.5&&smoothstep(2.6,6.5,length(vVi
 export function thin(mat) { const was = mat.onBeforeCompile, key = mat.customProgramCacheKey?.bind(mat); mat.onBeforeCompile = (s, r) => { was?.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${PART}`); }; mat.customProgramCacheKey = () => `${key?.() ?? ''}/thin`; return mat; }
 /** Lays the tiles over a lit material. The geometry says what each part is made of: aKind, a number from KIND, per corner or per copy. kind: one for all instead. round: shapes with bent sides. */
 export function real(mat, { kind = null, round = false, frost = 1, part = false } = {}) {
-  const T = stack(); mat.customProgramCacheKey = () => `real/${kind}/${round}/${frost}/${part}`;
+  const T = stack();
+  if (TSL.usable()) {   // the node twin reads the same stack of pictures, a tile by the kind its own corner carries
+    TSL.realTiles(T); TSL.realFrost(yule() ? 1 : 0); TSL.realClock(CLOCK, NIGHT, CASTLE_LIGHT);
+    const m = TSL.real({ kind, round, frost, part }); m.color = mat.color; m.envMap = mat.envMap; m.envMapIntensity = mat.envMapIntensity; m.side = mat.side ?? m.side; return m;
+  }
+  mat.customProgramCacheKey = () => `real/${kind}/${round}/${frost}/${part}`;
   mat.onBeforeCompile = (s) => {
     s.uniforms.tTiles = { value: T }; s.uniforms.uSpan = { value: SPAN }; s.uniforms.uNow = CLOCK; FROST.value = yule() ? 1 : 0; s.uniforms.uFrost = FROST; s.uniforms.uNight = NIGHT; s.uniforms.uCast = CASTLE_LIGHT.at; s.uniforms.uCastOn = CASTLE_LIGHT.on; s.uniforms.uCastT = CASTLE_LIGHT.t; s.uniforms.uCastA = CASTLE_LIGHT.a; s.uniforms.uCastB = CASTLE_LIGHT.b;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${kind === null ? 'attribute float aKind;' : ''} varying vec3 vAt, vUp; flat varying float vKind; uniform float uNow;`)
@@ -92,7 +98,9 @@ export const stuff = (o = {}, k) => real(shine(new THREE.MeshStandardMaterial({ 
 
 /** A clear winter afternoon: deep blue overhead, pale at the horizon, and a few high clouds that drift. */
 export function realSky(mesh) {
-  mesh.material.dispose(); mesh.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uNow: CLOCK, uNight: NIGHT, uSun: { value: SUN } },
+  mesh.material.dispose();
+  if (TSL.usable()) { const n = TSL.realSky(SUN, CLOCK, NIGHT); mesh.material = n.m; mesh.onBeforeRender = () => n.sync(); return; }
+  mesh.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uNow: CLOCK, uNight: NIGHT, uSun: { value: SUN } },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
     fragmentShader: `varying vec3 vD; uniform float uNow, uNight; uniform vec3 uSun; float h(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y); }
       float f(vec2 p){ float s=0., a=.5; for(int i=0;i<6;i++){ s+=a*n(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return s; }

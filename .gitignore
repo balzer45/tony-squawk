@@ -19,6 +19,9 @@ milestone-1/node_modules/
 /node_modules/three/build/*
 !/node_modules/three/build/three.module.js
 !/node_modules/three/build/three.core.js
+!/node_modules/three/build/three.nodes.js
+!/node_modules/three/build/three.webgpu.js
+!/node_modules/three/build/three.tsl.js
 !/node_modules/three/examples/
 /node_modules/three/examples/*
 !/node_modules/three/examples/jsm/
@@ -27,3 +30,13 @@ milestone-1/node_modules/
 /node_modules/three/examples/jsm/utils/*
 !/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 /my-tools/
+
+# Phase checks write these; they are evidence to look at, not game files
+/gpu-check-*.png
+/gpu-play-*.png
+
+# The orchestration script and its transcript are the harness's, not the game's
+/run-webgpu-migration.ps1
+/webgpu-migration-run.log
+
+webgpu-migration-run.log

@@ -18,6 +18,10 @@ The first start downloads the application frame (Electron, about 110 MB) into `r
 - Wheels and other USB devices are allowed through the same choice list as in Chrome, so force feedback works the same way. The app's gamepad list has the same 32-button limit as Chrome; `src/input/usb.js` reads the rest straight from the wheel.
 - `tools/desktop.mjs` fetches and checks the frame. `--get` only downloads it. Tests: `test/desktop.test.mjs`.
 
+## The graphics backend
+
+The game currently draws with WebGL 2 (`?gpu=auto` is still held on WebGL until the default is turned over); `?gpu=webgpu` asks for WebGPU and `?gpu=webgl` pins the fallback, and every art style now has a node twin, so WebGPU no longer draws any world's ground black. A `WebGPURenderer` falls back to WebGL 2 by itself when the frame does not offer WebGPU. On Linux only, `desktop/main.mjs` adds two guarded Chromium switches before the window opens (`enable-unsafe-webgpu`, and `enable-features=Vulkan`), because WebGPU is not offered there by default; nothing is forced on Windows or macOS, where a switch could only put the WebGL 2 fallback at risk. A few seconds after the window loads, one line goes to `tony-squawk.log`: whether WebGPU is present, which adapter answered, and which backend the page is really drawing with. The same choice, and the backend in use, is on `window.__game.backend` in the `?debug` console. This is what a report about a wrong or missing picture needs first.
+
 ## What it does not do
 
 It is not a different game engine. It does not change physics, saves, LAN or updates, and it does not make a controller readable that the system itself cannot see. The frame is not published with the game; each computer fetches it once.
@@ -38,6 +42,4 @@ Tried on this Mac before the Moza bridge was added: the window opens, the game s
 
 ## Debug mode
 
-Start with `--debug` (for example `"C:\Users\<you>\AppData\Local\Programs\Tony Squawk\TonySquawk.exe" --debug`, or `node tools/desktop.mjs --debug` for the .bat app) to open Developer Tools in a separate window and show the menu bar. F12 toggles Developer Tools at any time. The app always writes console errors, load failures and Moza SDK worker errors to `tony-squawk.log` in its logs folder (on Windows `%APPDATA%\tony-squawk\logs`).
-
-Moza's SDK needs 3 seconds after `installMozaSDK` and 500 ms after creating the force effect before `Effect_start`, and a shown window. Moza's SDK starts Pit House itself. A Pit House already running holds the wheel and makes Effect_start abort, so the app closes Pit House before loading the SDK and acquires the wheel before the SDK's fresh copy starts.
+Start with `--debug` (for example `"C:\Users\<you>\AppData\Local\Programs\Tony Squawk\TonySquawk.exe" --debug`, or `node tools/desktop.mjs --debug` for the .bat app) to open Developer Tools in a separate window and show the menu bar. F12 toggles Developer Tools at any time. The app always writes console errors and load failures to `tony-squawk.log` in its logs folder (on Windows `%APPDATA%\Tony Squawk\logs`).

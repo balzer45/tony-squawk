@@ -100,9 +100,76 @@ $('#hear').addEventListener('click', () => { hear = hear === 'on' ? 'off' : 'on'
 /** Three ticks before the light, half a second apart, counted here so that Wi-Fi cannot make them stumble. */
 function countIn() { soon.forEach(clearTimeout); soon = V.st === 'read' ? [1.5, 1, 0.5].filter((s) => s < V.left).map((s) => setTimeout(() => { if (V?.st !== 'read') return; feel('tick'); const L = document.querySelectorAll('#lamps i'); L[[1.5, 1, 0.5].indexOf(s)]?.classList.add('on'); }, (V.left - s) * 1000)) : []; }
 function send(what, v = 0, more = {}) { if (ws?.readyState !== 1 || !V) return; ws.send(JSON.stringify({ t: 'do', do: what, v, ...more, n: ++n, k: V.k, ms: Math.round(performance.now() - lit) })); if (V.can !== 'early') thump(what === 'buzz' ? 40 : 15); }
+const cloudKeep = (k, v, remember = true) => { try { const st = remember ? localStorage : sessionStorage; if (v === undefined) return localStorage.getItem(k) || sessionStorage.getItem(k); if (v === null) { localStorage.removeItem(k); sessionStorage.removeItem(k); } else { (remember ? sessionStorage : localStorage).removeItem(k); st.setItem(k, v); } } catch { /* private window */ } return null; };
+let cloudBase = (keep('tony-cloud-url') || '').replace(/\/+$/, ''), cloudSess = null, cloudOpen = false, cloudMode = 'login', cloudMsg = '';
+try { cloudSess = JSON.parse(cloudKeep('tony-cloud-session') || 'null'); } catch { cloudSess = null; }
+fetch('/cloud-config', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.url && !cloudBase) cloudBase = String(j.url).trim().replace(/\/+$/, ''); }).catch(() => {});
+async function cloudApi(p, { method = 'GET', body, token } = {}) {
+  if (!cloudBase) throw new Error('Cloud server URL not set yet.');
+  const h = { 'content-type': 'application/json' }; if (token) h.authorization = `Bearer ${token}`;
+  const r = await fetch(`${cloudBase}${p}`, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `Error ${r.status}`); return d;
+}
+async function syncPhoneProfile(push = false) {
+  if (!cloudSess?.token || !cloudBase) return;
+  try {
+    if (!push) {
+      const r = await cloudApi('/sync', { token: cloudSess.token });
+      const prof = r?.phoneProfile || {};
+      if (prof.name && !name) { name = cut(prof.name, NAME); keep('tony-name', name); }
+      if (prof.outfit && typeof prof.outfit === 'object' && Object.keys(prof.outfit).length && !Object.keys(worn).length) { worn = prof.outfit; keep('tony-outfit', JSON.stringify(worn)); }
+    }
+    await cloudApi('/sync', { method: 'PUT', token: cloudSess.token, body: { phoneProfile: { name: name || cloudSess.username, outfit: worn }, updatedAt: Date.now() } });
+  } catch { /* offline */ }
+}
+if (cloudSess?.token) setTimeout(() => syncPhoneProfile(false), 300);
+
 function door() {
-  $('#say').textContent = 'Join the game'; $('#bar').hidden = true; const box = el('input', { value: name, maxLength: MANY, autocomplete: 'off', placeholder: 'Your name', enterKeyHint: 'go' }), go = () => { wake(); sound(); name = cut(box.value.trim(), NAME) || 'Guest'; keep('tony-name', name); joined = true; box.blur(); connect(); };
-  box.addEventListener('input', (e) => trim(box, NAME, e)); box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) go(); }); const b = el('button', { className: 'big', textContent: 'Join', type: 'button' }); b.addEventListener('click', go); main.replaceChildren(el('label', {}, 'Your name', box), b);
+  $('#say').textContent = 'Join the game'; $('#bar').hidden = true;
+  const box = el('input', { value: name || cloudSess?.username || '', maxLength: MANY, autocomplete: 'off', placeholder: 'Your name', enterKeyHint: 'go' });
+  const go = () => { wake(); sound(); name = cut(box.value.trim(), NAME) || 'Guest'; keep('tony-name', name); syncPhoneProfile(true); joined = true; box.blur(); connect(); };
+  box.addEventListener('input', (e) => trim(box, NAME, e)); box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) go(); });
+  const b = el('button', { className: 'big', textContent: 'Join', type: 'button' }); b.addEventListener('click', go);
+
+  const cloudBox = el('div', { style: 'background:var(--plum);border-radius:16px;padding:12px;display:grid;gap:8px;font-size:15px' });
+  if (cloudSess?.token) {
+    const out = el('button', { type: 'button', textContent: 'Sign out', style: 'min-height:42px;font-size:15px' });
+    out.addEventListener('click', () => { cloudSess = null; cloudKeep('tony-cloud-session', null); cloudMsg = ''; door(); });
+    cloudBox.append(el('div', { textContent: `Cloud Sync: signed in as ${cloudSess.username}` }), out);
+  } else if (!cloudOpen) {
+    const openBtn = el('button', { type: 'button', textContent: 'Cloud Sync sign in (recommended, optional)', style: 'min-height:46px;font-size:15px' });
+    openBtn.addEventListener('click', () => { cloudOpen = true; cloudMsg = ''; door(); });
+    cloudBox.append(el('small', { textContent: 'Sync your name & bird outfit across devices, or just tap Join above.' }), openBtn);
+  } else {
+    const uIn = el('input', { placeholder: 'Username', autocomplete: 'username', style: 'min-height:44px;font-size:16px' });
+    const pIn = el('input', { type: 'password', placeholder: 'Password', autocomplete: cloudMode === 'login' ? 'current-password' : 'new-password', style: 'min-height:44px;font-size:16px' });
+    const rem = el('input', { type: 'checkbox', checked: true, style: 'width:22px;height:22px;min-height:0;border:0' });
+    const remRow = el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:14px' }, rem, 'Remember me on this phone');
+    const urlIn = !cloudBase ? el('input', { type: 'url', placeholder: 'Cloudflare Worker URL', style: 'min-height:44px;font-size:15px' }) : null;
+    const modeBtn = el('button', { type: 'button', textContent: cloudMode === 'login' ? 'Need an account? Create one' : 'Already have an account? Sign in', style: 'min-height:40px;font-size:14px;background:var(--ink);color:var(--cream);border:0' });
+    modeBtn.addEventListener('click', () => { cloudMode = cloudMode === 'login' ? 'register' : 'login'; cloudMsg = ''; door(); });
+    const goCloud = el('button', { type: 'button', className: 'big', textContent: cloudMode === 'login' ? 'Sign in & Sync' : 'Create Account', style: 'min-height:48px;font-size:17px' });
+    goCloud.addEventListener('click', async () => {
+      if (urlIn?.value.trim()) { cloudBase = urlIn.value.trim().replace(/\/+$/, ''); keep('tony-cloud-url', cloudBase); }
+      goCloud.disabled = true; cloudMsg = '';
+      try {
+        const res = await cloudApi(cloudMode === 'login' ? '/auth/login' : '/auth/register', { method: 'POST', body: { username: uIn.value.trim(), password: pIn.value } });
+        cloudSess = { token: res.token, username: res.username, remember: rem.checked };
+        cloudKeep('tony-cloud-session', JSON.stringify(cloudSess), rem.checked);
+        await syncPhoneProfile(false);
+        if (!box.value.trim()) { name = cut(res.username, NAME); keep('tony-name', name); }
+        cloudOpen = false; door();
+      } catch (e) { cloudMsg = e.message || 'Sign in failed.'; goCloud.disabled = false; door(); }
+    });
+    const cancel = el('button', { type: 'button', textContent: 'Skip (play without account)', style: 'min-height:42px;font-size:14px' });
+    cancel.addEventListener('click', () => { cloudOpen = false; cloudMsg = ''; door(); });
+    cloudBox.append(el('div', { textContent: cloudMode === 'login' ? 'Cloud Sync — Sign in (optional)' : 'Cloud Sync — Create account (optional)' }), uIn, pIn, remRow);
+    if (urlIn) cloudBox.append(urlIn);
+    if (cloudMsg) cloudBox.append(el('small', { textContent: cloudMsg, style: 'color:#ff9b8f' }));
+    cloudBox.append(goCloud, modeBtn, cancel);
+  }
+  main.replaceChildren(el('label', {}, 'Your name', box), b, cloudBox);
+  measure();
 }
 function connect() {
   clearTimeout(again); if (!joined || ws?.readyState < 2) return; if (!V) { if (held < 0) main.replaceChildren(); $('#say').textContent = 'Connecting…'; } const S = (ws = new WebSocket(`ws://${location.host}/join`));
@@ -117,7 +184,7 @@ let C = null, pic = null, sew = 0, gone = new Set(), late = false, remark = null
  try { worn = JSON.parse(keep('tony-outfit') || '{}') || {}; } catch { /* never mind */ }
 const tellCloset = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 function mirror() { const d = $('#mirror div'); if (!d || !pic) return; clearInterval(sew); d.style.backgroundImage = `url(${pic.pic})`; let i = 0; const step = () => { d.style.backgroundPositionX = pic.steps > 1 ? `${(i++ % pic.steps) / (pic.steps - 1) * 100}%` : '50%'; }; step(); if (pic.steps > 1) sew = setInterval(step, 200); }
-function wear(o) { late = false; worn = o; keep('tony-outfit', JSON.stringify(worn)); thump(15); tellCloset({ t: 'wear', slot: 'palette', outfit: worn }); }
+function wear(o) { late = false; worn = o; keep('tony-outfit', JSON.stringify(worn)); syncPhoneProfile(true); thump(15); tellCloset({ t: 'wear', slot: 'palette', outfit: worn }); }
 /** One list of whole looks: tap one, and that is it. */
 function closet() {
   const same = ([, , o]) => Object.keys(o).every((k) => (worn[k] ?? C.on[k]) === o[k]), name = el('b'), mark = remark = () => { name.textContent = late ? 'Somebody just took that one' : C.looks.find(same)?.[0] ?? 'Your own look'; main.querySelectorAll('.wares button').forEach((b, i) => { const me = same(C.looks[i]), no = !me && gone.has(C.looks[i][0]); b.className = me ? 'on' : no ? 'gone' : ''; b.disabled = no; b.setAttribute('aria-pressed', me); }); };

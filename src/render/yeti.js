@@ -6,6 +6,7 @@ import { yule } from '../core/season.js';
 import { YETI, ballAt, seatOf } from '../track/yeti.js';
 import { GLSL, TRIP } from './psychedelia.js';
 import { K, Sculpt, setAt } from './wonders/kit.js';
+import * as TSL from './tsl/index.js';
 
 const PI = Math.PI, HIDE = [0, -300, 0], SIZE = 1.7;                             // he is modelled 100 tall
 const FUR = [0xf6faff, 0xe2edff, 0xc6dbfa, 0xabc8f2], PINK = 0xff7fb8, HOT = 0xf0459a, DARK = 0x1a1626;
@@ -14,11 +15,11 @@ const FUR = [0xf6faff, 0xe2edff, 0xc6dbfa, 0xabc8f2], PINK = 0xff7fb8, HOT = 0xf
 function powder(n) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
   const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), how = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAt', at); g.setAttribute('aHow', how);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+  const mat = TSL.usable() ? TSL.powder() : new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...TRIP },
     vertexShader: 'attribute vec4 aAt; attribute vec2 aHow; varying vec2 vP; varying float vA,vR; void main(){ vP=position.xy; vR=aHow.y; vec4 q=modelViewMatrix*vec4(aAt.xyz,1.); vA=aHow.x*smoothstep(9.,24.,-q.z-aAt.w*.4); q.xy+=position.xy*aAt.w; gl_Position=projectionMatrix*q; }',
     fragmentShader: `${GLSL} varying vec2 vP; varying float vA,vR; void main(){ float r=length(vP); if(r>1.||vA<.01) discard; float n=fbm(vP*1.6+vR*17.+vec2(0.,uTime*.12)), a=smoothstep(1.,.25,r+.75*(n-.5))*vA; float top=smoothstep(-.8,.7,vP.y+.6*(n-.5)); vec3 c=mix(vec3(.55,.70,.98),vec3(1.),top); c=mix(c,ink(.55+vR*.1),.08); if(uStyle==1) c=mix(vec3(.05,.10,.22),vec3(.55,.85,1.),top*n*1.5); if(uStyle==3) c=vec3(mix(.55,1.,top)); gl_FragColor=vec4(c,a); }`,
-  })); m.frustumCulled = false; m.renderOrder = 3; return { m, at, how, n };
+  }); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 3; return { m, at, how, n };
 }
 
 

@@ -1,6 +1,7 @@
 // Joins the many small pieces of a hat, a shoe or a prop into one mesh, and gives it a surface.
 import * as THREE from 'three';
 import { shine } from './finish.js';
+import * as TSL from './tsl/index.js';
 
 /** Names for colors that turn up everywhere. */
 const INK = { black: '#17151f', carbon: '#262433', chrome: '#dfe6f2', gold: '#ffc61a', red: '#ff2f3f', orange: '#ff7a14', teal: '#12d6c0', blue: '#2f8dff', lime: '#a6ff2e', pink: '#ff4fb0', cream: '#fff3d1', violet: '#8b3dff', web: '#ff9d76', brass: '#d99a2b', copper: '#e0703a', mint: '#7ff5c0', sky: '#8fd8ff', brown: '#8a4b22', plum: '#5b2a7d', green: '#3fae3a', white: '#ffffff' };
@@ -13,6 +14,7 @@ export function merged(parts) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(glo, 1)); return g;
 }
 export const gearMaterial = () => {
+  if (TSL.usable()) return TSL.gearMaterial();   // the node twin of the glow below, so a hat and a shoe give off the same light
   const m = shine(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.12, side: THREE.DoubleSide }), 0.7);
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=aGlow;');

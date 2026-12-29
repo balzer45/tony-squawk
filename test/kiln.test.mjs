@@ -35,3 +35,27 @@ test('Linux: a Chrome window of its own on the NVIDIA chip, and the usual browse
   assert.equal(N.env.__NV_PRIME_RENDER_OFFLOAD, '1'); assert.equal(N.env.__GLX_VENDOR_LIBRARY_NAME, 'nvidia'); assert.equal(N.env.__VK_LAYER_NV_optimus, 'NVIDIA_only'); assert.equal(N.env.HOME, '/home/bo'); assert.equal(onNvidia(url, { ...o, env: { ...o.env, XDG_DATA_HOME: '/data' } }).args[0], '--user-data-dir=/data/tony-squawk-chrome'); assert.equal(onNvidia(url, { ...o, has: (f) => f === '/opt/x/google-chrome' }).cmd, '/opt/x/google-chrome');
   for (const x of [{ platform: 'darwin' }, { platform: 'win32' }, { has: () => false }, { there: () => false }, { env: { ...o.env, TONY_BROWSER: 'default' } }]) assert.equal(onNvidia(url, { ...o, ...x }), null);
 });
+
+test('a scene whose pipelines the driver refused is not handed over again every frame, so nothing flickers in the background', async () => {
+  // A broken shader makes a WebGPU driver refuse that pipeline. compileAsync answers all the same, and the game drew its picture, so the next
+  // frame asked for that scene again: the same pipelines were built, refused and thrown away behind the picture, the background flickered and
+  // the log filled with the same error. A scene the renderer itself could not finish is remembered and not resubmitted; nothing else is.
+  // A compile adds the pipelines of the scene it was given; `broken` says whether the one it adds is refused by the driver.
+  const caches = new Map(), r = { info: { programs: [] }, _pipelines: { caches }, calls: 0, broken: true, compileAsync() { this.calls++; caches.set(`p${this.calls}`, { error: this.broken }); return Promise.resolve(); } };
+  const k = new Kiln(r), scene = {}, clean = {};
+  assert.equal(k.cook(scene), true, 'the first hand-over is made');
+  await new Promise((res) => setTimeout(res, 0));
+  assert.equal(k.cooking, 0, 'and it is counted as arrived, so nothing waits for it for ever');
+  assert.equal(k.cook(scene), false, 'a scene the driver refused is not handed over again');
+  assert.equal(r.calls, 1, 'the driver is asked once, not once a frame');
+  r.broken = false;
+  assert.equal(k.cook(clean), true, 'a scene that is fine is handed over as always');
+  await new Promise((res) => setTimeout(res, 0));
+  assert.equal(r.calls, 2, 'and its own pipelines were built');
+  assert.equal(k.cook(scene), false, 'the refused one stays refused: its shaders have not changed');
+  // A compile that threw is not a refused pipeline: the promise settles and the scene may be asked again, as a transient driver fault should be.
+  const flaky = { compileAsync() { this.calls++; return Promise.reject(new Error('driver busy')); } }, k2 = new Kiln(flaky);
+  await k2.cook({}); await new Promise((res) => setTimeout(res, 0));
+  assert.equal(k2.cooking, 0, 'a refused promise is counted as arrived too');
+  assert.ok(!k2.refused(), 'and a renderer with no pipeline list never claims a refusal');
+});

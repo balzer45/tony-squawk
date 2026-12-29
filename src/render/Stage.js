@@ -6,6 +6,7 @@ import { Particles, disposeScene } from './World.js';
 import { damp } from '../core/math.js';
 import { RainbowTrail, groundMaterial, propMaterial, makeSky, setLook } from './psychedelia.js';
 import { lookOf } from './styles.js';
+import { setSceneLook as bindScene } from './tsl/index.js';
 import { beside } from '../ui/scale.js';
 import { flurry } from './flurry.js';
 import { yule } from '../core/season.js';
@@ -17,7 +18,7 @@ export class Stage {
   /** tint: other inks or horizon for this set alone. */
   constructor(biome, style, tint) {
     this.biome = biome;
-    const look = { ...lookOf(biome, style), ...tint }, lit = look.light > 0.8 ? 1 : 0.75; this.inks = look; setLook(look); this.scene = new THREE.Scene(); this.sky = makeSky(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 2000); this.t = 0; this.birds = [];
+    const look = { ...lookOf(biome, style), ...tint }, lit = look.light > 0.8 ? 1 : 0.75; this.inks = look; setLook(look); this.scene = new THREE.Scene(); bindScene(this.scene, look); this.sky = makeSky(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 2000); this.t = 0; this.birds = [];
     this.scene.add(this.sky, new THREE.HemisphereLight(0xfff4fb, 0xb07de0, 1.8 * lit));
     const key = new THREE.DirectionalLight(0xfff0d8, 2.6 * lit); key.position.set(-6, 14, 12); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 50 }); key.shadow.bias = -0.001; this.scene.add(key);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(300, 64), groundMaterial()); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; this.scene.add(floor); this.land = floor;

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ARC, HOLE, RIM } from '../party/hoops.js';
 import { canvas, mesh, paint } from '../party/setkit.js';
 import { merged } from '../render/gear.js';
+import * as TSL from '../render/tsl/index.js';
 import { ballKit } from '../party/hoopsSet.js';
 import { cabinetName } from '../party/kinds.js';
 import { GEO } from './bricks.js';
@@ -51,6 +52,7 @@ export function blob(parts) {
 export const lit = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 /** The stuff those are made of: painted, and what glows glows. */
 export function stuff(kit, k = 1) {
+  if (TSL.usable()) return TSL.kitStuff(kit.finish, k);   // painted, and what glows glows: the same aGlow the GLSL adds to the light
   const m = paint('#ffffff', { vertexColors: true, ...(kit.finish ?? {}) }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * ${(0.75 * k).toFixed(2)};`); }; m.customProgramCacheKey = () => `kit${k}`; return m;
 }
 

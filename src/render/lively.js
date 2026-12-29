@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TRIP } from './psychedelia.js';
 import { gearMaterial, merged } from './gear.js';
+import * as TSL from './tsl/index.js';
 
 /** round: about the middle of the hat, amount up and down on the way. bob: up and down. rise and fall: comes, travels that far and goes. twirl: about itself. beat: swells and shrinks. burst: outward from amount above the head. sway: leans from side to side. wheel: turns like a big wheel seen from the front, amount is how high its hub is. */
 export const MOVES = { round: 1, bob: 2, rise: 3, fall: 4, twirl: 5, beat: 6, burst: 7, sway: 8, wheel: 9 };
@@ -26,6 +27,7 @@ vec3 hatMove(vec3 p, bool way){
   vec2 h=way?vec2(0.):vec2(0.,w); p.xy=h+hatTurn(p.xy-h,a); return p;
 }`;
 export function livelyMaterial() {
+  if (TSL.usable()) return TSL.lively(TRIP.uTime);   // the same nine moves, worked out on the card, reading the same clock
   const m = gearMaterial(), first = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { first(sh, r); sh.uniforms.uTime = TRIP.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=hatMove(objectNormal,true);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=hatMove(transformed,false);'); };
   m.customProgramCacheKey = () => 'lively'; return m;

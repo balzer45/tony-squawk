@@ -47,6 +47,7 @@ import { qrSVG } from '../ui/qr.js';
 import { CROWD } from './gab.js';
 import { createCarGarage } from '../motor/garageMenu.js';
 import { ownTune } from '../audio/tunes.js';
+import { TEMPLATE_CSV, buildPack, deletePack, getPack, persistPack, syncCustomPacks } from './customPack.js';
 
 /** What each control is called on a pad and on both halves of the keyboard. */
 const KEYS = {
@@ -131,9 +132,93 @@ export function createParty(ctx) {
   const looks = () => Array.from({ length: P.players }, (_, i) => lookOfPlayer(save().players[i]));
 
   // ---------- phones as buzzers and answer sheets for the trivia games. card: which of the two cards that name them is up
-  let card = null, stale = false; const phones = createPhones({ toast: ctx.toast, dress: tailor, joined: () => audio.bubble(), changed: () => { stale = true; if (card === 'phones') ctx.redraw(); else if (card === 'rules' && document.querySelector('#panel [data-do="join"]')) intro(); } });   // stale: somebody came or went since the birds were lined up
+  let card = null, stale = false, studioState = null, voiceSetup = { status: 'idle', step: '', progress: 0, error: '' }, voicePoll = 0; const phones = createPhones({ toast: ctx.toast, dress: tailor, joined: () => audio.bubble(), changed: () => { stale = true; if (card === 'phones') ctx.redraw(); else if (card === 'rules' && document.querySelector('#panel [data-do="join"]')) intro(); } });   // stale: somebody came or went since the birds were lined up
+  syncCustomPacks().then(() => { if (card === 'rules' && cup?.games[cup.at] === 'kingdom') ctx.redraw(); });
+  const redrawKing = () => { if (card === 'rules' && cup?.games[cup.at] === 'kingdom') ctx.redraw(); };
+  const stopVoicePoll = () => { if (voicePoll) { clearInterval(voicePoll); voicePoll = 0; } };
+  const pollVoiceSetup = () => {
+    fetch('/voice/setup', { headers: { 'x-tony-squawk': 'voice' } }).then((r) => (r.ok ? r.json() : null)).then((o) => {
+      if (!o) return;
+      voiceSetup = { status: o.status ?? 'idle', step: o.step ?? '', progress: o.progress ?? 0, error: o.error ?? '' };
+      if (o.state) studioState = o.state;
+      if (o.status === 'ready' || o.state === 'on') { studioState = 'on'; stopVoicePoll(); ctx.toast('VoxForge Studio is ready — custom questions will now be voiced!'); }
+      else if (o.status === 'error' || o.status === 'idle') stopVoicePoll();
+      redrawKing();
+    }).catch(() => {});
+  };
+  const checkStudio = () => {
+    if (studioState !== null && studioState !== 'none') return;
+    studioState = 'checking';
+    fetch('/voice/setup', { headers: { 'x-tony-squawk': 'voice' } }).then((r) => (r.ok ? r.json() : { state: 'none' })).then((o) => {
+      studioState = o.state ?? 'none';
+      if (o.status) voiceSetup = { status: o.status, step: o.step ?? '', progress: o.progress ?? 0, error: o.error ?? '' };
+      if (['downloading', 'installing', 'starting'].includes(voiceSetup.status) && !voicePoll) voicePoll = setInterval(pollVoiceSetup, 1500);
+      redrawKing();
+    }).catch(() => { studioState = 'none'; redrawKing(); });
+  };
+  function startVoiceDownload() {
+    voiceSetup = { status: 'downloading', step: 'Starting VoxForge Studio setup…', progress: 0.05, error: '' };
+    redrawKing();
+    fetch('/voice/setup', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ do: 'install' }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((o) => { if (o) voiceSetup = { status: o.status ?? 'downloading', step: o.step ?? '', progress: o.progress ?? 0, error: o.error ?? '' }; if (!voicePoll) voicePoll = setInterval(pollVoiceSetup, 1500); redrawKing(); })
+      .catch(() => { voiceSetup = { status: 'error', step: '', progress: 0, error: 'Could not reach the game server to start setup.' }; redrawKing(); });
+  }
+  function cancelVoiceDownload() {
+    stopVoicePoll();
+    fetch('/voice/setup', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ do: 'cancel' }) }).catch(() => {});
+    voiceSetup = { status: 'idle', step: '', progress: 0, error: '' };
+    redrawKing();
+  }
+  async function importPackText(name, text) {
+    const { pack, bad } = buildPack(name, text);
+    if (!pack) { ctx.toast(`Could not load CSV: ${bad[0] ? `line ${bad[0][0]}, ${bad[0][1]}` : 'no valid questions'}`); return; }
+    await persistPack(pack); setupOf(P, 'kingdom').set = pack.id; savePrefs(); begin(['kingdom']);
+    ctx.toast(`Loaded "${pack.name}" (${pack.count} questions, ${pack.categories.length} categories)${bad.length ? ` — ${bad.length} skipped` : ''}`);
+  }
+  async function importPackFile(file) {
+    if (!file) return;
+    await importPackText(file.name, await file.text());
+  }
+  function downloadTemplate() {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([TEMPLATE_CSV], { type: 'text/csv;charset=utf-8' }));
+    a.href = url; a.download = 'mingo-kingdom-template.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const panelEl = typeof document !== 'undefined' ? document.getElementById('panel') : null;
+  let fileInput = null;
+  if (typeof document !== 'undefined') {
+    fileInput = document.getElementById('pack-csv-picker');
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.id = 'pack-csv-picker';
+      fileInput.type = 'file';
+      fileInput.accept = '.csv,.tsv,.txt,text/csv,text/plain';
+      fileInput.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      document.body.appendChild(fileInput);
+    }
+    fileInput.onchange = () => { const f = fileInput.files?.[0]; fileInput.value = ''; if (f) importPackFile(f); };
+  }
+  async function pickPackFile() {
+    if (typeof window !== 'undefined' && window.tonyDesktop?.pickCSV) {
+      const picked = await window.tonyDesktop.pickCSV().catch(() => null);
+      if (!picked) return;
+      if (picked.error) { ctx.toast(picked.error); return; }
+      return importPackText(picked.name, picked.text);
+    }
+    fileInput?.click();
+  }
+  if (panelEl && !panelEl.__packDropBound) {
+    panelEl.__packDropBound = true;
+    const dropBox = () => panelEl.querySelector('[data-pack-drop]');
+    const onOver = (e) => { const box = dropBox(); if (!box) return; e.preventDefault(); box.classList.add('over'); };
+    const onLeave = (e) => { const box = dropBox(); if (box && !box.contains(e.relatedTarget)) box.classList.remove('over'); };
+    const onDrop = (e) => { const box = dropBox(); if (!box) return; e.preventDefault(); box.classList.remove('over'); const f = e.dataTransfer?.files?.[0]; if (f) importPackFile(f); };
+    addEventListener('dragover', onOver);
+    panelEl.addEventListener('dragleave', onLeave);
+    addEventListener('drop', onDrop);
+  }
   /** Somebody on a phone has changed clothes: their bird on the big screen changes too, and the phone gets a picture of it. */
-  function tailor(p, bird, slot, look, send) { const S = ctx.session(), i = bird ? S?.sim?.birds?.indexOf(bird) ?? -1 : -1; if (i >= 0 && S.looks) S.redress(i, bird.name, look, {}); const f = field?.find((e) => e.phone && e.human === p.seat); if (f) f.look = look; const pic = ctx.portrait?.(look, slot); if (pic) send(pic); }
+  async function tailor(p, bird, slot, look, send) { const S = ctx.session(), i = bird ? S?.sim?.birds?.indexOf(bird) ?? -1 : -1; if (i >= 0 && S.looks) S.redress(i, bird.name, look, {}); const f = field?.find((e) => e.phone && e.human === p.seat); if (f) f.look = look; const pic = await ctx.portrait?.(look, slot); if (pic) send(pic); }
   const onAir = () => phones.on && cup?.games.length === 1 && !!gameOf(cup).view;
   /** Who is in the next show: the controllers here, unless this is only the big screen, and then the phones. */
   function guests() { if (!onAir() || !phones.here().length) return null; const web = !!gameOf(cup).web, us = P.screen || web ? [] : Array.from({ length: cup.rules.players }, (_, i) => humanEntrant(save(), i)); return [...us, ...phones.entrants((web ? CROWD : 6) - us.length, us.map((e) => e.name))]; }
@@ -228,10 +313,19 @@ export function createParty(ctx) {
     show(() => [`<section class="card ${sim.game.motor ? 'wide' : 'mid'} tall"><h2>${esc(R.title)}</h2>${R.lines.map((t) => `<p>${esc(t)}</p>`).join('')}<div class="stack" style="margin-bottom:14px">${btn(R.back ?? 'Back to the club', 'back', undefined, 'main')}</div>${pay.map((r) => `<p class="purse"><span>${esc(r.name)}</span><b>+${money(r.paid)}</b>${r.sequins ? `<b class="sequins">+${glitter(r.sequins)}</b>` : ''}${r.levelUp ? `<span class="good">Level ${r.levelUp} reached</span>` : ''}</p>`).join('')}${sheetHTML(sim, esc)}</section>`, { back: leave }], 'season-result');
   }
   function rules() {
-    ctx.state('menu'); const id = cup.games[cup.at], n = cup.games.length; card = 'rules'; const A = armsNow(cup), G = gameOf(cup), ops = id === 'ops', isle = id === 'royale', one = ops && n === 1;
-    show(() => [`<section class="card mid tall"><h2>${ops ? `${G.name}: ${G.title}` : G.name}</h2><p>${n > 1 ? `Game ${cup.at + 1} of ${n}. ` : ''}${G.blurb}</p>${ops && !one ? `<p>${G.place}${A.twist === 'none' ? '' : `. Twist: ${TWISTS[A.twist].name}`}</p>` : ''}<div class="stack">${G.web && !phones.here().length ? btn('Let the phones join', 'join', undefined, 'main') : btn('Play', 'play', undefined, 'main')}${id === 'formula' && n === 1 && !away ? btn('Championship: drivers and constructors', 'season', undefined, 'alt') : ''}${G.view && n === 1 && phones.can && !(G.web && !phones.here().length) ? btn(phones.on ? `Phones: ${phones.here().length || 'nobody'} joined` : id === 'quiz' ? 'Join with phones as buzzers' : 'Join with phones', 'join', undefined, 'alt') : ''}${(away || one) && !G.web && id !== 'hoops' ? opt('Computer rivals', LEVELS[cup.rules.level].name, 'level') + (n === 1 && rivalRow(id) ? opt('How many rivals', cup.field.length || 'None, humans only', 'rivals') : '') : ''}${one ? opt('Computers and teams', LEVELS[cup.rules.level].off ? 'Off' : crewWord(crewFor(O.crew, cup.rules.players, G.squad, G.teams), G.teams), 'mates') : ''}${one ? `${opt('Mode', `${G.title}${O.mode === 'any' ? ', by surprise' : ''}`, 'mode')}${opt('Map', `${G.place}${O.map === 'any' ? ', by surprise' : ''}`, 'map')}${opt('Twist', `${TWISTS[A.twist].name}${O.twist === 'any' ? ', by surprise' : ''}`, 'twist')}` : ''}${isle && n === 1 ? opt('Teams', FLOCKS[A.flock], 'flock') : ''}${n === 1 ? setupRows(P, id, crew(), 'deal') : ''}${id === 'hoops' && n === 1 && !LEVELS[cup.rules.level].off ? btn('Sliders', 'dials', undefined, 'alt') : ''}${(id === 'hoops' || sportOf(id) || tourOf(id)) && n === 1 && !away ? btn('Season mode', 'season', undefined, 'alt') + btn('Career mode', 'career', undefined, 'alt') : ''}${heard() ? opt('Commentary', BOOTH[settings.booth] ?? BOOTH.on, 'booth') : ''}${id === 'hoops' ? opt('Camera', VIEWS[settings.court] ?? VIEWS.play, 'view', true) : ''}${ops ? btn('Loadouts and attachments', 'kits', undefined, 'alt') : ''}${G.motor ? opt('Storylines in car races', settings.stories === false ? 'Off' : 'On', 'stories', true) : ''}${G.motor ? btn('Car garage: setup, paint, driving help', 'cars', undefined, 'alt') : ''}</div>${isle ? `<p>Touch chests and anything glowing to pick it up. Brighter colours are better guns: ${RARE.map(([n, c]) => `<b style="color:${c}">${n.toLowerCase()}</b>`).join(', ')}. Health does not come back by itself, so carry shrimp cocktails. If you fall early on, you get one second wind and drop back in.</p>` : ''}${ops ? `<p>Kills in one life earn killstreaks. When one is ready it says so on your screen: press ${kit.input.families().map((f) => padWords('L1', f)).join(' or ')}, or F or / on the keyboard, to call it in.</p>` : ''}
+    ctx.state('menu'); const id = cup.games[cup.at], n = cup.games.length; card = 'rules'; const A = armsNow(cup), G = gameOf(cup), ops = id === 'ops', isle = id === 'royale', one = ops && n === 1, kingCustom = id === 'kingdom' && n === 1;
+    if (kingCustom) checkStudio();
+    const packBox = () => {
+      if (!kingCustom) return '';
+      const active = getPack(setupOf(P, 'kingdom').set), baked = active?.voiceDir && Object.keys(active.clips ?? {}).length;
+      const busy = ['downloading', 'installing', 'starting'].includes(voiceSetup.status);
+      const needsVoices = !busy && studioState !== 'on' && studioState !== 'waking';
+      const voiceNote = busy ? esc(voiceSetup.step || 'Setting up VoxForge Studio…') : baked ? `Pre-voiced pack ready (${baked} audio clips).` : studioState === 'on' || studioState === 'waking' ? 'VoxForge Studio ready — custom questions will be voiced live.' : 'Install VoxForge Studio with "Download voices" for live AI voicing, or pre-voice offline with node tools/kingdom-pack.mjs (babbles otherwise).';
+      return `<div class="drop-pack" data-pack-drop="1"><b>Custom trivia: drag &amp; drop a .csv here</b><small>Format: Category, Question, Correct Answer, Wrong 1, Wrong 2, Wrong 3. Categories auto-sort onto the 6 lands.</small><div class="row">${btn('Choose .csv file', 'packPick', undefined, 'alt')}${btn('Download template', 'packTemplate')}${busy ? btn('Cancel voice download', 'packVoicesCancel') : needsVoices ? btn('Download voices', 'packVoices', undefined, 'alt') : ''}${active && !active.builtin ? btn('Remove pack', 'packDel', active.id) : ''}</div>${active ? `<p class="pack-ok">Loaded: <b>${esc(active.name)}</b> — ${active.count} questions across ${active.categories.length} ${active.categories.length === 1 ? 'category' : 'categories'} (${active.lands.map((l) => esc(l[2])).join(', ')})</p>` : ''}${voiceSetup.status === 'error' && voiceSetup.error ? `<p class="pack-err">${esc(voiceSetup.error)}</p>` : ''}<small>${voiceNote}</small></div>`;
+    };
+    show(() => [`<section class="card mid tall"><h2>${ops ? `${G.name}: ${G.title}` : G.name}</h2><p>${n > 1 ? `Game ${cup.at + 1} of ${n}. ` : ''}${G.blurb}</p>${ops && !one ? `<p>${G.place}${A.twist === 'none' ? '' : `. Twist: ${TWISTS[A.twist].name}`}</p>` : ''}<div class="stack">${G.web && !phones.here().length ? btn('Let the phones join', 'join', undefined, 'main') : btn('Play', 'play', undefined, 'main')}${id === 'formula' && n === 1 && !away ? btn('Championship: drivers and constructors', 'season', undefined, 'alt') : ''}${G.view && n === 1 && phones.can && !(G.web && !phones.here().length) ? btn(phones.on ? `Phones: ${phones.here().length || 'nobody'} joined` : id === 'quiz' ? 'Join with phones as buzzers' : 'Join with phones', 'join', undefined, 'alt') : ''}${(away || one) && !G.web && id !== 'hoops' ? opt('Computer rivals', LEVELS[cup.rules.level].name, 'level') + (n === 1 && rivalRow(id) ? opt('How many rivals', cup.field.length || 'None, humans only', 'rivals') : '') : ''}${one ? opt('Computers and teams', LEVELS[cup.rules.level].off ? 'Off' : crewWord(crewFor(O.crew, cup.rules.players, G.squad, G.teams), G.teams), 'mates') : ''}${one ? `${opt('Mode', `${G.title}${O.mode === 'any' ? ', by surprise' : ''}`, 'mode')}${opt('Map', `${G.place}${O.map === 'any' ? ', by surprise' : ''}`, 'map')}${opt('Twist', `${TWISTS[A.twist].name}${O.twist === 'any' ? ', by surprise' : ''}`, 'twist')}` : ''}${isle && n === 1 ? opt('Teams', FLOCKS[A.flock], 'flock') : ''}${n === 1 ? setupRows(P, id, crew(), 'deal') : ''}${packBox()}${id === 'hoops' && n === 1 && !LEVELS[cup.rules.level].off ? btn('Sliders', 'dials', undefined, 'alt') : ''}${(id === 'hoops' || sportOf(id) || tourOf(id)) && n === 1 && !away ? btn('Season mode', 'season', undefined, 'alt') + btn('Career mode', 'career', undefined, 'alt') : ''}${heard() ? opt('Commentary', BOOTH[settings.booth] ?? BOOTH.on, 'booth') : ''}${id === 'hoops' ? opt('Camera', VIEWS[settings.court] ?? VIEWS.play, 'view', true) : ''}${ops ? btn('Loadouts and attachments', 'kits', undefined, 'alt') : ''}${G.motor ? opt('Storylines in car races', settings.stories === false ? 'Off' : 'On', 'stories', true) : ''}${G.motor ? btn('Car garage: setup, paint, driving help', 'cars', undefined, 'alt') : ''}</div>${isle ? `<p>Touch chests and anything glowing to pick it up. Brighter colours are better guns: ${RARE.map(([n, c]) => `<b style="color:${c}">${n.toLowerCase()}</b>`).join(', ')}. Health does not come back by itself, so carry shrimp cocktails. If you fall early on, you get one second wind and drop back in.</p>` : ''}${ops ? `<p>Kills in one life earn killstreaks. When one is ready it says so on your screen: press ${kit.input.families().map((f) => padWords('L1', f)).join(' or ')}, or F or / on the keyboard, to call it in.</p>` : ''}
       ${G.web ? '<h3>How to play</h3><p>Everything happens on your phone: write, draw, choose and vote. The big screen shows the rest.</p>' : `<h3>Controls</h3>${controlsTable(id, kit.input.families(), G)}`}<p>${!G.helps.length ? '' : cup.rules.own ? `Upgrades that help here: ${G.helps.map((k) => STAT_NAMES[k]).join(', ')}.` : 'Everyone has the same upgrades.'}</p>${G.web ? '' : `<p class="pads">${padText()}</p>`}<div class="row" style="margin-top:12px">${G.web ? '' : btn('Controllers', 'seats')}${btn(away ? `Back to ${esc(away.name)}` : 'Leave', 'back')}</div></section>`,
-    { play: () => (G.web && !phones.here().length ? (phones.can ? join() : ctx.toast('Phones can only join at the computer the game is installed on')) : id === 'hoops' ? sideUp() : GAMES[id].joins && field.length < G.least ? ctx.toast(G.people ? 'Needs three phones or more. Computers cannot draw' : `Needs ${{ 2: 'two', 3: 'three' }[G.least] ?? 'four'} birds or more. ${phones.can && G.view ? 'Let phones join, or add' : 'Add'} computer rivals`) : onAir() ? phones.settle(() => { if (card === 'rules') play(); }, (L) => ctx.toast(`Waiting for ${waitWord(L)}…`)) : play()), booth: () => ctx.opt('booth'), stories: () => { settings.stories = settings.stories === false; savePrefs(); begin([...cup.games], n > 1 ? Object.assign(cup, { arms: {}, rules: { ...cup.rules, stories: settings.stories } }) : null); }, join, rivals: () => tune(rivalPick(id)), mates: () => openCrew(ctx, { O, now: () => { const X = gameOf(cup); return { names: Array.from({ length: cup.rules.players }, (_, i) => humanEntrant(save(), i).name), most: X.squad, teams: X.teams, off: !!LEVELS[cup.rules.level].off }; }, save: savePrefs, back: () => begin([...cup.games]) }), cars: () => garage.open(0, crew(), () => { begin([...cup.games], cup); }, G.kind), dials: () => dials.open(() => begin([...cup.games])), season: () => (id === 'hoops' ? season : sportFor(id)).open('season'), career: () => (id === 'hoops' ? season : sportFor(id)).open('career'), view: () => ctx.opt('court'), deal: (k) => tune(setupPick(P, id, k, crew())), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), seats: () => seats(rules), ...Object.fromEntries(Object.keys(TITLES).map((k) => [k, () => tune(opsPick(O, k, () => armsNow(cup).mode))])), kits: () => loadouts.open(0, crew(), () => { begin([...cup.games], cup); }), back: leave, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(away && tooFew(id, away.crew, OFF) ? 'This one needs somebody to beat' : ''), now: () => level(id), set: (v) => { P.level = v; } }) }], 'rules');
+    { play: () => (G.web && !phones.here().length ? (phones.can ? join() : ctx.toast('Phones can only join at the computer the game is installed on')) : id === 'hoops' ? sideUp() : GAMES[id].joins && field.length < G.least ? ctx.toast(G.people ? 'Needs three phones or more. Computers cannot draw' : `Needs ${{ 2: 'two', 3: 'three' }[G.least] ?? 'four'} birds or more. ${phones.can && G.view ? 'Let phones join, or add' : 'Add'} computer rivals`) : onAir() ? phones.settle(() => { if (card === 'rules') play(); }, (L) => ctx.toast(`Waiting for ${waitWord(L)}…`)) : play()), packPick: pickPackFile, packTemplate: downloadTemplate, packVoices: startVoiceDownload, packVoicesCancel: cancelVoiceDownload, packDel: async (pid) => { await deletePack(pid); setupOf(P, 'kingdom').set = 'park'; savePrefs(); begin(['kingdom']); ctx.toast('Removed custom trivia pack'); }, booth: () => ctx.opt('booth'), stories: () => { settings.stories = settings.stories === false; savePrefs(); begin([...cup.games], n > 1 ? Object.assign(cup, { arms: {}, rules: { ...cup.rules, stories: settings.stories } }) : null); }, join, rivals: () => tune(rivalPick(id)), mates: () => openCrew(ctx, { O, now: () => { const X = gameOf(cup); return { names: Array.from({ length: cup.rules.players }, (_, i) => humanEntrant(save(), i).name), most: X.squad, teams: X.teams, off: !!LEVELS[cup.rules.level].off }; }, save: savePrefs, back: () => begin([...cup.games]) }), cars: () => garage.open(0, crew(), () => { begin([...cup.games], cup); }, G.kind), dials: () => dials.open(() => begin([...cup.games])), season: () => (id === 'hoops' ? season : sportFor(id)).open('season'), career: () => (id === 'hoops' ? season : sportFor(id)).open('career'), view: () => ctx.opt('court'), deal: (k) => tune(setupPick(P, id, k, crew())), flock: () => tune({ title: 'Teams', rows: flockRows, now: () => R.flock, set: (v) => { R.flock = v; } }), seats: () => seats(rules), ...Object.fromEntries(Object.keys(TITLES).map((k) => [k, () => tune(opsPick(O, k, () => armsNow(cup).mode))])), kits: () => loadouts.open(0, crew(), () => { begin([...cup.games], cup); }), back: leave, level: () => tune({ title: 'Computer rivals', rows: () => levelRows(away && tooFew(id, away.crew, OFF) ? 'This one needs somebody to beat' : ''), now: () => level(id), set: (v) => { P.level = v; } }) }], 'rules');
   }
   /** The three ball games have commentators. Names they do not know yet are made first, if this computer makes voices. */
   const heard = () => !!(ctx.session()?.sim?.game && booths(ctx.session().sim));
