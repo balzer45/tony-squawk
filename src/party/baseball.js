@@ -64,7 +64,7 @@ export const baseball = {
   },
   contact(s, w) {
     const B = s.batter, r = s.rng, o = s.ball, q = clamp(1 - Math.abs(w.err / w.win) ** 1.6 * 0.6 - (w.off / 0.66) ** 2 * 0.45, 0.08, 1), way = (w.err / w.win) * 0.92 + w.off * 0.26 + bell(r) * 0.12, loft = clamp(0.3 + w.my * 0.24 + bell(r) * (0.16 + (1 - q) * 0.4), -0.12, 1.25), v = (15 + 15.5 * q ** 1.2) * B.S.dash ** 0.4;
-    Object.assign(o, { x: -B.a * PLATE, y: 1.7, z: HOME + 0.4, vx: -Math.sin(way) * Math.cos(loft) * v, vy: Math.sin(loft) * v, vz: Math.cos(way) * Math.cos(loft) * v }); s.tell(B, 'crack', { q }); s.mark('crack', o.x, o.y, o.z, { q }); s.mark('pow', o.x, o.y, o.z, { color: B.color }); B.mark = 0.3;
+    Object.assign(o, { x: -B.a * PLATE, y: 1.7, z: HOME + 0.4, vx: -Math.sin(way) * Math.cos(loft) * v, vy: Math.sin(loft) * v, vz: Math.cos(way) * Math.cos(loft) * v }); w.cx = o.x; w.cy = o.y; w.cz = o.z; s.tell(B, 'crack', { q }); s.mark('crack', o.x, o.y, o.z, { q }); s.mark('pow', o.x, o.y, o.z, { color: B.color }); B.mark = 0.3;
     if (Math.abs(way) > Math.PI / 4 || Math.cos(way) < 0) { if (s.strikes < 2) s.strikes++; baseball.call(s, 'Foul ball', '#ffc9e3', 1.2); s.play = 'dead'; s.t = 0; return; }
     Object.assign(s, { play: 'live', t: 0, wide: true, hold: null, toss: null, landed: false, fresh: true, ended: false, grab: 0 }); s.up[s.bat]++; s.shot = { by: B, loft, q }; s.runs.push({ b: B, p: 0, goal: 1, color: B.color, bat: true }); s.path = baseball.predict(o); for (const b of s.birds) { b.mind.go = null; b.mind.off = [bell(r), bell(r)].map((e) => e * 5.5 * (1.15 - b.skill)); b.mind.late = s.time + 0.3 - 0.2 * b.skill; } if (loft < 0.25) baseball.force(s);
   },

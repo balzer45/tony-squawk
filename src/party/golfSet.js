@@ -11,6 +11,7 @@ import { wonderMaterial } from '../render/wonders/kit.js';
 import { CLUBS, RAD, ballStep, newBall, strike } from './golfBall.js';
 import { CUP, FLAG, MILL, SEA, blows, holeAt } from './golfCourse.js';
 import { C, INK, canvas, crowd, many, mesh, paint, put } from './setkit.js';
+import { wingOf, wingTipReach } from './wingReach.js';
 
 const PI = Math.PI, hyp = Math.hypot, CREAM = '#fff3d1', V = new THREE.Vector3(), [A, B, D, E1, F, X, Y] = Array.from({ length: 7 }, () => new THREE.Vector3()), R = new THREE.Matrix4(), MAXG = 6, MAXE = 26;
 /** fair, rough, green: two close tones each. line: what draws the edges. glow: how much light the lines give off. */
@@ -133,7 +134,7 @@ export function golfSet(s, scene, ses) {
         if (b.mode === 'swing' && b.meter && !b.meter.go) u = -clamp(b.meter.power ?? b.meter.at, 0, 1) * small; else if (since < 1.1) u = since < 0.13 ? lerp(-(b.meter?.power ?? 0.8), 0, since / 0.13) * small : Math.min(1, (since - 0.13) / 0.2) * small; M.root.rotation.y = v.psi + u * 0.5; const reach = C1.putt ? 0.6 : 0.85; w.scale.set(1, 1.1, reach * 1.5); M.lean.rotation.x += 0.2 * (1 - Math.abs(u) * 0.6);
         // wing and club hang from the shoulder like a pendulum, from the ball at rest to over the back
         w.updateWorldMatrix(true, false); const S = Math.sin(v.view), Q = Math.cos(v.view), k = C1.putt ? 0.95 : 1.15, sh = A.setFromMatrixPosition(w.matrixWorld), rest = B.set(v.x - Q * k + S * 0.1, v.y + 0.12, v.z + S * k + Q * 0.1).sub(sh), L = rest.length(); rest.divideScalar(L); const turn = (o, th) => o.copy(rest).multiplyScalar(Math.cos(th)).addScaledVector(V.set(S, 0, Q), Math.sin(th)).normalize(), wing = turn(D, u * 1.9), grip = E1.copy(sh).addScaledVector(wing, reach);
-        w.lookAt(grip); w.rotateY(PI); const c = turn(F, u * 2.7), up = Y.copy(c).negate(), out = X.set(-Q, 0, S).addScaledVector(up, -(-Q * up.x + S * up.z)).normalize(); for (const q in K) if (K[q].visible) { const m2 = K[q], z = (L - reach) / 1.93; m2.position.copy(grip); m2.quaternion.setFromRotationMatrix(R.makeBasis(out, up, V.crossVectors(out, up))); m2.scale.set(0.9, z, 0.9); }
+        w.lookAt(grip); w.rotateY(PI); const lw = wingOf(M, 1); if (lw) wingTipReach(lw, grip.x, grip.y, grip.z, 0.92, { maxScale: 1.75 }); const c = turn(F, u * 2.7), up = Y.copy(c).negate(), out = X.set(-Q, 0, S).addScaledVector(up, -(-Q * up.x + S * up.z)).normalize(); for (const q in K) if (K[q].visible) { const m2 = K[q], z = (L - reach) / 1.93; m2.position.copy(grip); m2.quaternion.setFromRotationMatrix(R.makeBasis(out, up, V.crossVectors(out, up))); m2.scale.set(0.9, z, 0.9); }
       });
     },
     /** Before each pane is drawn: balls big enough to see from there, trees out of the way, and only this player's own guide. */

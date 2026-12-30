@@ -1,11 +1,12 @@
 // What Flootball looks like: a striped field with crisp painted lines, forked goal posts, two stands full of birds, helmets, the egg-shaped ball, and the two lines television draws.
 import * as THREE from 'three';
-import { lerp } from '../core/math.js';
+import { clamp, lerp } from '../core/math.js';
 import { merged, gearMaterial } from '../render/gear.js';
 import { BAR, END, GOAL, POST, SIDE, YD, zOf } from './flootball.js';
 import { HASH } from './flootRules.js';
 import { deep, hue } from './teams.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
+import { wingHandsHold, wingOf, wingTipReach } from './wingReach.js';
 
 const PI = Math.PI;
 export function flootSet(s, scene, ses) {
@@ -35,12 +36,56 @@ export function flootSet(s, scene, ses) {
   return { focus: () => spot, dress: (i) => { if (ses.models[i].head) wear(i); }, update(dt, t, view) {
     /* The posts behind the attack would stand right in front of the camera. */
     for (const i of [0, 1]) { const z = ses.cams?.[0].position.z ?? 0, on = i ? z < END - 9 : z > 9 - END; if (posts[i][0].visible !== on) for (const m of posts[i]) m.visible = on; }
-    const o = s.ball, P = s.play === 'live' || s.play === 'dead' ? s.P : null, c = o.by >= 0 ? view[o.by] : null, air = ['air', 'boot', 'goal'].includes(o.mode), side = c ? { x: c.x - Math.cos(c.psi) * 0.5, y: c.y + (s.birds[o.by].down ? 0.6 : 1.75), z: c.z + Math.sin(c.psi) * 0.5 } : o; ball.position.set(side.x, side.y, side.z); turn += dt * (air ? 13 : 0); if (air) { ball.lookAt(o.x + o.vx, o.y + o.vy, o.z + o.vz); if (o.mode === 'air') ball.rotateZ(turn); else ball.rotateX(turn * 0.7); } else if (c) ball.rotation.set(0.3, c.psi, 0); else ball.rotation.set(o.mode === 'loose' ? o.spin : s.play === 'call' || s.play === 'set' ? 0 : 0.2, 0.2, 0); ball.scale.setScalar(air ? 1.6 : 1.25);
+    const o = s.ball, P = s.play === 'live' || s.play === 'dead' ? s.P : null, c = o.by >= 0 ? view[o.by] : null, carrier = o.by >= 0 ? s.birds[o.by] : null, air = ['air', 'boot', 'goal'].includes(o.mode);
+    const stiffing = carrier && carrier.moveT > 0 && carrier.move === 'stiff', handSign = stiffing ? 1 : -1;
+    const side = c ? { x: c.x + handSign * Math.cos(c.psi) * 0.52, y: c.y + (carrier.down ? 0.6 : 1.75), z: c.z - handSign * Math.sin(c.psi) * 0.52 } : o;
+    ball.position.set(side.x, side.y, side.z); turn += dt * (air ? 13 : 0); if (air) { ball.lookAt(o.x + o.vx, o.y + o.vy, o.z + o.vz); if (o.mode === 'air') ball.rotateZ(turn); else ball.rotateX(turn * 0.7); } else if (c) ball.rotation.set(0.3, c.psi, 0); else ball.rotation.set(o.mode === 'loose' ? o.spin : s.play === 'call' || s.play === 'set' ? 0 : 0.2, 0.2, 0); ball.scale.setScalar(air ? 1.6 : 1.25);
     under.visible = air || o.mode === 'loose'; under.position.set(o.x, 0.06, o.z); const L = o.mode === 'air' ? { x: o.tx, z: o.tz } : o.mode === 'boot' && P?.land ? P.land : null; drop.visible = !!L; if (L) { drop.position.set(L.x, 0.07, L.z); drop.scale.setScalar(1 + 0.12 * Math.sin(t * 5)); }
     const R = s.g, on = ['play', 'try', 'two'].includes(R.mode) && s.play !== 'dead'; scrim.visible = on; scrim.position.z = s.los; gain.visible = on && R.mode === 'play' && R.line < 100; gain.position.z = zOf(s, R.line);
     const M = s.meter; arrow.visible = !!M && s.play === 'set' && M.st < 2; if (arrow.visible) { const goal = ['goal', 'point', 'fairkick'].includes(s.pick[R.off].list[s.pick[R.off].i]), aim = goal ? Math.atan2(-s.x0, END * s.dir - s.los) : s.dir > 0 ? 0 : PI; arrow.position.set(s.x0, 0.4, s.los + s.dir * 2); arrow.rotation.y = aim - M.a * 0.12 - M.aim * 0.28; }
     const b = air ? o : c ?? o, fx = s.play === 'call' ? s.los : b.z; spot.set(lerp(spot.x, b.x * 0.5, Math.min(1, 4 * dt)), 0, Math.abs(spot.z - fx) > 60 ? fx : lerp(spot.z, fx, Math.min(1, 4 * dt)));
     joy = lerp(joy, s.phase === 'done' || (s.call && s.time < s.call.until && /TOUCHDOWN|good|Intercepted|Fumble|hit!/.test(s.call.text)) ? 1 : s.play === 'live' ? 0.4 : 0.12, 1 - Math.exp(-3 * dt)); fans(t, joy);
-    view.forEach((v, i) => { const q = s.birds[i], m = ses.models[i]; if (s.phase === 'done') return; if (q.down) { m.lean.rotation.x = -1.25; m.root.position.y = Math.max(0, v.y) - 0.15; } else if (q.moveT > 0 && q.move === 'knee') { m.lean.rotation.x += 0.3; m.root.position.y = v.y - 0.62; } else if (q.moveT > 0 && q.move === 'stiff') { const w = m.wings.find((k) => k.side < 0).g; w.rotation.set(-1.5, PI, 0); w.scale.set(1, 1.1, 1.5); } else if (q.moveT > 0 && ['truck', 'reach', 'joy', 'pump'].includes(q.move)) { const k = q.move, a = m.wings.find((e) => e.side < 0).g; if (k === 'truck') m.lean.rotation.x += 0.7; else if (k === 'reach') { m.lean.rotation.x += 0.55; a.rotation.set(-1.5, PI, 0); a.scale.set(1, 1.1, 1.6); } else if (k === 'pump') { a.rotation.set(-2.6, PI, 0); a.scale.set(1, 1.1, 1.4); } else { m.lean.rotation.z = Math.sin(t * 14) * 0.25; for (const e of m.wings) { e.g.rotation.set(-2.7 + Math.sin(t * 14) * 0.3, e.side < 0 ? PI : -PI, 0); e.g.scale.set(1, 1.1, 1.4); } } } else if (q.grounded === false && s.play === 'live' && ['air', 'boot'].includes(o.mode)) { for (const w of m.wings) { w.g.rotation.set(-2.8, w.side < 0 ? PI : -PI, 0); w.g.scale.set(1, 1.1, 1.4); } } else if (q.eng >= 0) { m.lean.rotation.x += 0.3; for (const w of m.wings) { w.g.rotation.set(-1.35, w.side < 0 ? PI : -PI, 0); w.g.scale.set(1, 1.05, 1.25); } } else if (s.play === 'set' && s.meter === null && q.seat && Math.abs(v.z - s.los) < 3) m.lean.rotation.x += 0.45; });
+    view.forEach((v, i) => {
+      const q = s.birds[i], m = ses.models[i]; if (s.phase === 'done') return;
+      const bp = ball.position, dist = Math.hypot(bp.x - v.x, bp.z - v.z);
+      if (q.down) { m.lean.rotation.x = -1.25; m.root.position.y = Math.max(0, v.y) - 0.15; }
+      else if (q.moveT > 0 && q.move === 'knee') { m.lean.rotation.x += 0.3; m.root.position.y = v.y - 0.62; }
+      else if (q.moveT > 0 && q.move === 'stiff') {
+        const rw = wingOf(m, -1), lw = wingOf(m, 1);
+        rw.g.rotation.set(-1.5, PI, 0); rw.g.scale.set(1, 1.1, 1.5);
+        if (o.by === i) wingTipReach(lw, bp.x, bp.y, bp.z, 0.95, { maxScale: 1.7 });
+      }
+      else if (q.moveT > 0 && ['truck', 'reach', 'joy', 'pump'].includes(q.move)) {
+        const k = q.move, a = wingOf(m, -1).g;
+        if (k === 'truck') m.lean.rotation.x += 0.7;
+        else if (k === 'reach') { m.lean.rotation.x += 0.55; a.rotation.set(-1.5, PI, 0); a.scale.set(1, 1.1, 1.6); }
+        else if (k === 'pump') { a.rotation.set(-2.6, PI, 0); a.scale.set(1, 1.1, 1.4); }
+        else { m.lean.rotation.z = Math.sin(t * 14) * 0.25; for (const e of m.wings) { e.g.rotation.set(-2.7 + Math.sin(t * 14) * 0.3, e.side < 0 ? PI : -PI, 0); e.g.scale.set(1, 1.1, 1.4); } }
+      }
+      else if (o.by === i) {
+        // Ball carrier tucks/holds the football with wing tip(s)
+        if (q.tuck) wingHandsHold(m, bp.x, bp.y, bp.z, v.psi, 0.26, 0.95, { maxScale: 1.75 });
+        else wingTipReach(wingOf(m, -1), bp.x, bp.y, bp.z, 0.95, { maxScale: 1.7 });
+      }
+      else if (s.play === 'live' && o.by < 0 && ['air', 'boot', 'loose'].includes(o.mode) && dist < 4.8 && bp.y < v.y + 4.5) {
+        // Receivers, returners, and defenders reach wing tips directly to catch, scoop, or swat the football
+        const k = clamp(1 - dist / 5.2, 0.35, 0.95);
+        if (q.swatT > 0) {
+          const rightProj = (bp.x - v.x) * Math.cos(v.psi) - (bp.z - v.z) * Math.sin(v.psi);
+          wingTipReach(wingOf(m, rightProj < 0 ? 1 : -1), bp.x, bp.y, bp.z, 0.95, { maxScale: 2.15 });
+        } else {
+          wingHandsHold(m, bp.x, Math.max(bp.y, v.y + 0.45), bp.z, v.psi, 0.26, k, { maxScale: 2.05 });
+        }
+      }
+      else if (s.play === 'live' && o.by >= 0 && q.hitT > 0 && (q.hitK === 'strip' || q.hitK === 'wrap') && dist < 3.0) {
+        // Defender reaching with wing tips to strip the ball or wrap up the carrier
+        if (q.hitK === 'strip') {
+          const rightProj = (bp.x - v.x) * Math.cos(v.psi) - (bp.z - v.z) * Math.sin(v.psi);
+          wingTipReach(wingOf(m, rightProj < 0 ? 1 : -1), bp.x, bp.y, bp.z, 0.9, { maxScale: 2.1 });
+        } else wingHandsHold(m, bp.x, bp.y, bp.z, v.psi, 0.45, 0.8, { maxScale: 1.9 });
+      }
+      else if (q.eng >= 0) { m.lean.rotation.x += 0.3; for (const w of m.wings) { w.g.rotation.set(-1.35, w.side < 0 ? PI : -PI, 0); w.g.scale.set(1, 1.05, 1.25); } }
+      else if (s.play === 'set' && s.meter === null && q.seat && Math.abs(v.z - s.los) < 3) m.lean.rotation.x += 0.45;
+    });
   } };
 }

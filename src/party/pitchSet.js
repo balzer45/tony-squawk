@@ -7,6 +7,7 @@ import { shirt } from './hoopsSet.js';
 import { BALL, GH, GW, dir } from './pitch.js';
 import { deep, hue, sideName } from './teams.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
+import { wingHandsHold } from './wingReach.js';
 
 const PI = Math.PI, { sin, cos, abs, max, min } = Math, ease = (t) => 1 - (1 - t) ** 3, c01 = (v) => clamp(v, 0, 1);
 const both = (o, u, f) => (k) => point(k, o, u, f);
@@ -65,7 +66,15 @@ export function pitchSet(s, scene, ses) {
       for (const q of nets) { const N = s.net, on = N && N.e === q.k ? c01((s.time - N.t) / 0.12) * Math.exp(-(s.time - N.t) * 1.1) : 0; if (abs(on - q.push) < 0.002 && on === 0) continue; q.push = on; const A = q.m.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const x = q.rest[i * 3], y = q.rest[i * 3 + 1], z = q.rest[i * 3 + 2], r = N ? Math.hypot(z - clamp(N.z, -GW + 1, GW - 1), y + GH / 2 - clamp(N.y, 0.6, GH - 0.6)) : 9; A.setX(i, x + q.k * 0.9 * on * Math.exp(-r * r * 0.35)); } A.needsUpdate = true; }
       flags.forEach((f, i) => { f.rotation.y = 0.5 + 0.3 * sin(t * 2.4 + i); }); const x = clamp(P.x, -HL, HL), z = clamp(P.z, -HW, HW); if (abs(spot.x - x) > 40) spot.set(x, 0, z); else spot.set(lerp(spot.x, x, min(1, 4 * dt)), 0, lerp(spot.z, z, min(1, 4 * dt)));
       const hot = abs(o.x) > HL - F.box ? 0.6 : 0.25; joy = lerp(joy, s.phase === 'done' || (s.call && s.time < s.call.until && /GOAL|win|It is in/.test(s.call.text)) ? 1.1 : hot, 1 - Math.exp(-3 * dt)); fans(t, joy);
-      view.forEach((v, i) => { const q = s.birds[i], m = ses.models[i]; if (worn[i] && (worn[i].seat !== q.seat || worn[i].m !== m)) dress(i); if (v.dT >= 0 && s.phase !== 'done') m.root.rotation.y = dir(s, q.team) > 0 ? PI / 2 : -PI / 2; }); if (!ses.shared) return;
+      view.forEach((v, i) => {
+        const q = s.birds[i], m = ses.models[i]; if (worn[i] && (worn[i].seat !== q.seat || worn[i].m !== m)) dress(i);
+        if (s.phase === 'done') return;
+        if (v.dT >= 0) m.root.rotation.y = dir(s, q.team) > 0 ? PI / 2 : -PI / 2;
+        const holding = (o.by === i && o.hand) || (Q?.k === 'throw' && Q.id === i);
+        if (holding || (v.dT >= 0 && Math.hypot(ball.position.x - v.x, ball.position.z - v.z) < 3.6)) {
+          wingHandsHold(m, ball.position.x, ball.position.y, ball.position.z, m.root.rotation.y, BALL * 0.9, 0.92, { maxScale: 2.05 });
+        }
+      }); if (!ses.shared) return;
       if (s.phase !== 'play') return; last -= dt; if (last < 0) { last = 1.1; ses.audio?.party?.(ses.humans[0]?.human ?? 0, [{ type: 'murmur', q: clamp(joy, 0, 1) }]); }
     },
   };

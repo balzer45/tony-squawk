@@ -7,6 +7,7 @@ import { playCam } from './hoopsCam.js';
 import { arena, leather, proHoop, stripes } from './arenaSet.js';
 import { INK, canvas, mesh, paint } from './setkit.js';
 import { act, Flair, flairOf } from './hoopsFlair.js';
+import { wingHandsHold, wingOf, wingTipReach } from './wingReach.js';
 
 const { HX, CX, CZ } = FLOOR, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tube = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
 /** One hoop on its post. Returns { g, swish(), update(dt) }. */
@@ -21,9 +22,8 @@ export function hoopKit(scene, h, { color = '#ff3f97', post = '#5b2a7d', reach =
   return { g, swish() { puff = 1; }, update(dt, t) { puff *= Math.exp(-3.4 * dt); net.scale.set(1 + 0.3 * puff * Math.sin(t * 19), 1 + 0.32 * puff * Math.cos(t * 16), 1 + 0.3 * puff * Math.sin(t * 19)); } };
 }
 /** Puts the tip of a wing on a place in the world. k: how far from the present pose to that one, most: how long the wing may get. */
-const goal = new THREE.Vector3(), rest = new THREE.Vector3(), want = new THREE.Quaternion();
 function grasp(w, x, y, z, k, most = 2) {
-  const g = w.g; g.parent.updateWorldMatrix(true, false); g.parent.worldToLocal(goal.set(x, y, z)).sub(g.position); const d = goal.length() || 1, s = clamp(d / 0.86, 0.9, most); rest.set(0, -0.15 * 1.1, -0.86 * s).normalize(); want.setFromUnitVectors(rest, goal.divideScalar(d)); g.quaternion.slerp(want, k); g.scale.set(1, 1 + 0.1 * k, g.scale.z + (s - g.scale.z) * k);
+  return wingTipReach(w, x, y, z, k, { tipZ: 0.86, tipY: -0.15, minScale: 0.9, maxScale: most });
 }
 /** The ball, its shadow ring and its flames. view: smoothed birds, so a carried ball never lags behind the wing. */
 const at = new THREE.Vector3();
@@ -34,12 +34,51 @@ export function ballKit(s, scene, ses, skin = null) {
     const o = film ?? s.ball, b = o.by >= 0 ? s.birds[o.by] : null, v = b && view[b.id]; ball.position.set(o.x + (v ? v.x - b.x : 0), o.y + (v ? v.y - b.y : 0), o.z + (v ? v.z - b.z : 0)); const F = b && ses.flairs?.[b.id]; if (F?.grip > 0 && ses.models) ball.position.lerp(ses.models[b.id].lean.localToWorld(at.set(...F.hold)), F.grip); ball.rotation.set(o.roll * 1.6 + (b ? t * 5 : 0), o.roll * 0.4, 0);
     const y = Math.max(0, s.game.floor(s, o.x, o.z, b ?? { y: o.y })); under.position.set(ball.position.x, y + 0.07, ball.position.z); under.scale.setScalar(clamp(1.25 - o.y * 0.09, 0.5, 1.2)); glow.visible = !!b; if (v) glow.position.set(v.x, y + 0.08, v.z);
     const lit = o.last >= 0 && hot(s.birds[o.last]) ? 1 : 0, quick = o.mode === 'shot'; ball.material.emissiveIntensity = lit ? (skin ? 0.5 : 0.75) : skin ? 0.03 : 0.12; for (burn += dt * (lit ? 80 : skin ? 0 : quick ? 40 : 5); burn > 1; burn--) { const r = () => Math.random() - 0.5; ses.fx.emit(ball.position.x + r() * 0.4, ball.position.y + 0.2, ball.position.z + r() * 0.4, r() * 1.4, 1.6 + Math.random() * 2, r() * 1.4, Math.random() > 0.4 ? 0xff7a14 : 0xffd21f, lit ? 0.55 : 0.32, -3); }
-    if (ses.models) view.forEach((q, i) => { const c = film ? q : s.birds[i], m = ses.models[i], A = q.act, full = ses.flairs?.[i]?.arms > 0.3; if (!m || s.phase === 'done') return; const by = o.by === i, B = A?.ball;
-      if (B && s.game.press && !(A.slam >= 0) && !A.aim) {   // the wing on the side of the ball rides it, and waits for it above the floor; a wing that goes for it really goes there
-        const p = ball.position, near = m.wings.find((w) => w.side === (B[1] < 0 ? 1 : -1)); if (by) { if (!A.picked) grasp(near, p.x, Math.max(q.y + 1.5, Math.min(p.y + 0.4, q.y + 2.7)), p.z, 0.95, 1.9); return; }
-        if (A.reach < 0.32 && B[0] > -0.6) { const u = A.reach / 0.32; grasp(near, p.x, Math.max(p.y, q.y + 0.7), p.z, Math.min(1, Math.sin(u * Math.PI) * 1.5), 2.2); return; }
+    if (ses.models) view.forEach((q, i) => {
+      const c = film ? q : s.birds[i], m = ses.models[i], A = q.act, full = ses.flairs?.[i]?.arms > 0.3; if (!m || s.phase === 'done') return;
+      const by = o.by === i, B = A?.ball, p = ball.position, dx = p.x - q.x, dz = p.z - q.z, dist = Math.hypot(dx, dz);
+      const rightProj = dx * Math.cos(q.psi) - dz * Math.sin(q.psi);
+      const nearSide = B ? (B[1] < 0 ? 1 : -1) : (rightProj < 0 ? 1 : -1), near = wingOf(m, nearSide);
+      // 1. Holding, gathering a shot, dunking, or dribbling: wing tips act directly as hands on the ball
+      if (by) {
+        if (A?.slam >= 0 || c.slam) {
+          if ((A?.slam ?? 0) >= 0.45) grasp(wingOf(m, -1), p.x, p.y, p.z, 0.95, 2.2);
+          else wingHandsHold(m, p.x, p.y, p.z, q.psi, BALL * 0.85, 0.92, { maxScale: 2.1 });
+          return;
+        }
+        if (A?.aim || c.aim || A?.picked || c.picked || c.trip || c.post) {
+          wingHandsHold(m, p.x, p.y, p.z, q.psi, BALL * 0.85, 0.92, { maxScale: 2.1 });
+          return;
+        }
+        // Active dribble (regular or crossover/deke): dribbling wing tip stays right over/on the ball
+        const dribSide = B ? (B[1] < 0 ? 1 : -1) : ((c.hand ?? 1) > 0 ? -1 : 1);
+        grasp(wingOf(m, dribSide), p.x, clamp(p.y + BALL * 0.85, q.y + 1.05, q.y + 2.75), p.z, 0.95, 1.95);
+        return;
       }
-      if (full && (o.by !== i || A.slam >= 0 || A.aim || A.picked || A.thrower || A.free)) return; const up = c.aim || c.slam || c.up || c.hands > 0, wideOut = c.planted > 0 || c.screen || (c.guarding && o.by !== i), tail = c.reachAt && s.time - c.reachAt < 0.28; if (up) for (const w of m.wings) { w.g.rotation.set(2.05, w.side * 0.3, 0); w.g.scale.set(1, 1.2, 1.7); } else if (wideOut && !tail) { for (const w of m.wings) { w.g.rotation.set(0.35, w.side * 1.1, 0); w.g.scale.set(1, 1.1, 1.5); } } else if (tail || o.by === i) { const w = m.wings.find((x) => x.side < 0 === (c.hand ?? 1) > 0).g; w.rotation.set(tail ? -1.7 : -1.15 + 0.4 * Math.cos(o.t * 6.9), Math.PI, 0); w.scale.set(1, 1.1, tail ? 1.9 : 1.4); } });
+      // 2. Stealing / poking: reaching wing tip swipes directly at the ball (or whiffs short if out of range)
+      const reachAge = A?.reach !== undefined ? A.reach : (c.reachAt ? s.time - c.reachAt : 9);
+      if (reachAge >= 0 && reachAge < 0.32) {
+        const u = reachAge / 0.32, k = Math.min(1, Math.sin(u * Math.PI) * 1.6);
+        if (dist < 3.4) grasp(near, p.x, Math.max(p.y, q.y + 0.65), p.z, k, 2.25);
+        else { const len = dist || 1; grasp(near, q.x + (dx / len) * 1.75, q.y + 1.45, q.z + (dz / len) * 1.75, k, 1.85); }
+        return;
+      }
+      // 3. Catching an incoming pass or leaping for a rebound/loose ball: both wing tips reach out to catch it
+      if ((o.mode === 'pass' && o.to === i && dist < 5.5) || (!c.grounded && o.mode === 'loose' && dist < 3.2)) {
+        const k = clamp(1 - dist / 5.5, 0.3, 0.95);
+        wingHandsHold(m, p.x, clamp(p.y, q.y + 0.9, q.y + 3.6), p.z, q.psi, BALL * 0.9, k, { maxScale: 2.05 });
+        return;
+      }
+      // 4. Contesting / blocking a shot in mid-air: nearer wing tip reaches up toward the ball
+      if (!c.grounded && o.mode === 'shot' && dist < 3.4 && p.y < q.y + 4.8) {
+        grasp(near, p.x, p.y, p.z, 0.9, 2.2);
+        return;
+      }
+      if (full && (A.slam >= 0 || A.aim || A.picked || A.thrower || A.free)) return;
+      const up = c.aim || c.slam || c.up || c.hands > 0, wideOut = c.planted > 0 || c.screen || c.guarding;
+      if (up) for (const w of m.wings) { w.g.rotation.set(2.05, w.side * 0.3, 0); w.g.scale.set(1, 1.2, 1.7); }
+      else if (wideOut) { for (const w of m.wings) { w.g.rotation.set(0.35, w.side * 1.1, 0); w.g.scale.set(1, 1.1, 1.5); } }
+    });
   } };
 }
 /** Painted hardwood. The flower in the middle stays quiet: bright petals flicker when the camera runs over them. full: two halves; otherwise one half with its hoop at +z. */

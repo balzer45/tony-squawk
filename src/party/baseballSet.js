@@ -5,8 +5,9 @@ import { merged, gearMaterial } from '../render/gear.js';
 import { SHAPES } from './brawlSet.js';
 import { BASES, BEHIND, FENCE, MOUND, SIDES, WALL } from './baseball.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
+import { sweepArc, wingOf, wingTipReach } from './wingReach.js';
 
-const PI = Math.PI, HZ = BASES[0].z, ease = (t) => 1 - (1 - t) ** 3;
+const PI = Math.PI, HZ = BASES[0].z, ease = (t) => 1 - (1 - t) ** 3, BAT_IK = { tipZ: 1.76, tipY: -0.12, minScale: 0.95, maxScale: 1.45 }, MITT_IK = { tipZ: 1.18, tipY: -0.12, minScale: 0.95, maxScale: 2.0 };
 
 export function baseballSet(s, scene, ses) {
   calmLand(ses, '#5c4a96', '#64529e');
@@ -29,7 +30,7 @@ export function baseballSet(s, scene, ses) {
   const under = flat(INK, 0, 0.42, 0.5), drop = flat('#ffd21f', 0.9, 1.2, 0.85), aim = flat('#ffd21f', 0.4, 0.5, 0.95), spot = flat('#ffffff', 0.3, 0.36, 0.9), zone = mesh(scene, new THREE.PlaneGeometry(1.36, 1.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }), 0, 1.75, HZ, false); under.rotation.x = drop.rotation.x = -PI / 2;
   const chick = merged([['#ffd84a', new THREE.SphereGeometry(0.62, 18, 14).translate(0, 0.85, 0)], ['#ffe27a', new THREE.SphereGeometry(0.42, 16, 12).translate(0, 1.55, 0.16)], ['#ff7a14', new THREE.ConeGeometry(0.13, 0.32, 10).rotateX(PI / 2).translate(0, 1.52, 0.7)], ...[-1, 1].flatMap((k) => [['#1b1022', new THREE.SphereGeometry(0.07, 10, 8).translate(k * 0.18, 1.66, 0.52)], ['#ff7a14', new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8).translate(k * 0.22, 0.25, 0)], ['#ff7a14', new THREE.BoxGeometry(0.22, 0.07, 0.36).translate(k * 0.22, 0.035, 0.08)]])]), chicks = [0, 1, 2, 3].map(() => mesh(scene, chick, gearMaterial(), 0, -9, 0));
   const models = ses.models, bat = merged(SHAPES.bat()), mitt = merged([['#9a5a2c', new THREE.SphereGeometry(0.36, 16, 12).scale(1, 0.55, 1.1).translate(0, 0, -0.2)], ...[-0.26, -0.09, 0.09, 0.26].map((x) => ['#b26a36', new THREE.CapsuleGeometry(0.085, 0.3, 3, 8).rotateX(PI / 2).translate(x, 0, -0.6)])]), hold = models.map((m) => ['R', 'L'].map((k) => { const w = m.wings.find((q) => (k === 'R' ? q.side < 0 : q.side > 0)).g, o = new THREE.Mesh(k === 'R' ? bat : mitt, gearMaterial()); o.castShadow = true; o.position.set(0, -0.12, -0.78); o.visible = false; w.add(o); return o; }));
-  let joy = 0;
+  const aimPt = [0, 0, 0]; let joy = 0;
   return { update(dt, t, view) {
     const o = s.ball, live = s.play === 'live', q = s.pitch; ball.position.set(o.x, o.y, o.z); ball.rotation.set(o.spin, o.spin * 0.6, 0); ball.scale.setScalar(live ? 1.7 : 1); under.visible = live || s.play === 'dead'; under.position.set(o.x, 0.09, o.z); joy = lerp(joy, s.homer || s.phase === 'done' ? 1 : live ? 0.35 : 0.1, 1 - Math.exp(-3 * dt));
     let land = null; if (live && !s.landed && !s.hold && !s.toss && !s.homer) land = s.path.find((p) => p.t > s.t && p.y < 0.4); drop.visible = !!land && Math.hypot(land.x, land.z - HZ) < FENCE; if (drop.visible) { drop.position.set(land.x, 0.1, land.z); drop.scale.setScalar(1 + 0.9 * clamp(land.t - s.t, 0, 2)); }
@@ -38,11 +39,23 @@ export function baseballSet(s, scene, ses) {
     fans(t, joy);
     let c = 0; for (const r of s.runs) { if (r.b || c > 3) continue; const i = Math.min(3, Math.floor(r.p)), f = r.p - i, a = BASES[i], b = BASES[i + 1], m = chicks[c++], go = r.goal > r.p; m.position.set(a.x + (b.x - a.x) * f, 0.16 + (go ? Math.abs(Math.sin(t * 13)) * 0.35 : 0), a.z + (b.z - a.z) * f); m.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z), go ? Math.sin(t * 13) * 0.16 : 0); } for (; c < 4; c++) chicks[c].position.y = -9;
     view.forEach((v, i) => {
-      const m = models[i], b = s.birds[i], [B, G] = hold[i], up = b === s.batter && s.play !== 'live' && s.play !== 'walk', field = b.team !== s.bat; B.visible = up; G.visible = field && s.phase !== 'done'; if (s.phase === 'done') return; const wing = (k) => m.wings.find((w) => (k ? w.side > 0 : w.side < 0)).g;
-      if (up) { const w = wing(0), sw = b.swung, p = sw ? clamp((s.time - sw.t) / 0.24, 0, 1) : 0, h = ease(p); w.scale.set(1, 1.1, 1.3); if (sw && s.time - sw.t < 0.7) { m.root.rotation.y = lerp(-PI * 0.92, 0.5, h); w.rotation.set(-0.12, PI, 0); m.lean.rotation.x += 0.15; } else { m.root.rotation.y = -0.9; w.rotation.set(-2.05 + 0.05 * Math.sin(t * 3), PI * 0.9, 0); } }
-      else if (field && b.threw && s.time - b.threw < 0.34) { const p = (s.time - b.threw) / 0.34, w = wing(0); w.rotation.set(lerp(-2.7, 0.3, ease(p)), PI, 0); w.scale.set(1, 1.1, 1.6); m.lean.rotation.x += 0.4 * Math.sin(p * PI); }
-      else if (s.hold === b) { const w = wing(0); w.rotation.set(-1.5, PI, 0); w.scale.set(1, 1.1, 1.4); }
-      if (field) { const w = wing(1), reach = live && !s.hold && !s.toss && Math.hypot(o.x - v.x, o.z - v.z) < 5; if (reach) { w.rotation.set(o.y > 1.6 ? -1.3 : -0.1, -PI, 0); w.scale.set(1, 1.1, 1.4); } }
+      const m = models[i], b = s.birds[i], [B, G] = hold[i], up = b === s.batter && s.play !== 'live' && s.play !== 'walk', field = b.team !== s.bat; B.visible = up; G.visible = field && s.phase !== 'done'; if (s.phase === 'done') return; const rw = wingOf(m, -1), lw = wingOf(m, 1);
+      if (up) {
+        const w = rw.g, sw = b.swung, p = sw ? clamp((s.time - sw.t) / 0.24, 0, 1) : 0, h = ease(p);
+        if (sw && s.time - sw.t < 0.7) {
+          m.root.rotation.y = lerp(-PI * 0.92, 0.5, h); m.lean.rotation.x += 0.15;
+          const hitPt = sw.hit && sw.cx !== undefined ? [sw.cx, sw.cy, sw.cz] : [v.x - 1.35 + (sw.off ?? 0) * 0.45, 1.7 + (sw.hit ? 0 : (sw.err < 0 ? 0.55 : -0.45)), HZ + 0.35 + (sw.hit ? 0 : clamp(sw.err * 3, -0.75, 0.75))];
+          sweepArc([v.x + 0.7, 2.35, HZ - 0.85], hitPt, [v.x - 0.9, 2.15, HZ - 0.55], p, 0.45, aimPt);
+          wingTipReach(rw, aimPt[0], aimPt[1], aimPt[2], 1, BAT_IK);
+          wingTipReach(lw, lerp(v.x, aimPt[0], 0.45), lerp(v.y + 1.65, aimPt[1], 0.45), lerp(v.z, aimPt[2], 0.45), 0.85, { maxScale: 1.55 });
+        } else { m.root.rotation.y = -0.9; w.rotation.set(-2.05 + 0.05 * Math.sin(t * 3), PI * 0.9, 0); w.scale.set(1, 1.1, 1.3); }
+      }
+      else if (field && b.threw && s.time - b.threw < 0.34) { const p = (s.time - b.threw) / 0.34, w = rw.g; w.rotation.set(lerp(-2.7, 0.3, ease(p)), PI, 0); w.scale.set(1, 1.1, 1.6); m.lean.rotation.x += 0.4 * Math.sin(p * PI); }
+      else if (s.hold === b || (s.play === 'ready' && b === s.pitcher)) wingTipReach(rw, o.x, o.y, o.z, 0.95, { maxScale: 1.6 });
+      if (field) {
+        const d = Math.hypot(o.x - v.x, o.z - v.z), reach = live && !s.hold && !s.toss && d < 5.5;
+        if (reach) wingTipReach(lw, o.x, clamp(o.y, 0.25, v.y + 3.4), o.z, clamp(1 - d / 6, 0.35, 0.95), MITT_IK);
+      }
     });
   } };
 }

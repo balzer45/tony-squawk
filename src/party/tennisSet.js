@@ -5,8 +5,9 @@ import { gearMaterial, merged } from '../render/gear.js';
 import { L, NET, SHOTS, SL, W1, W2 } from './tennis.js';
 import { TEAMS } from './teams.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
+import { sweepArc, wingOf, wingTipReach } from './wingReach.js';
 
-const PI = Math.PI, OUTX = W2 + 5.6, OUTZ = L + 7.4, ease = (t) => 1 - (1 - t) ** 3;
+const PI = Math.PI, OUTX = W2 + 5.6, OUTZ = L + 7.4, ease = (t) => 1 - (1 - t) ** 3, RACKET_IK = { tipZ: 1.72, tipY: -0.1, minScale: 0.9, maxScale: 1.45 };
 /** Inside, outside, a second shade of each for the stripes, and the lines. */
 const FLOOR = { hard: ['#3d6fc4', '#2f8f7a', '#4577cc', '#339681'], lawn: ['#4fae5a', '#3c8f4c', '#59b964', '#439853'], clay: ['#d0713e', '#b85c30', '#d67a47', '#be6337'], ice: ['#a9dcf2', '#7fbfe0', '#b6e4f6', '#8ac8e6'], rubber: ['#ff8fc4', '#8a5cff', '#ff9ccb', '#9468ff'] };
 const flat = (scene, c, a, b, o = 0.9) => { const m = mesh(scene, new THREE.RingGeometry(a, b, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }), 0, 0.07, 0, false); m.renderOrder = 3; m.visible = false; return m; };
@@ -31,7 +32,7 @@ export function tennisSet(s, scene, ses) {
   const N = 20, tail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), N), M = new THREE.Matrix4(), way = []; tail.frustumCulled = false; scene.add(tail);
   const rack = (c) => merged([[c, new THREE.TorusGeometry(0.42, 0.055, 10, 30).scale(1, 1.18, 1).translate(0, 1.05, 0)], ['#fff8ea', new THREE.CylinderGeometry(0.4, 0.4, 0.012, 24).rotateX(PI / 2).scale(1, 1.18, 1).translate(0, 1.05, 0)], ['#fff3d1', new THREE.CylinderGeometry(0.045, 0.045, 0.3, 10).translate(0, 0.42, 0)], [INK, new THREE.CylinderGeometry(0.065, 0.075, 0.42, 10).translate(0, 0.1, 0)]].map(([k, g]) => [k, g.rotateX(-PI / 2)])), gear = gearMaterial(), rackets = [rack(TEAMS[0]), rack(TEAMS[1])];
   const held = new Map(), hold = (i) => { const m = ses.models[i], had = held.get(i); if (had?.m === m) return had.o; const o = new THREE.Mesh(rackets[s.birds[i].team], gear), w = m.wings.find((q) => q.side < 0).g; o.castShadow = true; o.position.set(0, -0.1, -0.7); w.add(o); held.set(i, { m, o }); return o; };
-  const charge = s.birds.map(() => flat(scene, '#ffd21f', 1.18, 1.42)); let joy = 0;
+  const charge = s.birds.map(() => flat(scene, '#ffd21f', 1.18, 1.42)), aimPt = [0, 0, 0]; let joy = 0;
   return {
     update(dt, t, view) {
       const o = s.ball, live = s.play === 'live', K = SHOTS[o.kind]; ball.position.set(o.x, o.y, o.z); ball.rotation.set(o.roll, o.roll * 0.4, 0); const big = o.fierce ? 1.5 : 1.15; ball.scale.setScalar(big); shade.visible = o.y > 0; shade.position.set(o.x, 0.08, o.z); shade.scale.setScalar(1 + clamp(o.y / 6, 0, 0.8)); if (way[0] && Math.hypot(o.x - way[0][0], o.z - way[0][2]) > 4) way.length = 0; if (dt) { way.unshift([o.x, o.y, o.z]); way.length = Math.min(way.length, N); } if (!live) way.length = Math.min(way.length, 1);
@@ -39,11 +40,45 @@ export function tennisSet(s, scene, ses) {
       const F = live && s.fate && s.turn >= 0 ? s.fate : null; drop.visible = !!F; if (F) { const left = Math.max(0, F.strike.t - s.flown); drop.position.set(F.strike.x, 0.07, F.strike.z); drop.scale.setScalar(1 + left * 1.3); drop.material.color.set(K.color); } star.visible = !!(s.star && live); if (star.visible) { star.position.x = s.star.x; star.position.z = s.star.z; star.rotation.y = t * 1.2; star.scale.setScalar(1 + 0.07 * Math.sin(t * 5)); }
       joy = lerp(joy, s.phase === 'done' ? 1 : s.play === 'dead' ? 0.75 : s.rally > 9 ? 0.3 : 0.05, 1 - Math.exp(-4 * dt)); fans(t, joy); judge.rotation.y = clamp(o.z / L, -1, 1) * 0.9;
       view.forEach((v, i) => {
-        const b = s.birds[i], m = ses.models[i], R = hold(i), w = m.wings.find((q) => q.side < 0).g, ring = charge[i]; R.visible = b.role === 'on' && s.phase !== 'done'; ring.visible = !!b.prep && b.prep.key !== 'save'; if (ring.visible) { const full = b.prep.charge; ring.position.set(v.x, 0.09, v.z); ring.scale.setScalar(1.7 - 0.7 * full); ring.material.color.set(SHOTS[b.prep.kind]?.color ?? '#ffd21f'); ring.material.opacity = 0.45 + 0.5 * full; } if (!R.visible) return;
-        const q = b.swing, a = q ? s.time - q.t : 9, serving = b.id === s.server && s.play === 'toss';
-        if (a < 0.36) { const h = ease(clamp(a / 0.2, 0, 1)); w.scale.set(1, 1.1, 1.35); if (q.k === 'over') { w.rotation.set(lerp(-2.9, 0.2, h), PI, 0); m.lean.rotation.x += 0.45 * Math.sin(Math.min(1, a / 0.3) * PI); } else { m.root.rotation.y += q.side * lerp(-1.25, 1.05, h); w.rotation.set(-0.35, PI, 0); m.lean.rotation.x += 0.12; } }
-        else if (serving) { w.rotation.set(-2.7, PI, 0); w.scale.set(1, 1.1, 1.35); m.lean.rotation.x -= 0.15; } else if (b.lunge) { w.rotation.set(-0.7, PI, 0); w.scale.set(1, 1.1, 1.6); m.lean.rotation.x += 0.7; }
-        else if (b.prep) { const o2 = s.ball, high = o2.y > 2.3, c = b.prep.charge; w.scale.set(1, 1.1, 1.3); if (high) w.rotation.set(-2.6, PI, 0); else { m.root.rotation.y += ((o2.x - v.x) * (b.team ? 1 : -1) > 0 ? -1 : 1) * -(0.5 + 0.6 * c) * -1; w.rotation.set(-0.5 - 0.2 * c, PI, 0); } } else { w.rotation.set(-0.9 + 0.06 * Math.sin(t * 4 + i), PI * 0.92, 0); w.scale.set(1, 1.05, 1.2); }
+        const b = s.birds[i], m = ses.models[i], R = hold(i), rw = wingOf(m, -1), lw = wingOf(m, 1), w = rw.g, ring = charge[i]; R.visible = b.role === 'on' && s.phase !== 'done'; ring.visible = !!b.prep && b.prep.key !== 'save'; if (ring.visible) { const full = b.prep.charge; ring.position.set(v.x, 0.09, v.z); ring.scale.setScalar(1.7 - 0.7 * full); ring.material.color.set(SHOTS[b.prep.kind]?.color ?? '#ffd21f'); ring.material.opacity = 0.45 + 0.5 * full; } if (!R.visible) return;
+        const q = b.swing, a = q ? s.time - q.t : 9, serving = b.id === s.server && s.play === 'toss', holdingServe = b.id === s.server && (s.play === 'serve' || s.play === 'walk');
+        // Off-wing tip acts as the hand holding and tossing the ball on serves
+        if (holdingServe) wingTipReach(lw, o.x, o.y, o.z, 0.95, { maxScale: 1.65 });
+        else if (serving && s.t < 0.4) wingTipReach(lw, o.x, Math.min(o.y, v.y + 3.1), o.z, clamp(1 - s.t / 0.4, 0, 1) * 0.9, { maxScale: 1.75 });
+        if (a < 0.38) {
+          const p = clamp(a / 0.28, 0, 1), h = ease(p), fx = Math.sin(v.psi), fz = Math.cos(v.psi), rx = Math.cos(v.psi), rz = -Math.sin(v.psi);
+          if (q.k === 'over') m.lean.rotation.x += 0.45 * Math.sin(Math.min(1, a / 0.32) * PI);
+          else { m.root.rotation.y += q.side * lerp(-0.55, 0.95, h); m.lean.rotation.x += 0.14; if (q.hit === false) m.lean.rotation.z += q.side * 0.28 * Math.sin(p * PI); }
+          if (q.cx !== undefined) {
+            const hitPt = [q.cx, q.cy, q.cz];
+            // On a hit, the racket passes right through the ball contact point at impact (a ~ 0..0.06) and sweeps into follow-through; on a miss, it whiffs through the off-target point
+            const from = q.k === 'over'
+              ? [v.x - fx * 0.55 - rx * 0.25, v.y + 3.15, v.z - fz * 0.55 - rz * 0.25]
+              : [v.x - fx * 0.5 - rx * q.side * 1.15, clamp(q.cy + 0.1, 0.6, 2.7), v.z - fz * 0.5 - rz * q.side * 1.15];
+            const through = q.k === 'over'
+              ? [v.x + fx * 1.15 + rx * 0.65, v.y + 0.85, v.z + fz * 1.15 + rz * 0.65]
+              : [v.x + fx * 1.05 + rx * q.side * 1.15, clamp(q.cy + 0.65, 1.1, 3.2), v.z + fz * 1.05 + rz * q.side * 1.15];
+            const u = q.hit === false ? p : lerp(0.36, 1, p);
+            sweepArc(from, hitPt, through, u, 0.45, aimPt);
+            wingTipReach(rw, aimPt[0], aimPt[1], aimPt[2], 1, RACKET_IK);
+          } else {
+            w.scale.set(1, 1.1, 1.35);
+            if (q.k === 'over') w.rotation.set(lerp(-2.9, 0.2, h), PI, 0);
+            else w.rotation.set(-0.35, PI, 0);
+          }
+        }
+        else if (serving) { w.rotation.set(-2.7, PI, 0); w.scale.set(1, 1.1, 1.35); m.lean.rotation.x -= 0.15; }
+        else if (b.lunge) {
+          m.lean.rotation.x += 0.65;
+          wingTipReach(rw, o.x, clamp(o.y, 0.5, 2.6), o.z, 0.9, { ...RACKET_IK, maxScale: 1.65 });
+        }
+        else if (b.prep) {
+          const o2 = s.ball, high = o2.y > 2.3, c = b.prep.charge, side = (o2.x - v.x) * (b.team ? 1 : -1) > 0 ? -1 : 1;
+          w.scale.set(1, 1.1, 1.3);
+          if (high) w.rotation.set(-2.6, PI, 0);
+          else { m.root.rotation.y += side * (0.45 + 0.5 * c); w.rotation.set(-0.5 - 0.2 * c, PI, 0); }
+        }
+        else { w.rotation.set(-0.9 + 0.06 * Math.sin(t * 4 + i), PI * 0.92, 0); w.scale.set(1, 1.05, 1.2); }
       });
     },
   };
