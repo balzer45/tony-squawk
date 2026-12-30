@@ -10,8 +10,8 @@ import { STYLE_KEYS } from '../src/render/styles.js';
 const root = new URL('../src/', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
 test('every preset is made of values that are on offer, and each one is lighter than the last', () => {
   const list = Object.values(PRESETS); for (const p of list) { assert.deepEqual(Object.keys(p), Object.keys(CHOICES)); for (const k in CHOICES) assert.ok(CHOICES[k].includes(p[k]), k); }
-  const desk = ['ultra', 'high', 'medium', 'low', 'potato'].map((k) => PRESETS[k]); for (let i = 1; i < desk.length; i++) for (const k in CHOICES) assert.ok(desk[i][k] <= desk[i - 1][k], k);
-  assert.equal(Object.keys(PRESETS).at(-1), 'potato');
+  const desk = ['ultra', 'high', 'medium', 'low', 'potato', 'superSadPotato'].map((k) => PRESETS[k]); for (let i = 1; i < desk.length; i++) for (const k in CHOICES) assert.ok(desk[i][k] <= desk[i - 1][k], k);
+  assert.equal(Object.keys(PRESETS).at(-1), 'superSadPotato');
   for (const k in CHOICES) if (!['res', 'upscale'].includes(k)) assert.ok(PRESETS.mobile[k] <= PRESETS.medium[k], `mobile ${k}`);
   for (const k in PRESETS) assert.equal(presetOf({ ...PRESETS[k], sound: true }), k); assert.equal(presetOf({ ...PRESETS.high, smooth: 0 }), 'custom');
 });

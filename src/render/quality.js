@@ -11,6 +11,7 @@ export const PRESETS = {
   low: { res: 0.7, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0, shafts: 0, fine: 0, aniso: 1 },
   mobile: { res: 1, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.5, contact: 0, shine: 0, bloom: 0.5, shafts: 0, fine: 0, aniso: 4 },   // a small screen has few points, so it can afford all of them; the costly extras hardly show on it
   potato: { res: 0.6, upscale: 1, sharpen: 1, smooth: 0, polish: 1, shadow: 0.25, contact: 0, shine: 0, bloom: 0, shafts: 0, fine: 0, aniso: 1 },   // lightest possible scene and shadows, kept clean with cubic upscaling and edge polish
+  superSadPotato: { res: 0.6, upscale: 0, sharpen: 0, smooth: 0, polish: 0, shadow: 0.25, contact: 0, shine: 0, bloom: 0, shafts: 0, fine: 0, aniso: 1 },   // zero post-upscale/edge passes and smaller canvas for Celeron/4GB laptops
 };
 export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [2, 1, 0], sharpen: [2, 1, 0], smooth: [8, 4, 2, 0], polish: [1, 0], shadow: [2, 1, 0.5, 0.25], contact: [2, 1, 0], shine: [2, 1, 0], bloom: [1, 0.5, 0], shafts: [1, 0], fine: [1, 0], aniso: [16, 8, 4, 1] };
 /** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. cars: how the two car games look, realistic (src/motor/photo.js) or as they always did. */

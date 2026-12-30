@@ -71,7 +71,10 @@ export class Finish {
         vec3 lo=min(min(b,h),min(d,f)), hi=max(max(b,h),max(d,f)), a=min(lo,e)/max(4.*hi,vec3(1e-4)), c=(1.-max(hi,e))/min(4.*lo-4.,vec3(-1e-4)), q=max(-a,c); float k=max(-.1875,min(max(q.r,max(q.g,q.b)),0.))*uMuch; gl_FragColor=vec4(clamp((k*(b+d+f+h)+e)/(4.*k+1.),0.,1.),1.); }`);
   }
   resize(w, h) {
-    this.w = w; this.h = h; const at = (k) => [Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))]; for (const t of [this.aoA, this.aoB]) t.setSize(...at(2)); this.mips.forEach((m, i) => m.setSize(...at(2 ** (i + 1)))); for (const t of [this.ldrA, this.ldrB]) t.setSize(w, h);
+    this.w = w; this.h = h; const at = (k) => [Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))];
+    for (const t of [this.aoA, this.aoB]) t.setSize(...(Q.contact ? at(2) : [2, 2]));
+    this.mips.forEach((m, i) => m.setSize(...(Q.bloom || Q.shafts ? at(2 ** (i + 1)) : [2, 2])));
+    for (const t of [this.ldrA, this.ldrB]) t.setSize(...(this.more ? [w, h] : [2, 2]));
   }
   draw(mat, target, p = null) {
     if (target) { if (p) { target.viewport.set(Math.round(p.x * target.width), Math.round(p.y * target.height), Math.round(p.w * target.width), Math.round(p.h * target.height)); target.scissor.copy(target.viewport); } else target.viewport.set(0, 0, target.width, target.height); target.scissorTest = !!p; }
