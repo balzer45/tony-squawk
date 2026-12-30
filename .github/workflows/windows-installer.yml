@@ -8,10 +8,11 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
+          package-manager-cache: false
       - name: Install electron-builder
         run: npm install --no-save --no-package-lock electron-builder@26.18.0
       - name: Build per-user installer
@@ -22,10 +23,10 @@ jobs:
         shell: pwsh
         run: |
           $app = "dist-desktop\win-unpacked\resources\app"
-          foreach ($f in @("index.html", "src\main.js", "src\vendor\three\utils\BufferGeometryUtils.js", "node_modules\three\build\three.module.js", "node_modules\three\build\three.core.js", "data\version.json", "desktop\main.mjs", "desktop\preload.cjs", "server.mjs", "tools\moza.mjs")) { "$f -> $(Test-Path (Join-Path $app $f))" }
+          foreach ($f in @("index.html", "src\main.js", "src\vendor\three\utils\BufferGeometryUtils.js", "node_modules\three\build\three.module.js", "node_modules\three\build\three.core.js", "data\version.json", "desktop\main.mjs", "desktop\prefs.mjs", "desktop\preload.cjs", "server.mjs", "tools\moza.mjs")) { "$f -> $(Test-Path (Join-Path $app $f))" }
           "top: " + ((Get-ChildItem $app | Select-Object -ExpandProperty Name) -join ", ")
           "node_modules: " + ((Get-ChildItem (Join-Path $app "node_modules") -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", ")
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: tony-squawk-windows-installer
           path: dist-desktop/*.exe

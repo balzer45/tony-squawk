@@ -107,3 +107,23 @@ test('Electron fullscreen preference persists and opens BrowserWindow in the sav
   assert.match(preloadSrc, /setFullscreen:\s*\(on\)\s*=>\s*ipcRenderer\.send\('tony-set-fullscreen',\s*!!on\)/);
   assert.match(fullSrc, /desktop\(\)\?\.setFullscreen/);
 });
+
+test('desktop installer workflows use Node 24 actions and verify desktop/prefs.mjs', () => {
+  for (const name of ['desktop-installers.yml', 'windows-installer.yml']) {
+    const yml = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(yml, /actions\/(checkout|setup-node|upload-artifact)@v4/, `${name} still uses deprecated @v4 action`);
+    assert.match(yml, /actions\/checkout@v6/);
+    assert.match(yml, /actions\/setup-node@v6/);
+    assert.match(yml, /actions\/upload-artifact@v6/);
+    assert.match(yml, /desktop[\\/]prefs\.mjs/);
+  }
+});
+
+test('controller menu navigation routes to #cloud-modal when open', () => {
+  const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const cloudSrc = readFileSync(new URL('../src/net/cloudSync.js', import.meta.url), 'utf8');
+  assert.match(mainSrc, /const activeMenu = \(\) => document\.getElementById\('cloud-modal'\) \?\? panel/);
+  assert.match(mainSrc, /activeMenu\(\) !== panel/);
+  assert.match(cloudSrc, /id="cs-sync" data-first/);
+  assert.match(cloudSrc, /id="cs-user" data-first/);
+});

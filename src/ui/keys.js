@@ -1,7 +1,7 @@
 // A keyboard on the screen, for whoever holds a controller. It writes into an ordinary text field, so a real keyboard goes on working next to it.
 import { familyOf, padWords } from '../input/pads.js';
 const LETTERS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm,.?'], SIGNS = ['1234567890', '!?.,:;-_/@', '()&+=*"\'#%', '$~[]<>^|\\`'];
-export const COLS = 10, isText = (el) => el?.tagName === 'INPUT' && ['', 'text', null, undefined].includes(el.getAttribute?.('type')) && !el.disabled && !el.readOnly;
+export const COLS = 10, isText = (el) => el?.tagName === 'INPUT' && ['', 'text', 'password', 'url', null, undefined].includes(el.getAttribute?.('type')) && !el.disabled && !el.readOnly;
 /** Which key is where. Every row is ten wide: { k: what it does, t: what it says, at, w }. */
 export function rowsOf(signs, send) { return [...(signs ? SIGNS : LETTERS).map((r) => [...r].map((c, i) => ({ k: 'type', t: c, at: i, w: 1 }))), [['caps', 'Capitals'], ['signs', signs ? 'Letters' : 'Signs'], ['space', 'Space'], ['del', 'Delete'], ['send', send]].map(([k, t], i) => ({ k, t, at: i * 2, w: 2 }))]; }
 /** From one key to the next one in a direction. Past an edge it comes back in on the other side. */
@@ -25,8 +25,8 @@ export function createKeys({ esc }) {
   function end(sure) { const f = o.done, was = field; shut(); if (sure !== null && was?.isConnected) was.dispatchEvent(new Event('change', { bubbles: true })); f?.(sure); }
   function shut() { el.hidden = true; el.remove(); field?.removeAttribute('inputmode'); field = null; o = {}; drawn = ''; }
   function draw() {
-    if (!field) return; const R = rows(), up = big(), key = `${signs}${up}${at}${extra}${o.loose ? field.value : ''}`; if (key === drawn) return; drawn = key; const w = (n) => esc(padWords(n, o.family)), [ok, back] = o.swap ? ['Circle', 'Cross'] : ['Cross', 'Circle'];
-    el.innerHTML = `${o.loose ? `<div class="osk-text">${esc(field.value)}<i></i></div>` : ''}<div class="osk-keys">${R.map((r, y) => r.map((q, x) => `<button type="button" tabindex="-1" data-k="${y},${x}" class="${extra < 0 && y === at[0] && x === at[1] ? 'on' : ''}${q.w > 1 ? ' wide' : ''}${q.k === 'caps' && up ? ' set' : ''}" style="grid-column:${q.at + 1}/span ${q.w}">${esc(q.k === 'type' && up ? q.t.toUpperCase() : q.t)}</button>`).join('')).join('')}</div><div class="osk-help">${[[ok, 'type'], ['Square', 'delete'], ['Triangle', 'space'], ['L1', 'capitals'], ['R2', (o.send ?? 'Done').toLowerCase()], [back, o.leave ?? 'close']].map(([n, t]) => `<span><b>${w(n)}</b> ${esc(t)}</span>`).join('')}</div>`;
+    if (!field) return; const R = rows(), up = big(), shown = field.type === 'password' ? '•'.repeat(field.value.length) : field.value, key = `${signs}${up}${at}${extra}${o.loose ? shown : ''}`; if (key === drawn) return; drawn = key; const w = (n) => esc(padWords(n, o.family)), [ok, back] = o.swap ? ['Circle', 'Cross'] : ['Cross', 'Circle'];
+    el.innerHTML = `${o.loose ? `<div class="osk-text">${esc(shown)}<i></i></div>` : ''}<div class="osk-keys">${R.map((r, y) => r.map((q, x) => `<button type="button" tabindex="-1" data-k="${y},${x}" class="${extra < 0 && y === at[0] && x === at[1] ? 'on' : ''}${q.w > 1 ? ' wide' : ''}${q.k === 'caps' && up ? ' set' : ''}" style="grid-column:${q.at + 1}/span ${q.w}">${esc(q.k === 'type' && up ? q.t.toUpperCase() : q.t)}</button>`).join('')).join('')}</div><div class="osk-help">${[[ok, 'type'], ['Square', 'delete'], ['Triangle', 'space'], ['L1', 'capitals'], ['R2', (o.send ?? 'Done').toLowerCase()], [back, o.leave ?? 'close']].map(([n, t]) => `<span><b>${w(n)}</b> ${esc(t)}</span>`).join('')}</div>`;
     const list = o.extras?.() ?? []; list.forEach((b, i) => b.classList.toggle('lit', i === extra));
   }
   el.addEventListener('pointerdown', (e) => e.preventDefault());   // the field keeps the caret

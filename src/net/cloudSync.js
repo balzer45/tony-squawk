@@ -239,8 +239,13 @@ export function openCloudModal(cloud, { store, flock, firstTime = false, onSynce
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 
+  const prevFocus = document.activeElement;
+  const onEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', onEsc);
   const close = () => {
+    document.removeEventListener('keydown', onEsc);
     overlay.remove();
+    if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true });
     onClose();
   };
 
@@ -265,7 +270,7 @@ export function openCloudModal(cloud, { store, flock, firstTime = false, onSynce
         <p style="margin:0 0 14px;font-size:14px;opacity:.85">Your save slots, leagues, and flamingos sync automatically across devices. Last sync: ${esc(when)}.</p>
         ${statusMsg ? `<p style="margin:0 0 12px;font-size:14px;color:${statusErr ? '#ff9b8f' : '#8ef5a8'}">${esc(statusMsg)}</p>` : ''}
         <div class="stack">
-          <button type="button" class="main" id="cs-sync" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button>
+          <button type="button" class="main" id="cs-sync" data-first ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button>
           <button type="button" id="cs-logout" ${busy ? 'disabled' : ''}>Sign out</button>
           <button type="button" id="cs-close">Close</button>
         </div>
@@ -290,6 +295,7 @@ export function openCloudModal(cloud, { store, flock, firstTime = false, onSynce
         render();
       });
       card.querySelector('#cs-close')?.addEventListener('click', close);
+      (card.querySelector('[data-first]:not(:disabled)') ?? card.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
       return;
     }
 
@@ -305,7 +311,7 @@ export function openCloudModal(cloud, { store, flock, firstTime = false, onSynce
       </div>
       <form id="cs-form" class="stack" style="gap:10px">
         <label style="display:grid;gap:4px;font-size:14px">Username
-          <input id="cs-user" type="text" autocomplete="username" minlength="3" maxlength="24" placeholder="e.g. flamingo_king" required style="padding:10px 12px;border-radius:10px;border:2px solid #7d4aa3;background:#240d3a;color:#fff3d1;font:inherit">
+          <input id="cs-user" data-first type="text" autocomplete="username" minlength="3" maxlength="24" placeholder="e.g. flamingo_king" required style="padding:10px 12px;border-radius:10px;border:2px solid #7d4aa3;background:#240d3a;color:#fff3d1;font:inherit">
         </label>
         <label style="display:grid;gap:4px;font-size:14px">Password
           <input id="cs-pass" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" minlength="6" maxlength="128" placeholder="${mode === 'login' ? 'Your password' : 'At least 6 characters'}" required style="padding:10px 12px;border-radius:10px;border:2px solid #7d4aa3;background:#240d3a;color:#fff3d1;font:inherit">
@@ -357,6 +363,7 @@ export function openCloudModal(cloud, { store, flock, firstTime = false, onSynce
         render();
       }
     });
+    (card.querySelector('[data-first]:not(:disabled)') ?? card.querySelector('button:not(:disabled),input:not(:disabled)'))?.focus({ preventScroll: true });
   };
 
   cloud.loadConfig().finally(render);

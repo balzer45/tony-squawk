@@ -574,33 +574,36 @@ let mouse = false, slid = 0;
 const useMouse = (on) => { mouse = on; slid = 0; document.body.classList.toggle('pad', !on); };
 addEventListener('pointerdown', () => useMouse(true)); addEventListener('pointermove', (e) => { if (!mouse && (slid += Math.abs(e.movementX) + Math.abs(e.movementY)) > 6) useMouse(true); });   // a bumped desk is not a mouse in use
 // ---------- controller focus: move to the nearest control in the pressed direction
+const activeMenu = () => document.getElementById('cloud-modal') ?? panel;
 function menuNav(m) {
-  if (panel.hidden) return;
+  const root = activeMenu(), modal = root !== panel;
+  if (panel.hidden && !modal) return;
   if (m.up || m.down || m.left || m.right || m.ok || m.back) {
-    const lost = !panel.contains(document.activeElement), next = panel.querySelector('.say [data-do=next]'), blind = mouse || lost; useMouse(false);
-    if (lost) (lastIn?.isConnected ? lastIn : panel.querySelector('[data-first]') ?? panel.querySelector('button'))?.focus();   // a click on an empty spot had let go of it
+    const lost = !root.contains(document.activeElement), next = root.querySelector('.say [data-do=next]'), blind = mouse || lost; useMouse(false);
+    if (lost) (!modal && lastIn?.isConnected ? lastIn : root.querySelector('[data-first]') ?? root.querySelector('button:not(:disabled),input:not(:disabled)'))?.focus();   // a click on an empty spot had let go of it
     if (blind && m.ok && next) next.focus(); else if (blind && !m.back) return document.activeElement?.scrollIntoView({ block: 'nearest' });   // show where you are before anything moves or gets pressed
   }
-  if (m.scroll) (panel.querySelector('.tall') ?? panel).scrollTop += m.scroll * 16;      // right stick
+  if (m.scroll) (root.querySelector('.tall,.card') ?? root).scrollTop += m.scroll * 16;      // right stick
   const dir = m.up ? [0, -1] : m.down ? [0, 1] : m.left ? [-1, 0] : m.right ? [1, 0] : null, cur = document.activeElement;
-  if (dir && !dir[1] && cur?.type === 'range' && panel.contains(cur)) return;      // a slider takes left and right itself
-  if (dir && cur?.closest('.pick')) { const all = [...panel.querySelectorAll('.pick button')]; all[all.indexOf(cur) + (dir[1] || 0)]?.focus(); }   // a list goes in order, whatever its last button floats over
+  if (dir && !dir[1] && cur?.type === 'range' && root.contains(cur)) return;      // a slider takes left and right itself
+  if (dir && cur?.closest('.pick')) { const all = [...root.querySelectorAll('.pick button')]; all[all.indexOf(cur) + (dir[1] || 0)]?.focus(); }   // a list goes in order, whatever its last button floats over
   else if (dir) {
-    const all = [...panel.querySelectorAll('button,input,summary')].filter((e) => e.offsetParent !== null), a = (panel.contains(cur) && cur !== panel ? cur : all[0]).getBoundingClientRect(); let best = null, bs = Infinity;
+    const all = [...root.querySelectorAll('button:not(:disabled),input:not(:disabled),summary')].filter((e) => e.offsetParent !== null), a = (root.contains(cur) && cur !== root ? cur : all[0])?.getBoundingClientRect(); if (!a) return; let best = null, bs = Infinity;
     for (const e of all) { if (e === cur) continue; const b = e.getBoundingClientRect();
       const along = dir[1] ? (dir[1] > 0 ? b.top - a.bottom : a.top - b.bottom) : dir[0] > 0 ? b.left - a.right : a.left - b.right; if (along < -4) continue;
       const off = dir[1] ? Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(b.left - a.left) * 0.1 : Math.max(0, b.top - a.bottom, a.top - b.bottom) * 8, sc = along + off * 2; if (sc < bs) { bs = sc; best = e; } }
     best?.focus();
   }
   if (m.ok) document.activeElement?.click?.();
-  if (m.back) panel.querySelector('[data-do=resume]')?.click() ?? panel.querySelector('[data-do=back]')?.click();
+  if (m.back) (modal ? root.querySelector('[data-do=back],#cs-close,#cs-skip') : root.querySelector('[data-do=resume]') ?? root.querySelector('[data-do=back]'))?.click();
 }
 
 /** Text fields of the menus, with a controller: a press on one brings up the keys. True while they are there. */
-const keys = createKeys({ esc }); panel.addEventListener('keydown', (e) => { if (keys.on && e.isTrusted) keys.shut(); });
+const keys = createKeys({ esc }); document.addEventListener('keydown', (e) => { if (keys.on && e.isTrusted) keys.shut(); });
 function keysOn(m, dt) {
-  if (keys.on && (panel.hidden || !panel.contains(keys.field))) keys.shut(); if (keys.on) { const L = input.slots.filter((q) => q.index >= 0), B = { du: BTN.UP, dd: BTN.DOWN, dl: BTN.LEFT, dr: BTN.RIGHT, jump: BTN.CROSS, circle: BTN.CIRCLE, sq: BTN.SQUARE, tri: BTN.TRIANGLE, l1: BTN.L1, r2: BTN.R2 }, far = (k) => L.reduce((a, q) => (Math.abs(q[k] ?? 0) > Math.abs(a) ? q[k] : a), 0); keys.tick({ ...Object.fromEntries(Object.entries(B).map(([k, b]) => [k, L.some((q) => q.prev?.[b])])), mx: far('stickX'), my: -far('stickY') }, dt); /* straight from the controllers: players hear nothing of them while a menu is up */ return true; }
-  const el = document.activeElement; if (!m.ok || mouse || panel.hidden || !panel.contains(el) || !isText(el)) return false; const slot = input.slots.find((s) => s.index >= 0); if (!slot) return false; keys.open(el, { loose: true, id: slot.id, send: 'Done' }); return true;
+  const root = activeMenu(), modal = root !== panel;
+  if (keys.on && ((panel.hidden && !modal) || !root.contains(keys.field))) keys.shut(); if (keys.on) { const L = input.slots.filter((q) => q.index >= 0), B = { du: BTN.UP, dd: BTN.DOWN, dl: BTN.LEFT, dr: BTN.RIGHT, jump: BTN.CROSS, circle: BTN.CIRCLE, sq: BTN.SQUARE, tri: BTN.TRIANGLE, l1: BTN.L1, r2: BTN.R2 }, far = (k) => L.reduce((a, q) => (Math.abs(q[k] ?? 0) > Math.abs(a) ? q[k] : a), 0); keys.tick({ ...Object.fromEntries(Object.entries(B).map(([k, b]) => [k, L.some((q) => q.prev?.[b])])), mx: far('stickX'), my: -far('stickY') }, dt); /* straight from the controllers: players hear nothing of them while a menu is up */ return true; }
+  const el = document.activeElement; if (!m.ok || mouse || (panel.hidden && !modal) || !root.contains(el) || !isText(el)) return false; const slot = input.slots.find((s) => s.index >= 0); if (!slot) return false; keys.open(el, { loose: true, id: slot.id, send: 'Done' }); return true;
 }
 
 /** Hold left or right on a pad to move the slider under the highlight; it speeds up the longer you hold. */
@@ -622,13 +625,13 @@ for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!gon
 const soundOn = () => { if (!gone && audio.ctx?.state !== 'running' && navigator.userActivation?.hasBeenActive !== false) audio.start(); };
 if (!new URLSearchParams(location.search).has('debug')) { const probe = new AudioContext(); setTimeout(() => { if (probe.state === 'running' && !gone) audio.start(); probe.close(); }, 400); }
 /** A menu is up: whatever is pressed belongs to it, and the game behind it feels nothing. */
-const covered = () => state !== 'race' || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
+const covered = () => state !== 'race' || activeMenu() !== panel || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
 let wasLive = false, calm = 0;   // calm: until then a menu that came up by itself takes no yes or no, so nobody hammering a button picks something unseen
 function tick(dt, time) {
   const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
-  if (state !== 'paused') input.only = null; if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (keysOn(m, dt)) { /* the keys on the screen have the controller */ } else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
+  if (state !== 'paused') input.only = null; if (activeMenu() !== panel) { if (!keysOn(m, dt)) menuNav(m); } else if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (keysOn(m, dt)) { /* the keys on the screen have the controller */ } else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
   watchFocus(); crier.tick(dt); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); runPirates(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
   post.dt = dt; advanceTrip(moving ? dt : 0, settings.trip === 'full' ? 1 : 0.15); hud.clear();
