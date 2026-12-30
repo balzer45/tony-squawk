@@ -4,10 +4,52 @@ import { clamp, lerp } from '../core/math.js';
 import { merged, gearMaterial } from '../render/gear.js';
 import { SHAPES } from './brawlSet.js';
 import { BASES, BEHIND, FENCE, MOUND, SIDES, WALL } from './baseball.js';
+import { Flair, point } from './hoopsFlair.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
 import { sweepArc, wingOf, wingTipReach } from './wingReach.js';
 
-const PI = Math.PI, HZ = BASES[0].z, ease = (t) => 1 - (1 - t) ** 3, BAT_IK = { tipZ: 1.76, tipY: -0.12, minScale: 0.95, maxScale: 1.45 }, MITT_IK = { tipZ: 1.18, tipY: -0.12, minScale: 0.95, maxScale: 2.0 };
+const PI = Math.PI, { sin, abs } = Math, HZ = BASES[0].z, c01 = (v) => clamp(v, 0, 1), ease = (t) => 1 - (1 - t) ** 3, both = (o, u, f) => (k) => point(k, o, u, f), BAT_IK = { tipZ: 1.76, tipY: -0.12, minScale: 0.95, maxScale: 1.45 }, MITT_IK = { tipZ: 1.18, tipY: -0.12, minScale: 0.95, maxScale: 2.0 };
+
+/** Full-body animations for Arcade Baseball: pitcher windup/delivery, diving dash grabs, bobbles, tags, HR trots, and strikeouts. */
+export function baseballPose(s, b, v, t) {
+  if (!b || s.phase === 'done') return null;
+  const live = s.play === 'live', field = b.team !== s.bat;
+  if (field && b === s.pitcher && b.threw && s.time - b.threw < 0.62) {
+    const u = c01((s.time - b.threw) / 0.62), wind = u < 0.25 ? u / 0.25 : 0, thr = c01((u - 0.18) / 0.38), out = 1 - c01((u - 0.65) / 0.35);
+    return { up: (0.18 * wind - 0.22 * thr) * out, pitch: (-0.28 * wind + 0.52 * thr) * out, twist: lerp(0.55, -0.75, ease(thr)) * out, hip: (q) => (q > 0 ? lerp(1.15, 0.8, thr) : lerp(-0.2, -0.55, thr)) * out, knee: (q) => (q > 0 ? lerp(1.45, 0.25, thr) : 0.45) * out, wing: (q) => (q < 0 ? point(q, 0.4, lerp(1, -0.25, ease(thr)), lerp(-0.5, 1, ease(thr))) : point(q, 0.85, 0.25, -0.3)), reach: 1.6, arms: out, legs: 0.85 * out };
+  }
+  if (field && live && b.dashT > 0) {
+    const k = c01(b.dashT / 0.22);
+    return { flip: 0.95 * k, up: -0.34 * k, hip: (q) => -0.45 * k + 0.1 * q, knee: () => 0.2, wing: (q) => (q > 0 ? point(q, 0.25, 0.25, 1) : point(q, 0.85, 0.1, -0.65)), reach: 1.65, arms: k, neck: (q) => [0, 0.1 * q, -0.35 * q * k] };
+  }
+  if (field && b.fumble > s.time) {
+    const u = c01(1 - (b.fumble - s.time) / 0.7), k = sin(u * PI), wob = sin(t * 16 + b.id);
+    return { up: -0.18 * k, pitch: -0.24 * k, roll: 0.3 * wob * k, twist: 0.35 * wob * k, wing: both(0.95, 0.35, 0.4), arms: 0.85 * k, legs: 0 };
+  }
+  if (field && b.tagT > 0) {
+    const u = c01(1 - b.tagT / 0.34), k = sin(u * PI);
+    return { up: -0.32 * k, pitch: 0.46 * k, twist: lerp(-0.6, 0.8, ease(u)) * k, wing: (q) => (q > 0 ? point(q, 0.2, -0.35, 1) : point(q, 0.9, 0.2, -0.5)), reach: 1.65, arms: k, legs: 0.55 * k };
+  }
+  if (field && b.catchT > 0) {
+    const u = c01(1 - b.catchT / 0.34), k = sin(u * PI);
+    return { up: -0.18 * k, pitch: -0.16 * k, wing: (q) => (q > 0 ? point(q, 0.25, 0.5, 0.8) : point(q, 0.7, 0.15, 0.5)), arms: 0.85 * k, legs: 0 };
+  }
+  if (b.kT > 0) {
+    const k = c01(b.kT / 0.75);
+    return { up: -0.16 * k, pitch: 0.34 * k, wing: both(0.45, -0.85, 0.15), arms: 0.85 * k, legs: 0.4 * k, neck: (q) => [0, -0.5 * k * q, 0.25 * k * q], head: [0.55 * k, 0.2 * sin(t * 4), 0] };
+  }
+  if (b.joyT > 0) {
+    const k = c01(b.joyT / 0.65);
+    return { up: 0.28 * abs(sin(t * 8 + b.id)) * k, pitch: -0.14 * k, wing: (q) => (q < 0 ? point(q, 0.4, 1, 0.35) : point(q, 0.85, 0.4, 0.1)), arms: k, legs: 0 };
+  }
+  if (s.homer && b.team === s.bat) {
+    return { up: b.role === 'bench' ? 0.36 * abs(sin(t * 7 + b.id)) : 0, pitch: -0.14, wing: both(0.55, 1, 0.2 + 0.25 * sin(t * 11 + b.id)), arms: 0.95, legs: 0, neck: (q) => [0, 0.2 * q, 0] };
+  }
+  if (field && (s.play === 'ready' || s.play === 'pitch') && b !== s.pitcher) {
+    return { up: -0.18, pitch: 0.2, hip: (q) => 0.35 + 0.1 * q, knee: () => 0.55, wing: both(0.8, -0.2, 0.5), arms: 0.7, legs: 0.75 };
+  }
+  return null;
+}
 
 export function baseballSet(s, scene, ses) {
   calmLand(ses, '#5c4a96', '#64529e');
@@ -30,8 +72,8 @@ export function baseballSet(s, scene, ses) {
   const under = flat(INK, 0, 0.42, 0.5), drop = flat('#ffd21f', 0.9, 1.2, 0.85), aim = flat('#ffd21f', 0.4, 0.5, 0.95), spot = flat('#ffffff', 0.3, 0.36, 0.9), zone = mesh(scene, new THREE.PlaneGeometry(1.36, 1.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }), 0, 1.75, HZ, false); under.rotation.x = drop.rotation.x = -PI / 2;
   const chick = merged([['#ffd84a', new THREE.SphereGeometry(0.62, 18, 14).translate(0, 0.85, 0)], ['#ffe27a', new THREE.SphereGeometry(0.42, 16, 12).translate(0, 1.55, 0.16)], ['#ff7a14', new THREE.ConeGeometry(0.13, 0.32, 10).rotateX(PI / 2).translate(0, 1.52, 0.7)], ...[-1, 1].flatMap((k) => [['#1b1022', new THREE.SphereGeometry(0.07, 10, 8).translate(k * 0.18, 1.66, 0.52)], ['#ff7a14', new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8).translate(k * 0.22, 0.25, 0)], ['#ff7a14', new THREE.BoxGeometry(0.22, 0.07, 0.36).translate(k * 0.22, 0.035, 0.08)]])]), chicks = [0, 1, 2, 3].map(() => mesh(scene, chick, gearMaterial(), 0, -9, 0));
   const models = ses.models, bat = merged(SHAPES.bat()), mitt = merged([['#9a5a2c', new THREE.SphereGeometry(0.36, 16, 12).scale(1, 0.55, 1.1).translate(0, 0, -0.2)], ...[-0.26, -0.09, 0.09, 0.26].map((x) => ['#b26a36', new THREE.CapsuleGeometry(0.085, 0.3, 3, 8).rotateX(PI / 2).translate(x, 0, -0.6)])]), hold = models.map((m) => ['R', 'L'].map((k) => { const w = m.wings.find((q) => (k === 'R' ? q.side < 0 : q.side > 0)).g, o = new THREE.Mesh(k === 'R' ? bat : mitt, gearMaterial()); o.castShadow = true; o.position.set(0, -0.12, -0.78); o.visible = false; w.add(o); return o; }));
-  const aimPt = [0, 0, 0]; let joy = 0;
-  return { update(dt, t, view) {
+  const flairs = [], aimPt = [0, 0, 0]; let joy = 0;
+  return { flair: (i, v, dt, t) => (s.phase === 'done' ? null : (flairs[i] ??= new Flair()).step(baseballPose(s, s.birds[i], v, t), dt)), update(dt, t, view) {
     const o = s.ball, live = s.play === 'live', q = s.pitch; ball.position.set(o.x, o.y, o.z); ball.rotation.set(o.spin, o.spin * 0.6, 0); ball.scale.setScalar(live ? 1.7 : 1); under.visible = live || s.play === 'dead'; under.position.set(o.x, 0.09, o.z); joy = lerp(joy, s.homer || s.phase === 'done' ? 1 : live ? 0.35 : 0.1, 1 - Math.exp(-3 * dt));
     let land = null; if (live && !s.landed && !s.hold && !s.toss && !s.homer) land = s.path.find((p) => p.t > s.t && p.y < 0.4); drop.visible = !!land && Math.hypot(land.x, land.z - HZ) < FENCE; if (drop.visible) { drop.position.set(land.x, 0.1, land.z); drop.scale.setScalar(1 + 0.9 * clamp(land.t - s.t, 0, 2)); }
     // The ring closes on the spot where the pitch will cross. Swing as it meets the dot.

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math.js';
 import { merged } from '../render/gear.js';
-import { point } from './hoopsFlair.js';
+import { Flair, point } from './hoopsFlair.js';
 import { shirt } from './hoopsSet.js';
 import { BALL, GH, GW, dir } from './pitch.js';
 import { deep, hue, sideName } from './teams.js';
@@ -15,19 +15,25 @@ const KEEPERS = [{ color: '#d8ff3a', trim: '#2a0d3f' }, { color: '#ffa61a', trim
 
 /** How a bird holds itself: v is the bird as it is drawn, in a replay too. */
 export function poseOf(s, v, t) {
+  const b = s.birds?.[v.id] ?? v, stun = v.stun ?? b.stun ?? 0, bumpT = v.bumpT ?? b.bumpT ?? 0, trapT = v.trapT ?? b.trapT ?? 0, callT = v.call ?? b.call ?? 0;
   if (v.fallen > 0) { const k = c01(v.fallen / 0.3); return { flip: 1.35 * k, up: 0.02, hip: (q) => 0.4 * q, knee: () => 0.5, wing: both(1, 0.3, 0.6) }; }
   if (v.dT >= 0) { const k = ease(c01(v.dT / 0.24)), way = -v.dS * dir(s, v.team), high = c01(v.dY / 3.2), end = c01((v.dT - 0.8) / 0.3); return { wheel: -way * 1.35 * k * (1 - end), dx: way * 0.5 * k * (1 - end), up: (0.15 + high * 1.1) * k * (1 - c01((v.dT - 0.5) / 0.3)), hip: (q) => (q === way ? -0.35 : 0.8), knee: (q) => (q === way ? 0.15 : 1.1), wing: (q) => point(q, 0.25, 1, 0.12), reach: 1.75, arms: k * (1 - end) }; }
   if (v.lT >= 0) { const k = ease(c01(v.lT / 0.12)); return v.lS ? { flip: -0.95 * k, up: -0.62 * k, hip: (q) => (q > 0 ? 1.15 : 0.35) * k, knee: (q) => (q > 0 ? 0.02 : 1.5) * k, wing: both(0.9, -0.1, -0.7), arms: k, neck: (q) => [0, 0.05 * q, 0.35 * q * k] } : { pitch: 0.25 * k, up: -0.2 * k, hip: (q) => (q > 0 ? 1.1 : -0.3) * k, knee: (q) => (q > 0 ? 0.05 : 0.7) * k, wing: both(0.8, 0.1, -0.4), arms: k * 0.8 }; }
   if (v.kickT > 0) {
     if (v.kickK === 'head') { const u = c01(1 - v.kickT / 0.4), snap = sin(u * PI); return { pitch: lerp(-0.45, 0.65, ease(u)), hip: (q) => -0.3 + 0.2 * q, knee: () => 0.9 * snap, wing: both(0.9, 0.35, -0.3), neck: (q) => [0, 0.1 * q, lerp(-0.4, 0.6, ease(u)) * q], head: [lerp(-0.4, 0.7, ease(u)), 0, 0] }; }
+    if (v.kickK === 'throw') { const u = c01(1 - v.kickT / 0.34), k = ease(u); return { pitch: lerp(-0.35, 0.42, k) * (1 - 0.5 * u), wing: both(0.18, lerp(1, 0.05, k), lerp(-0.2, 1, k)), reach: 1.55, arms: 1 - 0.4 * u, legs: 0.35, neck: (q) => [0, 0.1 * q, 0.25 * q * k] }; }
     const u = c01(1 - v.kickT / 0.34), leg = u < 0.12 ? -0.9 : lerp(-0.6, 1.55, ease(c01((u - 0.1) / 0.35))) * (1 - 0.6 * c01((u - 0.6) / 0.4)), out = 1 - c01((u - 0.7) / 0.3); return { pitch: -0.22 * out, twist: -0.35 * sin(u * PI), hipShare: out, kneeShare: out, hip: (q) => (q > 0 ? leg : -0.15), knee: (q) => (q > 0 ? (u < 0.12 ? 1.3 : 0.08) : 0.3), wing: (q) => point(q, 1, 0.35, q > 0 ? -0.7 : 0.7), arms: out };
   }
+  if (stun > 0) { const k = c01(stun * 2.2), wob = sin(t * 14 + v.id); return { up: -0.22 * k, pitch: 0.28 * k, roll: 0.36 * k * wob, twist: 0.32 * k * wob, wing: both(1, 0.35 * k, -0.25), arms: 0.85 * k, legs: 0.45 * k, neck: (q) => [0.3 * wob * k * q, -0.15 * k * q, 0] }; }
+  if (bumpT > 0) { const k = sin(c01(1 - bumpT / 0.32) * PI), side = v.id % 2 ? 1 : -1; return { up: -0.15 * k, pitch: -0.24 * k, roll: 0.32 * side * k, twist: 0.42 * side * k, wing: both(1, 0.28, -0.3), arms: 0.85 * k, legs: 0, neck: (q) => [0.22 * side * k * q, 0, -0.2 * k * q] }; }
   const o = s.ball, Q = s.play === 'set' ? s.set : null; if (o.by === v.id && o.hand) return { wing: (q) => point(q, 0.05, 0.05, 1), arms: 1, legs: 0 };
   if (Q?.k === 'throw' && Q.id === v.id) return { pitch: -0.25, wing: (q) => point(q, 0.12, 1, -0.1), reach: 1.4 };
   if (v.joy > 0) return { up: 0.45 * abs(sin(t * 7 + v.id)), wing: both(0.55, 1, 0.2 + 0.3 * sin(t * 13 + v.id)), neck: (q) => [0, 0.2 * q, 0] };
   if (v.trickT > 0) return { roll: 0.32 * (v.trick === 2 ? sin(v.trickT * 18) : 0.4), wing: both(0.9, 0.2, 0), arms: 0.7 };
+  if (trapT > 0) { const k = sin(c01(1 - trapT / 0.28) * PI); return { up: -0.14 * k, pitch: -0.16 * k, wing: both(0.95, 0.1, 0.25), arms: 0.75 * k, legs: 0 }; }
   if (v.seat === 0 && s.play !== 'dead' && o.x * -dir(s, v.team) > 12) return { up: -0.2, wing: both(0.85, -0.1, 0.6), legs: 0, arms: 0.85 };
   if (v.shield) return { up: -0.14, legs: 0, wing: both(1, 0, -0.35), arms: 0.9 }; if (v.contain) return { up: -0.18, legs: 0, wing: both(0.9, -0.15, 0.2), arms: 0.7 };
+  if (callT > 0) return { wing: (q) => (q > 0 ? point(q, 0.35 + 0.25 * sin(t * 10 + v.id), 1, 0.25) : point(q, 0.85, 0.1, 0.2)), arms: 0.85, legs: 0, neck: (q) => [0, 0.2 * q, 0] };
   return null;
 }
 
@@ -55,9 +61,9 @@ export function pitchSet(s, scene, ses) {
   const ball = mesh(scene, new THREE.SphereGeometry(BALL, 26, 18), paint('#ffffff', { map: skin, roughness: 0.45 })), ring = (p, q, c, o, k = 40) => { const m = new THREE.Mesh(new THREE.RingGeometry(p, q, k).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = 3; m.visible = false; scene.add(m); return m; }, under = ring(0, 0.4, INK, 0.5), drop = ring(1, 1.3, '#ffd21f', 0.9), want = ring(1.35, 1.6, '#fff3d1', 0.85);
   const arrow = mesh(scene, merged([['#ffffff', new THREE.BoxGeometry(0.4, 0.06, 4).translate(0, 0, 2)], ['#ffffff', new THREE.ConeGeometry(0.9, 1.6, 3).rotateX(PI / 2).scale(1, 0.06, 1).translate(0, 0, 4.7)]]), new THREE.MeshBasicMaterial({ color: '#ffd21f' }), 0, 0.12, 0, false);
   const worn = [], dress = (i) => { const q = s.birds[i], m = ses.models[i]; if (!m.hull) return; if (worn[i]?.m === m) m.hull.remove(worn[i].o); const kit = q.seat === 0 ? KEEPERS[q.team] : { color: hue(s, q.team), trim: s.clubs?.[q.team]?.trim ?? '#fff3d1' }; const o = shirt(m, kit, q.number); o.scale.multiplyScalar(1.07); worn[i] = { m, seat: q.seat, o }; }; s.birds.forEach((_, i) => dress(i));
-  let joy = 0.2, last = 0; const spot = new THREE.Vector3(), P = new THREE.Vector3(), axis = new THREE.Vector3(), turn = new THREE.Quaternion();
+  let joy = 0.2, last = 0; const flairs = [], spot = new THREE.Vector3(), P = new THREE.Vector3(), axis = new THREE.Vector3(), turn = new THREE.Quaternion();
   return {
-    focus: () => spot, dress, flair: (i, v, dt, t) => (s.phase === 'done' ? null : poseOf(s, v, t)),
+    focus: () => spot, dress, flair: (i, v, dt, t) => (s.phase === 'done' ? null : (flairs[i] ??= new Flair()).step(poseOf(s, v, t), dt)),
     update(dt, t, view) {
       const o = s.ball, h = o.by >= 0 ? view[o.by] : null, from = o.by >= 0 ? s.birds[o.by] : null; P.set(o.x + (h ? h.x - from.x : 0), o.y + (h && o.hand ? h.y - from.y : 0), o.z + (h ? h.z - from.z : 0)); if (h && h.dT >= 0) P.set(h.x, 0.5, h.z + h.dS * 1.5);
       const dx = P.x - ball.position.x, dz = P.z - ball.position.z, d = Math.hypot(dx, dz); ball.position.copy(P); if (d > 1e-4 && d < 3 && !o.hand) { axis.set(dz / d, 0, -dx / d); ball.quaternion.premultiply(turn.setFromAxisAngle(axis, d / BALL)); } ball.scale.setScalar(1.25); ball.position.y += BALL * 0.25; under.visible = true; under.position.set(P.x, 0.05, P.z); under.scale.setScalar(1 + clamp(P.y / 7, 0, 1));

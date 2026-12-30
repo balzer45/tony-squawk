@@ -10,10 +10,34 @@ import { buildLandmark } from '../render/wonders/landmarks.js';
 import { wonderMaterial } from '../render/wonders/kit.js';
 import { CLUBS, RAD, ballStep, newBall, strike } from './golfBall.js';
 import { CUP, FLAG, MILL, SEA, blows, holeAt } from './golfCourse.js';
+import { Flair, point } from './hoopsFlair.js';
 import { C, INK, canvas, crowd, many, mesh, paint, put } from './setkit.js';
 import { wingOf, wingTipReach } from './wingReach.js';
 
-const PI = Math.PI, hyp = Math.hypot, CREAM = '#fff3d1', V = new THREE.Vector3(), [A, B, D, E1, F, X, Y] = Array.from({ length: 7 }, () => new THREE.Vector3()), R = new THREE.Matrix4(), MAXG = 6, MAXE = 26;
+const PI = Math.PI, { sin, abs } = Math, hyp = Math.hypot, CREAM = '#fff3d1', V = new THREE.Vector3(), [A, B, D, E1, F, X, Y] = Array.from({ length: 7 }, () => new THREE.Vector3()), R = new THREE.Matrix4(), MAXG = 6, MAXE = 26;
+const both = (o, u, f) => (k) => point(k, o, u, f);
+
+/** Full-body animations for Flamingolf: putting crouch, golf address, post-shot body English, and hole-out celebration/frustration. */
+export function golfPose(s, b, v, t, par = 4) {
+  if (!b || s.phase === 'done') return null;
+  if (b.mode === 'in' && b.modeT < 4.5) {
+    const diff = (b.strokes ?? par) - par;
+    if (diff < 0) return { up: 0.4 * abs(sin(t * 7 + b.id)), pitch: -0.15, wing: both(0.5, 1, 0.25 + 0.25 * sin(t * 12 + b.id)), arms: 0.95, legs: 0.4, neck: (q) => [0, 0.22 * q, 0] };
+    if (diff === 0) return { up: 0.12 * abs(sin(t * 5 + b.id)), pitch: -0.1, wing: (q) => (q < 0 ? point(q, 0.45, 0.85, 0.3) : point(q, 0.8, 0.15, 0.2)), arms: 0.85, legs: 0.2 };
+    return { up: -0.16, pitch: 0.3, wing: both(0.45, -0.85, 0.15), arms: 0.85, legs: 0.35, neck: (q) => [0, -0.45 * q, 0.2 * q], head: [0.5, 0.25 * sin(t * 4), 0] };
+  }
+  if (b.mode === 'fly' && b.modeT >= 0.35 && b.modeT < 3.5) {
+    const lean = sin(t * 3.6 + b.id);
+    return { roll: 0.22 * lean, pitch: 0.12, arms: 0, legs: 0.3, neck: (q) => [0.22 * lean * q, 0.1 * q, 0.2 * q] };
+  }
+  if (b.mode === 'aim' || b.mode === 'swing') {
+    const putt = !!CLUBS[b.club]?.putt;
+    return putt
+      ? { up: -0.22, pitch: 0.28, hip: () => 0.42, knee: () => 0.55, arms: 0, legs: 0.85, neck: (q) => [0, -0.18 * q, 0.2 * q] }
+      : { up: -0.14, pitch: 0.18, hip: () => 0.32, knee: () => 0.42, arms: 0, legs: 0.75 };
+  }
+  return null;
+}
 /** fair, rough, green: two close tones each. line: what draws the edges. glow: how much light the lines give off. */
 const PALS = {
   lagoon: { fair: ['#4fc08d', '#45b382'], rough: ['#2a8f7c', '#237f70'], green: ['#8be0a0', '#7ed694'], sand: '#ffd98a', line: '#fff3d1', side: '#d9803f', sea: ['#1f7fb8', '#2f97c8'], leaf: ['#ff5fa2', '#ff8a2e'], trunk: '#8a4b2c' },
@@ -120,10 +144,11 @@ export function golfSet(s, scene, ses) {
   for (let i = 0; i < SL; i++) tilt.setColorAt(i, C.set('#ffffff'));
   const clubs = ses.models.map(() => { const o = {}; for (const k in CLUB) { const q = new THREE.Mesh(merged(CLUB[k]), gearMaterial()); q.castShadow = true; q.visible = false; scene.add(q); o[k] = q; } return o; });
   const path = (b, v) => { const H = now.H, C1 = CLUBS[b.club], o = newBall(b.ball.x, b.ball.y, b.ball.z), pts = []; if (C1.putt) { const d = Math.min(C1.putt, b.away * 1.35 + 1); for (let i = 1; i <= 40; i++) { const u = (i / 40) * d; pts.push([o.x + Math.sin(v.view) * u, 0, o.z + Math.cos(v.view) * u]); } for (const p of pts) p[1] = H.height(p[0], p[2]) + 0.08; return { pts, end: null }; } strike(o, H, b.S, { view: v.view, club: b.club, power: b.meter?.power ?? 1, lie: b.lie, boost: b.power ? 1.16 : 1 }); for (let i = 0; i < 400 && o.mode === 'fly' && !o.hit; i++) { ballStep(o, H, { ghost: true, nocup: true, t: 0 }, 1 / 30); pts.push([o.x, o.y, o.z]); } return { pts, end: o }; };
-  let cones = null;
+  const flairs = []; let cones = null;
   show(s.no);
   return {
     mark(m) { mark = m; }, holeOf: () => now.H, sceneOf: () => now,
+    flair: (i, v, dt, t) => (s.phase === 'done' ? null : (flairs[i] ??= new Flair()).step(golfPose(s, s.birds[i], v, t, now?.H?.par ?? 4), dt)),
     update(dt, t, view) {
       if (s.no !== now.no) show(s.no); if (s.stage === 'card' && s.stageT > 1 && !next && s.k + 1 < s.round.holes) next = ready(s.round.from + s.k + 1); clock += dt; if (Math.abs(clock - s.time) > 0.25) clock = s.time; const H = now.H; joy = damp(joy, s.birds.some((b) => b.mode === 'in' && b.modeT < 3) || s.phase === 'done' ? 1 : 0.12, 3, dt); now.update(dt, t, clock, joy, mark, s.wind); mark = null;
       view.forEach((v, i) => {

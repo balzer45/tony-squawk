@@ -4,10 +4,43 @@ import { clamp, lerp } from '../core/math.js';
 import { gearMaterial, merged } from '../render/gear.js';
 import { L, NET, SHOTS, SL, W1, W2 } from './tennis.js';
 import { TEAMS } from './teams.js';
+import { Flair, point } from './hoopsFlair.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
 import { sweepArc, wingOf, wingTipReach } from './wingReach.js';
 
-const PI = Math.PI, OUTX = W2 + 5.6, OUTZ = L + 7.4, ease = (t) => 1 - (1 - t) ** 3, RACKET_IK = { tipZ: 1.72, tipY: -0.1, minScale: 0.9, maxScale: 1.45 };
+const PI = Math.PI, { sin, abs } = Math, OUTX = W2 + 5.6, OUTZ = L + 7.4, c01 = (v) => clamp(v, 0, 1), ease = (t) => 1 - (1 - t) ** 3, both = (o, u, f) => (k) => point(k, o, u, f), RACKET_IK = { tipZ: 1.72, tipY: -0.1, minScale: 0.9, maxScale: 1.45 };
+
+/** Full-body animations for Tennis: diving lunges, serve trophy coil, overhead smash jump, fierce-shot stun, point celebration/slump, and ready crouch. */
+export function tennisPose(s, b, v, t) {
+  if (!b || s.phase === 'done' || b.role !== 'on') return null;
+  if (b.stun > 0) {
+    const k = c01(b.stun * 1.6), wob = sin(t * 14 + b.id);
+    return { up: -0.22 * k, pitch: -0.28 * k, roll: 0.36 * wob * k, twist: 0.32 * wob * k, wing: both(0.95, 0.4, -0.35), arms: 0.85 * k, legs: 0.45 * k, neck: (q) => [0.25 * wob * k * q, -0.15 * k * q, 0] };
+  }
+  if (b.lunge) {
+    const u = c01(b.lunge.t / (b.lunge.T || 0.35)), k = ease(c01(u / 0.35)) * (1 - 0.35 * c01((u - 0.7) / 0.3));
+    return { flip: 1.05 * k, up: -0.42 * k, hip: (q) => -0.5 * k + 0.1 * q, knee: () => 0.2, wing: (q) => (q < 0 ? point(q, 0.2, 0.25, 1) : point(q, 0.85, 0.15, -0.7)), reach: 1.7, arms: k, neck: (q) => [0, 0.1 * q, -0.35 * q * k], head: [-0.4 * k, 0, 0] };
+  }
+  const q = b.swing, a = q ? s.time - q.t : 9;
+  if (a >= 0 && a < 0.38 && q.k === 'over') {
+    const p = c01(a / 0.32), jump = sin(p * PI);
+    return { up: 0.42 * jump, pitch: lerp(-0.32, 0.42, ease(p)), hip: (k) => (k > 0 ? 0.45 : -0.35) * jump, knee: () => 0.55 * jump, arms: 0, legs: 0.75 * jump };
+  }
+  if (b.id === s.server && s.play === 'toss') {
+    const coil = sin(c01(s.t / 0.62) * PI);
+    return { up: -0.24 * coil, pitch: -0.32 * coil, hip: (k) => 0.35 + 0.15 * k, knee: () => 0.95 * coil, arms: 0, legs: 0.85 * coil };
+  }
+  if (s.play === 'dead' && s.pointWinner !== undefined) {
+    if (b.team === s.pointWinner) {
+      return { up: 0.34 * abs(sin(t * 7 + b.id)), pitch: -0.14, wing: both(0.55, 1, 0.2 + 0.25 * sin(t * 11 + b.id)), arms: 0.9, legs: 0.4, neck: (k) => [0, 0.2 * k, 0] };
+    }
+    return { up: -0.14, pitch: 0.3, wing: both(0.45, -0.85, 0.15), arms: 0.8, legs: 0.35, neck: (k) => [0, -0.45 * k, 0.2 * k], head: [0.5, 0.2 * sin(t * 4), 0] };
+  }
+  if (s.play === 'live' && !b.prep && (v?.speed ?? b.speed ?? 0) < 2.2) {
+    return { up: -0.18, pitch: 0.16, hip: (k) => 0.35 + 0.1 * k, knee: () => 0.55, arms: 0, legs: 0.75 };
+  }
+  return null;
+}
 /** Inside, outside, a second shade of each for the stripes, and the lines. */
 const FLOOR = { hard: ['#3d6fc4', '#2f8f7a', '#4577cc', '#339681'], lawn: ['#4fae5a', '#3c8f4c', '#59b964', '#439853'], clay: ['#d0713e', '#b85c30', '#d67a47', '#be6337'], ice: ['#a9dcf2', '#7fbfe0', '#b6e4f6', '#8ac8e6'], rubber: ['#ff8fc4', '#8a5cff', '#ff9ccb', '#9468ff'] };
 const flat = (scene, c, a, b, o = 0.9) => { const m = mesh(scene, new THREE.RingGeometry(a, b, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }), 0, 0.07, 0, false); m.renderOrder = 3; m.visible = false; return m; };
@@ -32,8 +65,9 @@ export function tennisSet(s, scene, ses) {
   const N = 20, tail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), N), M = new THREE.Matrix4(), way = []; tail.frustumCulled = false; scene.add(tail);
   const rack = (c) => merged([[c, new THREE.TorusGeometry(0.42, 0.055, 10, 30).scale(1, 1.18, 1).translate(0, 1.05, 0)], ['#fff8ea', new THREE.CylinderGeometry(0.4, 0.4, 0.012, 24).rotateX(PI / 2).scale(1, 1.18, 1).translate(0, 1.05, 0)], ['#fff3d1', new THREE.CylinderGeometry(0.045, 0.045, 0.3, 10).translate(0, 0.42, 0)], [INK, new THREE.CylinderGeometry(0.065, 0.075, 0.42, 10).translate(0, 0.1, 0)]].map(([k, g]) => [k, g.rotateX(-PI / 2)])), gear = gearMaterial(), rackets = [rack(TEAMS[0]), rack(TEAMS[1])];
   const held = new Map(), hold = (i) => { const m = ses.models[i], had = held.get(i); if (had?.m === m) return had.o; const o = new THREE.Mesh(rackets[s.birds[i].team], gear), w = m.wings.find((q) => q.side < 0).g; o.castShadow = true; o.position.set(0, -0.1, -0.7); w.add(o); held.set(i, { m, o }); return o; };
-  const charge = s.birds.map(() => flat(scene, '#ffd21f', 1.18, 1.42)), aimPt = [0, 0, 0]; let joy = 0;
+  const flairs = [], charge = s.birds.map(() => flat(scene, '#ffd21f', 1.18, 1.42)), aimPt = [0, 0, 0]; let joy = 0;
   return {
+    flair: (i, v, dt, t) => (s.phase === 'done' ? null : (flairs[i] ??= new Flair()).step(tennisPose(s, s.birds[i], v, t), dt)),
     update(dt, t, view) {
       const o = s.ball, live = s.play === 'live', K = SHOTS[o.kind]; ball.position.set(o.x, o.y, o.z); ball.rotation.set(o.roll, o.roll * 0.4, 0); const big = o.fierce ? 1.5 : 1.15; ball.scale.setScalar(big); shade.visible = o.y > 0; shade.position.set(o.x, 0.08, o.z); shade.scale.setScalar(1 + clamp(o.y / 6, 0, 0.8)); if (way[0] && Math.hypot(o.x - way[0][0], o.z - way[0][2]) > 4) way.length = 0; if (dt) { way.unshift([o.x, o.y, o.z]); way.length = Math.min(way.length, N); } if (!live) way.length = Math.min(way.length, 1);
       for (let i = 0; i < N; i++) { const p = way[i]; if (!p || i < 1) M.makeScale(0, 0, 0); else M.makeScale(1, 1, 1).multiplyScalar(big * (1 - i / N)).setPosition(...p); tail.setMatrixAt(i, M); } tail.instanceMatrix.needsUpdate = true; tail.material.color.set(o.weak ? '#ffffff' : K.color);
@@ -69,7 +103,6 @@ export function tennisSet(s, scene, ses) {
         }
         else if (serving) { w.rotation.set(-2.7, PI, 0); w.scale.set(1, 1.1, 1.35); m.lean.rotation.x -= 0.15; }
         else if (b.lunge) {
-          m.lean.rotation.x += 0.65;
           wingTipReach(rw, o.x, clamp(o.y, 0.5, 2.6), o.z, 0.9, { ...RACKET_IK, maxScale: 1.65 });
         }
         else if (b.prep) {

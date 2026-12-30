@@ -1,4 +1,4 @@
-# 0.157.0
+# 0.158.0
 07c113bf61a6b45440b6 16945 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -21954,7 +21954,7 @@ bbf276fbf3cb3855de95 9875 - src/hangout/typing.js
 5aeb98cf642eb67e1b57 24914 - src/hangout/yule.js
 b76e049f06e90baa7a28 19791 - src/input/InputManager.js
 fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
-e469a6cfa6573c11e39d 14513 - src/input/force.js
+fcd26bc0189d2bb50347 15748 - src/input/force.js
 c1ce1c6278716f22118b 12425 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 889dcfd015c29064f0bb 3453 - src/input/usb.js
@@ -21977,15 +21977,15 @@ b08c99cf56575bda7c16 10974 - src/motor/factoryMenu.js
 2781abc0bb90a6999240 4204 - src/motor/feel.js
 88cc8c36829d33455c44 9738 - src/motor/form.js
 86a9318800da7aa2ea20 852 - src/motor/games.js
-b7d9ac7f009165fc8191 3304 - src/motor/garage.js
-7a04dab47400d4a44547 17636 - src/motor/garageMenu.js
+7c2603560d6dd15cd3a2 3488 - src/motor/garage.js
+24b85b07350922235891 18206 - src/motor/garageMenu.js
 64a44f1047ff1c50cda1 4152 - src/motor/guide.js
 f2df6157f8ef5504607d 3555 - src/motor/hands.js
 ca98f847061cccac8f8b 64451 - src/motor/land.js
 ce09c6a9cea99047393e 4739 - src/motor/level.js
 7f49960b4bc8d9265d74 2978 - src/motor/line.js
 a865dce74ef8d26bbfd2 24571 - src/motor/motorHUD.js
-4928fdf042f9f4845abe 49446 - src/motor/motorSet.js
+bedf1cb9e71593578a0b 49454 - src/motor/motorSet.js
 51c5e53d6a0301be8574 25849 - src/motor/motorSound.js
 6b9784984d6416447962 40403 - src/motor/outlines.js
 c6906c0f9eb48363457b 29778 - src/motor/photo.js
@@ -22454,7 +22454,7 @@ cba8c9876199d5e9c005 6057 - test/flock.test.mjs
 bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
-75b9ca25b6849aebd076 11450 - test/force.test.mjs
+d84028a99d76b4802e6c 13548 - test/force.test.mjs
 c988f0fae1e11aced822 5449 - test/form.test.mjs
 2c334aed665f397a8e22 8226 - test/fowl.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs

@@ -6,10 +6,60 @@ import { SHAPES } from './brawlSet.js';
 import { hue, sideName } from './teams.js';
 import { BACK, BASES, FOUL_WALL, FT, GATE, HOME, LEG, MOUND, SIDE_WALL, WALL, fenceAt, range } from './parkBall.js';
 import { armOf } from './park.js';
+import { Flair, point } from './hoopsFlair.js';
 import { INK, calmLand, canvas, crowd, floaters, mesh, paint } from './setkit.js';
 import { sweepArc, wingOf, wingTipReach } from './wingReach.js';
 
-const PI = Math.PI, ease = (t) => 1 - (1 - t) ** 3, BAT_IK = { tipZ: 1.76, tipY: -0.12, minScale: 0.95, maxScale: 1.45 }, MITT_IK = { tipZ: 1.18, tipY: -0.12, minScale: 0.95, maxScale: 2.0 };
+const PI = Math.PI, { sin, abs } = Math, c01 = (v) => clamp(v, 0, 1), ease = (t) => 1 - (1 - t) ** 3, both = (o, u, f) => (k) => point(k, o, u, f), BAT_IK = { tipZ: 1.76, tipY: -0.12, minScale: 0.95, maxScale: 1.45 }, MITT_IK = { tipZ: 1.18, tipY: -0.12, minScale: 0.95, maxScale: 2.0 };
+
+/** Full-body animations for Beaksball (9v9): diving catches, glove snaps, bobbles, tags, base slides, HR trots, and strikeouts. */
+export function parkPose(s, b, v, t) {
+  if (!b || s.phase === 'done') return null;
+  const live = s.play === 'live', duel = !live && !s.wide, field = b.team !== s.bat && b.role === 'field', P = armOf(s, 1 - s.bat);
+  if (field && b.dive > 0) {
+    const u = c01(1 - b.dive / 0.42), k = ease(c01(u / 0.35));
+    return { flip: 1.28 * k, up: -0.45 * k, hip: (q) => -0.55 * k + 0.1 * q, knee: () => 0.18, wing: (q) => (q > 0 ? point(q, 0.25, 0.25, 1) : point(q, 0.85, 0.1, -0.7)), reach: 1.7, arms: k, neck: (q) => [0, 0.1 * q, -0.4 * q * k], head: [-0.45 * k, 0, 0] };
+  }
+  if (field && b.stun > 0 && live) {
+    const k = c01(b.stun / 0.45);
+    return { flip: 0.72 * k, up: -0.42 * k, hip: () => 0.7 * k, knee: () => 1.35 * k, wing: both(0.85, -0.3, 0.4), arms: k };
+  }
+  if (field && b.fumble > s.time) {
+    const u = c01(1 - (b.fumble - s.time) / 0.8), k = sin(u * PI), wob = sin(t * 16 + b.id);
+    return { up: -0.18 * k, pitch: -0.25 * k, roll: 0.3 * wob * k, twist: 0.35 * wob * k, wing: both(0.95, 0.35, 0.4), arms: 0.85 * k, legs: 0, neck: (q) => [0.2 * wob * k * q, -0.15 * k * q, 0] };
+  }
+  if (field && b.tagT > 0) {
+    const u = c01(1 - b.tagT / 0.34), k = sin(u * PI);
+    return { up: -0.32 * k, pitch: 0.48 * k, twist: lerp(-0.65, 0.85, ease(u)) * k, wing: (q) => (q > 0 ? point(q, 0.2, -0.35, 1) : point(q, 0.9, 0.2, -0.5)), reach: 1.65, arms: k, legs: 0.55 * k };
+  }
+  if (field && b.catchT > 0) {
+    const u = c01(1 - b.catchT / 0.36), k = sin(u * PI), fly = b.catchK === 'fly';
+    return { up: (fly ? 0.12 : -0.22) * k, pitch: (fly ? -0.18 : 0.28) * k, wing: (q) => (q > 0 ? point(q, 0.25, fly ? 0.85 : 0.15, 0.75) : point(q, 0.65, 0.15, 0.55)), arms: 0.9 * k, legs: 0 };
+  }
+  if (b.kT > 0) {
+    const k = c01(b.kT / 0.8);
+    return { up: -0.16 * k, pitch: 0.34 * k, wing: both(0.45, -0.85, 0.15), arms: 0.85 * k, legs: 0.4 * k, neck: (q) => [0, -0.5 * k * q, 0.25 * k * q], head: [0.55 * k, 0.2 * sin(t * 4), 0] };
+  }
+  if (b.joyT > 0) {
+    const k = c01(b.joyT / 0.7);
+    return { up: 0.28 * abs(sin(t * 8 + b.id)) * k, pitch: -0.15 * k, wing: (q) => (q < 0 ? point(q, 0.4, 1, 0.35) : point(q, 0.85, 0.4, 0.1)), arms: k, legs: 0 };
+  }
+  if (s.homer && b.team === s.bat) {
+    return { up: b.role === 'bench' ? 0.38 * abs(sin(t * 7 + b.id)) : 0, pitch: -0.14, wing: both(0.55, 1, 0.2 + 0.25 * sin(t * 11 + b.id)), arms: 0.95, legs: 0, neck: (q) => [0, 0.2 * q, 0] };
+  }
+  if (live && b.team === s.bat && !s.homer) {
+    const r = s.runs?.find((e) => e.b === b);
+    if (r && !r.free && r.goal >= 2 && r.goal > r.p && r.goal - r.p < 0.16 && r.goal - r.p > 0.01) {
+      return { flip: -0.92, up: -0.56, hip: (q) => (q > 0 ? 1.15 : 0.35), knee: (q) => (q > 0 ? 0.05 : 1.55), wing: both(0.85, 0.2, -0.5), arms: 0.9, neck: (q) => [0, 0.1 * q, 0.35 * q] };
+    }
+  }
+  if (field && duel && b !== P) {
+    return b.at === 'C'
+      ? { up: -0.68, pitch: 0.32, hip: () => 1.15, knee: () => 1.85, wing: (q) => (q > 0 ? point(q, 0.25, 0.15, 0.95) : point(q, 0.65, -0.45, 0.3)), arms: 0.85, legs: 0.9 }
+      : { up: -0.18, pitch: 0.2, hip: (q) => 0.35 + 0.1 * q, knee: () => 0.55, wing: both(0.8, -0.2, 0.5), arms: 0.7, legs: 0.75 };
+  }
+  return null;
+}
 export function parkSet(s, scene, ses) {
   calmLand(ses, '#5c4a96', '#64529e'); let order = 0; const lay = (geo, color, o = {}) => { order++; const m = new THREE.Mesh(geo, paint(color, { roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order * 4, ...o })); m.position.y = 0.004 * order; m.receiveShadow = true; m.renderOrder = order; scene.add(m); return m; }, ring = (r, x, z, a = 0, b = PI * 2, from = 0) => new THREE.RingGeometry(from, r, 72, 1, a, b).rotateX(-PI / 2).translate(x, 0, z), fan = (f, a0, a1, n = 72) => { const S = new THREE.Shape(); S.moveTo(0, 0); for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), r = f(a); S.lineTo(-Math.sin(a) * r, -Math.cos(a) * r); } return new THREE.ShapeGeometry(S).rotateX(-PI / 2).translate(0, 0, HOME); };
   // Grass in broad bands, the warning track, the skin of the infield, the grass diamond, the circles, then chalk.
@@ -34,8 +84,8 @@ export function parkSet(s, scene, ses) {
   const ball = mesh(scene, new THREE.SphereGeometry(0.17, 20, 14), paint('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.35, map: canvas(128, 64, (g) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 128, 64); g.strokeStyle = '#e0314a'; g.lineWidth = 4; for (const y of [18, 46]) { g.beginPath(); for (let x = 0; x <= 128; x += 4) g.lineTo(x, y + Math.sin((x / 128) * PI * 4) * 9); g.stroke(); } }) })), flat = (c, a, b, o) => { const m = mesh(scene, new THREE.RingGeometry(a, b, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }), 0, 0, 0, false); m.renderOrder = 40; return m; }, under = flat(INK, 0, 0.5, 0.5), drop = flat('#ffd21f', 1.5, 1.95, 0.9);
   const cap = (t) => merged([[hue(s, t), new THREE.SphereGeometry(0.4, 20, 12, 0, PI * 2, 0, PI * 0.5).translate(0, 0.1, 0)], [hue(s, t), new THREE.CylinderGeometry(0.3, 0.3, 0.05, 18, 1, false, -PI / 2, PI).rotateY(0).scale(1, 1, 1.5).translate(0, 0.12, 0.28)], ['#ffffff', new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.51, 0)]]), caps = [cap(0), cap(1)], worn = []; const wear = (i) => { const m = ses.models[i], h = m.head ?? m.root, o = new THREE.Mesh(caps[s.birds[i].team], gearMaterial()); o.castShadow = true; h.add(o); worn[i] = o; };
   const bat = merged(SHAPES.bat()), mitt = merged([['#9a5a2c', new THREE.SphereGeometry(0.36, 16, 12).scale(1, 0.55, 1.1).translate(0, 0, -0.2)], ...[-0.26, -0.09, 0.09, 0.26].map((x) => ['#b26a36', new THREE.CapsuleGeometry(0.085, 0.3, 3, 8).rotateX(PI / 2).translate(x, 0, -0.6)])]), hold = []; const arm = (i) => { hold[i] = ['R', 'L'].map((k) => { const w = ses.models[i].wings.find((q) => (k === 'R' ? q.side < 0 : q.side > 0)).g, o = new THREE.Mesh(k === 'R' ? bat : mitt, gearMaterial()); o.castShadow = true; o.position.set(0, -0.12, -0.78); o.visible = false; w.add(o); return o; }); }; ses.models.forEach((m, i) => { wear(i); arm(i); });
-  const aimPt = [0, 0, 0]; let joy = 0; const at = new THREE.Vector3(0, 0, HOME + 10);
-  return { focus: () => at, dress: (i) => { wear(i); arm(i); }, update(dt, t, view) {
+  const flairs = [], aimPt = [0, 0, 0]; let joy = 0; const at = new THREE.Vector3(0, 0, HOME + 10);
+  return { focus: () => at, dress: (i) => { wear(i); arm(i); }, flair: (i, v, dt, t) => (s.phase === 'done' ? null : (flairs[i] ??= new Flair()).step(parkPose(s, s.birds[i], v, t), dt)), update(dt, t, view) {
     const o = s.ball, live = s.play === 'live', duel = !live && !s.wide, P = armOf(s, 1 - s.bat); paintBoard(); ball.visible = s.play !== 'walk' || !s.wide; ball.position.set(o.x, o.y, o.z); ball.rotation.set(o.spin, o.spin * 0.6, 0); ball.scale.setScalar(live ? clamp(1.4 + range(o) / 60, 1.4, 3.4) : 1); under.visible = live || (s.wide && s.play === 'dead'); under.position.set(o.x, 0.14, o.z); under.scale.setScalar(1 + range(o) / 120);
     drop.visible = live && !!s.land && !s.landed && !s.hold && !s.toss && !s.homer && s.land.t > 0.7; if (drop.visible) { drop.position.set(s.land.x, 0.14, s.land.z); drop.scale.setScalar(1 + 0.8 * clamp(s.land.t - s.t, 0, 3)); } const fz = live || s.wide ? clamp(o.z, HOME, HOME + 130) : HOME + 12; at.set(lerp(at.x, live || s.wide ? clamp(o.x, -70, 70) : 0, Math.min(1, 4 * dt)), 0, lerp(at.z, fz, Math.min(1, 4 * dt)));
     joy = lerp(joy, s.homer || s.phase === 'done' ? 1 : live ? 0.4 : s.strikes === 2 ? 0.25 : 0.1, 1 - Math.exp(-3 * dt)); fans(t, joy);
@@ -55,7 +105,6 @@ export function parkSet(s, scene, ses) {
       else if (field && b === P && b.wound !== undefined && s.time - b.wound < 0.95) { const p = (s.time - b.wound) / 0.6, w = rw.g, k = clamp(p, 0, 1), thr = clamp((p - 0.78) / 0.3, 0, 1); w.scale.set(1, 1.1, 1.6); w.rotation.set(lerp(lerp(-0.2, -3, ease(k)), 0.4, ease(thr)), PI, 0); m.lean.rotation.x += thr > 0 ? 0.55 * Math.sin(thr * PI * 0.6) : -0.22 * Math.sin(k * PI); m.root.position.y += 0.22 * Math.sin(clamp(p / 0.8, 0, 1) * PI) * (1 - thr); m.root.position.z -= 1.1 * ease(clamp((p - 0.4) / 0.6, 0, 1)) * (1 - clamp((p - 1.2) / 0.38, 0, 1)); }
       else if (field && s.time - b.threw < 0.34) { const p = (s.time - b.threw) / 0.34, w = rw.g; w.rotation.set(lerp(-2.7, 0.3, ease(p)), PI, 0); w.scale.set(1, 1.1, 1.6); m.lean.rotation.x += 0.4 * Math.sin(p * PI); }
       else if (field && s.hold?.id === b.id) wingTipReach(rw, o.x, o.y, o.z, 0.95, { maxScale: 1.6 });
-      if (field && (b.dive > 0 || (b.stun > 0 && live))) { m.lean.rotation.x = 1.25; m.root.position.y = Math.max(0, v.y) - 0.5; } else if (field && duel && b !== P) { m.root.position.y -= b.at === 'C' ? 0.75 : 0.16; m.lean.rotation.x += 0.18; }
       if (field) {
         const d = Math.hypot(o.x - v.x, o.z - v.z);
         if (live && !s.hold && !s.toss && d < 7) wingTipReach(lw, o.x, clamp(o.y, 0.25, v.y + 3.4), o.z, clamp(1 - d / 7.5, 0.35, 0.95), MITT_IK);

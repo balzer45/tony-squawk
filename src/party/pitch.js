@@ -61,7 +61,7 @@ export const soccer = {
     s.ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0, bend: 0, by: -1, hand: false, to: -1, tx: 0, tz: 0, last: -1, prev: -1, kt: -9, n: 0, shot: false, roll: 0, throwIn: false }; s.first = s.rng.int(0, 1); if (o.what === 'pens') shootout(s); else ready(s, { k: 'kickoff', team: s.first, x: 0, z: 0 });
   },
   own(s, b, inp, dt) {
-    for (const k of ['kickT', 'trickT', 'lost', 'call', 'joy']) if (b[k] > 0) b[k] -= dt; if (b.fallen > 0) { b.fallen -= dt; b.vx *= 0.92; b.vz *= 0.92; b.x += b.vx * dt; b.z += b.vz * dt; b.speed = 0; if (b.fallen <= 0) b.stun = max(b.stun, 0.2); return; }
+    for (const k of ['kickT', 'trickT', 'lost', 'call', 'joy', 'trapT', 'bumpT']) if (b[k] > 0) b[k] -= dt; if (b.fallen > 0) { b.fallen -= dt; b.vx *= 0.92; b.vz *= 0.92; b.x += b.vx * dt; b.z += b.vz * dt; b.speed = 0; if (b.fallen <= 0) b.stun = max(b.stun, 0.2); return; }
     if (b.dive) return diving(s, b, dt); if (b.tk) return lunge(s, b, dt); const Q = s.play === 'set' ? s.set : null, has = s.ball.by === b.id;
     if (Q && Q.id === b.id) { const face = atan2(Q.ax, Q.az); b.x = Q.x - Q.ax * Q.back; b.z = Q.z - Q.az * Q.back; b.vx = b.vz = 0; s.move(b, 0, 0, STILL, dt, { dash: false, jump: false, face }); b.x = Q.x - Q.ax * Q.back; b.z = Q.z - Q.az * Q.back; return; }
     let { wx = 0, wz = 0 } = inp; if (b.human >= 0 && hyp(wx, wz) < 0.25 && s.play === 'live') [wx, wz] = containTo(s, b); const o = { dash: false, jump: false, max: gait(s, b, has), breath: 1 }; if (b.trickT > 0) { wx = b.trickX; wz = b.trickZ; o.max *= 1.12; o.push = 1.8; } if (has && s.ball.hand) o.max *= 0.55; if (s.play === 'dead' && !(b.joy > 0)) o.max *= 0.6; if (b.shield || b.contain) o.run = false; if (b.contain && !has) { const h = s.ball; o.face = atan2(h.x - b.x, h.z - b.z); }
@@ -106,7 +106,7 @@ export function send(s, b, vx, vy, vz, more = {}) { const o = s.ball; if (o.last
 function hug(s, b) { const o = s.ball; o.x = b.x + sin(b.psi) * 0.7; o.z = b.z + cos(b.psi) * 0.7; o.y = 1.7; o.vx = b.vx; o.vz = b.vz; o.vy = 0; }
 /** Somebody has the ball at the feet, or a keeper in the wings. */
 export function take(s, b, hand = false) {
-  const o = s.ball, was = o.last, mate = was >= 0 && s.birds[was].team === b.team; if (s.offs.includes(b.id)) return offside(s, b); if (was !== b.id) { if (mate && o.pass) { s.birds[was].stat.ps++; s.team[b.team].ps++; o.prev = was; } else if (!mate) { o.prev = -1; if (was >= 0 && !hand && o.pass) b.stat.ic++; } } s.offs = []; Object.assign(o, { by: b.id, hand, last: b.id, to: -1, shot: false, pass: false, n: o.n + 1, bend: 0, vy: 0, y: BALL }); b.held.hold = 0; b.run = null; s.gainT = s.time;
+  const o = s.ball, was = o.last, mate = was >= 0 && s.birds[was].team === b.team; if (s.offs.includes(b.id)) return offside(s, b); if (!hand && (hyp(o.vx, o.vz) > 5 || o.y > 0.65)) b.trapT = 0.28; if (was !== b.id) { if (mate && o.pass) { s.birds[was].stat.ps++; s.team[b.team].ps++; o.prev = was; } else if (!mate) { o.prev = -1; if (was >= 0 && !hand && o.pass) b.stat.ic++; } } s.offs = []; Object.assign(o, { by: b.id, hand, last: b.id, to: -1, shot: false, pass: false, n: o.n + 1, bend: 0, vy: 0, y: BALL }); b.held.hold = 0; b.run = null; s.gainT = s.time;
   const h = b.human < 0 && spare(s, b.team, b); if (h && (b.seat || hand)) pilot(s, h, b); if (b.human >= 0) s.tell(b, 'tick'); b.plan = null;
 }
 /** The ball leads the feet: near at a walk, further ahead at a sprint, and swings wide in a sharp turn. */
@@ -142,7 +142,7 @@ function meet(s, dt) {
 }
 /** Is this one worth a header? In front of either goal, and when somebody else wants it too. Otherwise the ball may come down first. */
 function leaps(s, b) { const g = s.F.HL - abs(b.x), box = g < 18 && abs(b.z) < s.F.wide; if (b.plan?.until > s.time || (box && b.human < 0)) return true; if (b.human >= 0) return false; const f = near(s, b, foes(s, b)); return !!f && f.d < 1.8 && s.ball.vy < 0 && s.kicks !== b.mind.hd && s.rng.chance(0.1); }
-function bounce(s, b, k) { const o = s.ball, [nx, nz] = unit(o.x - b.x, o.z - b.z), a = s.rng.range(-0.7, 0.7), v = hyp(o.vx, o.vz) * k; send(s, b, (nx * cos(a) - nz * sin(a)) * v, 1.5 + v * 0.2, (nz * cos(a) + nx * sin(a)) * v); s.tell(b, 'bump', { force: 0.3 }); }
+function bounce(s, b, k) { const o = s.ball, [nx, nz] = unit(o.x - b.x, o.z - b.z), a = s.rng.range(-0.7, 0.7), v = hyp(o.vx, o.vz) * k; b.bumpT = 0.3; send(s, b, (nx * cos(a) - nz * sin(a)) * v, 1.5 + v * 0.2, (nz * cos(a) + nx * sin(a)) * v); s.tell(b, 'bump', { force: 0.3 }); }
 /** In the air: at goal, to somebody, or away. */
 function head(s, b) {
   const o = s.ball, F = s.F, d = dir(s, b.team), gx = d * F.HL, g = hyp(gx - b.x, b.z), P = b.plan?.until > s.time ? b.plan : null; if (s.offs.includes(b.id)) return offside(s, b); b.plan = null; b.vy = 6.5; b.grounded = false; b.kickT = 0.4; b.kickK = 'head'; s.tell(b, 'thwack', { force: 0.5 });
@@ -166,7 +166,7 @@ export function lineFor(s, t) { const d = dir(s, t), L = s.side[1 - t].filter((q
 const strays = (s, b) => { if (s.set && s.play === 'set' && ['throw', 'corner', 'goal'].includes(s.set.k)) return []; const d = dir(s, b.team), line = lineFor(s, b.team) + 0.35; return mates(s, b).filter((q) => q !== b && !q.out && q.x * d > line).map((q) => q.id); };
 /** Every kick with the feet. k: pass, thru, lob, lobthru, shot, fine, chip, clear. p: how long the button was held, 0 to 1. A: { ax, az, mate, zone } the way it goes. Returns false when there is nothing to kick. */
 export function strike(s, b, k, p, A = {}, first = false) {
-  const o = s.ball, d = dir(s, b.team), F = s.F, r = s.rng, foe = near(s, b, foes(s, b)), tight = foe && foe.d < 1.9 ? 1.45 : 1, hurry = (first ? 1.35 : 1) * tight * (b.sprint ? 1.2 : 1), [fx, fz] = hyp(A.ax ?? 0, A.az ?? 0) > 0.25 ? unit(A.ax, A.az) : [sin(b.psi), cos(b.psi)]; const Q = s.play === 'set' ? s.set : null; const wob = (hurry * (Q ? 0.8 : 1)) / touch(b); b.kickT = 0.34; b.kickK = 'foot'; b.shield = false;
+  const o = s.ball, d = dir(s, b.team), F = s.F, r = s.rng, foe = near(s, b, foes(s, b)), tight = foe && foe.d < 1.9 ? 1.45 : 1, hurry = (first ? 1.35 : 1) * tight * (b.sprint ? 1.2 : 1), [fx, fz] = hyp(A.ax ?? 0, A.az ?? 0) > 0.25 ? unit(A.ax, A.az) : [sin(b.psi), cos(b.psi)]; const Q = s.play === 'set' ? s.set : null; const wob = (hurry * (Q ? 0.8 : 1)) / touch(b); b.kickT = 0.34; b.kickK = Q?.k === 'throw' ? 'throw' : 'foot'; b.shield = false;
   if (o.hand) { o.x = b.x + fx * 0.9; o.z = b.z + fz * 0.9; o.y = Q?.k === 'throw' ? 3 : k === 'pass' ? 1.6 : 0.6; } else if (o.y < 0.6) o.y = max(o.y, BALL); const from = { x: o.x, z: o.z };
   const go = (x, z, T, end, more) => { send(s, b, (x - o.x) / T, (end - o.y + 0.5 * FALL * T * T) / T, (z - o.z) / T, more); };
   if (k === 'pass' || k === 'thru' || k === 'lobthru') {
@@ -194,7 +194,7 @@ function handOver(s, b, M) { if (b.human >= 0 && !b.solo && M.human < 0 && M.sea
 function robbing(s, dt) {
   const o = s.ball, h = holder(s); if (!h || o.hand) return; for (const f of foes(s, h)) {
     if (!up(f) || f.lost > 0) continue; const d = far(f, o), k = f.seat === 0 && inBox(s, f.x, f.z, f.team); if (d > (k ? 1.7 : 1.05)) continue; const behind = (f.x - h.x) * sin(h.psi) + (f.z - h.z) * cos(h.psi) < 0; const p = (k ? 4 : 0.8) * (steel(f) / touch(h)) ** 1.6 * (h.shield ? 0.25 : 1) * (h.trickT > 0 ? 0.12 : 1) * (h.sprint ? 1.35 : 1) * (behind ? 0.45 : 1) * (f.contain ? 1.25 : 1); if (!s.rng.chance(p * dt)) continue;
-    f.stat.tk++; h.lost = 0.7; s.tell(f, 'thwack', { force: 0.3 }); s.mark('yum', o.x, 0.6, o.z, { color: f.color }); if (k) { take(s, f, true); return; } if (s.rng.chance(0.4)) { const [x, z] = unit(o.x - h.x + s.rng.range(-1, 1), o.z - h.z + s.rng.range(-1, 1)); send(s, f, x * 6, 1, z * 6); o.kt = s.time - 0.3; } else { o.prev = -1; take(s, f); } return;
+    f.stat.tk++; h.lost = 0.7; h.bumpT = 0.32; s.tell(f, 'thwack', { force: 0.3 }); s.mark('yum', o.x, 0.6, o.z, { color: f.color }); if (k) { take(s, f, true); return; } if (s.rng.chance(0.4)) { const [x, z] = unit(o.x - h.x + s.rng.range(-1, 1), o.z - h.z + s.rng.range(-1, 1)); send(s, f, x * 6, 1, z * 6); o.kt = s.time - 0.3; } else { o.prev = -1; take(s, f); } return;
   }
 }
 /** A foot in, or a slide. Whoever meets the ball first is clean; whoever meets the bird first is not. */
