@@ -156,6 +156,9 @@
 | 150. Offline city conversations | 2,208 combinations plus life and memory answers. The host answers LAN guests. Generated voices start with the text. | test/offline.test.mjs, test/lan-campaign.test.mjs, test/voice-wait.test.mjs |
 | 151. Relationship bars and radar | Neutral until the bar fills. Per-player race badges and offscreen directions. | test/map-people.test.mjs |
 | 152. City fights and PvP | Wing punches, hostile full foes, wider interaction range, host controls for punch and weapon damage. | test/fight.test.mjs, test/city.test.mjs, test/lan-campaign.test.mjs |
+| 153. Direct-drive force feedback & sim-racing settings | Rebuilt wheel force feedback for direct-drive stability (eliminating steering oscillation/jolting in Formula Flamingo) with sim-racing FFB tuning settings (gain, damping, road/kerb feel, min force, smoothing, invert). Done, 0.158.0 | test/force.test.mjs, test/wheels.test.mjs |
+| 154. Full-body sports animations | `Flair`-smoothed full-body animations for catches, broken tackles, tackles/collisions, dives, throws, kicks, swings, pitches and celebrations across Flootball, The Beakiful Game, Beaksball, Flamingo Baseball, Flamin-Ace, Flamingolf, Beakathlon and Flamingsketball. Done, 0.158.0 | test/sports-anim.test.mjs (113 tests) |
+| 155. WebGPU arena crowd, launch fullscreen & intro polish | Fixed `crowdBounce()` missing `placedFn()` so Flamingsketball spectators render in the stands instead of flickering at center court on WebGPU; persisted Electron's fullscreen preference (`desktop/prefs.mjs`) so `BrowserWindow` opens in the game's fullscreen setting from launch; updated the opening video to "Hold E or Circle to skip", the title screen to "Press Enter or Start", and centered ultrawide letterbox/pillarbox video framing. Done, 0.159.0 | test/tsl.test.mjs, test/desktop.test.mjs, test/intro.test.mjs |
 
 ## Next
 
