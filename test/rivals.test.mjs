@@ -6,7 +6,7 @@ import { GAMES } from '../src/party/games.js';
 import * as Cup from '../src/party/cup.js';
 
 const OFF = Cup.LEVELS.findIndex((l) => l.off);
-const play = (id, field, seed) => { const g = new PartySim(id, field.map((e) => ({ ...e, human: -1 })), { seed }); let n = 0; while (g.phase !== 'done') { g.step([]); for (const b of g.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.x + b.y + b.z + b.score), id); } g.marks.length = 0; assert.ok(++n < (g.limit + 6) / STEP, `${id} never ends`); } return g; };
+const play = (id, field, seed) => { const g = new PartySim(id, field.map((e) => ({ ...e, human: -1 })), { seed }); let n = 0; while (g.phase !== 'done') { g.step([]); for (const b of g.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.x + b.y + b.z + b.score), id); } g.marks.length = 0; assert.ok(++n < (id === 'tennis' ? 1200 : g.limit + 6) / STEP, `${id} never ends`); } return g; };
 test('party with any number of rivals: that many come, and every game on offer works', () => {
   for (const [players, rivals] of [[1, 1], [1, 2], [1, 3]]) {
     const R = { players, level: 1, own: true, rivals }, save = newSave(); Cup.seatPlayers(save, players); const pool = Cup.gamesFor(R).filter((id) => !GAMES[id].squad && id !== 'quiz' && id !== 'kingdom'); assert.ok(pool.length > 25); assert.equal(pool.includes('who'), players + rivals >= 4);

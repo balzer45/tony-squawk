@@ -21783,8 +21783,8 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 342944a20ebf531f3aa5 13875 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-3d33bdb48a928b461d39 56434 - docs/5-roadmap.md
-acbbf1b93d8e39ff8a34 77740 - docs/6-party.md
+aa8b6eef42240db45ae9 57300 - docs/5-roadmap.md
+589b076bdd157f7b99e0 78080 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 3e2e5a2818d146c403da 20980 - docs/9-hangouts.md
@@ -21794,7 +21794,7 @@ b7f4e940bb73c8264338 1381 - get-node.ps1
 b412f2bbfcaf7d8f469d 3001 - get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
 e03833d9ed73a10f9d70 34938 - icon.png
-0b6a0a26853b9e0961be 32776 - index.html
+2b3bb33b182565b23382 32820 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
 08e041edefff2a621cab 5250 - launch.mjs
 87b13e1299880ed29cd5 2325 - make-mac-app.sh
@@ -21996,7 +21996,7 @@ ce09c6a9cea99047393e 4739 - src/motor/level.js
 c6906c0f9eb48363457b 29778 - src/motor/photo.js
 d959b894c5bc2fd29332 20460 - src/motor/physics.js
 d614977d9c146f0b1b83 139 - src/motor/points.js
-92933eeb90e30eefd793 75492 - src/motor/race.js
+41977565a726bbecd4b1 75614 - src/motor/race.js
 825c67ff05e1eaca2742 4332 - src/motor/raceRadio.js
 b84101761008a4657679 23314 - src/motor/raceTalk.js
 f8f7a093fac9b82172b8 5604 - src/motor/road.js
@@ -22197,7 +22197,7 @@ aaabda50f2bf8f48f01d 25198 - src/party/sportKinds.js
 653fdca24608d94c5cfa 1951 - src/party/stats.js
 e0ceccfd8f5dcd459dc5 325 - src/party/tape.js
 7aa66bc441acfd91371a 1419 - src/party/teams.js
-b9ddc6bccf32087cfd0d 26285 - src/party/tennis.js
+62f96efa3697a319bd38 26199 - src/party/tennis.js
 7a829bef0cb1903b20a9 3113 - src/party/tennisHUD.js
 bb8fe1cc34be5569fefe 15825 - src/party/tennisSet.js
 94a9c558b2e90aa82c6c 23147 - src/party/tour.js
@@ -22420,7 +22420,7 @@ babcbc0857bc3a211d18 60 - test/atlas-3.test.mjs
 fe18c0d4c210866e86f8 11375 - test/atlas.test.mjs
 b2667b1b22a42967c32f 13758 - test/ballpark.test.mjs
 f5782fcda4b8fba1ed90 700 - test/bench.js
-e26c3a4727453ad808cf 12811 - test/board.test.mjs
+529df28aac15151c41e2 13055 - test/board.test.mjs
 2c4fd4de5a04cad9e3cb 9737 - test/bonds.test.mjs
 f0c34e07f549c34fab7d 6300 - test/booth.test.mjs
 54c52128ef6dfc474dd3 6200 - test/browser-harness.js
@@ -22463,7 +22463,7 @@ cba8c9876199d5e9c005 6057 - test/flock.test.mjs
 bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
-d84028a99d76b4802e6c 13548 - test/force.test.mjs
+c992e445820e3b909ce3 13732 - test/force.test.mjs
 c988f0fae1e11aced822 5449 - test/form.test.mjs
 2c334aed665f397a8e22 8226 - test/fowl.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
@@ -22519,9 +22519,9 @@ a9f380c23d962c976b67 7431 - test/hoops-body.test.mjs
 fe233b3750b16ec8a92f 8392 - test/hoops-plays.test.mjs
 f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 87143bb43c186cadb822 6984 - test/hoops-touches.test.mjs
-ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
+3c8cbf1d8f2b9993f0a2 4740 - test/humans-only.test.mjs
 79096c9af9dd1e535154 2715 - test/installer.test.mjs
-0582b5eab1d5689bec72 2234 - test/intro.test.mjs
+da53bfc73262b3b20e51 2266 - test/intro.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 d7ed1e11d03580294644 2435 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs
@@ -22541,7 +22541,7 @@ e25cb01b9303c7725382 63 - test/league-6.test.mjs
 0f1e7b68b68e7269f0da 63 - test/league-7.test.mjs
 4dc00593d1fcde048066 63 - test/league-8.test.mjs
 45530d902dda9cf594b4 63 - test/league-9.test.mjs
-dd5c5b3421b7e150366d 6887 - test/level.test.mjs
+013975a38e2912655c71 7300 - test/level.test.mjs
 8dbca8cc575418172718 2911 - test/line.test.mjs
 f3b6f44a81cd9589329c 5408 - test/longshot.test.mjs
 7b62fda86d90b524ba6d 4682 - test/map-people.test.mjs
@@ -22562,7 +22562,7 @@ e1afcae67292c4ff103d 1305 - test/ops-look.js
 b203bf191318df2c1b4e 3137 - test/ops-maps.test.mjs
 b39ab3f4d2793115d5ab 7768 - test/ops-modes.test.mjs
 47fd7edbb57105c43020 3287 - test/pace.test.mjs
-4f3770915394e38b6d5c 2661 - test/party-fair.mjs
+c5487cb4f3595877091c 2686 - test/party-fair.mjs
 031b65bf4641f4d7a7d0 153 - test/party-flockcar.test.mjs
 8959fdfa730b615198e2 130 - test/party-formula.test.mjs
 ab60a884b52f4ba57579 161 - test/party-ops.test.mjs
@@ -22591,7 +22591,7 @@ fc8991f6ba1a3a412d62 9804 - test/resort-rooms.test.mjs
 2370121322e3e59f1f5d 6830 - test/resort-shows.test.mjs
 429aa1bcfd7c21d904b8 10423 - test/resort.test.mjs
 62e50aa73e6f7b73d27c 7359 - test/rim.test.mjs
-b9f861caa3201788182f 1645 - test/rivals.test.mjs
+728584adae723a7bf28a 1670 - test/rivals.test.mjs
 5afcd7fec56676e97ba8 7361 - test/roll.test.mjs
 4a3ec1da30706316c760 8589 - test/roster-edit.test.mjs
 ccc47e1a5085e378b8f2 8587 - test/royale.test.mjs
@@ -22599,7 +22599,7 @@ ccc47e1a5085e378b8f2 8587 - test/royale.test.mjs
 d0514bf04526cf040daa 7277 - test/saga.test.mjs
 c8a4b967b6d83350ef46 4098 - test/same-road.test.mjs
 0e5fd58f6b8ccaa5c633 5258 - test/save-copies.test.mjs
-5bda675cf91c230d8132 5574 - test/saves.test.mjs
+c7c00fd0e29bfefb2bec 5606 - test/saves.test.mjs
 6460c28bfa6a15e1fe37 3098 - test/scale.test.mjs
 5591f60177e58ee12709 17544 - test/season.test.mjs
 f00715b5f7146dcd9181 7276 - test/seasons.test.mjs
@@ -22609,7 +22609,7 @@ fd2e34f17d5eb0e6c5ed 4166 - test/sides.test.mjs
 cd855ea577f977eda0e2 3523 - test/sightseeing.js
 d8c3529d4b1714447788 1257 - test/small-park.test.mjs
 34aad88c3a0fe4c744af 915 - test/smear-check.js
-d2e08ec3eec52a9acc11 1855 - test/snow-physics.test.mjs
+804522458d5f992406a0 1883 - test/snow-physics.test.mjs
 61741f2053575d8ddfbf 9278 - test/soccer.test.mjs
 18d9ee623f82c5bb8a62 8055 - test/solid.test.mjs
 7e363029efbff9a8e78d 6553 - test/sounds.test.mjs
@@ -22618,17 +22618,17 @@ beeb625a249a07dcdf14 5855 - test/sport-fit.js
 c7e8d95a431d6209e8ac 9341 - test/sport-leagues.test.mjs
 5fe8faf38cd02ae2d2d7 13371 - test/sports-anim.test.mjs
 f29d1788a0a9143bb9e3 3867 - test/sprint.test.mjs
-c399202397b9fe2b5161 2640 - test/startup.test.mjs
+94c2bed7d6dc9938d66e 3648 - test/startup.test.mjs
 0b47c1259c4ff3aada8c 5672 - test/steward.test.mjs
 9909390c86606e741073 8344 - test/stories.test.mjs
 26a943ba3d85ba54e83a 3418 - test/story-sheet.js
 01fe146a0baa06abe15b 15964 - test/story.test.mjs
-a5dad73177069341d2bf 5293 - test/strategy.test.mjs
+fc80cede0b36a46959c1 5543 - test/strategy.test.mjs
 38d2e727eef89cea796c 1817 - test/styles.test.mjs
 1d095905983023c3db6c 4693 - test/support/nodec.mjs
 eb5eeebeca69bdb4cf6a 5069 - test/tally.test.mjs
 bac479571a2d8649a870 1716 - test/tennis-look.js
-63500586204a75651da1 7849 - test/tennis.test.mjs
+6252ee06bcca03959e84 8715 - test/tennis.test.mjs
 bc8fe2cb70a6d4801ec2 2013 - test/tour-look.js
 1a99c3584297327b8565 1324 - test/tour-strobe.js
 70a19463f22682527550 7540 - test/tour.test.mjs
@@ -22672,7 +22672,7 @@ e20b5bff59e3c089f614 8136 - test/voxforge.test.mjs
 da241757f398f82c09e6 3181 - test/war-check.js
 c1408dfed7eb562a8cb6 5000 - test/war.test.mjs
 19e63b2444ea3a7db7d6 4224 - test/webgl-budget.test.mjs
-56cd0e7e1f0e0a6d2eec 26352 - test/webgpu-static.test.mjs
+b960055f04b459a46627 26430 - test/webgpu-static.test.mjs
 e686efd9a2c7b232f276 5456 - test/wheels.test.mjs
 33b8eb6eb2b9c58b84c0 2093 - test/wonders.test.mjs
 1bf728fe5dfaff185771 5618 - test/yeti.test.mjs

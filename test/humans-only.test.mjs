@@ -8,7 +8,14 @@ import * as Cup from '../src/party/cup.js';
 
 const OFF = Cup.LEVELS.findIndex((l) => l.off), rules = (players) => ({ players, level: OFF, own: true });
 /** idle: nobody touches the controls. Otherwise the rivals' brains stand in for the players. */
-const play = (id, field, seed, idle) => { const cars = id === 'flockcar' || id === 'formula', g = new PartySim(id, field.map((e) => ({ ...e, human: idle ? e.human : -1 })), { seed, ...(cars ? { extra: { car: { venue: id === 'formula' ? 'spielberg' : 'bristol', laps: 2, same: true } } } : {}) }); let n = 0; while (g.phase !== 'done') { g.step([]); for (const b of g.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.x + b.y + b.z + b.score), id); } g.marks.length = 0; assert.ok(++n < (g.limit + 6) / STEP, `${id} never ends`); } return g; };
+const play = (id, field, seed, idle) => { const cars = id === 'flockcar' || id === 'formula', g = new PartySim(id, field.map((e) => ({ ...e, human: idle ? e.human : -1 })), { seed, ...(cars ? { extra: { car: { venue: id === 'formula' ? 'spielberg' : 'bristol', laps: 2, same: true } } } : {}) });
+  // With idle receivers every serve wins. After the former cutoff let one team start returning serves.
+  const tennis = id === 'tennis'; let n = 0;
+  while (g.phase !== 'done') {
+    const hit = tennis && idle && g.time > 220 && g.play === 'live' && g.turn === 0 && n % 15 === 0;
+    g.step(hit ? g.birds.map(b => ({ jump: b.team === 0 })) : []); for (const b of g.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.x + b.y + b.z + b.score), id); } g.marks.length = 0; assert.ok(++n < (tennis ? 1200 : g.limit + 6) / STEP, `${id} never ends`); }
+  if (tennis) { if (idle) assert.ok(g.time > 220); assert.ok(g.pts[g.done] - g.pts[1 - g.done] >= 2); }
+  return g; };
 
 test('party with rivals off: only the players take part, and every game on offer works', () => {
   for (const players of [1, 2, 3, 4]) {

@@ -9,7 +9,20 @@ const play = (s, each, most = 1600) => { for (let i = 0; i < 60 * most && s.phas
 
 test('every length ends with a winner, on every court, with two to six birds', () => {
   let i = 0; for (const len of ['quick', 'tie', 'short', 'four']) for (const court of Object.keys(COURTS)) { const n = 2 + (i++ % 5), s = play(begin(n, { len, court }, { seed: `${len}${court}` })), R = LENGTHS[len], [a, b] = s.goals, hi = Math.max(a, b), lo = Math.min(a, b); assert.equal(s.phase, 'done'); assert.ok(s.birds.every((q) => Number.isFinite(q.x + q.z)));
-    if (s.done !== undefined) { assert.equal(hi, s.goals[s.done]); if (R.tie) assert.ok(hi >= R.tie && hi - lo >= 2, `${len} ${s.goals}`); else assert.ok((hi === R.games && hi - lo >= 2) || hi === R.games + 1, `${len} ${s.goals}`); } assert.ok(s.done !== undefined || s.time >= s.limit - 0.1); }
+    assert.notEqual(s.done, undefined); assert.equal(hi, s.goals[s.done]); if (R.tie) assert.ok(hi >= R.tie && hi - lo >= 2, `${len} ${s.goals}`); else assert.ok((hi === R.games && hi - lo >= 2) || hi === R.games + 1, `${len} ${s.goals}`); }
+});
+test('no match clock can interrupt a rally or award a one-point lead, including on tour', () => {
+  for (const len of Object.keys(LENGTHS)) for (const whole of [false, true]) {
+    const s = begin(2, { len, whole }, { people: 2 });
+    for (let k = 0; k < 60 * 30 && s.play !== 'live'; k++) s.step([]);
+    assert.equal(s.play, 'live'); s.time = 10000; s.step([]);
+    assert.equal(s.phase, 'play'); assert.equal(s.play, 'live'); assert.equal(s.limit, Infinity);
+    if (!s.tie) { const games = LENGTHS[len].games; s.games = [games, games]; s.tie = true; }
+    const target = LENGTHS[len].tie ?? 7; s.pts = [target - 1, target - 1];
+    s.game.point(s, 0, 'Winner'); assert.equal(s.done, undefined); play(s, null, 3); assert.equal(s.phase, 'play');
+    s.play = 'live'; s.game.point(s, 0, 'Winner'); play(s, null, 3);
+    assert.equal(s.phase, 'done'); assert.equal(s.done, 0); assert.equal(s.birds[0].rank, 1);
+  }
 });
 test('points go love, 15, 30, 40, and deuce has to be won by two', () => {
   const s = begin(2, { len: 'four' }), T = s.game, win = (t) => { s.play = 'live'; T.point(s, t, 'x'); }; play(s, null, 5); s.pts = [0, 0]; win(0); assert.equal(s.now, '15 : Love'); win(1); assert.equal(s.now, '15 all'); win(0); win(0); assert.equal(s.now, '40 : 15'); win(1); win(1); assert.equal(s.now, 'Deuce'); win(1); assert.match(s.now, /^Advantage Bird 1/); win(0); assert.equal(s.now, 'Deuce'); win(0); win(0); assert.deepEqual([s.games, s.pts], [[1, 0], [0, 0]]); assert.match(s.now, /^Game, Bird 0/);

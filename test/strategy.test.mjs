@@ -30,6 +30,12 @@ test('a hopeless plan is called one', () => { const s = make('formula', { venue:
 test('the crew calls you in on the planned lap, fits the planned tires, and takes no for an answer', () => {
   const s = make('formula', { venue: 'spielberg', laps: 5 }, 1, 2); s.film = 0.1; go(s, 60); const b = s.birds[0]; b.book.stops = 1; b.book.list[0] = { lap: 2, tire: 'soft' }; press(s, 'jump'); s.self = true;   // self: the car drives itself, the crew is still ours
   for (let i = 0; i < 60 * 200 && b.lap < 1; i++) go(s, 1, { throttle: 0.2 }); assert.ok(b.pitReq, 'called in on lap two'); press(s, 'r1'); assert.ok(!b.pitReq); assert.equal(b.book.list[0].lap, 3); for (let i = 0; i < 60 * 200 && b.lap < 2; i++) go(s, 1, { throttle: 0.2 }); assert.ok(b.pitReq, 'and asked again a lap later');
-  for (let i = 0; i < 60 * 200 && !b.stops; i++) go(s, 1, { throttle: 0.2 }); for (let i = 0; i < 60 * 30 && b.job; i++) go(s, 1); assert.equal(b.tire, 'soft'); assert.equal(b.book.at, 1); assert.deepEqual(b.kinds, ['medium', 'soft']);
+  let queued = false;
+  for (let i = 0; i < 60 * 200 && !b.stops; i++) {
+    go(s, 1, { throttle: 0.2 });
+    if (b.pit && s.birds[1].job && s.birds[1].stall === b.stall) { queued = true; assert.equal(b.pit, 1); assert.ok(!b.job); }
+  }
+  assert.ok(queued, 'the teammate took the shared box first'); assert.equal(b.stops, 1);
+  for (let i = 0; i < 60 * 30 && b.job; i++) go(s, 1); assert.equal(b.tire, 'soft'); assert.equal(b.book.at, 1); assert.deepEqual(b.kinds, ['medium', 'soft']);
 });
 test('left and right choose the next tires straight away', () => { const s = make('formula', { venue: 'spielberg', laps: 5 }, 1, 2); s.film = 0.1; go(s, 60); press(s, 'jump'); go(s, 60 * 9); const b = s.birds[0], was = b.plan.tire; b.shown = 0; b.row = 3; press(s, 'dr'); assert.notEqual(b.plan.tire, was); assert.equal(b.row, 1); });

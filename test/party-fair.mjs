@@ -9,7 +9,7 @@ import { statKeys } from '../src/game/Save.js';
 
 export const full = modsFor(Object.fromEntries(statKeys.map((k) => [k, UPGRADES.costs.length])));
 export const birds = (skill, mods = () => ({})) => Array.from({ length: 6 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: mods(i), skill: skill(i) }));
-export const play = (id, field, seed) => { const g = new PartySim(id, field, { seed }); let n = 0; while (g.phase !== 'done') { g.step([]); for (const b of g.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.x + b.y + b.z + b.score), `${id} ${seed}`); } g.marks.length = 0; assert.ok(++n < (g.limit + 6) / STEP, `${id} never ends`); } return g; };
+export const play = (id, field, seed) => { const g = new PartySim(id, field, { seed }); let n = 0; while (g.phase !== 'done') { g.step([]); for (const b of g.birds) { b.events.length = 0; assert.ok(Number.isFinite(b.x + b.y + b.z + b.score), `${id} ${seed}`); } g.marks.length = 0; assert.ok(++n < (id === 'tennis' ? 1200 : g.limit + 6) / STEP, `${id} never ends`); } return g; };
 
 export const SHOOTERS = ['ops', 'royale'];
 /** n: matches of each kind. gear: a full garage has to finish better than this on average, where 3.5 is pure chance. more: extra matches for that alone, where luck plays a large part. */

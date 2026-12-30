@@ -51,7 +51,9 @@ for (const n of [2, 4, 5, 6]) test(`every minigame has exactly the ${n} birds of
   const play = (id, how, birds, side = null) => {
     T.G.phase = 'game'; T.G.game = { id, birds, side, teams: !!side, seed: `same/${how}`, ...(how === 'duel' ? { duel: { a: birds[0], b: birds[1], stake: 5 } } : {}) }; const j = cast(T, E), want = birds.map((i) => E[i].name).sort(), s = new PartySim(id, j.field.map((e) => ({ ...e, human: -1 })), { seed: j.seed, skill: j.skill, extra: j.extra }), who = () => s.birds.map((b) => b.name).sort();
     assert.deepEqual(who(), want, `${id} ${how}`); assert.ok(birds.every((i) => j.field.find((e) => e.key === E[i].key).look === E[i].look), 'dressed as on the board'); if (how === 'duel') birds.forEach((i) => assert.equal(birdOf(T, j.field, s, i).color, E[i].color)); if (id === 'ops') assert.ok(NORMAL.includes(s.map));
-    for (let k = 0; s.phase !== 'done' && k < 60 * 200; k++) { s.step([]); if (k % 60 === 0) assert.deepEqual(who(), want, `${id} ${how} after ${k / 60} s`); } assert.equal(s.phase, 'done', id); assert.deepEqual(who(), want); assert.ok(placesOf(T, j.field, s).every((p) => p >= 1 && p <= n));
+    // A tiebreak can run past 200 seconds. Keep checking the field until a real two-point win.
+    const seconds = id === 'tennis' ? 1200 : 200;
+    for (let k = 0; s.phase !== 'done' && k < 60 * seconds; k++) { s.step([]); if (k % 60 === 0) assert.deepEqual(who(), want, `${id} ${how} after ${k / 60} s`); } assert.equal(s.phase, 'done', id); if (id === 'tennis') assert.ok(s.pts[s.done] >= 5 && s.pts[s.done] - s.pts[1 - s.done] >= 2); assert.deepEqual(who(), want); assert.ok(placesOf(T, j.field, s).every((p) => p >= 1 && p <= n));
   };
   const all = E.map((_, i) => i); for (const id of POOL.solo) play(id, 'solo', all); if (n % 2 === 0) for (const id of POOL.teams) play(id, 'teams', all, all.map((i) => (i < n / 2 ? 1 : 0))); if (n === 4) for (const id of POOL.duel) play(id, 'duel', [2, 1]);
 });

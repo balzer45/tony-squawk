@@ -34,6 +34,6 @@ test('intro markup and CSS show Hold E or Circle to skip, Press Enter or Start, 
   assert.match(introSrc, /Press Enter or Start/);
   assert.doesNotMatch(introSrc, /Press any button to skip|Press any button to begin/);
 
-  assert.match(html, /#intro-screen\{[^}]*width:100vw;height:100vh[^}]*display:flex;align-items:center;justify-content:center;overflow:hidden/);
-  assert.match(html, /#intro-screen \.intro-video\{[^}]*max-width:100vw;max-height:100vh;object-fit:contain;object-position:center center/);
+  assert.match(html, /#intro-screen\{position:fixed;inset:0;width:100%;height:100%[^}]*display:flex;align-items:center;justify-content:center;overflow:hidden/);
+  assert.match(html, /#intro-screen \.intro-video\{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center center/);
 });

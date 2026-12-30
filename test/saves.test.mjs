@@ -26,7 +26,7 @@ test('starting over keeps what was there in the older folder, and erasing does t
 }));
 test('no other page or computer reaches the saves, and nonsense is refused', () => world(async ({ url, ask, saves }) => {
   assert.equal((await fetch(url)).status, 403); assert.equal((await ask({ method: 'POST', body: '{"n":9,"kind":"slot","value":{"players":[]}}' })).status, 400); assert.equal((await ask({ method: 'POST', body: '{"n":0,"kind":"../x","value":{}}' })).status, 400); assert.equal((await ask({ method: 'POST', body: 'x' })).status, 400); assert.equal(saves.all()[0].save, null);
-  assert.equal(savesHome({ XDG_DATA_HOME: '/d' }, 'linux', '/h'), '/d/tony-squawk-saves'); assert.equal(savesHome({}, 'linux', '/h'), '/h/.local/share/tony-squawk-saves');
+  assert.equal(savesHome({ XDG_DATA_HOME: '/d' }, 'linux', '/h'), path.normalize('/d/tony-squawk-saves')); assert.equal(savesHome({}, 'linux', '/h'), path.normalize('/h/.local/share/tony-squawk-saves'));
 }));
 test('a save that cannot be read is set aside, not written over', () => { const st = browser(); st.setItem('flamingo-gp/save/0', '{"version":99,"players":[]}'); const S = new SaveStore(st); assert.equal(S.load(0), null); S.write(0, newSave()); assert.match(st.getItem('flamingo-gp/save/0/unread'), /99/); });
 

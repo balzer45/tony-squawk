@@ -11,8 +11,31 @@ test('the game loads in the order the browser uses', async () => {
 });
 
 /** Only names of two words: short ones also occur in shaders and in text. */
-/** Source without its comments, strings and patterns, near enough to look for names in. What stands inside ${} stays. */
-const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[\s;{}])\/\/.*$/gm, '$1').replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''");
+/** Ignore shader text and other literals, but still check JavaScript in template expressions. */
+function bare(s) {
+  const stack = [], out = []; let raw = false;
+  const js = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`|[{}]/g;
+  const text = /\\[\s\S]|\$\{|`/g;
+  for (let i = 0; i < s.length;) {
+    const re = raw ? text : js; re.lastIndex = i; const m = re.exec(s);
+    if (!raw) out.push(s.slice(i, m?.index ?? s.length));
+    if (!m) break;
+    const token = m[0]; i = re.lastIndex;
+    if (token === '`') raw = !raw;
+    else if (raw && token === '${') { stack.push(0); raw = false; }
+    else if (!raw && (token === '{' || token === '}')) {
+      if (stack.length && token === '}' && !stack.at(-1)) { stack.pop(); raw = true; }
+      else { if (stack.length) stack[stack.length - 1] += token === '{' ? 1 : -1; out.push(token); }
+    }
+    out.push(' ');
+  }
+  return out.join('');
+}
+test('shader calls are text but interpolated calls are checked, including nested templates', () => {
+  const code = bare('const shader = `void main(){ drawSky(); } ${buildSky({ value: `x ${sunColor()}` })}`; afterSky();');
+  assert.doesNotMatch(code, /drawSky/);
+  for (const name of ['buildSky', 'sunColor', 'afterSky']) assert.ok(code.includes(name + '('));
+});
 test('no file calls a function of the game that it forgot to import', () => {
   const root = new URL('../src/', import.meta.url), files = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js')), text = Object.fromEntries(files.map((f) => [f, bare(readFileSync(new URL(f, root), 'utf8'))])), names = new Set(), bad = [];
   for (const s of Object.values(text)) for (const m of s.matchAll(/export (?:async )?(?:function\*?|const|let|class) (\w+)/g)) names.add(m[1]);

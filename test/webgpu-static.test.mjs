@@ -248,7 +248,8 @@ test('Linux gets the GPU flags it needs, and only Linux, and the log says what i
   // exists. Windows (D3D12) and macOS (Metal) get nothing, because a flag there can only put the WebGL 2 fallback at risk.
   assert.match(d, /process\.platform === 'linux'\)\s*\{[^}]*appendSwitch\('enable-unsafe-webgpu'\)/, 'the unsafe door is opened on Linux alone');
   assert.match(d, /process\.platform === 'linux'\)\s*\{[^}]*appendSwitch\('enable-features', 'Vulkan'\)/, 'and Vulkan is allowed there, on the same guarded line');
-  assert.equal((d.match(/appendSwitch\(/g) ?? []).length, 2, 'no other switch is ever added: forcing ANGLE or Vulkan elsewhere can break the fallback');
+  assert.match(d, /appendSwitch\('autoplay-policy', 'no-user-gesture-required'\)/, 'the intro is allowed to play');
+  assert.equal((d.match(/appendSwitch\(/g) ?? []).length, 3, 'only autoplay and the two Linux flags are allowed');
   // The one startup line: WebGPU present or not, the adapter, and which backend the page is really drawing with.
   assert.match(d, /async function gpuReport/, 'the log line is taken once the page has started');
   assert.match(d, /navigator\.gpu\.requestAdapter/, 'it asks for the real adapter rather than trusting a name from the page');

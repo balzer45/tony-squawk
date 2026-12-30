@@ -16,7 +16,7 @@ export const SHOTS = {
 };
 /** What the ground does to the ball and to your feet. */
 export const COURTS = { hard: { name: 'Hard court', note: 'An honest bounce', e: 1, k: 1 }, lawn: { name: 'Lawn', note: 'Low and quick', e: 0.8, k: 1.1 }, clay: { name: 'Clay', note: 'High and slow. Long rallies', e: 1.15, k: 0.85 }, ice: { name: 'Frozen pond', note: 'Your feet slide', e: 0.85, k: 1.08, ice: 0.3 }, rubber: { name: 'Bouncy castle', note: 'Everything comes up twice as high', e: 1.4, k: 0.8 } };
-export const LENGTHS = { quick: { name: 'Tiebreak to five', tie: 5, time: 210 }, tie: { name: 'Tiebreak to seven', tie: 7, time: 300 }, short: { name: 'First to two games', games: 2, time: 720 }, four: { name: 'First to four games', games: 4, time: 1500 }, set: { name: 'A whole set', games: 6, time: 2700 } };
+export const LENGTHS = { quick: { name: 'Tiebreak to five', tie: 5 }, tie: { name: 'Tiebreak to seven', tie: 7 }, short: { name: 'First to two games', games: 2 }, four: { name: 'First to four games', games: 4 }, set: { name: 'A whole set', games: 6 } };
 const POINT = ['Love', '15', '30', '40'], end = (t) => (t ? 1 : -1);
 
 /** The way of a ball from here on: where it lands, and where it is best met. */
@@ -29,11 +29,11 @@ function hop(o, C) { o.y = BALL; o.vy = -o.vy * clamp(o.e * C.e, 0.2, 0.96); con
 
 const base = {
   name: 'Flamin-Ace', tag: 'Two teams', versus: true, teams: true, tread: true, pace: stepOf, ghosts: true, unit: 'points', keys: ['tnMove', 'tnTop', 'tnSlice', 'tnFlat', 'tnLob', 'tnSave', 'tnHot', 'tnServe'], helps: ['speed', 'reach', 'dash', 'steady', 'recharge'],
-  blurb: 'Arcade tennis. Press a shot early and hold it to charge, steer the ball with the stick, and save up for the Grand Squawk.', camera: { y: 15, z: 27, fov: 42 }, biome: 'garden', style: 'poster', time: 210, court: null, len: 'quick', wild: true, two: true,
+  blurb: 'Arcade tennis. Press a shot early and hold it to charge, steer the ball with the stick, and save up for the Grand Squawk.', camera: { y: 15, z: 27, fov: 42 }, biome: 'garden', style: 'poster', time: Infinity, court: null, len: 'quick', wild: true, two: true,
   eye(s) { const o = s.ball, x = clamp(o.x, -6, 6), k = clamp(max(0, ...s.on[0].map((i) => -s.birds[i].z), s.turn === 0 && s.fate ? 0.6 - s.fate.strike.z : 0) - L + 0.6, 0, 6); return { p: [x * 0.22, 15.6 + k * 0.2, -L - 16 - k * 0.75], l: [x * 0.3, 0, -2.2 - k * 0.7], fov: 42, rate: 3 }; },
   card: (s, b) => (b.stat.win ? `${b.stat.win} winner${b.stat.win === 1 ? '' : 's'}` : b.stat.ace ? `${b.stat.ace} ace${b.stat.ace === 1 ? '' : 's'}` : ''),
   init(s) {
-    const G = s.game; s.court = G.court ?? s.rng.pick(Object.keys(COURTS)); s.len = G.len; const R = LENGTHS[s.len]; Object.assign(s, { limit: R.time * (G.whole ? 3 : 1), pts: [0, 0], games: [0, 0], goals: [0, 0], tie: !!R.tie, play: 'walk', t: 0, turn: -1, last: -1, n: 0, served: 0, rally: 0, best: 0, fate: null, star: null, call: null, on: [[], []], servers: [0, 0] });
+    const G = s.game; s.court = G.court ?? s.rng.pick(Object.keys(COURTS)); s.len = G.len; const R = LENGTHS[s.len]; Object.assign(s, { limit: base.time, pts: [0, 0], games: [0, 0], goals: [0, 0], tie: !!R.tie, play: 'walk', t: 0, turn: -1, last: -1, n: 0, served: 0, rally: 0, best: 0, fate: null, star: null, call: null, on: [[], []], servers: [0, 0] });
     let k = 0; s.birds.forEach((b) => { b.team = G.together ? (b.human >= 0 ? 0 : 1) : k++ % 2; }); if (G.together) { const near = s.birds.filter((b) => b.team === 0), far = s.birds.filter((b) => b.team === 1); while (near.length > far.length + 1 && near.length > 1) { const b = near.pop(); b.team = 1; far.push(b); } while (far.length > near.length + 1) { const b = far.pop(); b.team = 0; near.push(b); } }
     s.birds.forEach((b) => { b.color = TEAMS[b.team]; Object.assign(b, { heat: 0, prep: null, lunge: null, swing: null, role: 'bench', spot: { x: 0, z: 0 }, stat: { ace: 0, win: 0, hot: 0, save: 0 }, was: {} }); }); s.side = [0, 1].map((t) => s.birds.filter((b) => b.team === t)); s.many = G.two && (s.side[0].length > 1 || s.side[1].length > 1) ? 2 : 1; s.W = s.many > 1 ? W2 : W1;
     s.first = s.rng.int(0, 1); s.serving = s.first; s.ball = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, g: 20, e: 0.7, k: 0.8, bend: 0, kind: 'top', roll: 0, fierce: 0, hops: 0, live: false }; base.line(s); for (const b of s.birds) { s.spawnAt(b, b.spot.x, b.spot.z, b.team ? PI : 0); b.psi = b.team ? PI : 0; }
@@ -165,4 +165,4 @@ function pickShot(s, b) {
   if (R.next() > 0.4 + 0.4 * k) kind = R.pick(['top', 'slice', 'flat']); if (close && r < 0.45) kind = 'lob'; else if (deep && r < 0.05 + 0.08 * k) kind = 'lob'; if (s.star?.team === b.team) kind = 'flat'; if (s.game.wild && ((b.heat >= 0.995 && r < 0.7) || (b.heat >= 0.5 && r < 0.12 * k))) kind = 'hot';
   const away = foes.length > 1 ? R.range(-1, 1) : -sign(mid || R.range(-1, 1)) * R.range(0.35, 1), x = R.next() < 0.45 + 0.45 * k ? away : R.range(-1, 1) * 0.6, z = kind === 'lob' ? (deep && R.next() < 0.5 ? -1 : 0.4) : R.range(-0.3, 0.9), block = (s.ball.fierce > 1 ? 0.14 : 0.22) + R.range(-1, 1) * 0.35 * (1 - k) + 0.02; return { kind, x: clamp(x, -1, 1), z, block, dive: R.next() < 0.25 + 0.6 * k };
 }
-export const tennis = { ...base, variant: (x) => (x?.tennis ? { ...base, variant: undefined, ...x.tennis, time: LENGTHS[x.tennis.len].time } : tennis) };
+export const tennis = { ...base, variant: (x) => (x?.tennis ? { ...base, variant: undefined, ...x.tennis, time: base.time } : tennis) };
