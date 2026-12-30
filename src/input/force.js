@@ -5,7 +5,10 @@ import { clamp } from '../core/math.js';
 import { hearUsb } from './usb.js';
 
 const LOGI = [0xc24f, 0xc29b, 0xc299, 0xc29a, 0xc260, 0xc267], P = (u) => 0x0f0000 | u, HOLD = 1000, AGAIN = 400;   // HOLD: a force dies by itself after this many ms, so a frozen window never leaves a wheel pulling
-export const STRENGTHS = { off: ['Off', 'The wheel turns freely', 0], light: ['Light', 'For strong direct drive wheels, and a safe start', 0.3], medium: ['Medium', 'The usual', 0.6], strong: ['Strong', 'All your wheel can do. Hold it with both hands', 1] };
+export const STRENGTHS = { off: ['Off', 'The wheel turns freely', 0], light: ['Light (30%)', 'For strong direct drive wheels, and a safe start', 0.3], medium: ['Medium (60%)', 'Balanced weight for most wheels', 0.6], strong: ['Strong (100%)', 'Full wheel torque. Hold with both hands', 1] };
+export const DAMPING = { off: ['Minimal', 'Very lively wheel, almost no smoothing', 0.2], low: ['Low', 'Light resistance, quick self-centering', 0.4], medium: ['Medium', 'Steady on straights, stops direct drive oscillation', 0.6], high: ['High', 'Heavy, calm wheel for strong direct drive bases', 0.85] };
+export const ROAD_FX = { off: ['Off', 'Pure steering torque only, no curb or bump jolts', 0], low: ['Low', 'Subtle curbs and surface feel', 0.45], medium: ['Medium', 'Clear curbs, gravel, and tire scrub', 0.85], high: ['High', 'Strong curbs, bumps, and impact kicks', 1.25] };
+export const MIN_FORCE = { off: ['Off (Direct Drive)', 'Best for Moza and direct drive wheels: no center jolt', 0], low: ['Low (3%)', 'Gentle boost for belt-driven wheels', 0.03], medium: ['Medium (6%)', 'Helps gear-driven wheels (Logitech) feel light forces', 0.06], high: ['High (10%)', 'Stronger low-force boost for heavy gear wheels', 0.1] };
 
 // ---------- the wheel's own description
 /** Every field of a report: [{ item, at, n }], at: its first bit. Of several places that describe the same report, the most complete one counts. */
@@ -61,18 +64,29 @@ export class LogiWheel {
 }
 
 // ---------- which force a car gives
-/** What the front tires do to the steering wheel, -1 to 1. turned: how far, 1 is 450 degrees to the right, spin: how fast, in the same measure per second. The pull to the middle grows with the cornering, goes light when the front slides, and a little resistance keeps a strong wheel from swinging by itself. road: what the ground adds, below 0 pulls left. loose: 0 to 1, how much of the front is on grass or gravel, where there is little to hold the wheel. */
-export function forceOf(b, turned, spin, kind, road = 0, loose = 0) {
-  const slide = clamp(b.skid ?? 0, 0, 1), pull = clamp(0.12 + Math.abs(b.lat ?? 0) * (kind === 'grand' ? 0.17 : 0.3), 0, 0.85) * (1 - 0.55 * slide) * (1 - 0.35 * loose);
-  const base = -clamp(turned * 3, -1, 1) * pull - clamp(spin * 0.35, -0.45, 0.45);   /* the tires pull the wheel back to the middle, and go light when they slide */
-  const lifted = Math.abs(base) < 0.001 ? 0 : base + Math.sign(base) * Math.min(0.07, Math.abs(base) * 0.6 + 0.02);   /* a little low force boost, so a small pull is still felt */
-  const slip = slide > 0.35 ? Math.sin((b.at ?? 0) * 9) * 0.055 * slide : 0;   /* tires scrubbing, on top of what the ground does */
-  return clamp(lifted + road + slip, -1, 1);
+const softClip = (x) => { const a = Math.abs(x); return a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2)); };
+/** What the front tires do to the steering wheel, -1 to 1. turned: how far, 1 is 450 degrees to the right, spin: how fast, in the same measure per second.
+ * Modeled after modern sim racing FFB (iRacing / ACC / AMS2): speed-gated self-aligning torque with smooth progressive center,
+ * configurable dynamic damping to prevent direct-drive oscillation, separate road/curb gain, optional smooth minimum force (off by default for DD), and soft-clipping. */
+export function forceOf(b, turned, spin, kind, road = 0, loose = 0, cfg = {}) {
+  const speedK = clamp((b.speed ?? 30) / 10, 0, 1);
+  const slide = clamp(b.skid ?? 0, 0, 1), grip = (1 - 0.55 * slide) * (1 - 0.35 * loose);
+  const pull = clamp(0.10 + Math.abs(b.lat ?? 0) * (kind === 'grand' ? 0.16 : 0.28), 0, 0.82) * grip * speedK;
+  const dampK = DAMPING[cfg.damp]?.[2] ?? DAMPING.medium[2];
+  const roadK = ROAD_FX[cfg.road]?.[2] ?? ROAD_FX.medium[2];
+  const minK = MIN_FORCE[cfg.minForce]?.[2] ?? 0;
+  const align = -Math.tanh(turned * 2.4) * pull;
+  const damp = -clamp(spin * dampK, -0.55, 0.55);
+  const base = align + damp;
+  const lifted = minK > 0 ? base + Math.tanh(base / 0.04) * minK : base;
+  const slip = slide > 0.35 ? Math.sin((b.at ?? 0) * 9) * 0.055 * slide * speedK : 0;
+  return clamp(softClip(lifted + (road + slip) * roadK), -1, 1);
 }
 
 // ---------- the one wheel that is connected
 let on = null, name = '', maker = '', want = 0, now0 = 0, sent = -1e9, last = 0, busy = false, watch = null, nudging = false;
-export const hasForce = () => typeof navigator !== 'undefined' && !!navigator.hid; export const forceName = () => (on?.dev.opened ? name : '');
+export const hasForce = () => typeof navigator !== 'undefined' && (!!navigator.hid || !!window?.mozaWheel);
+export const forceName = () => (on && (on === MOZA_SDK || on.dev?.opened) ? name : '');
 class MozaSdkWheel { async start() {} level(f) { window.mozaWheel.force(f, Date.now()); } stop() { window.mozaWheel.stop(); } }
 function useWheel(w) { on = w; name = w === MOZA_SDK ? 'Moza through its own SDK' : w.dev?.productName || 'your wheel'; maker = w === MOZA_SDK ? '346e' : w.dev.vendorId.toString(16).padStart(4, '0'); want = last = 0; sent = -1e9; watch ??= setInterval(() => { if (on && !nudging && last && performance.now() - now0 > 300) restWheel(); }, 150); watch.unref?.(); }
 const MOZA_SDK = new MozaSdkWheel();

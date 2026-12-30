@@ -3,7 +3,7 @@ import { cleanAssists } from './level.js';
 import { cleanTune } from './cars.js';
 import { TEAMS } from './crews.js';
 import { FEELS, SHAKES, SHIFTS } from './hands.js';
-import { STRENGTHS } from '../input/force.js';
+import { DAMPING, MIN_FORCE, ROAD_FX, STRENGTHS } from '../input/force.js';
 
 export const KINDS = ['stock', 'grand'], TRIMS = ['#ffffff', '#15161c', '#ffd21f', '#ff3b30', '#ff8a1f', '#4fe07f', '#19b8ff', '#7a3ae0', '#ff5fa8', '#c9ced8'], SCHEMES = ['Skirts', 'Two-tone', 'Roof and sills', 'Diagonal stripes', 'Dipped tail'];
 export const HANDS = { keys: ['Keys', 'Or whatever controller or wheel is in your hands'], mouse: ['Mouse', 'Left and right steers, left button is the gas, right button the brake, the scroll wheel changes gear'] };
@@ -18,4 +18,4 @@ const one = (kind, q) => ({ tune: cleanTune(kind, q?.tune), assists: cleanAssist
 const drives = (q) => ({ team: Number.isInteger(q?.team) && q.team >= 0 && q.team < TEAMS.length ? q.team : null, paint: q?.paint === 'own' ? 'own' : 'team' });
 /** The calm stick is what everybody starts with. Until 0.118.0 that was the normal one, so whoever still has it from then is moved over once; made: 2 says that this has been done, and a choice made since stays. */
 const feelOf = (raw) => (!FEELS[raw?.feel] || (raw.made !== 2 && raw.feel === 'normal') ? 'calm' : raw.feel);
-export const cleanCars = (raw) => ({ made: 2, stock: one('stock', raw?.stock), grand: { ...one('grand', raw?.grand), ...drives(raw?.grand) }, hands: HANDS[raw?.hands] ? raw.hands : 'keys', feel: feelOf(raw), shift: SHIFTS[raw?.shift] ? raw.shift : 'face', shake: SHAKES[raw?.shake] ? raw.shake : 'full', turn: TURNS.includes(raw?.turn) ? raw.turn : 900, force: STRENGTHS[raw?.force] ? raw.force : 'medium', flip: raw?.flip === true, view: VIEWS[raw?.view] ? raw.view : 'chase', field: FIELDS[raw?.field] ? +raw.field : 38, rig: raw?.rig === true, post: raw?.post !== false, pit: raw?.pit === 'mash' ? 'mash' : 'crew' });
+export const cleanCars = (raw) => ({ made: 2, stock: one('stock', raw?.stock), grand: { ...one('grand', raw?.grand), ...drives(raw?.grand) }, hands: HANDS[raw?.hands] ? raw.hands : 'keys', feel: feelOf(raw), shift: SHIFTS[raw?.shift] ? raw.shift : 'face', shake: SHAKES[raw?.shake] ? raw.shake : 'full', turn: TURNS.includes(raw?.turn) ? raw.turn : 900, force: STRENGTHS[raw?.force] ? raw.force : 'medium', damp: DAMPING[raw?.damp] ? raw.damp : 'medium', road: ROAD_FX[raw?.road] ? raw.road : 'medium', minForce: MIN_FORCE[raw?.minForce] ? raw.minForce : 'off', flip: raw?.flip === true, view: VIEWS[raw?.view] ? raw.view : 'chase', field: FIELDS[raw?.field] ? +raw.field : 38, rig: raw?.rig === true, post: raw?.post !== false, pit: raw?.pit === 'mash' ? 'mash' : 'crew' });

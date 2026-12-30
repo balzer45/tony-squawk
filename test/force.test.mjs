@@ -62,3 +62,27 @@ test('a name without a maker number is not refused, and a different maker is', a
 test('one refused USB interface does not stop the wheel that answers', async () => {
   const bad = new Wheel({ locked: true, collections: [] }), good = new Wheel(); browser([bad, good]); assert.equal(await connectForce(), 'on'); assert.ok(good.opened); assert.ok(good.power); await good.stop?.(); restWheel(); await wait(20);
 });
+test('direct-drive FFB stays calm at standstill, smooth around center, and obeys damping/road/minForce settings', () => {
+  assert.equal(forceOf({ speed: 0, lat: 0 }, 0.25, 0, 'grand'), 0, 'no centering snap at standstill');
+  const nearZero = Math.abs(forceOf({ speed: 50, lat: 0 }, 0.002, 0, 'grand'));
+  assert.ok(nearZero < 0.005, `no discontinuous step jump at center for DD: ${nearZero}`);
+  const withMin = Math.abs(forceOf({ speed: 50, lat: 0 }, 0.05, 0, 'grand', 0, 0, { minForce: 'medium' }));
+  const withoutMin = Math.abs(forceOf({ speed: 50, lat: 0 }, 0.05, 0, 'grand', 0, 0, { minForce: 'off' }));
+  assert.ok(withMin > withoutMin, 'optional minimum force lifts light forces for gear/belt wheels');
+  assert.ok(Math.abs(forceOf({ speed: 40, lat: 0 }, 0, 0.5, 'grand', 0, 0, { damp: 'high' })) > Math.abs(forceOf({ speed: 40, lat: 0 }, 0, 0.5, 'grand', 0, 0, { damp: 'low' })), 'higher damping adds resistance to wheel spin');
+  assert.equal(forceOf({ speed: 40, lat: 0 }, 0, 0, 'grand', 0.4, 0, { road: 'off' }), 0, 'road effects off removes curb/road jolts');
+  assert.ok(Math.abs(forceOf({ speed: 40, lat: 0 }, 0, 0, 'grand', 0.4, 0, { road: 'high' })) > Math.abs(forceOf({ speed: 40, lat: 0 }, 0, 0, 'grand', 0.4, 0, { road: 'low' })));
+  const c = cleanCars({ damp: 'high', road: 'low', minForce: 'low' });
+  assert.equal(c.damp, 'high'); assert.equal(c.road, 'low'); assert.equal(c.minForce, 'low');
+  const def = cleanCars({ damp: 'bogus', road: 9, minForce: true });
+  assert.equal(def.damp, 'medium'); assert.equal(def.road, 'medium'); assert.equal(def.minForce, 'off');
+});
+test('Moza SDK connection reports forceName so FFB settings appear in the menu', async () => {
+  const prevWin = globalThis.window;
+  globalThis.window = { mozaWheel: { available: async () => true, force: () => {}, stop: () => {} } };
+  try {
+    browser([]); assert.equal(await connectForce(), 'on');
+    assert.equal(forceName(), 'Moza through its own SDK');
+    restWheel(); await wait(20);
+  } finally { if (prevWin === undefined) delete globalThis.window; else globalThis.window = prevWin; }
+});
