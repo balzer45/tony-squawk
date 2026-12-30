@@ -19,3 +19,9 @@ test('the one three addon is kept in src so the installer cannot drop it', () =>
   assert.match(read('index.html'), /"three\/addons\/":"\/src\/vendor\/three\/"/); assert.ok(existsSync(new URL('src/vendor/three/utils/BufferGeometryUtils.js', root)));
   assert.doesNotMatch(read('index.html').split('</script>')[0], /three\/examples/);
 });
+test('macOS and Linux installers are configured alongside Windows', () => {
+  const y = read('electron-builder.yml'), pkg = JSON.parse(read('package.json')), w = read('.github/workflows/desktop-installers.yml');
+  assert.match(y, /target: dmg/); assert.match(y, /target: AppImage/); assert.match(y, /target: deb/);
+  assert.ok(pkg.scripts['mac:installer']?.includes('electron-builder')); assert.ok(pkg.scripts['linux:installer']?.includes('electron-builder'));
+  assert.match(w, /runs-on: macos-latest/); assert.match(w, /runs-on: ubuntu-latest/); assert.match(w, /dist-desktop\/\*\.dmg/); assert.match(w, /dist-desktop\/\*\.AppImage/);
+});

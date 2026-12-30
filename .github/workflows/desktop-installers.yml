@@ -1,0 +1,84 @@
+# Builds Windows (.exe), macOS (.dmg for Apple Silicon & Intel), and Linux (.AppImage & .deb) installers.
+# Start from the GitHub Actions tab ("Desktop installers" -> "Run workflow") or: gh workflow run desktop-installers.yml
+name: Desktop installers
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install electron-builder
+        run: npm install --no-save --no-package-lock electron-builder@26.18.0
+      - name: Build Windows installer
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Check packaged app files
+        shell: pwsh
+        run: |
+          $app = "dist-desktop\win-unpacked\resources\app"
+          foreach ($f in @("index.html", "src\main.js", "src\vendor\three\utils\BufferGeometryUtils.js", "node_modules\three\build\three.module.js", "data\version.json", "data\cloud.json", "desktop\main.mjs", "desktop\preload.cjs", "server.mjs")) {
+            if (-not (Test-Path (Join-Path $app $f))) { throw "Missing $f" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tony-squawk-windows-installer
+          path: dist-desktop/*.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install electron-builder
+        run: npm install --no-save --no-package-lock electron-builder@26.18.0
+      - name: Build macOS DMG installers (arm64 + x64)
+        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Check packaged app files
+        run: |
+          for app in "dist-desktop/mac-arm64/Tony Squawk.app/Contents/Resources/app" "dist-desktop/mac/Tony Squawk.app/Contents/Resources/app"; do
+            for f in index.html src/main.js src/vendor/three/utils/BufferGeometryUtils.js node_modules/three/build/three.module.js data/version.json data/cloud.json desktop/main.mjs desktop/preload.cjs server.mjs; do
+              test -f "$app/$f" || { echo "Missing $app/$f"; exit 1; }
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tony-squawk-macos-installers
+          path: dist-desktop/*.dmg
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install electron-builder
+        run: npm install --no-save --no-package-lock electron-builder@26.18.0
+      - name: Build Linux installers (AppImage + deb)
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
+      - name: Check packaged app files
+        run: |
+          app="dist-desktop/linux-unpacked/resources/app"
+          for f in index.html src/main.js src/vendor/three/utils/BufferGeometryUtils.js node_modules/three/build/three.module.js data/version.json data/cloud.json desktop/main.mjs desktop/preload.cjs server.mjs; do
+            test -f "$app/$f" || { echo "Missing $app/$f"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tony-squawk-linux-installers
+          path: |
+            dist-desktop/*.AppImage
+            dist-desktop/*.deb
+          if-no-files-found: error

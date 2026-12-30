@@ -21786,7 +21786,7 @@ cd80eeb9726c4ae49733 49351 - docs/5-roadmap.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 0fbf7dd86e8f2cbf4be0 19732 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
-a2f928c07c49a1e4ea2a 1060 - electron-builder.yml
+34aa272da25720b8ed3d 1527 - electron-builder.yml
 b7f4e940bb73c8264338 1381 - get-node.ps1
 b412f2bbfcaf7d8f469d 3001 - get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
@@ -21824,7 +21824,7 @@ e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometr
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
 84d2c5b11ea488d3416f 528 - package-lock.json
-3583c4079e455e25c780 383 - package.json
+f4eaf1db5d3983cfbee0 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 a332cc1757235bdd4ed9 7692 - server.mjs
@@ -22506,7 +22506,7 @@ fe233b3750b16ec8a92f 8392 - test/hoops-plays.test.mjs
 f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 87143bb43c186cadb822 6984 - test/hoops-touches.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
-7d63c760eb7e260e3117 2074 - test/installer.test.mjs
+79096c9af9dd1e535154 2715 - test/installer.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 70644c9e6b6293fd7be4 1853 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs

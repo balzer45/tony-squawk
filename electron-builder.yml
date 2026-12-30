@@ -1,5 +1,6 @@
-# Windows desktop installer, built on a Windows runner (.github/workflows/windows-installer.yml).
-# Installed per user under %LOCALAPPDATA%\Programs so the game's own updater can keep writing into the game folder.
+# Cross-platform desktop installers (Windows NSIS, macOS DMG, Linux AppImage/deb).
+# Built on GitHub Actions (.github/workflows/desktop-installers.yml and windows-installer.yml).
+# asar: false keeps files loose so the game's built-in updater can keep writing into the app folder.
 appId: com.tonysquawk.app
 productName: Tony Squawk
 executableName: TonySquawk
@@ -17,6 +18,7 @@ files:
   - "!milestone-1/**"
   - "!runtime/**"
   - "!dist-desktop/**"
+  - "!cloud/**"
   - "!.github/**"
   - "!.git/**"
   - "!*.command"
@@ -40,4 +42,21 @@ nsis:
   include: build/installer.nsh
   deleteAppDataOnUninstall: false
   runAfterFinish: true
+mac:
+  icon: icon-large.png
+  category: public.app-category.games
+  artifactName: TonySquawk-${version}-${arch}.${ext}
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+linux:
+  icon: icon-large.png
+  category: Game
+  maintainer: Tony Squawk
+  artifactName: TonySquawk-${version}-${arch}.${ext}
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
 publish: null
