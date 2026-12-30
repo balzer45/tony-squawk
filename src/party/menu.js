@@ -1,4 +1,5 @@
 // Party mode screens: lobby, game picker, rules card, scores and the final podium. main.js owns the page; this file only asks it for things.
+import { pauseCamera } from '../motor/cameraMenu.js';
 import { pauseWheel } from '../motor/wheelMenu.js';
 import { behindWheel, parked } from './careerFoe.js';
 import { joinIn, settleUp } from './oldFriends.js';
@@ -350,8 +351,8 @@ export function createParty(ctx) {
   function play() { if (stale && onAir()) intro(() => {}); card = null; hide(); document.activeElement?.blur(); hud.msg = []; const id = cup.games[cup.at], tune = audio.nextSong(id === 'ops' || id === 'royale' ? 'thrash' : null, ownTune(id), null, () => ownTune(id)); audio.still = id === 'danceOff'; hud.tune(null); ctx.state('race'); return tune; }
   function paused(note) {
     if (board.on) return board.paused(note); const G = gameOf(cup);
-    show(() => [`<section class="card tall"><h2>Paused</h2>${ctx.coach.by ? `<p>By <b>${esc(ctx.coach.by)}</b></p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${ctx.coach.rows()}${ctx.session()?.motor && ctx.session().humans.length ? btn('Wheel tuning','wheelTune') : ''}${btn('Set up controllers', 'seats')}${btn(cup.season ? 'Restart the match' : 'Restart minigame', 'again')}${btn(cup.season ? 'Leave the match, it will not count' : away ? `Back to ${esc(away.name)}` : 'Leave party', 'quit')}</div><h3>${G.title ?? G.name}</h3>${controlsTable(cup.games[cup.at], kit.input.families(), G)}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
-    { wheelTune: () => pauseWheel(ctx, () => paused(note)), ...ctx.coach.on(() => paused(note)), resume: ctx.resume, seats: () => seats(() => { ctx.state('paused'); paused(note); }), again: () => (cup.season ? tipOff() : intro()), quit: leave, opt: ctx.opt }], 'pause');
+    show(() => [`<section class="card tall"><h2>Paused</h2>${ctx.coach.by ? `<p>By <b>${esc(ctx.coach.by)}</b></p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}<div class="stack">${btn('Resume', 'resume', undefined, 'main')}${ctx.coach.rows()}${ctx.session()?.motor && ctx.session().humans.length ? btn('Camera','camera') + btn('Wheel tuning','wheelTune') : ''}${btn('Set up controllers', 'seats')}${btn(cup.season ? 'Restart the match' : 'Restart minigame', 'again')}${btn(cup.season ? 'Leave the match, it will not count' : away ? `Back to ${esc(away.name)}` : 'Leave party', 'quit')}</div><h3>${G.title ?? G.name}</h3>${controlsTable(cup.games[cup.at], kit.input.families(), G)}<details><summary>Options</summary>${ctx.optionList()}</details><p class="pads">${padText()}</p></section>`,
+    { camera: () => pauseCamera(ctx, () => paused(note)), wheelTune: () => pauseWheel(ctx, () => paused(note)), ...ctx.coach.on(() => paused(note)), resume: ctx.resume, seats: () => seats(() => { ctx.state('paused'); paused(note); }), again: () => (cup.season ? tipOff() : intro()), quit: leave, opt: ctx.opt }], 'pause');
   }
 
   /** Called once the winner has had their dance. */

@@ -7,6 +7,7 @@ import { trackOf } from '../src/motor/track.js';
 import { CARS, KNOBS, carFor, topSpeed } from '../src/motor/cars.js';
 import { STOCK_POINTS, GRAND_POINTS, lapsFor, shortRace } from '../src/motor/race.js';
 import { cleanCars } from '../src/motor/garage.js';
+import { pauseCamera } from '../src/motor/cameraMenu.js';
 import { engineLoop } from '../src/motor/motorSound.js';
 import { readWheel, wheelOf } from '../src/input/wheels.js';
 import { PartySim } from '../src/party/PartySim.js';
@@ -105,4 +106,71 @@ test('stock car races begin with rolling starts already at pace speed', () => {
     s.film = 0.02; for (let n = 0; n < 200 && s.flag !== 'grid'; n++) s.step([s.flag === 'plan' ? { jump: n % 10 < 2 } : {}]);
     assert.equal(s.flag, 'grid'); assert.ok(s.pace && s.pace.v > 15, `${venue} pace car rolling`); assert.ok(s.birds[0].mind.c.vx > 12 && s.birds[0].mind.c.gear >= 1, `${venue} car rolling in gear`);
   }
+});
+
+test('pauseCamera updates live camera, sim FOV, and halo post immediately and persists', () => {
+  const save = { players: [{ cars: cleanCars(null) }] };
+  const live = { human: 0, camera: 0, cars: cleanCars(null) };
+  let screen = null, html = '', actions = {}, pick = null, persisted = 0;
+  const ctx = {
+    session: () => ({ sim: { game: { kind: 'grand' } }, humans: [live] }),
+    save: () => save,
+    persist: () => { persisted++; },
+    btn: (label, act) => `<button data-do="${act}">${label}</button>`,
+    show: (fn, id) => { screen = id; [html, actions] = fn(); },
+    pickOne: (cfg) => { pick = cfg; },
+  };
+  pauseCamera(ctx, () => { screen = 'pause'; });
+  assert.equal(screen, 'camera-menu');
+  assert.ok(html.includes('Middle beam of the halo'));
+  assert.ok(html.includes('Shown'));
+  // Toggle halo middle bar off
+  actions.post();
+  assert.equal(live.cars.post, false);
+  assert.equal(save.players[0].cars.post, false);
+  assert.ok(html.includes('Hidden'));
+  assert.equal(persisted, 1);
+  // Switch live camera to Cockpit (2)
+  actions.view();
+  pick.set(2);
+  assert.equal(live.camera, 2);
+  assert.equal(live.cars.view, 'cockpit');
+  assert.equal(save.players[0].cars.view, 'cockpit');
+  // Switch live camera to Trackside (4) without overwriting saved default view
+  pick.set(4);
+  assert.equal(live.camera, 4);
+  assert.equal(save.players[0].cars.view, 'cockpit');
+  // Change Sim rig FOV
+  actions.field();
+  pick.set(46);
+  assert.equal(live.cars.field, 46);
+  assert.equal(save.players[0].cars.field, 46);
+  // Stock car hides the halo toggle
+  const stockCtx = { ...ctx, session: () => ({ sim: { game: { kind: 'stock' } }, humans: [live] }) };
+  pauseCamera(stockCtx, () => {});
+  assert.ok(!html.includes('Middle beam of the halo'));
+});
+
+test('finish estimates remaining drivers so leader penalties cost places, and waits for all humans in 2-player', () => {
+  // 1-player Formula: leader finishes with a 10s penalty while P2 is still on track ~3s back
+  const s = new PartySim('formula', [{ key: 'a', name: 'Leader', human: 0, mods: {}, look: {} }, { key: 'b', name: 'Chaser', human: -1, mods: {}, look: {} }], { seed: 'p1', extra: { car: { venue: 'monza', laps: 3, field: 2, damage: 0, rules: true } } });
+  s.time = 1; s.films = false; s.film = 0; s.flag = 'green'; s.checkered = true; s.flagAt = 100; s.clock = 107; s.laps = 3; s.twoKinds = false;
+  const [lead, chaser] = s.birds;
+  lead.fin = 1; lead.laps = 3; lead.time2 = 100; lead.pen = 10; lead.lap = 3; lead.mind.p.s = 50; lead.mind.prev = 50; lead.run = 3 * s.track.len + 50;
+  chaser.fin = 0; chaser.lap = 2; chaser.mind.p.s = s.track.len - 180; chaser.mind.prev = s.track.len - 180; chaser.run = 3 * s.track.len - 180; chaser.last = s.track.len / 60; chaser.mind.c.vx = 60;
+  s.finishers = 1; s.tail = 7.1;
+  s.step([{}]);
+  assert.equal(s.flag, 'over');
+  assert.equal(chaser.place, 1, 'chaser wins after leader 10s penalty is applied against estimated finish time');
+  assert.equal(lead.place, 2, 'penalized leader drops to 2nd');
+  assert.ok(chaser.fin > 0 && chaser.laps === 3 && chaser.time2 > 107 && chaser.time2 < 111);
+
+  // 2-player: tail does NOT start while second human is still on track
+  const s2 = new PartySim('formula', [{ key: 'a', name: 'P1', human: 0, mods: {}, look: {} }, { key: 'b', name: 'P2', human: 1, mods: {}, look: {} }], { seed: 'p2', extra: { car: { venue: 'monza', laps: 3, field: 2, damage: 0, rules: true } } });
+  s2.time = 1; s2.films = false; s2.film = 0; s2.flag = 'green'; s2.checkered = true; s2.flagAt = 100; s2.clock = 105; s2.laps = 3;
+  s2.birds[0].fin = 1; s2.birds[0].laps = 3; s2.birds[0].time2 = 100;
+  s2.birds[1].fin = 0; s2.birds[1].dnf = false; s2.birds[1].lap = 2; s2.birds[1].mind.p.s = s2.track.len * 0.5; s2.birds[1].mind.prev = s2.track.len * 0.5; s2.birds[1].run = 2.5 * s2.track.len;
+  for (let i = 0; i < 60; i++) s2.step([{}, {}]);
+  assert.equal(s2.tail, 0, 'finish tail waits while P2 is still on track');
+  assert.notEqual(s2.flag, 'over');
 });

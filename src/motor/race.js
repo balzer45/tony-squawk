@@ -359,7 +359,7 @@ function referee(s, dt) {
     // On the two biggest ovals the apron is out of bounds for passing.
     if (!grand && s.rules && T.V.type === 'super' && b.d < -w - 1.6 && !b.pitReq && v > 40) { M.low = (M.low ?? 0) + dt; if (M.low > 0.5 && !M.lowSaid) { M.lowSaid = 6; s.say(b, 'Stay above the yellow line', '#ffd21f'); M.lowRank = b.place; } } else M.low = 0; if (M.lowSaid > 0) { M.lowSaid -= dt; if (M.lowSaid <= 0) { if (b.place < M.lowRank && b.human >= 0) penalty(s, b, 0, 'Passing below the yellow line'); M.lowSaid = 0; } }
   }
-  if (s.checkered) { const P = people(s), done = P.length ? P.every((b) => b.fin || b.dnf) : s.birds.some((b) => b.fin); s.tail = (s.tail ?? 0) + (done ? dt : 0); if (s.tail > 7 || s.clock - s.flagAt > 240 || (s.birds.every((b) => b.fin || b.dnf) && (s.flag !== 'yellow' || s.tail > 4))) over(s); } else if (s.birds.every((b) => b.dnf || b.gone) || (people(s).length && people(s).every((b) => b.dnf) && (s.tail = (s.tail ?? 0) + dt) > 9)) over(s);
+  if (s.checkered) { const P = people(s), done = P.length ? P.every((b) => b.fin || b.dnf) : s.birds.some((b) => b.fin); s.tail = (s.tail ?? 0) + (done ? dt : 0); if (s.tail > 7 || s.clock - s.flagAt > 240 || (done && s.birds.every((b) => b.fin || b.dnf) && s.tail > 4)) over(s); } else if (s.birds.every((b) => b.dnf || b.gone) || (people(s).length && people(s).every((b) => b.dnf) && (s.tail = (s.tail ?? 0) + dt) > 9)) over(s);
 }
 function endStage(s) { const n = ++s.stage; s.order.slice(0, 10).forEach((id, i) => { s.birds[id].points += STAGE_POINTS[i]; s.birds[id].stageWins = (s.birds[id].stageWins ?? 0) + (i === 0 ? 1 : 0); }); const W = s.birds[s.order[0]]; people(s).forEach((b) => { if (b.place <= 10) s.say(b, `Stage ${n}: ${nth(b.place)}, ${STAGE_POINTS[b.place - 1]} points`, '#7ff5c0'); }); caution(s, `Stage ${n} goes to ${W.name}`, true); }
 
@@ -398,10 +398,29 @@ function publish(s, dt) {
 /** The final result: the second kind of tire that never came costs thirty seconds. */
 /** The race is over: straight to the results, or first to the winners' party if films are on and somebody is there to see it. The result stands before it begins. */
 function over(s) { if (s.films && people(s).length && s.birds[s.order[0]].fin) { settle(s); s.cheered = true; if (startCheer(s)) return; } s.flag = 'over'; }
-function settle(s) { const grand = grandOf(s); if (grand && s.twoKinds) for (const b of s.birds) if (b.fin && b.kinds.length < 2) { b.pen += 30; b.why = 'Only one kind of tire'; } ranking(s); for (const b of s.birds) { const p = grand ? (b.dnf && !b.fin ? 0 : GRAND_POINTS[b.place - 1] ?? 0) : STOCK_POINTS(b.place); b.points += p; if (!grand && s.fast?.id === b.id) b.points += 1; } }
+function estimateRemaining(s) {
+  const T = s.track;
+  if (!s.birds.some((b) => b.fin && !b.dnf)) return;
+  const fallback = s.fast?.t > 10 ? T.len / s.fast.t : 55;
+  for (const b of s.birds) {
+    if (b.fin || b.dnf) continue;
+    const run = Math.max(0, b.run), lap = Math.min(s.laps, Math.max(1, Math.floor(run / T.len) + 1)), rem = Math.max(0, lap * T.len - run);
+    const pace = b.last > 10 ? T.len / b.last : b.best > 10 ? T.len / b.best : fallback, cur = Math.max(0, b.mind?.c?.vx ?? 0);
+    const speed = Math.max(12, b.dead ? Math.max(8, cur) : cur > 15 ? pace * 0.7 + cur * 0.3 : pace * 0.85);
+    b.laps = lap; b.time2 = s.clock + rem / speed; b.fin = ++s.finishers;
+  }
+}
+function settle(s) {
+  const grand = grandOf(s);
+  estimateRemaining(s);
+  if (grand && s.twoKinds) for (const b of s.birds) if (b.fin && b.kinds.length < 2) { b.pen += 30; b.why = 'Only one kind of tire'; }
+  if (!grand) for (const b of s.birds) if (b.fin && b.owed > 0) { b.pen += b.owed * 20; b.owed = 0; }
+  ranking(s);
+  for (const b of s.birds) { const p = grand ? (b.dnf && !b.fin ? 0 : GRAND_POINTS[b.place - 1] ?? 0) : STOCK_POINTS(b.place); b.points += p; if (!grand && s.fast?.id === b.id) b.points += 1; }
+}
 function sheetOf(s) {
   let behind = 0;   /* before anybody has finished: how far back from the leader, from car to car */
-  const grand = grandOf(s), W = s.birds[s.order[0]], pairs = grand && !s.game.o?.same, by = (b) => TEAMS[b.car.team]?.[0] ?? b.car.by, rows = s.order.map((id) => { const b = s.birds[id]; return [b.place, b.name, ...(pairs ? [by(b), b.points] : []), b.dnf && !b.fin ? 'Out' : !W.fin ? (b === W ? 'In front' : `+${(behind += b.gap ?? 0).toFixed(1)}`) : b.fin && b.laps === W.laps ? (b === W ? timeOf(b.time2) : `+${(b.time2 + b.pen - W.time2 - W.pen).toFixed(1)}`) : `${Math.max(1, W.laps - Math.max(0, b.laps ?? b.lap))} down`, timeOf(b.best), b.stops, ...(pairs ? [] : [b.points])]; });
+  const grand = grandOf(s), W = s.birds[s.order[0]], pairs = grand && !s.game.o?.same, by = (b) => TEAMS[b.car.team]?.[0] ?? b.car.by, rows = s.order.map((id) => { const b = s.birds[id]; return [b.place, b.name, ...(pairs ? [by(b), b.points] : []), b.dnf && !b.fin ? 'Out' : !W.fin ? (b === W ? 'In front' : `+${(behind += b.gap ?? 0).toFixed(1)}`) : b.fin && b.laps === W.laps ? (b === W ? timeOf(b.time2 + b.pen) : `+${(b.time2 + b.pen - W.time2 - W.pen).toFixed(1)}`) : `${Math.max(1, W.laps - Math.max(0, b.laps ?? b.lap))} down`, timeOf(b.best), b.stops, ...(pairs ? [] : [b.points])]; });
   return [{ title: s.track.V.name, heads: ['', 'Driver', ...(pairs ? ['Constructor', 'Points'] : []), 'Time', 'Best lap', 'Stops', ...(pairs ? [] : ['Points'])], rows: rows.map((cells, i) => ({ cells, me: s.birds[s.order[i]].human >= 0 })) }, ...(pairs ? [{ title: 'Constructors', heads: ['', 'Constructor', 'Drivers', 'Points'], rows: makers(s.birds).map((m, i) => ({ cells: [i + 1, TEAMS[m.team][0], m.cars.map((b) => `${b.name} ${b.points}`).join(', '), m.points], me: m.cars.some((b) => b.human >= 0) })) }] : [])];
 }
 void wrapAngle; void TIRES;
