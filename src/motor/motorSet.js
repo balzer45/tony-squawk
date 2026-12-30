@@ -187,7 +187,7 @@ export function motorSet(s, scene, ses) {
         const torque = rackForce(b,T.kind,p.rim.turn*own/q.range,W.spin,road,kick,q);
         pushWheel(filterWheel(W,torque,t,q), { id: p.rim.id, strength: b.cars?.force, flip: b.cars?.flip }, t); }
       else if (mine && b.cars?.hands === 'mouse' && ses.input?.slots?.[b.human]?.index < 0) { mine = false; listen(); p.mouse = true; if (!p.steer) p.steer = Math.sign(mouse.x) * max(0, abs(mouse.x) - 0.03) / 0.97; p.throttle = max(p.throttle ?? 0, mouse.gas ? 1 : 0); p.brake = max(p.brake ?? 0, mouse.brk ? 1 : 0); if (mouse.t > 0) mouse.t -= dt; else if (mouse.rolls.length) { mouse.go = mouse.rolls.shift(); mouse.t = 0.09; } p.gup = (mouse.t > 0.045 && mouse.go > 0) || !!p.fire; p.gdown = (mouse.t > 0.045 && mouse.go < 0) || !!p.lookBack; }
-      else padInto(p, b.cars, s.flag === 'green' || s.flag === 'quali');
+      else padInto(p, b.cars, s.flag === 'green' || s.flag === 'quali' || s.flag === 'grid');
     } return players;
   }
   let e2 = false;

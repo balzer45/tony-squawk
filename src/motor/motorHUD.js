@@ -28,7 +28,7 @@ export function motorHUD(H, ses, ps, dt) {
     if (s.flag === 'film') { titles(n, X, Y, W, B, k); g.restore(); return; }
     if (s.flag === 'plan') { if (b.book) planCard(ses, b, X, Y, W, B, k); g.restore(); return; }
     if (s.phase === 'done' || s.flag === 'over') { const L = s.birds[s.order[0]], w2 = min(W - 28 * k, 480 * k), h2 = 96 * k, x0 = X + W / 2 - w2 / 2, y0 = clamp(Y + B - max(20 * k, B * 0.085) - h2, Y + 12 * k, max(Y + 12 * k, Y + B - h2 - 10 * k)); box(x0, y0, w2, h2, 14 * k, INK, 0.92); g.fillStyle = L.car?.a ?? GOLD; g.fillRect(x0, y0 + 10 * k, 6 * k, h2 - 20 * k); put(L.fin ? 'Victory Lane' : 'Race Finish', x0 + 20 * k, y0 + 22 * k, 13.5 * k, GOLD, 'left', w2 * 0.5); put(L.car?.by ?? '', x0 + w2 - 18 * k, y0 + 22 * k, 13 * k, '#cfc6da', 'right', w2 * 0.42); put(`${nice(L.name)} wins`, x0 + 20 * k, y0 + 54 * k, 30 * k, CREAM, 'left', w2 - 38 * k); put(b.dnf && !b.fin ? `${b.name}: out of the race` : `${b.name}: ${nth(b.place)}, started ${nth(b.from)} on the grid`, x0 + 20 * k, y0 + 80 * k, 17 * k, b.place <= 3 && !b.dnf ? GOLD : '#cfc6da', 'left', w2 - 38 * k); g.restore(); return; }
-    brakeSign(g, H.brake?.[b.human], X + W / 2, Y + B * 0.13, k, FONT); if (b.camera !== 2 && b.camera !== 5) names(p, b, X, Y, W, B, k); G ? G.tower(b, X + m, Y + m, B, k) : tower(b, X + m, Y + m, B, k); if (B >= 280 * k) map(b, X + m, Y + B - m - 118 * k, 118 * k); const inside = b.camera === 2 && B >= 420; dash(b, X + W - m, Y + B - m, k, W, inside); if (inside && (b.pit || b.pitReq)) { box(X + W / 2 - 60 * k, Y + B * 0.2, 120 * k, 28 * k, 8 * k, b.pit ? '#2f7fe0' : '#8a6a00', 1); put(b.pit ? 'Pit road' : 'Pit this lap', X + W / 2, Y + B * 0.2 + 20 * k, 17 * k, '#fff', 'center'); } if (G) { const yy = G.times(b, X + W - m, Y + m, k); if (!(b.shown > 0) && B > 330 * k) G.captions(b, X + W - m, yy, k); G.flags(b, X + W / 2, Y + m, k); G.lights(X + W / 2, Y + B * 0.18, k); } else { times(b, X + W - m, Y + m, k); flags(b, X + W / 2, Y + m, k); } if (b.shown > 0 && !b.fin) crew(ses, b, X + W - m, max(Y + 104 * k, min(Y + B * 0.34, Y + B - m - (186 + rowsOf(s.track.kind).length * 25 + 54) * k)), k); if (s.caution?.step === 'choose' && !b.dnf) choose(ses, b, X + W / 2, Y + B * 0.45, k); if (b.job) G ? G.stop(b, X + W / 2, Y + B * 0.68, k, ICON(ses, b).yes) : working(b, X + W / 2, Y + B * 0.62, k);
+    brakeSign(g, H.brake?.[b.human], X + W / 2, Y + B * 0.13, k, FONT); if (b.camera !== 2 && b.camera !== 5) names(p, b, X, Y, W, B, k); if ((s.flag === 'green' || s.flag === 'yellow' || s.flag === 'grid') && !b.fin && !b.dnf && !b.job) arrows(b, X, Y, W, B, k, n); G ? G.tower(b, X + m, Y + m, B, k) : tower(b, X + m, Y + m, B, k); if (B >= 280 * k) map(b, X + m, Y + B - m - 118 * k, 118 * k); const inside = b.camera === 2 && B >= 420; dash(b, X + W - m, Y + B - m, k, W, inside); if (inside && (b.pit || b.pitReq)) { box(X + W / 2 - 60 * k, Y + B * 0.2, 120 * k, 28 * k, 8 * k, b.pit ? '#2f7fe0' : '#8a6a00', 1); put(b.pit ? 'Pit road' : 'Pit this lap', X + W / 2, Y + B * 0.2 + 20 * k, 17 * k, '#fff', 'center'); } if (G) { const yy = G.times(b, X + W - m, Y + m, k); if (!(b.shown > 0) && B > 330 * k) G.captions(b, X + W - m, yy, k); G.flags(b, X + W / 2, Y + m, k); G.lights(X + W / 2, Y + B * 0.18, k); } else { times(b, X + W - m, Y + m, k); flags(b, X + W / 2, Y + m, k); } if (b.gear < 1 && !b.auto && (s.flag === 'grid' || s.flag === 'green') && !b.fin && !b.dnf) { const I = ICON(ses, b), go = s.flag === 'green', w2 = 250 * k, yy = Y + B * (go ? 0.26 : 0.34); box(X + W / 2 - w2 / 2, yy, w2, 32 * k, 9 * k, go ? '#1f8f4a' : INK, 0.92); put(go ? `Shift up (${I.up}) to go!` : `Neutral · ${I.up} for 1st`, X + W / 2, yy + 22 * k, 16 * k, go ? '#fff' : GOLD, 'center', w2 - 16 * k); } if (b.shown > 0 && !b.fin) crew(ses, b, X + W - m, max(Y + 104 * k, min(Y + B * 0.34, Y + B - m - (186 + rowsOf(s.track.kind).length * 25 + 54) * k)), k); if (s.caution?.step === 'choose' && !b.dnf) choose(ses, b, X + W / 2, Y + B * 0.45, k); if (b.job) G ? G.stop(b, X + W / 2, Y + B * 0.68, k, ICON(ses, b).yes) : working(b, X + W / 2, Y + B * 0.62, k);
     const M = H.msg[b.human]; if (M) { H.text(M.text, X + W / 2, Y + B * 0.33 - (1 - M.time / M.max) * 10 * k, 27 * k, { align: 'center', color: M.color }); M.time -= dt; if (M.time <= 0) H.msg[b.human] = null; }
     if (b.fin) put(`Finished ${nth(b.place)}. The others are on their way`, X + W / 2, Y + B * 0.8, 22 * k, GOOD, 'center', W * 0.6); else if (b.dnf) put('You are out. Watching the leader', X + W / 2, Y + B * 0.8, 22 * k, BAD, 'center', W * 0.6); g.restore();
   });
@@ -98,6 +98,30 @@ export function motorHUD(H, ses, ps, dt) {
     for (const o of [...s.birds].sort((a, c) => (a.id === b.id) - (c.id === b.id))) { if (o.gone) continue; const [a, c] = at(o.x, o.z), me = o.id === b.id; g.fillStyle = me ? GOLD : o.car.a; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.arc(a, c, z * (me ? 0.045 : 0.027), 0, 7); g.fill(); g.stroke(); } if (s.pace) { const [a, c] = at(s.pace.x, s.pace.z); g.fillStyle = '#fff'; g.fillRect(a - 3, c - 3, 6, 6); }
   }
   function names(p, b, X, Y, W, B, k) { for (const o of ses.view) { const q = s.birds[o.id]; if (o.id === b.id || q.gone || q.dnf) continue; const d = Math.hypot(o.x - ses.view[b.id].x, o.z - ses.view[b.id].z); if (d > (q.human >= 0 ? 160 : 45) || d < 7) continue; v3.set(o.x, o.y + 1.9, o.z).project(p.camera); if (v3.z > 1 || abs(v3.x) > 0.95 || abs(v3.y) > 0.9) continue; g.globalAlpha = q.human >= 0 ? 1 : clamp((45 - d) / 18, 0, 0.9); H.text(`${q.place} ${nice(q.name)}`, X + ((v3.x + 1) / 2) * W, Y + ((1 - v3.y) / 2) * B, 13 * k, { align: 'center', color: q.human >= 0 ? GOLD : CREAM }); g.globalAlpha = 1; } }
+  /** F1-style proximity arrows: white for approaching behind, red when alongside, green flash when clear. */
+  function arrows(b, X, Y, W, B, k, n) {
+    const me = ses.view?.[b.id] ?? b, st = ((H.prox ??= [])[n] ??= { L: false, R: false, cL: 0, cR: 0 });
+    const sp = Math.sin(me.psi), cp = Math.cos(me.psi), cx = X + W / 2, cy = Y + B * 0.52, rx = min(W * 0.14, 130 * k), ry = min(B * 0.18, 95 * k), sz = 11 * k;
+    let sideL = false, sideR = false; const list = [];
+    for (const o of ses.view ?? s.birds) {
+      const q = s.birds[o.id]; if (!q || o.id === b.id || q.gone || q.dnf || (q.pit && !b.pit)) continue;
+      const dx = o.x - me.x, dz = o.z - me.z, fwd = dx * sp + dz * cp, left = dx * cp - dz * sp;
+      if (abs(fwd) < 5.6 && abs(left) < 7) { if (left > 0) sideL = true; else sideR = true; list.push({ ang: Math.atan2(-fwd, -left), col: '#ff3344', a: clamp(1.15 - abs(left) / 9, 0.72, 1), side: true }); }
+      else if (fwd <= -5.6 && fwd > -22 && abs(left) < 10) { const dist = Math.hypot(fwd, left); list.push({ ang: Math.atan2(-fwd, -left), col: '#ffffff', a: clamp(1 - (dist - 5.6) / 17, 0.25, 0.92), side: false }); }
+    }
+    if (sideL) st.cL = 0; else if (st.L) st.cL = 0.85; else st.cL = max(0, st.cL - dt);
+    if (sideR) st.cR = 0; else if (st.R) st.cR = 0.85; else st.cR = max(0, st.cR - dt);
+    st.L = sideL; st.R = sideR;
+    if (st.cL > 0) list.push({ ang: PI, col: GOOD, a: clamp(st.cL / 0.85, 0, 1), side: true });
+    if (st.cR > 0) list.push({ ang: 0, col: GOOD, a: clamp(st.cR / 0.85, 0, 1), side: true });
+    const drawArrow = (ang, col, a, big) => {
+      const ax = cx + Math.cos(ang) * rx, ay = cy + Math.sin(ang) * ry, r = sz * (big ? 1.15 : 0.92);
+      g.save(); g.translate(ax, ay); g.rotate(ang); g.globalAlpha = a;
+      g.beginPath(); g.moveTo(r * 1.15, 0); g.lineTo(-r * 0.75, -r * 0.78); g.lineTo(-r * 0.3, 0); g.lineTo(-r * 0.75, r * 0.78); g.closePath();
+      g.fillStyle = col; g.fill(); g.lineWidth = max(1, 1.5 * k); g.strokeStyle = 'rgba(0,0,0,0.72)'; g.stroke(); g.restore();
+    };
+    for (const q of list) drawArrow(q.ang, q.col, q.a, q.side);
+  }
 
   // ---- the opening film
   /** The winners' party: black bars, and who the picture is about. */

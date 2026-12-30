@@ -38,7 +38,8 @@ function tireForce(D, B, C, sx, sy) { const p = hyp(sx, sy); if (p < 1e-6) { W.f
 
 /** Which gear suits this speed, for the automatic box. */
 export function autoGear(spec, c, v, thr) {
-  const ratio = (g) => spec.gears[g - 1] * spec.final, rpm = (g) => ((v / spec.radius) * ratio(g) * 30) / Math.PI, G = c.gear; if (c.shiftT > 0) return G;
+  const G = c.gear; if (G < 1 || c.shiftT > 0) return G;
+  const ratio = (g) => spec.gears[g - 1] * spec.final, rpm = (g) => ((v / spec.radius) * ratio(g) * 30) / Math.PI;
   if (G < spec.gears.length && rpm(G) > spec.red * (thr > 0.5 ? 0.975 : 0.8)) return G + 1; const down = spec.red * (c.brk > 0.1 ? 0.83 : thr > 0.8 ? 0.74 : 0.55); if (G > 1 && rpm(G - 1) < down) return G - 1; return G;
 }
 
@@ -51,13 +52,14 @@ export function drive(spec, c, b, ctl, env, dt = 1 / 60) {
   const h = dt / SUB, D = c.dent, mass = spec.mass + spec.driver + c.fuel, a = spec.a, bb = spec.b, tw = spec.track / 2, R = spec.radius, nG = spec.gears.length, v0 = hyp(c.vx, c.vy);
   // Hands: the wheels follow the driver at a limited rate. The lock closes up with speed as a real driver's hands do.
   const goal = clamp(ctl.steer, -1, 1) * spec.lock, quick = Math.abs(goal) < Math.abs(c.steer) || goal * c.steer < 0 ? 1.35 : 1, rate = (ctl.wheel ? 6 : (2.6 * quick) / (1 + v0 / 110)) * h;   /* a thumb crosses the whole stick in no time; the front wheels do not */ c.thr += clamp(ctl.thr - c.thr, -dt * 14, dt * 9); c.brk += clamp(ctl.brk - c.brk, -dt * 12, dt * 10);
-  if (ctl.auto) { const g = autoGear(spec, c, Math.max(0, c.vx), c.thr); if (g !== c.gear) { c.shiftT = spec.shift * (g > c.gear ? 1 : 1.3); c.gear = g; c.shifted = g; } }
+  if (c.gear < 1) { if (c.shiftT <= 0 && ctl.up) { c.gear = 1; c.shiftT = spec.shift; c.shifted = 1; } }
+  else if (ctl.auto) { const g = autoGear(spec, c, Math.max(0, c.vx), c.thr); if (g !== c.gear) { c.shiftT = spec.shift * (g > c.gear ? 1 : 1.3); c.gear = g; c.shifted = g; } }
   else if (c.shiftT <= 0) { const fits = (g) => ((Math.max(0, c.vx) / R) * spec.gears[g - 1] * spec.final * 30) / Math.PI < spec.red * 1.07; if (ctl.up && c.gear < nG) { c.gear++; c.shiftT = spec.shift; c.shifted = c.gear; } else if (ctl.down && c.gear > 1 && fits(c.gear - 1)) { c.gear--; c.shiftT = spec.shift * 1.3; c.shifted = c.gear; } }
   const mu = [0, 1, 2, 3].map((i) => spec.mu * rubber(spec, c, i, env.wet) * (env.grip?.[i] ?? 1) * (1 - 0.1 * c[`p${i}`]) * skim(c.tire, env.wet, v0)), C = Math.max(1.2, spec.C - 0.2 * Math.min(1, env.wet)), B = C === spec.C ? spec.B : Math.tan(Math.PI / (2 * C)), kaero = 1 - 0.32 * D.front - 0.2 * D.rear - 0.12 * (D.left + D.right), open = spec.straight && c.wing > 0 ? c.wing : 0;
   if (spec.straight) c.wing = clamp(c.wing + (ctl.wing ? dt : -dt) * 4, 0, 1);
   const cla = spec.cla * spec.air * env.down * kaero * (1 - open * (1 - (spec.straight?.down ?? 1))), cda = spec.cda * spec.air * env.air * (1 + 0.5 * D.front + 0.25 * D.rear + 0.25 * (D.left + D.right)) * (1 - open * (1 - (spec.straight?.drag ?? 1))), front = clamp(spec.aeroFront - 0.07 * D.front + 0.06 * D.rear - (env.front ?? 0), 0.15, 0.7), pf = 1 + (spec.bal ?? 0), pr = 1 - (spec.bal ?? 0);
   const lean = spec.lean ?? 0, st = spec.stagger ?? 0, cross = (spec.cross ?? 0) * mass * GR * 0.25;   // an oval car is built crooked: it leans on its right side, its right rear tire is taller, and its weight is jacked across
-  const cb = Math.cos(env.bank), sb = Math.sin(env.bank), sc = Math.sin(env.climb), ratio = spec.gears[c.gear - 1] * spec.final, live = c.fuel > 0 && !c.dead && D.engine < 1; let slide = 0, spinT = 0, sideT = 0; const F = [0, 0, 0, 0];
+  const cb = Math.cos(env.bank), sb = Math.sin(env.bank), sc = Math.sin(env.climb), neutral = c.gear < 1, ratio = neutral ? 0 : spec.gears[c.gear - 1] * spec.final, live = c.fuel > 0 && !c.dead && D.engine < 1; let slide = 0, spinT = 0, sideT = 0; const F = [0, 0, 0, 0];
   for (let q = 0; q < SUB; q++) {
     const v = hyp(c.vx, c.vy), dyn = 0.5 * AIR * v * v; c.steer += clamp(goal - c.steer, -rate, rate); c.shiftT = Math.max(0, c.shiftT - h);
     // The body rolls and dives like a weight on springs, and the tires feel it a moment later.
@@ -67,10 +69,10 @@ export function drive(spec, c, b, ctl, env, dt = 1 / 60) {
     F[0] = Nf / 2 - lat * rs; F[1] = Nf / 2 + lat * rs; F[2] = Nr / 2 - lat * (1 - rs); F[3] = Nr / 2 + lat * (1 - rs); if (cross) { F[0] -= cross; F[1] += cross; F[2] += cross; F[3] -= cross; } if (env.bumps) for (let i = 0; i < 4; i++) F[i] *= 1 + env.bumps[i];   // turning left pushes the right side down
     const F0 = (mass * GR) / 4, delta = c.steer + (D.bent ?? 0) * 0.02, cd = Math.cos(delta), sd = Math.sin(delta);
     // Engine and gearbox. Below the clutch's bite the engine holds its revs and lets the clutch slip.
-    const wr = (c.w2 + c.w3) / 2, rpmW = (wr * ratio * 30) / Math.PI, bite = c.thr > 0.05 ? spec.red * (spec.kind === 'grand' ? 0.62 : 0.5) * Math.min(1, 0.4 + c.thr) : spec.idle, slipping = rpmW < bite && c.gear === 1; let rpm = Math.max(spec.idle, slipping ? bite : rpmW);
+    const wr = (c.w2 + c.w3) / 2, rpmW = (wr * ratio * 30) / Math.PI, bite = neutral ? (live ? spec.idle + (spec.red * 0.92 - spec.idle) * c.thr : spec.idle) : c.thr > 0.05 ? spec.red * (spec.kind === 'grand' ? 0.62 : 0.5) * Math.min(1, 0.4 + c.thr) : spec.idle, slipping = neutral || (rpmW < bite && c.gear === 1); let rpm = Math.max(spec.idle, slipping ? bite : rpmW);
     const x = rpm / spec.red, cut = c.shiftT > 0 || x > 1.03 ? 0 : 1; let gas = spec.kind === 'grand' && v < 30 ? c.thr ** (1 + 0.6 * (1 - v / 30)) : c.thr; if (ctl.limit && c.vx > ctl.limit - 0.8) gas = Math.min(gas, clamp((ctl.limit - c.vx) * 0.6 + 0.12, 0, 1)); if (!live) gas = 0; if (ctl.tc) { const over = Math.max(c.g2, c.g3) * (c.r2 > 0 ? 1 : 0) - (ctl.tc > 1 ? 1.35 : 1.02); c.cutTc = clamp(c.cutTc + (over > 0 ? over * 90 : -7) * h, 0, 0.94); gas *= 1 - c.cutTc; }
     const fade = (1 - 0.55 * D.engine) * (c.hot > 0 ? 1 - 0.3 * c.hot : 1) * (0.35 + 0.65 * spec.air), full = spec.peak * spec.torque(x) * fade, engine = gas * full * cut - (1 - gas) * spec.brakeTorque * Math.min(1, x + 0.2) * (rpmW > spec.idle * 1.1 ? 1 : 0); let Td = engine * ratio * 0.95, elec = 0;
-    if (spec.boost && live) { const E = spec.boost; if (c.brk > 0.05 || (c.thr < 0.05 && c.vx > 20)) { const P = Math.min(E.regen, Math.max(0, c.vx) * (2200 + 5200 * c.brk)); if (c.used < E.lap && c.store < E.store) { c.store = Math.min(E.store, c.store + P * h * 0.92); c.used += P * h; } } else if (gas > 0.6 && ctl.boost > 0 && c.store > 0 && cut) { const over = ctl.boost > 1 ? 9 : 0, k = clamp((E.fade[1] + over - v) / (E.fade[1] - E.fade[0]), 0, 1), P = E.power * Math.min(1, ctl.boost) * gas * k; c.store = Math.max(0, c.store - P * h); elec = P / Math.max(12, wr); Td += elec; } }
+    if (spec.boost && live) { const E = spec.boost; if (c.brk > 0.05 || (c.thr < 0.05 && c.vx > 20)) { const P = Math.min(E.regen, Math.max(0, c.vx) * (2200 + 5200 * c.brk)); if (c.used < E.lap && c.store < E.store) { c.store = Math.min(E.store, c.store + P * h * 0.92); c.used += P * h; } } else if (!neutral && gas > 0.6 && ctl.boost > 0 && c.store > 0 && cut) { const over = ctl.boost > 1 ? 9 : 0, k = clamp((E.fade[1] + over - v) / (E.fade[1] - E.fade[0]), 0, 1), P = E.power * Math.min(1, ctl.boost) * gas * k; c.store = Math.max(0, c.store - P * h); elec = P / Math.max(12, wr); Td += elec; } }
     if (gas > 0) c.fuel = Math.max(0, c.fuel - (gas * full * ((rpm * Math.PI) / 30) * h * spec.burn * (env.thirst ?? 1)) / 1000 * (ctl.save ?? 1));
     // Differential: part of the torque goes to whichever rear wheel turns slower.
     const lock = (Td > 0 ? spec.lockOn : spec.lockOff) * Math.abs(Td) + 60, dw = c.w2 - c.w3, bias = clamp((dw + (st ? st * c.w3 : 0)) * 260, -lock, lock); const T2 = Td / 2 - bias / 2, T3 = Td / 2 + bias / 2; let Tb = c.brk * spec.brake * (0.75 + 0.25 * Math.min(1, c.bt / 330));
@@ -92,7 +94,7 @@ export function drive(spec, c, b, ctl, env, dt = 1 / 60) {
     // Arcade driving: past a small angle the car is turned back the way it is going, so it slides a little and never comes round.
     if (ctl.esp > 1 && v > 12) c.r = clamp(c.r, -1.8, 1.8); if (ctl.esp > 1 && v > 5 && c.vx > 0) { const sl = Math.atan2(c.vy, c.vx), A0 = ctl.esp > 1.6 ? 0.07 : 0.12, over = Math.sign(sl) * Math.max(0, Math.abs(sl) - A0); if (over) { c.r += over * (ctl.esp > 1.6 ? 60 : 38) * h; c.r *= 1 - 5 * h; const t = Math.sign(sl) * Math.max(0, Math.abs(sl) - A0 - Math.abs(over) * (1 - 5 * h)); c.vx = Math.cos(t + Math.sign(sl) * A0) * hyp(c.vx, c.vy); c.vy = c.vx * Math.tan(t + Math.sign(sl) * A0); } }
     if (v < 1.2 && c.thr < 0.02) { c.vx *= 1 - 4 * h; c.vy *= 1 - 8 * h; c.r *= 1 - 8 * h; } if (Math.abs(c.vx) < 3) { c.vy *= 1 - 5 * h; c.r *= 1 - 3 * h; }
-    c.bt += h * (((Tb * Math.abs(wr)) / 52000) * 42 - (c.bt - 60) * (0.05 + 0.0052 * v)); c.rpm += (clamp(slipping ? rpm : Math.max(spec.idle, rpmW), spec.idle, spec.red * 1.08) - c.rpm) * Math.min(1, h * 60);
+    c.bt += h * (((Tb * Math.abs(wr)) / 52000) * 42 - (c.bt - 60) * (0.05 + 0.0052 * v)); c.rpm += (clamp(slipping ? rpm : Math.max(spec.idle, rpmW), spec.idle, spec.red * 1.08) - c.rpm) * Math.min(1, h * (neutral ? 16 : 60));
     const s = Math.sin(b.psi), k = Math.cos(b.psi); b.x += (s * c.vx + k * c.vy) * h; b.z += (k * c.vx - s * c.vy) * h; b.psi += c.r * h;
   }
   // The engine runs hot behind other cars, with tape on the grille, or with a crumpled nose.

@@ -110,14 +110,14 @@ function planStep(s, dt) {
   }
   s.left3 = P.length > 1 ? Math.max(0, Math.ceil(90 - s.t)) : 0; if (P.every((b) => b.book.ready) || (P.length > 1 && s.t > 90)) { for (const b of P) { startPlan(s, b); b.mind.was.up = true; } ready(s); }
 }
-function ready(s) { const grand = s.track.kind === 'grand'; s.flag = 'grid'; s.t = 0; s.hold = 5 + s.rng.range(0.4, 2.8); s.lights = 0; s.since = 0; if (!grand) { rolling(s, true); } else people(s).forEach((b) => { b.auto = false; }); }
+function ready(s) { const grand = s.track.kind === 'grand'; s.flag = 'grid'; s.t = 0; s.hold = 5 + s.rng.range(0.4, 2.8); s.lights = 0; s.since = 0; if (!grand) { rolling(s, true); } else people(s).forEach((b) => { b.auto = false; b.mind.c.gear = 0; b.gear = 0; }); }
 
 /** How well a computer gets away: half the car, half the driver. */
 const away = (b) => { const F = b.mind.form; return F ? ((F.car.start ?? F.man.start) + F.man.start) / 2 : 0; };
 /** Five red lights, one a second, and then the wait. Move before they go out and it is a jump start. */
 function gridStep(s, dt) {
   const grand = s.track.kind === 'grand'; if (!grand) return; s.t += dt; const n = Math.min(5, Math.floor(s.t)); if (n > s.lights) { s.lights = n; for (const b of people(s)) s.tell(b, 'light', { n }); }
-  for (const b of s.birds) if (!b.jumped && b.mind.c.vx > 0.35) { b.jumped = true; if (s.rules) penalty(s, b, 10, 'Jump start'); }
+  for (const b of s.birds) if (!b.jumped && b.mind.c.gear > 0 && b.mind.c.vx > 0.35) { b.jumped = true; if (s.rules) penalty(s, b, 10, 'Jump start'); }
   if (s.t >= s.hold) { s.lights = 0; s.flag = 'green'; s.greenAt = s.clock; s.since = 0; for (const b of s.birds) { b.mind.react = b.human >= 0 ? 0 : Math.max(0.1, s.rng.range(0.12, 0.42 - 0.2 * b.skill) - 0.09 * away(b)); s.tell(b, 'green'); } }
 }
 
@@ -130,8 +130,10 @@ const T0 = (s) => s.track.kind; export const nth = (n) => `${n}${n % 100 > 10 &&
 function paceCar(s) { const T = s.track, P = s.pace, lead = s.birds[s.order.find((id) => !s.birds[id].gone && !s.birds[id].dnf)]; if (s.flag === 'grid' || s.caution?.step === 'form') { const pull = near0(T, P.at) > -150 && near0(T, P.at) < 0; P.v += clamp(paceOf2(s) + (pull ? 14 : 0) - P.v, -8 * STEP, 7 * STEP); } else if (s.flag === 'green') P.v = Math.min(60, P.v + 5 * STEP); P.at += P.v * STEP; const side = T.pit.side, away = s.flag === 'green' ? Math.min(1, s.since / 2) : 0, w = along(T, T.hw, P.at), q = place(T, P.at, away * side * (w - 1.5)); P.x = q.x; P.y = q.y; P.z = q.z; P.psi = q.h; if (s.flag === 'green' && s.since > 4) s.pace = null; void lead; }
 /** Everyone lines up again behind the pace car: two by two for stock cars, one behind the other for formula cars. */
 function rolling(s, first = false) {
-  const T = s.track, grand = T.kind === 'grand', at = rollFrom(T); if (!first) { const L = s.lead; s.order.forEach((id, i) => { const b = s.birds[id], [a, d] = slotOf(s, i, grand), v = paceOf2(s) * 0.9; if (grand) put(s, b, at - i * 13, along(T, T.line, at) * 0.5, v); else put(s, b, at + a, d, v); b.lap = L - 1 - (b.down ?? 0); b.run = b.lap * T.len + T.len + at + (grand ? -i * 13 : a); b.run = (L - (b.down ?? 0)) * T.len + (grand ? at - i * 13 : at + a); b.lap = Math.floor(b.run / T.len); }); }
-  for (const b of s.birds) { b.auto = true; b.mind.post = s.order.indexOf(b.id); b.pit = 0; b.pitReq = false; b.mind.pitside = false; } s.pace = { at: at + 26, v: first ? 0 : paceOf2(s), x: 0, y: 0, z: 0, psi: 0, on: true }; s.zone = s.rng.range(0.15, 0.85); s.toGo = 0;
+  const T = s.track, grand = T.kind === 'grand', at = rollFrom(T), v = paceOf2(s) * 0.9;
+  if (first) s.order.forEach((id, i) => { const b = s.birds[id], [a, d] = slotOf(s, i, grand); put(s, b, at + a, d, v); });
+  else { const L = s.lead; s.order.forEach((id, i) => { const b = s.birds[id], [a, d] = slotOf(s, i, grand); if (grand) put(s, b, at - i * 13, along(T, T.line, at) * 0.5, v); else put(s, b, at + a, d, v); b.run = (L - (b.down ?? 0)) * T.len + (grand ? at - i * 13 : at + a); b.lap = Math.floor(b.run / T.len); }); }
+  for (const b of s.birds) { b.auto = true; b.mind.post = s.order.indexOf(b.id); b.pit = 0; b.pitReq = false; b.mind.pitside = false; } s.pace = { at: at + 26, v: paceOf2(s), x: 0, y: 0, z: 0, psi: 0, on: true }; s.zone = s.rng.range(0.15, 0.85); s.toGo = 0;
 }
 /** Under the pace car: hold your place in the line. Returns true once the green flag has come out. */
 function pacing(s, b, M) {
@@ -174,7 +176,7 @@ function driveOne(s, b, dt) {
   if (!me && s.spots?.length && !b.pit && !b.auto) { const e = easedBy(s, b), cap = along(T, planFor(s, b, M).v, p.s) * e; if (e < 1 && v > cap) { I.thr = Math.min(I.thr, 0.1); if (v > cap + 5) I.brk = Math.max(I.brk, 0.2); } }
   if (s.vsc > 0 && !b.pit) { const cap = along(T, planFor(s, b, M).v, p.s) * 0.62; if (v > cap) { I.thr = Math.min(I.thr, 0.05); if (v > cap + 4) I.brk = Math.max(I.brk, 0.25); } }
   if (M.react > 0) { M.react -= dt; I.thr = 0; }
-  if (s.flag === 'grid' && grand && !me) { I.brk = 1; I.thr = 0; }
+  if (s.flag === 'grid' && grand && !me) { I.brk = 1; I.thr = 0; } if (s.flag === 'grid' && c.gear < 1) I.brk = 1;
   // Wings that lie flat on the straights, the electric boost and the overtake allowance.
   if (grand) { const straight = T.flat ?? (T.flat = zonesOf(T)); const zone = straight[p.i] && !s.wet && s.flag === 'green' && v > 40; b.zone = !!zone; I.wing = zone && I.brk < 0.02 && (mine ? (M.assists.gears || inp.tri || M.wingOn) && I.thr > 0.2 : true); if (!mine) { I.boost = s.flag === 'green' ? (b.over ? 1.5 : M.push ? 1 : 0.72) : 0; if (b.over) M.overT = (M.overT ?? 0) + dt; } b.boosting = I.boost > 0.9 && c.store > 1000 && I.thr > 0.6 ? 1 : 0; }
   const road = roadOf(s); envFor(T, spec, b, p, M.env, s.wet, b.pit > 0, road); if (!b.pit) wearIn(road, T, p.s, p.d, dt, v, clamp((c.slip ?? 0) * 1.4, 0, 1), s.scale); if (b === s.birds[0] && s.wet && (s.poured = (s.poured ?? 0) + dt) > 2) { rainOn(road, s.wet, s.poured); s.poured = 0; } M.env.wear = s.scale * (T.V.abrasive ?? 1) * (T.V.concrete ? 0.9 : 1); M.env.thirst = grand ? 1 : s.scale; const drag = c.f0 + c.f1; void drag;

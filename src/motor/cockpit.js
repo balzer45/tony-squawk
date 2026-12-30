@@ -108,7 +108,7 @@ class Glass {
     this.t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); this.cam = new THREE.PerspectiveCamera(tall, w / h, 0.12, 7000); this.at = new THREE.Vector3(x, y, z); this.to = new THREE.Vector3(x + Math.sign(x) * sin(out) * 20, y - 0.55, z - cos(out) * 20); this.ready = false;
     this.t.texture.repeat.x = -1; this.t.texture.offset.x = 1; this.screen = screen; this.painted = screen.m.material; this.real = new THREE.MeshBasicMaterial({ map: this.t.texture, toneMapped: false, color: '#e6eaee' });
   }
-  draw(r, scene, car) { const c = this.cam; c.position.copy(this.at).applyMatrix4(car); V.copy(this.to).applyMatrix4(car); c.up.setFromMatrixColumn(car, 1).normalize(); c.lookAt(V); r.setRenderTarget(this.t); r.render(scene, c); if (!this.ready) { this.ready = true; this.screen.m.material = this.real; } }
+  draw(r, scene, car) { const c = this.cam; c.position.copy(this.at).applyMatrix4(car); V.copy(this.to).applyMatrix4(car); c.up.setFromMatrixColumn(car, 1).normalize(); c.lookAt(V); r.setRenderTarget(this.t); r.render(scene, c); if (!this.ready) { if (r.isWebGPURenderer) { this.t.texture.repeat.y = -1; this.t.texture.offset.y = 1; } this.ready = true; this.screen.m.material = this.real; } }
   paint() { if (this.ready) { this.ready = false; this.screen.m.material = this.painted; } }
   dispose() { this.t.dispose(); this.real.dispose(); this.painted.map?.dispose(); this.painted.dispose(); }
 }
