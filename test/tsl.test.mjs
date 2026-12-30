@@ -327,6 +327,13 @@ test('the WebGPU arena crowd, motor sky and wet and dry roads reach the renderer
   assert.ok(sky.isMesh && sky.userData.sky); sky.material.userData.tick(1);
   const skyCode = wgslOf(sky.material, { geometry: sky.geometry }); assert.ok(skyCode.ok, skyCode.error);
   const crowd = T.crowdBounce(); assert.ok(crowd.isNodeMaterial); crowd.userData.run(1, 0.5);
+  const crowdGeo = box(); crowdGeo.setAttribute('seat', new THREE.InstancedBufferAttribute(new Float32Array([0, 7, 14]), 1));
+  const crowdMesh = new THREE.InstancedMesh(crowdGeo, crowd, 3);
+  crowdMesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(10, 2, 20));
+  crowdMesh.setColorAt(0, new THREE.Color('#ff88aa'));
+  const crowdVert = wgslOf(crowd, { object: crowdMesh, stage: 'vertex' }); assert.ok(crowdVert.ok, crowdVert.error);
+  assert.match(crowdVert.code, /positionLocal = \(\s*mat4x4<f32>\(/, 'each arena fan is placed at its own seat by its instance matrix, not stacked at the origin');
+  const crowdFrag = wgslOf(crowd, { object: crowdMesh, stage: 'fragment' }); assert.ok(crowdFrag.ok, crowdFrag.error);
   const source = new THREE.MeshStandardMaterial({ map: new THREE.Texture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1 });
   source.userData.layer = 2;
   const curb = T.photoSurface('curb', { source, grainTex: tex, diceTex: tex });

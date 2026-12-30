@@ -9,7 +9,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, PointsNodeMaterial, Li
 import * as THREE from 'three';
 import { noise, lookIn, TRIP } from './ink.js';
 import { PANE } from './sets.js';
-import { pointAt } from './bits.js';
+import { placedFn, pointAt } from './bits.js';
 
 /** The ink wheel over one set of colours: the GLSL's `ink()`, kept here so a split-screen pane paints its own world's inks. */
 const inkOf = (L, t) => { const s = fract(t.mul(5)).toVar(), i = s.floor().toInt().toVar(), j = select(i.equal(4), int(0), i.add(1)); return mix(L.ink.element(i), L.ink.element(j), smoothstep(0.15, 0.85, s.fract())); };
@@ -187,13 +187,13 @@ export function crowdBounce() {
   const m = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9 });
   const time = uniform(0, 'float'), joy = uniform(0, 'float');
   const seat = attribute('seat', 'float');
-  m.positionNode = Fn(() => {
+  m.positionNode = placedFn(() => {
     const p = positionGeometry.toVar();
     // The GLSL's `transformed.y += max(0., sin(uT*(2.+mod(seat,3.)*.4)+seat*1.7))*uJoy*.75; transformed.x += sin(uT*.7+seat)*.05*step(1.2, position.y)`.
     p.y.addAssign(max(0, sin(time.mul(seat.mod(3).mul(0.4).add(2)).add(seat.mul(1.7)))).mul(joy).mul(0.75));
     p.x.addAssign(sin(time.mul(0.7).add(seat)).mul(0.05).mul(step(1.2, positionGeometry.y)));
     return p;
-  })();
+  });
   m.userData.run = (t, j) => { time.value = t; joy.value = j; };
   return m;
 }

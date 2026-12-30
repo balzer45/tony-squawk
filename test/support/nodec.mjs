@@ -29,6 +29,7 @@ function bareGpu() {
   const r = bare();
   r.backend = { isWebGPUBackend: true, capabilities: { isWebGL2: false, maxAnisotropy: 1 }, extensions: { has: () => false, get: () => null }, getMaxAnisotropy: () => 1, getRenderTarget: () => null };
   r.backend.utils = { getTextureSampleData: () => ({ primarySamples: 1 }) };
+  r.backend.capabilities.getUniformBufferLimit = () => 64 * 1024;
   r.backend.getUniformBufferLimit = () => 64 * 1024;
   r.isWebGPURenderer = true; r.isWebGLRenderer = false;
   return r;
