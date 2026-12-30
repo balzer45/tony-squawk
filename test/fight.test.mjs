@@ -107,3 +107,43 @@ test('a foe needs a full bar for this particular player and stops for peace', as
   try { B.setBonds('calm'); assert.equal(B.streetFoe(q, 'P0'), null); }
   finally { B.setBonds('on'); }
 });
+
+test('RDR2 melee combos chain jab -> cross -> hook/uppercut with knockback and parry counters', () => {
+  const s = start({ pvp: true, pvpMelee: 100 });
+  const [a, b] = s.birds;
+  // Combo progression & physical knockback
+  const moves = [];
+  for (let i = 0; i < 3; i++) {
+    b.hp = 100; b.x = a.x; b.z = a.z + 1.3; b.vx = b.vz = 0;
+    run(s, 1, { 0: { l1: true }, 1: {} });
+    moves.push(a.swing?.move);
+    run(s, 27);
+  }
+  assert.equal(moves[0], 'jab');
+  assert.equal(moves[1], 'cross');
+  assert.ok(['hook', 'uppercut'].includes(moves[2]), `expected hook or uppercut, got ${moves[2]}`);
+  assert.ok(b.z > a.z + 1.3, 'target should be pushed back by punch momentum');
+
+  // Timed parry (raising L2 just before impact) blocks all damage and opens counter window
+  const s2 = start({ pvp: true, pvpMelee: 100 });
+  const [p1, p2] = s2.birds;
+  run(s2, 1, { 0: { l1: true }, 1: {} });
+  run(s2, 8);
+  run(s2, 12, { 0: {}, 1: { l2: true } });
+  assert.equal(p2.hp, 100, 'timed parry should prevent all damage');
+  assert.ok(p2.brawl.counterUntil > s2.time, 'timed parry should open counter window');
+  assert.ok(p1.brawl.recoil, 'parried attacker should recoil');
+  run(s2, 1, { 0: {}, 1: { l1: true } });
+  assert.equal(p2.swing?.move, 'counter', 'pressing punch in counter window throws a counter');
+});
+
+test('policeMode off clears wanted level and suppresses police response', async () => {
+  const { crime, police } = await import('../src/hangout/police.js');
+  const s = start(1);
+  s.policeMode = 'off';
+  s.birds[0].heat = 3;
+  crime(s, s.birds[0], 2, 20);
+  police(s, 1 / 60);
+  assert.equal(s.birds[0].heat, 0);
+  assert.equal(s.cops.length, 0);
+});

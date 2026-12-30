@@ -411,19 +411,18 @@ export function edgesPass(o) {
   const L = (c) => dot(c, vec3(0.299, 0.587, 0.114));
   return fullScreen((vU) => {
     const m = read(tNow, vU).rgb, ca = read(tNow, vU.add(vec2(-1, -1).mul(uPx))).rgb, cb = read(tNow, vU.add(vec2(1, -1).mul(uPx))).rgb, cc = read(tNow, vU.add(vec2(-1, 1).mul(uPx))).rgb, cd = read(tNow, vU.add(uPx)).rgb;
-    const M = L(m), a = L(ca), b = L(cb), c = L(cc), d = L(cd), out = vec4().toVar();
+    const M = L(m), a = L(ca), b = L(cb), c = L(cc), d = L(cd), base = m.toVar();
     const lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d)));
-    If(uClean.lessThan(0.5).or(hi.sub(lo).lessThan(max(0.045, hi.mul(0.14)))), () => {
-      const s = m.add(m.sub(ca.add(cb).add(cc).add(cd).mul(0.25)).mul(uCrisp));
-      out.assign(vec4(clamp(s, min(m, min(min(ca, cb), min(cc, cd))), max(m, max(max(ca, cb), max(cc, cd)))), 1));   // crisper, never past its own neighbours
-    }).Else(() => {
+    If(uClean.greaterThanEqual(0.5).and(hi.sub(lo).greaterThanEqual(max(0.09, hi.mul(0.22)))), () => {
       let g = vec2(a.add(b).sub(c).sub(d).negate(), a.add(c).sub(b).sub(d));
-      g = clamp(g.div(min(abs(g.x), abs(g.y)).add(max(a.add(b).add(c).add(d).mul(0.03125), 0.0078))), -8, 8).mul(uPx);
+      g = clamp(g.div(min(abs(g.x), abs(g.y)).add(max(a.add(b).add(c).add(d).mul(0.03125), 0.0078))), -4, 4).mul(uPx);
       const A = read(tNow, vU.sub(g.div(6))).rgb.add(read(tNow, vU.add(g.div(6))).rgb).mul(0.5);
       const B = A.mul(0.5).add(read(tNow, vU.sub(g.mul(0.5))).rgb.add(read(tNow, vU.add(g.mul(0.5))).rgb).mul(0.25));
-      out.assign(vec4(select(L(B).lessThan(lo).or(L(B).greaterThan(hi)), A, B), 1));
+      const aa = select(L(B).lessThan(lo).or(L(B).greaterThan(hi)), A, B);
+      base.assign(mix(aa, m, 0.25));
     });
-    return out;
+    const s = base.add(base.sub(ca.add(cb).add(cc).add(cd).mul(0.25)).mul(uCrisp));
+    return vec4(clamp(s, min(m, min(min(ca, cb), min(cc, cd))), max(m, max(max(ca, cb), max(cc, cd)))), 1);   // crisper, never past its own neighbours
   });
 }
 /** Upscaling: a sharp cubic that keeps edges crisp, held between its neighbours so nothing rings. o: tNow, uPx (one of the small picture). */

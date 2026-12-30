@@ -4,7 +4,7 @@
 // walls read the same size and kind per building, so two panes in one city can never disagree.
 // Where the GLSL writes over diffuseColor, a node carries the colour in a variable and writes over that: the branch order is the GLSL's and
 // the last write wins, which is what the GLSL means.
-import { Fn, If, float, int, vec2, vec3, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, dot, cross, select, texture, attribute, varying, positionWorld, positionGeometry, normalLocal, materialColor, uniform, uniformArray, fwidth } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, dot, cross, select, texture, attribute, varying, positionWorld, positionGeometry, normalLocal, materialColor, instanceColor, uniform, uniformArray, fwidth } from 'three/tsl';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as THREE from 'three';
 import { BOWL, PITCH, RUNWAY, HALF } from '../../hangout/city.js';
@@ -87,27 +87,50 @@ export function groundMaterial() {
  *  The GLSL is wallPaint(). Each building's own colour comes in as its instance colour, as it does in the GLSL. */
 export function wallMaterial() {
   const m = new MeshStandardNodeMaterial({ roughness: 0.7 });
-  const aSize = attribute('aSize', 'vec3'), aKind = attribute('aKind', 'vec2'), own = varying(materialColor, 'vOwn'), vNo = varying(normalLocal, 'vNo');
-  const vB = varying(positionGeometry.mul(aSize), 'vB');
-  const lamp = vec3(0.8, 0.7, 0.5).toVar(), lit = float(0).toVar(), hsh = Fn(([p]) => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453)));
-  m.colorNode = Fn(() => {
-    const res = own.toVar();   // the wall's own colour, where diffuseColor starts in the GLSL
-    If(abs(vNo.y).lessThan(0.5), () => {
-      const x = abs(vNo.x).greaterThan(0.5), u = select(x, vB.z, vB.x), wide = select(x, aSize.z, aSize.x), y = vB.y.add(aSize.y.mul(0.5));
-      const gap = select(aKind.x.greaterThan(1.5), vec2(4.2, 4.4), select(aKind.x.greaterThan(0.5), vec2(3.0, 3.4), vec2(3.2, 3.6))).toVar();
-      gap.x.assign(wide.div(max(float(1), floor(wide.div(gap.x)))));
-      const q = vec2(u.add(wide.mul(0.5)), y.sub(0.4)).div(gap), id = floor(q), f = fract(q), w = fwidth(q), h = hsh(id.add(aKind.y.mul(7)).add(select(x, float(31), float(0))));
-      const hole = select(aKind.x.greaterThan(0.5), vec2(0.27, 0.26), vec2(0.14, 0.2));
-      const e = smoothstep(hole.sub(w), hole.add(w), f).mul(float(1).sub(smoothstep(float(1).sub(hole).sub(w), float(1).sub(hole).add(w), f)));
-      const pane = e.x.mul(e.y), near = clamp(float(1.4).sub(max(w.x, w.y).mul(2.2)), 0, 1), area = float(1).sub(hole.x.mul(2)).mul(float(1).sub(hole.y.mul(2)));
-      const on = mix(0.42, step(0.58, h.add(select(vNo.x.add(vNo.z).greaterThan(0), float(13), float(-13)))), near);
-      lit.assign(mix(area.mul(0.8), pane, near).mul(step(y, aSize.y.sub(0.5))).mul(step(0, y.sub(0.4))).mul(on));
-      lamp.assign(mix(vec3(1, 0.8, 0.42), vec3(0.55, 0.92, 1), step(0.88, h.add(select(vNo.x.add(vNo.z).greaterThan(0), float(13), float(-13)))).mul(near)));
-      res.assign(mix(res.mul(float(0.94).add(step(0.5, f.y).mul(0.06))), mix(vec3(0.13, 0.12, 0.3), res.mul(0.45), 0.35), pane));
+  const aSize = attribute('aSize', 'vec3'), aKind = attribute('aKind', 'vec2'), vNo = varying(normalLocal, 'vNo');
+  const vS = varying(aSize, 'vS'), vK = varying(aKind, 'vK'), vB = varying(positionGeometry.mul(aSize), 'vB');
+  const hsh = Fn(([p]) => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453)));
+  const windowState = () => {
+    const x = abs(vNo.x).greaterThan(0.5), u = select(x, vB.z, vB.x), wide = select(x, vS.z, vS.x), y = vB.y.add(vS.y.mul(0.5));
+    const gap = select(vK.x.greaterThan(1.5), vec2(4.2, 4.4), select(vK.x.greaterThan(0.5), vec2(3.0, 3.4), vec2(3.2, 3.6))).toVar();
+    gap.x.assign(wide.div(max(float(1), floor(wide.div(gap.x)))));
+    const q = vec2(u.add(wide.mul(0.5)), y.sub(0.4)).div(gap), id = floor(q), f = fract(q), w = fwidth(q);
+    const side = select(vNo.x.add(vNo.z).greaterThan(0), float(13), float(-13));
+    const h = hsh(id.add(vK.y.mul(7)).add(select(x, float(31), float(0))).add(side));
+    const hole = select(vK.x.greaterThan(0.5), vec2(0.27, 0.26), vec2(0.14, 0.2));
+    const e = smoothstep(hole.sub(w), hole.add(w), f).mul(float(1).sub(smoothstep(float(1).sub(hole).sub(w), float(1).sub(hole).add(w), f)));
+    const near = clamp(float(1.4).sub(max(w.x, w.y).mul(2.2)), 0, 1), area = float(1).sub(hole.x.mul(2)).mul(float(1).sub(hole.y.mul(2)));
+    const wall = abs(vNo.y).lessThan(0.5);
+    const pane = select(wall, mix(area.mul(0.8), e.x.mul(e.y), near).mul(step(y, vS.y.sub(0.5))).mul(step(0, y.sub(0.4))), float(0));
+    return { wall, f, h, near, pane };
+  };
+  m.colorNode = Fn((builder) => {
+    const own = builder.object?.instanceColor ? materialColor.mul(instanceColor) : materialColor;
+    const { wall, f, pane } = windowState();
+    const res = own.toVar();
+    If(wall, () => {
+      const glass = mix(vec3(0.13, 0.12, 0.3), res.mul(0.45), 0.35);
+      res.assign(mix(res.mul(float(0.94).add(step(0.5, f.y).mul(0.06))), glass, pane));
     });
     return res;
   })();
-  m.emissiveNode = lamp.mul(lit).mul(0.62);
+  m.emissiveNode = Fn(() => {
+    const { wall, h, near, pane } = windowState();
+    const out = vec3(0).toVar();
+    If(wall, () => {
+      const on = mix(0.42, step(0.58, h), near);
+      const lamp = mix(vec3(1, 0.8, 0.42), vec3(0.55, 0.92, 1), step(0.88, h).mul(near));
+      out.assign(lamp.mul(pane.mul(on)).mul(0.62));
+    });
+    return out;
+  })();
+  // setupDiffuseColor would post-multiply the final colorNode (including glass) by instanceColor; colorNode already applied it to `own`.
+  const baseDiffuse = MeshStandardNodeMaterial.prototype.setupDiffuseColor;
+  m.setupDiffuseColor = function (builder) {
+    const saved = builder.object?.instanceColor;
+    if (saved) builder.object.instanceColor = null;
+    try { baseDiffuse.call(this, builder); } finally { if (saved) builder.object.instanceColor = saved; }
+  };
   return m;
 }
 

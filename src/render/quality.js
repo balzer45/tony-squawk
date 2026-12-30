@@ -17,7 +17,7 @@ export const CHOICES = { res: [1, 0.85, 0.7, 0.6], upscale: [2, 1, 0], sharpen: 
 /** A matter of taste, not of speed, so presets leave these alone. film: bright colours roll off softly instead of clipping. frame: corners a touch darker. edge: of shadows. cars: how the two car games look, realistic (src/motor/photo.js) or as they always did. */
 export const LOOKS = { film: [1, 0], colour: ['natural', 'vivid', 'soft'], frame: [1, 0], grain: [1, 0], edge: ['soft', 'crisp'], cars: ['real', 'classic'] };
 export const PLAIN = { film: 1, colour: 'natural', frame: 1, grain: 1, edge: 'soft', cars: 'real' };
-export const FLOOR = 0.6, SHARPEST = 1.5;   // never blurrier than this, by choice or by itself: a bird far away has to stay visible for everybody
+export const FLOOR = 0.6, SHARPEST = 2;   // never blurrier than this, by choice or by itself: a bird far away has to stay visible for everybody
 export const Q = { ...PRESETS.high, ...PLAIN, turn: 0 };
 /** Which preset these settings are, or 'custom'. */
 export const presetOf = (s) => Object.keys(PRESETS).find((k) => Object.keys(CHOICES).every((c) => PRESETS[k][c] === s[c])) ?? 'custom';
@@ -35,7 +35,7 @@ export function tune(scene) {
   const U = scene.userData; if (U.tuned === Q.turn) return; U.tuned = Q.turn; U.suns = []; U.sky = null;
   scene.traverse((o) => {
     if (o.userData.sky) U.sky = o;
-    for (const m of o.material ? [].concat(o.material) : []) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (!t?.image?.width || t.isRenderTargetTexture || t.anisotropy === Q.aniso) continue; t.anisotropy = Q.aniso; t.needsUpdate = true; }
+    for (const m of o.material ? [].concat(o.material) : []) { for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'bumpMap', 'metalnessMap']) { const t = m[k]; if (!t?.image?.width || t.isRenderTargetTexture || t.anisotropy === Q.aniso) continue; t.anisotropy = Q.aniso; t.needsUpdate = true; } const tx = m.userData?.anisoTex; if (tx && !tx.isRenderTargetTexture && tx.anisotropy !== Q.aniso) { tx.anisotropy = Q.aniso; tx.needsUpdate = true; } }
     if (!o.isLight || !o.castShadow || !o.shadow) return; U.suns.push(o); const full = (o.userData.shadowSize ??= o.shadow.mapSize.x), n = Math.min(4096, Math.max(512, full * Q.shadow)); if (o.shadow.mapSize.x !== n) { o.shadow.mapSize.set(n, n); o.shadow.map?.dispose(); o.shadow.map = null; } o.shadow.radius = Q.edge === 'soft' ? 1.35 * Math.max(1, Q.shadow) : 0.8;
   });
 }

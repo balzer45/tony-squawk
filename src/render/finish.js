@@ -47,9 +47,10 @@ export class Finish {
     // Clean edges for whatever the samples in the scene cannot catch: patterns, glowing lines and the drawn outlines.
     const luma = 'uniform sampler2D tNow; uniform vec2 uPx; float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }';
     this.edges = pass({ tNow: null, uPx: v2(), uClean: 1, uCrisp: 0 }, `${luma} uniform float uClean,uCrisp; void main(){ vec3 m=texture2D(tNow,vU).rgb, ca=texture2D(tNow,vU+vec2(-1.,-1.)*uPx).rgb, cb=texture2D(tNow,vU+vec2(1.,-1.)*uPx).rgb, cc=texture2D(tNow,vU+vec2(-1.,1.)*uPx).rgb, cd=texture2D(tNow,vU+uPx).rgb; float M=L(m), a=L(ca), b=L(cb), c=L(cc), d=L(cd);
-        float lo=min(M,min(min(a,b),min(c,d))), hi=max(M,max(max(a,b),max(c,d))); if(uClean<.5||hi-lo<max(.045,hi*.14)){ vec3 s=m+(m-(ca+cb+cc+cd)*.25)*uCrisp; gl_FragColor=vec4(clamp(s,min(m,min(min(ca,cb),min(cc,cd))),max(m,max(max(ca,cb),max(cc,cd)))),1.); return; }   // crisper, but never past its own neighbours: no bright rims
-        vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03125,.0078)),-8.,8.)*uPx;
-        vec3 A=.5*(texture2D(tNow,vU-g/6.).rgb+texture2D(tNow,vU+g/6.).rgb), B=A*.5+.25*(texture2D(tNow,vU-g*.5).rgb+texture2D(tNow,vU+g*.5).rgb); float l=L(B); gl_FragColor=vec4(l<lo||l>hi?A:B,1.); }`);
+        float lo=min(M,min(min(a,b),min(c,d))), hi=max(M,max(max(a,b),max(c,d))); vec3 base=m; if(uClean>=.5&&hi-lo>=max(.09,hi*.22)){
+        vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03125,.0078)),-4.,4.)*uPx;
+        vec3 A=.5*(texture2D(tNow,vU-g/6.).rgb+texture2D(tNow,vU+g/6.).rgb), B=A*.5+.25*(texture2D(tNow,vU-g*.5).rgb+texture2D(tNow,vU+g*.5).rgb); float l=L(B); base=mix(l<lo||l>hi?A:B,m,.25); }
+        vec3 s=base+(base-(ca+cb+cc+cd)*.25)*uCrisp; gl_FragColor=vec4(clamp(s,min(m,min(min(ca,cb),min(cc,cd))),max(m,max(max(ca,cb),max(cc,cd)))),1.); }`);
     // Upscaling: a sharp cubic that keeps edges crisp, held between its neighbours so nothing rings.
     this.grow = pass({ tNow: null, uPx: v2() }, `uniform sampler2D tNow; uniform vec2 uPx; void main(){ vec2 p=vU/uPx, c=floor(p-.5)+.5, f=p-c; vec2 w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2, a=(c-1.)*uPx, b=(c+w2/w)*uPx, d=(c+2.)*uPx;
         vec3 m=texture2D(tNow,b).rgb, t=texture2D(tNow,vec2(b.x,a.y)).rgb, l=texture2D(tNow,vec2(a.x,b.y)).rgb, r=texture2D(tNow,vec2(d.x,b.y)).rgb, o=texture2D(tNow,vec2(b.x,d.y)).rgb;

@@ -22,7 +22,7 @@ export function countryMakers({ add, d, tree, shrimps, vents, door, pick, rnd, N
     },
     x(X, Z, n) {
       for (let i = 0; i < 10; i++) { const x = X - 20 + rnd(n + i) * 44, z = Z - 32 + i * 7, c = NEON[(i + floor(n)) % 5]; if (i % 5 === 4) { palm(X - 23, z, 1.2); continue; } d('tube', '#fff8ea', x, 1.3, z, 0.07, 2.6, 0.07); d('cone', c, x, 2.7, z, 2, 0.9, 2); for (const e of [-1, 1]) d('box', i % 2 ? c : '#fff8ea', x + e * 1.4, 0.12, z + 0.8, 1, 0.14, 2.6); }
-      const c = pick(PASTEL, n + 4), x = X + 16; for (const a of [-1, 1]) for (const b of [-1, 1]) d('box', '#fff8ea', x + a * 1.6, 1.3, Z + b * 1.6, 0.26, 2.6, 0.26); add('hutb', x, Z, 2.2, 2.2, 5, { from: 2.6, c }); roof(pick(NEON, n + 5), x, 5, Z, 6, 1.6, 6); d('box', '#ff4f5f', x + 2.25, 3.9, Z, 0.1, 0.4, 1.4).valueOf; d('box', '#ff4f5f', x + 2.26, 3.9, Z, 0.1, 1.4, 0.4); add('step', x - 3.4, Z, 0.9, 1, 1.3, { c: '#fff8ea' }); shrimps.push([x, 7.4, Z]);
+      const c = pick(PASTEL, n + 4), x = X + 16; for (const a of [-1, 1]) for (const b of [-1, 1]) d('box', '#fff8ea', x + a * 1.6, 1.3, Z + b * 1.6, 0.26, 2.6, 0.26); add('hutb', x, Z, 2.2, 2.2, 5, { from: 2.6, c }); roof(pick(NEON, n + 5), x, 5, Z, 6, 1.6, 6); d('box', '#ff4f5f', x + 2.29, 3.9, Z, 0.1, 0.4, 1.4).valueOf; d('box', '#ff4f5f', x + 2.30, 3.9, Z, 0.1, 1.4, 0.4); add('step', x - 3.4, Z, 0.9, 1, 1.3, { c: '#fff8ea' }); shrimps.push([x, 7.4, Z]);
       { const z = Z + 21; for (const e of [-1, 1]) d('tube', '#fff8ea', X + e * 6, 1.6, z, 0.12, 3.2, 0.12); d('box', '#ffffff', X, 2.6, z, 12, 0.9, 0.05); d('ball', '#ffd21f', X + 2, 0.45, z + 3, 0.45); }
     },
     // the Featherbones: islands of white sand, houses on legs, boats and nobody in a hurry

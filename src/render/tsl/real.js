@@ -118,6 +118,7 @@ export function realMaterial({ kind = null, round = false, frost = 1, part = fal
   m.roughnessNode = Fn(() => { const k = vK.add(0.5).toInt(); return glossOf(vAt, vUp, k); })();
   m.normalNode = Fn(() => { const k = vK.add(0.5).toInt(); return normalOf(vAt, vUp, k); })();
   m.emissiveNode = Fn(() => { const k = vK.add(0.5).toInt(); return windowGlow(vAt, k); })();
+  m.userData.anisoTex = TILES.array;
   return shineNode(m);
 }
 
@@ -182,6 +183,7 @@ export function leafMaterial(map, { part = true } = {}) {
   m.opacityNode = at.a;
 
   m.userData.leaf = true;
+  m.userData.anisoTex = map;
   void n;
   return m;
 }

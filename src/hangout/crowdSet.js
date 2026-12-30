@@ -6,7 +6,7 @@ import { yule } from '../core/season.js';
 import { manyHats } from '../render/santa.js';
 import { ALL, lifeOf, refresh, theFolk } from './townsfolk.js';
 import { OUTFITS, PATTERNS, lookOfFolk } from './folkLook.js';
-import { extension } from './fight.js';
+import { extension, swingPhase } from './fight.js';
 import { tiesOf } from './ties.js';
 import * as TSL from '../render/tsl/index.js';
 
@@ -94,13 +94,47 @@ export function crowdSet(S) {
     for (const [, who] of [...cops, ...near]) {
       if (n >= MOST) break; const cop = typeof who === 'object', i = cop ? `c${who.id}` : who, F = cop ? COP : theFolk()[i], o = cop ? { x: who.x, z: who.z, y: who.y, psi: who.a, st: who.groove > 0 ? 'dance' : who.st } : lifeOf(sim, i, L); let D = seen.get(i); if (!D || Math.hypot(D.x - o.x, D.z - o.z) > 6) seen.set(i, (D = { x: o.x, z: o.z, a: o.psi, w: 0, n: cop ? who.id : i, fall: 0, y: 0 })); const k = Math.min(1, dt * 12); const px = D.x, pz = D.z; D.x += (o.x - D.x) * k; D.z += (o.z - D.z) * k; let da = (o.psi - D.a) % 6.28318; if (da > Math.PI) da -= 6.28318; if (da < -Math.PI) da += 6.28318; D.a += da * Math.min(1, dt * 9); D.y += ((o.y ?? 0) - D.y) * Math.min(1, dt * 20);
       const v = Math.min(14, Math.hypot(D.x - px, D.z - pz) / Math.max(dt, 1e-3)), s = F.size, dead = o.st === 'gone', down = o.st === 'down' || dead ? 1 : 0, run = Math.min(1, v / 9); D.fall += (down - D.fall) * Math.min(1, dt * (down ? 12 : 4)); D.w += Math.min(v * dt / (0.62 + run * 0.6), 0.6) * 1.55;
-      const q0 = D.n; const glad = o.st === 'cheer' || o.st === 'dance' || (!v && o.leg?.does.includes('danc')), hop = glad ? Math.abs(Math.sin(t * 6 + q0)) * 0.35 : 0, bob = v > 0.3 ? Math.abs(Math.sin(D.w)) * (0.05 + 0.1 * run) : Math.sin(t * 1.7 + q0) * 0.02, lean = 0.05 + run * 0.3 - (o.st === 'up' || o.st === 'row' ? Math.sin(t * 14) * 0.08 : 0), roll = glad ? Math.sin(t * 6 + q0) * 0.16 : v > 0.3 ? Math.sin(D.w) * 0.05 : 0, look = !v && !glad ? Math.sin(t * 0.7 + q0 * 1.7) * 0.35 : 0;
-      E.set(lean * (1 - D.fall) - D.fall * 1.45, D.a + look, roll, 'YXZ'); const K = lookOf(i, F), O = K.o, tall = (O.leg - 1) * 1.2 * s; M.compose(P.set(D.x, D.y + hop + bob + tall * (1 - D.fall) + D.fall * 0.35, D.z), Q.setFromEuler(E), one.setScalar(s)); body.setMatrixAt(n, M); body.setColorAt(n, K.coat); if (held[n] !== K) { held[n] = K; const o17 = n * 17, arr = instBuf.array; arr.set(K.build, o17); arr.set(K.more, o17 + 4); arr.set(K.second, o17 + 8); arr.set(K.cloth, o17 + 11); arr.set(K.bill, o17 + 14); instBuf.needsUpdate = true; } HM.makeTranslation(0, 3.35 + 1.5 * (O.neck - 1), 0.8 + O.hunch).multiply(LM.makeScale(O.head, O.head, O.head)).multiply(LM.makeTranslation(0, -3.35, -0.8)).premultiply(M); santa?.setMatrixAt(n, HM);
-      if (!cop && o.st === 'fight') {
-        const w = sim.wild[i], jab = !w.firing && w.jab != null ? extension(sim.time - w.jab) : 0;
+      const q0 = D.n; const glad = o.st === 'cheer' || o.st === 'dance' || (!v && o.leg?.does.includes('danc')), hop = glad ? Math.abs(Math.sin(t * 6 + q0)) * 0.35 : 0, bob = v > 0.3 ? Math.abs(Math.sin(D.w)) * (0.05 + 0.1 * run) : Math.sin(t * 1.7 + q0) * 0.02;
+      let lean = 0.05 + run * 0.3 - (o.st === 'up' || o.st === 'row' ? Math.sin(t * 14) * 0.08 : 0), roll = glad ? Math.sin(t * 6 + q0) * 0.16 : v > 0.3 ? Math.sin(D.w) * 0.05 : 0, look = !v && !glad ? Math.sin(t * 0.7 + q0 * 1.7) * 0.35 : 0, fightDrop = 0;
+      const wFight = !cop && o.st === 'fight' ? sim.wild[i] : null;
+      let fPhase = null;
+      if (wFight) {
+        const mv = wFight.move ?? 'jab';
+        fPhase = !wFight.firing && wFight.jab != null ? swingPhase(sim.time - wFight.jab, mv) : { wind: 0, ext: 0, follow: 0, u: 0 };
+        const stanceBob = Math.sin(t * 6.5 + q0);
+        fightDrop = 0.12 + stanceBob * 0.03 + (wFight.block > 0 ? 0.06 : 0) + (mv === 'uppercut' ? fPhase.wind * 0.22 - fPhase.ext * 0.12 : 0);
+        lean = 0.14 + (wFight.block > 0 ? 0.1 : 0) + (mv === 'haymaker' ? -fPhase.wind * 0.18 + fPhase.ext * 0.28 : mv === 'uppercut' ? fPhase.wind * 0.2 - fPhase.ext * 0.28 : fPhase.ext * 0.12);
+        look = (wFight.hand || 1) * (0.14 + fPhase.wind * (mv === 'haymaker' ? 0.5 : 0.25) - fPhase.ext * (mv === 'haymaker' ? 0.65 : mv === 'hook' ? 0.48 : 0.26));
+        if (wFight.slip > 0) { const su = Math.sin(Math.PI * Math.min(1, wFight.slip / 0.28)); roll -= (wFight.slipDir || 1) * su * 0.36; fightDrop += su * 0.18; }
+        if (wFight.recoil && sim.time < wFight.recoil.until) {
+          const ru = Math.sin(Math.PI * Math.min(1, (sim.time - wFight.recoil.at) / Math.max(0.05, wFight.recoil.until - wFight.recoil.at))) * (wFight.recoil.power ?? 0.8);
+          lean -= ru * (wFight.recoil.kind === 'uppercut' ? 0.42 : 0.26);
+          look -= (wFight.recoil.side || 1) * ru * 0.36;
+          roll += (wFight.recoil.side || 1) * ru * 0.18;
+        }
+      }
+      E.set(lean * (1 - D.fall) - D.fall * 1.45, D.a + look, roll, 'YXZ'); const K = lookOf(i, F), O = K.o, tall = (O.leg - 1) * 1.2 * s; M.compose(P.set(D.x, D.y + hop + bob - fightDrop * (1 - D.fall) + tall * (1 - D.fall) + D.fall * 0.35, D.z), Q.setFromEuler(E), one.setScalar(s)); body.setMatrixAt(n, M); body.setColorAt(n, K.coat); if (held[n] !== K) { held[n] = K; const o17 = n * 17, arr = instBuf.array; arr.set(K.build, o17); arr.set(K.more, o17 + 4); arr.set(K.second, o17 + 8); arr.set(K.cloth, o17 + 11); arr.set(K.bill, o17 + 14); instBuf.needsUpdate = true; } HM.makeTranslation(0, 3.35 + 1.5 * (O.neck - 1), 0.8 + O.hunch).multiply(LM.makeScale(O.head, O.head, O.head)).multiply(LM.makeTranslation(0, -3.35, -0.8)).premultiply(M); santa?.setMatrixAt(n, HM);
+      if (wFight) {
+        const w = wFight, mv = w.move ?? 'jab', { wind, ext } = fPhase, guarding = (w.block ?? 0) > 0;
         for (const side of [-1, 1]) {
-          const u = w.gun && side === 1 ? 0.55 : w.hand === side ? jab : 0;
-          const x = side * (0.42 - u * 0.32), y = 2.04 - u * 0.18, z = 0.5 + u * 0.82;
+          const strike = !w.gun && w.hand === side, u = w.gun && side === 1 ? 0.55 : strike ? ext : 0;
+          let x = side * (guarding ? 0.24 : 0.42 - u * 0.32);
+          let y = (guarding ? 2.22 : 2.04) - u * 0.14;
+          let z = (guarding ? 0.62 : 0.5) + u * 0.82;
+          if (strike && !guarding) {
+            if (mv === 'hook' || mv === 'haymaker') {
+              const wide = mv === 'haymaker' ? 0.52 : 0.34;
+              x = side * (0.48 + wind * wide - u * (0.62 + wide * 0.5));
+              y = 2.06 + wind * 0.12 - u * 0.08;
+              z = 0.42 - wind * 0.22 + u * (mv === 'haymaker' ? 0.98 : 0.82);
+            } else if (mv === 'uppercut') {
+              x = side * (0.34 - u * 0.26);
+              y = 1.98 - wind * 0.52 + u * 0.46;
+              z = 0.46 + u * 0.72;
+            } else {
+              z += u * (mv === 'cross' ? 0.14 : 0) - wind * 0.16;
+            }
+          }
           const dx = x - side * 0.53, dy = y - 1.64;
           R.makeRotationFromEuler(E.set(-Math.atan2(dy, z), Math.atan2(dx, z), 0, 'YXZ')).scale(one.set(0.16, 0.2, Math.hypot(dx, dy, z) * 0.6)).setPosition(x - dx / 2, y - dy / 2, z / 2);
           add('forewing', R.premultiply(M), K.coat);

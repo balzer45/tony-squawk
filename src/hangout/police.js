@@ -38,18 +38,18 @@ const recruit = (s, at, st, stars, to = -1) => { const c = { id: (s.copN = (s.co
 
 // ---------- crimes and witnesses
 /** Something forbidden. n: how bad. loud: how far it can be heard. who: the officer it was done to, who needs no second look. */
-export function crime(s, b, n, loud = 0, who = -1) { if (!b) return; const D = b.due; b.due = { n: r2((D?.n ?? 0) + n), loud: Math.max(D?.loud ?? 0, loud), who: who >= 0 ? who : D?.who ?? -1 }; }
+export function crime(s, b, n, loud = 0, who = -1) { if (!b || s.policeMode === 'off') return; const D = b.due; b.due = { n: r2((D?.n ?? 0) + n), loud: Math.max(D?.loud ?? 0, loud), who: who >= 0 ? who : D?.who ?? -1 }; }
 /** Whether this officer sees b right now. Walking a beat they look ahead only; a shot close by turns every head. */
 export function spots(s, c, b, loud = 0) {
   if (!about(c) || c.groove > 0 || unseen(b) || b.ko) return false; const dx = b.x - c.x, dz = b.z - c.z, d = hyp(dx, dz), keen = c.st === 'chase' && !hunted(b); if (d > (keen ? 80 : 60)) return false;
   if (!keen && d > 8 && d > loud * 0.7 && Math.abs(wrapAngle(Math.atan2(dx, dz) - c.a)) > 1.15) return false; return !hiddenFrom(b, c.x, c.z) && sees(s, c, b);
 }
 const note = (b) => { b.seen = { x: r2(b.x), z: r2(b.z), vx: r2(b.vx), vz: r2(b.vz) }; };
-const raise = (b, n) => { const fresh = !(b.heat > 0); b.heat = clamp(Math.max(b.heat, 0.55) + n, 0, 5); b.lost = fresh ? -COMING : 0; note(b); };
+const raise = (b, n, cap = 5) => { const fresh = !(b.heat > 0); b.heat = clamp(Math.max(b.heat, 0.55) + n, 0, cap); b.lost = fresh ? -COMING : 0; note(b); };
 function join(s, b) { for (const c of s.cops) if (walks(c) && hyp(c.x - b.x, c.z - b.z) < 150) Object.assign(c, { st: 'chase', t: 0, to: b.id, n: null, at: null, role: 'after', gun: KIT[Math.max(1, starsOf(b))] }); }
 function judge(s, b) {
   const D = b.due; b.due = null; const eyes = s.cops.filter((c) => about(c) && (c.id === D.who || spots(s, c, b, D.loud))).sort((a, c) => hyp(a.x - b.x, a.z - b.z) - hyp(c.x - b.x, c.z - b.z));
-  if (eyes.length) { if (b.heat > 0) raise(b, D.n); else if (b.tip) b.tip.n = r2(b.tip.n + D.n); else { b.tip = { id: eyes[0].id, n: D.n, t: 0 }; eyes[0].say = null; says(s, eyes[0], 'call'); } return; }
+  if (eyes.length) { if (b.heat > 0) raise(b, D.n, s.policeMode === 'calm' ? 2 : 5); else if (b.tip) b.tip.n = r2(b.tip.n + D.n); else { b.tip = { id: eyes[0].id, n: D.n, t: 0 }; eyes[0].say = null; says(s, eyes[0], 'call'); } return; }
   if (!(b.heat > 0) && !b.tip && s.time - (b.clearAt ?? -99) > 1) b.slyAt = r2(s.time); for (const c of s.cops) if (walks(c) && hyp(c.x - b.x, c.z - b.z) < D.loud * 1.6) { if (c.st === 'beat') says(s, c, 'check'); Object.assign(c, { st: 'check', t: 0, at: [r2(b.x), r2(b.z)], n: null, rest: 0 }); }
 }
 
@@ -121,16 +121,30 @@ function helicopter(s, dt) {
 
 // ---------- every step
 export function police(s, dt) {
+  if (s.policeMode === 'off') {
+    for (const b of s.birds) {
+      b.still = b.speed < 2.5 ? (b.still ?? 0) + dt : 0;
+      if (b.hp < HEALTH && !b.ko && s.time - b.hurtAt > 5) b.hp = Math.min(HEALTH, b.hp + 22 * dt);
+      b.due = null; b.tip = null; b.heat = 0; b.stars = 0; b.lost = 0; b.seen = null; b.nab = 0;
+    }
+    if (s.cops.length) s.cops = [];
+    if (s.blocks.length) s.blocks = [];
+    s.sky = null;
+    return;
+  }
+  const calmMode = s.policeMode === 'calm', cap = calmMode ? 2 : 5, callTime = calmMode ? CALL * 1.6 : CALL;
   s.callT -= dt; s.beatT -= dt; const count = s.birds.map(() => 0); for (const c of s.cops) if (c.st === 'chase') count[c.to]++; const judging = (s.eyeT -= dt) <= 0; if (judging) s.eyeT = 0.2;
   for (const b of s.birds) {
     b.still = b.speed < 2.5 ? (b.still ?? 0) + dt : 0; if (b.hp < HEALTH && !b.ko && s.time - b.hurtAt > 5) b.hp = Math.min(HEALTH, b.hp + 22 * dt); if (b.due && judging) judge(s, b);
-    if (b.tip) { const T = b.tip, c = s.cops.find((q) => q.id === T.id); if (!c || !about(c) || c.groove > 0) { b.tip = null; b.slyAt = r2(s.time); } else if ((T.t += dt) >= CALL) { b.tip = null; raise(b, T.n); join(s, b); } }
+    if (b.tip) { const T = b.tip, c = s.cops.find((q) => q.id === T.id); if (!c || !about(c) || c.groove > 0) { b.tip = null; b.slyAt = r2(s.time); } else if ((T.t += dt) >= callTime) { b.tip = null; raise(b, T.n, cap); join(s, b); } }
+    if (calmMode && (b.heat ?? 0) > cap) b.heat = cap;
     const k = starsOf(b); if (k > (b.stars ?? 0)) b.grew = r2(s.time); b.stars = k; if (!k) { b.lost = 0; b.seen = null; continue; } if (!b.seen) { note(b); b.lost = -COMING; } if (b.act) continue; const safe = inSafe(b);
     const eyes = s.cops.some((c) => c.to === b.id && c.st === 'chase' && c.see) || (s.sky?.to === b.id && s.sky.see); if (eyes || safe) {   /* on the plaza they cannot touch you, but they know where you are */
       b.lost = 0; note(b); } else { const was = b.lost, away = b.seen && hyp(b.x - b.seen.x, b.z - b.seen.z) > areaOf(b) + 40; b.lost += dt * (away ? 2 : 1); if (was <= LOST && b.lost > LOST) { const c = s.cops.find((q) => q.st === 'chase' && q.to === b.id); if (c) { c.say = null; says(s, c, 'lost'); } } if (b.lost > SEARCH[k]) { b.heat = 0; b.lost = 0; b.clearAt = r2(s.time); continue; } }
-    if (s.callT <= 0 && !b.ko && !unseen(b)) { s.callT = 1; brief(s, b); if (!hunted(b) && count[b.id] < SQUAD[k] && s.cops.length < MOST) { const at = doorstep(s, b.seen.x, b.seen.z, 48, 165); if (at) recruit(s, at, 'chase', k, b.id); } if (k >= 3 && eyes && s.time - (b.fence ?? -9) > 9 && s.blocks.length < 3 && barrier(s, b)) b.fence = r2(s.time); }
+    const squadMax = calmMode ? Math.max(1, Math.ceil(SQUAD[k] * 0.5)) : SQUAD[k];
+    if (s.callT <= 0 && !b.ko && !unseen(b)) { s.callT = 1; brief(s, b); if (!hunted(b) && count[b.id] < squadMax && s.cops.length < MOST) { const at = doorstep(s, b.seen.x, b.seen.z, 48, 165); if (at) recruit(s, at, 'chase', k, b.id); } if (k >= 3 && eyes && s.time - (b.fence ?? -9) > 9 && s.blocks.length < 3 && barrier(s, b)) b.fence = r2(s.time); }
   }
-  if (s.beatT <= 0) { s.beatT = 0.7; const each = s.birds.length > 2 ? 1 : s.birds.length > 1 ? 2 : 3; for (const b of s.birds) if (!unseen(b) && !b.ko && !starsOf(b) && s.cops.length < MOST - 4 && s.cops.filter((c) => walks(c) && hyp(c.x - b.x, c.z - b.z) < 170).length < each) { const at = doorstep(s, b.x, b.z, 58, 160); if (at) { recruit(s, at, 'beat', 0); break; } } }
+  if (s.beatT <= 0) { s.beatT = 0.7; const each = s.birds.length > 2 ? 1 : s.birds.length > 1 ? 2 : (calmMode ? 2 : 3); for (const b of s.birds) if (!unseen(b) && !b.ko && !starsOf(b) && s.cops.length < MOST - 4 && s.cops.filter((c) => walks(c) && hyp(c.x - b.x, c.z - b.z) < 170).length < each) { const at = doorstep(s, b.x, b.z, 58, 160); if (at) { recruit(s, at, 'beat', 0); break; } } }
   for (const c of s.cops) {
     c.t += dt; if (c.st === 'gone') { c.v = 0; continue; } if (c.say && (c.sayT = (c.sayT ?? 0) + dt) > 2.4) { c.say = null; c.sayT = 0; } if (c.groove > 0) { c.groove -= dt; c.v = 0; c.see = false; continue; } const b = s.birds[c.to];
     if (c.st === 'chase' && (!starsOf(b) || b.ko || unseen(b))) { Object.assign(c, { st: 'leave', t: 0, see: false, say: null, hunt: null, n: null }); if (!b.ko) says(s, c, 'over', 0.5); }
