@@ -1,4 +1,4 @@
-# 0.161.0
+# 0.162.0
 07c113bf61a6b45440b6 16945 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-a57124b906b3e46d9485 23 - data/version.json
+dce81fa92f2a0a743ae2 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21781,7 +21781,7 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 16b2e55f9f51267da029 12538 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-953ef4e4e3691b6e841a 52058 - docs/5-roadmap.md
+ba0c08545a10c7a1cb21 52771 - docs/5-roadmap.md
 26ad1dd31e174ec6d400 77465 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21824,8 +21824,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-5ac4592b30596c5953e0 528 - package-lock.json
-863d4f5cafcb9b0b6cef 586 - package.json
+5a6e14f880adbb11531d 528 - package-lock.json
+7a1f207af68563026338 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 a332cc1757235bdd4ed9 7692 - server.mjs
@@ -21960,7 +21960,7 @@ c1ce1c6278716f22118b 12425 - src/input/pads.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 889dcfd015c29064f0bb 3453 - src/input/usb.js
 f59b2535ba9373ead037 5352 - src/input/wheels.js
-7c2b3e2655affdbf8002 118704 - src/main.js
+fee13178c6dc036da95d 119159 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
 50a5270a202316ac88b2 3624 - src/motor/carPanel.js
@@ -22003,7 +22003,7 @@ f5ed7025e14e794a1959 5448 - src/motor/steward.js
 7721fb016ac0b8b53bce 20341 - src/motor/tv.js
 8442934e6e93d568744c 18780 - src/motor/venues.js
 87ad0a30e32741c7f28f 14033 - src/net/camp.js
-15951546cc565965de1e 15617 - src/net/cloudSync.js
+64a08756e13aed215700 16236 - src/net/cloudSync.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
@@ -22364,7 +22364,7 @@ f4a9fa5f8b875548d31d 21784 - src/track/wonders.js
 fdd962959fd896daa6b3 7154 - src/ui/flock.js
 4692336b146b54c0baa3 2482 - src/ui/fullscreen.js
 e357919747368da7bec6 7621 - src/ui/intro.js
-00a38a22e2340fbf884c 6905 - src/ui/keys.js
+b1742fc26e70fbd4d2e7 6996 - src/ui/keys.js
 20ab220983c57405f69c 1517 - src/ui/padArt.js
 e3582dbe5945c1eb5263 3287 - src/ui/pep.js
 0908eea06df7d92a0596 2151 - src/ui/phone.js
@@ -22444,7 +22444,7 @@ b8976dc47acf80f68776 4825 - test/cut.test.mjs
 440270cbb4ee4940dbef 1809 - test/dance-smooth.test.mjs
 b0b1b9282956fe67312b 1930 - test/deca-look.js
 530ee27a1f4cb93057c8 7188 - test/decathlon.test.mjs
-3823d88224193d01cbd8 6969 - test/desktop.test.mjs
+73a79e01a2588aff9940 8095 - test/desktop.test.mjs
 34c5c473671e11c81396 13144 - test/fake.test.mjs
 0fc828ba50a4be2f3253 5389 - test/fight.test.mjs
 0a926e2585df97f749a8 4214 - test/film-look.js
@@ -22515,7 +22515,7 @@ ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
 79096c9af9dd1e535154 2715 - test/installer.test.mjs
 0582b5eab1d5689bec72 2234 - test/intro.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
-70644c9e6b6293fd7be4 1853 - test/keys.test.mjs
+d7ed1e11d03580294644 2435 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs
 9107891c84c42c95e41f 7651 - test/kiln.test.mjs
 c63c2739b0401d6f272c 11505 - test/kingdom.test.mjs

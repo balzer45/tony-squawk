@@ -42,13 +42,25 @@ export function timeOut(R, t) { if (R.outs[t] <= 0) return false; R.outs[t]--; R
  *  P: { kind: run | pass | kick | punt | goal, by: who has the ball at the end (null: nobody), last: who had it last, at, inc: nobody caught it, out: over the side, good, missed: a kick at the posts, blocked,
  *       push: who sent it into the end zone, back: the kick died untouched in the end zone, outKick, fair, pick, fumbled: { team, bird, at, got }, spike, kneel, fouls: [{ type, by, at, bird, late: after the ball changed hands }] }
  *  Returns what the referee says: [{ text, score?, flag?, turn?, first?, stop? }]. R is ready for the next snap. */
-export function settle(R, P) {
+/** Preview a single-team live-ball foul so a human captain can choose Accept or Decline. Returns null when there are no fouls or offsetting fouls. */
+export function previewFoul(R, P) {
+  const fouls = (P.fouls ?? []).filter((f) => FOULS[f.type].from !== 'dead');
+  if (!fouls.length || (fouls.some((f) => f.by === 0) && fouls.some((f) => f.by === 1))) return null;
+  const foul = [...fouls].sort((a, b) => cost(b) - cost(a))[0], hurt = other(foul.by);
+  const yes = copy(R), no = copy(R), a = [], b = [];
+  punish(yes, foul, P, a); result(no, P, b);
+  const autoTake = value(yes, hurt) >= value(no, hurt) || (foul.type === 'targeting' && !P.inc && P.by === hurt);
+  return { foul, hurt, yes, no, sayYes: a, sayNo: b, autoTake };
+}
+
+export function settle(R, P, { take: forced } = {}) {
   const say = [], fouls = (P.fouls ?? []).filter((f) => FOULS[f.type].from !== 'dead'), clock = R.clock, was = { off: R.off, mode: R.mode }; R.plays++; R.fair = false; R.gain = 0;
   if (!fouls.length) result(R, P, say);
   else if (fouls.some((f) => f.by === 0) && fouls.some((f) => f.by === 1)) { say.push({ flag: true, text: 'Fouls by both teams cancel out. Play it again' }); R.run = false; if (R.clock <= 0 && !R.ot) R.untimed = true; }
   else {
-    // The team that was fouled takes whatever is worth more to it.
-    const foul = [...fouls].sort((a, b) => cost(b) - cost(a))[0], hurt = other(foul.by), yes = copy(R), no = copy(R), a = [], b = []; punish(yes, foul, P, a); result(no, P, b); const take = value(yes, hurt) >= value(no, hurt) || (foul.type === 'targeting' && !P.inc && P.by === hurt);
+    // The team that was fouled takes whatever is worth more to it (or the user's explicit accept/decline choice).
+    const foul = [...fouls].sort((a, b) => cost(b) - cost(a))[0], hurt = other(foul.by), yes = copy(R), no = copy(R), a = [], b = []; punish(yes, foul, P, a); result(no, P, b);
+    const take = forced !== undefined ? !!forced : (value(yes, hurt) >= value(no, hurt) || (foul.type === 'targeting' && !P.inc && P.by === hurt));
     Object.assign(R, take ? yes : no); say.push({ flag: true, foul: foul.type, by: foul.by, bird: foul.bird, taken: take, text: `${FOULS[foul.type].name}${take ? '' : ', declined'}` }, ...(take ? a : b)); if (take && R.clock <= 0 && !R.ot && foul.by !== was.off && was.mode === 'play') R.untimed = true;
   }
   if (!R.over && !R.ot && R.mode !== 'try' && R.mode !== 'two') {

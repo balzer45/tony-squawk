@@ -82,10 +82,10 @@ const GONE = { leap: 0.55, down: 3.2, up: 2.4, gawk: 3.2, cheer: 2.6, honk: 0.9,
 export function folkStep(s, dt) {
   const V = refresh(s, 110);
   for (const b of s.birds) {
-    if (b.act || b.ride) continue; const fast = b.speed > 9; b.stunt = !b.grounded && b.race ? Math.max(b.stunt ?? 0, b.airTime) : b.stunt ?? 0;
+    if (b.act || b.ride) continue; const fast = b.speed > 9, driving = !!b.race && !b.walk; b.stunt = !b.grounded && b.race ? Math.max(b.stunt ?? 0, b.airTime) : b.stunt ?? 0;
     for (const [, i] of around(s, b.x, b.z, fast ? 24 : 12, 10)) {
       const w = s.wild[i], F = theFolk()[i]; if (!w) place(s, V, i); const dx = V.x[i] - b.x, dz = V.z[i] - b.z, d = hyp(dx, dz) || 1e-3; if (w?.st === 'down' || w?.st === 'gone' || (w?.y ?? 0) > 1 || b.y > 2.2) continue;
-      if (d < 1.25) { const over = 1.25 - d; b.x -= (dx / d) * over * 0.6; b.z -= (dz / d) * over * 0.6; if (!w && b.speed > 3 && !F.fast) upset(s, i, 'huff', { a: Math.atan2(-dx, -dz) }); continue; }
+      if (d < 1.25) { if (driving && b.speed > 5.5) continue; const over = 1.25 - d; b.x -= (dx / d) * over * 0.6; b.z -= (dz / d) * over * 0.6; if (!w && b.speed > 3 && !F.fast) upset(s, i, 'huff', { a: Math.atan2(-dx, -dz) }); continue; }
       if (fast && !w && !F.fast) { const v = b.speed, ahead = (dx * b.vx + dz * b.vz) / v, side = (dx * b.vz - dz * b.vx) / v; if (ahead > 0 && ahead < v * 0.62 && Math.abs(side) < 2) { const k2 = Math.sign(side || 1); upset(s, i, 'leap', { dx: (b.vz / v) * k2 * 7.5, dz: (-b.vx / v) * k2 * 7.5, vy: 4.4, quiet: s.rng.range(0, 1) > 0.55 }); s.mark('yelp', V.x[i], 2, V.z[i], { voice: F.voice }); } }
       else if (!w && b.finished && d < 9 && !F.fast) upset(s, i, 'dance', { a: Math.atan2(-dx, -dz), quiet: s.rng.range(0, 1) > 0.35 });
     }

@@ -44,3 +44,21 @@ test('every street race can be run and won', () => {
   for (const [i, T] of P.things.entries()) { if (!T.street) continue; const s = begin(), b = s.birds[0]; s.spawnAt(b, T.x, T.z, 0); run(s, 0.5, {}); assert.equal(b.near?.id, i, `${T.name}: ${JSON.stringify(b.near)}`); run(s, 0.05, { sq: true }); run(s, 0.1, {}); assert.ok(b.job, `${T.name} starts`);
     for (const [x, y, z] of T.path) { assert.ok(onRoad(x, z, y) || y > 1 || cityWalls({ x, y, z }, 0.5) === null, `${T.name} ${x} ${z}`); } for (let k = 0; k < T.path.length + 3 && b.job; k++) { const p = T.path[b.job.n]; if (!p) break; b.x = p[0]; b.y = p[1]; b.z = p[2]; run(s, 0.05, {}); } assert.ok(s.done.includes(i), `${T.name} ends`); }
 });
+test('hitting someone in driving mode runs them over, while walking mode stays harmless', () => {
+  const s = begin(), b = s.birds[0];
+  let i = 0, o;
+  for (; i < WALKERS; i++) {
+    o = lifeOf(s, i, {});
+    if (!o.v && Math.hypot(o.x, o.z) > 70 && !cityWalls({ x: o.x - 4, y: 0, z: o.z }, 1)) break;
+  }
+  // Switch into driving (race) mode and drive straight into the pedestrian
+  b.walk = false;
+  s.spawnAt(b, o.x - 2.2, o.z, Math.PI / 2);
+  b.view = Math.PI / 2;
+  run(s, 0.05, { throttle: 1 });
+  assert.ok(b.race, 'in driving mode');
+  b.x = o.x - 1.1; b.z = o.z; b.vx = 18; b.vz = 0; b.speed = 18;
+  s.step([{ ...REST, throttle: 1 }]);
+  assert.ok(['down', 'gone'].includes(s.wild[i]?.st), `expected down/gone, got ${s.wild[i]?.st}`);
+  assert.ok((s.wild[i]?.dx ?? 0) > 4 && (s.wild[i]?.vy ?? 0) > 2, 'pedestrian launched by bumper');
+});

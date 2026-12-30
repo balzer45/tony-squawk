@@ -97,8 +97,7 @@ function chase(s, c, b, dt) {
   } else {
     c.hunt = null; const to = toward(s, c, postOf(b, c.role, c.id)); if (to) walk(s, c, to[0], to[1], d > 18 ? quick : 11, dt); else if (c.role !== 'after') { walk(s, c, c.x, c.z, 0, dt, at); if ((c.wait = (c.wait ?? 0) + dt) > 3) { c.hot = 6; c.role = 'after'; c.n = null; } } else walk(s, c, b.seen.x, b.seen.z, 11, dt);
   }
-  // racing into one of them works as it does on anybody else, and they remember it
-  if (b.speed > 11 && d < 1.5 && b.y < 2.2 && !home) { hurt(s, b, { kind: 'cop', id: c.id, x: c.x, y: c.y, z: c.z }, b.speed * 2.2, { x: b.vx / b.speed, y: 0.3, z: b.vz / b.speed }); b.vx *= 0.8; b.vz *= 0.8; return; }
+  // Driving-mode run-overs on cops are handled centrally in trouble.js runOver() so walking mode stays harmless.
   c.cool -= dt; if (yields && c.see && d < 30) says(s, c, 'up', 0.01); if ((fights || pinned) && !blocked && c.cool <= 0 && !unseen(b)) { const G = GUNS[c.gun]; c.cool = c.gun === 'm1911' ? s.rng.range(0.6, 1.1) : s.rng.range(0, 1) < 0.28 ? s.rng.range(0.9, 1.5) : G.every * 1.25; const p = clamp(0.48 - d * 0.009 - b.speed * 0.011 - c.v * 0.008 + (k > 3 ? 0.07 : 0), 0.05, 0.5), ok = s.rng.range(0, 1) < p && !pinned && !hiddenFrom(b, c.x, c.z), off = ok ? 0 : 1.4; s.mark('bang', r2(c.x), 2, r2(c.z), { gun: c.gun }); s.mark('trace', r2(c.x), r2(c.y + 2.1), r2(c.z), { to: [r2(b.x + s.rng.range(-off, off)), r2(b.y + 1.8 + s.rng.range(-off, off)), r2(b.z + s.rng.range(-off, off))] }); if (ok) harm(s, b, c.gun === 'm1911' ? 9 : c.gun === 'ak' ? 7 : 5, 'shot'); scare(s, c.x, c.z, 22, 2); }
 }
 

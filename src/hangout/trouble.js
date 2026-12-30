@@ -106,4 +106,55 @@ export function outCold(s, b, dt) {
   const K = b.ko; if (!K) return false; K.t += dt; b.vx = b.vz = b.speed = 0; b.near = null; b.y = Math.max(cityFloor(b.x, b.z, b.y), b.y - 9 * dt); if (K.t < 3.4) return true;
   let at = [0, -64]; for (let k = 0; k < 30; k++) { const [i, j] = corner(b.x + s.rng.range(-190, 190), b.z + s.rng.range(-190, 190)), p = { x: i * PITCH + 9.4, y: 0, z: j * PITCH + 9.4 }, d = hyp(p.x - b.x, p.z - b.z); if (d > 90 && !cityWalls(p, 0.9)) { at = [p.x, p.z]; break; } } s.spawnAt(b, at[0], at[1], Math.PI); b.view = Math.PI; b.tilt = 0.2; b.ko = null; b.cover = null; b.hp = HEALTH; b.heat = 0; b.lost = 0; b.safe = 2; b.stride = 0; return true;
 }
-export function troubleStep(s, dt) { if (s.shells.length || s.fires.length) flying(s, dt); police(s, dt); }
+/** Driving-mode (race mode, not walking mode) run-over collisions on townsfolk, police, and PvP players. */
+function runOver(s, dt) {
+  const V = crowdOf(s);
+  for (const c of s.cops) if (c.hitT > 0) c.hitT = Math.max(0, c.hitT - dt);
+  for (const b of s.birds) {
+    if (!b.race || b.walk || b.act || b.ride || b.ko || b.y > 2.2 || b.speed <= 5.5 || inSafe(b)) continue;
+    const v = b.speed, nx = b.vx / v, nz = b.vz / v, dir = { x: nx, y: 0.45, z: nz };
+    const dmg = v * 3.2, burst = v > 24;
+    for (const [d, i] of around(s, b.x, b.z, 2.2, 8)) {
+      if (d > 1.65) continue;
+      const w0 = s.wild[i];
+      if (w0?.st === 'down' || w0?.st === 'gone' || (w0?.y ?? 0) > 1.6) continue;
+      const tx = V.x[i], tz = V.z[i], side = Math.sign((tx - b.x) * nz - (tz - b.z) * nx) || 1;
+      hurt(s, b, { kind: 'bird', id: i, x: tx, y: w0?.y ?? 0, z: tz, head: false }, dmg, dir, burst);
+      const w = s.wild[i];
+      if (w) {
+        const launch = Math.min(18, v * 0.72);
+        w.dx = nx * launch + nz * side * 2.6;
+        w.dz = nz * launch - nx * side * 2.6;
+        w.vy = clamp(2.8 + v * 0.14, 3, 7.5);
+      }
+      s.mark('thud', r2(tx), 1.2, r2(tz), { id: b.id });
+      s.tell(b, 'bump', { force: clamp(v / 28, 0.35, 1) });
+      scare(s, tx, tz, 24, 5);
+      b.vx *= 0.92; b.vz *= 0.92;
+    }
+    for (const c of s.cops) {
+      if (c.st === 'gone' || c.hitT > 0) continue;
+      const d = hyp(c.x - b.x, c.z - b.z);
+      if (d > 1.65 || Math.abs((c.y ?? 0) - b.y) > 2.2) continue;
+      c.hitT = 0.55;
+      hurt(s, b, { kind: 'cop', id: c.id, x: c.x, y: c.y, z: c.z }, dmg, dir, burst);
+      c.x += nx * 1.4; c.z += nz * 1.4; c.v = 0;
+      s.mark('thud', r2(c.x), 1.2, r2(c.z), { id: b.id });
+      s.tell(b, 'bump', { force: clamp(v / 26, 0.4, 1) });
+      b.vx *= 0.86; b.vz *= 0.86;
+    }
+    if (s.pvp?.melee) {
+      for (const o of s.birds) {
+        if (o === b) continue;
+        const d = hyp(o.x - b.x, o.z - b.z);
+        if (d > 1.65 || Math.abs(o.y - b.y) > 2.2) continue;
+        const hit = pvpDamage(s, b, o, 'melee', v * 2.5);
+        if (!hit) continue;
+        o.vx += nx * Math.min(16, v * 0.65); o.vz += nz * Math.min(16, v * 0.65); o.vy = Math.max(o.vy, 4.5);
+        harm(s, o, hit, 'pvp');
+        s.tell(b, 'bump', { force: clamp(v / 28, 0.35, 1) });
+      }
+    }
+  }
+}
+export function troubleStep(s, dt) { runOver(s, dt); if (s.shells.length || s.fires.length) flying(s, dt); police(s, dt); }
