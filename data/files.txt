@@ -1,4 +1,4 @@
-# 0.162.0
+# 0.163.0
 07c113bf61a6b45440b6 16945 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-8e3ebc01409d46c80c4c 23 - data/version.json
+20e40260628f016871d9 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21783,7 +21783,7 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 342944a20ebf531f3aa5 13875 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-aa8b6eef42240db45ae9 57300 - docs/5-roadmap.md
+5565a202d6cab1cc6835 57408 - docs/5-roadmap.md
 589b076bdd157f7b99e0 78080 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21826,8 +21826,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-e2973da2d9ad06d69759 528 - package-lock.json
-661f6baa04cbe7bb7736 586 - package.json
+2bfe0c76e814960e5231 528 - package-lock.json
+d154b469044a4c9e4282 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 a332cc1757235bdd4ed9 7692 - server.mjs
