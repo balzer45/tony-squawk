@@ -73,11 +73,12 @@ export class PadSetup {
   /** Call once a frame with the raw pad. Returns true when the question changes. */
   step(raw, dt) {
     if (this.done || !raw) return false; const idle = !raw.buttons.some((b) => b.pressed || b.value > 0.3); this.rest ??= idle ? [...raw.axes] : null; if (!this.rest) return false;
-    if (this.wheel) raw.axes.forEach((v, i) => { if (Math.abs(v) > 1.05 || (i > 0 && this.rest[i] === 0 && Math.abs(v) > 0.9)) this.rest[i] = v; });   // a pedal says nothing until it is touched, and its first word is where it rests
+    if (this.wheel && !raw.nativeWheel) raw.axes.forEach((v, i) => { if (Math.abs(v) > 1.05 || (i > 0 && this.rest[i] === 0 && Math.abs(v) > 0.9)) this.rest[i] = v; });   // a pedal says nothing until it is touched, and its first word is where it rests
     const moved = raw.axes.map((v, i) => v - this.rest[i]), far = this.wheel && STICKS[this.asking] ? 0.12 : 0.6; this.t += dt;
     if (!this.calm) { this.calm = idle && (this.wheel || moved.every((d) => Math.abs(d) < 0.25)); return false; }      // let go of the last button first. A wheel's pedal axes can float and jitter, so they never hold a wheel back
-    if (this.t > 9) { this.skip(); return true; }
+    if (!raw.nativeWheel && this.t > 9) { this.skip(); return true; }
     const b = raw.buttons.findIndex((q) => q.pressed || q.value > 0.6); let src = null;
+    if (this.wheel && b >= 0 && (STICKS[this.asking] || raw.buttons.some((q,i)=>i!==b && q.pressed))) return false;
     if (b >= 0) src = { b }; else { let a = -1; moved.forEach((d, i) => { if (Math.abs(d) > far && !(this.wheel && STICKS[this.asking] ? i > 0 : this.wheel && i === 0) && (a < 0 || Math.abs(d) > Math.abs(moved[a]))) a = i; }); if (a >= 0) { const r = this.rest[a]; src = Math.abs(r) > 1.05 ? { a, hat: raw.axes[a] } : { a, s: Math.sign(moved[a]), r: Math.abs(r) < 0.3 ? 0 : Math.sign(r) }; } }
     if (this.wheel && src?.a !== undefined && src.hat === undefined && !STICKS[this.asking] && !['L2', 'R2'].includes(this.asking)) src = null;   // a floating pedal axis is not a button: paddles, the D-pad and face buttons bind to real buttons (or a hat)
     if (!src || (src.a !== undefined && src.hat === undefined && this.t < 0.1)) return false;
@@ -90,4 +91,22 @@ export class PadSetup {
     const k = this.asking; this.map[k] = src; const [axis, sign] = STICKS[k] ?? []; if (src.r === 0 && src.s && axis !== undefined) { const other = Object.keys(STICKS).find((o) => STICKS[o][0] === axis && STICKS[o][1] === -sign); if (!this.map[other]) { this.map[other] = { a: src.a, s: -src.s, r: 0 }; this.list = this.list.filter((o) => o !== other); } }
     this.skip(); return true;
   }
+}
+
+// Keep skipped controls. If a button is already taken, let the player swap rather than losing a control.
+export function wheelBindings(before, changed) {
+  const next={...before};
+  for (const [key,src] of Object.entries(changed)) {
+    const old=next[key];
+    for(const [k,v] of Object.entries(next)) {
+      if (k===key) continue;
+      if (src.b!==undefined && v.or===src.b) { const {or,...primary}=v; next[k]=primary; }
+      if (src.b!==undefined ? v.b===src.b : v.a===src.a && v.hat===src.hat && v.s===src.s) {
+        if (old && (old.b!==undefined || old.hat!==undefined) === (src.b!==undefined || src.hat!==undefined)) next[k]=old;
+        else delete next[k];
+      }
+    }
+    next[key]=src;
+  }
+  return next;
 }

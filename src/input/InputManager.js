@@ -12,7 +12,7 @@ const KEYS = [
 ];
 
 /** Browsers refuse controllers to a page that came over plain http from another computer, and some do it by throwing. */
-const padList = () => { try { return navigator.getGamepads?.() ?? []; } catch { return []; } };
+import { padList, twin } from './rim.js';
 export const SEATS = 4, LAYOUTS = ['WASD', 'arrows'];
 
 /** Radial-free single axis: rescaled deadzone, then a power curve for fine control near centre. */
@@ -119,7 +119,13 @@ export class InputManager {
   /** Call once per rendered frame. Returns { players: [input per seat], menu, seats: [who pressed what, for the controller screen] }. */
   poll() {
     const up = this.menuUp(); for (const c of this.dead) if (!this.keys.has(c) && !this.pressed.has(c)) this.dead.delete(c); if (up) for (const c of this.keys) if (MENU_KEYS.has(c)) this.dead.add(c);
-    const busy = this.setup?.index, raws = [...(padList() ?? [])].map(withUsb).map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set()), this.maps[p.id], (this.rests ??= new Map())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
+    const busy = this.setup?.index, raws = [...(padList(true) ?? [])].map(withUsb).map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set()), this.maps[p.id], (this.rests ??= new Map())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
+    const native = raws.find(p => p?.nativeWheel);
+    for (const [i, slot] of this.slots.entries()) {
+      if (slot.index < 0) continue;
+      if (native && (slot.id === native.id || (!raws[slot.index] && twin(slot.id)))) { slot.index = native.index; slot.id = native.id; }
+      else if (slot.index >= 4 && slot.id !== raws[slot.index]?.id && /MOZA R3 PC|PXN V10 Ultra/.test(slot.id)) { slot.index = -1; slot.lost = true; if (this.only === i) this.only = null; this.onLost(i, slot.model); this.onChange(); }
+    }
     this.touched = pads.some((p) => p?.connected && p.buttons.some((q) => q.pressed));
     if (this.order) this.takeSeats(pads); else for (const pad of pads) {
       if (!pad?.connected || this.slots.some((s) => s.index === pad.index)) continue;

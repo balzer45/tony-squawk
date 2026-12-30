@@ -1,4 +1,5 @@
 // Moza's SDK runs here, in its own process, so a slow download or a stubborn DLL can never freeze the game window.
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { ensureMoza } from '../tools/moza.mjs';
@@ -17,6 +18,13 @@ process.parentPort?.on('message', (e) => {
 
 async function start() {
   if (begun) return; begun = true;
+  // The legacy SDK can abort if Pit House owns the device. Leave the user's session alone.
+  if (process.platform === 'win32') {
+    try {
+      const list = execFileSync('tasklist.exe', ['/FI', 'IMAGENAME eq MOZA Pit House.exe', '/NH'], { windowsHide: true, encoding: 'utf8' });
+      if (/MOZA Pit House\.exe/i.test(list)) { tell({ error: 'MOZA Pit House is open. Close it to use the legacy wheel driver.', links: false }); begun = false; return; }
+    } catch { tell({ error: 'Could not check whether MOZA Pit House is open.', links: false }); begun = false; return; }
+  }
   let dir;
   try { dir = await ensureMoza(root, { say: (m) => tell({ note: m }), progress: (p) => tell({ progress: p }) }); }
   catch (e) { tell({ error: e.message || String(e), links: false }); begun = false; return; }

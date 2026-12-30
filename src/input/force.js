@@ -2,6 +2,7 @@
 // Logitech's classic wheels know short messages of their own. Most others (Moza, PXN and many direct drive wheels) speak the standard one, USB PID, usage page 0x0F: the wheel itself
 // describes which reports it takes, one constant force is made in its memory, and from then on only its strength is sent.
 import { clamp } from '../core/math.js';
+import { hasRim, forceError, rimForce, retryRim, nativeId } from './rim.js';
 import { hearUsb } from './usb.js';
 
 const LOGI = [0xc24f, 0xc29b, 0xc299, 0xc29a, 0xc260, 0xc267], P = (u) => 0x0f0000 | u, HOLD = 1000, AGAIN = 400;   // HOLD: a force dies by itself after this many ms, so a frozen window never leaves a wheel pulling
@@ -84,14 +85,15 @@ export function forceOf(b, turned, spin, kind, road = 0, loose = 0, cfg = {}) {
 }
 
 // ---------- the one wheel that is connected
+const DIRECT = { level: rimForce, stop: () => rimForce(0) };
 let on = null, name = '', maker = '', want = 0, now0 = 0, sent = -1e9, last = 0, busy = false, watch = null, nudging = false;
-export const hasForce = () => typeof navigator !== 'undefined' && (!!navigator.hid || !!window?.mozaWheel);
-export const forceName = () => (on && (on === MOZA_SDK || on.dev?.opened) ? name : '');
+export const hasForce = () => hasRim() || (typeof navigator !== 'undefined' && (!!navigator.hid || !!globalThis.window?.mozaWheel));
+export const forceName = () => hasRim() ? (forceError() ? '' : nativeId().startsWith('PXN') ? 'V10 Ultra DirectInput' : 'R3 DirectInput') : on === MOZA_SDK || on?.dev?.opened ? name : '';
 class MozaSdkWheel { async start() {} level(f) { window.mozaWheel.force(f, Date.now()); } stop() { window.mozaWheel.stop(); } }
-function useWheel(w) { on = w; name = w === MOZA_SDK ? 'Moza through its own SDK' : w.dev?.productName || 'your wheel'; maker = w === MOZA_SDK ? '346e' : w.dev.vendorId.toString(16).padStart(4, '0'); want = last = 0; sent = -1e9; watch ??= setInterval(() => { if (on && !nudging && last && performance.now() - now0 > 300) restWheel(); }, 150); watch.unref?.(); }
+function useWheel(w) { on = w; name = w === DIRECT ? forceName() : w === MOZA_SDK ? 'Moza through its own SDK' : w.dev?.productName || 'your wheel'; maker = w === DIRECT ? nativeId() : w === MOZA_SDK ? '346e' : w.dev.vendorId.toString(16).padStart(4, '0'); want = last = 0; sent = -1e9; watch ??= setInterval(() => { if (on && !nudging && last && performance.now() - now0 > 300) restWheel(); }, 150); watch.unref?.(); }
 const MOZA_SDK = new MozaSdkWheel();
 const drop = () => { on = null; name = ''; }, kindOf = (d, degrees) => (d.vendorId === 0x046d && LOGI.includes(d.productId) ? new LogiWheel(d, degrees) : readPID(d.collections) ? new PidWheel(d) : null);
-async function sdkFirst() { if (typeof window === 'undefined' || !window.mozaWheel) return false; try { if (await window.mozaWheel.available()) { restWheel(); useWheel(MOZA_SDK); return true; } } catch { /* no SDK here: USB is next */ } return false; }
+async function sdkFirst() { if (hasRim()) { restWheel(); retryRim(); useWheel(DIRECT); return true; } if (typeof window === 'undefined' || !window.mozaWheel) return false; try { if (await window.mozaWheel.available()) { restWheel(); useWheel(MOZA_SDK); return true; } } catch { /* no SDK here: USB is next */ } return false; }
 async function take1(list, degrees) { const rank = (d) => readPID(d.collections) ? 0 : 1, order = [...list].sort((a, b) => rank(a) - rank(b)); let failed = 0;
   for (const d of order) { try { if (!d.opened) await d.open(); hearUsb(d); } catch { failed++; continue; }   /* Windows can refuse one interface of a wheel while another works; one refusal must not sink the rest */
   const w = kindOf(d, degrees); if (!w) continue; await w.start(); useWheel(w); return true; } if (order.length && failed === order.length) throw new Error('locked'); return false; }
@@ -100,10 +102,10 @@ export async function connectForce(degrees = 900) {
   try { if (await sdkFirst()) return 'on'; const list = await navigator.hid.requestDevice({ filters: [...LOGI.map((productId) => ({ vendorId: 0x046d, productId })), { vendorId: 0x346e }, { vendorId: 0x11ff }, { vendorId: 0x36e6 }, { usagePage: 1, usage: 4 }, { usagePage: 0x0f }] }); if (!list.length) return 'none'; restWheel(); return (await take1(list, degrees)) ? 'on' : 'mute'; } catch { drop(); return 'shut'; }
 }
 /** A wheel allowed earlier comes back by itself. */
-export async function resumeForce(degrees = 900) { if (on || busy) return; if (await sdkFirst()) return; if (!hasForce()) return; busy = true; try { await take1(await navigator.hid.getDevices(), degrees); } catch { drop(); } finally { busy = false; } }
+export async function resumeForce(degrees = 900) { if (on === DIRECT && !hasRim()) drop(); if ((on && (on === DIRECT || !hasRim())) || busy) return; if (hasRim() && await sdkFirst()) return; if (!hasForce() || !globalThis.navigator?.hid) return; busy = true; try { await take1(await navigator.hid.getDevices(), degrees); } catch { drop(); } finally { busy = false; } }
 async function out(f, t) { if (busy || !on) return; busy = true; try { sent = t; last = f; await on.level(f, t); } catch { drop(); } finally { busy = false; } }
 /** f: -1 pulls left, 1 pulls right. id: the pad the turning came from, so one player's wheel never feels another's car. It changes at most by a quarter of its reach per message, so nothing jerks out of a hand. */
-export function pushWheel(f, { id = '', strength = 'medium', flip = false } = {}, t = performance.now()) { const said = /vendor:\s*([0-9a-f]{4})/i.exec(id)?.[1] ?? /\b([0-9a-f]{4})-[0-9a-f]{4}/i.exec(id)?.[1]; if (!on || nudging || (said && said !== maker)) return;   /* a name without a maker number (Windows often drops it) must not be refused */ want = clamp(f, -1, 1) * (STRENGTHS[strength] ?? STRENGTHS.medium)[2] * (flip ? -1 : 1); now0 = t; if (t - sent < 8 || busy) return; const next = last + clamp(want - last, -0.25, 0.25); if (Math.abs(next - last) < 0.002 && t - sent < 200) return; out(next, t); }
+export function pushWheel(f, { id = '', strength = 'medium', flip = false } = {}, t = performance.now()) { const said = /vendor:\s*([0-9a-f]{4})/i.exec(id)?.[1] ?? /\b([0-9a-f]{4})-[0-9a-f]{4}/i.exec(id)?.[1]; if (hasRim() && id === nativeId() && (on !== DIRECT || maker !== id)) { restWheel(); useWheel(DIRECT); } if (on === DIRECT && (id !== nativeId() || !hasRim() || forceError())) return; if (!on || nudging || (on !== DIRECT && said && said !== maker)) return;   /* a name without a maker number (Windows often drops it) must not be refused */ if (!Number.isFinite(f) || strength === "off" || (typeof document !== "undefined" && document.hidden)) { if (last) restWheel(); return; } want = clamp(f, -1, 1) * (STRENGTHS[strength] ?? STRENGTHS.medium)[2] * (flip ? -1 : 1); now0 = t; if (t - sent < 8 || busy) return; const next = last + clamp(want - last, -0.25, 0.25); if (Math.abs(next - last) < 0.002 && t - sent < (on === DIRECT ? 60 : 200)) return; out(next, t); }
 export function restWheel() { want = 0; const w = on; last = 0; if (w) (async () => { for (let i = 0; busy && i < 50; i++) await new Promise((ok) => setTimeout(ok, 4)); try { await w.stop(); } catch { if (on === w) drop(); } })(); }
 /** Which way is right? A soft push that grows until the wheel moves tells it. Returns true when its directions are swapped, false when not, null when it did not move. */
 export async function feelOut(turns = () => [...(navigator.getGamepads?.() ?? [])].filter((p) => p?.id.toLowerCase().includes(maker)).map((p) => p.axes[0])) {   // pedals and shifters of the same maker may be devices of their own, so all are watched

@@ -26,7 +26,8 @@ import { buzzOf, padInto } from './hands.js';
 import { CheerSet } from './cheerSet.js';
 import { allPosts, postsOf } from './steward.js';
 import { knockOf, sidesOf, splitHit, wheelOf } from './feel.js';
-import { forceOf, pushWheel, restWheel, resumeForce } from '../input/force.js';
+import { rackForce, filterWheel, steering, tuning } from './wheelTune.js';
+import { pushWheel, restWheel, resumeForce } from '../input/force.js';
 import { REAL, photoKit, realistic } from './photo.js';
 
 const { PI, sin, cos, abs, min, max, hypot, exp } = Math, V = new THREE.Vector3(), W = new THREE.Vector3(), U = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), N4 = new THREE.Matrix4(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0), C = new THREE.Color(), EU = new THREE.Euler();
@@ -170,7 +171,7 @@ export function motorSet(s, scene, ses) {
       }
     },
     after(cam, seat, r3) { const P = pits3[seat.id]; if (P?.root.visible) { P.root.visible = false; if (r3) P.reflect(r3, scene, cars[seat.id].root.matrixWorld, ses.humans.filter((q) => q.camera === 2 && !q.fin && !q.gone).length || 1); if (cars[seat.id].wheel) cars[seat.id].wheel.visible = cars[seat.id].wheel.was ?? true; } const r = rigs[seat.id]; if (r) r.root.visible = r.keep ?? true; const c = cars[seat.id]; if (c?.post) c.post.visible = true; if (c?.glass) c.glass.visible = c.dent.slice(0, 4).reduce((a, x) => a + x, 0) < 1.9; },
-    sticks(players, dt) { return hold(players, dt); }, hear(b, list) { sound.hear(b.id, list); if (b.human >= 0 && b.human < 4) radio.hear(b, list); }, shake,
+    sticks(players, dt, live = true) { return live ? hold(players, dt) : players; }, hear(b, list) { sound.hear(b.id, list); if (b.human >= 0 && b.human < 4) radio.hear(b, list); }, shake,
     dispose() { party?.dispose(); for (const P of Object.values(pits3)) P.dispose(); if (kit) { kit.dispose(); } checks.dispose(); sheet.t.dispose(); helm.dispose(); sound.stop(); radio.stop(); offMouse?.(); restWheel(); },
   };
   // ---- steering with the mouse: left button gas, right button brake, the wheel picks nothing up from anybody with a pad
@@ -180,7 +181,11 @@ export function motorSet(s, scene, ses) {
     let mine = true; for (const b of ses.humans) {
       const p = players[b.human]; if (!p) continue;
       if (!p.rim && b.cars?.rig && p.raw !== undefined && !p.keys) p.rim = { turn: abs(p.raw) < 0.0015 ? 0 : p.raw, up: !!p.r1, down: !!p.l1, gear: 0 }; /* a wheel that passes itself off as a pad */
-      if (p.rim) { const own = b.cars?.turn ?? 900; p.wheel = true; p.steer = clamp((p.rim.turn * own) / (T.kind === 'grand' ? 360 : 620), -1, 1); p.gup = p.rim.up; p.gdown = p.rim.down; p.r1 = !!p.sq; p.lookBack = false; p.l1 = !!p.l3; p.jump = p.jump && s.flag !== 'green'; const g = p.rim.gear; if (g > 0 && b.gear !== g) { p.gup = b.gear < g && (e2 = !e2); p.gdown = b.gear > g && (e2 = !e2); } const turned = p.rim.turn * own / 900, t = performance.now(), W = (b.wheelAt ??= (resumeForce(own), { turned, t, spin: 0 })); if (t > W.t) { W.spin += ((turned - W.turned) / Math.max(0.004, (t - W.t) / 1000) - W.spin) * 0.3; W.turned = turned; W.t = t; } const road = wheelOf(b, T), K = kicks[b.human]; pushWheel(forceOf(b, turned, W.spin, T.kind, clamp(road.f + (K && K.end > t ? K.f * ((K.end - t) / K.ms) : 0), -0.7, 0.7), road.loose, b.cars), { id: p.rim.id, strength: b.cars?.force, flip: b.cars?.flip }, t); }
+      if (p.rim) { const own = b.cars?.turn ?? 900, q = tuning(T.kind,b.human); p.wheel = true;
+        p.steer = steering(p.rim.turn,own,q); p.throttle = clamp(p.throttle??0,0,1)**(q.gas/100); p.brake = clamp((p.brake??0)*100/q.travel,0,1)**(q.brake/100); p.gup = p.rim.up; p.gdown = p.rim.down; p.r1 = !!p.sq; p.lookBack = false; p.l1 = !!p.l3; p.jump = p.jump && s.flag !== 'green'; const g = p.rim.gear; if (g > 0 && b.gear !== g) { p.gup = b.gear < g && (e2 = !e2); p.gdown = b.gear > g && (e2 = !e2); } const turned = p.rim.turn * own / 900, t = performance.now(), W = (b.wheelAt ??= (resumeForce(own), { turned, t, spin: 0 })); if (t > W.t) { const dt = (t - W.t) / 1000; W.spin = dt > 0.15 ? 0 : W.spin + ((turned - W.turned) / Math.max(0.004, dt) - W.spin) * (1 - Math.exp(-dt / 0.024)); W.turned = turned; W.t = t; } const road = wheelOf(b, T), K = kicks[b.human];
+        const kick = K && K.end > t ? K.f * ((K.end-t)/K.ms) * (K.ms===110?q.kerb:q.hits)/100 : 0;
+        const torque = rackForce(b,T.kind,p.rim.turn*own/q.range,W.spin,road,kick,q);
+        pushWheel(filterWheel(W,torque,t,q), { id: p.rim.id, strength: b.cars?.force, flip: b.cars?.flip }, t); }
       else if (mine && b.cars?.hands === 'mouse' && ses.input?.slots?.[b.human]?.index < 0) { mine = false; listen(); p.mouse = true; if (!p.steer) p.steer = Math.sign(mouse.x) * max(0, abs(mouse.x) - 0.03) / 0.97; p.throttle = max(p.throttle ?? 0, mouse.gas ? 1 : 0); p.brake = max(p.brake ?? 0, mouse.brk ? 1 : 0); if (mouse.t > 0) mouse.t -= dt; else if (mouse.rolls.length) { mouse.go = mouse.rolls.shift(); mouse.t = 0.09; } p.gup = (mouse.t > 0.045 && mouse.go > 0) || !!p.fire; p.gdown = (mouse.t > 0.045 && mouse.go < 0) || !!p.lookBack; }
       else padInto(p, b.cars, s.flag === 'green' || s.flag === 'quali');
     } return players;

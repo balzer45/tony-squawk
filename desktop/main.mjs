@@ -1,3 +1,4 @@
+import { attachRim } from './rim.mjs';
 // Tony Squawk as an application of its own. The same game, the same server and the same saves as the browser version; LAN guests still join in their browsers.
 // Run it with Electron: electron desktop/main.mjs   (tools/desktop.mjs fetches Electron into runtime/, which is never published).
 import { app, BrowserWindow, dialog, Menu, ipcMain, session, shell, utilityProcess } from 'electron';
@@ -142,6 +143,7 @@ async function begin() {
   const startFull = readFullPref(app.getPath('userData'), true);
   log(`start ${version()} debug=${DEBUG} fullscreen=${startFull} root=${root} url=${url}`);
   win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, fullscreen: startFull, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: !DEBUG, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(root, 'desktop', 'preload.cjs') } });
+  attachRim(win, ipcMain, root);
   win.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
   win.webContents.on('console-message', (e) => { const lvl = e?.level, msg = e?.message ?? '', src = e?.sourceId ?? '', line = e?.lineNumber ?? ''; if (DEBUG || lvl === 'error' || lvl === 3 || lvl === 'warning' || lvl === 2) log(`[page ${lvl}] ${msg} (${src}:${line})`); });
   win.webContents.on('did-fail-load', (e, code, desc, u) => log(`load failed ${code} ${desc} ${u}`));

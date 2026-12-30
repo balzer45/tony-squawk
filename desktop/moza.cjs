@@ -1,7 +1,6 @@
 // Moza's own force feedback on Windows, through the plain C bridge in its official SDK. Loaded only in the desktop app's main process.
 // The renderer never sees the DLL. Everything is clamped here too, and stopForceFeedback is called when the app closes.
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 /** The SDK counts constant force up to 800 (its own example). Our -1..1 becomes that, never more. */
 const magnitude = (f) => Math.round(Math.max(-1, Math.min(1, Number.isFinite(f) ? f : 0)) * 800);
@@ -19,15 +18,12 @@ function bind(lib) {
 /** A window handle is a number, never the bytes that hold it. Passing a Buffer to a void* parameter gives the DLL the address of the buffer, which crashed Moza's SDK. */
 const hwndValue = (h) => typeof h === 'bigint' ? h : typeof h === 'number' ? BigInt(h) : Buffer.isBuffer(h) ? (h.length >= 8 ? h.readBigUInt64LE(0) : BigInt(h.readUInt32LE(0))) : 0n;
 
-/** Close Pit House before Moza's SDK loads. The SDK itself launches Pit House on install, and a Pit House already running holds the wheel's DirectInput device exclusively, so Effect_start aborts with 0xC0000409. A fresh copy started by the SDK comes up too late to take the wheel from us. */
-function killPitHouse() {
-  if (process.platform !== 'win32') return false;
-  try { execFileSync('taskkill', ['/IM', 'MOZA Pit House.exe', '/T', '/F'], { stdio: 'ignore', windowsHide: true }); return true; } catch { return false; }
-}
+// Kept for callers of older versions. A wheel connection must never close the user's software.
+function killPitHouse() { return false; }
 
 /** Open the wheel. Throws with a plain reason when the SDK or the wheel is not there. The waits and shown window match Moza's own example; without them the wheel is not acquired yet and Effect_start crashes. */
 async function openMoza(koffi, dllDir, hwnd, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
-  killPitHouse(); await wait(500);
+  await wait(500);
   koffi.load(path.join(dllDir, 'MOZA_SDK.dll'));   /* the bridge depends on it; loading it first leaves no DLL search to chance */
   const api = bind(koffi.load(path.join(dllDir, 'MOZA_API_C.dll'))); api.install(); await wait(3000);
   const err = Buffer.alloc(4), effect = api.create(hwndValue(hwnd), err);

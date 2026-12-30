@@ -100,7 +100,7 @@ export function drive(spec, c, b, ctl, env, dt = 1 / 60) {
   // Grass and gravel stick to warm rubber and have to be driven off again.
   for (let i = 0; i < 4; i++) { const on = env[`on${i}`]; c[`p${i}`] = on === 'grass' || on === 'gravel' ? Math.min(1, c[`p${i}`] + v0 * dt / 12) : Math.max(0, c[`p${i}`] - (v0 * dt) / 420); }
   c.trail = c.steer - Math.atan2(c.vy + a * c.r, Math.max(6, c.vx));   // how far the front wheels point away from where they are going: what a driver feels in the wheel
-  c.slip = slide; c.spin = spinT; return c;
+  c.frontSide = sideT / SUB; c.slip = slide; c.spin = spinT; return c;
 }
 /** Wear for every joule of sliding: a set lasts about one real stint, which is a tank of fuel for the stock car. */
 export const WEAR = { stock: 3.1e-8, grand: 4.4e-8 };

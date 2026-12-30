@@ -21,7 +21,7 @@ import { gunOf } from './party/ops.js';
 import { VIEWS, nextView } from './party/hoopsCam.js';
 import { BOOTH } from './party/booth.js';
 import { wheelOf } from './input/wheels.js';
-import { BTN, HEADS, WHEEL_ASKS, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
+import { BTN, HEADS, WHEEL_ASKS, wheelBindings, cleanMaps, familyOf, identifyPad, padWords } from './input/pads.js';
 import { TRIP, TripPost, advanceTrip, setLook } from './render/psychedelia.js';
 import { CHOICES, FLOOR, LOOKS, PRESETS, SHARPEST, canvasFor, chipOf, cleanQuality, pixelsFor, presetOf, setQuality } from './render/quality.js';
 import { createBackend } from './render/backend.js';
@@ -61,6 +61,8 @@ import { birdOf, racerOf, relation, setBonds } from './game/bonds.js';
 import { createResort } from './resort/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
 import { PHONE, edges, firstGraphics, iconTip, settleIn } from './ui/phone.js';
+import { loadWheels } from './motor/wheelTune.js';
+import { restWheel } from './input/force.js';
 import { createHoopsPause } from './party/hoopsPause.js';
 import { createPicker, optRow } from './ui/picker.js';
 import { createPreviews } from './ui/previews.js';
@@ -90,6 +92,7 @@ try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); if (s
 remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile); if (![0, 120, 60, 30].includes(settings.hz)) settings.hz = 0; settings.levels = cleanLevels(settings.levels);
 const quick = (settings.quick = { players: 1, bots: true, mode: 'circuit', biome: 'any', league: 0, level: 1, laps: 3, lap: 'mix', seed: randomSeedName(), ...settings.quick });
 if (Number.isFinite(quick.lap) && !quick.long) quick.lap = near(quick.lap * 1.5); quick.long = true;   // laps became half as long again in 0.92.0
+loadWheels(settings);
 const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(settings)); } catch { /* not persisted */ } };
 const disk = diskSaves(), store = new SaveStore(storage, disk.copy), cloud = createCloudSync({ storage });
 const flock = createFlock(storage, disk.copy); flock.hold(); store.gather(flock); let slot = settings.slot, save = store.load(slot); if (save) flock.take(save);
@@ -294,12 +297,13 @@ function buttonsMenu() {
 }
 /** One question at a time: press this, then this. Skips itself, so a pad with few buttons never gets stuck. */
 let setupUI = null;
-function setupMenu(seat, back) {
+function setupMenu(seat, back, single) {
   const S = input.setup, fam = input.families(seat)[0], word = () => { const k = S.asking; return S.wheel ? WHEEL_ASKS[k] : /stick|D-pad/.test(k) ? `Push the ${k.replace(/^D/, 'd').replace(/^L/, 'l').replace(/^R/, 'r')}` : `Press ${({ Cross: 'the bottom face button', Circle: 'the right face button', Square: 'the left face button', Triangle: 'the top face button', L1: 'the left shoulder button', R1: 'the right shoulder button', L2: 'the left trigger', R2: 'the right trigger', R3: 'down on the right stick', Options: 'Start or Pause', touchpad: 'Select or View' })[k]}${fam === 'plain' || k === 'R3' ? '' : ` (${padWords(k, fam)})`}`; };
+  if (single) { S.list = [single]; S.total = 1; }
   const stop = () => { input.setup = null; setupUI = null; input.waiting.clear(); input.slots[seat].prev = Array(18).fill(true); back(); };
-  const finish = () => { if (Object.keys(S.map).length > (S.wheel ? 2 : 3)) { input.maps[S.id] = S.map; settings.padMaps = input.maps; savePrefs(); } stop(); };
-  setupUI = (dt) => { let raw = null; try { raw = withUsb(navigator.getGamepads()[S.index]); } catch { /* not allowed here */ } if (!raw) return stop(); if (S.step(raw, dt)) { input.slots[seat].rumble.jolt(0.3, 0.6, 120); audio.ui(); if (S.done) return finish(); redraw(); } const seen = panel.querySelector('.seen'); if (seen) seen.textContent = `I can see: ${[...raw.buttons.map((b, i) => (b.pressed || b.value > 0.4 ? `button ${i + 1}` : null)).filter(Boolean), ...raw.axes.map((v, i) => (Math.abs(v - (S.rest?.[i] ?? 0)) > 0.08 ? `axis ${i}` : null)).filter(Boolean)].join(', ') || 'nothing moving'}. If a button never shows here, connect force feedback too: the wheel can then speak its buttons straight to us.`; const bar = panel.querySelector('.wait'); if (bar) bar.textContent = S.rest ? `Skips in ${Math.max(1, Math.ceil(9 - S.t))}` : S.wheel ? 'Feet off the pedals and let go of the buttons first' : 'Let go of everything first'; };
-  show(() => [`<section class="card mid"><h2>Player ${seat + 1}: ${esc(input.slots[seat].model)}</h2><p style="font-size:26px;line-height:1.25;color:var(--gold)">${word()}</p><p>${S.at + 1} of ${S.list.length}. <span class="wait"></span></p><p>Does your ${S.wheel ? 'wheel' : 'controller'} not have it? Wait, or skip.</p>${S.wheel ? '<p class="hint seen"></p>' : ''}<div class="stack">${btn('Skip this one', 'skip', undefined, 'main')}${btn('Stop and keep the old buttons', 'back')}</div></section>`, { skip: () => { S.skip(); S.done ? finish() : redraw(); }, back: stop }]);
+  const finish = () => { if (Object.keys(S.map).length > (S.wheel ? 0 : 3)) { input.maps[S.id] = S.wheel ? wheelBindings(input.maps[S.id] ?? wheelOf(S.id).map, S.map) : S.map; settings.padMaps = input.maps; savePrefs(); } stop(); };
+  setupUI = (dt) => { let raw = null; try { raw = withUsb(pads()[S.index]); } catch { /* not allowed here */ } if (!raw) return stop(); if (S.step(raw, dt)) { input.slots[seat].rumble.jolt(0.3, 0.6, 120); audio.ui(); if (S.done) return finish(); redraw(); } const seen = panel.querySelector('.seen'); if (seen) seen.textContent = `I can see: ${[...raw.buttons.map((b, i) => (b.pressed || b.value > 0.4 ? `button ${i + 1}` : null)).filter(Boolean), ...raw.axes.map((v, i) => (Math.abs(v - (S.rest?.[i] ?? 0)) > 0.08 ? `axis ${i}` : null)).filter(Boolean)].join(', ') || 'nothing moving'}.${raw.nativeWheel ? '' : ' If a button is missing, try connecting force feedback.'}`; const bar = panel.querySelector('.wait'); if (bar) bar.textContent = S.rest ? raw.nativeWheel ? 'Waiting for input' : `Skips in ${Math.max(1, Math.ceil(9 - S.t))}` : S.wheel ? 'Feet off the pedals and let go of the buttons first' : 'Let go of everything first'; };
+  show(() => [`<section class="card mid"><h2>Player ${seat + 1}: ${esc(input.slots[seat].model)}</h2><p style="font-size:26px;line-height:1.25;color:var(--gold)">${word()}</p><p>${S.at + 1} of ${S.list.length}. <span class="wait"></span></p><p>${S.wheel ? 'Skip controls you do not have.' : 'Wait or skip if your controller does not have it.'}</p>${S.wheel ? '<p class="hint seen"></p>' : ''}<div class="stack">${btn('Skip this one', 'skip', undefined, 'main')}${btn('Stop and keep the old buttons', 'back')}</div></section>`, { skip: () => { S.skip(); S.done ? finish() : redraw(); }, back: stop }]);
 }
 let erasing = -1;
 /** Everything a flamingo ever did, one page for each player who has one. */
@@ -509,7 +513,7 @@ function startRace(race, ctx, quickSpec) {
 }
 function setOff(race, ctx, quickSpec) { hide(); document.activeElement?.blur(); resultInfo = null; setSession(race, ctx); setCrew(ses.sim.locals().length); ses.quickSpec = quickSpec; state = 'race'; const tune = audio.nextSong(BIOMES[ses.track.biome].song, ses.world.style, ses.track.biome); hud.tune(settings.sound ? tune : null); }
 function pause(note = '', by, typed) {
-  if (state !== 'race') return; state = 'paused'; coach.from(by, typed); if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.ctx === 'resort') return resort.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
+  if (state !== 'race') return; state = 'paused'; restWheel(); coach.from(by, typed); if (ses.ctx === 'lan') return lan.paused(note); if (ses.ctx === 'crib') return crib.paused(note); if (ses.ctx === 'hang') return hang.paused(note); if (ses.ctx === 'resort') return resort.paused(note); if (ses.party) return party.paused(note); pausePanel(note);
 }
 function pausePanel(note) {
   const camp = ses.ctx === 'campaign';
@@ -669,7 +673,7 @@ function frame(now) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('pagehide', () => { if (gone) return; persist(); disk.flush(); files.flush(); triggers.rest(); });
-const pads = () => { try { return navigator.getGamepads(); } catch { return []; } };
+import { padList as pads } from './input/rim.js';
 /** Seasons and careers of Flamingsketball, each in a file of its own. */
 const files = courtFiles(storage), moveIn = (revive, tell) => adopt(files, store, revive, tell);
 /** Basketball in quick play uses the skills and badges of a flamingo's own career. They are looked up when a menu opens, and kept up to date while a career is played. */
@@ -682,7 +686,7 @@ const party = createParty({
   portrait: async (look, slot) => portrait(renderer, look, slot),   // a promise: the picture is read back off the card a frame or two later
   coach, storage, panel,
   files, cards, adopt: moveIn, grab, toast: (t) => toast(t), show, hide, pickOne, listen, crewRows, btn, item, esc, money, glitter, audio, hud, kit, padText, settings, savePrefs, optionList, opt, resume, persist, menu, seats: seatsMenu, setStage, setSession: (s) => setSession(s, 'party'), crew: setCrew,
-  wheel: { name: (i) => { const s = input.slots[i]; return s?.index >= 0 ? wheelOf(s.id)?.name ?? '' : ''; }, setup: (i, back) => { if (input.configure(i)) setupMenu(i, back); } },
+  wheel: { name: (i) => { const s = input.slots[i]; return s?.index >= 0 ? wheelOf(s.id)?.name ?? '' : ''; }, setup: (i, back, key) => { if (input.configure(i)) setupMenu(i, back, key); else back(); } },
   birds: () => birds, save: () => save, ensureSave: () => { save ??= newSave(); persist(); }, redraw: () => redraw(), state: (s) => { state = s; }, stage: () => stage, session: () => ses, garage: (i, crew, back) => { garageFor = { crew, back }; garage(i); },
 });
 const creator = createCreator({
