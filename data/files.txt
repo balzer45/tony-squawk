@@ -1,4 +1,4 @@
-# 0.158.0
+# 0.159.0
 07c113bf61a6b45440b6 16945 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-22c28e4931ea133d4500 23 - data/version.json
+f0edc7d7a913c33d00f3 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21767,10 +21767,11 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 3903fa409e28b5ae845f 20684 - data/voice/1z0tnjr180japf.mp3
 391ca74725768fc56182 21260 - data/voice/1z0wy4c068qm31.mp3
 df32345f253e9599dba0 347584 - data/voice/list.json
-e05bc4528e5601023364 13753 - desktop/main.mjs
+6e4864efc777ac85e461 14174 - desktop/main.mjs
 dd1c3fda5eae15729e76 3775 - desktop/moza.cjs
 2bbed16fba5bd96ca110 1593 - desktop/mozaWorker.mjs
-af85e1b51b5b4ead88ce 682 - desktop/preload.cjs
+0656ae6f565a6b2a2727 1070 - desktop/prefs.mjs
+4f419f361de1f76f25f5 754 - desktop/preload.cjs
 878862c894fd517f7011 10551 - desktop/taskbar.mjs
 2e54bfb9ecf943097aa7 19747 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
@@ -21823,8 +21824,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-07847c34453fbe3e3a44 528 - package-lock.json
-82b8f9b27d42e04a4c2c 586 - package.json
+f55844a743e9813ef370 528 - package-lock.json
+98b9d72c0c7494a36222 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 a332cc1757235bdd4ed9 7692 - server.mjs
@@ -22241,7 +22242,7 @@ cde2f2329bd851619410 1840 - src/render/styles.js
 b4c9c4339a662b9dae81 16261 - src/render/tsl/car.js
 f02fa4277f5690776061 12663 - src/render/tsl/city.js
 0fd3ee41aec99f54a667 8621 - src/render/tsl/crowd.js
-7343f05bd8a691cf96b3 18566 - src/render/tsl/fx.js
+67fca33305618792fde2 18580 - src/render/tsl/fx.js
 ba09d5a0117b25f3f6b2 11111 - src/render/tsl/glow.js
 1cb9556da1fb5ddf98b5 15356 - src/render/tsl/index.js
 3c2f44a77214a3b1101d 28360 - src/render/tsl/ink.js
@@ -22361,7 +22362,7 @@ f4a9fa5f8b875548d31d 21784 - src/track/wonders.js
 11a75916cc6bd58b6015 9126 - src/ui/creator.js
 3ebbbd394c1c006bb3db 1660 - src/ui/dots.js
 fdd962959fd896daa6b3 7154 - src/ui/flock.js
-4d01cdecff2264bea961 1996 - src/ui/fullscreen.js
+4692336b146b54c0baa3 2482 - src/ui/fullscreen.js
 02a7bd9efacf855c1d61 5081 - src/ui/intro.js
 00a38a22e2340fbf884c 6905 - src/ui/keys.js
 20ab220983c57405f69c 1517 - src/ui/padArt.js
@@ -22443,7 +22444,7 @@ b8976dc47acf80f68776 4825 - test/cut.test.mjs
 440270cbb4ee4940dbef 1809 - test/dance-smooth.test.mjs
 b0b1b9282956fe67312b 1930 - test/deca-look.js
 530ee27a1f4cb93057c8 7188 - test/decathlon.test.mjs
-505875e0be436fe84dd9 5509 - test/desktop.test.mjs
+3823d88224193d01cbd8 6969 - test/desktop.test.mjs
 34c5c473671e11c81396 13144 - test/fake.test.mjs
 0fc828ba50a4be2f3253 5389 - test/fight.test.mjs
 0a926e2585df97f749a8 4214 - test/film-look.js
@@ -22614,7 +22615,7 @@ c399202397b9fe2b5161 2640 - test/startup.test.mjs
 01fe146a0baa06abe15b 15964 - test/story.test.mjs
 a5dad73177069341d2bf 5293 - test/strategy.test.mjs
 38d2e727eef89cea796c 1817 - test/styles.test.mjs
-4a43e5c88f1f5ffc6774 4627 - test/support/nodec.mjs
+1d095905983023c3db6c 4693 - test/support/nodec.mjs
 eb5eeebeca69bdb4cf6a 5069 - test/tally.test.mjs
 bac479571a2d8649a870 1716 - test/tennis-look.js
 63500586204a75651da1 7849 - test/tennis.test.mjs
@@ -22649,7 +22650,7 @@ cfbc7a1cb97eb3aa4f44 71 - test/track-volcano.test.mjs
 062fd7ab0f63377ea1f5 7134 - test/triggers.test.mjs
 1a7a6fd1cddb22e31ccb 3091 - test/trip.test.mjs
 b556568c0517370b63ed 10454 - test/trouble.test.mjs
-e5e1de0d6a9e9c6529f7 29734 - test/tsl.test.mjs
+645b790754c55cc1628a 30456 - test/tsl.test.mjs
 3902fb6ab143dffe41ee 3014 - test/unlocks.test.mjs
 a073b5f0390a162707d5 12256 - test/update.test.mjs
 20d87349fbd7434e3251 2656 - test/usb.test.mjs

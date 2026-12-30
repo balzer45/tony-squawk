@@ -3,6 +3,7 @@
 import { app, BrowserWindow, dialog, Menu, ipcMain, session, shell, utilityProcess } from 'electron';
 import { mozaReady } from '../tools/moza.mjs';
 import { APP_USER_MODEL_ID, pinToTaskbar, syncTaskbarShortcuts } from './taskbar.mjs';
+import { readFullPref, writeFullPref } from './prefs.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -74,6 +75,11 @@ function mozaIpc() {
     if (statSync(p).size > 5 * 1024 * 1024) return { error: 'That file is larger than 5 MB.' };
     return { name: path.basename(p), text: readFileSync(p, 'utf8') };
   });
+  ipcMain.on('tony-set-fullscreen', (e, on) => {
+    const want = !!on;
+    try { writeFullPref(app.getPath('userData'), want); } catch { /* ignore */ }
+    if (win && !win.isDestroyed() && win.isFullScreen() !== want) win.setFullScreen(want);
+  });
 }
 
 async function handleTaskbarAction({ updatedVersion = null, interactive = false } = {}) {
@@ -133,8 +139,9 @@ async function begin() {
     for (let i = 0; i < 60 && !there; i++) { await new Promise((ok) => setTimeout(ok, 150)); there = await answers(); }
   }
   usb(); mozaIpc();
-  log(`start ${version()} debug=${DEBUG} root=${root} url=${url}`);
-  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: !DEBUG, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(root, 'desktop', 'preload.cjs') } });
+  const startFull = readFullPref(app.getPath('userData'), true);
+  log(`start ${version()} debug=${DEBUG} fullscreen=${startFull} root=${root} url=${url}`);
+  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 640, minHeight: 400, fullscreen: startFull, backgroundColor: '#1a0b2a', title: `Tony Squawk ${version()}`, icon: path.join(root, 'icon.png'), autoHideMenuBar: !DEBUG, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(root, 'desktop', 'preload.cjs') } });
   win.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
   win.webContents.on('console-message', (e) => { const lvl = e?.level, msg = e?.message ?? '', src = e?.sourceId ?? '', line = e?.lineNumber ?? ''; if (DEBUG || lvl === 'error' || lvl === 3 || lvl === 'warning' || lvl === 2) log(`[page ${lvl}] ${msg} (${src}:${line})`); });
   win.webContents.on('did-fail-load', (e, code, desc, u) => log(`load failed ${code} ${desc} ${u}`));

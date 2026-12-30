@@ -1,11 +1,22 @@
 // Full screen, without the browser's tabs and address bar. Browsers only allow it right after a press, so the game goes full screen on the first one, and again after anything that ended it.
+// In the Electron desktop app, the main process controls native fullscreen directly (no user gesture needed) and remembers the setting so the next launch starts in the right mode immediately.
 const doc = document, root = doc.documentElement;
+const desktop = () => globalThis.tonyDesktop;
 export const isFull = () => !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
-export const canFull = !!(root.requestFullscreen ?? root.webkitRequestFullscreen);
+export const canFull = !!(desktop()?.setFullscreen || root.requestFullscreen || root.webkitRequestFullscreen);
 const leave = () => { try { (doc.exitFullscreen ?? doc.webkitExitFullscreen).call(doc)?.catch?.(() => {}); } catch { /* already out */ } };
 
 /** wanted(): whether the player has it switched on. Returns { sync, pads }: sync after the switch changes, pads once per frame. */
 export function keepFull(wanted) {
+  if (desktop()?.setFullscreen) {
+    const sync = () => {
+      const on = !!wanted();
+      if (!on && isFull()) leave();
+      desktop().setFullscreen(on);
+    };
+    sync();
+    return { sync, pads: () => {} };
+  }
   let held = true, asked = -9; const enter = () => {
     if (!canFull || isFull() || !wanted() || performance.now() - asked < 400) return; asked = performance.now();
     try { const p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen(); p?.catch?.(() => {}); } catch { /* the next press tries again */ }

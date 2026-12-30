@@ -1,12 +1,13 @@
 // The application frame: which file belongs to which computer, and only a checked download is used.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { assetFor, sumOf, fingerprint, electronAt } from '../tools/desktop.mjs';
 import { isTonySquawkShortcut, resolveLaunchTarget, syncTaskbarShortcuts } from '../desktop/taskbar.mjs';
+import { PREFS_FILE, readFullPref, writeFullPref } from '../desktop/prefs.mjs';
 
 test('every desktop platform has its own file, and anything else is refused', () => {
   for (const [p, at] of [['darwin', 'Electron.app/Contents/MacOS/Electron'], ['win32', 'electron.exe'], ['linux', 'electron']]) {
@@ -82,4 +83,27 @@ test('Windows taskbar sync updates Tony Squawk .lnk and ignores other shortcuts'
   } finally {
     rmSync(fakeTaskbar, { recursive: true, force: true });
   }
+});
+
+test('Electron fullscreen preference persists and opens BrowserWindow in the saved mode from launch', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'tony-prefs-'));
+  try {
+    assert.equal(readFullPref(dir), true, 'defaults to fullscreen on to match settings.full');
+    assert.equal(writeFullPref(dir, false), true);
+    assert.equal(readFullPref(dir), false);
+    assert.equal(writeFullPref(dir, true), true);
+    assert.equal(readFullPref(dir), true);
+    writeFileSync(path.join(dir, PREFS_FILE), '{not-json');
+    assert.equal(readFullPref(dir, false), false, 'corrupt file falls back cleanly');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const mainSrc = readFileSync(new URL('../desktop/main.mjs', import.meta.url), 'utf8');
+  const preloadSrc = readFileSync(new URL('../desktop/preload.cjs', import.meta.url), 'utf8');
+  const fullSrc = readFileSync(new URL('../src/ui/fullscreen.js', import.meta.url), 'utf8');
+  assert.match(mainSrc, /readFullPref\(app\.getPath\('userData'\),\s*true\)/);
+  assert.match(mainSrc, /new BrowserWindow\(\{[^}]*fullscreen:\s*startFull/);
+  assert.match(mainSrc, /ipcMain\.on\('tony-set-fullscreen'/);
+  assert.match(preloadSrc, /setFullscreen:\s*\(on\)\s*=>\s*ipcRenderer\.send\('tony-set-fullscreen',\s*!!on\)/);
+  assert.match(fullSrc, /desktop\(\)\?\.setFullscreen/);
 });
