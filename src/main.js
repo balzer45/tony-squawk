@@ -122,13 +122,23 @@ const back = await createBackend($('#gl'), { debug: params.has('debug') }), rend
 if (back.kind === 'webgpu' || back.requested === 'nodes') await import('./render/tsl/index.js').then((m) => m.prepareTSL()).catch((e) => console.warn('[gpu] node materials unavailable; the game keeps its GLSL ones', e));
 // A WebGPURenderer draws the node post chain (tsl/postRun.js), not the hand-written GLSL one, so it is loaded before the game's first picture.
 if (back.kind === 'webgpu') await import('./render/psychedelia.js').then((m) => m.prepareNodePost()).catch((e) => console.warn('[gpu] node post chain unavailable', e));
+setQuality(settings);   // The very first canvas and shader warm-up must respect the requested memory budget.
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
 hud.relation = (id, key) => relation(T(), id, key);
-audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn(); if (PHONE) { post.kiln.most = 90; audio.keep = 10; audio.foley.keep = 45; }   // a phone gives a page little memory
+audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn();
+const normalCache = post.kiln.most;
+function budget() {
+  const small = PHONE || post.compact || (back.kind === 'webgl' && navigator.deviceMemory <= 4);
+  post.kiln.most = small ? 90 : normalCache;
+  for (const [bank, limit] of [[audio, 10], [audio.foley, 45]]) {
+    bank.keep = small ? limit : undefined;
+    while (small && bank.clips?.size > limit) bank.clips.delete(bank.clips.keys().next().value);
+  }
+}
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 
 let edge = { l: 0, r: 0 }; /** The part of the window that players' views and words are laid out in. */ const roomy = () => innerWidth - edge.l - edge.r;
-function resize() { edge = edges(); const w = innerWidth, h = innerHeight, sw = roomy(), dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); const z = hudScale(sw, h); hud.resize(sw / z, h / z, hudPixels(sw, h, devicePixelRatio) * z); hud.size = hudSize(settings.size); fitMenus(w, h, settings.size); }
+function resize() { budget(); edge = edges(); const w = innerWidth, h = innerHeight, sw = roomy(), dpr = pixelsFor(devicePixelRatio, auto); renderer.setPixelRatio(canvasFor(devicePixelRatio, auto)); renderer.setSize(w, h, false); post.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr))); const z = hudScale(sw, h); hud.resize(sw / z, h / z, hudPixels(sw, h, devicePixelRatio) * z); hud.size = hudSize(settings.size); fitMenus(w, h, settings.size); }
 addEventListener('resize', resize); resize();
 /** Tidying up after a place must never keep anybody from the next one: a slip there is written down, and the game goes on. */
 const close1 = (s) => { try { s?.dispose(); } catch (e) { console.error(e); } };

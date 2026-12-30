@@ -16,9 +16,9 @@ const pass = (uniforms, fragmentShader, more) => new THREE.ShaderMaterial({ dept
 const half = (more) => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, ...more });
 
 export class Finish {
-  constructor(r, quad, qs, cam, depth, light) {
+  constructor(r, quad, qs, cam, depth, light, floatOK = true, rg = true) {
     Object.assign(this, { r, quad, qs, cam, depth }); this.v = new THREE.Vector3(); this.w = this.h = 2;
-    const one = { format: THREE.RGFormat }; this.aoA = half(one); this.aoB = half(one); this.mips = Array.from({ length: 5 }, () => half(light)); this.ldrA = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false }); this.ldrB = this.ldrA.clone();
+    const one = { format: rg && floatOK ? THREE.RGFormat : THREE.RGBAFormat, type: floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType }; this.aoA = half(one); this.aoB = half(one); this.mips = Array.from({ length: 5 }, () => half(light)); this.ldrA = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false }); this.ldrB = this.ldrA.clone();
     const v4 = () => new THREE.Vector4(), v2 = () => new THREE.Vector2(), m4 = () => new THREE.Matrix4();
     // Contact shade (scalable ambient obscurance): how much of the space right above a point is taken up by something else. From depth alone, at half size.
     this.ao = pass({ tDepth: null, uRect: v4(), uInv: m4(), uPx: v2(), uSpan: 1, uN: 8 }, `uniform highp sampler2D tDepth; uniform vec4 uRect; uniform mat4 uInv; uniform vec2 uPx; uniform float uSpan; uniform int uN;
@@ -72,6 +72,7 @@ export class Finish {
         vec3 lo=min(min(b,h),min(d,f)), hi=max(max(b,h),max(d,f)), a=min(lo,e)/max(4.*hi,vec3(1e-4)), c=(1.-max(hi,e))/min(4.*lo-4.,vec3(-1e-4)), q=max(-a,c); float k=max(-.1875,min(max(q.r,max(q.g,q.b)),0.))*uMuch; gl_FragColor=vec4(clamp((k*(b+d+f+h)+e)/(4.*k+1.),0.,1.),1.); }`);
   }
   resize(w, h) {
+    if (this.big && !(Q.upscale === 2 && Q.sharpen)) { this.big.dispose(); this.big = null; }
     this.w = w; this.h = h; const at = (k) => [Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))];
     for (const t of [this.aoA, this.aoB]) t.setSize(...(Q.contact ? at(2) : [2, 2]));
     this.mips.forEach((m, i) => m.setSize(...(Q.bloom || Q.shafts ? at(2 ** (i + 1)) : [2, 2])));
@@ -138,15 +139,15 @@ export const dimGloss = (k) => { for (const ref of glossy) { const m = ref.deref
 const hang = (tex) => { if (tex === sheen) return; sheen = tex; for (const ref of glossy) { const m = ref.deref(); if (!m) { glossy.delete(ref); continue; } if (!m.envMap !== !tex) m.needsUpdate = true; m.envMap = tex; } };
 /** One picture of the surroundings per place, taken when it is first drawn and again when its colours change. */
 export class Surroundings {
-  constructor(r) { this.r = r; this.kept = new Map(); this.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial()); this.sun.material.color.setRGB(7, 6.4, 5.4); this.sun.position.copy(SUN).multiplyScalar(80);
+  constructor(r, floatOK = true) { this.floatOK = floatOK; this.r = r; this.kept = new Map(); this.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial()); this.sun.material.color.setRGB(7, 6.4, 5.4); this.sun.position.copy(SUN).multiplyScalar(80);
     this.hall = new THREE.Scene(); this.hall.background = new THREE.Color(0.05, 0.045, 0.07); const lamp = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); lamp.color.setRGB(7, 6.6, 6); for (const [x, z] of [[-9, -7], [9, -7], [-9, 7], [9, 7], [0, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.4).rotateX(Math.PI / 2), lamp); m.position.set(x, 13, z); this.hall.add(m); } }
   /** The painted sky this scene's reflections will be taken from, if they still have to be. */
-  from(scene, key) { if (scene.userData.around || !Q.shine || !scene.userData.sky?.visible || this.kept.get(scene.uuid)?.id === `${key}/${Q.shine}`) return null; return this.under(scene.userData.sky); }
+  from(scene, key) { if (!this.floatOK || scene.userData.around || !Q.shine || !scene.userData.sky?.visible || this.kept.get(scene.uuid)?.id === `${key}/${Q.shine}`) return null; return this.under(scene.userData.sky); }
   /** Whether shaders built now will still fit once the reflections are taken: only their size and being there at all go into a shader. */
   fits(scene) { return !scene.userData.around && (!Q.shine || sheen?.image?.height === (Q.shine > 1 ? 256 : 128) * 4); }
   under(sky) { const from = this.open ??= new THREE.Scene(); from.clear(); const s = new THREE.Mesh(sky.geometry, sky.material); s.frustumCulled = false; from.add(s, this.sun); return from; }
   use(scene, key) {
-    const own = scene.userData.around; if (!Q.shine && !own) return hang(null); const id = `${key}/${Q.shine}`; let K = this.kept.get(scene.uuid);
+    const own = scene.userData.around; if (!this.floatOK || (!Q.shine && !own)) return hang(null); const id = `${key}/${Q.shine}`; let K = this.kept.get(scene.uuid);
     if (!K || K.id !== id) {
       // Both renderers give their own PMREMGenerator (`renderer.getPMREMGenerator()`, the same method the node environment uses), so the picture of
       // the sky is made by the same code three's own environment reads: one blurred sky per place, as small as the graphics setting allows.

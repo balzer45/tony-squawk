@@ -501,14 +501,27 @@ export class RainbowTrail {
 }
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
-/** The hand-written GLSL post chain, for WebGLRenderer. A WebGPURenderer cannot draw a GLSL ShaderMaterial, so it is given the node twin below;
- *  everything either chain draws, and the order it draws it in, is the same. */
+// An extension alone does not guarantee that this colour/depth combination works on the driver.
+function complete(r, options) {
+  const gl = r.getContext(), was = r.getRenderTarget(), t = new THREE.WebGLRenderTarget(2, 2, options);
+  try { r.setRenderTarget(t); return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; }
+  catch { return false; }
+  finally { r.setRenderTarget(was); t.dispose(); }
+}
+const bytes = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat };
+const depth = () => new THREE.DepthTexture(2, 2, THREE.UnsignedIntType);
+/** The hand-written GLSL post chain for WebGLRenderer. WebGPURenderer uses the node twin below. */
 class GlslPost {
   constructor(renderer) {
     this.r = renderer;
     // Bright light in 32 bits a pixel instead of 64: nothing here needs see-through, and half the traffic pays for the glow, shade and shafts.
-    const o = renderer.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
-    this.scene = new THREE.WebGLRenderTarget(2, 2, { ...o, samples: 4, depthTexture: new THREE.DepthTexture(2, 2, THREE.UnsignedIntType) });   // depth draws the outlines
+    const full = renderer.extensions.has('EXT_color_buffer_float'), half = { type: THREE.HalfFloatType, format: THREE.RGBAFormat }, packed = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat };
+    this.half = (full || renderer.extensions.has('EXT_color_buffer_half_float')) && complete(renderer, { ...half, depthBuffer: false });
+    this.hdr = full && complete(renderer, { ...packed, depthTexture: depth() }) ? packed : this.half && complete(renderer, { ...half, depthTexture: depth() }) ? half : bytes;
+    const rg = this.half && full && complete(renderer, { ...half, format: THREE.RGFormat, depthBuffer: false });
+    this.checked = new Map();
+    const o = this.compact ? bytes : this.hdr;
+    this.scene = new THREE.WebGLRenderTarget(2, 2, { ...o, samples: 0, depthTexture: depth() });   // depth draws the outlines
     this.a = new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }); this.b = this.a.clone();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const vs = 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -566,17 +579,26 @@ class GlslPost {
     });
     // Strobe guard. Each cell of a coarse grid remembers the brightness it showed (r), what the frame wanted (g) and how much it has
     // darkened in the last second or so (b). A lone change passes quickly; a cell that keeps dipping may only recover slowly, so it settles.
-    const cell = { type: THREE.HalfFloatType, depthBuffer: false }; this.calmA = new THREE.WebGLRenderTarget(80, 60, cell); this.calmB = this.calmA.clone(); this.dt = 1 / 60; this.fresh = true;
+    const cell = { type: THREE.HalfFloatType, depthBuffer: false }; if (!this.half) cell.type = THREE.UnsignedByteType; this.calmA = new THREE.WebGLRenderTarget(80, 60, cell); this.calmB = this.calmA.clone(); this.dt = 1 / 60; this.fresh = true;
     this.calm = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, vertexShader: vs, uniforms: { tNow: { value: null }, tWas: { value: null }, uDt: { value: 0 }, uCut: { value: 0 }, uFree: { value: 0 }, uKeen: { value: 0 }, uRect: { value: new THREE.Vector4() } },
       fragmentShader: `varying vec2 vU; uniform sampler2D tNow,tWas; uniform float uDt,uCut,uFree,uKeen;   // uKeen: how freely a single change passes. Lower is safer and leaves darker ghosts behind whatever moves
          uniform vec4 uRect; void main(){ vec2 at=uRect.xy+vU*uRect.zw; float l=0.; vec2 o=(floor(at*vec2(80.,60.)))/vec2(80.,60.);
         for(int j=0;j<8;j++) for(int i=0;i<8;i++) l+=dot(clamp(texture2D(tNow,o+(vec2(i,j)+.5)/8./vec2(80.,60.)).rgb,0.,1.),vec3(.2126,.7152,.0722)); l/=64.;
-        vec3 was=texture2D(tWas,at).rgb; if(uCut>.5){ gl_FragColor=vec4(l,l,0.,1.); return; }
+        vec3 was=texture2D(tWas,at).rgb;
+        #ifdef BYTE_GUARD
+          was.b*=1.5;
+        #endif
+        if(uCut>.5){ gl_FragColor=vec4(l,l,0.,1.); return; }
         float busy=was.b*exp(-uDt/1.2), rise=mix(mix(1.1,9.,uKeen),.16,smoothstep(mix(.15,.5,uKeen),mix(.7,1.,uKeen),busy))*uDt; float r=clamp(was.r+clamp(l-was.r,-mix(1.2,9.,uKeen)*uDt,rise),0.,l*1.6);
-        r=mix(r,l,uFree); gl_FragColor=vec4(r,l,min(busy+max(was.r-r,0.)*mix(4.,1.6,uKeen),1.5)*(1.-uFree),1.); }`,
+        r=mix(r,l,uFree); gl_FragColor=vec4(r,l,min(busy+max(was.r-r,0.)*mix(4.,1.6,uKeen),1.5)*(1.-uFree),1.);
+        #ifdef BYTE_GUARD
+          gl_FragColor.b/=1.5;
+        #endif
+        }`,
     });
     // What the guard holds back is spread wide and soft before it is used, so it dims a region and never draws the outline of what was there a moment ago.
+    if (!this.half) this.calm.defines.BYTE_GUARD = 1;   // The dip can reach 1.5, even though both brightness channels stay in [0,1].
     this.softA = this.calmA.clone(); this.softB = this.calmA.clone();
     this.soft = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, vertexShader: vs, uniforms: { tNow: { value: null }, uWay: { value: new THREE.Vector2() }, uRect: { value: new THREE.Vector4() }, uWide: { value: 1.5 } },
@@ -584,21 +606,31 @@ class GlslPost {
         for(int i=-4;i<=4;i++){ float d=float(i), w=exp(-d*d/(2.*uWide*uWide)); s+=vec3(texture2D(tNow,clamp(at+uWay*d,lo,hi)).rg,1.)*w; } gl_FragColor=vec4(s.rg/s.b,0.,1.); }`,
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.quad.frustumCulled = false;
-    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.finish = new Finish(renderer, this.quad, this.qs, this.cam, this.scene.depthTexture, o); this.around = new Surroundings(renderer); this.kiln = new Kiln(renderer);
+    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.finish = new Finish(renderer, this.quad, this.qs, this.cam, this.scene.depthTexture, o, this.half, rg); this.around = new Surroundings(renderer, this.half); this.kiln = new Kiln(renderer);
   }
   /** What a scene needs before its first picture, for the kiln: first the painter's own brushes and the sky, then, with the reflections of that sky in place, everything that stands in the world. */
   needs(s, p, world) {
     const { r } = this, build = (scene, cam, target) => { const was = r.getRenderTarget(); r.setRenderTarget(target); r.compile(scene, cam); r.setRenderTarget(was); }, brush = (mat, target) => { this.quad.material = mat; build(this.qs, this.cam, target); }, look = () => { if (p.look) setLook(p.look); tune(s); return `${TRIP.uStyle.value}/${TRIP.uInk.value[0].toArray()}`; };
     const all = () => { look(); build(s, p.camera, this.scene); }, sky = () => { const from = this.around.from(s, look()); if (from) build(from, p.camera, this.scene); };
-    return [() => { if (!this.lit) { this.lit = true; const F = this.finish, end = F.more; for (const m of [this.mat, this.calm, this.soft, F.ao, F.aoSoft, F.first, F.down, F.up]) if (m) brush(m, this.a); brush(this.copy, end ? this.a : null); if (end) brush(F.edges, F.grows ? this.a : null); } sky(); if (this.around.fits(s)) all(); },
+    return [() => { if (!this.lit) { this.lit = true; const F = this.finish, end = F.more; for (const m of [this.mat, this.calm, this.soft, ...(this.compact ? [] : [F.ao, F.aoSoft, F.first, F.down, F.up])]) if (m) brush(m, this.a); brush(this.copy, end ? this.a : null); if (end) brush(F.edges, F.grows ? this.a : null); } sky(); if (this.around.fits(s)) all(); },
       () => { const key = look(); this.around.use(s, key); all(); }];
   }
+  get compact() { return this.hdr === bytes || (Q.res === 0.6 && !Q.smooth && !Q.shine && !Q.contact && !Q.bloom && !Q.shafts); }
   /** Samples per edge pixel. The target is made anew on the next frame. */
-  smooth(n) { if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
-  resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); this.finish.resize(w, h); }
+  smooth(n) {
+    if (this.compact) n = 0;
+    if (n && !this.checked.has(n)) this.checked.set(n, complete(this.r, { ...this.hdr, samples: n, depthTexture: depth() }));
+    if (!this.checked.get(n)) n = 0;
+    if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); }
+  }
+  resize(w, h) {
+    this.w = w; this.h = h; const o = this.compact ? bytes : this.hdr;
+    for (const t of [this.scene, this.a, this.b, ...this.finish.mips]) if (t.texture.type !== o.type) { t.dispose(); Object.assign(t.texture, o); }
+    this.smooth(samples()); for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); this.finish.resize(w, h);
+  }
   /** One picture of a scene from a camera, as raw light, to hang inside another scene. */
   photo(world, camera, size, look) {
-    const t = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), was = this.r.getRenderTarget();
+    const t = new THREE.WebGLRenderTarget(size, size, { type: this.compact || !this.half ? THREE.UnsignedByteType : THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), was = this.r.getRenderTarget();
     setLook(look); PANE.value = 1; this.r.setRenderTarget(t); this.r.render(world, camera); this.r.setRenderTarget(was); return t;
   }
   /** Call after a cut to a new scene, so the guard does not fade it in. */

@@ -40,7 +40,7 @@ function paintPoster(g, w, h, r, P) { const hue = floor(r() * 360), G = g.create
   const x = w * (0.35 + r() * 0.3), y = h * 0.66, s = w * 0.0045 * (0.8 + r() * 0.5); g.save(); g.translate(x, y); g.scale(r() > 0.5 ? s : -s, s); g.fillStyle = g.strokeStyle = '#f0609c'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.ellipse(0, 0, 24, 15, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(18, -6); g.bezierCurveTo(46, -26, 4, -42, 26, -60); g.stroke(); g.beginPath(); g.arc(28, -60, 8, 0, 7); g.fill(); g.lineWidth = 3; g.beginPath(); g.moveTo(0, 12); g.lineTo(0, 58); g.stroke(); g.restore(); void P; }
 const KINDOF = { planks: KIND.planks, slabs: KIND.slabs, panel: KIND.panel, plaster: KIND.plaster, boards: KIND.boards, stone: KIND.stone, metal: KIND.metal, brick: KIND.brick };
 /** One room with everything in it. */
-export function buildRoom(scene, R) {
+export function buildRoom(scene, R, compact = false) {
   const L = layout(R), T = KIND_OF[R.kind], P = coat(R), [X, Z] = R.at, W = R.w, D = R.d, H = R.high, h2 = W / 2, group = new THREE.Group(), rng = makeRng(`COAT ${R.i}`), r = () => rng.next(), dark = (T.dim ?? 1) < 0.72; group.position.set(X, 0, Z); R.goods = T.goods ?? 'gifts';
   const S = new Bricks(group, { size: 400, shade: false, real: realKit() }), B = new Scenery(group, { size: 400, shade: true }), put = (s, c, x, y, z, a, b, d, o) => S.put(s, c, x, y, z, a, b, d, { order: 'YXZ', ...o });
   // the shell: floor, walls with a rail and a skirting, ceiling with beams, windows and the doorway
@@ -67,7 +67,7 @@ export function buildRoom(scene, R) {
   }
   B.frame = null;
   // the boards on the walls: the name, the menu, pictures
-  const [c, g] = canvas(1024, 1024); paintSign(g, 1024, 150, R.name, P.accent, '#fff4dc'); for (let i = 0; i < 6; i++) { g.save(); g.beginPath(); g.rect(i * 170, 150, 170, 234); g.clip(); g.translate(i * 170, 150); paintPoster(g, 170, 234, r, P); g.restore(); } { const M = SHELF[T.menu ?? 'cafe'], n = min(10, M.length); g.fillStyle = '#1f2a26'; g.fillRect(0, 384, 1024, 640); g.fillStyle = '#ffd86a'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'Today', 512, 444, 74, 500); g.fillStyle = '#eef2ea'; g.textAlign = 'left'; for (let i = 0; i < n; i++) fit(g, WARES[M[(i * 3 + R.i) % M.length]].name, i % 2 ? 540 : 40, 540 + floor(i / 2) * 94, 46, 450, 700); }
+  const size = compact ? 512 : 1024, [c, g] = canvas(size, size); if (compact) g.scale(0.5, 0.5); paintSign(g, 1024, 150, R.name, P.accent, '#fff4dc'); for (let i = 0; i < 6; i++) { g.save(); g.beginPath(); g.rect(i * 170, 150, 170, 234); g.clip(); g.translate(i * 170, 150); paintPoster(g, 170, 234, r, P); g.restore(); } { const M = SHELF[T.menu ?? 'cafe'], n = min(10, M.length); g.fillStyle = '#1f2a26'; g.fillRect(0, 384, 1024, 640); g.fillStyle = '#ffd86a'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'Today', 512, 444, 74, 500); g.fillStyle = '#eef2ea'; g.textAlign = 'left'; for (let i = 0; i < n; i++) fit(g, WARES[M[(i * 3 + R.i) % M.length]].name, i % 2 ? 540 : 40, 540 + floor(i / 2) * 94, 46, 450, 700); }
   const tex = sheet(c), pm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }), pane = (x, y, z, ry, w, h, u, v, uw, vh, mat = pm) => { const G = new THREE.PlaneGeometry(w, h), U = G.attributes.uv; for (let i = 0; i < 4; i++) U.setXY(i, (u + U.getX(i) * uw) / 1024, 1 - (v + (1 - U.getY(i)) * vh) / 1024); const m = new THREE.Mesh(G, mat); m.position.set(x, y, z); m.rotation.y = ry; group.add(m); return m; };
   if (!T.film && !T.stage) { const w = min(8, W * 0.55); put('box', P.wood, 0, H - 1, D - 0.1, w + 0.3, w * 0.147 + 0.3, 0.12, { k: KIND.planks }); pane(0, H - 1, D - 0.18, PI, w, w * 0.147, 0, 0, 1024, 150); }
   for (const o of L) if (o.k === 'menu') pane(o.x, 3.25, o.z - 0.14, PI, 3.1, 1.8, 0, 384, 1024, 640); let n = 0; for (const s of [-1, 1]) for (let z = 2.2; z < D - 1.5 && n < 9; z += 2.3) { const x = s * (h2 - 0.09); if (high(x, z) || (!dark && !inner && abs(((z - 3.4) % 4.6 + 4.6) % 4.6 - 0) < 1.9) || (!dark && !inner && ((z - 3.4) % 4.6 + 4.6) % 4.6 > 2.7)) continue; put('box', P.wood, x, 3.2, z, 0.08, 1.75, 1.3, { k: KIND.planks }); pane(x - s * 0.06, 3.2, z, -s * PI / 2, 1.13, 1.55, (n % 6) * 170, 150, 170, 234); n++; }
@@ -92,18 +92,29 @@ export const mood = (R) => { const T = KIND_OF[R.kind], P = coat(R), dim = T.dim
 
 /** All doors and rooms. */
 export class RoomSet {
-  constructor(scene, M) {
+  constructor(scene, M, compact = () => false) {
+    this.compact = compact;
     this.scene = scene; this.M = M; this.made = new Map(); const B = new Bricks(scene, { size: 110, real: realKit() }); this.signs = []; this.showing = new Map();
     for (const R of M.rooms) { if (R.x === undefined) continue; const { a } = R, s = sin(a), c = cos(a), P = coat(R), put = (sh, col, u, y, v, w, h, d, o) => B.put(sh, col, R.x + u * c + v * s, y, R.z - u * s + v * c, w, h, d, { ry: a, order: 'YXZ', ...o }); const wood = ['#5a3826', '#3a4a5a', '#6a2a2e', '#2f5a4a', '#7a5a34'][R.i % 5];
       for (const e of [-1, 1]) put('box', P.trim, e * 1.32, 2.15, 0.1, 0.3, 4.3, 0.5, { k: KIND.paint }); put('box', P.trim, 0, 4.4, 0.1, 3.1, 0.34, 0.6, { k: KIND.paint }); for (const e of [-1, 1]) { put('box', wood, e * 0.59, 2.1, 0.1, 1.14, 4.2, 0.2, { k: KIND.panel }); put('box', '#ffe6b0', e * 0.59, 3, 0.23, 0.7, 1.5, 0.04, { glow: 0.55 }); put('ball', '#c9a03c', e * 0.16, 1.9, 0.26, 0.08, 0.08, 0.08, { k: KIND.metal }); } put('box', '#6e675e', 0, 0.05, 0.7, 2.7, 0.1, 1.3, { k: KIND.stone }); put('box', wood, 0, 5, 0.22, 4.2, 0.78, 0.12, { k: KIND.planks }); }
     for (const W of M.stands) { const s = sin(W.a), c = cos(W.a), put = (sh, col, u, y, v, w, h, d, o) => B.put(sh, col, W.x + u * c + v * s, y, W.z - u * s + v * c, w, h, d, { ry: W.a, order: 'YXZ', ...o }), col = ['#c0303c', '#2f7a9a', '#d8952a', '#4a8a4a'][W.i % 4]; put('box', '#efe6d4', 0, 1.6, 0.28, 2.8, 0.16, 0.7, { k: KIND.planks }); put('box', '#3a2a22', 0, 2.5, 0.08, 2.4, 1.7, 0.1); put('box', '#ffe6b0', 0, 2.5, 0.12, 2.2, 1.5, 0.06, { glow: 0.6 }); for (let i = 0; i < 6; i++) put('box', i % 2 ? '#f8f2e4' : col, (i - 2.5) * 0.5, 3.6, 0.62, 0.5, 0.08, 1.3, { rx: 0.42 }); for (let i = 0; i < 3; i++) put('tube', ['#e0506a', '#f0c84a', '#6ab0d8'][i], (i - 1) * 0.6, 1.86, 0.34, 0.11, 0.34, 0.11); }
     B.done(); this.near = B.meshes.map((m) => [m, 170]);
   }
+  /** Spare door signs sit outside the scene and miss its usual cleanup. */
+  dropSigns() {
+    for (const m of this.signs) { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
+    this.signs.length = 0;
+  }
   /** Names over the doors that somebody can read from where they stand. */
   name(eyes) { const want = []; for (const R of this.M.rooms) { if (R.x === undefined) continue; let d = 1e9; for (const e of eyes) d = min(d, abs(R.x - e.x) + abs(R.z - e.z)); if (d < 75) want.push([d, R]); } want.sort((a, b) => a[0] - b[0]); const keep = new Set(want.slice(0, 40).map((q) => q[1].i)); for (const [i, m] of this.showing) if (!keep.has(i)) { this.scene.remove(m); this.signs.push(m); this.showing.delete(i); }
     let n = 0; for (const [, R] of want.slice(0, 40)) { if (this.showing.has(R.i) || n > 2) continue; n++; let m = this.signs.pop(); if (!m) { const [c, g] = canvas(512, 90), t = sheet(c); m = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.userData = { g, t }; } const P = coat(R); paintSign(m.userData.g, 512, 90, R.name, P.accent, '#fff4dc'); m.userData.t.needsUpdate = true; m.position.set(R.x + sin(R.a) * 0.31, 5, R.z + cos(R.a) * 0.31); m.rotation.y = R.a; this.scene.add(m); this.showing.set(R.i, m); } }
   tick(dt, t, sim, humans) {
     if ((this.wait = (this.wait ?? 0) - dt) <= 0) { this.wait = 0.12; const out = humans.filter((b) => !roomOf(sim, b)); if (out.length) this.name(out); }
-    const inside = new Set(humans.map((b) => roomOf(sim, b)?.i).filter((i) => i !== undefined)); for (const i of inside) { let q = this.made.get(i); if (!q) { q = buildRoom(this.scene, this.M.rooms[i]); this.made.set(i, q); } else { this.made.delete(i); this.made.set(i, q); } } for (const [i, q] of this.made) { q.group.visible = inside.has(i); if (inside.has(i)) q.tick(t, sim); else if (this.made.size > KEEP) { q.dispose(); this.made.delete(i); } }
+    const inside = new Set(humans.map((b) => roomOf(sim, b)?.i).filter((i) => i !== undefined)); const small = this.compact();
+    if (this.small !== undefined && this.small !== small) { for (const q of this.made.values()) q.dispose(); this.made.clear(); }
+    this.small = small;
+    // Free vacated rooms before making new ones. Never evict a room another pane is still using.
+    if (small) for (const [i, q] of this.made) if (!inside.has(i)) { q.dispose(); this.made.delete(i); }
+    for (const i of inside) { let q = this.made.get(i); if (!q) { q = buildRoom(this.scene, this.M.rooms[i], small); this.made.set(i, q); } else { this.made.delete(i); this.made.set(i, q); } } for (const [i, q] of this.made) { q.group.visible = inside.has(i); if (inside.has(i)) q.tick(t, sim); else if (this.made.size > KEEP) { q.dispose(); this.made.delete(i); } }
   }
 }
