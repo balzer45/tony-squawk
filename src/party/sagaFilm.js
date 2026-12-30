@@ -73,7 +73,7 @@ export class SagaFilm {
   /** The scene stands still until the voice for this moment is there, and does not go on before it has finished. Guests on a LAN go by the host's clock. */
   hold(live, dt) {
     const { ses } = this, s = ses.sim, c = s.cine, L = this.line, N = this.N, before = s.phase !== 'done'; if (!L || !this.key || !(live || !before)) return void (this.stop = null); if (this.stop && (this.stop.c !== c || (c && !(c.left > 0)) || s.endSkip)) { this.stop = null; return; }
-    const far = ses.wire?.guest && before; L.tick(dt, far ? 1.5 : PATIENT); const wait = !L.ready || (N?.beat && N.at > N.beat.secs - 0.25 && this.over10 < 10 && (!L.done || ses.audio.talking?.('saga'))); if (!wait || far) { this.stop = null; return; }
+    const far = ses.wire?.guest && before; L.tick(dt, this.asking ? Infinity : far ? 1.5 : PATIENT); const wait = !L.ready || (N?.beat && N.at > N.beat.secs - 0.25 && this.over10 < 10 && (!L.done || ses.audio.talking?.('saga'))); if (!wait || far) { this.stop = null; return; }
     this.stop ??= { c, left: c?.left, idle: ses.idle }; this.extra += dt; if (L.ready) this.over10 += dt; if (before) { if (c) c.left = this.stop.left; } else ses.idle = this.stop.idle;
   }
   /** Once a frame, on or off: words, sounds, and what stands beside the bird. */

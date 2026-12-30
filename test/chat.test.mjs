@@ -1,7 +1,7 @@
 // Typed talks with the birds: what a line is taken for, what it does to a bird, what is remembered, and the way to the language model.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,10 +12,10 @@ import { lookOfFolk } from '../src/hangout/folkLook.js';
 import { grave, personal, plain, spokenOf, telling, typed } from '../src/hangout/mind.js';
 import { gossip, meetUp, socialStep, tieBetween, tiesOf } from '../src/hangout/ties.js';
 import { factsOf, typeFacts } from '../src/game/learned.js';
-import { converseWith } from '../src/hangout/typing.js';
+import { converseWith, createTalk } from '../src/hangout/typing.js';
 import { around, folkInit, folkStep, theFolk, upset } from '../src/hangout/townsfolk.js';
 import { makeRng } from '../src/core/rng.js';
-import { MODEL, PROGRAMS, createTalker, serveTalker } from '../talker.mjs';
+import { LARGE, MODEL, PROGRAMS, createTalker, serveTalker } from '../talker.mjs';
 
 const bird = (save, id = 3, o = {}) => B.meet(save, `c${id}`, { name: theFolk()[id].name, ...o }), none = { ready: false, ask: async () => null };
 
@@ -65,4 +65,54 @@ test('the download: checked before use, resumable from nothing, stopped, and rem
 });
 test('only the game itself can talk to the model', async () => {
   const T = { state: () => ({ state: 'none' }), ask: async () => 'hm' }, S = createServer((q, r) => serveTalker(q, r, T)); await new Promise((ok) => S.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${S.address().port}/chat`; try { assert.equal((await fetch(url)).status, 403); assert.equal((await (await fetch(url, { headers: { 'x-tony-squawk': 'chat' } })).json()).state, 'none'); assert.equal((await (await fetch(url, { method: 'POST', headers: { 'x-tony-squawk': 'chat' }, body: JSON.stringify({ do: 'ask' }) })).json()).text, 'hm'); assert.equal((await fetch(url, { method: 'POST', headers: { 'x-tony-squawk': 'chat' }, body: '{"do":"boom"}' })).status, 400); } finally { S.close(); }
+});
+
+test('a player feeling lost does not force the bird to recite its own worry', () => {
+  const q = bird({}, 0), L = storyOf(q), prompt = (text, kind) => telling(q, L, 'Jeans', { text, kind, tie: 0, key: 'P1' }).messages[0].content;
+  assert.ok(!prompt('I just moved here and feel a bit lost.', 'chat').includes(L.worry));
+  assert.ok(prompt('How are you feeling?', 'question').includes(L.worry));
+  const both = prompt('Where do you live and what do you do for work?', 'question');
+  assert.ok(both.includes(L.home) && both.includes(L.job));
+});
+test('the larger model is optional and a saved choice survives a restart', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'models-'));
+  try {
+    const make = () => createTalker({ dir, program: ['test', 30, ''] });
+    assert.equal(make().state().upgrade, LARGE.size + 30);
+    assert.equal(make().state().size, MODEL.size + 30);
+    writeFileSync(path.join(dir, LARGE.file), 'test');
+    writeFileSync(path.join(dir, 'ready.json'), JSON.stringify({ model: LARGE.sha }));
+    const t = make(); assert.ok(t.state().large); assert.equal(t.state().upgrade, 0);
+    t.remove(); assert.equal(t.state().large, false); assert.ok(!existsSync(path.join(dir, LARGE.file)));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('a slow answer is cancelled and a retry only gets the remaining time', async () => {
+  let signal;
+  const talk = createTalk({ call: async (o) => { if (o.body) { signal = o.signal; return new Promise(() => {}); } return { ok: true, json: async () => ({ state: 'ready' }) }; } });
+  talk.look(); await new Promise((ok) => setImmediate(ok));
+  assert.equal(await talk.ask({}, 10), null); assert.ok(signal.aborted);
+  const times = [], save = { players: [] }, q = bird(save, 2);
+  const result = await converseWith({ ready: true, ask: async (o, ms) => { times.push(ms); await new Promise((ok) => setTimeout(ok, 5)); return null; } }, save, q, 'P1', 'Jeans', 'blue tuesday lamp');
+  assert.ok(!result.live); assert.equal(times.length, 3); assert.ok(times[0] <= 10000 && times[0] > times[1] && times[1] > times[2]);
+});
+
+test('an interrupted 4B upgrade keeps a working 2B and its install marker', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'upgrade-'));
+  try {
+    mkdirSync(path.join(dir, 'llama'));
+    writeFileSync(path.join(dir, 'llama', process.platform === 'win32' ? 'llama-server.exe' : 'llama-server'), '');
+    writeFileSync(path.join(dir, MODEL.file), 'small');
+    const marker = JSON.stringify({ llama: 'b13368', model: MODEL.sha });
+    writeFileSync(path.join(dir, 'ready.json'), marker);
+    const local = createTalker({ dir, program: ['test', 30, ''] });
+    t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+      assert.equal(url, LARGE.url);
+      return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+    });
+    assert.equal(local.state().state, 'ready'); local.upgrade(); assert.equal(local.state().state, 'getting');
+    local.cancel(); await new Promise((ok) => setImmediate(ok));
+    assert.equal(local.state().state, 'ready'); assert.equal(local.state().large, false);
+    assert.equal(readFileSync(path.join(dir, 'ready.json'), 'utf8'), marker);
+    assert.equal(readFileSync(path.join(dir, MODEL.file), 'utf8'), 'small');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -8,7 +8,7 @@ import { badge, matesOf, onRim, peopleOf } from './mapPeople.js';
 const INK = '#2a0d3f', CREAM = '#fff3d1';
 /** Badges on a little map: people you know and the other players. In sight they are where they are; the nearest ones and all players also show on the rim, smaller. put(x, z): where a spot of the world is, from the middle of the map. */
 export function crewOnMap(g, S, b, known, cx, cy, r, k, time, here, put) {
-  const L = [...peopleOf(S, known), ...matesOf(S, b)], rim = new Set(onRim(L, ...here)), beat = (time * 0.7) % 1; for (const o of L) { let [px, py] = put(o.x, o.z); const d = Math.hypot(px, py), most = r - 9 * k, out = d > most; if (out && !rim.has(o)) continue; if (out) { px *= most / d; py *= most / d; } badge(g, o, cx + px, cy + py, (out ? 7 : 9) * k, beat); }
+  const L = [...peopleOf(S, known), ...matesOf(S, b)], rim = new Set(onRim(L.filter((o) => Math.hypot(...put(o.x, o.z)) > r - 9 * k), ...here)), beat = (time * 0.7) % 1; for (const o of L) { let [px, py] = put(o.x, o.z); const d = Math.hypot(px, py), most = r - 9 * k, out = d > most; if (out && !rim.has(o)) continue; if (out) { px *= most / d; py *= most / d; } badge(g, o, cx + px, cy + py, (out ? 7 : 9) * k, beat); }
 }
 export function cityMap(H, S, b, view, x, y, k, guide, time, known = []) {
   const g = H.g, r = 74 * k, cx = x + r, cy = y - r, z = (r / 190) * (b.race ? 0.8 : 1.15); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = SEA; g.fill(); g.lineWidth = 5 * k; g.strokeStyle = INK; g.stroke(); g.clip(); g.translate(cx, cy); g.rotate(view.view); g.scale(z, z); g.translate(view.x, view.z); paintCity(g, S, b, view, k / z, { near: [view.x, view.z, r / z + 12], guide, time }); g.restore();   // what is ahead is up

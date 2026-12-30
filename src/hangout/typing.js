@@ -3,19 +3,25 @@
 import * as Bonds from '../game/bonds.js';
 import { storyOf } from './lives.js';
 import { LONGEST, personal, plain, sorted, sorting, spokenOf, telling, typed, grave, HELP } from './mind.js';
+import { offline } from './offline.js';
 import { gossip } from './ties.js';
 import { createKeys } from '../ui/keys.js';
 
-const H = { 'x-tony-squawk': 'chat' }, LATE = 22000, big = (n) => `${(n / 1e9).toFixed(1)} GB`;
+const H = { 'x-tony-squawk': 'chat' }, LATE = 10000, big = (n) => `${(n / 1e9).toFixed(1)} GB`;
 /** The way to the model. Only the computer that runs the game has one; anywhere else state stays 'never'. */
 export function createTalk({ on = () => true, call = (o) => fetch('/chat', o) } = {}) {
   let info = { state: 'never', got: 0, size: 0 }, at = 0, next = 0, busy = false, seen = false;
-  const send = async (o) => { const r = await call(o ? { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(o) } : { headers: H }); if (!r.ok) throw new Error('no'); return r.json(); }, look = (o) => { if (busy) return; busy = true; seen = true; Promise.resolve().then(() => send(o)).then((q) => { if (q?.state) info = q; }).catch(() => { info = { ...info, state: 'never' }; }).finally(() => { busy = false; }); };
+  const send = async (o, signal) => { const r = await call(o ? { method: 'POST', signal, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(o) } : { headers: H }); if (!r.ok) throw new Error('no'); return r.json(); }, look = (o) => { if (busy) return; busy = true; seen = true; Promise.resolve().then(() => send(o)).then((q) => { if (q?.state) info = q; }).catch(() => { info = { ...info, state: 'never' }; }).finally(() => { busy = false; }); };
   return {
-    get info() { return info; }, get ready() { return on() && ['ready', 'on'].includes(info.state); }, look: () => look(), get: () => look({ do: 'get' }), cancel: () => look({ do: 'cancel' }), remove: () => look({ do: 'remove' }), wake: () => { if (on() && ['ready', 'on'].includes(info.state)) send({ do: 'wake' }).then(() => look()).catch(() => {}); },
+    get info() { return info; }, get ready() { return on() && ['ready', 'on'].includes(info.state); }, look: () => look(), get: () => look({ do: 'get' }), upgrade: () => look({ do: 'upgrade' }), cancel: () => look({ do: 'cancel' }), remove: () => look({ do: 'remove' }), wake: () => { if (on() && ['ready', 'on'].includes(info.state)) send({ do: 'wake' }).then(() => look()).catch(() => {}); },
     tick(dt, open) { at += dt; if (!seen || ((open || info.state === 'getting') && at >= next)) { next = at + 1; look(); } },
     /** The model's words, or null when it has none in time. */
-    async ask(o) { if (!on() || !['ready', 'on'].includes(info.state)) return null; try { return (await Promise.race([send({ do: 'ask', ...o }), new Promise((ok) => setTimeout(ok, LATE, null))]))?.text ?? null; } catch { return null; } },
+    async ask(o, ms = LATE) {
+      if (!on() || !['ready', 'on'].includes(info.state) || ms <= 0) return null;
+      const stop = new AbortController(); let timer;
+      try { return (await Promise.race([send({ do: 'ask', ...o }, stop.signal), new Promise((ok) => { timer = setTimeout(() => { stop.abort(); ok(null); }, ms); })]))?.text ?? null; }
+      catch { return null; } finally { clearTimeout(timer); }
+    },
   };
 }
 /** What goes on around a bird of the city at this moment, in a sentence or two. */
@@ -23,9 +29,12 @@ export function scene(sim, id, text = '') { if (!sim?.place?.city || !/^c\d+$/.t
 /** From what was typed to what comes back. Changes only this bird. Returns what the talk shows next. */
 export async function converseWith(talk, save, q, key, me, text, o = {}, sim = null) {
   if (grave(text)) return { ...Bonds.replyTo(save, q, key, { R: { from: 0, to: 0 }, good: true, end: false }, HELP, o), plain: true };
-  const kind = plain(text) ?? (talk.ready ? sorted(await talk.ask(sorting(text))) : 'chat'), own = personal(text), before = Bonds.tieOf(q, key), R = Bonds.heard(save, q, key, { text, kind, own }, o); if (R.done) return R.done;
+  // Classification, reply and any retry share the same ten seconds.
+  const until = performance.now() + LATE, askWithin = (o) => { const ms = until - performance.now(); return ms > 0 ? talk.ask(o, ms) : null; };
+  const kind = plain(text) ?? (talk.ready ? sorted(await askWithin(sorting(text))) : 'chat'), own = personal(text), before = Bonds.tieOf(q, key), R = Bonds.heard(save, q, key, { text, kind, own }, o); if (R.done) return R.done;
   let reply = null; if (talk.ready && !R.turned) { const day = save.bonds?.day ?? 0, L = storyOf(q, day), F = Bonds.foeFor(save, key).find((f) => f !== q), last = save.radio?.last, news = [...scene(sim, q.id, text), ...(last?.me === me && /\b(?:race|win|won|lost|news|hear|heard)\b/i.test(text) ? [`News: ${me} came ${last.rank === last.of ? 'last' : `number ${last.rank}`} of ${last.of} in the last race.`] : []), ...(q.played?.[key] && /\b(?:game|play|played|match|win|won|lost|lose|beat|last time|remember)\b/i.test(text) ? [`Last time you and ${me} met in a game it was ${q.played[key].game}, and ${q.played[key].how > 0 ? `${me} beat you` : q.played[key].how < 0 ? `you beat ${me}` : 'nobody beat the other'}.`] : []), ...(F && before >= Bonds.FRIEND ? [`${me} has a nemesis: ${F.name}. You are on ${me}'s side.`] : [])];
-    const ask = telling(q, L, me, { text, kind, good: R.good, how: R.how, tie: Bonds.tieOf(q, key), foe: q.foe === key, key, news }); for (let i = 0; i < 2 && !reply; i++) reply = spokenOf(await talk.ask(ask), q, me); }
+    const ask = telling(q, L, me, { text, kind, good: R.good, how: R.how, tie: Bonds.tieOf(q, key), foe: q.foe === key, key, news }); for (let i = 0; i < 2 && !reply; i++) reply = spokenOf(await askWithin(ask), q, me); }
+  if (!reply && !R.turned) reply = spokenOf(offline(q, key, me, text, kind, R, save.bonds?.day ?? 0, Bonds.tieOf(q, key)), q);
   Bonds.remember(q, key, text, reply ?? R.line.text, own); return Bonds.replyTo(save, q, key, R, reply, o);
 }
 
@@ -35,8 +44,8 @@ export function createBox(talk, { esc }) {
   el.innerHTML = `<label></label><div class="line"><input type="text" maxlength="${LONGEST}" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send"><button class="main" type="submit">Say it</button><button type="button" data-t="no">Never mind</button></div><div class="how"></div>`;
   const input = el.querySelector('input'), label = el.querySelector('label'), how = el.querySelector('.how'), done = (t) => { const f = send; send = null; f?.(t); };
   el.addEventListener('submit', (e) => { e.preventDefault(); const t = typed(input.value); if (t) done(t); }); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.isTrusted && !e.repeat) { byHand = true; keys.shut(); }   /* somebody types on a real keyboard after all */ if (e.key === 'Escape') { e.preventDefault(); done(null); } }); el.addEventListener('keyup', (e) => e.stopPropagation());
-  el.addEventListener('click', (e) => { const k = e.target.dataset?.t; if (k === 'no') done(null); else if (['get', 'cancel'].includes(k)) { talk[k](); input.focus(); } });
-  const words = (own) => { const I = talk.info; if (!own || I.state === 'never') return ''; if (I.state === 'getting') return `<span>Downloading: ${Math.floor(I.got * 100)}%. Until then the birds use their written answers.</span><button type="button" data-t="cancel">Stop</button>`; if (I.state === 'none') return `<span>${I.why ? `${esc(I.why)} ` : ''}The birds use written answers now. With one download of ${big(I.size)} they answer in their own words, and nothing you type leaves this computer.${I.short ? ' This computer has little memory, so the game may get slower.' : ''}</span><button type="button" data-t="get">Download ${big(I.size)}</button>`; return `<span>${talk.ready ? 'A small language model on this computer makes up the answers. They can be wrong or odd.' : 'Answers in their own words are switched off in the options.'}</span>`; };
+  el.addEventListener('click', (e) => { const k = e.target.dataset?.t; if (k === 'no') done(null); else if (['get', 'upgrade', 'cancel'].includes(k)) { talk[k](); input.focus(); } });
+  const words = (own) => { const I = talk.info, upgrade = I.upgrade ? `<button type="button" data-t="upgrade">Get 4B - ${big(I.upgrade)}</button>` : ''; if (!own || I.state === 'never') return ''; if (I.state === 'getting') return `<span>Downloading: ${Math.floor(I.got * 100)}%. Until then the birds use their written answers.</span><button type="button" data-t="cancel">Stop</button>`; if (I.state === 'none') return `<span>${I.why ? `${esc(I.why)} ` : ''}Built-in replies work offline. For more variety choose a local model. 4B uses more memory.${I.short ? ' This computer has little memory, so the game may get slower.' : ''}</span><button type="button" data-t="get">${I.large ? 'Get 4B' : 'Get 2B'} - ${big(I.size)}</button>${upgrade}`; return `<span>${I.why ? esc(I.why) : talk.ready ? (I.large ? 'The larger 4B model is on. Replies can still be wrong.' : '2B is on. The 4B model uses more memory. Both can make mistakes.') : 'Answers in their own words are switched off in the options.'}</span>${talk.ready ? upgrade : ''}`; };
   return {
     /** The keys on the screen, for a player with a controller. p: what the controller does. pad: its id, or null without one. They step aside for a real keyboard and come back at the next press. */
     pad(p, id, dt) {

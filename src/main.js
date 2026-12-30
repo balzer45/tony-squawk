@@ -57,7 +57,7 @@ import { CAST } from './story/cast.js';
 import { createStory } from './story/player.js';
 import { createCrib } from './story/crib.js';
 import { createHang } from './hangout/menu.js';
-import { birdOf, racerOf, setBonds } from './game/bonds.js';
+import { birdOf, racerOf, relation, setBonds } from './game/bonds.js';
 import { createResort } from './resort/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
 import { PHONE, edges, firstGraphics, iconTip, settleIn } from './ui/phone.js';
@@ -109,6 +109,7 @@ if (back.kind === 'webgpu' || back.requested === 'nodes') await import('./render
 // A WebGPURenderer draws the node post chain (tsl/postRun.js), not the hand-written GLSL one, so it is loaded before the game's first picture.
 if (back.kind === 'webgpu') await import('./render/psychedelia.js').then((m) => m.prepareNodePost()).catch((e) => console.warn('[gpu] node post chain unavailable', e));
 const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
+hud.relation = (id, key) => relation(T(), id, key);
 audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn(); if (PHONE) { post.kiln.most = 90; audio.keep = 10; audio.foley.keep = 45; }   // a phone gives a page little memory
 let state = 'menu', ses = null, stage = null, last = 0, resultInfo = null, auto = 1, slowFrames = 0, fastT = 0, raises = 0;
 

@@ -146,6 +146,7 @@ Radio Barnacle comes on a few seconds after you walk in from a campaign race, wi
 
 - Every bird somebody has talked to, run over, shot at or raced closely is remembered in `save.bonds`: a temper, its own morale (0 to 100), how it feels about each player (-100 to 100), up to eight memories, and a story it tells in three parts.
 - What you do to one bird changes that bird and nobody else. A friend can tell you the weak spot of a nemesis, but nothing passes from one bird to another. Keep it that way: it is what makes this a design of its own.
+- The neutral bar fills from the center. The friend end is +55 and the nemesis end is -100. Each player sees their own green hearts and red skulls on the radar and race maps. The nearest offscreen bird of each kind stays on the rim.
 - At -100 a bird becomes a nemesis, three at a time at most. It gets a title from what happened, marks that can be seen, a rank that rises when it beats you, and a weak spot: a loud honk, somebody right behind, or being passed. Beaten often enough it offers peace, and an old nemesis makes a good friend.
 - `hang.js` runs the talks, `bondHUD.js` draws them, `HangSession.js` points the camera. `hangout/menu.js` spends the money, starts the challenge race and shows the page "Friends and nemeses".
 - The option "Friends and nemeses" is On, Friends only (nobody turns into a nemesis) or Off. On a LAN the host's choice counts, and there are no challenge races.

@@ -1,8 +1,9 @@
 // What a talk with somebody you know looks like: how they feel about you, how they are, what you can say, and the entrance of a nemesis.
 import { clamp } from '../core/math.js';
 
+import { tieFill } from '../game/bonds.js';
 const INK = '#1d0b2e', CREAM = '#fff4d6', RED = '#ff5a5a', GREEN = '#7ff5c0', GOLD = '#ffd21f';
-export const tieInk = (n) => (n <= -30 ? RED : n < 20 ? CREAM : GREEN);
+export const tieInk = (n, foe) => (tieFill(n, foe) === -1 ? RED : tieFill(n, foe) === 1 ? GREEN : CREAM);
 /** Text that always fits: smaller if it has to be. */
 function fit(H, t, x, y, z, room, o = {}) { H.text('', 0, 0, z); const w = H.g.measureText(t).width; H.text(t, x, y, w > room ? Math.max(z * 0.62, (z * room) / w) : z, { w: 0.01, ...o, max: room }); }
 const box = (g, x, y, w, h, r, c, a = 0.95) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.globalAlpha = 1; };
@@ -10,8 +11,8 @@ const box = (g, x, y, w, h, r, c, a = 0.95) => { g.globalAlpha = a; g.fillStyle 
 export const ranked = (word, title) => (title ? `${word}${title.startsWith('of ') ? '' : ','} ${title}` : word);
 /** The bar over the words: foe on the left, friend on the right, and how good they feel. Returns how high it is. */
 export function bondCard(H, C, name, x, y, w, k, t = 9) {
-  const g = H.g, h = 74 * k, top = y - h - 8 * k, pad = 16 * k, mid = x + w / 2, half = w * 0.26, by = top + 42 * k; box(g, x, top, w, h, 16 * k, INK); fit(H, ranked(C.word, C.title), x + pad, top + 22 * k, 17 * k, w * 0.5 - pad, { color: tieInk(C.tie) }); fit(H, [C.mood, C.temper].filter(Boolean).join('  ·  '), x + w - pad, top + 22 * k, 15 * k, w * 0.5 - pad, { align: 'right', color: '#e2c4ff' });
-  box(g, mid - half, by, half * 2, 9 * k, 5 * k, '#4a3560', 1); const u = clamp(C.tie / 100, -1, 1) * half; g.fillStyle = tieInk(C.tie); g.beginPath(); g.roundRect(u < 0 ? mid + u : mid, by, Math.max(2 * k, Math.abs(u)), 9 * k, 4 * k); g.fill(); g.fillStyle = CREAM; g.fillRect(mid - k, by - 3 * k, 2 * k, 15 * k); H.text('Foe', mid - half - 10 * k, by + 10 * k, 14 * k, { align: 'right', color: RED, w: 0.01 }); H.text('Friend', mid + half + 10 * k, by + 10 * k, 14 * k, { color: GREEN, w: 0.01 });
+  const g = H.g, h = 74 * k, top = y - h - 8 * k, pad = 16 * k, mid = x + w / 2, half = w * 0.26, by = top + 42 * k; box(g, x, top, w, h, 16 * k, INK); fit(H, ranked(C.word, C.title), x + pad, top + 22 * k, 17 * k, w * 0.5 - pad, { color: tieInk(C.tie, C.foe) }); fit(H, [C.mood, C.temper].filter(Boolean).join('  ·  '), x + w - pad, top + 22 * k, 15 * k, w * 0.5 - pad, { align: 'right', color: '#e2c4ff' });
+  box(g, mid - half, by, half * 2, 9 * k, 5 * k, '#4a3560', 1); const u = tieFill(C.tie, C.foe) * half; g.fillStyle = tieInk(C.tie, C.foe); g.beginPath(); g.roundRect(u < 0 ? mid + u : mid, by, Math.max(2 * k, Math.abs(u)), 9 * k, 4 * k); g.fill(); g.fillStyle = CREAM; g.fillRect(mid - k, by - 3 * k, 2 * k, 15 * k); fit(H, 'Nemesis', mid - half - 8 * k, by + 10 * k, 14 * k, w * 0.24 - pad, { align: 'right', color: RED }); fit(H, 'Friend', mid + half + 8 * k, by + 10 * k, 14 * k, w * 0.24 - pad, { color: GREEN });
   if (C.how !== undefined && t < 3.4) { g.globalAlpha = clamp((3.4 - t) * 2, 0, 1); fit(H, C.how > 0 ? 'Went down well' : C.how < 0 ? 'Went down badly' : 'Neither here nor there', mid, by + 28 * k, 13 * k, half * 2, { align: 'center', color: C.how > 0 ? GREEN : C.how < 0 ? RED : CREAM }); g.globalAlpha = 1; }
   if (C.d && t < 2.6) { g.globalAlpha = clamp((2.6 - t) * 2, 0, 1); H.text(`${C.d > 0 ? '+' : ''}${C.d}`, clamp(mid + u, mid - half + 14 * k, mid + half - 14 * k), top - (6 + Math.min(1, t * 3) * 8) * k, 24 * k, { align: 'center', color: C.d > 0 ? GREEN : RED }); g.globalAlpha = 1; } return h + 8 * k;
 }

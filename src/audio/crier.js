@@ -28,6 +28,6 @@ export function createCrier(audio, { on = () => true, seek = on, ask = (o) => fe
     result(order, o = {}) { if (!ready()) return false; const text = cryFor(order, { ...o, turn: turn++ }); if (!text) return false; const me = wait = { left: PATIENCE, buf: null }; make(text).then((b) => { if (!b && wait === me) wait = null; me.buf = b; }); return true; },
     /** Whatever he was about to say is old news. A line he has begun is finished. */
     forget() { wait = null; },
-    tick(dt) { at += dt; if (state === 'ask' && seek() && at >= next) look(); if (!wait) return; wait.left -= dt; if (wait.left <= 0) { wait = null; return; } if (wait.buf && !loud()) { const b = wait.buf; wait = null; audio.sayMade(b, { who: 'crier' }); } },
+    tick(dt) { at += dt; if ((state === 'ask' || state === 'none') && seek() && at >= next) look(); if (!wait) return; wait.left -= dt; if (wait.left <= 0) { wait = null; return; } if (wait.buf && !loud()) { const b = wait.buf; wait = null; audio.sayMade(b, { who: 'crier' }); } },
   };
 }

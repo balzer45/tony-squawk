@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';
 import { RaceSim } from '../src/sim/RaceSim.js';
 import { trackFromCode } from '../src/track/library.js';
+import { meet } from '../src/game/bonds.js';
+import { converseWith } from '../src/hangout/typing.js';
 import { HANG } from '../src/hangout/hang.js';
 import { PLACES } from '../src/hangout/places.js';
 import { basketOf, chatWith, folkOf } from '../src/hangout/people.js';
@@ -89,3 +91,19 @@ test('a guest can talk to a shopkeeper, and the words arrive', () => {
 test('every bird has its own fish basket', () => { const { t } = house(2, ['Ann'], ['Bob']); assert.deepEqual(t.players.map((_, i) => basketOf(t, i)), [0, 1, 'G:Ann', 'G:Bob']); });
 test('the hangout\'s numbering holds after somebody joins', () => { const { save, t, roster, guests } = house(1, ['Ann']); guests.push([2, { crew: cleanCrew([bird('Bob'), bird('Cat')], SLOTS) }]); Object.assign(roster, rosterOf(save, guests)); const there = cleanTable(cable(viewOf(t, C.keyOf)), SLOTS), mk = (s) => new PartySim('hang', s.players.map((p, i) => ({ key: C.keyOf(s, i), name: p.name, human: i })), { game: HANG, seed: 9, extra: { place: PLACES[0], folk: folkOf(s, 0), found: [], chat: (m, b) => chatWith(s, 0, m, b.id) } }), a = mk(t), b = mk(there), T = new Teller(a), L = new Listener(b); for (let i = 0; i < 300; i++) { a.step(a.birds.map(() => ({ ...REST, my: 1 }))); a.marks.length = 0; a.birds.forEach((x) => { x.events.length = 0; }); L.apply(cable(T.diff())); } a.birds.forEach((x, i) => assert.ok(Math.abs(x.z - b.birds[i].z) < 0.02)); });
 test('when a guest falls silent its bird lets go of the controls', () => { const sim = { birds: [], time: 0 }, H = new HostWire({ sim, idle: true }, [{ peer: 1, seat: 0 }], () => {}), held = packInput({ ...REST, throttle: 1, steer: 1 }); const drive = (secs) => { for (let i = 0; i < secs * 60; i++) H.push([], [], 1 / 60); return H.inputs([{}, {}, {}, {}])[4]; }; H.heard(1, 1, [held], 0); assert.equal(drive(0.3).throttle, 1, 'a hiccup changes nothing'); assert.equal(drive(0.4).throttle, 0); H.heard(1, 2, [held], 0); assert.equal(H.inputs([])[4].throttle, 1, 'and it takes them again'); });
+
+test('a LAN guest receives the same offline answer and bird identity as the host', async () => {
+  const save = { players: [] }, q = meet(save, 'c0', { name: 'Ollie Featherby' }), text = 'Where do you live?';
+  const answer = await converseWith({ ready: false, ask: () => assert.fail() }, save, q, 'P3', 'Ann', text, { race: false });
+  const { B } = hangout(0, 0.01, 1, (t, A) => {
+    if (!t) {
+      const b = A.birds[2];
+      b.talk = { n: -1, c: -1, who: { name: q.name, x: b.x, z: b.z + 1 }, bond: answer.bond, typing: true, lines: ['Hi'], say: [null], i: 0, all: 0 };
+      HANG.answered(A, b, HANG.typed(A, b, text), answer);
+    }
+    return { ...REST };
+  });
+  const line = B.birds[2].talk;
+  assert.deepEqual(line.lines, answer.lines); assert.equal(line.bond.id, q.id);
+  assert.equal(line.who.name, q.name); assert.equal(line.live, true);
+});

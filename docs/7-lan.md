@@ -16,6 +16,7 @@ Host: under **Play**, pick **Campaign**, then **Start**. It plays the campaign o
 
 - **Everybody** walks about in the hangout, talks, fishes, shops and answers in the cutscenes. Anybody may pick a race, a party game or **Next**; a notice gives the others four seconds.
 - **Guests** bring their own flamingo, upgrades and money, and keep what they earn and buy. Their own campaign stays as it was. Whoever has earned less than somebody else in the party is asked once whether they want to catch up, and with whom. It is also under **Who is playing** on the race board.
+- **City conversations.** The host can answer typed lines with built-in dialogue even with no model installed. Each computer plays its own available voices.
 - **Progress** (events, story, feathers, fish log) belongs to the host's save.
 - **Shops and menus** are one computer's business: the others play on. Pausing a race pauses it for everyone.
 - **Coming and going** is fine at any time. In a hangout you appear at once, otherwise at the next stop. Cup points wait for you.

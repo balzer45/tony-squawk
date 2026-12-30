@@ -26,3 +26,21 @@ test('L1 and R1 change the category, the D-pad steps through it only, and an emp
   S.birds.pop(); while (GROUPS[M.group][0] !== 'mates') press('r1'); assert.equal(M.list.length, 0); press('dr'); press('jump'); assert.ok(M.open);
 });
 test('a route to somebody goes after them', () => { const S = world(), F = finder(S), b = S.birds[0], M = F.at(b); M.G = { to: [50, 60], who: 'who/c4' }; S.wild[4].x = 200; F.chase(b, M.G, 1 / 60); assert.deepEqual(M.G.to, [50, 60]); F.chase(b, M.G, 2); assert.deepEqual(M.G.to, [200, 60]); });
+
+test('both halves stay neutral until full and map badges belong to one player', async () => {
+  const B = await import('../src/game/bonds.js'), { HUD } = await import('../src/ui/HUD.js');
+  const save = {}, q = B.meet(save, 'c4', { name: 'Ann' });
+  for (let n = -99; n < B.FRIEND; n++) { assert.equal(B.tieWord(n), 'Neutral'); assert.ok(Math.abs(B.tieFill(n)) < 1); }
+  const labels = [], g = new Proxy({ fillText: (icon) => labels.push(icon) }, { get: (o, k) => o[k] ?? (() => {}) });
+  const show = (key) => HUD.prototype.familiar.call({ g, relation: (id, k) => B.relation(save, id, k) }, { key }, { bond: q.id, human: -1 }, 20, 30, 6);
+  B.feel(save, q, 'P1', B.FRIEND); assert.equal(B.tieFill(B.FRIEND), 1); assert.ok(show('P1')); assert.ok(!show('P2'));
+  B.feel(save, q, 'P1', -200); assert.equal(B.tieFill(-100), -1); assert.ok(show('P1')); assert.ok(!show('P2'));
+  assert.equal(labels.length, 2); assert.notEqual(labels[0], labels[1]);
+});
+test('a nearby friend does not hide the direction of another outside the radar', async () => {
+  const { crewOnMap } = await import('../src/hangout/cityHUD.js');
+  const S = world(), marks = []; S.birds.length = 1;
+  const g = new Proxy({ fillText: (icon, x, y) => marks.push([x, y]) }, { get: (o, k) => o[k] ?? (() => {}) });
+  crewOnMap(g, S, S.birds[0], known.map((n) => ({ ...n, foe: false })), 0, 0, 40, 1, 0, [0, 0], (x, y) => [x, y]);
+  assert.equal(marks.length, 2);
+});

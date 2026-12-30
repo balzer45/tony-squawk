@@ -2,6 +2,7 @@
 import { Vector3 } from 'three';
 import { clamp } from '../core/math.js';
 import { emblem, lookOf } from '../render/styles.js';
+import { badge, MARK } from '../hangout/mapPeople.js';
 const FONT = '"Arial Rounded MT Bold","Cooper Black","Hiragino Maru Gothic ProN",ui-rounded,system-ui,sans-serif';
 const CREAM = '#fff3d1', INK = '#2a0d3f', TIERS = ['#ffe9a8', '#38c6ff', '#ff9a1f', '#ff4fd8'];
 export const fmt = (t) => (t == null ? '--:--.--' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`);
@@ -35,7 +36,7 @@ export class HUD {
     g.fillStyle = INK; g.beginPath(); g.roundRect(x - 5 * k, y - 7 * k, w + 10 * k, 14 * k, 7 * k); g.fill();
     hue.forEach((c, i) => { g.globalAlpha = i === f.leg ? 1 : 0.6; g.fillStyle = c; g.fillRect(x + w * ends[i], y - 4 * k, w * (ends[i + 1] - ends[i]), 8 * k); }); g.globalAlpha = 1;
     hue.forEach((_, i) => { if (!i) return; g.beginPath(); g.ellipse(x + w * ends[i], y, 4 * k, 9 * k, 0, 0, 7); g.fillStyle = INK; g.fill(); g.lineWidth = 2 * k; g.strokeStyle = CREAM; g.stroke(); });
-    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out).sort((a, b) => a.human - b.human), f]) { const me = o.id === f.id, r = (me ? 7 : o.human >= 0 ? 5.5 : 3.5) * k; g.beginPath(); g.arc(at(o.dist), y, r, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = (me ? 2.5 : 1.5) * k; g.strokeStyle = o.human >= 0 ? '#ffffff' : INK; g.stroke(); }
+    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out).sort((a, b) => a.human - b.human), f]) { if (this.familiar(f, o, at(o.dist), y, 6 * k)) continue; const me = o.id === f.id, r = (me ? 7 : o.human >= 0 ? 5.5 : 3.5) * k; g.beginPath(); g.arc(at(o.dist), y, r, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = (me ? 2.5 : 1.5) * k; g.strokeStyle = o.human >= 0 ? '#ffffff' : INK; g.stroke(); }
   }
   /** Out of a portal: a breath of the new world's colour, then its name. */
   arrival(i, X, Y, W, H, k, dt) {
@@ -60,6 +61,12 @@ export class HUD {
     const x = X + W * 0.57, y0 = Y + (H - step * rows.length) / 2 + step * 0.72;
     rows.forEach((r, i) => { const y = y0 + i * step; g.globalAlpha = r.out ? 0.45 : 1; this.text(i + 1, x + size, y, size, { align: 'right', color: r.human >= 0 ? '#ffd21f' : CREAM }); g.beginPath(); g.arc(x + size * 1.75, y - size * 0.34, size * 0.34, 0, 7); g.fillStyle = colors[r.id]; g.fill(); g.font = `${size}px ${FONT}`; g.textAlign = 'left'; g.fillStyle = r.human >= 0 ? '#ffd21f' : CREAM; g.fillText(r.name, x + size * 2.4, y, W * 0.41 - size * 2.4); });
     g.globalAlpha = 1; g.restore();
+  }
+  familiar(f, o, x, y, r) {
+    const kind = o.bond && o.human < 0 && this.relation?.(o.bond, f.key);
+    if (!kind) return false;
+    const [icon, ink] = MARK[kind]; badge(this.g, { kind, icon, ink }, x, y, r, 1);
+    return true;
   }
   /** birds: interpolated racers. cam: this pane's camera, for name tags. */
   draw(i, f, sim, p, dt, metric, colors, birds, cam) {
@@ -110,7 +117,7 @@ export class HUD {
     g.strokeStyle = INK; g.lineWidth = 9; g.stroke(M0.path); g.strokeStyle = CREAM; g.lineWidth = 4.5; g.stroke(M0.path);
     g.strokeStyle = '#ff1f6b'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(...M0.line[0]); g.lineTo(...M0.line[1]); g.stroke();
     for (const q of sim.stamps ?? []) { if (q.by >= 0 || q.leg !== f.leg) continue; const [x, y] = M0.at(q.x, q.z); g.fillStyle = '#ffd21f'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.rect(x - 4, y - 5, 8, 10); g.fill(); g.stroke(); }
-    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg), f]) { const [x, y] = M0.at(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 6 : 4, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
+    for (const o of [...birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg), f]) { const [x, y] = M0.at(o.x, o.z); if (this.familiar(f, o, x, y, 6)) continue; g.beginPath(); g.arc(x, y, o.human >= 0 ? 6 : 4, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
     g.restore();
     // centre messages
     const M = this.msg[i], mid = Y + H * (this.cards?.[i] ? 0.47 : 0.34);

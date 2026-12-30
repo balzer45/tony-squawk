@@ -49,7 +49,15 @@ function say(q, list, k) { const L = T(q)[list] ?? [], at = k ?? (q.said[list] =
 export const voiced = (q, text) => clip(T(q).voice, text);
 export const foesOf = (save) => (foesOn() ? Object.values(save.bonds?.birds ?? {}).filter((q) => q.foe) : []), foeFor = (save, key) => foesOf(save).filter((q) => q.foe === key), friendsOf = (save, key) => (bondsOn() ? Object.values(save.bonds?.birds ?? {}).filter((q) => !q.foe && tieOf(q, key) >= FRIEND) : []);
 export const rankWord = (q) => (q.foe ? ['', 'Nemesis', 'Sworn nemesis', 'Dreaded nemesis', 'Arch nemesis', 'Nemesis of a lifetime'][Math.max(1, q.grade)] : ''), moodWord = (q) => (q.morale >= 80 ? 'On top of the world' : q.morale >= 60 ? 'In good spirits' : q.morale >= 40 ? 'Getting by' : q.morale >= 20 ? 'Feeling low' : 'At rock bottom');
-export const tieWord = (n) => (n >= 90 ? 'Best friend' : n >= FRIEND ? 'Friend' : n >= 20 ? 'Likes you' : n > -15 ? 'Neutral' : n > SOUR ? 'Annoyed' : n > -65 ? 'Holds a grudge' : n > FOE ? 'Foe' : 'Nemesis');
+export const tieWord = (n) => (n >= 90 ? 'Best friend' : n >= FRIEND ? 'Friend' : n <= FOE ? 'Nemesis' : 'Neutral');
+// Each half reaches its end at the score that earns that relationship.
+export const tieFill = (n, foe = false) => foe ? -1 : clamp(n / (n < 0 ? -FOE : FRIEND), -1, 1);
+export function relation(save, id, key) {
+  const q = birdOf(save, id);
+  if (!q || !bondsOn()) return null;
+  if (q.foe) return foesOn() && q.foe === key ? 'foe' : null;
+  return tieOf(q, key) >= FRIEND ? 'friend' : null;
+}
 const TITLES = { ram: ['Run Over Once', 'the Flattened', 'of the Tire Marks', 'the Twice Bowled'], shot: ['the Bulletproof', 'Full of Holes', 'Who Got Up Again'], race: ['of the Photo Finish', 'the Overtaken', 'Second No More', 'of the Last Corner'], match: ['of the Final Whistle', 'the Outscored', 'of the Long Bus Ride'], words: ['the Insulted', 'of the Long Memory', 'Who Heard That', 'the Unamused'], proud: ['the Unbeaten', 'the Insufferable', 'Who Told You So', 'the Loud'] };
 const entitle = (q, why, B) => { const L = TITLES[why] ?? TITLES.words; q.title = L[(hash(q.id) + B.day) % L.length]; };
 const note = (q, k, who, day) => { const m = q.mem.find((x) => x.k === k && x.who === who); if (m) { m.n = (m.n ?? 1) + 1; m.day = day; m.told = 0; q.mem = [m, ...q.mem.filter((x) => x !== m)]; } else q.mem = [{ k, who, n: 1, day, told: 0 }, ...q.mem].slice(0, 8); };
@@ -77,7 +85,7 @@ export function choices(save, q, key, o = {}) {
   if (n >= FRIEND) { const F = foeFor(save, key).find((f) => !f.known.includes('weak')); if (F) L.push(['ask', `Ask about ${F.name.split(' ')[0]}`]); } if ((o.bucks ?? 0) >= PAY && q.gave !== B.day) L.push(['give', `Give a present (${PAY} SB)`]); if (o.race) L.push(['dare', 'Challenge them to a race']); L.push(['bye', 'Say goodbye']); return L;
 }
 const line = (q, text) => ({ text, id: voiced(q, text) }), mine = (k, q) => { const L = YOU[k]; const at = (q.said[`you-${k}`] = ((q.said[`you-${k}`] ?? hash(q.id + k)) + 1) % L.length); return { text: `>${L[at]}`, id: null }; };
-const card = (q, key, extra = {}) => ({ id: q.id, tie: tieOf(q, key), morale: q.morale, word: q.foe === key ? rankWord(q) : tieWord(tieOf(q, key)), title: q.foe ? q.title : '', mood: moodWord(q), temper: q.known.includes('temper') ? T(q).name : '', foe: q.foe === key ? q.grade : 0, rate: pitchOf(q), ...extra });
+const card = (q, key, extra = {}) => ({ id: q.id, tie: tieOf(q, key), morale: q.morale, word: q.foe === key ? rankWord(q) : tieWord(tieOf(q, key)), title: q.foe === key ? q.title : '', mood: moodWord(q), temper: q.known.includes('temper') ? T(q).name : '', foe: q.foe === key ? q.grade : 0, rate: pitchOf(q), ...extra });
 const pack = (lines, C, more) => ({ lines: lines.map((l) => l.text), say: lines.map((l) => l.id), bond: C, ...more });
 const REMEMBER = { ram: 'ram', shot: 'shot', gift: 'gift', lost: 'lost', won: 'won', sorry: 'sorry' };
 /** Somebody is spoken to, or steps in your way. Returns what a talk needs: lines, recordings, what can be answered. */
