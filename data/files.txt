@@ -21792,7 +21792,7 @@ b7f4e940bb73c8264338 1381 - get-node.ps1
 b412f2bbfcaf7d8f469d 3001 - get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
 e03833d9ed73a10f9d70 34938 - icon.png
-89012b356594256d45e4 32353 - index.html
+0b6a0a26853b9e0961be 32776 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
 08e041edefff2a621cab 5250 - launch.mjs
 87b13e1299880ed29cd5 2325 - make-mac-app.sh
@@ -22363,7 +22363,7 @@ f4a9fa5f8b875548d31d 21784 - src/track/wonders.js
 3ebbbd394c1c006bb3db 1660 - src/ui/dots.js
 fdd962959fd896daa6b3 7154 - src/ui/flock.js
 4692336b146b54c0baa3 2482 - src/ui/fullscreen.js
-02a7bd9efacf855c1d61 5081 - src/ui/intro.js
+e357919747368da7bec6 7621 - src/ui/intro.js
 00a38a22e2340fbf884c 6905 - src/ui/keys.js
 20ab220983c57405f69c 1517 - src/ui/padArt.js
 e3582dbe5945c1eb5263 3287 - src/ui/pep.js
@@ -22513,6 +22513,7 @@ f21d3e17c5b9894d2b3e 7013 - test/hoops-space.test.mjs
 87143bb43c186cadb822 6984 - test/hoops-touches.test.mjs
 ed3ffe6e804490c24782 4322 - test/humans-only.test.mjs
 79096c9af9dd1e535154 2715 - test/installer.test.mjs
+0582b5eab1d5689bec72 2234 - test/intro.test.mjs
 6bd892ece60d839df144 1517 - test/kept.test.mjs
 70644c9e6b6293fd7be4 1853 - test/keys.test.mjs
 fe30b83c9eb62fd02ef7 1807 - test/killcam.test.mjs
