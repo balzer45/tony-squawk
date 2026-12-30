@@ -3,6 +3,7 @@
 import { LANDS, decks, spare } from './quizPool.js';
 
 export const PALETTE = ['#ff5f6d', '#ff9a3d', '#ff7fd0', '#4fb8ff', '#a884ff', '#58d68d'];
+export const PACK_PICK_COUNT = 3;
 export const CUSTOM_PREFIX = 'custom:';
 export const isCustomSet = (id) => typeof id === 'string' && id.startsWith(CUSTOM_PREFIX);
 
@@ -209,6 +210,13 @@ export function buildPack(name, text, { id, voice = 'voxforge', voiceDir = '', c
     hard: r.hard ?? Math.min(5, Math.floor((idx / Math.max(1, b.items.length)) * 5)),
   })));
 
+  // Preserve every imported category intact so packs can hold unlimited categories and players can pick 3 per game.
+  const byCategory = Object.fromEntries(cats.map((c) => [c.name, c.items.map((r, idx) => ({
+    row: [r.q, r.a, r.wrong, r.note || ''],
+    cat: r.cat,
+    hard: r.hard ?? Math.min(5, Math.floor((idx / Math.max(1, c.items.length)) * 5)),
+  }))]));
+
   const packId = id || `${CUSTOM_PREFIX}${slugOf(cleanName)}-${clipKey(`${cleanName}:${rows.length}:${rows[0].q}`).slice(1, 6)}`;
   const pack = {
     id: packId.startsWith(CUSTOM_PREFIX) ? packId : `${CUSTOM_PREFIX}${packId}`,
@@ -218,11 +226,86 @@ export function buildPack(name, text, { id, voice = 'voxforge', voiceDir = '', c
     voiceDir,
     clips,
     categories: cats.map((c) => c.name),
+    byCategory,
     count: rows.length,
     lands,
     decks: decksOut,
   };
   return { pack, bad };
+}
+
+/** Returns per-category question decks for any pack (including older saved packs without byCategory). */
+export function categoryDecksOf(pack) {
+  if (!pack || typeof pack !== 'object') return {};
+  if (pack.byCategory && typeof pack.byCategory === 'object' && Object.keys(pack.byCategory).length) return pack.byCategory;
+  const out = {}, seen = new Set();
+  for (const deck of pack.decks ?? []) {
+    for (const item of deck ?? []) {
+      const cat = item?.cat || 'Trivia';
+      const qKey = `${cat.toLowerCase()}::${String(item?.row?.[0] ?? '').toLowerCase()}`;
+      if (seen.has(qKey)) continue;
+      seen.add(qKey);
+      (out[cat] ??= []).push(item);
+    }
+  }
+  return out;
+}
+
+/** Returns valid selected category names for a pack (all categories automatically if the pack has <= PACK_PICK_COUNT). */
+export function selectedCategoriesOf(pack, picked = []) {
+  if (!pack || !Array.isArray(pack.categories)) return [];
+  if (pack.categories.length <= PACK_PICK_COUNT) return [...pack.categories];
+  const byLower = new Map(pack.categories.map((c) => [c.toLowerCase(), c]));
+  const out = [];
+  for (const raw of Array.isArray(picked) ? picked : []) {
+    const canon = byLower.get(String(raw ?? '').toLowerCase());
+    if (canon && !out.includes(canon)) out.push(canon);
+    if (out.length >= PACK_PICK_COUNT) break;
+  }
+  return out;
+}
+
+/** True when a custom pack has more than PACK_PICK_COUNT categories and the player still needs to choose 3. */
+export function needsCategoryPick(pack, picked = []) {
+  return !!pack && Array.isArray(pack.categories) && pack.categories.length > PACK_PICK_COUNT && selectedCategoriesOf(pack, picked).length !== PACK_PICK_COUNT;
+}
+
+/** Projects a multi-category custom pack onto Mingo Kingdom's 6 lands using only the chosen categories. */
+export function selectPackCategories(pack, selectedNames) {
+  if (!isValidPack(pack)) return pack;
+  const byCat = categoryDecksOf(pack);
+  const avail = new Map(Object.entries(byCat).map(([k, v]) => [k.toLowerCase(), { name: k, items: v }]));
+  const chosen = [];
+  for (const raw of Array.isArray(selectedNames) ? selectedNames : []) {
+    const entry = avail.get(String(raw ?? '').toLowerCase());
+    if (entry && entry.items.length && !chosen.some((c) => c.name === entry.name)) chosen.push(entry);
+  }
+  if (!chosen.length) return pack;
+
+  // Map chosen categories across all 6 lands (e.g. 3 categories -> 2 lands each, splitting each category's questions evenly).
+  const slotsPerCat = new Map();
+  for (let i = 0; i < 6; i++) {
+    const c = chosen[i % chosen.length];
+    (slotsPerCat.get(c.name) ?? slotsPerCat.set(c.name, []).get(c.name)).push(i);
+  }
+  const lands = Array(6), decksOut = Array(6);
+  for (const c of chosen) {
+    const slots = slotsPerCat.get(c.name);
+    slots.forEach((landIdx, k) => {
+      lands[landIdx] = [c.name, PALETTE[landIdx], shortLabel(c.name)];
+      const split = c.items.length >= slots.length ? c.items.filter((_, idx) => idx % slots.length === k) : c.items;
+      decksOut[landIdx] = split.length ? split : c.items;
+    });
+  }
+  const count = chosen.reduce((sum, c) => sum + c.items.length, 0);
+  return {
+    ...pack,
+    categories: chosen.map((c) => c.name),
+    selectedCategories: chosen.map((c) => c.name),
+    count,
+    lands,
+    decks: decksOut,
+  };
 }
 
 /** Validates a deserialized pack object (from localStorage, server, or LAN). */

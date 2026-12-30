@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { TEMPLATE_CSV, buildPack, clearPacks, clipKey, getPack, landsFor, parseTriviaCSV, registerPack, unregisterPack } from '../src/party/customPack.js';
+import { PACK_PICK_COUNT, TEMPLATE_CSV, buildPack, categoryDecksOf, clearPacks, clipKey, getPack, landsFor, needsCategoryPick, parseTriviaCSV, registerPack, selectPackCategories, selectedCategoriesOf, unregisterPack } from '../src/party/customPack.js';
 import { PartySim } from '../src/party/PartySim.js';
-import { SETUPS, setupOf } from '../src/party/setups.js';
-import { createTalk } from '../src/party/quizTalk.js';
+import { SETUPS, setupOf, setupPick } from '../src/party/setups.js';
+import { createTalk, upcomingCustomLines } from '../src/party/quizTalk.js';
 import { createSaves } from '../saves.mjs';
 import { packLines, writePackFiles } from '../tools/kingdom-pack.mjs';
 
@@ -179,4 +179,134 @@ test('opening video and start screen skip cleanly in debug, probe, skipIntro, an
   assert.equal(shouldPlayIntro(new URLSearchParams('skipIntro=1'), false), false);
   assert.equal(shouldPlayIntro(new URLSearchParams('gpu=probe'), false), false);
   assert.equal(shouldPlayIntro(new URLSearchParams(''), true), false);
+});
+
+test('imports unlimited categories, requires picking 3, and only plays questions from the 3 chosen categories', () => {
+  clearPacks();
+  const rows = ['Category,Question,Correct Answer,Wrong 1,Wrong 2,Wrong 3'];
+  for (let c = 1; c <= 15; c++) {
+    for (let q = 1; q <= 3; q++) {
+      rows.push(`Topic${c},Topic ${c} question ${q}?,Right ${c}-${q},W1,W2,W3`);
+    }
+  }
+  const { pack, bad } = buildPack('Mega Trivia.csv', rows.join('\n'));
+  assert.equal(bad.length, 0);
+  assert.equal(pack.categories.length, 15);
+  assert.equal(pack.count, 45);
+  assert.equal(Object.keys(categoryDecksOf(pack)).length, 15);
+  assert.equal(packLines(pack).length, 90); // all 45 questions + 45 answers across all 15 categories
+
+  registerPack(pack);
+  try {
+    const P = {}, S = SETUPS.kingdom, o = setupOf(P, 'kingdom');
+    S.put(o, 'set', pack.id);
+    assert.equal(needsCategoryPick(pack, o.cats), true);
+    assert.equal(selectedCategoriesOf(pack, o.cats).length, 0);
+
+    // Selecting 1, 2, 3, and attempting a 4th (capped at PACK_PICK_COUNT = 3).
+    S.put(o, 'cats', { names: ['Topic2'], on: true });
+    assert.equal(needsCategoryPick(pack, o.cats), true);
+    S.put(o, 'cats', { names: ['Topic7', 'Topic14'], on: true });
+    assert.equal(needsCategoryPick(pack, o.cats), false);
+    S.put(o, 'cats', { names: ['Topic9'], on: true });
+    assert.deepEqual(o.cats, ['Topic2', 'Topic7', 'Topic14']);
+
+    const pick = setupPick(P, 'kingdom', 'cats', 1);
+    assert.equal(pick.many.flat, true);
+    assert.equal(pick.many.max, PACK_PICK_COUNT);
+    assert.equal(pick.many.rows().length, 15);
+
+    const extra = S.extra(o);
+    assert.deepEqual(extra.trip.pack.categories, ['Topic2', 'Topic7', 'Topic14']);
+    assert.equal(extra.trip.pack.lands.length, 6);
+    assert.ok(extra.trip.pack.decks.every((d) => d.length >= 1));
+    assert.equal(extra.trip.pack.count, 9);
+
+    // Play a full Mingo Kingdom match and verify EVERY asked question comes strictly from the 3 selected categories.
+    const g = new PartySim('kingdom', Array.from({ length: 3 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, look: {}, skill: 0.65 })), { seed: 'PICK3', extra: { trip: { ...extra.trip, len: 'short', clock: 'half' } } });
+    const askedCats = new Set();
+    let n = 0;
+    while (g.phase !== 'done' && n++ < 6e5) {
+      g.step([]);
+      if (g.stage === 'ask' && g.q) askedCats.add(g.q.cat);
+      g.birds.forEach((b) => { b.events.length = 0; });
+      g.marks.length = 0;
+    }
+    assert.equal(g.phase, 'done');
+    assert.ok(askedCats.size >= 1);
+    for (const c of askedCats) assert.ok(['Topic2', 'Topic7', 'Topic14'].includes(c), `unexpected category: ${c}`);
+
+    // Packs with <= 3 categories do not require manual picking.
+    const { pack: small } = buildPack('Small', rows.slice(0, 7).join('\n'));
+    assert.equal(small.categories.length, 2);
+    assert.equal(needsCategoryPick(small, []), false);
+    assert.equal(selectPackCategories(small, small.categories).lands.length, 6);
+  } finally {
+    unregisterPack(pack.id);
+  }
+});
+
+test('voxforge /voice/setup?verify=1 verifies that Kokoro realtime voice AI is downloaded and working', async () => {
+  const { createStudio, serveStudio } = await import('../voxforge.mjs');
+  const { EventEmitter } = await import('node:events');
+  let speakOk = true;
+  const mockFetch = async (u) => {
+    if (u.endsWith('/api/health')) return { ok: true, json: async () => ({ status: 'ok', voices: 37, engines: ['realtime'] }) };
+    if (u.endsWith('/api/voices/custom')) return { ok: true, json: async () => ({ id: 'verify1' }) };
+    if (u.endsWith('/api/game/speak')) return speakOk ? { ok: true, headers: new Headers({ 'content-type': 'audio/wav' }), arrayBuffer: async () => Buffer.alloc(128, 1) } : { ok: false, headers: new Headers() };
+    return { ok: true };
+  };
+  const studio = createStudio('/nowhere', { url: 'http://127.0.0.1:7860', env: { VOXFORGE_DIR: 'off' }, ask: mockFetch });
+  const ask = (url) => new Promise((ok) => {
+    const req = new EventEmitter();
+    req.method = 'GET'; req.url = url; req.headers = { host: 'localhost:5178', 'x-tony-squawk': 'voice' };
+    let out = '';
+    const res = { headersSent: false, writeHead() { this.headersSent = true; return this; }, end(d = '') { out += d; ok(JSON.parse(out || '{}')); } };
+    serveStudio(req, res, studio);
+  });
+  speakOk = false;
+  const badRes = await ask('/voice/setup?verify=1');
+  assert.equal(badRes.state, 'on');
+  assert.equal(badRes.voiceOk, false);
+  assert.match(badRes.voiceReason, /kokoro/i);
+
+  speakOk = true;
+  const okRes = await ask('/voice/setup?verify=1');
+  assert.equal(okRes.state, 'on');
+  assert.equal(okRes.voiceOk, true);
+  assert.equal(okRes.voiceEngine, 'kokoro-realtime');
+});
+
+test('quizTalk lightly pre-generates upcoming custom trivia voices one at a time in the background', async () => {
+  const { pack } = buildPack('Buffer Test', TEMPLATE_CSV);
+  const fetched = [];
+  let activeFetches = 0, maxConcurrent = 0;
+  const audio = {
+    known: new Set(),
+    liveLines: new Map(),
+    has(id) { return this.known.has(id) || this.liveLines.has(id); },
+    live(id, spec) { const k = `^${id}`; this.liveLines.set(k, spec); return k; },
+    fetchLine(id) {
+      fetched.push(id);
+      activeFetches++;
+      maxConcurrent = Math.max(maxConcurrent, activeFetches);
+      return new Promise((ok) => setTimeout(() => { activeFetches--; ok({ live: true, duration: 1 }); }, 5));
+    },
+    say() {},
+    talking() { return false; },
+    quiet() {},
+  };
+  const sim = {
+    phase: 'play', stage: 'roll', no: 1, turn: 0, used: [],
+    birds: [{ pick: -1, pins: [false, false, false, false, false, false] }],
+    trip: { set: pack.id, pack, voice: 'people' },
+    q: null,
+  };
+  assert.equal(upcomingCustomLines(sim, pack, 4).length, 8); // 4 upcoming questions + 4 answers
+  const talk = createTalk(audio, sim);
+  talk.tick(true);
+  await new Promise((ok) => setTimeout(ok, 40));
+  talk.end();
+  assert.ok(fetched.length >= 1, 'starts background pre-generation');
+  assert.equal(maxConcurrent, 1, 'never overlaps background voice generation');
 });

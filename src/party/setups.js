@@ -18,8 +18,9 @@ const mine = (o) => { const L = new Set(o.own); return columns(o.level, 'all').f
 const heard = (w, rows) => { const t = tally([...new Set(rows.map((r) => r[0]))]); return t ? `${w}. ${t}` : w; };
 import { CASES, CHAT, HOW as FHOW } from './fake.js';
 import { CLOCKS, HANDS, SETS, TRIPS } from './kingdom.js';
-import { getPack, listPacks } from './customPack.js';
+import { PACK_PICK_COUNT, categoryDecksOf, getPack, listPacks, selectPackCategories, selectedCategoriesOf } from './customPack.js';
 const kingdomSets = () => ({ ...SETS, ...Object.fromEntries(listPacks().map((p) => [p.id, [p.name, `${p.count} custom questions across ${p.categories.length} ${p.categories.length === 1 ? 'category' : 'categories'}`]])) });
+const kingdomCatRows = (pack) => { const by = categoryDecksOf(pack); return (pack?.categories ?? []).map((c) => { const n = by[c]?.length ?? 0; return [c, c, `${n} question${n === 1 ? '' : 's'}`]; }); };
 import { BOTS, GAB, GAB_IDS, LONG, PACE } from './gab.js';
 import { COURTS as TENNIS_COURTS, LENGTHS as TENNIS_LEN } from './tennis.js';
 import { SHAPES as LINEUPS } from './pitch.js';
@@ -72,9 +73,25 @@ export const SETUPS = {
     extra: (o) => (o.play === 'parlor' ? { film: true, parlor: { how: o.how, cases: o.cases, chat: o.chat, odd: o.odd } } : {}), ok: (o) => !!FIBS[o.play] && !!FHOW[o.how] && !!CASES[o.cases] && !!CHAT[o.chat] && typeof o.odd === 'boolean',
   },
   kingdom: {
-    start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', voice: 'people' }, rows: (o, crew = 1) => { const S = kingdomSets(), custom = !!getPack(o.set); return [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' && !custom ? [] : [['set', 'Subjects', (S[o.set] ?? SETS.park)[0]]]), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : []), ['voice', 'Hosts', VOICES[o.voice][0]]]; },
-    list: (o, k) => (k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['tough', LEVELS.tough[0], LEVELS.tough[1]], ['expert', LEVELS.expert[0], LEVELS.expert[1]]].map(([i, n, w]) => [i, n, getPack(o.set) ? w : heard(w, decks(o.set, i).flat().map((q) => q.row))]) : Object.entries({ set: kingdomSets(), clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])), put(o, k, v) { o[k] = v; },
-    extra: (o) => { const pack = getPack(o.set); return { film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice, ...(pack ? { pack } : {}) } }; }, ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!(SETS[o.set] || getPack(o.set)) && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice],
+    start: { len: 'normal', set: 'park', level: 'hard', clock: 'full', how: 'own', voice: 'people', cats: [] },
+    rows: (o, crew = 1) => { const S = kingdomSets(), pack = getPack(o.set), picked = selectedCategoriesOf(pack, o.cats); return [['level', 'How hard', LEVELS[o.level][0]], ['len', 'How long', TRIPS[o.len][0]], ...(o.level === 'expert' && !pack ? [] : [['set', 'Subjects', (S[o.set] ?? SETS.park)[0]]]), ...(pack && pack.categories.length > PACK_PICK_COUNT ? [['cats', 'Categories', picked.length === PACK_PICK_COUNT ? `${picked.length} of ${pack.categories.length} picked` : `Pick ${PACK_PICK_COUNT} of ${pack.categories.length} (${picked.length}/${PACK_PICK_COUNT})`]] : []), ['clock', 'Time for an answer', CLOCKS[o.clock][0]], ...(crew > 1 ? [['how', 'Controllers', HANDS[o.how][0]]] : []), ['voice', 'Hosts', VOICES[o.voice][0]]]; },
+    many: { cats: { flat: true, max: PACK_PICK_COUNT, rows: (o) => kingdomCatRows(getPack(o.set)), has: (o, v) => selectedCategoriesOf(getPack(o.set), o.cats).includes(v), head: (o) => { const pack = getPack(o.set), picked = selectedCategoriesOf(pack, o.cats), n = picked.length, total = pack?.categories?.length ?? 0; return n === PACK_PICK_COUNT ? `${n} of ${PACK_PICK_COUNT} categories selected (${picked.join(', ')}). Ready to play!` : `${n} of ${PACK_PICK_COUNT} categories selected from ${total}. Pick ${PACK_PICK_COUNT - n} more to play.`; } } },
+    list: (o, k) => (k === 'cats' ? kingdomCatRows(getPack(o.set)) : k === 'len' ? ['short', 'normal', 'long'].map((i) => [i, TRIPS[i][0], TRIPS[i][1]]) : k === 'level' ? [['easy', LEVELS.easy[0], LEVELS.easy[1]], ['hard', LEVELS.hard[0], 'Every pin you win makes your next question harder'], ['tough', LEVELS.tough[0], LEVELS.tough[1]], ['expert', LEVELS.expert[0], LEVELS.expert[1]]].map(([i, n, w]) => [i, n, getPack(o.set) ? w : heard(w, decks(o.set, i).flat().map((q) => q.row))]) : Object.entries({ set: kingdomSets(), clock: CLOCKS, how: HANDS, voice: VOICES }[k]).map(([i, [n, w]]) => [i, n, w])),
+    put(o, k, v) {
+      if (k === 'cats') {
+        const pack = getPack(o.set), cur = selectedCategoriesOf(pack, o.cats);
+        if (Array.isArray(v)) { o.cats = selectedCategoriesOf(pack, v); return; }
+        if (v?.names) {
+          const next = v.on ? [...cur, ...v.names.filter((n) => !cur.includes(n))] : cur.filter((n) => !v.names.includes(n));
+          o.cats = selectedCategoriesOf(pack, next);
+        }
+        return;
+      }
+      o[k] = v;
+      if (k === 'set') { const pack = getPack(o.set); o.cats = pack && pack.categories.length <= PACK_PICK_COUNT ? [...pack.categories] : selectedCategoriesOf(pack, o.cats); }
+    },
+    extra: (o) => { const pack = getPack(o.set), picked = selectedCategoriesOf(pack, o.cats), active = pack && (pack.categories.length <= PACK_PICK_COUNT || picked.length === PACK_PICK_COUNT) ? selectPackCategories(pack, picked) : pack; return { film: true, trip: { len: o.len, set: o.set, level: o.level, clock: o.clock, how: o.how, voice: o.voice, ...(active ? { pack: active } : {}) } }; },
+    ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!(SETS[o.set] || getPack(o.set)) && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice] && Array.isArray(o.cats) && o.cats.every((c) => typeof c === 'string'),
   },
   hoops: {
     start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'croakers', control: 'team', calls: 'full', cast: 'league', level: 'pro' },
@@ -127,7 +144,7 @@ export function setupOf(P, id) { const S = SETUPS[id]; if (!S) return null; cons
 /** The rows of the card. act: the name of the click handler, which gets the row's key. */
 export const setupRows = (P, id, crew, act = 'deal', skip = []) => (SETUPS[id] ? SETUPS[id].rows(setupOf(P, id), crew).filter(([k]) => !skip.includes(k)).map(([k, n, v]) => optRow(n, v, act, k, SETUPS[id].list(P[id], k, crew).length < 3)).join('') : '');
 /** One row of the card as a list to choose from, for pickOne. */
-export const setupPick = (P, id, k, crew) => ({ title: [...SETUPS[id].rows(setupOf(P, id), crew), ...SETUPS[id].rows({ ...SETUPS[id].start }, crew)].find((q) => q[0] === k)[1], rows: () => SETUPS[id].list(setupOf(P, id), k, crew), many: SETUPS[id].many?.[k] && { rows: (shelf) => SETUPS[id].many[k].rows(setupOf(P, id), shelf), has: (v) => SETUPS[id].many[k].has(setupOf(P, id), v), head: () => SETUPS[id].many[k].head(setupOf(P, id)) }, now: () => setupOf(P, id)[k], set: (v) => SETUPS[id].put(setupOf(P, id), k, v) });
+export const setupPick = (P, id, k, crew) => ({ title: [...SETUPS[id].rows(setupOf(P, id), crew), ...SETUPS[id].rows({ ...SETUPS[id].start }, crew)].find((q) => q[0] === k)[1], rows: () => SETUPS[id].list(setupOf(P, id), k, crew), many: SETUPS[id].many?.[k] && { flat: !!SETUPS[id].many[k].flat, max: SETUPS[id].many[k].max ?? 0, rows: (shelf) => SETUPS[id].many[k].rows(setupOf(P, id), shelf), has: (v) => SETUPS[id].many[k].has(setupOf(P, id), v), head: () => SETUPS[id].many[k].head(setupOf(P, id)) }, now: () => setupOf(P, id)[k], set: (v) => SETUPS[id].put(setupOf(P, id), k, v) });
 /** What the player asked for, for whichever game is about to start alone. */
 export const armsOf = (P, id) => (SETUPS[id] ? { ...setupOf(P, id) } : id === 'ops' || id === 'royale' ? { ...P[id] } : undefined);
 /** Box scores and scorecards on a results card. */

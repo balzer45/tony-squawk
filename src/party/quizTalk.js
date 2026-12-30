@@ -87,22 +87,105 @@ export function cue(s, once) {
   if (st === 'tell') { const hit = s.birds.some((b) => b.tried && b.pick === q.ok), hers = guest(q.q), was = answerLine(q.four[q.ok], q.q); return hit ? [once(q.twice ? 'bigWin' : s.show?.how === 'each' ? 'kRight' : 'right')] : !last ? [once(hers ? 'qNobody' : 'nobody'), was] : [once(q.twice ? 'bigLoss' : hers ? 'qWas' : 'was'), was]; }
   return null;
 }
+/** Picks up to `limit` unasked question/answer line pairs from a custom pack, prioritizing reachable/uncollected lands. */
+export function upcomingCustomLines(s, pack, limit = 4) {
+  if (!pack?.decks?.length) return [];
+  const usedIds = new Set(s.used ?? []), curQ = s.q?.q ?? '';
+  const turnBird = s.birds?.[s.turn];
+  const landOrder = [];
+  const pushLand = (l) => { if (Number.isInteger(l) && l >= 0 && l < pack.decks.length && !landOrder.includes(l)) landOrder.push(l); };
+  if (turnBird?.pins) turnBird.pins.forEach((has, l) => { if (!has) pushLand(l); });
+  for (let l = 0; l < pack.decks.length; l++) pushLand(l);
+
+  // Round-robin across prioritized lands so all active categories get buffered evenly.
+  const perLand = landOrder.map((l) => (pack.decks[l] ?? []).map((item, idx) => ({ item, id: l * 100000 + idx })).filter(({ item, id }) => !usedIds.has(id) && item?.row?.[0] && item.row[0] !== curQ));
+  const lines = [], seenQ = new Set();
+  let round = 0, added = 0;
+  while (added < limit) {
+    let any = false;
+    for (const list of perLand) {
+      if (round >= list.length) continue;
+      any = true;
+      const { row: [q, a] } = list[round].item;
+      if (seenQ.has(q)) continue;
+      seenQ.add(q);
+      lines.push(clueLine(q), answerLine(a, q));
+      if (++added >= limit) break;
+    }
+    if (!any) break;
+    round++;
+  }
+  return lines;
+}
+
+const PREFETCH_AHEAD = 4, PREFETCH_GAP_MS = 350;
+
 /** Speaks for one show. Whatever has no recording, as the newest clues do, is babbled; and everything is, for those who chose that. */
 export function createTalk(audio, s) {
-  let at = ''; const V = createVoice(audio), all = (s.show ?? s.trip)?.voice === 'babble', pack = s.trip?.pack ?? null, once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
+  let at = '', inFlight = false, stopped = false, babbleOnly = false, nextAt = 0, timer = null;
+  const queued = new Set();
+  const V = createVoice(audio), all = (s.show ?? s.trip)?.voice === 'babble', pack = s.trip?.pack ?? null, once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
   const id = ([v, t]) => {
     const k = clip(v, t);
     if (!all && audio.has?.(k)) return k;
     if (!all && pack && audio.live) { const f = pack.clips?.[clipKey(t)], url = f && pack.voiceDir ? `${pack.voiceDir}${f}` : ''; return audio.live(k, { who: v, text: t, url }); }
     return audio.mumble?.(k, v, t) ?? k;
   };
+  /** Lightly pre-generates upcoming custom trivia lines one at a time in the background so questions speak without lag. */
+  const pump = () => {
+    if (stopped || babbleOnly || !pack || all || !audio.live || !audio.fetchLine || inFlight || V.busy) return;
+    const wait = nextAt - Date.now();
+    if (wait > 0) {
+      if (!timer) { timer = setTimeout(() => { timer = null; pump(); }, wait); timer.unref?.(); }
+      return;
+    }
+    const candidates = upcomingCustomLines(s, pack, PREFETCH_AHEAD);
+    let nextKey = null;
+    for (const line of candidates) {
+      const k = id(line);
+      if (k && !queued.has(k) && audio.has?.(k)) { nextKey = k; break; }
+    }
+    if (!nextKey) return;
+    queued.add(nextKey);
+    inFlight = true;
+    const res = audio.fetchLine(nextKey);
+    if (res && typeof res.then === 'function') {
+      res.then((buf) => {
+        inFlight = false;
+        if (stopped) return;
+        if (buf && buf.live === false) { babbleOnly = true; return; }
+        nextAt = Date.now() + PREFETCH_GAP_MS;
+        timer = setTimeout(() => { timer = null; pump(); }, PREFETCH_GAP_MS);
+        timer.unref?.();
+      }, () => { inFlight = false; });
+    } else {
+      inFlight = false;
+    }
+  };
   return {
     get busy() { return V.busy; },
     tick(live) {
       // The welcome runs on over the first board, and "anybody else?" waits for "no, I am sorry".
-      const now = s.phase === 'play' ? `${s.no}` : s.phase; if ((live || s.phase === 'done') && now !== at) { at = now; const L = cue(s, once), busy = V.busy; if (busy && s.stage === 'board' && s.round < 2 && s.phase === 'play') { if (!s.trip && s.show?.intro !== false) V.add([id(once(s.show?.topic === 'own' && s.show?.own?.length ? 'dOwn' : 'dHello'))].filter((k) => audio.has?.(k))); } else if (L) { const more = L.map(id).filter((k) => audio.has?.(k)); if (busy && s.stage === 'open') V.add(more); else V.say(more); if (pack && s.stage === 'ask' && s.q) audio.fetchLine?.(id(answerLine(s.q.four[s.q.ok], s.q.q))); } }
+      const now = s.phase === 'play' ? `${s.no}` : s.phase;
+      if ((live || s.phase === 'done') && now !== at) {
+        at = now;
+        const L = cue(s, once), busy = V.busy;
+        if (busy && s.stage === 'board' && s.round < 2 && s.phase === 'play') {
+          if (!s.trip && s.show?.intro !== false) V.add([id(once(s.show?.topic === 'own' && s.show?.own?.length ? 'dOwn' : 'dHello'))].filter((k) => audio.has?.(k)));
+        } else if (L) {
+          const more = L.map(id).filter((k) => audio.has?.(k));
+          more.forEach((k) => queued.add(k));
+          if (busy && s.stage === 'open') V.add(more); else V.say(more);
+          if (pack && s.stage === 'ask' && s.q) {
+            const ansKey = id(answerLine(s.q.four[s.q.ok], s.q.q));
+            queued.add(ansKey);
+            audio.fetchLine?.(ansKey);
+          }
+        }
+      }
       V.tick(s.phase === 'done');
+      if (live && s.phase !== 'done') pump();
     },
-    end() { V.end(); },
+    end() { stopped = true; if (timer) { clearTimeout(timer); timer = null; } V.end(); },
   };
 }

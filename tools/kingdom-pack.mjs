@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TEMPLATE_CSV, buildPack, clipKey } from '../src/party/customPack.js';
+import { PACK_PICK_COUNT, TEMPLATE_CSV, buildPack, categoryDecksOf, clipKey } from '../src/party/customPack.js';
 import { createStudio } from '../voxforge.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -13,10 +13,11 @@ const PACKS_DIR = path.join(ROOT, 'data', 'custom-packs');
 const HOST_VOICE = { blend: { bm_george: 0.65, am_michael: 0.35 }, speed: 1.02, pitch: 0, low: true, british: false };
 const tail = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`);
 
-/** Collects every unique spoken line (questions + correct answers) from a built pack. */
+/** Collects every unique spoken line (questions + correct answers) across all categories in a built pack. */
 export function packLines(pack) {
   const seen = new Map();
-  for (const deck of pack.decks) {
+  const sources = pack.byCategory ? Object.values(pack.byCategory) : pack.decks;
+  for (const deck of sources) {
     for (const { row: [q, a] } of deck) {
       for (const raw of [tail(q), tail(a)]) {
         const k = clipKey(raw);
@@ -94,10 +95,11 @@ async function main() {
   if (!pack) { console.log('No valid questions found. Nothing written.'); process.exit(1); }
 
   const lines = packLines(pack);
+  const byCat = categoryDecksOf(pack);
   console.log(`\nPack: ${pack.name} (${pack.id})`);
   console.log(`Questions: ${pack.count} across ${pack.categories.length} categories (${lines.length} spoken lines)`);
-  console.log('Board lands (auto-sorted):');
-  pack.lands.forEach(([full, color], i) => console.log(`  ${i + 1}. ${full} [${color}] — ${pack.decks[i].length} questions`));
+  console.log(pack.categories.length > PACK_PICK_COUNT ? `Categories (players pick ${PACK_PICK_COUNT} per game):` : 'Categories:');
+  pack.categories.forEach((c, i) => console.log(`  ${i + 1}. ${c} — ${byCat[c]?.length ?? 0} questions`));
   if (opts.plan) return;
 
   const slug = pack.id.replace(/^custom:/, '');

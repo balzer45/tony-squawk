@@ -14,6 +14,17 @@ export function createPicker(ctx) {
    */
   /** As many as you like, from a long list in chapters. rows(): the chapters, [[id, name, how many]]. many: { rows(chapter): [[value, name, note]], has(value), head(): a line about what is picked }. set({ names, on }): tick or untick these. */
   function pickMany({ title, rows, many, set, back }) {
+    if (many.flat) {
+      const S = ctx.show(() => {
+        const L = many.rows(), picked = L.filter(([v]) => many.has(v)).length, full = many.max > 0 && picked >= many.max;
+        const hint = many.max > 0
+          ? `Tick ${many.max}, then press ${backWords(ctx.families())} or Esc to go back.`
+          : `Tick as many as you want, then press ${backWords(ctx.families())} or Esc to go back.`;
+        return [`<section class="card mid tall pick"><h2>${title}</h2><p>${many.head()}</p><p class="hint">${hint}</p><div class="pair">${many.max > 0 ? '' : '<button data-do="all">Tick all</button>'}<button data-do="none">Clear</button></div><div class="ticks" role="group" aria-label="${title}">${L.map(([v, n, note], i) => { const on = many.has(v); return `<button class="tick" role="checkbox" aria-checked="${on}" data-do="take" data-arg="${i}"${i ? '' : ' data-first'}${!on && full ? ' aria-disabled="true"' : ''}><i class="box"></i><span>${n}</span>${note ? `<small>${note}</small>` : ''}</button>`; }).join('')}</div><div class="stack done"><button class="main" data-do="back">Done</button></div></section>`,
+          { take: (i) => { const v = L[+i][0], on = !many.has(v); if (on && full) return; set({ names: [v], on }); if (S.on()) S.redraw(); }, all: () => { set({ names: L.map((r) => r[0]), on: true }); if (S.on()) S.redraw(); }, none: () => { set({ names: L.map((r) => r[0]), on: false }); if (S.on()) S.redraw(); }, back: () => (back ? back() : S.before()) }];
+      });
+      return;
+    }
     const shelf = (id, name) => { const S = ctx.show(() => { const L = many.rows(id); return [`<section class="card mid tall pick"><h2>${name}</h2><p>${many.head()}</p><p class="hint">Tick as many as you want, then press ${backWords(ctx.families())} or Esc to go back.</p><div class="pair"><button data-do="all">Tick all</button><button data-do="none">Clear</button></div><div class="ticks" role="group" aria-label="${name}">${L.map(([v, n, note], i) => `<button class="tick" role="checkbox" aria-checked="${many.has(v)}" data-do="take" data-arg="${i}"${i ? '' : ' data-first'}><i class="box"></i><span>${n}</span>${note ? `<small>${note}</small>` : ''}</button>`).join('')}</div><div class="stack done"><button class="main" data-do="back">Done</button></div></section>`,
       { take: (i) => { const v = L[+i][0]; set({ names: [v], on: !many.has(v) }); if (S.on()) S.redraw(); }, all: () => { set({ names: L.map((r) => r[0]), on: true }); if (S.on()) S.redraw(); }, none: () => { set({ names: L.map((r) => r[0]), on: false }); if (S.on()) S.redraw(); }, back: () => S.before() }]; }); };
     const T = ctx.show(() => { const R = rows(); return [`<section class="card mid tall pick"><h2>${title}</h2><p>${many.head()}</p><div class="stack">${R.map(([id, n, note], i) => optRow(n, note, 'shelf', i)).join('')}</div><div class="stack done"><button data-do="none">Clear all</button><button class="main" data-do="back">Done</button></div></section>`,
