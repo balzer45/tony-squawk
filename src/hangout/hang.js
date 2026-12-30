@@ -9,6 +9,7 @@ import { cityRooms } from './cityRooms.js';
 import { bite, doorNear, enter, floorIn, forget, hold as walled, indoors, settle } from '../resort/rooms.js';
 import { drive } from './drive.js';
 import { coverStep, findCover, leave, modeHold } from './cover.js';
+import { punch, fightStep } from './fight.js';
 import { armed, arms, outCold, troubleInit, troubleStep } from './trouble.js';
 import { folkInit, folkStep, greet, nearFolk, theFolk, lifeOf, upset } from './townsfolk.js';
 import { farOf } from './actKit.js';
@@ -39,7 +40,7 @@ function aground(b) { const low = b.x > HILL.x0 && b.z > HILL.z0 ? hillAt(b.x, b
 export function nearest(s, b) {
   let best = null, bd = 1; const P = s.place, try1 = (kind, id, label, x, z, r) => { const d = hyp(b.x - x, b.z - z) / r; if (d < bd) { bd = d; best = { kind, id, label }; } };
   { const [x, z, r] = P.spots.board; try1('spot', 'board', NAMES.board, x, z, r); } for (const c of P.cabinets) try1('game', c.id, `Play ${cabinetName(c.id)}`, c.x + Math.sin(c.turn) * 1.6, c.z + Math.cos(c.turn) * 1.6, 1.7);
-  s.folk.forEach((n, i) => { if (n.busy < 0 && Math.abs(n.y - b.y) < 1.5) try1('folk', i, `Talk to ${n.name}`, n.x, n.z, 2.9); });
+  s.folk.forEach((n, i) => { if (n.busy < 0 && Math.abs(n.y - b.y) < 1.5) try1('folk', i, `Talk to ${n.name}`, n.x, n.z, 3.5); });
   nearThings(s, b, try1); const X = actOf(s); if (X) try1('act', P.id, X.call, X.at[0], X.at[1], X.at[2]); if (P.city) { nearFolk(s, b, try1); nearEgg(s, b, try1); nearVenue(s, b, try1); const D = s.map && b.grounded && !(b.rest > 0) ? doorNear(s, b) : null; if (D && D.d / 6 < bd) { bd = D.d / 6;   /* somebody walking past does not get between you and the handle */ best = { kind: 'door', id: D.door, label: `Go in: ${s.map.rooms[D.door].name}` }; } }
   if (!best && b.grounded && b.y > -0.2 && b.y < 1.2) { const d = hyp(b.x - s.pool.x, b.z - s.pool.z); if (d < s.pool.r + 2.4 && d > s.pool.r - 0.4) best = { kind: 'fish', id: 0, label: 'Go fishing' }; }
   return best;
@@ -142,7 +143,7 @@ export const HANG = {
   own(s, b, inp, dt) {
     if (b.rest > 0) b.rest -= dt; if (b.toy > 0) b.toy -= dt; if (inside(b)) return within(s, b, inp, dt); if ((b.room ?? null) !== null) forget(b); if (b.told && (b.told.t -= dt) <= 0) b.told = null;
     if (b.act) return actOwn(s, b, inp, dt, HANG, lookRound);
-    if (s.place.city) { if (outCold(s, b, dt)) return; if (!b.rod && !b.talk && !b.slam && !b.ride && !carries(s, b)) { if (!b.job) inp = modeHold(s, b, inp, dt); arms(s, b, inp, dt); if (b.ko) return; const near = !b.race && !b.cover && inp.r1 && !!findCover(s, b, inp.wx, inp.wz); inp = steady(b, inp); if (near || b.cover) inp = { ...inp, dash: !!inp.circle }; } else if (b.cover) leave(b); }
+    if (s.place.city) { if (outCold(s, b, dt)) return; if (!b.rod && !b.talk && !b.slam && !b.ride && !carries(s, b)) { if (!b.job) inp = modeHold(s, b, inp, dt); arms(s, b, inp, dt); if (!onCourt(s, b, 1.4)) punch(b, inp, s.time); if (b.ko) return; const near = !b.race && !b.cover && inp.r1 && !!findCover(s, b, inp.wx, inp.wz); inp = steady(b, inp); if (near || b.cover) inp = { ...inp, dash: !!inp.circle }; } else if (b.cover) leave(b); }
     const use = !!(inp.sq || inp.fire), hit = use && !b.was, go = inp.jump && !b.held.jump, off = (inp.dash || inp.circle) && !b.held.dash; b.was = use; if (riding(s, b, inp, dt, hit)) return lookRound(b, inp, dt);
     if (s.place.city && !b.rod && !b.talk && !b.slam && !carries(s, b) && !onFoot(s, b) && drive(s, b, inp, dt, HANG)) { const busy = working(s, b, false, dt); b.near = b.grounded && b.speed < 7 ? nearest(s, b) : null; if (hit && b.near && !busy) { if (!['thing', 'citizen'].includes(b.near.kind) && b.race) { b.spare = b.race.tank; b.race = null; } return meet(s, b, inp); } return passing(s, b, dt); }
     // the camera: right stick turns it; without one it swings gently after you
@@ -166,7 +167,7 @@ export const HANG = {
     if (s.place.city && !mine && coverStep(s, b, inp, dt)) return; stroll(s, b, inp, dt); face(b, dt); passing(s, b, dt);
   },
   step(s, dt) {
-    if (s.place.city) { settle(s); folkStep(s, dt); socialStep(s, dt); troubleStep(s, dt); } actStep(s, dt); toysStep(s, dt, (o, r) => { let hit = false; for (const q of s.solids) if (q.h > o.y + 0.5 && q.from < o.y + 1 && Math.abs(q.x - o.x) < 30 && pushOut(o, q, r)) hit = true; if (s.place.city) return hit; const d = hyp(o.x, o.z), R = s.place.r - r; if (d > R) { o.x *= R / d; o.z *= R / d; hit = true; } return hit; }); ballStep(s, s.court, dt); swim(s, dt); for (const b of s.birds) if (b.y < -0.2) for (const f of s.fish) if (f.shy < 1 && !s.birds.some((o) => o.rod?.fish === f.id && o.rod.st === 'fight') && hyp(f.x - b.x, f.z - b.z) < 2.6) { f.shy = 3; f.by = -1; f.v = 5; f.t = 1.2; f.a = Math.atan2(f.x - b.x, f.z - b.z); }
+    if (s.place.city) { settle(s); folkStep(s, dt); fightStep(s, dt); socialStep(s, dt); troubleStep(s, dt); } actStep(s, dt); toysStep(s, dt, (o, r) => { let hit = false; for (const q of s.solids) if (q.h > o.y + 0.5 && q.from < o.y + 1 && Math.abs(q.x - o.x) < 30 && pushOut(o, q, r)) hit = true; if (s.place.city) return hit; const d = hyp(o.x, o.z), R = s.place.r - r; if (d > R) { o.x *= R / d; o.z *= R / d; hit = true; } return hit; }); ballStep(s, s.court, dt); swim(s, dt); for (const b of s.birds) if (b.y < -0.2) for (const f of s.fish) if (f.shy < 1 && !s.birds.some((o) => o.rod?.fish === f.id && o.rod.st === 'fight') && hyp(f.x - b.x, f.z - b.z) < 2.6) { f.shy = 3; f.by = -1; f.v = 5; f.t = 1.2; f.a = Math.atan2(f.x - b.x, f.z - b.z); }
     for (const n of s.folk) {
       let near = null, nd = 5.5; for (const b of s.birds) { const d = hyp(b.x - n.x, b.z - n.z); if (d < nd) { nd = d; near = b; } } const turn = (a, k) => { n.psi += wrapAngle(a - n.psi) * Math.min(1, k * dt); };
       if (n.busy >= 0) { const b = s.birds[n.busy]; n.speed = 0; turn(Math.atan2(b.x - n.x, b.z - n.z), 7); continue; }

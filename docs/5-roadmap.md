@@ -155,6 +155,7 @@
 | 149. Local replies for city birds | Optional Qwen3.5 4B, shorter in-character replies, a shared ten-second text budget, and voice reuse by bird and mood. | test/chat.test.mjs, test/voice-wait.test.mjs |
 | 150. Offline city conversations | 2,208 combinations plus life and memory answers. The host answers LAN guests. Generated voices start with the text. | test/offline.test.mjs, test/lan-campaign.test.mjs, test/voice-wait.test.mjs |
 | 151. Relationship bars and radar | Neutral until the bar fills. Per-player race badges and offscreen directions. | test/map-people.test.mjs |
+| 152. City fights and PvP | Wing punches, hostile full foes, wider interaction range, host controls for punch and weapon damage. | test/fight.test.mjs, test/city.test.mjs, test/lan-campaign.test.mjs |
 
 ## Next
 

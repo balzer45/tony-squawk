@@ -62,7 +62,7 @@ test('with three computers in a team game, everybody drives their own bird', () 
 test('crib night seats everybody who is there', () => { for (const rooms of [[['Ann']], [['Ann', 'Bob', 'Cat'], ['Dot']]]) for (const crew of [1, 4]) { const { t } = house(crew, ...rooms), { field } = cribMatch(t); assert.equal(field.filter((e) => e.human >= 0).length, t.crew); assert.equal(field.length, 12); assert.equal(new Set(field.map((e) => e.key)).size, 12); } });
 
 /** The same hangout on both sides, each built from its own copy of the campaign. */
-function hangout(li, delay, secs, hands) {
+function hangout(li, delay, secs, hands, local = () => REST) {
   const { save, t } = house(2, ['Ann', 'Bob']); C.LEAGUES.slice(0, li).forEach((l) => l.events.forEach((e) => { save.events[e.id] = { runs: 1, best: 1, won: 1 }; })); const there = cleanTable(cable(viewOf(t, C.keyOf)), SLOTS), found = [];
   const make = (s, seats, got) => new PartySim('hang', s.players.map((p, i) => ({ key: C.keyOf(s, i), name: p.name, human: seats[i], mods: C.modsFor(p.upgrades) })), { game: HANG, seed: 5, extra: { place: PLACES[li], folk: folkOf(s, li), found: got, chat: (m, b) => chatWith(s, li, m, b.id) } });
   const clock = { t: 1 }, real = performance.now; performance.now = () => clock.t * 1000;
@@ -72,7 +72,7 @@ function hangout(li, delay, secs, hands) {
     const H = new HostWire(A, [{ peer: 1, seat: 0 }, { peer: 1, seat: 1 }], post('B')), G = new GuestWire(B, 1, post('A')); B.wire = G; let far = 0, wild = false; const heard = [];
     for (let i = 0; i < secs * 60; i++) {
       G.predict(B, 1 / 60); wild ||= B.view.some((v) => !Number.isFinite(v.x + v.z + v.view)); clock.t += 1 / 60; while (mail.length && mail[0].at <= clock.t) { const m = mail.shift(), d = JSON.parse(m.text); if (m.to === 'B') G.heard(d); else H.heard(1, d.n, d.p, d.s); }
-      A.snap(); A.sim.step(H.inputs([{ ...REST }, { ...REST }])); H.push(A.sim.birds.map((b) => b.events.splice(0)), A.sim.marks.splice(0), 1 / 60); G.pull(B, 1 / 60, [hands(i / 60, A.sim), { ...REST, my: 0.6 }], true, B.sim.birds.map(() => [])); B.build();
+      A.snap(); A.sim.step(H.inputs([{ ...REST, ...local(i / 60) }, { ...REST }])); H.push(A.sim.birds.map((b) => b.events.splice(0)), A.sim.marks.splice(0), 1 / 60); G.pull(B, 1 / 60, [hands(i / 60, A.sim), { ...REST, my: 0.6 }], true, B.sim.birds.map(() => [])); B.build();
       heard.push(...B.sim.birds.filter((b) => b.talk).map((b) => b.name)); if (i > 60) far = Math.max(far, ...[2, 3].map((k) => Math.hypot(B.view[k].x - A.sim.birds[k].x, B.view[k].z - A.sim.birds[k].z)));
     }
     return { A: A.sim, B: B.sim, far, wild, bytes: bytes / (secs * 60), heard: new Set(heard) };
@@ -106,4 +106,28 @@ test('a LAN guest receives the same offline answer and bird identity as the host
   const line = B.birds[2].talk;
   assert.deepEqual(line.lines, answer.lines); assert.equal(line.bond.id, q.id);
   assert.equal(line.who.name, q.name); assert.equal(line.live, true);
+});
+
+test('city host and guest trade punches with the host damage scale', () => {
+  const { A, B } = hangout(9, 0.02, 2, (t, s) => {
+    if (!t) {
+      s.pvp = { melee: 50, guns: 0 };
+      [s.birds[0], s.birds[2]].forEach((b, i) => { s.spawnAt(b, 0, 130 + i * 1.6, i * Math.PI); b.view = b.psi = i * Math.PI; });
+    }
+    return { ...REST, l1: t > 0.3 && t < 0.45 };
+  }, t => ({ l1: t > 0.9 && t < 1.05 }));
+  for (const s of [A, B]) for (const i of [0, 2]) assert.equal(s.birds[i].hp, 90);
+});
+
+test('host and guest can both shoot and the host can turn damage off mid-session', () => {
+  const { A, B } = hangout(9, 0.02, 3, (t, s) => {
+    if (t === 0 || t === 1 || t === 2) {
+      s.pvp = t === 2 ? null : { melee: 0, guns: 200 };
+      const [a, b] = t === 1 ? [s.birds[0], s.birds[2]] : [s.birds[2], s.birds[0]];
+      s.spawnAt(a, 0, 130, 0); s.spawnAt(b, -1.75, 138, Math.PI);
+      a.view = a.psi = 0; a.arm.out = true; a.tilt = 0.15;
+    }
+    return { ...REST, r2: (t > 0.3 && t < 0.38) || (t > 2.3 && t < 2.38) };
+  }, t => ({ r2: t > 1.3 && t < 1.38 }));
+  for (const s of [A, B]) for (const i of [0, 2]) assert.equal(s.birds[i].hp, 54);
 });

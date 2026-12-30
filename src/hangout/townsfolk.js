@@ -85,7 +85,7 @@ export function folkStep(s, dt) {
     if (b.act || b.ride) continue; const fast = b.speed > 9; b.stunt = !b.grounded && b.race ? Math.max(b.stunt ?? 0, b.airTime) : b.stunt ?? 0;
     for (const [, i] of around(s, b.x, b.z, fast ? 24 : 12, 10)) {
       const w = s.wild[i], F = theFolk()[i]; if (!w) place(s, V, i); const dx = V.x[i] - b.x, dz = V.z[i] - b.z, d = hyp(dx, dz) || 1e-3; if (w?.st === 'down' || w?.st === 'gone' || (w?.y ?? 0) > 1 || b.y > 2.2) continue;
-      if (d < 1.25) { if (fast) { const k2 = Math.min(1.15, b.speed / 26); upset(s, i, 'down', { dx: b.vx * 0.55 * k2 + (dx / d) * 3, dz: b.vz * 0.55 * k2 + (dz / d) * 3, vy: 4 + b.speed * 0.13 }); b.rams = 1; if (b.human >= 0) s.grudge?.(i, b, 'ram', s.rng.range(0, 1)); s.mark('bowled', V.x[i], 1.4, V.z[i], { i, voice: F.voice }); s.tell(b, 'bump', { force: 0.6 }); b.vx *= 0.82; b.vz *= 0.82; for (const [, j] of around(s, b.x, b.z, 17, 6)) if (j !== i && !s.wild[j]) upset(s, j, 'gawk', { a: Math.atan2(V.x[i] - V.x[j], V.z[i] - V.z[j]), quiet: s.rng.range(0, 1) > 0.45 }); } else { const over = 1.25 - d; b.x -= (dx / d) * over * 0.6; b.z -= (dz / d) * over * 0.6; if (!w && b.speed > 3 && !F.fast) upset(s, i, 'huff', { a: Math.atan2(-dx, -dz) }); } continue; }
+      if (d < 1.25) { const over = 1.25 - d; b.x -= (dx / d) * over * 0.6; b.z -= (dz / d) * over * 0.6; if (!w && b.speed > 3 && !F.fast) upset(s, i, 'huff', { a: Math.atan2(-dx, -dz) }); continue; }
       if (fast && !w && !F.fast) { const v = b.speed, ahead = (dx * b.vx + dz * b.vz) / v, side = (dx * b.vz - dz * b.vx) / v; if (ahead > 0 && ahead < v * 0.62 && Math.abs(side) < 2) { const k2 = Math.sign(side || 1); upset(s, i, 'leap', { dx: (b.vz / v) * k2 * 7.5, dz: (-b.vx / v) * k2 * 7.5, vy: 4.4, quiet: s.rng.range(0, 1) > 0.55 }); s.mark('yelp', V.x[i], 2, V.z[i], { voice: F.voice }); } }
       else if (!w && b.finished && d < 9 && !F.fast) upset(s, i, 'dance', { a: Math.atan2(-dx, -dz), quiet: s.rng.range(0, 1) > 0.35 });
     }
@@ -103,14 +103,14 @@ export function folkStep(s, dt) {
     else if (w.st === 'flee') { if (w.t > (w.long ?? 7)) { w.dx = w.dz = 0; next('back', { quiet: true }); } else if (w.t - (w.turn ?? 0) > 1.1) { w.turn = w.t; const a = Math.atan2(w.dx, w.dz) + s.rng.range(-0.5, 0.5); w.dx = Math.sin(a) * 6.4; w.dz = Math.cos(a) * 6.4; w.a = a; } }
     else if (w.st === 'back') { // on the way back to where they were interrupted
       dayOf(F, w.c, tmp); const dx = tmp.x - w.x, dz = tmp.z - w.z, d = hyp(dx, dz); if (d < 0.5 || (w.t > 9 && !s.birds.some((b) => hyp(b.x - w.x, b.z - w.z) < 70)) || w.t > 40) { home(s, i, w); continue; } w.v = Math.min(3.4, d * 3); const a = Math.atan2(dx, dz) + (w.side ?? 0); w.a += wrapAngle(a - w.a) * Math.min(1, 8 * dt); w.x += Math.sin(a) * w.v * dt; w.z += Math.cos(a) * w.v * dt; if (cityWalls(w, 0.5)) w.side = (w.side ?? 0) + dt * 5 * (i % 2 ? 1 : -1); else w.side = (w.side ?? 0) * Math.exp(-0.7 * dt);
-    } else if (w.t > (w.st === 'dance' && w.long ? w.long : GONE[w.st] ?? 3)) { if (w.st === 'down') next('up', { y: 0 }); else if (F.fast && w.st !== 'up') home(s, i, w); else next('back', { quiet: true, say: w.st === 'leap' || w.st === 'down' ? w.say : undefined }); }
+    } else if (w.st !== 'fight' && w.t > (w.st === 'dance' && w.long ? w.long : GONE[w.st] ?? 3)) { if (w.st === 'down') next('up', { y: 0 }); else if (F.fast && w.st !== 'up') home(s, i, w); else next('back', { quiet: true, say: w.st === 'leap' || w.st === 'down' ? w.say : undefined }); }
     if (w.st === 'back' && w.t > 1.5) w.say = null;
   }
 }
 /** Back into the day, as much later as the trouble took. */
 function home(s, i, w) { s.late[i] = Math.round((s.time - w.c) * 100) / 100; delete s.wild[i]; }
 /** What you can do about somebody on the pavement: stop them and ask. */
-export function nearFolk(s, b, try1) { if (b.speed > 6) return; for (const [, i] of around(s, b.x, b.z, 3, 3)) { const F = theFolk()[i], w = s.wild[i]; if (F.fast || (w && !['chat', 'back', 'meet', 'row'].includes(w.st))) continue; const V = crowdOf(s); try1('citizen', i, `Stop ${F.name.split(' ')[0]}`, V.x[i], V.z[i], 2.6); } }
+export function nearFolk(s, b, try1) { if (b.speed > 6) return; for (const [, i] of around(s, b.x, b.z, 4, 6)) { const F = theFolk()[i], w = s.wild[i]; if (F.fast || (w && !['chat', 'back', 'meet', 'row'].includes(w.st))) continue; const V = crowdOf(s); try1('citizen', i, `Stop ${F.name.split(' ')[0]}`, V.x[i], V.z[i], 3.6); } }
 export function greet(s, b, i) {
   const F = theFolk()[i], was = lifeOf(s, i, {}), L = was.leg ?? dayOf(F, s.wild[i]?.c ?? s.time, {}).leg, doing = L.does === GOING[3] ? 'I\'m on my way home.' : L.does.startsWith('off') ? `I'm ${L.does.replace(': ', '. ').replace(/\. (.)/, (_, c) => `, then I'm ${c}`)}.` : L.stay ? `I'm ${L.does}.` : `I'm ${L.does}.`;
   upset(s, i, 'chat', { a: Math.atan2(b.x - was.x, b.z - was.z), say: `${HELLO[Math.floor(s.rng.range(0, 1) * HELLO.length) % HELLO.length]} ${doing}` }); s.mark('chirp', was.x, 2, was.z, { voice: F.voice }); b.psi = Math.atan2(was.x - b.x, was.z - b.z);

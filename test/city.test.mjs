@@ -26,8 +26,11 @@ test('everybody has a day that never leads through a wall', () => {
   for (const f of F) { assert.ok(f.name && f.legs.length && f.legs.every((l) => l.does)); for (let t = 0; t < 120; t += 3) { dayOf(f, t, o); seen++; assert.ok(Number.isFinite(o.x + o.z + o.psi)); if (cityWalls({ x: o.x, y: 0, z: o.z }, 0.3)) bad++; } }
   assert.ok(bad < seen / 5000, `${bad} of ${seen}`); assert.ok(new Set(F.map((f) => f.legs[2]?.does)).size > 20, 'different jobs');
 });
-test('a bird that is run into goes down, gets up, and goes on with the day', () => {
-  const s = begin(), b = s.birds[0]; let i = 0, o; for (; i < WALKERS; i++) { o = lifeOf(s, i, {}); if (!o.v && !cityWalls({ x: o.x - 6, y: 0, z: o.z }, 1)) break; } s.spawnAt(b, o.x - 1, o.z, Math.PI / 2); b.vx = 20; b.speed = 20; s.step([REST]); assert.equal(s.wild[i]?.st, 'down');
+test('running into a bird is harmless, but after three punches it goes down, gets up, and goes on with the day', () => {
+  const s = begin(), b = s.birds[0]; let i = 0, o; for (; i < WALKERS; i++) { o = lifeOf(s, i, {}); if (!o.v && !cityWalls({ x: o.x - 6, y: 0, z: o.z }, 1)) break; } s.spawnAt(b, o.x - 1, o.z, Math.PI / 2); b.vx = 20; b.speed = 20; s.step([REST]); assert.equal(s.wild[i]?.st, 'huff');
+  s.spawnAt(b, o.x - 1.45, o.z, Math.PI / 2); b.view = b.psi = Math.PI / 2;
+  for (let k = 0; k < 3; k++) { run(s, 0.1, { l1: true }); run(s, 0.4, {}); }
+  assert.equal(s.wild[i]?.st, 'down');
   s.spawnAt(b, 0, -40, 0); run(s, 45, {}); assert.ok(!s.wild[i], 'back to normal'); assert.ok(s.late[i] > 3, 'and late for everything');
 });
 test('stopping somebody gets an answer about their day', () => { const s = begin(), i = 3; greet(s, s.birds[0], i); assert.equal(s.wild[i].st, 'chat'); assert.match(s.wild[i].say, /I'm /); });

@@ -58,7 +58,9 @@ export function relation(save, id, key) {
   if (q.foe) return foesOn() && q.foe === key ? 'foe' : null;
   return tieOf(q, key) >= FRIEND ? 'friend' : null;
 }
-const TITLES = { ram: ['Run Over Once', 'the Flattened', 'of the Tire Marks', 'the Twice Bowled'], shot: ['the Bulletproof', 'Full of Holes', 'Who Got Up Again'], race: ['of the Photo Finish', 'the Overtaken', 'Second No More', 'of the Last Corner'], match: ['of the Final Whistle', 'the Outscored', 'of the Long Bus Ride'], words: ['the Insulted', 'of the Long Memory', 'Who Heard That', 'the Unamused'], proud: ['the Unbeaten', 'the Insufferable', 'Who Told You So', 'the Loud'] };
+/** Only a full foe can pick a street fight, and never during a peace offer. */
+export const streetFoe = (q, key) => q && foesOn() && q.foe === key && tieOf(q, key) <= FOE && q.due !== 'peace' ? q.kind : null;
+const TITLES = { punch: ['the Southwing', 'of the Rematch', 'the Counterpuncher'], ram: ['Run Over Once', 'the Flattened', 'of the Tire Marks', 'the Twice Bowled'], shot: ['the Bulletproof', 'Full of Holes', 'Who Got Up Again'], race: ['of the Photo Finish', 'the Overtaken', 'Second No More', 'of the Last Corner'], match: ['of the Final Whistle', 'the Outscored', 'of the Long Bus Ride'], words: ['the Insulted', 'of the Long Memory', 'Who Heard That', 'the Unamused'], proud: ['the Unbeaten', 'the Insufferable', 'Who Told You So', 'the Loud'] };
 const entitle = (q, why, B) => { const L = TITLES[why] ?? TITLES.words; q.title = L[(hash(q.id) + B.day) % L.length]; };
 const note = (q, k, who, day) => { const m = q.mem.find((x) => x.k === k && x.who === who); if (m) { m.n = (m.n ?? 1) + 1; m.day = day; m.told = 0; q.mem = [m, ...q.mem.filter((x) => x !== m)]; } else q.mem = [{ k, who, n: 1, day, told: 0 }, ...q.mem].slice(0, 8); };
 /** Moves how q feels about a player. Returns { from, to, was, now, turned }. The only thing that changes is q. */
@@ -70,7 +72,7 @@ export function feel(save, q, key, n, why = 'words') {
 /** How it went: 1 well, -1 badly, 0 neither. */
 const outcome = (R) => (R ? Math.sign(R.to - R.from) : 0);
 const cheer = (q, n) => { q.morale = clamp(round(q.morale + n), 0, 100); };
-/** Something was done to a bird out in the open. what: 'ram' or 'shot'. luck: 0 to 1, how personally a stranger takes it. */
+/** Something was done to a bird out in the open. what: 'punch', 'ram' or 'shot'. luck: 0 to 1, how personally a stranger takes it. */
 export function wronged(save, q, key, what, luck = 1) {
   if (!bondsOn()) return null; note(q, what, key, book(save).day); const hard = q.kind === 'hot' || q.kind === 'bard' ? 1.4 : q.kind === 'old' ? 0.8 : 1; cheer(q, what === 'shot' ? -14 : -7); let n = (what === 'shot' ? -42 : -22) * hard; if (luck < 0.05 && foesOf(save).length < 1) n = -220;   // now and then somebody takes it very, very personally
   return feel(save, q, key, n, what);

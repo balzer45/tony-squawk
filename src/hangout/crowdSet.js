@@ -6,6 +6,7 @@ import { yule } from '../core/season.js';
 import { manyHats } from '../render/santa.js';
 import { ALL, lifeOf, refresh, theFolk } from './townsfolk.js';
 import { OUTFITS, PATTERNS, lookOfFolk } from './folkLook.js';
+import { extension } from './fight.js';
 import { tiesOf } from './ties.js';
 import * as TSL from '../render/tsl/index.js';
 
@@ -69,6 +70,10 @@ export function crowdSet(S) {
   tiesOf(0);   /* who knows whom is worked out while the city loads, not in the middle of the street */
   const sim = S.sim, inst = (g, m, n = MOST, shade = true) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.castShadow = shade; q.count = 0; S.scene.add(q); return q; };
   const body = inst(shape(), plumage()), leg = inst(new THREE.CylinderGeometry(0.055, 0.05, 1.2, 6).translate(0, -0.6, 0), paint('#ffffff'), MOST * 2), foot = inst(new THREE.BoxGeometry(0.2, 0.07, 0.36).translate(0, 0, 0.1), paint('#d8d0d0'), MOST * 2, false), worn = Object.fromEntries([...Object.entries(WORN), ...Object.entries(HAIRS)].map(([k, h]) => [k, inst(h(), paint('#ffffff'))])), specs = { glasses: inst(glassy(false), paint('#2a1a2a'), MOST, false), shades: inst(glassy(true), paint('#14101c', { roughness: 0.25 }), MOST, false) }, cane = inst(flat([new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), new THREE.TorusGeometry(0.11, 0.03, 5, 10, 3.14).translate(-0.11, 0.75, 0)]), paint('#6a4024'), MOST, false), tally = {}, all = { ...worn, ...specs, cane }, bag = inst(new THREE.BoxGeometry(0.16, 0.42, 0.6), paint('#8a4a2a'), MOST, false), pack = inst(new THREE.BoxGeometry(0.8, 0.6, 0.6), paint('#c98a4a'), MOST, false);
+  // The tucked wing is the shoulder. Only fighters need the moving outer feathers.
+  all.forewing = inst(new THREE.SphereGeometry(1, 9, 6), paint('#ffffff'), MOST * 2);
+  all.tip = inst(new THREE.SphereGeometry(1, 8, 6), paint('#342139'), MOST * 2);
+  all.sidearm = inst(flat([new THREE.BoxGeometry(0.14, 0.16, 0.55), new THREE.BoxGeometry(0.12, 0.27, 0.14).translate(0, -0.15, -0.16)]), paint('#372d42'));
   const santa = yule() ? manyHats(MOST, 0.27, 0, 3.52, 0.76) : null; if (santa) { santa.count = 0; santa.castShadow = true; S.scene.add(santa); }
   body.customDepthMaterial = shadeOf();
   // Interleave per-instance attributes (aBuild 4, aMore 4, aSecond 3, aCloth 3, aBill 3 = 17 floats) into 1 buffer so WebGPU stays under 8 vertex buffers.
@@ -91,6 +96,18 @@ export function crowdSet(S) {
       const v = Math.min(14, Math.hypot(D.x - px, D.z - pz) / Math.max(dt, 1e-3)), s = F.size, dead = o.st === 'gone', down = o.st === 'down' || dead ? 1 : 0, run = Math.min(1, v / 9); D.fall += (down - D.fall) * Math.min(1, dt * (down ? 12 : 4)); D.w += Math.min(v * dt / (0.62 + run * 0.6), 0.6) * 1.55;
       const q0 = D.n; const glad = o.st === 'cheer' || o.st === 'dance' || (!v && o.leg?.does.includes('danc')), hop = glad ? Math.abs(Math.sin(t * 6 + q0)) * 0.35 : 0, bob = v > 0.3 ? Math.abs(Math.sin(D.w)) * (0.05 + 0.1 * run) : Math.sin(t * 1.7 + q0) * 0.02, lean = 0.05 + run * 0.3 - (o.st === 'up' || o.st === 'row' ? Math.sin(t * 14) * 0.08 : 0), roll = glad ? Math.sin(t * 6 + q0) * 0.16 : v > 0.3 ? Math.sin(D.w) * 0.05 : 0, look = !v && !glad ? Math.sin(t * 0.7 + q0 * 1.7) * 0.35 : 0;
       E.set(lean * (1 - D.fall) - D.fall * 1.45, D.a + look, roll, 'YXZ'); const K = lookOf(i, F), O = K.o, tall = (O.leg - 1) * 1.2 * s; M.compose(P.set(D.x, D.y + hop + bob + tall * (1 - D.fall) + D.fall * 0.35, D.z), Q.setFromEuler(E), one.setScalar(s)); body.setMatrixAt(n, M); body.setColorAt(n, K.coat); if (held[n] !== K) { held[n] = K; const o17 = n * 17, arr = instBuf.array; arr.set(K.build, o17); arr.set(K.more, o17 + 4); arr.set(K.second, o17 + 8); arr.set(K.cloth, o17 + 11); arr.set(K.bill, o17 + 14); instBuf.needsUpdate = true; } HM.makeTranslation(0, 3.35 + 1.5 * (O.neck - 1), 0.8 + O.hunch).multiply(LM.makeScale(O.head, O.head, O.head)).multiply(LM.makeTranslation(0, -3.35, -0.8)).premultiply(M); santa?.setMatrixAt(n, HM);
+      if (!cop && o.st === 'fight') {
+        const w = sim.wild[i], jab = !w.firing && w.jab != null ? extension(sim.time - w.jab) : 0;
+        for (const side of [-1, 1]) {
+          const u = w.gun && side === 1 ? 0.55 : w.hand === side ? jab : 0;
+          const x = side * (0.42 - u * 0.32), y = 2.04 - u * 0.18, z = 0.5 + u * 0.82;
+          const dx = x - side * 0.53, dy = y - 1.64;
+          R.makeRotationFromEuler(E.set(-Math.atan2(dy, z), Math.atan2(dx, z), 0, 'YXZ')).scale(one.set(0.16, 0.2, Math.hypot(dx, dy, z) * 0.6)).setPosition(x - dx / 2, y - dy / 2, z / 2);
+          add('forewing', R.premultiply(M), K.coat);
+          add('tip', R.makeScale(0.15, 0.17, 0.21).setPosition(x, y, z).premultiply(M));
+          if (w.gun && side === 1) add('sidearm', R.makeTranslation(x, y + 0.14, z + 0.16).premultiply(M));
+        }
+      }
       for (const q of [0, 1]) { const sw = dead ? 0.25 : D.fall > 0.3 ? Math.sin(t * 13 + q * 3 + q0) * 0.7 : D.y > 0.3 ? (q ? 0.7 : -0.7) : v > 0.3 ? Math.sin(D.w + q * Math.PI) * (0.42 + run * 0.6) : 0; R.makeRotationFromEuler(E.set(sw - lean, 0, 0)).setPosition((q ? 1 : -1) * 0.2, 1.24, 0.02); R.premultiply(M); LM.copy(R).scale(one.set(1, O.leg, 1)); leg.setMatrixAt(n * 2 + q, LM); leg.setColorAt(n * 2 + q, K.legs); R.multiply(LM.makeTranslation(0, -1.2 * O.leg, 0)); foot.setMatrixAt(n * 2 + q, R); foot.setColorAt(n * 2 + q, K.legs); }
       if (O.hat === 'scarf') add('scarf', LM.makeTranslation(0, 0.55 * (O.neck - 1), O.hunch * 0.13).premultiply(M), K.hatInk); else if (O.hat !== 'none' && !santa) add(O.hat, HM, K.hatInk); if (O.tuft !== 'none' && !santa) add(O.tuft, HM, K.hair); if (O.eyes !== 'none') add(O.eyes, HM); if (O.cane && !D.fall && v < 6) { R.makeRotationFromEuler(E.set(v > 0.3 ? Math.sin(D.w) * 0.25 : -lean, 0, 0)).setPosition(0.72 * O.girth, 0.78 - tall / s, 0.35).premultiply(M); add('cane', R); } if (o.leg?.work && !F.fast) { R.makeTranslation(0.7, 1.1, 0.1).premultiply(M); bag.setMatrixAt(bags++, R); } if (F.fast && F.hat !== 5) { R.makeTranslation(0, 2.25, -0.35).premultiply(M); pack.setMatrixAt(packs++, R); } n++;
     }

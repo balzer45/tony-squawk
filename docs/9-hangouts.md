@@ -103,7 +103,7 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 
 **Everybody has a day.** `hangout/townsfolk.js` gives 900 birds on foot a name, a home, a job, a place for lunch and somewhere to go afterwards, and 100 more run in the traffic. Where somebody is follows from the clock alone, so a LAN message carries only the birds that have been disturbed. Square stops somebody and asks what they are up to.
 
-**They react.** They jump out of the way, get knocked over and complain, stare, cheer at big jumps, join a dance, flinch at a honk, and wait impatiently behind you. Afterwards they go back to their day, as late as the trouble made them.
+**They react.** They jump out of the way, complain if bumped, stare, cheer at big jumps, join a dance, flinch at a honk, and wait impatiently behind you. Afterwards they go back to their day, as late as the trouble made them.
 
 `hangout/city.js` holds the streets, blocks and buildings, `citySet.js` and `crowdSet.js` draw them, and `cityHUD.js` draws the map and dials.
 
@@ -114,10 +114,17 @@ The last hangout is a whole city, about one kilometre each way, around the old p
 | Take out or put away | D-pad up | T; past the last gun it goes away |
 | Change gun | D-pad left or right | T |
 | Aim, fire | L2, R2 | Q (finds a target by itself), E |
-| Throw, change what to throw | R1, D-pad down | G |
+| Punch with empty wings | L1 | F |
+| Throw with a gun out, change what to throw | L1, D-pad down | F to throw |
 | Shoot while racing | L1, aims by itself | F |
 
-With a gun out you are on foot. Put it away to go on in race mode. Birds plead when aimed at and run when they hear a shot. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Players cannot hurt each other.
+With a gun out you are on foot. Put it away to go on in race mode. Birds plead when aimed at and run when they hear a shot. Knocked out or caught, you are back some streets away, at most 40 SB poorer. The blood option of Beak Ops counts here too. Player damage is off by default.
+
+**Fighting.** Walk up to a pedestrian, put the gun away, face them and tap L1 (F or /). Each press swings the other wing. A hit lands once at 0.18 seconds within 1.9 metres. Running into a bird no longer knocks them over. Starting a fight upsets that bird and may attract police. Three regular punches put them down temporarily. Street conversations reach 3.6 metres, and resident conversations reach 3.5.
+
+A Hothead at full nemesis can start a fight on sight (60%). A Schemer can draw a handgun (35%). Only that player's own full foe can do this. Safe zones, walls and peace offers prevent it. Leaving their range gives them another chance next time.
+
+**City PvP (host)** in Options enables player damage in split screen and LAN. Set punch and weapon damage independently to Off, 25%, 50%, 75%, 100%, 150% or 200%. Weapons include bullets, rockets, grenades and fire. A player knockout has no knockout fine. The usual rules for self damage and police still apply.
 
 **The police** are in `hangout/police.js`.
 
@@ -144,7 +151,7 @@ Radio Barnacle comes on a few seconds after you walk in from a campaign race, wi
 
 `src/game/bonds.js` holds the rules, `src/game/bondTalk.js` the words of the eight tempers. There is no screen in either.
 
-- Every bird somebody has talked to, run over, shot at or raced closely is remembered in `save.bonds`: a temper, its own morale (0 to 100), how it feels about each player (-100 to 100), up to eight memories, and a story it tells in three parts.
+- Every bird somebody has talked to, punched, shot at or raced closely is remembered in `save.bonds`: a temper, its own morale (0 to 100), how it feels about each player (-100 to 100), up to eight memories, and a story it tells in three parts.
 - What you do to one bird changes that bird and nobody else. A friend can tell you the weak spot of a nemesis, but nothing passes from one bird to another. Keep it that way: it is what makes this a design of its own.
 - The neutral bar fills from the center. The friend end is +55 and the nemesis end is -100. Each player sees their own green hearts and red skulls on the radar and race maps. The nearest offscreen bird of each kind stays on the rim.
 - At -100 a bird becomes a nemesis, three at a time at most. It gets a title from what happened, marks that can be seen, a rank that rises when it beats you, and a weak spot: a loud honk, somebody right behind, or being passed. Beaten often enough it offers peace, and an old nemesis makes a good friend.

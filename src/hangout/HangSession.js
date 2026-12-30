@@ -22,7 +22,8 @@ import { cityBlocks } from './city.js';
 import { cityMap, crewOnMap, dials } from './cityHUD.js';
 import { doingOf, theFolk } from './townsfolk.js';
 import { lookOfFolk } from './folkLook.js';
-import { RACK, armed, inSafe, starsOf } from './trouble.js';
+import { extension, SWING } from './fight.js';
+import { RACK, armed, inSafe, pvpRules, starsOf } from './trouble.js';
 import { HOLD, findCover } from './cover.js';
 import { troubleHUD } from './troubleSet.js';
 import { farOf } from './actKit.js';
@@ -45,7 +46,7 @@ const ICON = { thing: '#ff8fd0', act: '#ff7a5a', tune: '#35c4ff', wear: '#ff8fd0
 export class HangSession extends PartySession {
   /** entrants: the players, each with a look, mods and perhaps `at`. world: { place, folk, found, chat, p, gray, next, seed }. */
   constructor(entrants, world, kit) {
-    const P = world.place; super('hang', entrants, { game: HANG, seed: `HANG/${P.id}/${world.seed ?? Math.floor(Math.random() * 1e6)}`, extra: { place: P, folk: world.folk, found: world.found, done: world.done ?? [], got: world.got ?? [], eggs: P.city ? world.eggs ?? [] : null, chat: world.chat, hail: world.hail, reply: world.reply, grudge: world.grudge }, look: { ...lookOf(P.biome, P.style), ...P.tint }, set: (s, scene, ses) => { ses.place = P; return buildPlace(ses, world.p); } }, kit);
+    const P = world.place; super('hang', entrants, { game: HANG, seed: `HANG/${P.id}/${world.seed ?? Math.floor(Math.random() * 1e6)}`, extra: { place: P, folk: world.folk, found: world.found, done: world.done ?? [], got: world.got ?? [], eggs: P.city ? world.eggs ?? [] : null, chat: world.chat, hail: world.hail, reply: world.reply, grudge: world.grudge, rival: world.rival }, look: { ...lookOf(P.biome, P.style), ...P.tint }, set: (s, scene, ses) => { ses.place = P; return buildPlace(ses, world.p); } }, kit);
     this.sim.solids ??= []; if (P.city) { this.finder = new Finder(this); this.rooms = new RoomSet(this.scene, this.sim.map); for (const m of this.rooms.near) m[0].name = 'doors'; this.lamps = this.scene.children.filter((o) => o.isLight && o !== this.sun).map((o) => [o, o.intensity, o.color.clone(), o.groundColor?.clone()]); this.noon = [this.sun.intensity, this.sun.color.clone()]; } this.gray = world.gray; this.next = world.next; this.said = this.sim.birds.map(() => ({ key: null, n: 0, t: 0 })); this.hello = 4.5; this.open = [];
     this.folk = this.sim.folk.map((n) => { const m = new FlamingoModel(n.look, { simple: true, npc: true, light: true }); if (n.small) m.root.scale.setScalar(0.62); this.scene.add(m.root); return { m, x: n.x, y: n.y, z: n.z, psi: n.psi, talk: 0 }; });
     this.eyes.forEach((E, k) => { const b = this.humans[k]; E.yaw = b?.view ?? 0; E.back = 8; }); TRIP.uGray.value = this.gray;
@@ -72,7 +73,22 @@ export class HangSession extends PartySession {
   }
   tick(dt, time, players, live) {
     const F0 = this.finder; if (F0 && !this.parked) { players = F0.buttons(players, dt, live); F0.follow(live ? dt : 0); if (F0.all && !this.wire) live = false; }   // with everybody looking at the map, the city waits
+    if (this.place.city && !this.wire?.guest) {
+      const pvp = pvpRules(this.settings);
+      if (pvp?.guns !== this.sim.pvp?.guns || pvp?.melee !== this.sim.pvp?.melee) this.sim.pvp = pvp;
+    }
     players = this.patient(players); super.tick(dt, time, players, live); if (this.den && !this.parked) visit(this.den, this.humans.map((b) => this.view[b.id]), live ? this.audio : null, dt, time); if (!this.parked) TRIP.uGray.value = this.gray; if (live) this.hello = Math.max(0, this.hello - dt); if (live && !this.parked && this.sim.sky && (this.chopT = (this.chopT ?? 0) - dt) <= 0) { this.chopT = 0.095; const [i, g] = this.ears(this.sim.sky); this.audio.war?.(i, 'chop', Math.min(0.5, g * 1.6)); } const out = this.humans.find((b) => b.act && b.z > farOf(this.place)), away = out ? (out.act.id === 'lagoon' ? 396 : out.z) : 0; this.sky.position.z = out && out.z > 600 ? out.z : 0; this.sky.position.x = this.sky.position.z ? out.x : 0; this.sun.target.position.set(0, 0, away + 4); this.sun.position.set(-16, 44, away - 16);
+    // The ordinary pose resets both wings every frame. Sweep the striking tip around the chest, then draw it back.
+    if (this.place.city) for (const b of this.sim.birds) {
+      if (!b.swing) continue;
+      const m = this.models[b.id], t = this.sim.time - b.swing.at, u = extension(t), guard = Math.sin(Math.PI * clamp(t / SWING, 0, 1));
+      m.body.rotation.y -= b.swing.side * u * 0.23;
+      for (const { g, side } of m.wings) {
+        const jab = side === b.swing.side ? u : 0;
+        g.rotation.set(0.18 * guard, -side * (2.04 * guard + 1.19 * jab), side * 0.12);
+        g.scale.z = 1 + jab * 0.52;
+      }
+    }
     this.sim.folk.forEach((n, i) => {
       const F = this.folk[i], k = Math.min(1, dt * 14), x = lerp(F.x, n.x, k), z = lerp(F.z, n.z, k); F.y = lerp(F.y, n.y, k); const turn = wrapAngle(n.psi - F.psi) * k; F.psi += turn; F.x = x; F.z = z;
       F.m.pose({ ...calm, x, y: F.y, z, psi: F.psi, speed: n.speed * 1.7, fwd: n.speed, stride: n.stride, yawRate: clamp(turn / Math.max(dt, 1e-3), -3, 3) * 0.4, airTime: 0, boosting: false }, dt, this.time + i * 1.7, n.mood ?? undefined);
