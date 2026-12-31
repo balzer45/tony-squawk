@@ -155,7 +155,7 @@ export class PartySession {
   aim(cam, k, seat, aspect, dt) {
     const G = this.sim.game, E = this.eyes[k]; cam.aspect = aspect;
     const film = G.mindful ? shotOf(this.sim, this.view) : null, D = this.director; if (D.mode) { D.aim(cam, aspect); E.on = false; this.low = 0; if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1; return; }
-    if (film) { cam.fov = film.fov * Math.max(1, Math.min(1.5, 1.35 / aspect)); cam.position.set(...film.p); cam.lookAt(...film.l); }
+    if (film) { cam.fov = film.lensFor ? film.lensFor(film.fov, aspect) : film.fov * Math.max(1, Math.min(1.5, 1.35 / aspect)); cam.position.set(...film.p); cam.lookAt(...film.l); if (film.roll) cam.rotateZ(film.roll); }
     else if (G.eye) { const e = this.set.eye?.(dt, aspect) ?? G.eye(this.sim), far = e.cut ? 1 : Math.max(1, 1.4 / aspect), r = E.on && !e.cut && !E.cut ? 1 - Math.exp(-e.rate * dt) : 1; E.on = true; E.cut = e.cut; E.fov = lerp(E.fov ?? e.fov, e.fov, r); E.p.lerp(v3.set(...e.p), r); E.l.lerp(v3.set(...e.l), r); cam.fov = E.fov; cam.position.copy(E.p).sub(E.l).multiplyScalar(far).add(E.l); cam.lookAt(E.l); }
     else if (this.shared) { const c = G.camera, far = Math.max(1, 1.5 / aspect); cam.fov = c.fov; cam.position.set(0, c.y * far, -c.z * far); cam.lookAt(0, c.look ?? 0, c.at ?? 0); }
     else if (this.set.lens?.(cam, k, seat, this.view[seat.id], dt, aspect, E)) void 0;

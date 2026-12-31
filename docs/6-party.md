@@ -485,6 +485,8 @@ In Mingo Kingdom a phone shows the board (`board()` in `phone.html`): the spaces
 
 A board game with the questions of Flamingenius: `kingdom.js` has the park and the rules, `kingdomSet.js` what it looks like, `kingdomHUD.js` the die, the questions and the pins.
 
+**Castle films.** Arrivals draw from a shuffled deck of 31 films. A new deck never opens with the previous finale. The seven-second clock drives the stage position, lens and pose in `castleShots.js` and `cutPose.js`. The lens fits the bird and the high point of the action together, including in portrait views. `castleShows.js` builds each set on demand and restores the board, lights and models on a skip or finish. The cartoon puff affects only the model. Play, pins and scores stay intact.
+
 **A turn.** Roll the die, choose one of the spaces that many steps away (never turning round on the way), and answer the question of its subject. Right wins the pin of that subject, if you do not have it yet, and another roll, up to three questions in one turn. A round arrow means roll again at once. Who has enough pins walks to the castle, without needing an exact roll, and answers one last question to win. A wrong answer there means trying again next turn.
 
 **Choices.** *A quick visit* needs three pins, *A day at the park* six, and *The grand tour* six from the big corner spaces only. The level works as in the show, and every pin makes the next question harder. The subjects are the lands of the parks, or films, songs, people and parks. An answer may take half a minute, a minute or as long as you like. If nobody has won after 14, 30 or 70 rounds, the most pins win. Inside a party it is one pin and under three minutes.
