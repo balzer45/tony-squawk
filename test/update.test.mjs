@@ -42,7 +42,14 @@ test('the download can only write the game\'s own files', async () => {
 });
 test('two launches at once do not get in each other\'s way', () => world({}, async (dir, from) => { const got = await Promise.all([update(dir, { from }), update(dir, { from })]); assert.ok(got.includes('1.1.0')); assert.equal(versionOf(dir), '1.1.0'); }));
 test('versions compare by number', () => { assert.ok(newer('0.10.0', '0.9.9')); assert.ok(newer('1.0', '0.99.99')); assert.ok(!newer('1.0.0', '1.0.0')); assert.ok(!newer('1.0', '1.0.0')); assert.ok(!newer('x', '1.0.0')); assert.ok(!newer(undefined, '1.0.0')); });
-test('the version is the same everywhere it is written', () => { const v = versionOf(root); assert.match(v, /^\d+\.\d+\.\d+$/); assert.equal(JSON.parse(read(root, 'package.json')).version, v); assert.equal(JSON.parse(read(root, 'package-lock.json')).version, v); });
+test('the version is the same everywhere it is written', () => {
+  const v = versionOf(root), lock = JSON.parse(read(root, 'package-lock.json'));
+  assert.match(v, /^\d+\.\d+\.\d+$/);
+  assert.equal(JSON.parse(read(root, 'package.json')).version, v);
+  assert.equal(lock.version, v);
+  assert.equal(lock.packages?.['']?.version, v);
+  assert.match(read(root, 'docs/5-roadmap.md'), new RegExp(`(?<![\\d.])${v.replaceAll('.', '\\.')}(?![\\d.])`), `docs/5-roadmap.md must document version ${v} (add or update a row in the Built table)`);
+});
 
 test('the whole game fits through its own updater with plenty of room: from 0.80.0 to 0.115.0 it did not, and nobody was told', () => {
   const root = new URL('../', import.meta.url), most = Number(/MOST = ([0-9e]+);/.exec(readFileSync(new URL('update.mjs', root), 'utf8'))[1]); let all = 0; const add = (at) => { for (const e of readdirSync(at, { withFileTypes: true })) { const p = new URL(encodeURIComponent(e.name) + (e.isDirectory() ? '/' : ''), at); if (e.isDirectory()) add(p); else all += Math.ceil(statSync(p).size / 512) * 512 + 1024; } };

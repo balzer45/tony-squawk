@@ -16,7 +16,7 @@ The game needs Node.js 22 or newer. `get-node.sh` (Mac and Linux) looks in the u
 
 ## Releasing one
 
-1. Raise the number in `data/version.json`, `package.json` and `package-lock.json`. Without a higher number nobody gets the update.
+1. Raise the number in `data/version.json`, `package.json` and `package-lock.json`, and add or update a row in `docs/5-roadmap.md` with that version number (`test/update.test.mjs` checks it). Without a higher number nobody gets the update.
 2. `npm test`
 3. `git add -A`, `node tools/files.mjs`, `git add data/files.txt`. Without a fitting list the update still works, but as one big download. `node tools/files.mjs --check` says whether it fits.
 4. Commit and push to `main`. Players get it the next time they start the game; GitHub can take five minutes to show the new number.

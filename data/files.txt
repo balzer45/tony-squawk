@@ -1,7 +1,7 @@
-# 0.167.2
-0dc76cb318c5c3774991 16966 - AGENTS.md
+# 0.167.3
+917fc9c38b39b80c08d2 17090 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
-e01c0779e0b6b95ba78e 15277 - GEMINI.md
+2bdaac2cdb1234f8e8b6 15401 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
 0d68f9b7b3d983400374 15410 - README.md
 8d9dbee9196395fc61de 317 x Tony Squawk (Linux App).sh
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-803d0ab81eed06f81930 23 - data/version.json
+7a198f64210a0df93eca 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21777,14 +21777,14 @@ c41de129391d2e686bfd 4200 - desktop/csvDialog.mjs
 641a7bbec10423bf9b09 2897 - desktop/rim.mjs
 878862c894fd517f7011 10551 - desktop/taskbar.mjs
 2e54bfb9ecf943097aa7 19747 - docs/1-architecture.md
-8dbb665d0af55a4b977d 2926 - docs/10-updates.md
+b7ffc4cdd687af2320aa 3034 - docs/10-updates.md
 84c32bf4d32bccef5318 3686 - docs/11-voices.md
 fb28395fe332836c713c 4356 - docs/12-talks.md
 1c26cd18047675f70def 6897 - docs/13-desktop.md
 8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-9d9afa6a43031539e000 59681 - docs/5-roadmap.md
+d82fa5776dde9c784a69 60337 - docs/5-roadmap.md
 9e393dd88f2a786f8072 78903 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-5b9c423f7e71b7dd7c29 528 - package-lock.json
-5c7852e83a32027a0dac 586 - package.json
+6a27aa3786814cfce066 528 - package-lock.json
+649b6f5bc2ef4adb4b88 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -21837,7 +21837,7 @@ ebcaed42069427cc31f2 7688 - server.mjs
 aec6da7230d75e07b3a3 9763 - src/audio/babble.js
 4cca3afb8c0d69c69523 1735 - src/audio/birdVoice.js
 97ab5057fe836b1e0d8b 4539 - src/audio/crier.js
-0f8be18a0f8d8e95911a 7374 - src/audio/foley.js
+83e088a216768907743c 8399 - src/audio/foley.js
 d82eadea17149587b0be 2839 - src/audio/ghost.js
 ffca22f78738cb23cfe7 26142 - src/audio/songs.js
 bbc3b0fab332e43b9be4 31271 - src/audio/sounds.js
@@ -22037,7 +22037,7 @@ bf432b464a139b11d7ec 17948 - src/party/careerFoe.js
 044f93a92ade72f4a267 25977 - src/party/careerMenu.js
 eed916a9c6426670e35f 11489 - src/party/careerTalks.js
 f0b8116b7ce7a67bfd1a 12609 - src/party/castleShots.js
-849d78bec9c53cc75227 40800 - src/party/castleShows.js
+07962790235c2ace5a0c 40954 - src/party/castleShows.js
 1924e8d644a88c78ada7 5385 - src/party/closet.js
 936283c7d661a8a487d0 3732 - src/party/clubMenu.js
 113baa2468f599586347 3196 - src/party/cues.js
@@ -22434,7 +22434,7 @@ f62199128b82d79ecd0a 20244 - test/campaign.test.mjs
 8c17a6cddc13123f4001 5924 - test/career-foe.test.mjs
 8dd7901f9fd0c077a364 11162 - test/career.test.mjs
 181d43c93d63ccba4e1f 3578 - test/carmodel.test.mjs
-32e7a90d634b8e5312b0 14008 - test/castle.test.mjs
+c9f380d914ea4e69183f 16632 - test/castle.test.mjs
 8c7f66acb763f709a1ac 14308 - test/chat.test.mjs
 f3ed1b0a7b2f88aab80f 3694 - test/cheer.test.mjs
 97c0343f02043bac37ce 5188 - test/cinema.test.mjs
@@ -22666,7 +22666,7 @@ cfbc7a1cb97eb3aa4f44 71 - test/track-volcano.test.mjs
 b556568c0517370b63ed 10454 - test/trouble.test.mjs
 645b790754c55cc1628a 30456 - test/tsl.test.mjs
 3902fb6ab143dffe41ee 3014 - test/unlocks.test.mjs
-a073b5f0390a162707d5 12256 - test/update.test.mjs
+c3cb758e4f5afa063bca 12528 - test/update.test.mjs
 20d87349fbd7434e3251 2656 - test/usb.test.mjs
 a02a6f8c86d4a3e08b66 3826 - test/venues.test.mjs
 3f6d70d3b9dd2f083971 2667 - test/voice-lines.js

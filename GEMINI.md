@@ -206,7 +206,7 @@ Explain first that every player gets it at their next start and that it cannot b
 
 1. `npm test` is complete and shows `fail 0`, and `git status` is clean.
 2. `git fetch origin` and `git log --oneline HEAD..origin/main` shows nothing. If it shows something, somebody else has published: stop and leave it to the other assistant.
-3. Raise the version in `data/version.json`, `package.json` (once) and `package-lock.json` (twice).
+3. Raise the version in `data/version.json`, `package.json` (once) and `package-lock.json` (twice), and add or update a row in `docs/5-roadmap.md` that includes the new version number (`test/update.test.mjs` enforces this).
 4. `git add -A`, `node tools/files.mjs`, `git add data/files.txt`, `node tools/files.mjs --check`.
 5. Read `git diff --cached`. There may be no key, email address, home folder path or home network address in it, and no file that does not belong to the game.
 6. Commit, with the version and a short sentence as the message.
