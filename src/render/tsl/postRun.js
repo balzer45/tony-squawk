@@ -87,7 +87,10 @@ export class TripPostNode {
     }, () => { look(); this.around.use(s, `${INK_TRIP.uStyle.value}/${INK_TRIP.uInk.array[0].getHex()}`); all(); }];
   }
   /** Samples per edge pixel. The target is made anew on the next frame. */
-  smooth(n) { if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
+  smooth(n) {
+    // Native WebGPU supports one or four samples. Zero means no MSAA in Three.
+    if (this.r.backend?.isWebGPUBackend) n = n >= 4 ? 4 : 0;
+    if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
   resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); this.finish.resize(w, h); }
   /** One picture of a scene from a camera, as raw light, to hang inside another scene. */
   photo(world, camera, size, look) {
@@ -120,7 +123,8 @@ export class TripPostNode {
       extras = this.finish.extras(panes, styles, this.scene.texture, (p) => (p.scene ?? world).userData.sky?.visible);
     for (const [i, p] of panes.entries()) {
       const taste = styles[i], { shade, glow } = extras[i]; if (p.look) setLook(p.look); set(this.a, p);
-      this.tShade.value = shade; this.uShade.value = shade ? taste[1] : 0; this.tGlow.value = glow; this.uGlow.value = glow ? 1 : 0; this.uFrame.value = Q.frame ? 0.1 : 0;
+      // Disabled branches still need valid texture bindings on Metal.
+      this.tShade.value = shade ?? this.scene.texture; this.uShade.value = shade ? taste[1] : 0; this.tGlow.value = glow ?? this.scene.texture; this.uGlow.value = glow ? 1 : 0; this.uFrame.value = Q.frame ? 0.1 : 0;
       this.tScene.value = this.scene.texture; this.tPrev.value = this.b.texture; this.uRect.value.set(p.x, p.y, p.w, p.h); this.uRush.value = p.rush; this.uFree.value = p.free || p.crisp || p.cut ? 1 : 0; this.uMelt.value = p.still ? 0 : 1; this.uPx.value.set(1 / w, 1 / h);
       this.draw(this.mat, this.a, p);
     }

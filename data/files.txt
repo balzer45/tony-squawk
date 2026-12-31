@@ -1,4 +1,4 @@
-# 0.165.3
+# 0.166.0
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-959b9498601fe86b18d0 23 - data/version.json
+acc364a5065e2e5b5e55 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21781,10 +21781,10 @@ c41de129391d2e686bfd 4200 - desktop/csvDialog.mjs
 84c32bf4d32bccef5318 3686 - docs/11-voices.md
 fb28395fe332836c713c 4356 - docs/12-talks.md
 1c26cd18047675f70def 6897 - docs/13-desktop.md
-342944a20ebf531f3aa5 13875 - docs/2-physics-and-controllers.md
+8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-d92ca1d73190577de8b5 59137 - docs/5-roadmap.md
+adebbfbd56d89e76575f 59474 - docs/5-roadmap.md
 c8db2cff2babdb4e35b6 78408 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-28bf7d182e7f059ab5d9 528 - package-lock.json
-f38870dcacee0160d290 586 - package.json
+5a2b889245f12ae3c24a 528 - package-lock.json
+efc901bde9da538cd024 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -21956,7 +21956,7 @@ fc553098b827779b9673 11513 - src/hangout/ties.js
 bbf276fbf3cb3855de95 9875 - src/hangout/typing.js
 087889b0d5a779f181db 47469 - src/hangout/venues.js
 5aeb98cf642eb67e1b57 24914 - src/hangout/yule.js
-1d6abc2b31df5e99d1a4 20258 - src/input/InputManager.js
+02053bfcc157500ec570 20515 - src/input/InputManager.js
 fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
 dd4cb00c939bbe0c0d25 16620 - src/input/force.js
 d56d85ddc5a82be6d3d2 13307 - src/input/pads.js
@@ -21964,7 +21964,7 @@ e63d3020dd787fb22f2e 2295 - src/input/rim.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 d599fc3d26a7f0aca596 3857 - src/input/usb.js
 c3f3b62c366df9282604 5509 - src/input/wheels.js
-9e5cf8f79b2cdd4388ed 121698 - src/main.js
+a2b2c20460bfed88b8d3 121924 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 ce18f98ef37f9b20128b 2624 - src/motor/cameraMenu.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
@@ -22175,7 +22175,7 @@ ff8bf32d14fa22f77bfc 17912 - src/party/quizTalk.js
 2c3856615ee8397c3ebc 73707 - src/party/quizTopics.js
 a3dec8c356d8a0025ccf 41232 - src/party/quizTough.js
 60eac95e17de8355a09f 41493 - src/party/quizTwice.js
-0d897abe870ad0255eaf 2877 - src/party/reel.js
+1e6251002ffd41b92a35 2887 - src/party/reel.js
 83b42f045780a078c773 6039 - src/party/rollLevels.js
 beff2b44309a272c584c 10861 - src/party/rollSet.js
 bde783e4b366cdb2cbd2 19053 - src/party/rollout.js
@@ -22261,7 +22261,7 @@ f76d11236fcf808d61d1 15812 - src/render/tsl/materials.js
 9aefea4886a37ea42c8f 12862 - src/render/tsl/photo.js
 b65d24f022e073032156 19509 - src/render/tsl/plumage.js
 391582443bf9eaa57f0c 40847 - src/render/tsl/post.js
-f10c4ca004cadf2c8e44 21383 - src/render/tsl/postRun.js
+87c0a9fd60fcb9980de6 21643 - src/render/tsl/postRun.js
 2708802cbd5cf9ac7d00 16442 - src/render/tsl/real.js
 3fb0359a0417b763e2f7 16727 - src/render/tsl/sets.js
 9013d274fc77dc131c13 10584 - src/render/tsl/show.js
@@ -22322,7 +22322,7 @@ a4b936445c306472cb98 19700 - src/resort/roomKinds.js
 518e0b2e822e88ad13ba 5063 - src/resort/roomSound.js
 cc53c95108aeae3e6f6c 23558 - src/resort/rooms.js
 a070a09f24b47da3b776 71475 - src/resort/scenes.js
-73e3f7b08313fe7cab63 37792 - src/resort/showSet.js
+f69d311918936cba06ea 37839 - src/resort/showSet.js
 3070931d24336c4a11dc 13232 - src/resort/shows.js
 f5b5c6f365f2d6603214 16019 - src/resort/songbook.js
 dd4e8e7133fd443e182d 13175 - src/resort/street.js
@@ -22375,6 +22375,7 @@ a79b7d1e8cae2927983e 2571 - src/ui/fullscreen.js
 e357919747368da7bec6 7621 - src/ui/intro.js
 b1742fc26e70fbd4d2e7 6996 - src/ui/keys.js
 20ab220983c57405f69c 1517 - src/ui/padArt.js
+565f41e8d062119cf718 2415 - src/ui/pausePointer.js
 e3582dbe5945c1eb5263 3287 - src/ui/pep.js
 0908eea06df7d92a0596 2151 - src/ui/phone.js
 a56eae48fae30976ef19 6702 - src/ui/picker.js
@@ -22549,7 +22550,7 @@ f3b6f44a81cd9589329c 5408 - test/longshot.test.mjs
 7b62fda86d90b524ba6d 4682 - test/map-people.test.mjs
 e74cd94b428a729eb29c 3895 - test/menu-check.js
 05c7f7851894d44869bd 2856 - test/menu-fit.js
-0a4c51a6c4610d0ec527 2262 - test/menu-input.test.mjs
+9112cbaf3fc2211ef424 3243 - test/menu-input.test.mjs
 68888d9b509eb337efdf 3980 - test/minis.test.mjs
 a937040738bd9b57483c 3667 - test/mobile.test.mjs
 36ee02e3d67691d4f243 1290 - test/modes.test.mjs
@@ -22581,7 +22582,7 @@ e0f45c91539dfa72f160 5045 - test/pins.test.mjs
 6f1ed6df5dfc07975b1c 2908 - test/play-atlas.mjs
 e38b0d6660f7bd5f9243 3316 - test/play-campaign.mjs
 914420f40a17f263a06f 1623 - test/play-league.mjs
-e2e5c0cba14bd86dc342 19682 - test/post.test.mjs
+0b638f11677c0a5f4046 20752 - test/post.test.mjs
 4e34efb59df6baf2bde7 10277 - test/quality.test.mjs
 3293ac0961524dfaf87f 2341 - test/quit.test.mjs
 1a9d483ff3005ed6e813 2660 - test/quiz-about.test.mjs
@@ -22590,7 +22591,7 @@ f0781fe3b2b2d1fff69e 5896 - test/quiz-topics.test.mjs
 10ea521b4a515aea9f39 5128 - test/resort-park.test.mjs
 ec15daeb7ee4b3f42874 5351 - test/resort-paths.test.mjs
 fc8991f6ba1a3a412d62 9804 - test/resort-rooms.test.mjs
-2370121322e3e59f1f5d 6830 - test/resort-shows.test.mjs
+b5e35c63eca3948f504a 7365 - test/resort-shows.test.mjs
 429aa1bcfd7c21d904b8 10423 - test/resort.test.mjs
 62e50aa73e6f7b73d27c 7359 - test/rim.test.mjs
 728584adae723a7bf28a 1670 - test/rivals.test.mjs

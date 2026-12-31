@@ -56,3 +56,12 @@ test('the treehouse and the trail can be climbed from the ground to the top', ()
     let L = [[D.ways[0][0], D.ways[0][1], 0]]; const seen = new Set(); let top = 0; while (L.length) { const [x, z, y] = L.pop(), k = `${Math.round(x * 2)}/${Math.round(z * 2)}/${Math.round(y)}`; if (seen.has(k)) continue; seen.add(k); top = Math.max(top, y); for (const [a, b] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) { const h = deckAt(X + x + a, Z + z + b, y); if (h !== null && h > y - 0.7) L.push([x + a, z + b, h]); } }
     const high = Math.max(...D.discs.map((d) => d[3])); assert.ok(top >= high - 0.1, `${S.id}: ${top} of ${high}`); for (const [x, z, , y] of D.discs) assert.ok([...seen].some((k) => { const [a, b, c] = k.split('/').map(Number); return Math.hypot(a / 2 - x, b / 2 - z) < 3 && Math.abs(c - y) < 1; }), `${S.id} ${y}`); }
 });
+
+test('Flockland starts walking immediately and can create the show lights', async () => {
+  const { beams } = await import('../src/resort/showSet.js'), { startReel } = await import('../src/party/reel.js');
+  const s = { id: 'resort', game: {}, films: true, birds: [{}] };
+  startReel(s); assert.equal(s.cine, null);
+  const m = beams(14);
+  assert.ok(m.isInstancedMesh); assert.equal(m.count, 14); assert.equal(m.instanceColor.count, 14);
+  assert.equal(m.visible, false); m.geometry.dispose(); m.material.dispose(); m.dispose();
+});

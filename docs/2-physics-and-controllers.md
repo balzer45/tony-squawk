@@ -150,6 +150,8 @@ trigger = clamp((v − 0.04) / 0.92, 0, 1)
 
 It needs Chrome or Edge, a page on this computer (`localhost`) and one real click to pick the controller. Effects are only sent when they change, never more than the controller can take, and let go on pause, in menus and when switched off. Rumble works without any of this. The light bar and fine haptics are not used.
 
+**Paused play.** Move the cursor with the left stick or D-pad. Cross selects the control under the ring or sets a slider at that position. The right stick scrolls long cards. Circle goes back. Mouse movement or a keyboard press hides the ring.
+
 **Menus: mouse or controller.** Whichever was used last is in charge. The game draws its own highlight (`.lit`), because browsers hide theirs after a click. After the mouse, the first controller press shows where you are and the next one acts; in a cutscene it goes straight to **Next**.
 
 ### Wheel tuning

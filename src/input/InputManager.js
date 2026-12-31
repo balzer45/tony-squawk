@@ -168,6 +168,8 @@ export class InputManager {
         inp.circle ||= on(BTN.CIRCLE); inp.sq ||= on(BTN.SQUARE); inp.tri ||= on(BTN.TRIANGLE); inp.l2 ||= val(BTN.L2) > 0.3 || on(BTN.L2); inp.r1 ||= on(BTN.R1); inp.l1 ||= on(BTN.L1) || on(BTN.UP); inp.map ||= on(BTN.SHARE) || on(BTN.TOUCH); inp.r3 = on(BTN.R3); inp.l3 = on(BTN.L3); inp.r2 = val(BTN.R2) > 0.3 || on(BTN.R2); inp.next ||= on(BTN.RIGHT); inp.prev = on(BTN.LEFT); inp.du = on(BTN.UP); inp.dd = on(BTN.DOWN); inp.dl = on(BTN.LEFT); inp.dr = on(BTN.RIGHT); inp.pad = on(BTN.TOUCH);
         [[BTN.LEFT, BTN.SQUARE], [BTN.DOWN, BTN.CROSS], [BTN.UP, BTN.TRIANGLE], [BTN.RIGHT, BTN.CIRCLE]].forEach((bs, n) => { if (bs.some(edge)) inp.taps.push(n); });
         const M = this.only === null || this.only === i ? menu : spare; const my = pad.axes[1] ?? 0, mx = pad.axes[0] ?? 0;
+        const dx = Number(!!real[BTN.RIGHT]?.pressed) - Number(!!real[BTN.LEFT]?.pressed), dy = Number(!!real[BTN.DOWN]?.pressed) - Number(!!real[BTN.UP]?.pressed);
+        if (dx || dy || Math.hypot(mx, my) > 0.2) M.pointer = { x: dx || mx, y: dy || my };
         M.up ||= edge(BTN.UP) || (my < -0.6 && slot.stickY >= -0.6); M.down ||= edge(BTN.DOWN) || (my > 0.6 && slot.stickY <= 0.6);
         M.left ||= edge(BTN.LEFT) || (mx < -0.6 && slot.stickX >= -0.6); M.right ||= edge(BTN.RIGHT) || (mx > 0.6 && slot.stickX <= 0.6);
         const east = familyOf(slot.id) === 'nintendo'; M.ok ||= edge(east ? BTN.CIRCLE : BTN.CROSS); M.back ||= edge(east ? BTN.CROSS : BTN.CIRCLE);   // A says yes on a Nintendo pad, and A is on the right

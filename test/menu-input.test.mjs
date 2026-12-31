@@ -15,3 +15,17 @@ test('the same goes for keys, also for Enter, which clicks before the next frame
   press('Space'); press('KeyW'); up = false; let q = io.poll().players[0]; assert.ok(!q.jump && !q.drift); assert.equal(q.throttle, 1); assert.ok(!io.poll().players[0].jump); lift('Space'); io.poll(); press('Space'); assert.ok(io.poll().players[0].jump);
 });
 test('the frame loop gives the game no input while a menu is up', () => { const m = fs.readFileSync('src/main.js', 'utf8'); assert.match(m, /players = covered\(\) \? idle\(\) : polled\.players/); assert.match(m, /input\.menuUp = covered/); });
+
+test('pause pointer keeps analog movement between edges and respects seat ownership', async () => {
+  const { movePointer } = await import('../src/ui/pausePointer.js');
+  const p = pad(); pads = [p]; const io = new InputManager(); io.menuUp = () => true;
+  set(p, BTN.CROSS, true); io.poll(); set(p, BTN.CROSS, false); p.axes[0] = 0.8;
+  const a = io.poll().menu, b = io.poll().menu;
+  assert.deepEqual(a.pointer, { x: 0.8, y: 0 }); assert.deepEqual(b.pointer, a.pointer); assert.ok(!b.right);
+  const center = { x: 400, y: 300 }, step = (pos, dt) => movePointer(pos, a.pointer, dt, 800, 600);
+  assert.ok(step(center, 0.02).x > 400); assert.ok(Math.abs(step(step(center, 0.01), 0.01).x - step(center, 0.02).x) < 1e-6);
+  assert.equal(step({ x: 798, y: 300 }, 0.05).x, 799);
+  p.axes[0] = 0.1; assert.equal(io.poll().menu.pointer, undefined);
+  set(p, BTN.DOWN, true); assert.equal(io.poll().menu.pointer.y, 1);
+  io.only = 1; assert.equal(io.poll().menu.pointer, undefined);
+});

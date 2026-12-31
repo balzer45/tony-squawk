@@ -208,3 +208,20 @@ test('WebGPU keeps the edge drift without offset colour samples or a previous-fr
   const taps = (code) => code.match(/textureSample\(/g).length;
   assert.equal(taps(gpu), taps(bridge) - 3);
 });
+
+test('native GPU preset changes keep optional textures bound and sample counts supported', async () => {
+  const { TripPostNode } = await import('../src/render/tsl/postRun.js');
+  const { PRESETS, Q, setQuality } = await import('../src/render/quality.js'), old = { ...Q };
+  const r = { backend: { isWebGPUBackend: true }, domElement: { width: 640 }, autoClear: true, setRenderTarget() {}, render() {} };
+  const post = new TripPostNode(r), world = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  post.around.use = () => {};
+  try {
+    for (const preset of [...Object.values(PRESETS), PRESETS.high]) {
+      setQuality(preset); post.resize(640, 400); post.paint(world, [{ x: 0, y: 0, w: 1, h: 1, camera, rush: 0 }]);
+      assert.ok([0, 4].includes(post.scene.samples));
+      assert.ok(post.tShade.value.isRenderTargetTexture && post.tGlow.value.isRenderTargetTexture);
+      if (!preset.contact) assert.equal(post.uShade.value, 0);
+      if (!preset.bloom && !preset.shafts) assert.equal(post.uGlow.value, 0);
+    }
+  } finally { setQuality(old); }
+});

@@ -600,10 +600,12 @@ function results(back = false, told = null) {
 }
 
 // ---------- mouse or controller: whichever was used last. Browsers hide the highlight after a click and never bring it back for a controller, so the game draws its own.
+import { pausePointer } from './ui/pausePointer.js';
 let mouse = false, slid = 0;
 const useMouse = (on) => { mouse = on; slid = 0; document.body.classList.toggle('pad', !on); };
 addEventListener('pointerdown', () => useMouse(true)); addEventListener('pointermove', (e) => { if (!mouse && (slid += Math.abs(e.movementX) + Math.abs(e.movementY)) > 6) useMouse(true); });   // a bumped desk is not a mouse in use
 // ---------- controller focus: move to the nearest control in the pressed direction
+const pointPause = pausePointer(panel, useMouse);
 const activeMenu = () => document.getElementById('cloud-modal') ?? panel;
 function menuNav(m) {
   const root = activeMenu(), modal = root !== panel;
@@ -661,6 +663,7 @@ function tick(dt, time) {
   const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
+  pointPause(m, dt, state === 'paused' && activeMenu() === panel && !keys.on && !seating && !choosing && !m.pause, mouse);
   if (state !== 'paused') input.only = null; if (activeMenu() !== panel) { if (!keysOn(m, dt)) menuNav(m); } else if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (keysOn(m, dt)) { /* the keys on the screen have the controller */ } else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
   watchFocus(); crier.tick(dt); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); runPirates(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone
