@@ -59,7 +59,7 @@ export function estimateRemainingSec(progress, elapsedSec, status) {
 function runWait(cmd, args, opts = {}, signal = null, onLine = null) {
   return new Promise((ok, no) => {
     if (signal?.aborted) return no(new Error('Cancelled.'));
-    let errText = '', outBuf = '', errBuf = '';
+    let errText = '', outBuf = '', errBuf = '', done = false;
     const p = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], ...opts });
     const pump = (buf, chunk) => {
       const parts = (buf + chunk.toString('utf8')).split(/[\r\n]+/);
@@ -72,22 +72,32 @@ function runWait(cmd, args, opts = {}, signal = null, onLine = null) {
       if (errText.length < 1500) errText += d.toString('utf8');
       errBuf = pump(errBuf, d);
     });
-    const onAbort = () => { try { p.kill(); } catch { /* gone */ } no(new Error('Cancelled.')); };
+    const finish = (fn, val) => { if (done) return; done = true; clearTimeout(timer); signal?.removeEventListener('abort', onAbort); fn(val); };
+    const onAbort = () => { try { p.kill(); } catch { /* gone */ } finish(no, new Error('Cancelled.')); };
+    const timer = opts.timeoutMs ? setTimeout(() => { try { p.kill(); } catch { /* gone */ } finish(no, new Error(`${cmd} timed out after ${Math.round(opts.timeoutMs / 1000)}s`)); }, opts.timeoutMs) : 0;
     signal?.addEventListener('abort', onAbort, { once: true });
-    p.on('error', (e) => { signal?.removeEventListener('abort', onAbort); no(e); });
+    p.on('error', (e) => finish(no, e));
     p.on('exit', (code) => {
-      signal?.removeEventListener('abort', onAbort);
       if (onLine) { const a = cleanLine(outBuf), b = cleanLine(errBuf); if (a) onLine(a); if (b) onLine(b); }
-      if (code === 0) ok();
-      else no(new Error(errText.trim().split('\n').slice(-2).join(' ') || `${cmd} exited with code ${code}`));
+      if (code === 0) finish(ok);
+      else finish(no, new Error(errText.trim().split('\n').slice(-2).join(' ') || `${cmd} exited with code ${code}`));
     });
   });
 }
-/** Finds a working Python 3 command on this machine. */
+/** Finds a working Python 3.10+ command on this machine (checks Homebrew/Python.org first on macOS to avoid xcrun shims). */
 async function findPython(env, signal) {
-  const candidates = process.platform === 'win32' ? [['py', ['-3']], ['python', []], ['python3', []]] : [['python3', []], ['python', []]];
+  const candidates = process.platform === 'win32'
+    ? [['py', ['-3']], ['python', []], ['python3', []]]
+    : process.platform === 'darwin'
+      ? [
+          ['/opt/homebrew/bin/python3.13', []], ['/opt/homebrew/bin/python3.12', []], ['/opt/homebrew/bin/python3.11', []], ['/opt/homebrew/bin/python3.10', []], ['/opt/homebrew/bin/python3', []],
+          ['/usr/local/bin/python3', []], ['/Library/Frameworks/Python.framework/Versions/Current/bin/python3', []],
+          ['python3', []], ['python', []],
+        ]
+      : [['python3', []], ['python', []]];
   for (const [cmd, pre] of candidates) {
-    try { await runWait(cmd, [...pre, '-c', 'import sys; assert sys.version_info >= (3, 10)'], { env: pathFor(env) }, signal); return [cmd, pre]; } catch { /* try next */ }
+    if (cmd.startsWith('/') && !existsSync(cmd)) continue;
+    try { await runWait(cmd, [...pre, '-c', 'import sys; assert sys.version_info >= (3, 10)'], { env: pathFor(env), timeoutMs: 8000 }, signal); return [cmd, pre]; } catch { /* try next */ }
   }
   return null;
 }

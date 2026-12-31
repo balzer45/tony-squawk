@@ -1,4 +1,4 @@
-# 0.165.1
+# 0.165.2
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-cb7d12769e1232a51406 23 - data/version.json
+661dd45c4bd2c5d49969 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-8ebfc9d71dc248eb8d4d 528 - package-lock.json
-ed4572d8626341abffa2 586 - package.json
+0a0be1cdfd612b264313 528 - package-lock.json
+357c823557d7b5fe8ca9 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 a332cc1757235bdd4ed9 7692 - server.mjs
@@ -22703,4 +22703,4 @@ e85eb3da56a4382ebba4 4622 - tools/sounds.mjs
 8548907d702c866638cc 13802 - tools/voices.mjs
 8200a0407956bfc738a9 3732 - tools/worldmusic.py
 f21078f1f3536a416b3d 12589 - update.mjs
-f80de537d30ec790c665 23016 - voxforge.mjs
+05e7a233b8a8a8f7eb5b 23872 - voxforge.mjs
