@@ -550,3 +550,34 @@ test('voxforge live progress parser, ETA estimator, and voiceUiState progress ba
   assert.equal(checkingUi.showBar, true);
   assert.equal(checkingUi.indeterminate, true);
 });
+
+test('server.mjs routes /voice/setup?verify=1 to serveStudio instead of 404', async () => {
+  const { spawn } = await import('node:child_process');
+  const net = await import('node:net');
+  const port = await new Promise((ok, no) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); });
+    s.on('error', no);
+  });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-voice-route-'));
+  const child = spawn(process.execPath, [path.join(process.cwd(), 'server.mjs')], {
+    env: { ...process.env, PORT: String(port), VOXFORGE_DIR: 'off', TONY_SAVES: tmp },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  try {
+    await new Promise((ok, no) => {
+      const timer = setTimeout(() => no(new Error('server.mjs did not start in time')), 8000);
+      child.stdout.on('data', (d) => { if (String(d).includes(`localhost:${port}`)) { clearTimeout(timer); ok(); } });
+      child.on('exit', (c) => { clearTimeout(timer); no(new Error(`server.mjs exited early (${c})`)); });
+    });
+    const res = await fetch(`http://127.0.0.1:${port}/voice/setup?verify=1`, { headers: { 'x-tony-squawk': 'voice' } });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.status, 'idle');
+    assert.equal(data.state, 'none');
+    assert.equal(data.voiceOk, false);
+  } finally {
+    child.kill();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
