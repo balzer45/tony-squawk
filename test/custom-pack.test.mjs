@@ -313,6 +313,36 @@ test('quizTalk lightly pre-generates upcoming custom trivia voices one at a time
   assert.equal(maxConcurrent, 1, 'never overlaps background voice generation');
 });
 
+test('quizTalk skips idle per-frame prefetch churn and pauses prefetch during motion stages', () => {
+  const { pack } = buildPack('Idle Test', TEMPLATE_CSV);
+  let liveCalls = 0, fetchCalls = 0;
+  const audio = {
+    known: new Set(),
+    liveLines: new Map(),
+    has(id) { return this.known.has(id) || this.liveLines.has(id); },
+    live(id, spec) { liveCalls++; const k = `^${id}`; this.liveLines.set(k, spec); return k; },
+    fetchLine() { fetchCalls++; return null; },
+    say() {},
+    talking() { return false; },
+    quiet() {},
+  };
+  const sim = {
+    phase: 'play', stage: 'walk', no: 1, turn: 0, used: [],
+    birds: [{ pick: -1, pins: [false, false, false, false, false, false] }],
+    trip: { set: pack.id, pack, voice: 'people' },
+    q: null,
+  };
+  const talk = createTalk(audio, sim);
+  for (let i = 0; i < 30; i++) talk.tick(true);
+  assert.equal(fetchCalls, 0, 'does not prefetch during walk stage');
+
+  sim.stage = 'roll';
+  for (let i = 0; i < 120; i++) talk.tick(true);
+  assert.equal(fetchCalls, 4, 'prefetches 2 upcoming Q&A pairs (4 lines)');
+  assert.equal(liveCalls, 4, 'does not re-register live clips on idle frames once queued');
+  talk.end();
+});
+
 test('packIO desktop picker surfaces IPC errors, keeps cancel quiet, and guards concurrent opens', async () => {
   const { createPackIO, TEMPLATE_FILENAME } = await import('../src/party/packIO.js');
   const imported = [], toasts = [];

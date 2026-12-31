@@ -118,11 +118,11 @@ export function upcomingCustomLines(s, pack, limit = 4) {
   return lines;
 }
 
-const PREFETCH_AHEAD = 4, PREFETCH_GAP_MS = 350;
+const PREFETCH_AHEAD = 2, PREFETCH_GAP_MS = 1200, BUSY_STAGES = new Set(['walk', 'dice', 'cut']);
 
 /** Speaks for one show. Whatever has no recording, as the newest clues do, is babbled; and everything is, for those who chose that. */
 export function createTalk(audio, s) {
-  let at = '', inFlight = false, stopped = false, babbleOnly = false, nextAt = 0, timer = null;
+  let at = '', pumpAt = '', inFlight = false, stopped = false, babbleOnly = false, nextAt = 0, timer = null;
   const queued = new Set();
   const V = createVoice(audio), all = (s.show ?? s.trip)?.voice === 'babble', pack = s.trip?.pack ?? null, once = picker(SAID, { can: ([v, t]) => all || !!audio.has?.(clip(v, t)), joke: (k) => ({ kRight: 'right', kWrong: 'wrong' })[k] ?? k });
   const id = ([v, t]) => {
@@ -133,7 +133,9 @@ export function createTalk(audio, s) {
   };
   /** Lightly pre-generates upcoming custom trivia lines one at a time in the background so questions speak without lag. */
   const pump = () => {
-    if (stopped || babbleOnly || !pack || all || !audio.live || !audio.fetchLine || inFlight || V.busy) return;
+    if (stopped || babbleOnly || !pack || all || !audio.live || !audio.fetchLine || inFlight || V.busy || BUSY_STAGES.has(s.stage)) return;
+    const stateKey = `${s.used?.length ?? 0}:${s.turn ?? 0}:${s.q?.q ?? ''}`;
+    if (stateKey === pumpAt) return;
     const wait = nextAt - Date.now();
     if (wait > 0) {
       if (!timer) { timer = setTimeout(() => { timer = null; pump(); }, wait); timer.unref?.(); }
@@ -142,10 +144,12 @@ export function createTalk(audio, s) {
     const candidates = upcomingCustomLines(s, pack, PREFETCH_AHEAD);
     let nextKey = null;
     for (const line of candidates) {
+      const base = clip(line[0], line[1]);
+      if (queued.has(base) || queued.has(`^${base}`) || queued.has(`~${base}`)) continue;
       const k = id(line);
       if (k && !queued.has(k) && audio.has?.(k)) { nextKey = k; break; }
     }
-    if (!nextKey) return;
+    if (!nextKey) { pumpAt = stateKey; return; }
     queued.add(nextKey);
     inFlight = true;
     const res = audio.fetchLine(nextKey);

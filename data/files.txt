@@ -1,4 +1,4 @@
-# 0.167.1
+# 0.167.2
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-7a507bfaaf254f33d626 23 - data/version.json
+803d0ab81eed06f81930 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-bca70f63f4a339fee414 528 - package-lock.json
-3bde2a570d91e9f6aaf3 586 - package.json
+5b9c423f7e71b7dd7c29 528 - package-lock.json
+5c7852e83a32027a0dac 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -22171,7 +22171,7 @@ d110d62e4fe88465d968 184 - src/party/quizNew.js
 dd4080709cff11cbfc79 14332 - src/party/quizPool.js
 db0d988e16f24dcc0344 6725 - src/party/quizScreen.js
 778f79b2913166b92db7 5099 - src/party/quizSet.js
-ff8bf32d14fa22f77bfc 17912 - src/party/quizTalk.js
+c8258e22c756cb919110 18273 - src/party/quizTalk.js
 2c3856615ee8397c3ebc 73707 - src/party/quizTopics.js
 a3dec8c356d8a0025ccf 41232 - src/party/quizTough.js
 60eac95e17de8355a09f 41493 - src/party/quizTwice.js
@@ -22449,7 +22449,7 @@ b1891e6ddfa8febc3444 7292 - test/cloud-sync.test.mjs
 34803a7c029561bf3808 5315 - test/court-files.test.mjs
 d461cfd308b2e3049963 6767 - test/cover.test.mjs
 6d6702ddc6879531471f 5802 - test/creator.test.mjs
-e8694520416ff9fdcecc 26955 - test/custom-pack.test.mjs
+4586dfeaf9736c1e4e43 28137 - test/custom-pack.test.mjs
 b8976dc47acf80f68776 4825 - test/cut.test.mjs
 440270cbb4ee4940dbef 1809 - test/dance-smooth.test.mjs
 b0b1b9282956fe67312b 1930 - test/deca-look.js

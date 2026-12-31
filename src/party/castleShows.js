@@ -341,17 +341,18 @@ export class CastleShows {
         const root = this.ses?.models?.[s.cut.who]?.root;
         if (root) Object.assign(this.saved, { root, size:root.scale.clone(), visible:root.visible });
       }
-      this.on = id; this.no = s.no; this.did.clear(); if (!this.made.has(id)) { const g = new THREE.Group(); this.made.set(id, { g, run: MAKE[id].make(g, this) }); } this.scene.add(this.made.get(id).g); }
+      this.on = id; this.no = s.no; this.did.clear(); this.ses?.audio?.foley?.warm?.(MAKE[id].cues.map(([, sound]) => sound)); if (!this.made.has(id)) { const g = new THREE.Group(); this.made.set(id, { g, run: MAKE[id].make(g, this) }); } this.scene.add(this.made.get(id).g); }
     for (const [o] of this.saved.hidden) o.visible = false;
     if (this.saved.root) {
       const a = actor(s.cut.n,k), {root,size,visible} = this.saved;
       root.visible = visible && a.visible; root.scale.copy(size).multiplyScalar(a.scale);
     }
-    this.since += dt; this.made.get(id).run(k, t, dt); for (const [at, sound] of MAKE[id].cues) if (this.once(`s${at}`, k >= at)) this.ses?.audio?.fx?.(sound);
+    this.since += dt; this.made.get(id).run(k, t, dt); for (const [at, sound] of MAKE[id].cues) if (this.once(`s${at}`, k >= at)) this.ses?.audio?.fx?.(sound, { tag: 'castleShow' });
   }
   stop() {
     if (!this.on) return;
     // One exit for natural endings, skips, and jumping straight to another cut.
+    this.ses?.audio?.foley?.stopTag?.('castleShow', 0.3);
     this.scene.remove(this.made.get(this.on).g);
     const {scale,rotation,root,size,visible,hidden} = this.saved;
     for (const [o,was] of hidden) o.visible = was;

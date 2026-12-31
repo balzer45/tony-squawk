@@ -21,7 +21,7 @@ export function soundOf(e, kit) {
 }
 
 export class Foley {
-  constructor({ dir = 'data/fx/', season = yule, rand = Math.random } = {}) { this.dir = dir; this.season = season; this.rand = rand; this.have = new Set(); this.clips = new Map(); this.last = new Map(); this.turn = {}; this.on = 0; this.bedNow = null; this.set = null; this.did = new WeakSet(); }
+  constructor({ dir = 'data/fx/', season = yule, rand = Math.random } = {}) { this.dir = dir; this.season = season; this.rand = rand; this.have = new Set(); this.clips = new Map(); this.last = new Map(); this.turn = {}; this.on = 0; this.bedNow = null; this.set = null; this.did = new WeakSet(); this.tagged = new Map(); }
   async load() { try { const r = await fetch(`${this.dir}list.json`); if (r.ok) this.have = new Set(await r.json()); } catch { /* none: the synthesised ones play */ } }
   /** lane(name, i): where a sound is heard. */
   plug(ctx, lane) { this.ctx = ctx; this.lane = lane; }
@@ -44,12 +44,25 @@ export class Foley {
   /** Has these ready, so that the first one is not late. */
   warm(names) { if (this.ctx) for (const n of new Set(names)) if (n && FX[n] && !FX[n][4]) for (let k = 1; k <= FX[n][2]; k++) { const f = k > 1 ? `${n}-${k}` : n; if (this.have.has(f)) this.fetch(f); } }
   /** Plays a sound once. i: the player who hears it. g: how loud, next to usual. Returns false when there is no recording, so that something else can play. */
-  play(name, { i, g = 1, rate = 1, out = 'fx', after = 0 } = {}) {
+  play(name, { i, g = 1, rate = 1, out = 'fx', after = 0, tag = null } = {}) {
     if (!this.ctx || !name) return false; const F = FX[name], file = F && this.file(name); if (!file) return false; const now = this.ctx.currentTime, gap = Math.min(0.3, F[1] * 0.22);
-    if (now - (this.last.get(name) ?? -9) < gap || g < 0.04 || this.on >= MOST) return true; this.last.set(name, now + after); const c = this.fetch(file), go = () => {
-      const x = this.ctx, late = x.currentTime - now; if (!c.buf || late > LATE + (F[1] > 1.5 ? 1 : 0)) return; const s = x.createBufferSource(), v = x.createGain(); s.buffer = c.buf; s.playbackRate.value = rate * (0.96 + this.rand() * 0.08); v.gain.value = F[3] * g * c.level; s.connect(v).connect(this.lane(out, i)); this.on++; s.onended = () => { this.on--; v.disconnect(); }; s.start(Math.max(x.currentTime, now + after), c.from);
+    if (now - (this.last.get(name) ?? -9) < gap || g < 0.04 || this.on >= MOST) return true; this.last.set(name, now + after); const c = this.fetch(file), item = tag ? { gone: false } : null;
+    if (item) { let set = this.tagged.get(tag); if (!set) { set = new Set(); this.tagged.set(tag, set); } set.add(item); }
+    const drop = () => { if (!item) return; const set = this.tagged.get(tag); if (set) { set.delete(item); if (!set.size) this.tagged.delete(tag); } };
+    const go = () => {
+      const x = this.ctx, late = x.currentTime - now; if (item?.gone || !c.buf || late > LATE + (F[1] > 1.5 ? 1 : 0)) { drop(); return; } const s = x.createBufferSource(), v = x.createGain(); s.buffer = c.buf; s.playbackRate.value = rate * (0.96 + this.rand() * 0.08); v.gain.value = F[3] * g * c.level; s.connect(v).connect(this.lane(out, i)); this.on++; if (item) { item.s = s; item.v = v; } s.onended = () => { this.on--; drop(); v.disconnect(); }; s.start(Math.max(x.currentTime, now + after), c.from);
     };
-    if (c.buf) go(); else c.wait?.then((q) => q && go()); return true;
+    if (c.buf) go(); else c.wait?.then((q) => (q ? go() : drop())); return true;
+  }
+  /** Fades out and cancels any in-flight or playing sounds started with this tag. */
+  stopTag(tag, fade = 0.25) {
+    const set = this.tagged.get(tag); if (!set) return; this.tagged.delete(tag); const x = this.ctx, now = x?.currentTime ?? 0;
+    for (const item of set) {
+      item.gone = true;
+      if (item.s && item.v && x) {
+        try { item.v.gain.cancelScheduledValues(now); item.v.gain.setValueAtTime(item.v.gain.value, now); item.v.gain.setTargetAtTime(0, now, Math.max(0.02, fade / 3)); item.s.stop(now + fade + 0.05); } catch { /* already ended */ }
+      }
+    }
   }
   /** The sound of a place, from now on: fades over from the last one. null: silence. */
   bed(name) {

@@ -161,3 +161,45 @@ test('the puff and reassembly use the view only, including a skip during the bli
     assert.equal(JSON.stringify(s.birds),before); set.dispose();
   }
 });
+
+test('castle shows warm cues on start, cancel late-decoded cues, and fade out playing cues when stopped', async () => {
+  const { Foley } = await import('../src/audio/foley.js');
+  const foley = new Foley();
+  foley.have = new Set(['cueKingdom', 'horn']);
+  let started = 0, stoppedAt = null, resolveFetch;
+  const fakeBuf = { sampleRate: 24000, numberOfChannels: 1, getChannelData: () => new Float32Array(2400).fill(0.2) };
+  const fakeCtx = {
+    currentTime: 10,
+    createBufferSource() { return { playbackRate: { value: 1 }, connect(n) { return n; }, start() { started++; }, stop(t) { stoppedAt = t; } }; },
+    createGain() { return { gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, setTargetAtTime() {} }, connect(n) { return n; }, disconnect() {} }; },
+  };
+  foley.plug(fakeCtx, () => ({}));
+  // 1) In-flight async cue cancelled before decode completes must never start.
+  const pending = { buf: null, wait: new Promise((ok) => { resolveFetch = ok; }) };
+  foley.clips.set('cueKingdom', pending);
+  assert.equal(foley.play('cueKingdom', { tag: 'castleShow' }), true);
+  foley.stopTag('castleShow', 0.3);
+  pending.buf = fakeBuf; pending.from = 0; pending.level = 1;
+  resolveFetch(pending);
+  await new Promise((ok) => setTimeout(ok, 0));
+  assert.equal(started, 0, 'cancelled in-flight cue does not play after event ends');
+
+  // 2) Already-playing tagged cue is stopped/faded when stopTag is called.
+  foley.clips.set('horn', { buf: fakeBuf, from: 0, level: 1 });
+  assert.equal(foley.play('horn', { tag: 'castleShow' }), true);
+  assert.equal(started, 1);
+  foley.stopTag('castleShow', 0.3);
+  assert.ok(stoppedAt !== null && stoppedAt > 10, 'playing castle cue fades out on stopTag');
+
+  // 3) CastleShows warms cues on start, tags fx calls, and stops the tag on exit.
+  const warmed = [], fxCalls = [], stoppedTags = [];
+  const scene = new THREE.Scene(), castle = new THREE.Group(); scene.add(castle);
+  const s = park(2, 'audio'), ses = { audio: { fx: (n, o) => fxCalls.push([n, o]), foley: { warm: (list) => warmed.push(...list), stopTag: (t) => stoppedTags.push(t) } } };
+  const W = new CastleShows(s, scene, ses, castle);
+  Object.assign(s, { phase: 'play', stage: 'cut', span: 7, left: 6.5, cut: { kind: 'castle', n: SHOWS.findIndex((o) => o.id === 'fanfare'), who: 0 }, no: 99 });
+  W.update(0.05, 0.5);
+  assert.ok(warmed.includes('cueKingdom') && warmed.includes('horn'), 'warms show cues on frame 0');
+  assert.ok(fxCalls.some(([n, o]) => n === 'horn' && o?.tag === 'castleShow'), 'tags castle show audio cues');
+  W.stop();
+  assert.deepEqual(stoppedTags, ['castleShow']);
+});
