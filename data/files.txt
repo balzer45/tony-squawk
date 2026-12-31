@@ -1,4 +1,4 @@
-# 0.166.1
+# 0.166.2
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-ef59b7497f46ff7ba3df 23 - data/version.json
+3397be4529e57dc9c9ea 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-8ba4cdd9f9644b2f08a1 528 - package-lock.json
-f7c25c3f7fac94712326 586 - package.json
+ec2aefc64058639638aa 528 - package-lock.json
+551121e58208d4460ea4 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -22322,7 +22322,7 @@ a4b936445c306472cb98 19700 - src/resort/roomKinds.js
 518e0b2e822e88ad13ba 5063 - src/resort/roomSound.js
 cc53c95108aeae3e6f6c 23558 - src/resort/rooms.js
 a070a09f24b47da3b776 71475 - src/resort/scenes.js
-f69d311918936cba06ea 37839 - src/resort/showSet.js
+c27a99e5b839453e55ac 37935 - src/resort/showSet.js
 3070931d24336c4a11dc 13232 - src/resort/shows.js
 f5b5c6f365f2d6603214 16019 - src/resort/songbook.js
 dd4e8e7133fd443e182d 13175 - src/resort/street.js
@@ -22590,6 +22590,7 @@ f0781fe3b2b2d1fff69e 5896 - test/quiz-topics.test.mjs
 26ca6aaa98ab98a77abb 18399 - test/quiz.test.mjs
 10ea521b4a515aea9f39 5128 - test/resort-park.test.mjs
 ec15daeb7ee4b3f42874 5351 - test/resort-paths.test.mjs
+c34b75289c900ba69cdc 4009 - test/resort-popups.test.mjs
 fc8991f6ba1a3a412d62 9804 - test/resort-rooms.test.mjs
 b5e35c63eca3948f504a 7365 - test/resort-shows.test.mjs
 429aa1bcfd7c21d904b8 10423 - test/resort.test.mjs
