@@ -1,16 +1,16 @@
-# 0.164.0
-07c113bf61a6b45440b6 16945 - AGENTS.md
+# 0.164.1
+0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
-5c349448f06aed959e6f 445 - Play.command
+5c349448f06aed959e6f 445 x Play.command
 0d68f9b7b3d983400374 15410 - README.md
-8d9dbee9196395fc61de 317 - Tony Squawk (Linux App).sh
-6cb9b699d5ac528e1bc6 1798 - Tony Squawk (Linux).sh
-8dc8251628e328a5d69b 388 - Tony Squawk (Mac App).command
+8d9dbee9196395fc61de 317 x Tony Squawk (Linux App).sh
+6cb9b699d5ac528e1bc6 1798 x Tony Squawk (Linux).sh
+8dc8251628e328a5d69b 388 x Tony Squawk (Mac App).command
 45271b43dd52b1d6b9a7 753 - Tony Squawk (Windows App).bat
 ed879f64f71afa994771 917 - Tony Squawk (Windows).bat
 d1768f9e8010fd8351cd 53328 - WEBGPU_MIGRATION.md
-e6b8b79207618b8304ee 1112 - Wheel force feedback (Linux).sh
+e6b8b79207618b8304ee 1112 x Wheel force feedback (Linux).sh
 86c967f351d2e218d66e 62742 - build/icon.ico
 555cc844368c5bc21bb2 2339 - build/installer.nsh
 8ec12bac57d3a1abfc3c 1259 - cloud/README.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-20e40260628f016871d9 23 - data/version.json
+ec5399ef915037164073 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21769,34 +21769,37 @@ bfb6bbdc60cc402162d4 13052 - data/voice/1z0ppyz0gbb2pu.mp3
 df32345f253e9599dba0 347584 - data/voice/list.json
 14b64f7dbfe143772168 8338 - desktop/Rim.cs
 c41de129391d2e686bfd 4200 - desktop/csvDialog.mjs
+130ae4c75cb8e608e1aa 14040 - desktop/main.mjs
 016ffc603cf5ac1700a6 3314 - desktop/moza.cjs
 605daf06d695b20844f3 2221 - desktop/mozaWorker.mjs
 0656ae6f565a6b2a2727 1070 - desktop/prefs.mjs
+00c5ef3716b90a56b99d 1025 - desktop/preload.cjs
 641a7bbec10423bf9b09 2897 - desktop/rim.mjs
 878862c894fd517f7011 10551 - desktop/taskbar.mjs
 2e54bfb9ecf943097aa7 19747 - docs/1-architecture.md
 8dbb665d0af55a4b977d 2926 - docs/10-updates.md
 84c32bf4d32bccef5318 3686 - docs/11-voices.md
 fb28395fe332836c713c 4356 - docs/12-talks.md
-7b462fae07f368df1ee3 6924 - docs/13-desktop.md
+1c26cd18047675f70def 6897 - docs/13-desktop.md
 342944a20ebf531f3aa5 13875 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
+82e7ec4a078b71c0ee45 58497 - docs/5-roadmap.md
 c8db2cff2babdb4e35b6 78408 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 3e2e5a2818d146c403da 20980 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
-34aa272da25720b8ed3d 1527 - electron-builder.yml
+0b863cdd377cd19f8592 1990 - electron-builder.yml
 b7f4e940bb73c8264338 1381 - get-node.ps1
-b412f2bbfcaf7d8f469d 3001 - get-node.sh
+b412f2bbfcaf7d8f469d 3001 x get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
 e03833d9ed73a10f9d70 34938 - icon.png
 2b3bb33b182565b23382 32820 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
 08e041edefff2a621cab 5250 - launch.mjs
-87b13e1299880ed29cd5 2325 - make-mac-app.sh
-640ccabb3e1dfc5670ca 129 - milestone-1/Play.command
+87b13e1299880ed29cd5 2325 x make-mac-app.sh
+640ccabb3e1dfc5670ca 129 x milestone-1/Play.command
 897737e0af89929af05c 2716 - milestone-1/index.html
 fcab42dbce1caefb0c29 240 - milestone-1/package.json
 7e60715c1ceee07e17d3 978 - milestone-1/server.mjs
@@ -21824,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-2bfe0c76e814960e5231 528 - package-lock.json
-d154b469044a4c9e4282 586 - package.json
+0a686e312f204dea1900 528 - package-lock.json
+fa93a288b80e720256af 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 a332cc1757235bdd4ed9 7692 - server.mjs
@@ -22128,6 +22131,7 @@ e800d90499618befecff 6091 - src/party/loadout.js
 d2daed18df823dfcee28 20497 - src/party/longshot.js
 a5f3b54b65f1d242e585 4362 - src/party/longshotHUD.js
 82ad36249fe9f00574ad 11719 - src/party/longshotSet.js
+eb38bf6573a876e3f165 74625 - src/party/menu.js
 63a6d7d61fa46a7ac8e4 28865 - src/party/miniSets.js
 608085acfbe8683f23b8 29044 - src/party/minis.js
 ae04cb1431d86991e119 27317 - src/party/minis2.js
@@ -22142,7 +22146,7 @@ e6ddff8aee25fac6b16d 63068 - src/party/opsScenery.js
 5eb63e4736a71dacb981 32876 - src/party/opsSet.js
 4c94e9eabf80e7ee24a5 8722 - src/party/opsStreaks.js
 836091ab137a42449d73 240 - src/party/pace.js
-f99ab920190057306072 5399 - src/party/packIO.js
+755add043f1787271b79 6012 - src/party/packIO.js
 121582d56a06666d041d 54207 - src/party/park.js
 dab29714c535d2221aa0 7954 - src/party/parkBall.js
 c7f73c145f72cb464964 15443 - src/party/parkHUD.js
@@ -22444,10 +22448,12 @@ b1891e6ddfa8febc3444 7292 - test/cloud-sync.test.mjs
 34803a7c029561bf3808 5315 - test/court-files.test.mjs
 d461cfd308b2e3049963 6767 - test/cover.test.mjs
 6d6702ddc6879531471f 5802 - test/creator.test.mjs
+cf2e3cd842ea6f880920 23325 - test/custom-pack.test.mjs
 b8976dc47acf80f68776 4825 - test/cut.test.mjs
 440270cbb4ee4940dbef 1809 - test/dance-smooth.test.mjs
 b0b1b9282956fe67312b 1930 - test/deca-look.js
 530ee27a1f4cb93057c8 7188 - test/decathlon.test.mjs
+69bf55423a5d18be711a 12905 - test/desktop.test.mjs
 34c5c473671e11c81396 13144 - test/fake.test.mjs
 22993925b7179faa06af 7056 - test/fight.test.mjs
 0a926e2585df97f749a8 4214 - test/film-look.js
