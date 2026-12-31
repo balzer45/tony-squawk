@@ -41,10 +41,67 @@ export function kingdomSet(s, scene, ses) {
   shows.board = [trees, pads, rims, stars];
   // Where the bird whose turn it is can go.
   const rings = many(scene, new THREE.TorusGeometry(1.45, 0.14, 10, 40).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 14, false), arrow = mesh(scene, cone(0.7, 1.5, 4).rotateX(PI), paint('#ffd21f', { emissive: '#ff9a00', emissiveIntensity: 0.5 }), 0, -50, 0, false), glow = mesh(scene, new THREE.TorusGeometry(1.05, 0.1, 8, 36).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0, -50, 0, false);
-  return { dispose() { shows.dispose(); }, film(dt, view) { if (cutting(s) && s.cut.kind === 'pin' && view[s.cut.who]) { const v = view[s.cut.who]; v.chest = badges?.chest[s.cut.who]; shotOf(s, view); const [a] = sideOf(s, view), k = Math.min(1, (s.span - s.left) * 3); v.psi = v.psi + wrapAngle(a - v.psi) * k; } if (cutting(s) && s.cut.kind === 'castle' && view[s.cut.who]) { const v = view[s.cut.who], k = 1 - s.left / s.span; const a = actor(s.cut.n, k); v.x = STAGE[0] + a.x; v.z = STAGE[1]; v.y = a.y; v.psi = a.psi; } }, update(dt, t, view) {
-    badges?.update(view); shows.update(dt, t);
-    const b = s.birds[s.turn], v = view[s.turn], choose = s.stage === 'go'; for (let i = 0; i < 14; i++) { const id = choose ? s.opts[i] : undefined; if (id === undefined) { rings.setMatrixAt(i, HIDE); continue; } const p = PLACES[id], on = i === s.pick, r = id === HUB ? 3.4 : p.kind === 'pin' ? 1.35 : 1; put(rings, i, p.x, 0.28, p.z, r * (on ? 1.08 : 0.95), on ? 1.6 : 1, r * (on ? 1.08 : 0.95)); rings.setColorAt(i, C.set(on ? '#ffffff' : givesPin(s, b, id) ? '#ffd21f' : '#7a4fb0')); } rings.instanceMatrix.needsUpdate = true; if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
-    if (choose && s.opts[s.pick] !== undefined) { const p = PLACES[s.opts[s.pick]]; arrow.position.set(p.x, (p.id === HUB ? 10.5 : 3.4) + Math.sin(t * 3) * 0.25, p.z); arrow.rotation.y = t; } else arrow.position.y = -50;
-    if (!shows.on && v && s.phase === 'play' && s.stage !== 'won') { glow.position.set(v.x, 0.3, v.z); glow.material.color.set(b.color); } else glow.position.y = -50; pins.forEach((p, i) => { p.g.rotation.y = i === 3 ? t * 0.25 : 0; });
-  } };
+  let touchPulse = null, touchTap = null;
+  const hitRect = (t, x, y) => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h;
+  const onPointer = (e) => {
+    if (e.button > 0) return;
+    const panel = document.getElementById('panel');
+    if ((panel && !panel.hidden) || document.getElementById('install-guide-modal')) return;
+    const targets = ses?.touchTargets;
+    if (!targets?.length || !ses?.hud) return;
+    const cvs = document.getElementById('hud');
+    if (!cvs) return;
+    const rect = cvs.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const hx = ((e.clientX - rect.left) / rect.width) * ses.hud.w;
+    const hy = ((e.clientY - rect.top) / rect.height) * ses.hud.h;
+    let hit = targets.find((t) => t.type === 'pause' && hitRect(t, hx, hy));
+    if (!hit) hit = targets.find((t) => t.type !== 'pause' && t.type !== 'space' && hitRect(t, hx, hy));
+    if (!hit) {
+      let best = Infinity;
+      for (const t of targets) {
+        if (t.type !== 'space') continue;
+        const d = Math.hypot(hx - t.x, hy - t.y);
+        if (d <= t.r && d < best) { best = d; hit = t; }
+      }
+    }
+    if (!hit) return;
+    if (e.pointerType === 'touch') e.preventDefault();
+    if (hit.type === 'pause') {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+      return;
+    }
+    if (hit.type === 'answer') { touchTap = { i: hit.i, t: 0.08, no: s.no }; return; }
+    if (hit.type === 'subject') { touchPulse = { ok: true, ax: (hit.i + 1) / 20, t: 0.08, no: s.no }; return; }
+    if (hit.type === 'space') { touchPulse = { ok: s.pick === hit.i, ax: (hit.i + 1) / 20, t: 0.08, no: s.no }; return; }
+    if (hit.type === 'ok') { touchPulse = { ok: true, ax: 0, t: 0.08, no: s.no }; }
+  };
+  window.addEventListener('pointerdown', onPointer, { passive: false });
+  return {
+    dispose() { window.removeEventListener('pointerdown', onPointer); shows.dispose(); },
+    sticks(players, dt) {
+      if (touchPulse && (touchPulse.no !== s.no || (touchPulse.t -= dt) <= 0)) touchPulse = null;
+      if (touchTap && (touchTap.no !== s.no || (touchTap.t -= dt) <= 0)) touchTap = null;
+      if (!touchPulse && !touchTap) return players;
+      const b = s.birds[s.turn];
+      if (!b || b.human < 0 || b.human >= 4) return players;
+      const seat = b.human < players.length ? b.human : 0, p = players[seat];
+      if (!p) return players;
+      const out = players.slice();
+      out[seat] = {
+        ...p,
+        jump: p.jump || !!touchPulse?.ok,
+        ax: touchPulse?.ax || p.ax,
+        taps: p.taps?.length ? p.taps : touchTap ? [touchTap.i] : p.taps,
+      };
+      return out;
+    },
+    film(dt, view) { if (cutting(s) && s.cut.kind === 'pin' && view[s.cut.who]) { const v = view[s.cut.who]; v.chest = badges?.chest[s.cut.who]; shotOf(s, view); const [a] = sideOf(s, view), k = Math.min(1, (s.span - s.left) * 3); v.psi = v.psi + wrapAngle(a - v.psi) * k; } if (cutting(s) && s.cut.kind === 'castle' && view[s.cut.who]) { const v = view[s.cut.who], k = 1 - s.left / s.span; const a = actor(s.cut.n, k); v.x = STAGE[0] + a.x; v.z = STAGE[1]; v.y = a.y; v.psi = a.psi; } },
+    update(dt, t, view) {
+      badges?.update(view); shows.update(dt, t);
+      const b = s.birds[s.turn], v = view[s.turn], choose = s.stage === 'go'; for (let i = 0; i < 14; i++) { const id = choose ? s.opts[i] : undefined; if (id === undefined) { rings.setMatrixAt(i, HIDE); continue; } const p = PLACES[id], on = i === s.pick, r = id === HUB ? 3.4 : p.kind === 'pin' ? 1.35 : 1; put(rings, i, p.x, 0.28, p.z, r * (on ? 1.08 : 0.95), on ? 1.6 : 1, r * (on ? 1.08 : 0.95)); rings.setColorAt(i, C.set(on ? '#ffffff' : givesPin(s, b, id) ? '#ffd21f' : '#7a4fb0')); } rings.instanceMatrix.needsUpdate = true; if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
+      if (choose && s.opts[s.pick] !== undefined) { const p = PLACES[s.opts[s.pick]]; arrow.position.set(p.x, (p.id === HUB ? 10.5 : 3.4) + Math.sin(t * 3) * 0.25, p.z); arrow.rotation.y = t; } else arrow.position.y = -50;
+      if (!shows.on && v && s.phase === 'play' && s.stage !== 'won') { glow.position.set(v.x, 0.3, v.z); glow.material.color.set(b.color); } else glow.position.y = -50; pins.forEach((p, i) => { p.g.rotation.y = i === 3 ? t * 0.25 : 0; });
+    },
+  };
 }

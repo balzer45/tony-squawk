@@ -25,6 +25,7 @@ function arrow(g, x, y, r, k) { g.save(); g.translate(x, y); g.rotate(TURN[k]); 
 export function four(g, x, y, w, h, u, list) {
   const W = w * 0.46, H = Math.min(h * 0.29, 92 * u), at = [[x, y + h / 2 - H / 2], [x + w / 2 - W / 2, y + h - H], [x + w / 2 - W / 2, y], [x + w - W, y + h / 2 - H / 2]];
   list.forEach(([t, st], k) => { const [X, Y] = at[k]; g.globalAlpha = st === 'shut' ? 0.32 : 1; box(g, X, Y, W, H, 18 * u, st === 'right' ? MINT : st === 'wrong' ? ROSE : CREAM, INK, 4 * u); const r = Math.min(H * 0.32, 26 * u); g.fillStyle = HUE[k]; g.beginPath(); g.arc(X + r * 1.5, Y + H / 2, r, 0, 7); g.fill(); arrow(g, X + r * 1.5, Y + H / 2, r * 0.6, k); words(g, t, X + (W + r * 2.6) / 2, Y + H / 2, W - r * 3.6, H * 0.88, 30 * u, INK); g.globalAlpha = 1; });
+  return at.map(([X, Y]) => [X, Y, W, H]);
 }
 /** The subject of a question, big in the middle at the top of its card, on its own color: many a question only makes sense with it. */
 export function heading(g, text, x, y, w, h, u, color, ink = INK) { const z = Math.min(40 * u, h * 0.72); g.font = `${z}px "Arial Rounded MT Bold",system-ui`; const W = Math.min(w, g.measureText(text).width + 56 * u); box(g, x - W / 2, y, W, h, h / 2, color); g.fillStyle = ink; g.textAlign = 'center'; snug(g, text, x, y + h / 2 + z * 0.35, W - 40 * u, z); }

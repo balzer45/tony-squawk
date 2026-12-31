@@ -121,14 +121,20 @@ export const kingdom = {
   },
   /** Buttons. With one controller, whatever is pressed here belongs to whoever's turn it is. */
   own(s, b, inp) {
-    if (inp.phone) { kingdom.phone(s, b, inp.phone); return; } if (b.human < 0) return; const ok = [hit(b, inp, 'jump'), hit(b, inp, 'dash'), hit(b, inp, 'fire')].some(Boolean), x = inp.dl ? -1 : inp.dr ? 1 : Math.abs(inp.mx) > 0.5 ? Math.sign(inp.mx) : 0, y = inp.du ? 1 : inp.dd ? -1 : Math.abs(inp.my) > 0.5 ? Math.sign(inp.my) : 0, a = { ok, x, y, tap: inp.taps?.[0] ?? -1 };
-    if (s.pass && local(b)) { const T = turnOf(s); if (!local(T)) return; const A = (s.pad ??= { ok: false, x: 0, y: 0, tap: -1 }); A.ok ||= a.ok; A.x ||= a.x; A.y ||= a.y; if (A.tap < 0) A.tap = a.tap; if (s.birds.filter(local).at(-1) !== b) return; s.pad = null; kingdom.act(s, T, A); return; } kingdom.act(s, b, a);
+    if (inp.phone) { kingdom.phone(s, b, inp.phone); return; } if (b.human < 0) return; const ok = [hit(b, inp, 'jump'), hit(b, inp, 'dash'), hit(b, inp, 'fire')].some(Boolean), x = inp.dl ? -1 : inp.dr ? 1 : Math.abs(inp.mx) > 0.5 ? Math.sign(inp.mx) : 0, y = inp.du ? 1 : inp.dd ? -1 : Math.abs(inp.my) > 0.5 ? Math.sign(inp.my) : 0, pick = inp.ax > 0.02 ? Math.round(inp.ax * 20) - 1 : -1, a = { ok, x, y, tap: inp.taps?.[0] ?? -1, pick };
+    if (s.pass && local(b)) { const T = turnOf(s); if (!local(T)) return; const A = (s.pad ??= { ok: false, x: 0, y: 0, tap: -1, pick: -1 }); A.ok ||= a.ok; A.x ||= a.x; A.y ||= a.y; if (A.tap < 0) A.tap = a.tap; if (A.pick < 0) A.pick = a.pick; if (s.birds.filter(local).at(-1) !== b) return; s.pad = null; kingdom.act(s, T, A); return; } kingdom.act(s, b, a);
   },
   act(s, b, a) {
     if (b.id !== s.turn) return; const since = s.span - s.left; if (since < 0.35) return; const any = a.ok || a.tap >= 0;
     if (s.stage === 'hand') { if (any) { s.tell(b, 'click'); start(s); } return; } if (s.stage === 'roll') { if (any) roll(s); return; }
     if (s.stage === 'go' || s.stage === 'subject') {
-      const n = s.stage === 'go' ? s.opts.length : 6, moved = a.x || a.y; if (!moved) b.rep = 0; else if ((b.rep -= 1 / 60) <= 0) { b.rep = b.moving ? 0.16 : 0.34; s.pick = s.stage === 'go' ? kingdom.look(s, a.x, a.y) : a.y ? (s.pick + 3) % 6 : (Math.floor(s.pick / 3) * 3) + ((s.pick % 3) + a.x + 3) % 3; s.tell(b, 'click'); } b.moving = !!moved; if (a.ok && n) { s.tell(b, 'click'); if (s.stage === 'go') walk(s); else ask(s, s.pick, false); } return;
+      const n = s.stage === 'go' ? s.opts.length : 6, moved = a.x || a.y;
+      if (a.pick >= 0 && a.pick < n) {
+        if (s.pick !== a.pick) { s.pick = a.pick; s.tell(b, 'click'); }
+        if (a.ok) { s.tell(b, 'click'); if (s.stage === 'go') walk(s); else ask(s, s.pick, false); }
+        return;
+      }
+      if (!moved) b.rep = 0; else if ((b.rep -= 1 / 60) <= 0) { b.rep = b.moving ? 0.16 : 0.34; s.pick = s.stage === 'go' ? kingdom.look(s, a.x, a.y) : a.y ? (s.pick + 3) % 6 : (Math.floor(s.pick / 3) * 3) + ((s.pick % 3) + a.x + 3) % 3; s.tell(b, 'click'); } b.moving = !!moved; if (a.ok && n) { s.tell(b, 'click'); if (s.stage === 'go') walk(s); else ask(s, s.pick, false); } return;
     }
     if (s.stage === 'ask' && a.tap >= 0 && a.tap < 4) given(s, b, a.tap);
   },
