@@ -1,4 +1,4 @@
-# 0.166.2
+# 0.166.3
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-3397be4529e57dc9c9ea 23 - data/version.json
+d4604b52bbcc53dc7423 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-ec2aefc64058639638aa 528 - package-lock.json
-551121e58208d4460ea4 586 - package.json
+ddd0c26c72182a158a52 528 - package-lock.json
+0daa687a7a2cd149e1cd 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -22293,7 +22293,7 @@ e912e429d439fdb8f33f 12604 - src/resort/caves.js
 35c9a1a78e45f8d579a9 4511 - src/resort/courses.js
 e4532d1fef3b05976b3d 4398 - src/resort/crag.js
 b42981af1922ed6661b8 6716 - src/resort/feel.js
-d3e9f6ad26641790ebb1 36924 - src/resort/figures.js
+e4e144ed03e50f0c3a6d 37096 - src/resort/figures.js
 85bce588b0535ab4fc22 68934 - src/resort/fixtures.js
 91b8269416f7bc75b7b5 20353 - src/resort/floats.js
 ab097ebf61fe55d2783f 8452 - src/resort/foliage.js
@@ -22314,7 +22314,7 @@ ea6daec64bf46b850954 19179 - src/resort/popups.js
 95e6e1fcf95ea550576b 9520 - src/resort/props.js
 412d5894e0a29c352d12 39261 - src/resort/railSet.js
 5bdf437d408bf2b419eb 1592 - src/resort/reach.js
-b3266062406ebdd9b5cf 17179 - src/resort/real.js
+8859d5246986312c9153 17449 - src/resort/real.js
 e0d43b495108542fa540 15837 - src/resort/resort.js
 8fe33f08ca691fafa00f 29553 - src/resort/rides.js
 a4b936445c306472cb98 19700 - src/resort/roomKinds.js
@@ -22590,7 +22590,7 @@ f0781fe3b2b2d1fff69e 5896 - test/quiz-topics.test.mjs
 26ca6aaa98ab98a77abb 18399 - test/quiz.test.mjs
 10ea521b4a515aea9f39 5128 - test/resort-park.test.mjs
 ec15daeb7ee4b3f42874 5351 - test/resort-paths.test.mjs
-c34b75289c900ba69cdc 4009 - test/resort-popups.test.mjs
+f2dc271da846a69d8a34 5424 - test/resort-popups.test.mjs
 fc8991f6ba1a3a412d62 9804 - test/resort-rooms.test.mjs
 b5e35c63eca3948f504a 7365 - test/resort-shows.test.mjs
 429aa1bcfd7c21d904b8 10423 - test/resort.test.mjs

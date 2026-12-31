@@ -5,6 +5,7 @@ import { setSeason } from '../src/core/season.js';
 import { prepareTSL } from '../src/render/tsl/index.js';
 import { ACTS, ACT, LEN, COME, GO, actOn, castAt } from '../src/resort/popups.js';
 import { buildPopups } from '../src/resort/popupSet.js';
+import { groundOf } from '../src/resort/ground.js';
 import { buildShows } from '../src/resort/showSet.js';
 import { SHOW_BY, floatAt } from '../src/resort/shows.js';
 import { wgslOf } from './support/nodec.mjs';
@@ -39,9 +40,15 @@ for (const gpu of [false, true]) test((gpu ? 'WebGPU' : 'WebGL') + ' street acts
         assert.equal(cast.children.reduce((n, m) => n + m.count, 0), A.cast.length, A.id);
         for (const m of cast.children) {
           assert.ok(m.visible && m.geometry.attributes.position.count && m.instanceMatrix.array.every(Number.isFinite), A.id);
-          if (gpu && ['quartet', 'pirates'].includes(A.id)) {
-            const shader = wgslOf(m.material, { object: m, geometry: m.geometry, stage: 'vertex' });
-            assert.ok(shader.ok, shader.error);
+          if (gpu) {
+            // Three binds interleaved attributes once, plus the per-instance colour and transform.
+            const inputs = [...Object.values(m.geometry.attributes), m.instanceMatrix, m.instanceColor];
+            const slots = new Set(inputs.map(a => a.isInterleavedBufferAttribute ? a.data : a)).size;
+            assert.ok(slots <= 8, A.id + ' uses ' + slots + ' vertex buffers');
+            for (const stage of ['vertex', 'fragment']) {
+              const shader = wgslOf(m.material, { object: m, geometry: m.geometry, stage });
+              assert.ok(shader.ok, A.id + ': ' + shader.error);
+            }
           }
         }
         first = cast.children[0].instanceMatrix.array.slice();
@@ -77,5 +84,26 @@ test('nearby day and night floats keep the live update running by the quartet', 
       }
     }
     assert.ok(near); stage.tick(null, 0, eyes, show.at + show.len);
+  }
+});
+
+test('WebGPU resort paving keeps the base depth and ordered overlay offsets', async () => {
+  await prepareTSL();
+  const scene = new THREE.Scene(), plaza = [[0, 0], [0, 20], [20, 20], [20, 0]];
+  groundOf(scene, { lands: [{ L: plaza, id: 'street' }], ground: { path: [[plaza]] }, ways: {}, land: () => 'street' });
+  assert.ok(scene.children.length >= 5);
+  for (const m of scene.children) {
+    const layer = m.renderOrder + 60, mat = m.material;
+    assert.ok(mat.isNodeMaterial);
+    assert.ok(mat.depthTest);
+    const shader = wgslOf(mat, { object: m, geometry: m.geometry });
+    assert.ok(shader.ok, shader.error);
+    assert.equal(mat.depthWrite, layer === 0);
+    if (layer > 0) {
+      assert.ok(mat.polygonOffset, 'missing offset on layer ' + layer);
+      assert.equal(mat.polygonOffsetFactor, -layer * 0.5);
+      assert.equal(mat.polygonOffsetUnits, -layer * 6);
+      assert.equal(mat.vertexColors, true);
+    }
   }
 });

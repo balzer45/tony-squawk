@@ -79,13 +79,16 @@ const NOW = { value: 0 }; export const STIFF = new Set(['boulder', 'tornado', 'i
 const JOINT = { none: 0, head: 1, right: 2, left: 3, jaw: 4, eye: 5, tail: 6, flap: 7, flame: 8 }, box3 = new THREE.Box3(), mid = new THREE.Vector3(), size = new THREE.Vector3();
 /** For each corner: which joint, how much of it, and where that joint turns. */
 function joints(kind, parts, g) {
-  const n = g.attributes.position.count, B = new Float32Array(n * 2), P = new Float32Array(n * 3), pos = g.attributes.position; box3.setFromBufferAttribute(pos); const top = box3.max.y, low = box3.min.y, front = box3.max.z, back = box3.min.z, birdy = parts.some((p) => p[3] === 'jaw') || kind === 'ghost' || kind === 'bride' || kind === 'bones', H = birdy ? [0, 2.4, 0.6] : [0, low + (top - low) * 0.5, front * 0.3]; let o = 0;
+  const n = g.attributes.position.count, rig = new THREE.InterleavedBuffer(new Float32Array(n * 9), 9), pos = g.attributes.position; box3.setFromBufferAttribute(pos); const top = box3.max.y, low = box3.min.y, front = box3.max.z, back = box3.min.z, birdy = parts.some((p) => p[3] === 'jaw') || kind === 'ghost' || kind === 'bride' || kind === 'bones', H = birdy ? [0, 2.4, 0.6] : [0, low + (top - low) * 0.5, front * 0.3]; let o = 0;
   for (const [c, geo, , tag] of parts) { const k = geo.index ? geo.index.count : geo.attributes.position.count; geo.computeBoundingBox(); geo.boundingBox.getCenter(mid); geo.boundingBox.getSize(size); let j = 0, V = H; const x = mid.x, y = mid.y, small = max(size.x, size.y, size.z) < 0.42;
     if (kind === 'flame') j = JOINT.flame; else if (STIFF.has(kind)) j = 0; else if (SWIM.has(kind)) j = JOINT.tail; else if (FLAP.has(kind)) { if (abs(x) > 0.25 && !small) { j = JOINT.flap; V = [0, y, mid.z]; } }
     else if (tag === 'jaw') { j = JOINT.jaw; V = [0, 3.62, 0.95]; } else if (small && abs(x) > 0.08 && abs(x) < 0.7 && y > H[1] && (c === '#ffffff' || c === '#1a0a22') && !parts.some((p) => p[2] && p[0] === c && c === '#ffffff')) { j = JOINT.eye; V = [x, y, mid.z]; }
     else if (kind === 'yeti' ? abs(x) > 1 : birdy && abs(x) > 0.5 && y > 1.2) { j = x > 0 ? JOINT.right : JOINT.left; V = kind === 'yeti' ? [x > 0 ? 1.2 : -1.2, 3.6, 0] : [x > 0 ? 0.55 : -0.55, 2.4, 0]; } else if (birdy ? y > 2.62 : y > low + (top - low) * 0.62 || (mid.z > front * 0.55 && size.z < (front - back) * 0.6)) j = JOINT.head;
-    for (let i = o; i < o + k; i++) { const vy = pos.getY(i), w = j === JOINT.head && birdy ? Math.min(1, max(0, (vy - 2.35) / 0.9)) : j === JOINT.tail ? Math.min(1, max(0, (front * 0.4 - pos.getZ(i)) / (front - back))) : 1; B[i * 2] = j; B[i * 2 + 1] = w; P.set(V, i * 3); } o += k; }
-  g.setAttribute('aJoint', new THREE.BufferAttribute(B, 2)); g.setAttribute('aPivot', new THREE.BufferAttribute(P, 3)); g.setAttribute('aNeck', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n }, () => [...H, birdy ? 1 : 0.45]).flat()), 4)); return g;
+    for (let i = o; i < o + k; i++) { const vy = pos.getY(i), w = j === JOINT.head && birdy ? Math.min(1, max(0, (vy - 2.35) / 0.9)) : j === JOINT.tail ? Math.min(1, max(0, (front * 0.4 - pos.getZ(i)) / (front - back))) : 1; const at = i * 9; rig.array[at] = j; rig.array[at + 1] = w; rig.array.set(V, at + 2); rig.array.set(H, at + 5); rig.array[at + 8] = birdy ? 1 : 0.45; } o += k; }
+  // Share one vertex buffer for the three rig inputs so a lit cast fits WebGPU's eight slots.
+  g.setAttribute('aJoint', new THREE.InterleavedBufferAttribute(rig, 2, 0));
+  g.setAttribute('aPivot', new THREE.InterleavedBufferAttribute(rig, 3, 2));
+  g.setAttribute('aNeck', new THREE.InterleavedBufferAttribute(rig, 4, 5)); return g;
 }
 /** The shape of a kind, built once. */
 export const shape = (kind) => { if (kept[kind]) return kept[kind]; const parts = KINDS[kind](); return (kept[kind] = joints(kind, parts, merged(parts))); };

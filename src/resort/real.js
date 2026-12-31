@@ -57,7 +57,9 @@ export function real(mat, { kind = null, round = false, frost = 1, part = false 
   const T = stack();
   if (TSL.usable()) {   // the node twin reads the same stack of pictures, a tile by the kind its own corner carries
     TSL.realTiles(T); TSL.realFrost(yule() ? 1 : 0); TSL.realClock(CLOCK, NIGHT, CASTLE_LIGHT);
-    const m = TSL.real({ kind, round, frost, part }); m.color = mat.color; m.envMap = mat.envMap; m.envMapIntensity = mat.envMapIntensity; m.side = mat.side ?? m.side; return m;
+    const m = TSL.real({ kind, round, frost, part }); m.color = mat.color; m.envMap = mat.envMap; m.envMapIntensity = mat.envMapIntensity; m.side = mat.side ?? m.side;
+    // Coplanar paving relies on the same depth bias and vertex colours as the original material.
+    m.vertexColors = mat.vertexColors; m.polygonOffset = mat.polygonOffset; m.polygonOffsetFactor = mat.polygonOffsetFactor; m.polygonOffsetUnits = mat.polygonOffsetUnits; return m;
   }
   mat.customProgramCacheKey = () => `real/${kind}/${round}/${frost}/${part}`;
   mat.onBeforeCompile = (s) => {
