@@ -142,6 +142,7 @@ export function createParty(ctx) {
   const stopVoicePoll = () => { if (voicePoll) { clearInterval(voicePoll); voicePoll = 0; } };
   const voiceBaked = () => { const active = getPack(setupOf(P, 'kingdom').set); return active?.voiceDir && Object.keys(active.clips ?? {}).length ? Object.keys(active.clips).length : 0; };
   /** Updates Mingo Kingdom's VoxForge status without rebuilding #panel mid-click or on unchanged polls. */
+  const readVoiceSetup = (o) => ({ status: o?.status ?? 'idle', step: o?.step ?? '', progress: o?.progress ?? 0, error: o?.error ?? '', detail: o?.detail ?? '', logs: Array.isArray(o?.logs) ? o.logs : [], elapsedSec: o?.elapsedSec ?? 0, etaSec: Number.isFinite(o?.etaSec) ? o.etaSec : null });
   const syncVoiceBox = () => {
     if (!onKingRules()) { stopVoicePoll(); return; }
     const ui = voiceUiState({ studioState, voiceOk, voiceReason, voiceSetup, baked: voiceBaked() });
@@ -149,9 +150,26 @@ export function createParty(ctx) {
     lastVoiceSig = ui.sig;
     const noteEl = panelEl?.querySelector?.('[data-pack-voice-note]');
     const errEl = panelEl?.querySelector?.('[data-pack-voice-err]');
+    const barEl = panelEl?.querySelector?.('[data-pack-voice-bar]');
     if (ui.btnMode === lastVoiceBtn && noteEl) {
       noteEl.textContent = ui.note;
       if (errEl) { errEl.textContent = ui.error; errEl.hidden = !ui.error; }
+      if (barEl) {
+        barEl.hidden = !ui.showBar;
+        const fillEl = barEl.querySelector('[data-pack-voice-fill]');
+        const metaEl = barEl.querySelector('[data-pack-voice-meta]');
+        const detEl = barEl.querySelector('[data-pack-voice-detail]');
+        if (fillEl) { fillEl.style.width = `${ui.indeterminate ? 38 : ui.pct}%`; fillEl.className = `voice-fill${ui.indeterminate ? ' indet' : ''}`; }
+        if (metaEl) metaEl.textContent = ui.meta;
+        if (detEl) { detEl.textContent = ui.detail; detEl.hidden = !ui.detail; }
+      }
+      const logWrap = panelEl?.querySelector?.('[data-pack-voice-log-wrap]');
+      const logEl = panelEl?.querySelector?.('[data-pack-voice-log]');
+      if (logWrap && logEl) {
+        logWrap.hidden = !ui.logs.length;
+        logEl.textContent = ui.logs.join('\n');
+        if (logWrap.open) logEl.scrollTop = logEl.scrollHeight;
+      }
       return;
     }
     if (panelPointerDown || packIO.busy()) { pendingVoiceRedraw = true; return; }
@@ -161,7 +179,7 @@ export function createParty(ctx) {
     if (!onKingRules()) { stopVoicePoll(); return; }
     fetch('/voice/setup?verify=1', { headers: { 'x-tony-squawk': 'voice' } }).then((r) => (r.ok ? r.json() : null)).then((o) => {
       if (!o) return;
-      voiceSetup = { status: o.status ?? 'idle', step: o.step ?? '', progress: o.progress ?? 0, error: o.error ?? '' };
+      voiceSetup = readVoiceSetup(o);
       if (o.state) studioState = o.state;
       if (typeof o.voiceOk === 'boolean') voiceOk = o.voiceOk;
       voiceReason = o.voiceReason ?? '';
@@ -177,23 +195,23 @@ export function createParty(ctx) {
       studioState = o.state ?? 'none';
       voiceOk = typeof o.voiceOk === 'boolean' ? o.voiceOk : studioState === 'on';
       voiceReason = o.voiceReason ?? '';
-      if (o.status) voiceSetup = { status: o.status, step: o.step ?? '', progress: o.progress ?? 0, error: o.error ?? '' };
-      if ((['downloading', 'installing', 'starting'].includes(voiceSetup.status) || studioState === 'waking') && !voicePoll) voicePoll = setInterval(pollVoiceSetup, 1500);
+      if (o.status) voiceSetup = readVoiceSetup(o);
+      if ((['downloading', 'installing', 'starting'].includes(voiceSetup.status) || studioState === 'waking') && !voicePoll) voicePoll = setInterval(pollVoiceSetup, 1000);
       syncVoiceBox();
     }).catch(() => { studioState = 'none'; voiceOk = false; syncVoiceBox(); });
   };
   function startVoiceDownload() {
-    voiceSetup = { status: 'downloading', step: 'Starting VoxForge Studio setup…', progress: 0.05, error: '' };
+    voiceSetup = readVoiceSetup({ status: 'downloading', step: 'Starting VoxForge Studio setup…', progress: 0.04, detail: 'Contacting local game server…', etaSec: 170 });
     syncVoiceBox();
     fetch('/voice/setup', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ do: 'install' }) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((o) => { if (o) voiceSetup = { status: o.status ?? 'downloading', step: o.step ?? '', progress: o.progress ?? 0, error: o.error ?? '' }; if (!voicePoll) voicePoll = setInterval(pollVoiceSetup, 1500); syncVoiceBox(); })
-      .catch(() => { voiceSetup = { status: 'error', step: '', progress: 0, error: 'Could not reach the game server to start setup.' }; syncVoiceBox(); });
+      .then((o) => { if (o) voiceSetup = readVoiceSetup(o); if (!voicePoll) voicePoll = setInterval(pollVoiceSetup, 1000); syncVoiceBox(); })
+      .catch(() => { voiceSetup = readVoiceSetup({ status: 'error', error: 'Could not reach the game server to start setup.' }); syncVoiceBox(); });
   }
   function cancelVoiceDownload() {
     stopVoicePoll();
     fetch('/voice/setup', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ do: 'cancel' }) }).catch(() => {});
-    voiceSetup = { status: 'idle', step: '', progress: 0, error: '' };
+    voiceSetup = readVoiceSetup({});
     syncVoiceBox();
   }
   const panelEl = typeof document !== 'undefined' ? document.getElementById('panel') : null;
@@ -344,7 +362,7 @@ export function createParty(ctx) {
       const ui = voiceUiState({ studioState, voiceOk, voiceReason, voiceSetup, baked });
       lastVoiceSig = ui.sig; lastVoiceBtn = ui.btnMode;
       const catSummary = !active ? '' : mustPick ? (picked.length === PACK_PICK_COUNT ? `Playing: ${picked.map((c) => esc(c)).join(', ')}` : `Pick ${PACK_PICK_COUNT} categories to play (${picked.length}/${PACK_PICK_COUNT})`) : active.categories.map((c) => esc(c)).join(', ');
-      return `<div class="drop-pack" data-pack-drop="1"><b>Custom trivia: drag &amp; drop a .csv here</b><small>Format: Category, Question, Correct Answer, Wrong 1, Wrong 2, Wrong 3. Import as many categories as you want, then pick ${PACK_PICK_COUNT} to play.</small><div class="row">${btn('Choose .csv file', 'packPick', undefined, 'alt')}${mustPick ? btn(picked.length === PACK_PICK_COUNT ? 'Change 3 categories' : `Pick ${PACK_PICK_COUNT} categories`, 'packCats', undefined, picked.length === PACK_PICK_COUNT ? '' : 'main') : ''}${btn('Download template', 'packTemplate')}${ui.busy ? btn('Cancel voice download', 'packVoicesCancel') : ui.needsVoices ? btn(ui.voiceBad ? 'Repair voices' : 'Download voices', 'packVoices', undefined, 'alt') : ''}${active && !active.builtin ? btn('Remove pack', 'packDel', active.id) : ''}</div>${active ? `<p class="pack-ok">Loaded: <b>${esc(active.name)}</b> — ${active.count} questions across ${active.categories.length} ${active.categories.length === 1 ? 'category' : 'categories'} (${catSummary})</p>` : ''}<p class="note ${packNotice?.err ? 'pack-err' : 'pack-ok'}" data-pack-status aria-live="polite"${packNotice?.text ? '' : ' hidden'}>${esc(packNotice?.text ?? '')}</p><p class="pack-err" data-pack-voice-err${ui.error ? '' : ' hidden'}>${esc(ui.error)}</p><small data-pack-voice-note>${esc(ui.note)}</small></div>`;
+      return `<div class="drop-pack" data-pack-drop="1"><b>Custom trivia: drag &amp; drop a .csv here</b><small>Format: Category, Question, Correct Answer, Wrong 1, Wrong 2, Wrong 3. Import as many categories as you want, then pick ${PACK_PICK_COUNT} to play.</small><div class="row">${btn('Choose .csv file', 'packPick', undefined, 'alt')}${mustPick ? btn(picked.length === PACK_PICK_COUNT ? 'Change 3 categories' : `Pick ${PACK_PICK_COUNT} categories`, 'packCats', undefined, picked.length === PACK_PICK_COUNT ? '' : 'main') : ''}${btn('Download template', 'packTemplate')}${ui.busy ? btn('Cancel voice download', 'packVoicesCancel') : ui.needsVoices ? btn(ui.voiceBad ? 'Repair voices' : 'Download voices', 'packVoices', undefined, 'alt') : ''}${active && !active.builtin ? btn('Remove pack', 'packDel', active.id) : ''}</div>${active ? `<p class="pack-ok">Loaded: <b>${esc(active.name)}</b> — ${active.count} questions across ${active.categories.length} ${active.categories.length === 1 ? 'category' : 'categories'} (${catSummary})</p>` : ''}<p class="note ${packNotice?.err ? 'pack-err' : 'pack-ok'}" data-pack-status aria-live="polite"${packNotice?.text ? '' : ' hidden'}>${esc(packNotice?.text ?? '')}</p><p class="pack-err" data-pack-voice-err${ui.error ? '' : ' hidden'}>${esc(ui.error)}</p><small data-pack-voice-note>${esc(ui.note)}</small><div class="voice-prog" data-pack-voice-bar${ui.showBar ? '' : ' hidden'}><div class="voice-track"><div class="voice-fill${ui.indeterminate ? ' indet' : ''}" data-pack-voice-fill style="width:${ui.indeterminate ? 38 : ui.pct}%"></div></div><div class="voice-meta" data-pack-voice-meta>${esc(ui.meta)}</div><div class="voice-detail" data-pack-voice-detail${ui.detail ? '' : ' hidden'}>${esc(ui.detail)}</div></div><details class="voice-log" data-pack-voice-log-wrap${ui.logs.length ? '' : ' hidden'}><summary>Live setup log</summary><pre data-pack-voice-log>${esc(ui.logs.join('\n'))}</pre></details></div>`;
     };
     const kingNeedsPick = () => kingCustom && needsCategoryPick(getPack(setupOf(P, 'kingdom').set), setupOf(P, 'kingdom').cats);
     const kingWarnVoice = () => { if (!kingCustom) return; const ko = setupOf(P, 'kingdom'), active = getPack(ko.set), baked = active?.voiceDir && Object.keys(active.clips ?? {}).length; if (active && !baked && ko.voice !== 'babble' && (studioState === 'none' || (studioState === 'on' && voiceOk === false))) ctx.toast('Voice AI not verified — playing with flamingo babble. Use "Download voices" for AI host.'); };

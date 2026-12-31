@@ -20,17 +20,67 @@ export function findStudio(root, env = process.env, home = homedir()) {
   for (const d of [path.dirname(root), ...(process.platform === 'darwin' ? [] : [home, ...['Documents', 'Downloads', 'Desktop', 'Games'].map((x) => path.join(home, x))])]) { try { for (const x of readdirSync(d, { withFileTypes: true })) if (x.isDirectory() && isStudio(path.join(d, x.name))) return path.join(d, x.name); } catch { /* not a folder of ours */ } }
   return null;
 }
-/** Runs a child command to completion, rejecting on non-zero exit or abort. */
-function runWait(cmd, args, opts = {}, signal = null) {
+const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g;
+const cleanLine = (s) => String(s ?? '').replace(ANSI_RE, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+/** Extracts a fractional stage progress (0..1) and human-readable detail from git/pip/voxforge output lines. */
+export function parseProgressLine(raw, stage = '') {
+  const line = cleanLine(raw);
+  if (!line) return null;
+  if (stage === 'clone') {
+    const rec = /Receiving objects:\s*(\d+)%/i.exec(line);
+    if (rec) return { fraction: 0.1 + 0.7 * (Number(rec[1]) / 100), detail: line };
+    const res = /Resolving deltas:\s*(\d+)%/i.exec(line);
+    if (res) return { fraction: 0.8 + 0.15 * (Number(res[1]) / 100), detail: line };
+    const upd = /Updating files:\s*(\d+)%/i.exec(line);
+    if (upd) return { fraction: 0.95 + 0.05 * (Number(upd[1]) / 100), detail: line };
+    return { fraction: null, detail: line };
+  }
+  if (stage === 'pip') {
+    if (/^Successfully installed\b/i.test(line)) return { fraction: 0.98, detail: line };
+    if (/^Installing collected packages/i.test(line)) return { fraction: 0.85, detail: line };
+    if (/^(Collecting|Downloading|Using cached|Building wheel|Requirement already satisfied)\b/i.test(line)) return { fraction: null, detail: line, stepBump: true };
+    return { fraction: null, detail: line };
+  }
+  return { fraction: null, detail: line };
+}
+/** Estimates remaining setup seconds from progress (0..1) and elapsed seconds, clamped to realistic bounds. */
+export function estimateRemainingSec(progress, elapsedSec, status) {
+  if (!['downloading', 'installing', 'starting'].includes(status)) return null;
+  const p = Math.max(0.02, Math.min(0.99, Number(progress) || 0.02));
+  const elapsed = Math.max(0, Number(elapsedSec) || 0);
+  const baselineTotal = 180;
+  const baselineRem = baselineTotal * (1 - p);
+  if (elapsed < 8 || p < 0.12) return Math.max(5, Math.round(baselineRem));
+  const observedRem = (elapsed / p) * (1 - p);
+  const weight = Math.min(0.85, Math.max(0.2, (p - 0.1) / 0.6));
+  return Math.max(3, Math.min(900, Math.round(observedRem * weight + baselineRem * (1 - weight))));
+}
+/** Runs a child command to completion, streaming stdout/stderr lines to onLine and rejecting on non-zero exit or abort. */
+function runWait(cmd, args, opts = {}, signal = null, onLine = null) {
   return new Promise((ok, no) => {
     if (signal?.aborted) return no(new Error('Cancelled.'));
-    let errText = '';
-    const p = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], ...opts });
-    p.stderr?.on('data', (d) => { if (errText.length < 1500) errText += d.toString('utf8'); });
+    let errText = '', outBuf = '', errBuf = '';
+    const p = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], ...opts });
+    const pump = (buf, chunk) => {
+      const parts = (buf + chunk.toString('utf8')).split(/[\r\n]+/);
+      const rest = parts.pop() ?? '';
+      if (onLine) for (const line of parts) { const c = cleanLine(line); if (c) onLine(c); }
+      return rest;
+    };
+    p.stdout?.on('data', (d) => { outBuf = pump(outBuf, d); });
+    p.stderr?.on('data', (d) => {
+      if (errText.length < 1500) errText += d.toString('utf8');
+      errBuf = pump(errBuf, d);
+    });
     const onAbort = () => { try { p.kill(); } catch { /* gone */ } no(new Error('Cancelled.')); };
     signal?.addEventListener('abort', onAbort, { once: true });
     p.on('error', (e) => { signal?.removeEventListener('abort', onAbort); no(e); });
-    p.on('exit', (code) => { signal?.removeEventListener('abort', onAbort); if (code === 0) ok(); else no(new Error(errText.trim().split('\n').slice(-2).join(' ') || `${cmd} exited with code ${code}`)); });
+    p.on('exit', (code) => {
+      signal?.removeEventListener('abort', onAbort);
+      if (onLine) { const a = cleanLine(outBuf), b = cleanLine(errBuf); if (a) onLine(a); if (b) onLine(b); }
+      if (code === 0) ok();
+      else no(new Error(errText.trim().split('\n').slice(-2).join(' ') || `${cmd} exited with code ${code}`));
+    });
   });
 }
 /** Finds a working Python 3 command on this machine. */
@@ -45,13 +95,40 @@ async function findPython(env, signal) {
 const VERIFY_VOICE = { blend: { bm_george: 0.65, am_michael: 0.35 }, speed: 1.02, pitch: 0, low: true, british: false };
 export function createStudio(root, { url = process.env.VOXFORGE_URL || 'http://127.0.0.1:7860', env = process.env, run = spawn, repoUrl = REPO_URL, ask = fetch } = {}) {
   let child = null, dir, failed = false, level = false, line = Promise.resolve(), verified = null, verifying = null; const port = new URL(url).port || '80';
-  let setupJob = null, setup = { status: 'idle', step: '', progress: 0, error: '' };
+  let setupJob = null, setup = { status: 'idle', step: '', progress: 0, error: '', detail: '', logs: [], startedAt: 0, updatedAt: 0, elapsedSec: 0, etaSec: null };
+  const pushLog = (msg) => {
+    const c = cleanLine(msg);
+    if (!c) return;
+    setup.detail = c;
+    setup.updatedAt = Date.now();
+    const elapsed = setup.startedAt ? Math.max(0, Math.round((setup.updatedAt - setup.startedAt) / 1000)) : 0;
+    const stamp = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+    const entry = `[${stamp}] ${c}`;
+    if (setup.logs.at(-1) !== entry) { setup.logs.push(entry); if (setup.logs.length > 16) setup.logs.shift(); }
+    setup.elapsedSec = elapsed;
+    setup.etaSec = estimateRemainingSec(setup.progress, elapsed, setup.status);
+  };
+  const setStage = (status, step, progress, detail = '') => {
+    const now = Date.now();
+    setup.status = status;
+    setup.step = step;
+    setup.progress = Math.max(status === 'idle' ? 0 : setup.progress, progress);
+    setup.error = '';
+    setup.updatedAt = now;
+    setup.elapsedSec = setup.startedAt ? Math.max(0, Math.round((now - setup.startedAt) / 1000)) : 0;
+    setup.etaSec = estimateRemainingSec(setup.progress, setup.elapsedSec, status);
+    pushLog(detail || step);
+  };
   const health = async () => { try { const r = await ask(`${url}/api/health`, { signal: AbortSignal.timeout(900), redirect: 'error' }), o = r.ok ? await r.json() : null; return o?.status === 'ok' && Number.isFinite(o.voices) ? o : null; } catch { return null; } };
   const there = async () => !!(await health());
-  const start = (online = false) => {
+  const start = (online = false, onLog = null) => {
     dir = dir === undefined ? findStudio(root, env) : dir; if (!dir) return false; if (child) return true; if (failed) return false;
     const childEnv = online ? pathFor(env) : { ...pathFor(env), HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1' };
-    child = run(path.join(dir, ...PROGRAM), ['serve', '--host', '127.0.0.1', '--port', port], { cwd: dir, stdio: 'ignore', windowsHide: true, env: childEnv });
+    child = run(path.join(dir, ...PROGRAM), ['serve', '--host', '127.0.0.1', '--port', port], { cwd: dir, stdio: onLog ? ['ignore', 'pipe', 'pipe'] : 'ignore', windowsHide: true, env: childEnv });
+    if (onLog) {
+      const wire = (s) => { let buf = ''; s?.on('data', (d) => { const parts = (buf + d.toString('utf8')).split(/[\r\n]+/); buf = parts.pop() ?? ''; for (const l of parts) { const c = cleanLine(l); if (c) onLog(c); } }); };
+      wire(child.stdout); wire(child.stderr);
+    }
     child.on('error', () => { child = null; failed = true; }); child.on('exit', () => { child = null; failed = true; }); return true;   // one that gives up is not tried again until the game is started again
   };
   const post = (at, o, ms) => ask(`${url}${at}`, { method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(ms), body: JSON.stringify(o) });
@@ -66,54 +143,78 @@ export function createStudio(root, { url = process.env.VOXFORGE_URL || 'http://1
   };
   /** Automatically downloads and sets up VoxForge Studio in ~/.voxforge-studio, then starts it. */
   function install() {
-    if (setupJob) return setup;
-    const stop = new AbortController();
-    setup = { status: 'downloading', step: 'Checking for VoxForge Studio…', progress: 0.05, error: '' };
+    if (setupJob) return setupSnapshot();
+    const stop = new AbortController(), now = Date.now();
+    setup = { status: 'downloading', step: 'Checking for VoxForge Studio…', progress: 0.04, error: '', detail: 'Checking local VoxForge Studio installation…', logs: [], startedAt: now, updatedAt: now, elapsedSec: 0, etaSec: estimateRemainingSec(0.04, 0, 'downloading') };
+    pushLog('Checking for existing VoxForge Studio…');
     const mine = (setupJob = { stop });
     (async () => {
-      if (await there()) { setup = { status: 'ready', step: 'VoxForge Studio is running.', progress: 1, error: '' }; return; }
+      if (await there()) { setStage('ready', 'VoxForge Studio is running.', 1, 'Connected to running VoxForge Studio.'); return; }
       const existing = findStudio(root, env);
       const target = existing || studioHome(env);
       if (!isStudio(target)) {
+        setStage('downloading', 'Checking Python 3.10+…', 0.08, 'Looking for Python 3.10+…');
         const py = await findPython(env, stop.signal);
         if (!py) throw new Error('Python 3.10+ is required to install VoxForge Studio.');
         const [pyCmd, pyPre] = py;
+        pushLog(`Found Python (${[pyCmd, ...pyPre].join(' ')})`);
         if (!existsSync(path.join(target, 'voxforge', 'game_bridge.py'))) {
-          setup = { status: 'downloading', step: 'Downloading VoxForge Studio…', progress: 0.2, error: '' };
+          setStage('downloading', 'Downloading VoxForge Studio…', 0.12, 'Cloning repository…');
           mkdirSync(path.dirname(target), { recursive: true });
           try {
-            await runWait('git', ['clone', '--depth', '1', repoUrl, target], { env: pathFor(env) }, stop.signal);
+            await runWait('git', ['clone', '--depth', '1', '--progress', repoUrl, target], { env: pathFor(env) }, stop.signal, (l) => {
+              const parsed = parseProgressLine(l, 'clone');
+              if (parsed?.fraction != null) setup.progress = Math.max(setup.progress, 0.12 + parsed.fraction * 0.26);
+              pushLog(parsed?.detail ?? l);
+            });
           } catch (e) {
             throw new Error(e?.code === 'ENOENT' ? 'Git is required to download VoxForge Studio automatically.' : `Could not download VoxForge Studio: ${e.message}`);
           }
         }
-        setup = { status: 'installing', step: 'Creating Python environment…', progress: 0.5, error: '' };
-        await runWait(pyCmd, [...pyPre, '-m', 'venv', '.venv'], { cwd: target, env: pathFor(env) }, stop.signal);
+        setStage('installing', 'Creating Python environment…', 0.4, 'Creating .venv…');
+        await runWait(pyCmd, [...pyPre, '-m', 'venv', '.venv'], { cwd: target, env: pathFor(env) }, stop.signal, (l) => pushLog(l));
         const pip = path.join(target, ...(process.platform === 'win32' ? ['.venv', 'Scripts', 'pip.exe'] : ['.venv', 'bin', 'pip']));
-        setup = { status: 'installing', step: 'Installing voice engine (this may take a couple minutes)…', progress: 0.68, error: '' };
-        if (existsSync(path.join(target, 'requirements.txt'))) await runWait(pip, ['install', '-r', 'requirements.txt'], { cwd: target, env: pathFor(env) }, stop.signal);
-        await runWait(pip, ['install', '-e', '.'], { cwd: target, env: pathFor(env) }, stop.signal);
+        setStage('installing', 'Installing voice engine packages…', 0.48, 'Running pip install…');
+        let pipTicks = 0;
+        const onPipLine = (lo, hi) => (l) => {
+          const parsed = parseProgressLine(l, 'pip');
+          if (parsed?.fraction != null) setup.progress = Math.max(setup.progress, lo + parsed.fraction * (hi - lo));
+          else if (parsed?.stepBump) { pipTicks++; setup.progress = Math.max(setup.progress, Math.min(hi - 0.02, lo + (hi - lo) * (1 - Math.exp(-pipTicks / 18)))); }
+          pushLog(parsed?.detail ?? l);
+        };
+        if (existsSync(path.join(target, 'requirements.txt'))) {
+          await runWait(pip, ['install', '--progress-bar', 'off', '-r', 'requirements.txt'], { cwd: target, env: pathFor(env) }, stop.signal, onPipLine(0.48, 0.8));
+        }
+        setStage('installing', 'Installing VoxForge Studio package…', 0.81, 'Installing voxforge package…');
+        await runWait(pip, ['install', '--progress-bar', 'off', '-e', '.'], { cwd: target, env: pathFor(env) }, stop.signal, onPipLine(0.81, 0.88));
         if (!isStudio(target)) throw new Error('VoxForge Studio finished installing, but its executable was not found.');
       }
-      setup = { status: 'starting', step: 'Starting VoxForge Studio…', progress: 0.9, error: '' };
+      setStage('starting', 'Starting VoxForge Studio…', 0.9, 'Launching local voice server…');
       dir = target; failed = false;
-      start(true);
+      start(true, (l) => { if (setupJob === mine) pushLog(l); });
       for (let i = 0; i < 120 && !stop.signal.aborted; i++) {
         if (await there()) {
-          setup = { status: 'starting', step: 'Verifying Kokoro realtime voice AI…', progress: 0.95, error: '' };
+          setStage('starting', 'Verifying Kokoro realtime voice AI…', 0.96, 'Running test voice synthesis…');
           const v = await verify(true);
           if (!v.ok) throw new Error(v.reason || 'VoxForge Studio is running, but the Kokoro realtime voice AI did not respond.');
-          setup = { status: 'ready', step: 'VoxForge Studio & Kokoro voice AI ready.', progress: 1, error: '' };
+          setStage('ready', 'VoxForge Studio & Kokoro voice AI ready.', 1, 'Voice AI verified and ready.');
           return;
         }
+        setup.progress = Math.max(setup.progress, 0.9 + (i / 120) * 0.05);
+        if (i % 4 === 0) { setup.elapsedSec = Math.max(0, Math.round((Date.now() - setup.startedAt) / 1000)); setup.etaSec = estimateRemainingSec(setup.progress, setup.elapsedSec, setup.status); }
         await new Promise((ok) => setTimeout(ok, 500));
       }
       if (!stop.signal.aborted) throw new Error('VoxForge Studio installed, but did not finish starting in time. Try launching the game again.');
     })().catch((e) => {
-      setup = stop.signal.aborted ? { status: 'idle', step: '', progress: 0, error: '' } : { status: 'error', step: '', progress: 0, error: e?.message || 'Setup failed.' };
+      if (stop.signal.aborted) setup = { status: 'idle', step: '', progress: 0, error: '', detail: '', logs: [], startedAt: 0, updatedAt: 0, elapsedSec: 0, etaSec: null };
+      else { setup.status = 'error'; setup.error = e?.message || 'Setup failed.'; setup.etaSec = null; pushLog(`Error: ${setup.error}`); }
     }).finally(() => { if (setupJob === mine) setupJob = null; });
-    return setup;
+    return setupSnapshot();
   }
+  const setupSnapshot = () => {
+    const elapsedSec = setup.startedAt && ['downloading', 'installing', 'starting'].includes(setup.status) ? Math.max(0, Math.round((Date.now() - setup.startedAt) / 1000)) : setup.elapsedSec;
+    return { ...setup, logs: [...setup.logs], elapsedSec, etaSec: estimateRemainingSec(setup.progress, elapsedSec, setup.status) };
+  };
   /** Verifies that VoxForge Studio is running with the Kokoro realtime voice AI model downloaded and able to speak. */
   async function verify(force = false) {
     if (verified?.ok && !force) return verified;
@@ -147,9 +248,9 @@ export function createStudio(root, { url = process.env.VOXFORGE_URL || 'http://1
   return {
     async state() { if (await there()) return 'on'; verified = null; return start() ? 'waking' : 'none'; },
     verify,
-    setup() { return { ...setup }; },
+    setup: setupSnapshot,
     install,
-    cancelInstall() { setupJob?.stop.abort(); return { ...setup }; },
+    cancelInstall() { setupJob?.stop.abort(); return setupSnapshot(); },
     async speak({ speaker, text, emotion, voice } = {}) {
       if (voice && typeof voice === 'object' && typeof text === 'string' && text.trim() && text.length <= LONGEST + 30) { const r = line.then(() => own({ voice, text, emotion })); line = r.catch(() => {}); return r; }
       if (!SPEAKER.test(speaker ?? '') || typeof text !== 'string' || !text.trim() || text.length > LONGEST) return null;
@@ -167,6 +268,10 @@ export function serveStudio(req, res, studio) {
   const isSetup = (req.url ?? '').startsWith('/voice/setup');
   if (isSetup) {
     if (req.method === 'GET') {
+      const cur = studio.setup();
+      if (['downloading', 'installing', 'starting'].includes(cur.status)) {
+        return say(200, { ...cur, state: 'none', voiceOk: false, voiceEngine: 'kokoro-realtime', voiceReason: '' });
+      }
       const wantsVerify = (req.url ?? '').includes('verify=1');
       if (wantsVerify && typeof studio.verify === 'function') {
         return studio.verify().then((v) => say(200, { ...studio.setup(), state: v.state, voiceOk: v.ok, voiceEngine: v.engine, voiceReason: v.reason ?? '' }));

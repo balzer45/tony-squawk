@@ -503,3 +503,48 @@ test('end-to-end template save, edit, re-import, and Mingo Kingdom play round-tr
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('voxforge live progress parser, ETA estimator, and voiceUiState progress bar formatting', async () => {
+  const { parseProgressLine, estimateRemainingSec } = await import('../voxforge.mjs');
+  const { formatDuration, voiceUiState } = await import('../src/party/packIO.js');
+
+  const cloneMid = parseProgressLine('Receiving objects:  50% (12/24), 4.10 MiB | 2.00 MiB/s', 'clone');
+  assert.ok(cloneMid && cloneMid.fraction > 0.4 && cloneMid.fraction < 0.5);
+  const pipDl = parseProgressLine('Downloading kokoro-0.9.4-py3-none-any.whl (42.1 MB)', 'pip');
+  assert.equal(pipDl.stepBump, true);
+  assert.match(pipDl.detail, /kokoro/i);
+  const pipDone = parseProgressLine('Successfully installed kokoro-0.9.4', 'pip');
+  assert.equal(pipDone.fraction, 0.98);
+
+  assert.equal(estimateRemainingSec(0.5, 60, 'idle'), null);
+  const rem = estimateRemainingSec(0.5, 60, 'installing');
+  assert.ok(rem >= 40 && rem <= 120, `expected realistic ETA around 60-90s, got ${rem}`);
+
+  assert.equal(formatDuration(14), '14s');
+  assert.equal(formatDuration(95), '1m 35s');
+  assert.equal(formatDuration(120), '2m');
+
+  const ui = voiceUiState({
+    studioState: 'none',
+    voiceSetup: {
+      status: 'installing',
+      step: 'Installing voice engine packages…',
+      progress: 0.62,
+      detail: 'Downloading torch-2.6.0.whl',
+      logs: ['[00:05] Cloning repository…', '[00:35] Downloading torch-2.6.0.whl'],
+      elapsedSec: 35,
+      etaSec: 52,
+      error: '',
+    },
+  });
+  assert.equal(ui.showBar, true);
+  assert.equal(ui.indeterminate, false);
+  assert.equal(ui.pct, 62);
+  assert.equal(ui.meta, '62% · Elapsed 35s · ~52s left');
+  assert.equal(ui.detail, 'Downloading torch-2.6.0.whl');
+  assert.equal(ui.logs.length, 2);
+
+  const checkingUi = voiceUiState({ studioState: 'checking', voiceSetup: { status: 'idle' } });
+  assert.equal(checkingUi.showBar, true);
+  assert.equal(checkingUi.indeterminate, true);
+});

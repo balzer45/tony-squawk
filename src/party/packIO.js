@@ -110,12 +110,38 @@ export function createPackIO({ templateCsv, onImport, toast, desktop = () => glo
   return { pickFile, downloadTemplate, importFile, busy: () => picking || saving };
 }
 
+/** Formats a duration in seconds for compact UI timers and ETAs. */
+export function formatDuration(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60), rem = s % 60;
+  return rem ? `${m}m ${rem}s` : `${m}m`;
+}
+
 /** Summarizes the VoxForge voice setup UI so unchanged polls never redraw the card and text-only updates never rebuild buttons. */
 export function voiceUiState({ studioState, voiceOk = null, voiceReason = '', voiceSetup, baked = 0 }) {
   const busy = ['downloading', 'installing', 'starting'].includes(voiceSetup?.status);
   const voiceBad = studioState === 'on' && voiceOk === false;
   const needsVoices = !busy && (studioState === 'none' || voiceBad);
   const btnMode = busy ? 'cancel' : needsVoices ? (voiceBad ? 'repair' : 'download') : 'none';
+  const showBar = busy || studioState === 'checking' || studioState === 'waking';
+  const indeterminate = !busy && (studioState === 'checking' || studioState === 'waking');
+  const pct = busy ? Math.max(2, Math.min(100, Math.round((Number(voiceSetup?.progress) || 0) * 100))) : 0;
+  const elapsed = Number(voiceSetup?.elapsedSec) || 0;
+  const eta = Number.isFinite(voiceSetup?.etaSec) ? voiceSetup.etaSec : null;
+  const metaParts = [];
+  if (busy) {
+    metaParts.push(`${pct}%`);
+    if (elapsed > 0) metaParts.push(`Elapsed ${formatDuration(elapsed)}`);
+    if (eta != null) metaParts.push(eta <= 5 ? 'Almost done…' : `~${formatDuration(eta)} left`);
+  } else if (studioState === 'checking') {
+    metaParts.push('Checking local voice server…');
+  } else if (studioState === 'waking') {
+    metaParts.push('Starting local voice server…');
+  }
+  const meta = metaParts.join(' · ');
+  const detail = busy ? String(voiceSetup?.detail ?? '') : '';
+  const logs = Array.isArray(voiceSetup?.logs) ? voiceSetup.logs : [];
   const note = busy
     ? (voiceSetup?.step || 'Setting up VoxForge Studio…')
     : baked
@@ -134,5 +160,9 @@ export function voiceUiState({ studioState, voiceOk = null, voiceReason = '', vo
     : voiceBad
       ? (voiceReason || 'Kokoro voice AI model not verified.')
       : '';
-  return { busy, voiceBad, needsVoices, btnMode, note, error, sig: `${btnMode}|${note}|${error}` };
+  const logTail = logs.length ? logs.at(-1) : '';
+  return {
+    busy, voiceBad, needsVoices, btnMode, showBar, indeterminate, pct, meta, detail, logs, note, error,
+    sig: `${btnMode}|${showBar ? 1 : 0}|${indeterminate ? 1 : 0}|${pct}|${meta}|${detail}|${logs.length}|${logTail}|${note}|${error}`,
+  };
 }
