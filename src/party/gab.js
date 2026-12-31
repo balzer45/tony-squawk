@@ -18,7 +18,7 @@ export const LONG = {
 export const PACE = { quick: ['Quick', 'For fast thumbs', 0.7], normal: ['Normal', '', 1], calm: ['Plenty of time', 'For slow typers and careful artists', 1.7] };
 /** Computers in a phone game: how many birds the table is filled up to. */
 export const BOTS = { need: ['Only if needed', 'They fill in until there are four of you', 4], fill: ['Fill up to six', '', 6], none: ['None', 'Only the people here', 0] };
-export const CROWD = 8;                                       // birds on the stage. Whoever comes later votes from the audience
+export const CROWD = 10;                                      // birds on the stage. Whoever comes later votes from the audience
 const GOLD = '#ffd21f', MINT = '#4fe07f', ROSE = '#ff9a8a', CREAM = '#fff3d1';
 
 // ---------- little helpers

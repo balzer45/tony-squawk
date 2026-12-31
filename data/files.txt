@@ -1,4 +1,4 @@
-# 0.167.0
+# 0.167.1
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-94517294086d4cecdcf1 23 - data/version.json
+7a507bfaaf254f33d626 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-e4f402bfb36c6576669d 528 - package-lock.json
-951b84aaba492032571b 586 - package.json
+bca70f63f4a339fee414 528 - package-lock.json
+3bde2a570d91e9f6aaf3 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -22075,7 +22075,7 @@ e230c7ac8a9b377c5f1c 1923 - src/party/fowlDeck.js
 3c18848432ea6a9bdc27 13606 - src/party/fowlRun.js
 ae0f0298aec5aebcfd5b 19677 - src/party/fowlSet.js
 4e4a3b693ab1b6d51647 16946 - src/party/fowlTalk.js
-7967881f5c153275412c 46968 - src/party/gab.js
+c83a80f679ee88228b72 46968 - src/party/gab.js
 58b1e229dc220e576a72 20160 - src/party/gabBank.js
 0744f75524fb4300a5ce 43743 - src/party/gabFacts.js
 550978dfe34a15dc2b12 13259 - src/party/gabHUD.js
@@ -22123,7 +22123,7 @@ f8e1c1fcba22a6a0264e 5331 - src/party/hoopsTend.js
 6a6a2cddc823811b13db 8593 - src/party/jokes.js
 e45f526e3fe0c5d5b322 8213 - src/party/killcam.js
 4f1f6ae505e0f74a4f5f 2055 - src/party/kinds.js
-c4eaf1cbfed3c8f15dbb 22659 - src/party/kingdom.js
+189ad39a1ab4f1393aba 22687 - src/party/kingdom.js
 be23ddeb32de0151462c 7877 - src/party/kingdomHUD.js
 8a281a0772b0d53779ff 10105 - src/party/kingdomSet.js
 3db270bd5c80f41911f5 3334 - src/party/landmarks.js
@@ -22131,7 +22131,7 @@ e800d90499618befecff 6091 - src/party/loadout.js
 d2daed18df823dfcee28 20497 - src/party/longshot.js
 a5f3b54b65f1d242e585 4362 - src/party/longshotHUD.js
 82ad36249fe9f00574ad 11719 - src/party/longshotSet.js
-01b1b11de1291acfb755 76291 - src/party/menu.js
+6b2134365bc1ef840906 76289 - src/party/menu.js
 63a6d7d61fa46a7ac8e4 28865 - src/party/miniSets.js
 608085acfbe8683f23b8 29044 - src/party/minis.js
 ae04cb1431d86991e119 27317 - src/party/minis2.js
@@ -22475,7 +22475,7 @@ b0a4fff77b237a2d0a0c 40816 - test/funbots.mjs
 3e57aac324be19ace4c8 782 - test/fx-files.test.mjs
 3605c5017cca5bd2b3ab 2126 - test/gab-evenings.test.mjs
 a4be7337020323799a9f 2703 - test/gab-night.js
-b2677055d33a78fe7515 11119 - test/gab.test.mjs
+6aa0915b0fd9b8000b9d 11127 - test/gab.test.mjs
 0bbfd658c1fe00e87174 3106 - test/gallery.js
 8ec50cbb216527049547 2914 - test/gear.test.mjs
 554dda3b88e7249bc0d7 6975 - test/get-node.test.mjs
