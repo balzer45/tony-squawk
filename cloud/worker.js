@@ -195,9 +195,148 @@ export default {
         return json(req, 200, { ok: true, updatedAt });
       }
 
+      if (req.method === 'GET' && p.startsWith('/room/')) {
+        const m = /^\/room\/([a-zA-Z0-9]{4,12})\/(host|join)$/.exec(p);
+        if (!m) return json(req, 400, { error: 'Invalid room code.' });
+        if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') {
+          return new Response('Expected WebSocket upgrade', { status: 426, headers: corsHeaders(req) });
+        }
+        if (!env.ROOMS) return json(req, 503, { error: 'Rooms binding not configured.' });
+        const code = m[1].toUpperCase();
+        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+        return stub.fetch(req);
+      }
+
       return json(req, 404, { error: 'Not found' });
     } catch (e) {
       return json(req, e?.status || 500, { error: e?.message || 'Server error' });
     }
   },
 };
+
+// Hibernatable WebSocket room relay implementing the exact lan-server.mjs protocol:
+// - Host connects to /room/:code/host (optional ?max=7..24)
+// - Guests connect to /room/:code/join
+// - Guest join  -> host receives {"came": id}
+// - Guest msg   -> host receives `${id}|${msg}`
+// - Guest close -> host receives {"left": id}
+// - Host msg    -> `${to}|${body}` where to is '*' (broadcast), `x${id}` (kick), or `${id}` (direct)
+// - Host close  -> all guests closed
+const MAX_WS_MSG = 65536;
+
+export class RoomDO {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(req) {
+    if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') {
+      return new Response('Expected WebSocket upgrade', { status: 426 });
+    }
+    const url = new URL(req.url);
+    const isHost = url.pathname.endsWith('/host');
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
+    if (isHost) {
+      const maxParam = Number(url.searchParams.get('max'));
+      const max = Number.isFinite(maxParam) ? Math.max(1, Math.min(32, Math.floor(maxParam))) : 7;
+      for (const ws of this.state.getWebSockets()) {
+        try {
+          const att = ws.deserializeAttachment();
+          if (att?.role === 'guest') ws.serializeAttachment({ ...att, kicked: true });
+          ws.close(1000, 'room reopened');
+        } catch {}
+      }
+      this.state.acceptWebSocket(server, ['host']);
+      server.serializeAttachment({ role: 'host', nextId: 1, max });
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
+    const host = this.state.getWebSockets('host')[0];
+    if (!host) {
+      return new Response('No room open with that code.', { status: 404 });
+    }
+    const meta = host.deserializeAttachment() || { role: 'host', nextId: 1, max: 7 };
+    const guests = this.state.getWebSockets('guest');
+    if (guests.length >= (meta.max || 7)) {
+      return new Response('Room is full.', { status: 409 });
+    }
+
+    const id = meta.nextId || 1;
+    meta.nextId = id + 1;
+    host.serializeAttachment(meta);
+
+    this.state.acceptWebSocket(server, ['guest', `g:${id}`]);
+    server.serializeAttachment({ role: 'guest', id });
+    try { host.send(JSON.stringify({ came: id })); } catch {}
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(ws, message) {
+    if (typeof message !== 'string' || message.length >= MAX_WS_MSG) return;
+    const att = ws.deserializeAttachment();
+    if (!att) return;
+
+    if (att.role === 'host') {
+      const i = message.indexOf('|');
+      if (i < 1) return;
+      const to = message.slice(0, i);
+      const body = message.slice(i + 1);
+      if (to === '*') {
+        for (const g of this.state.getWebSockets('guest')) {
+          try { g.send(body); } catch {}
+        }
+      } else if (to[0] === 'x') {
+        const gid = +to.slice(1);
+        const g = this.state.getWebSockets(`g:${gid}`)[0];
+        if (g) {
+          const gAtt = g.deserializeAttachment() || { role: 'guest', id: gid };
+          g.serializeAttachment({ ...gAtt, kicked: true });
+          try { g.close(1000, 'removed'); } catch {}
+          try { ws.send(JSON.stringify({ left: gid })); } catch {}
+        }
+      } else {
+        const gid = +to;
+        const g = this.state.getWebSockets(`g:${gid}`)[0];
+        if (g) {
+          try { g.send(body); } catch {}
+        }
+      }
+    } else if (att.role === 'guest') {
+      const host = this.state.getWebSockets('host')[0];
+      if (host) {
+        try { host.send(`${att.id}|${message}`); } catch {}
+      }
+    }
+  }
+
+  webSocketClose(ws) {
+    this._handleDrop(ws);
+  }
+
+  webSocketError(ws) {
+    this._handleDrop(ws);
+  }
+
+  _handleDrop(ws) {
+    const att = ws.deserializeAttachment();
+    if (!att) return;
+    if (att.role === 'host') {
+      for (const g of this.state.getWebSockets('guest')) {
+        try {
+          const gAtt = g.deserializeAttachment();
+          if (gAtt) g.serializeAttachment({ ...gAtt, kicked: true });
+          g.close(1000, 'host closed');
+        } catch {}
+      }
+    } else if (att.role === 'guest' && !att.kicked) {
+      const host = this.state.getWebSockets('host')[0];
+      if (host) {
+        try { host.send(JSON.stringify({ left: att.id })); } catch {}
+      }
+    }
+  }
+}

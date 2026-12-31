@@ -1,5 +1,6 @@
 // Opening cinematic video ("Hold E or Circle to skip") + "Press Enter or Start" start screen before the main menu.
 // Skipped automatically in ?debug, ?gpu=probe, ?skipIntro, or when joining a LAN room directly.
+import { detectMobileInstallPlatform, openInstallGuide } from './installGuide.js';
 
 export const INTRO_VIDEO = 'data/video/Tony-Squawk-Redline.webm';
 export const INTRO_VIDEO_FALLBACK = 'data/video/Tony-Squawk-Redline.mp4';
@@ -71,6 +72,8 @@ export function startIntro({ videoSrc = INTRO_VIDEO, fallbackSrc = INTRO_VIDEO_F
     return hit;
   }
 
+  const mobilePlatform = detectMobileInstallPlatform();
+
   function showStartScreen() {
     if (phase !== 'video') return;
     phase = 'start';
@@ -81,12 +84,14 @@ export function startIntro({ videoSrc = INTRO_VIDEO, fallbackSrc = INTRO_VIDEO_F
     lockedUntil = performance.now() + 320;
     snapshotPads();
     root.className = 'start-screen';
-    root.innerHTML = `<div class="start-inner"><h1 class="start-title">Tony Squawk</h1><p class="start-prompt">Press Enter or Start</p>${versionLine ? `<p class="start-ver">${versionLine}</p>` : ''}</div>`;
+    const fsBtn = mobilePlatform ? '<button type="button" class="start-fullscreen">Make the game fullscreen</button>' : '';
+    root.innerHTML = `<div class="start-inner"><h1 class="start-title">Tony Squawk</h1><p class="start-prompt">Press Enter or Start</p>${fsBtn}${versionLine ? `<p class="start-ver">${versionLine}</p>` : ''}</div>`;
   }
 
   function finish() {
     if (phase === 'done') return;
     phase = 'done';
+    document.getElementById('install-guide-modal')?.remove();
     keySkipHeld = false;
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
@@ -147,6 +152,12 @@ export function startIntro({ videoSrc = INTRO_VIDEO, fallbackSrc = INTRO_VIDEO_F
         e.preventDefault();
         e.stopImmediatePropagation();
       }
+      return;
+    }
+    if (phase === 'start' && e.target?.closest?.('.start-fullscreen')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openInstallGuide(mobilePlatform);
       return;
     }
     if (phase === 'start' && e.target?.closest?.('.start-prompt')) {

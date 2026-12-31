@@ -14,7 +14,7 @@ import { Particles, disposeScene } from '../render/World.js';
 import { KITS } from '../audio/sounds.js';
 import { cutPose } from './cutPose.js';
 import { FilmSound, shotOf } from './film.js';
-import { barsOf, fitBetween, slide } from '../ui/scale.js';
+import { barsOf, beside, boxOf, fitBetween, slide } from '../ui/scale.js';
 import { Cues } from './cues.js';
 import { flurry } from '../render/flurry.js';
 import { groundMaterial, makeSky, setLook, PANE } from '../render/psychedelia.js';
@@ -171,6 +171,13 @@ export class PartySession {
       }
     }
     if (film) this.low = 0; if (G.covers && !film) this.under(cam, G, dt); else if (this.shared && !film) fitBetween(cam, barsOf(this.hud.w, this.hud.h, this.hud.size, G.bars)); else if (cam.view) cam.clearViewOffset();
+    if (this.id === 'kingdom' && this.sim.phase === 'done') {
+      const panel = typeof document !== 'undefined' ? document.getElementById('panel') : null, card = panel && !panel.hidden ? panel.querySelector('.card') : null;
+      let target = 0;
+      if (card && aspect > 1.1) { const vw = typeof innerWidth === 'number' && innerWidth > 0 ? innerWidth : this.hud.w, right = boxOf(card).right, share = right > 0 ? right / vw : beside(600, vw); target = clamp(share * 0.5, 0, 0.28); }
+      this.winShift = damp(this.winShift ?? 0, target, 6, dt);
+      if (this.winShift > 0.002) { const W = 1000 * aspect, y = cam.view?.enabled ? cam.view.offsetY : 0; cam.setViewOffset(W, 1000, -this.winShift * W, y, W, 1000); }
+    }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); PANE.value = 1;
   }
   /** quiet: only the pane borders, for when a menu card is up. */

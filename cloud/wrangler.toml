@@ -8,3 +8,11 @@ compatibility_date = "2026-01-01"
 binding = "DB"
 database_name = "tony-squawk-cloud"
 database_id = "d14a1937-d3a8-4089-9b06-31080c72728b"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]

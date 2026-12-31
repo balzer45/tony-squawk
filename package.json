@@ -8,7 +8,9 @@
     "test": "node --test test/*.test.mjs",
     "win:installer": "npx --yes electron-builder@26.18.0 --win nsis --x64 --publish never",
     "mac:installer": "npx --yes electron-builder@26.18.0 --mac dmg --arm64 --x64 --publish never",
-    "linux:installer": "npx --yes electron-builder@26.18.0 --linux AppImage deb --x64 --publish never"
+    "linux:installer": "npx --yes electron-builder@26.18.0 --linux AppImage deb --x64 --publish never",
+    "build:cloudflare": "node tools/build-cloudflare-pwa.mjs",
+    "deploy:cloudflare": "node tools/build-cloudflare-pwa.mjs && npx --yes wrangler deploy --config cloud/wrangler.toml && npx --yes wrangler pages deploy cloudflare-pwa --project-name tony-squawk --branch=main --commit-dirty=true"
   },
   "dependencies": {
     "three": "^0.188.0"

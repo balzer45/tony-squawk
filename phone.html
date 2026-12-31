@@ -101,9 +101,10 @@ $('#hear').addEventListener('click', () => { hear = hear === 'on' ? 'off' : 'on'
 function countIn() { soon.forEach(clearTimeout); soon = V.st === 'read' ? [1.5, 1, 0.5].filter((s) => s < V.left).map((s) => setTimeout(() => { if (V?.st !== 'read') return; feel('tick'); const L = document.querySelectorAll('#lamps i'); L[[1.5, 1, 0.5].indexOf(s)]?.classList.add('on'); }, (V.left - s) * 1000)) : []; }
 function send(what, v = 0, more = {}) { if (ws?.readyState !== 1 || !V) return; ws.send(JSON.stringify({ t: 'do', do: what, v, ...more, n: ++n, k: V.k, ms: Math.round(performance.now() - lit) })); if (V.can !== 'early') thump(what === 'buzz' ? 40 : 15); }
 const cloudKeep = (k, v, remember = true) => { try { const st = remember ? localStorage : sessionStorage; if (v === undefined) return localStorage.getItem(k) || sessionStorage.getItem(k); if (v === null) { localStorage.removeItem(k); sessionStorage.removeItem(k); } else { (remember ? sessionStorage : localStorage).removeItem(k); st.setItem(k, v); } } catch { /* private window */ } return null; };
+const roomCode = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
 let cloudBase = (keep('tony-cloud-url') || '').replace(/\/+$/, ''), cloudSess = null, cloudOpen = false, cloudMode = 'login', cloudMsg = '';
 try { cloudSess = JSON.parse(cloudKeep('tony-cloud-session') || 'null'); } catch { cloudSess = null; }
-fetch('/cloud-config', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.url && !cloudBase) cloudBase = String(j.url).trim().replace(/\/+$/, ''); }).catch(() => {});
+const cloudReady = fetch('/cloud-config', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => j || fetch('data/cloud.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => { if (j?.url && !cloudBase) cloudBase = String(j.url).trim().replace(/\/+$/, ''); });
 async function cloudApi(p, { method = 'GET', body, token } = {}) {
   if (!cloudBase) throw new Error('Cloud server URL not set yet.');
   const h = { 'content-type': 'application/json' }; if (token) h.authorization = `Bearer ${token}`;
@@ -171,8 +172,12 @@ function door() {
   main.replaceChildren(el('label', {}, 'Your name', box), b, cloudBox);
   measure();
 }
-function connect() {
-  clearTimeout(again); if (!joined || ws?.readyState < 2) return; if (!V) { if (held < 0) main.replaceChildren(); $('#say').textContent = 'Connecting…'; } const S = (ws = new WebSocket(`ws://${location.host}/join`));
+async function connect() {
+  clearTimeout(again); if (!joined || ws?.readyState < 2) return; if (!V) { if (held < 0) main.replaceChildren(); $('#say').textContent = 'Connecting…'; }
+  let wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/join`;
+  if (roomCode) { if (!cloudBase) await cloudReady; const base = (cloudBase || 'https://tony-squawk-cloud.tony-squawk.workers.dev').replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:'); wsUrl = `${base}/room/${roomCode}/join`; }
+  if (!joined || ws?.readyState < 2) return;
+  const S = (ws = new WebSocket(wsUrl));
   S.onopen = () => S.send(JSON.stringify({ t: 'hi', key, name, outfit: worn })); S.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ping') return S.send(JSON.stringify({ t: 'pong', n: m.n })); if (m.t === 'closet') { C = m; return closet(); } if (m.t === 'mirror') { pic = m; return mirror(); } if (m.t === 'taken') { worn = m.worn; if (m.no === 'taken') keep('tony-outfit', JSON.stringify(worn)); gone = new Set(m.taken); late = m.no === 'taken'; if (C) remark?.(); return; } V = m; if (C && V.dress) return; C = null; draw(); };
   S.onclose = () => { if (ws !== S) return; ws = null; V = null; C = null; /* half a sentence or a drawing stays where it is */ if (held < 0) main.replaceChildren(); $('#bar').hidden = true; $('#say').textContent = 'Looking for the game…'; again = setTimeout(connect, 1200); };
 }

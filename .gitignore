@@ -40,3 +40,6 @@ milestone-1/node_modules/
 /webgpu-migration-run.log
 
 webgpu-migration-run.log
+/cloudflare-pwa/
+
+/.wrangler/

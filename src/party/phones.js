@@ -71,23 +71,41 @@ export function createFolk({ send, drop = () => {}, changed = () => {}, joined =
     },
   };
 }
+const PHONE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const makePhoneRoomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => PHONE_CODE_CHARS[b % PHONE_CODE_CHARS.length]).join('');
+async function phoneCloudWsBase() {
+  let url = '';
+  try { url = localStorage.getItem('tony-cloud-url') || ''; } catch {}
+  if (!url) {
+    try { const r = await fetch('data/cloud.json', { cache: 'no-store' }); if (r.ok) url = (await r.json())?.url || ''; } catch {}
+  }
+  return (url || 'https://tony-squawk-cloud.tony-squawk.workers.dev').trim().replace(/\/+$/, '').replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+}
 /** The door and the wire. */
 export function createPhones({ toast, changed, joined, dress }) {
   let ws = null, door = null, opening = false; const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(globalThis.location?.hostname ?? ''), post = (what) => fetch(`/phones/${what}`, { method: 'POST', headers: { 'x-tony-squawk': 'lan' } });
   const say = (t) => { if (ws?.readyState === 1) ws.send(t); }, folk = createFolk({ send: (id, t) => say(`${id}|${t}`), drop: (id) => say(`x${id}|`), changed, joined, dress: (p, b, slot, look) => dress?.(p, b, slot, look, (pic) => { if (p.id !== null) say(`${p.id}|${JSON.stringify({ t: 'mirror', ...pic })}`); }) });
-  const close = () => { if (!ws) return; const S = ws; ws = null; door = null; folk.people.splice(0); S.close(); post('close').catch(() => {}); changed(); };
+  const close = () => { if (!ws) return; const S = ws, wasCloud = !!door?.cloud; ws = null; door = null; folk.people.splice(0); S.close(); if (!wasCloud) post('close').catch(() => {}); changed(); };
   return {
-    ...folk, close, can: local, get on() { return !!ws; },
+    ...folk, close, can: true, get on() { return !!ws; }, get cloud() { return !!door?.cloud; }, get code() { return door?.code ?? ''; },
     /** What to type, best guess first. */
-    get at() { return door ? door.addresses.map((a) => `http://${a}:${door.port}`) : []; },
+    get at() { return door ? (door.cloud ? [door.url] : door.addresses.map((a) => `http://${a}:${door.port}`)) : []; },
     async open() {
       if (ws || opening) return; opening = true;
       try {
-        const r = await post('open'), d = await r.json().catch(() => ({})); if (!r.ok) return toast(d.error ?? 'The game was updated while it was open. Open Tony Squawk again from its icon first.');
-        door = d; const S = (ws = new WebSocket(`ws://${location.host}/phones/host?${d.token}`)); S.onerror = () => {}; S.onclose = () => { if (ws !== S) return; ws = null; door = null; folk.people.splice(0); toast('The phones have lost the game. Let them join again.'); changed(); };
+        let S;
+        if (local) {
+          const r = await post('open'), d = await r.json().catch(() => ({})); if (!r.ok) return toast(d.error ?? 'The game was updated while it was open. Open Tony Squawk again from its icon first.');
+          door = d; S = (ws = new WebSocket(`ws://${location.host}/phones/host?${d.token}`));
+        } else {
+          const code = makePhoneRoomCode(), base = await phoneCloudWsBase(), dir = location.pathname.replace(/[^/]*$/, '');
+          door = { cloud: true, code, url: `${location.origin}${dir}phone.html?room=${code}` };
+          S = (ws = new WebSocket(`${base}/room/${code}/host?max=24`));
+        }
+        S.onerror = () => {}; S.onclose = () => { if (ws !== S) return; ws = null; door = null; folk.people.splice(0); toast('The phones have lost the game. Let them join again.'); changed(); };
         // hear may be async: its refusal is caught here, or it escapes the socket handler with nothing to catch it.
         S.onmessage = async (e) => { const t = e.data; if (t[0] === '{') { const m = JSON.parse(t); if (m.left) folk.gone(m.left); return; } const i = t.indexOf('|'); try { await folk.hear(+t.slice(0, i), t.slice(i + 1)); } catch (err) { console.warn('Phone request failed', err); } }; changed();
-      } catch { toast('Could not open the door for phones. Close the game, start it again and retry.'); } finally { opening = false; }
+      } catch { toast('Could not open the room for phones. Check your connection and retry.'); } finally { opening = false; }
     },
   };
 }

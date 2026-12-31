@@ -9,6 +9,7 @@ You are taking over development of **Tony Squawk** for a while. Another assistan
 3. **Never touch the user's real saves.** They are in the system's application folder `tony-squawk-saves`, and every copy of the game shares it. Start the game only with `bash my-tools/play.sh`, which uses its own saves, port and settings.
 4. **Never handle passwords or keys.** Do not ask for, type, store or print an API key (ElevenLabs or any other). Ask the user before you download anything or add a dependency.
 5. **Finish what you start, one thing at a time.** One request is one or more small commits that pass their tests. Half-finished work goes in the handback (section 9), not in a commit that breaks the game.
+6. **Always keep Cloudflare in sync with `main` (cross-play rule).** Computer players and phone players share the same `LAN_VERSION` and online rooms. Every push to `main` MUST also deploy both the `cloud/` Worker (`tony-squawk-cloud`) and the Cloudflare Pages site (`tony-squawk`, built via `node tools/build-cloudflare-pwa.mjs`). `.github/workflows/deploy-cloudflare.yml` runs this automatically on every push to `main`; if deploying manually or verifying locally, run `npm run deploy:cloudflare`.
 
 ## 2. What it is
 
@@ -211,7 +212,8 @@ Explain first that every player gets it at their next start and that it cannot b
 5. Read `git diff --cached`. There may be no key, email address, home folder path or home network address in it, and no file that does not belong to the game.
 6. Commit, with the version and a short sentence as the message.
 7. Give the user this command to run themselves. You do not run it:
-   `git push https://github.com/balzer45/tony-squawk.git gemini:main`
-8. Write the version in the handback.
+   `git push https://github.com/balzer45/tony-squawk.git main`
+8. Verify `.github/workflows/deploy-cloudflare.yml` succeeds (deploying both `cloud/` Worker and `cloudflare-pwa/` Pages so computer and phone players stay on the exact same version), or run `npm run deploy:cloudflare` if deploying manually.
+9. Write the version in the handback.
 
 Never use `--force`.
