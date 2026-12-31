@@ -225,3 +225,49 @@ test('native GPU preset changes keep optional textures bound and sample counts s
     }
   } finally { setQuality(old); }
 });
+
+test('live WebGPU preset round trips retain a matching depth layout and screen route', async () => {
+  const { TripPostNode } = await import('../src/render/tsl/postRun.js'), { wgslOf } = await import('./support/nodec.mjs');
+  const { PRESETS, Q, setQuality, pixelsFor, canvasFor } = await import('../src/render/quality.js'), old = { ...Q };
+  const world = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), cache = new WeakMap(), draws = [];
+  const r = { backend: { isWebGPUBackend: true }, domElement: {}, autoClear: true, setRenderTarget(t) { this.target = t; },
+    render(s) { if (s !== world) draws.push([s.children[0].material, this.target]); } };
+  try {
+    const sun = new THREE.DirectionalLight(), map = new THREE.Texture({ width: 8, height: 8 });
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    world.add(sun, new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ map })));
+    let post;
+    for (const name of ['ultra', 'high', 'medium', 'low', 'potato', 'superSadPotato', 'ultra', 'potato', 'high', 'mobile', 'ultra', 'restart', 'potato', 'ultra', 'high', 'potato']) {
+      if (name === 'restart') { post = null; continue; }
+      const q = PRESETS[name]; setQuality(q); draws.length = 0;
+      if (!post) { post = new TripPostNode(r); post.around.use = () => {}; }
+      const before = post.scene, material = post.mat;
+      r.domElement.width = Math.floor(800 * canvasFor(2)); r.domElement.height = Math.floor(500 * canvasFor(2));
+      const w = Math.floor(800 * pixelsFor(2)), h = Math.floor(500 * pixelsFor(2));
+      post.resize(w, h); post.paint(world, [{ x: 0, y: 0, w: 1, h: 1, camera, rush: 0 }]);
+      const f = post.finish, multi = q.smooth >= 4;
+      assert.equal(post.scene === before, before.samples === (multi ? 4 : 0));
+      assert.equal(post.mat === material, post.scene === before);
+      assert.equal(post.tDepth.value, post.scene.depthTexture); assert.equal(f.tDepth.value, post.scene.depthTexture);
+      assert.equal(w, Math.floor(1600 * q.res)); assert.equal(r.domElement.width, name === 'superSadPotato' ? 960 : 1600);
+      assert.equal(sun.shadow.mapSize.x, 2048 * q.shadow); assert.equal(map.anisotropy, q.aniso);
+      assert.equal(f.aoA.width, q.contact ? w / 2 : 2); assert.equal(f.mips[0].width, q.bloom ? w / 2 : 2);
+      if (q.polish) { assert.equal(f.uClean.value, 1); assert.equal(f.uCrisp.value, 0.35); }
+      assert.equal(post.scene.samples, multi ? 4 : 0); assert.equal(post.scene.width, w); assert.equal(post.scene.height, h);
+      for (const mat of [post.mat, f.ao, f.rays]) {
+        // A compiled material keeps its binding layout across frames.
+        if (!cache.has(mat)) {
+          const shader = wgslOf(mat); assert.ok(shader.ok, shader.error);
+          assert.match(shader.code, /texture_depth_(multisampled_)?2d/);
+          cache.set(mat, shader.code.includes('texture_depth_multisampled_2d'));
+        }
+        assert.equal(cache.get(mat), multi, name + ' depth layout');
+      }
+      const ran = (mat) => draws.some(([m]) => m === mat);
+      assert.equal(ran(f.ao), !!q.contact); assert.equal(ran(f.first), !!q.bloom);
+      assert.equal(ran(f.edges), !!q.polish); assert.equal(ran(f.grow), !!q.upscale && q.res < 1);
+      assert.equal(draws.at(-1)[1], null);
+      if (name === 'superSadPotato') { assert.equal(draws.at(-1)[0], post.copy); assert.equal(f.ldrA.width, 2); }
+    }
+  } finally { setQuality(old); }
+});

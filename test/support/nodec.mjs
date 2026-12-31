@@ -28,7 +28,7 @@ export const bothOf = (m, more) => ({ vertex: glslOf(m, { ...more, stage: 'verte
 function bareGpu() {
   const r = bare();
   r.backend = { isWebGPUBackend: true, capabilities: { isWebGL2: false, maxAnisotropy: 1 }, extensions: { has: () => false, get: () => null }, getMaxAnisotropy: () => 1, getRenderTarget: () => null };
-  r.backend.utils = { getTextureSampleData: () => ({ primarySamples: 1 }) };
+  r.backend.utils = { getTextureSampleData: (t) => ({ primarySamples: t?.isDepthTexture && !t.isArrayTexture ? t.renderTarget?.samples || 1 : 1 }) };
   r.backend.capabilities.getUniformBufferLimit = () => 64 * 1024;
   r.backend.getUniformBufferLimit = () => 64 * 1024;
   r.isWebGPURenderer = true; r.isWebGLRenderer = false;

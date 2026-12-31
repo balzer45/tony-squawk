@@ -35,12 +35,16 @@ function paneDraw(r, target, scene, camera, first = false) {
   try { r.render(scene, camera); } finally { r.autoClear = auto; v.y = target.scissor.y = y; }
 }
 
+// The depth binding type is part of the compiled WebGPU shader. Three uses zero for no MSAA.
+const sampleCount = (r, n) => r.backend?.isWebGPUBackend ? (n >= 4 ? 4 : 0) : n;
+const sceneTarget = (w, h, o, samples) => new RenderTarget(w, h, { ...o, samples, depthTexture: new DepthTexture(w, h, UnsignedIntType) });
+
 /** The scene, pane by pane, then the picture of it: TripPost's paint() with the passes from post.js. */
 export class TripPostNode {
   constructor(r) {
     this.r = r; this.v = new THREE.Vector3(); this.w = this.h = 2; this.dt = 1 / 60; this.fresh = true; this.was = 0; this.went = []; this.side = null;
     const o = sceneFormat(r);
-    this.scene = new RenderTarget(2, 2, { ...o, samples: 4, depthTexture: new DepthTexture(2, 2, UnsignedIntType) });
+    this.scene = sceneTarget(2, 2, o, sampleCount(r, samples()));
     this.a = new RenderTarget(2, 2, { ...o, depthBuffer: false }); this.b = this.a.clone();
     this.cam = quadCamera;
     // One picture object per thing a pass reads; only the texture inside it moves, so a shader is built once and then reused for every target.
@@ -48,7 +52,8 @@ export class TripPostNode {
     this.tScene.value = this.scene.texture; this.tDepth.value = this.scene.depthTexture;
     this.uRect = vec4u(); this.uPx = vec2u(); this.uRush = uni(0, 'float'); this.uFree = uni(0, 'float'); this.uMelt = uni(1, 'float');
     this.uShade = uni(0, 'float'); this.uGlow = uni(0, 'float'); this.uFrame = uni(0, 'float');
-    this.mat = P.tripPass({ singleFrame: r.backend?.isWebGPUBackend === true, tNow: this.tScene, tPrev: this.tPrev, tDepth: this.tDepth, tShade: this.tShade, tGlow: this.tGlow, uRect: this.uRect, uPx: this.uPx, uRush: this.uRush, uFree: this.uFree, uMelt: this.uMelt, uShade: this.uShade, uGlow: this.uGlow, uFrame: this.uFrame, look: INK_TRIP });
+    this.makeTrip = () => P.tripPass({ singleFrame: r.backend?.isWebGPUBackend === true, tNow: this.tScene, tPrev: this.tPrev, tDepth: this.tDepth, tShade: this.tShade, tGlow: this.tGlow, uRect: this.uRect, uPx: this.uPx, uRush: this.uRush, uFree: this.uFree, uMelt: this.uMelt, uShade: this.uShade, uGlow: this.uGlow, uFrame: this.uFrame, look: INK_TRIP });
+    this.mat = this.makeTrip();
     this.uKeep = vec4u(); this.uFilm = uni(1, 'float'); this.uLens = uni(0, 'float'); this.uTone = uni(new THREE.Vector3(1, 0, 1), 'vec3');
     this.copy = P.copyPass({ tNow: this.tScene, tCalm: this.tCalm, uKeep: this.uKeep, uFilm: this.uFilm, uLens: this.uLens, uTone: this.uTone, look: INK_TRIP });
     // The strobe guard: 80 by 60 cells that remember the brightness they showed, what the frame wanted and how much they have dipped.
@@ -86,11 +91,18 @@ export class TripPostNode {
       sky(); all();
     }, () => { look(); this.around.use(s, `${INK_TRIP.uStyle.value}/${INK_TRIP.uInk.array[0].getHex()}`); all(); }];
   }
-  /** Samples per edge pixel. The target is made anew on the next frame. */
   smooth(n) {
-    // Native WebGPU supports one or four samples. Zero means no MSAA in Three.
-    if (this.r.backend?.isWebGPUBackend) n = n >= 4 ? 4 : 0;
-    if (this.scene.samples !== n) { this.scene.samples = n; this.scene.dispose(); } }
+    n = sampleCount(this.r, n);
+    if (this.scene.samples === n) return;
+    if (!this.r.backend?.isWebGPUBackend) { this.scene.samples = n; this.scene.dispose(); return; }
+    // A new target alone leaves the old depth layout in the composite, AO and shafts.
+    const old = this.scene;
+    this.scene = sceneTarget(this.w, this.h, sceneFormat(this.r), n);
+    this.tScene.value = this.scene.texture; this.tDepth.value = this.scene.depthTexture;
+    this.mat.dispose(); this.mat = this.makeTrip();
+    this.finish.bindDepth(this.scene.depthTexture);
+    old.dispose();
+  }
   resize(w, h) { this.w = w; this.h = h; for (const t of [this.scene, this.a, this.b]) t.setSize(w, h); this.finish.resize(w, h); }
   /** One picture of a scene from a camera, as raw light, to hang inside another scene. */
   photo(world, camera, size, look) {
@@ -109,9 +121,10 @@ export class TripPostNode {
   /** One picture of a scene, pane by pane: the GLSL paint(), line for line. */
   paint(world, panes, keep) {
     const { r, w, h } = this;
+    this.smooth(samples());
     if (!this.kiln.gate([...new Set(panes.map((p) => p.scene ?? world))], (s) => this.needs(s, panes.find((p) => (p.scene ?? world) === s)))) return false;
     this.uKeep.value.set(keep?.x ?? 0, keep?.y ?? 0, keep?.w ?? 0, keep?.h ?? 0);
-    this.smooth(samples()); tune(world);
+    tune(world);
     const set = (t, p) => { t.viewport.set(p.x * w, p.y * h, p.w * w, p.h * h); t.scissor.copy(t.viewport); t.scissorTest = true; };
     // Every pane into the one scene picture, each scissored to its own part, in its own world's colours and with its own sun settled.
     for (const p of panes) {
@@ -170,16 +183,21 @@ export class FinishNode {
     this.uGpuZ = uni(r.isWebGPURenderer ? 1 : 0, 'float');
     this.uMuch = uni(1, 'float'); this.uCut = uni(0, 'float'); this.uSun = uni(new THREE.Vector3(), 'vec3'); this.uWide = uni(1, 'float');
     this.uClean = uni(1, 'float'); this.uCrisp = uni(0, 'float'); this.uPx1 = vec2u(); this.uMuch1 = uni(0.7, 'float');
-    this.ao = P.aoPass({ tDepth: this.tDepth, uRect: this.uRect, uInv: this.uInv, uPx: this.uPx2, uSpan: this.uSpan, uN: this.uN, webgpuZ: this.uGpuZ });
+    this.bindDepth(depth);
     this.aoSoft = P.aoSoftPass({ tNow: this.tFirstP, uPx: this.uPx2, uRect: this.uRect });
     this.first = P.glowFirstPass({ tNow: this.tNow, uPx: this.uPx2, uRect: this.uRect, uMuch: this.uMuch, uCut: this.uCut });
     this.down = P.glowDownPass({ tNow: this.tNow, uPx: this.uPx2, uRect: this.uRect });
     this.up = P.glowUpPass({ tNow: this.tNow, uPx: this.uPx2, uRect: this.uRect });
-    this.rays = P.raysPass({ tNow: this.tNow, tDepth: this.tDepth, uRect: this.uRect, uSun: this.uSun, uWide: this.uWide });
     this.edges = P.edgesPass({ tNow: this.tNow, uPx: this.uPx1, uClean: this.uClean, uCrisp: this.uCrisp });
     this.grow = P.growPass({ tNow: this.tNow, uPx: this.uPx1 });
     this.fsr = P.fsrPass({ tNow: this.tNow, uPx: this.uPx1 });
     this.crisp = P.crispPass({ tNow: this.tNow, uPx: this.uPx1, uMuch: this.uMuch1 });
+  }
+  bindDepth(depth) {
+    this.ao?.dispose(); this.rays?.dispose();
+    this.depth = this.tDepth.value = depth;
+    this.ao = P.aoPass({ tDepth: this.tDepth, uRect: this.uRect, uInv: this.uInv, uPx: this.uPx2, uSpan: this.uSpan, uN: this.uN, webgpuZ: this.uGpuZ });
+    this.rays = P.raysPass({ tNow: this.tNow, tDepth: this.tDepth, uRect: this.uRect, uSun: this.uSun, uWide: this.uWide });
   }
   resize(w, h) {
     this.w = w; this.h = h; const at = (k) => [Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))];

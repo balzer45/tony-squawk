@@ -1,4 +1,4 @@
-# 0.166.0
+# 0.166.1
 0dc76cb318c5c3774991 16966 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 e01c0779e0b6b95ba78e 15277 - GEMINI.md
@@ -931,7 +931,7 @@ b3fcc0c4053cadba6771 23198 - data/previews/stock-vegas.webp
 b79309e684e45170eeaf 80329 - data/rooms.json
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-acc364a5065e2e5b5e55 23 - data/version.json
+ef59b7497f46ff7ba3df 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21827,8 +21827,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-5a2b889245f12ae3c24a 528 - package-lock.json
-efc901bde9da538cd024 586 - package.json
+8ba4cdd9f9644b2f08a1 528 - package-lock.json
+f7c25c3f7fac94712326 586 - package.json
 fbea87ec241435a579f0 50809 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 ebcaed42069427cc31f2 7688 - server.mjs
@@ -22261,7 +22261,7 @@ f76d11236fcf808d61d1 15812 - src/render/tsl/materials.js
 9aefea4886a37ea42c8f 12862 - src/render/tsl/photo.js
 b65d24f022e073032156 19509 - src/render/tsl/plumage.js
 391582443bf9eaa57f0c 40847 - src/render/tsl/post.js
-87c0a9fd60fcb9980de6 21643 - src/render/tsl/postRun.js
+4828eea4e092ffc4977e 22368 - src/render/tsl/postRun.js
 2708802cbd5cf9ac7d00 16442 - src/render/tsl/real.js
 3fb0359a0417b763e2f7 16727 - src/render/tsl/sets.js
 9013d274fc77dc131c13 10584 - src/render/tsl/show.js
@@ -22582,7 +22582,7 @@ e0f45c91539dfa72f160 5045 - test/pins.test.mjs
 6f1ed6df5dfc07975b1c 2908 - test/play-atlas.mjs
 e38b0d6660f7bd5f9243 3316 - test/play-campaign.mjs
 914420f40a17f263a06f 1623 - test/play-league.mjs
-0b638f11677c0a5f4046 20752 - test/post.test.mjs
+a60b09a1bd9c727079c0 24194 - test/post.test.mjs
 4e34efb59df6baf2bde7 10277 - test/quality.test.mjs
 3293ac0961524dfaf87f 2341 - test/quit.test.mjs
 1a9d483ff3005ed6e813 2660 - test/quiz-about.test.mjs
@@ -22628,7 +22628,7 @@ f29d1788a0a9143bb9e3 3867 - test/sprint.test.mjs
 01fe146a0baa06abe15b 15964 - test/story.test.mjs
 fc80cede0b36a46959c1 5543 - test/strategy.test.mjs
 38d2e727eef89cea796c 1817 - test/styles.test.mjs
-1d095905983023c3db6c 4693 - test/support/nodec.mjs
+488790e8f5845fd312df 4766 - test/support/nodec.mjs
 eb5eeebeca69bdb4cf6a 5069 - test/tally.test.mjs
 bac479571a2d8649a870 1716 - test/tennis-look.js
 6252ee06bcca03959e84 8715 - test/tennis.test.mjs
