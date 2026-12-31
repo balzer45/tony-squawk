@@ -181,7 +181,7 @@ test('opening video and start screen skip cleanly in debug, probe, skipIntro, an
   assert.equal(shouldPlayIntro(new URLSearchParams(''), true), false);
 });
 
-test('imports unlimited categories, requires picking 3, and only plays questions from the 3 chosen categories', () => {
+test('imports unlimited categories, requires picking 6 (1 unique category per land), and only plays questions from the 6 chosen categories', () => {
   clearPacks();
   const rows = ['Category,Question,Correct Answer,Wrong 1,Wrong 2,Wrong 3'];
   for (let c = 1; c <= 15; c++) {
@@ -203,13 +203,14 @@ test('imports unlimited categories, requires picking 3, and only plays questions
     assert.equal(needsCategoryPick(pack, o.cats), true);
     assert.equal(selectedCategoriesOf(pack, o.cats).length, 0);
 
-    // Selecting 1, 2, 3, and attempting a 4th (capped at PACK_PICK_COUNT = 3).
+    // Selecting 6 unique categories (1 per land) and attempting a 7th (capped at PACK_PICK_COUNT = 6).
+    const chosen6 = ['Topic2', 'Topic5', 'Topic7', 'Topic10', 'Topic12', 'Topic14'];
     S.put(o, 'cats', { names: ['Topic2'], on: true });
     assert.equal(needsCategoryPick(pack, o.cats), true);
-    S.put(o, 'cats', { names: ['Topic7', 'Topic14'], on: true });
+    S.put(o, 'cats', { names: chosen6.slice(1), on: true });
     assert.equal(needsCategoryPick(pack, o.cats), false);
     S.put(o, 'cats', { names: ['Topic9'], on: true });
-    assert.deepEqual(o.cats, ['Topic2', 'Topic7', 'Topic14']);
+    assert.deepEqual(o.cats, chosen6);
 
     const pick = setupPick(P, 'kingdom', 'cats', 1);
     assert.equal(pick.many.flat, true);
@@ -217,13 +218,14 @@ test('imports unlimited categories, requires picking 3, and only plays questions
     assert.equal(pick.many.rows().length, 15);
 
     const extra = S.extra(o);
-    assert.deepEqual(extra.trip.pack.categories, ['Topic2', 'Topic7', 'Topic14']);
+    assert.deepEqual(extra.trip.pack.categories, chosen6);
     assert.equal(extra.trip.pack.lands.length, 6);
-    assert.ok(extra.trip.pack.decks.every((d) => d.length >= 1));
-    assert.equal(extra.trip.pack.count, 9);
+    assert.deepEqual(extra.trip.pack.lands.map((l) => l[0]), chosen6, 'each of the 6 lands gets its own unique category');
+    assert.ok(extra.trip.pack.decks.every((d) => d.length === 3));
+    assert.equal(extra.trip.pack.count, 18);
 
-    // Play a full Mingo Kingdom match and verify EVERY asked question comes strictly from the 3 selected categories.
-    const g = new PartySim('kingdom', Array.from({ length: 3 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, look: {}, skill: 0.65 })), { seed: 'PICK3', extra: { trip: { ...extra.trip, len: 'short', clock: 'half' } } });
+    // Play a full Mingo Kingdom match and verify EVERY asked question comes strictly from the 6 selected categories.
+    const g = new PartySim('kingdom', Array.from({ length: 3 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, look: {}, skill: 0.65 })), { seed: 'PICK6', extra: { trip: { ...extra.trip, len: 'short', clock: 'half' } } });
     const askedCats = new Set();
     let n = 0;
     while (g.phase !== 'done' && n++ < 6e5) {
@@ -234,13 +236,13 @@ test('imports unlimited categories, requires picking 3, and only plays questions
     }
     assert.equal(g.phase, 'done');
     assert.ok(askedCats.size >= 1);
-    for (const c of askedCats) assert.ok(['Topic2', 'Topic7', 'Topic14'].includes(c), `unexpected category: ${c}`);
+    for (const c of askedCats) assert.ok(chosen6.includes(c), `unexpected category: ${c}`);
 
-    // Packs with <= 3 categories do not require manual picking.
-    const { pack: small } = buildPack('Small', rows.slice(0, 7).join('\n'));
-    assert.equal(small.categories.length, 2);
-    assert.equal(needsCategoryPick(small, []), false);
-    assert.equal(selectPackCategories(small, small.categories).lands.length, 6);
+    // Packs with <= 6 categories (including the 6-category template) do not require manual picking.
+    const { pack: tplPack } = buildPack('Template', TEMPLATE_CSV);
+    assert.equal(tplPack.categories.length, 6);
+    assert.equal(needsCategoryPick(tplPack, []), false);
+    assert.deepEqual(selectPackCategories(tplPack, tplPack.categories).lands.map((l) => l[0]), tplPack.categories);
   } finally {
     unregisterPack(pack.id);
   }

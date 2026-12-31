@@ -3,7 +3,7 @@
 import { LANDS, decks, spare } from './quizPool.js';
 
 export const PALETTE = ['#ff5f6d', '#ff9a3d', '#ff7fd0', '#4fb8ff', '#a884ff', '#58d68d'];
-export const PACK_PICK_COUNT = 3;
+export const PACK_PICK_COUNT = 6;
 export const CUSTOM_PREFIX = 'custom:';
 export const isCustomSet = (id) => typeof id === 'string' && id.startsWith(CUSTOM_PREFIX);
 
@@ -210,7 +210,7 @@ export function buildPack(name, text, { id, voice = 'voxforge', voiceDir = '', c
     hard: r.hard ?? Math.min(5, Math.floor((idx / Math.max(1, b.items.length)) * 5)),
   })));
 
-  // Preserve every imported category intact so packs can hold unlimited categories and players can pick 3 per game.
+  // Preserve every imported category intact so packs can hold unlimited categories and players can pick 6 per game (1 unique category per land).
   const byCategory = Object.fromEntries(cats.map((c) => [c.name, c.items.map((r, idx) => ({
     row: [r.q, r.a, r.wrong, r.note || ''],
     cat: r.cat,
@@ -265,7 +265,7 @@ export function selectedCategoriesOf(pack, picked = []) {
   return out;
 }
 
-/** True when a custom pack has more than PACK_PICK_COUNT categories and the player still needs to choose 3. */
+/** True when a custom pack has more than PACK_PICK_COUNT categories and the player still needs to choose 6 (1 per land). */
 export function needsCategoryPick(pack, picked = []) {
   return !!pack && Array.isArray(pack.categories) && pack.categories.length > PACK_PICK_COUNT && selectedCategoriesOf(pack, picked).length !== PACK_PICK_COUNT;
 }
