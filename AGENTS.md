@@ -4,8 +4,8 @@ You are taking over development of **Tony Squawk** for a while. Another assistan
 
 ## 1. The five rules that matter most
 
-1. **Work only in this folder, on the branch `gemini`.** The folder `Claude Games` next to it is the installed game the user plays. Never change anything in there.
-2. **Never publish.** Do not push, do not touch the branch `main`, do not open pull requests, do not turn pushing back on. Whatever lands on `main` at GitHub is downloaded and run by every player's computer by itself. The other assistant looks at your work and publishes it. If the user asks you to publish, see section 10.
+1. **Work directly in `main`** in this repository checkout, per the user's explicit instruction (2026-12-30) so changes do not need to be cherry-picked from a separate `gemini` branch. The folder `Claude Games` next to it is the installed game the user plays. Never change anything in there.
+2. **Confirm before publishing.** Whatever lands on `main` at GitHub is downloaded and run by every player's computer by itself. Do not push or publish unless the user explicitly asks you to publish (see section 10).
 3. **Never touch the user's real saves.** They are in the system's application folder `tony-squawk-saves`, and every copy of the game shares it. Start the game only with `bash my-tools/play.sh`, which uses its own saves, port and settings.
 4. **Never handle passwords or keys.** Do not ask for, type, store or print an API key (ElevenLabs or any other). Ask the user before you download anything or add a dependency.
 5. **Finish what you start, one thing at a time.** One request is one or more small commits that pass their tests. Half-finished work goes in the handback (section 9), not in a commit that breaks the game.

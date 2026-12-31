@@ -23,7 +23,7 @@ export function keepFull(wanted) {
   };
   const changed = () => { if (!isFull()) return; if (!wanted()) return leave(); navigator.keyboard?.lock?.(['Escape']).catch(() => {}); };   // where the browser allows it, Esc stays the pause key; holding it still leaves
   for (const e of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(e, changed);
-  addEventListener('click', enter, true); addEventListener('keydown', (e) => { if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !['Escape', 'Tab', 'F11', 'Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) enter(); }, true);
+  addEventListener('click', (e) => { if (!e.target?.closest?.('[data-do="packPick"],[data-do="packTemplate"]')) enter(); }, true); addEventListener('keydown', (e) => { if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !['Escape', 'Tab', 'F11', 'Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) enter(); }, true);
   return {
     sync: () => { if (wanted()) { asked = -9; enter(); } else if (isFull()) leave(); },
     /** A controller press counts as well in browsers that accept it. Only a fresh one, so leaving with Esc is not undone by itself. */

@@ -310,3 +310,196 @@ test('quizTalk lightly pre-generates upcoming custom trivia voices one at a time
   assert.ok(fetched.length >= 1, 'starts background pre-generation');
   assert.equal(maxConcurrent, 1, 'never overlaps background voice generation');
 });
+
+test('packIO desktop picker surfaces IPC errors, keeps cancel quiet, and guards concurrent opens', async () => {
+  const { createPackIO, TEMPLATE_FILENAME } = await import('../src/party/packIO.js');
+  const imported = [], toasts = [];
+  let resolveSlow;
+  let desktop = {
+    pickCSV: async () => ({ name: 'edited.csv', text: TEMPLATE_CSV }),
+    saveCSV: async (text, name) => {
+      assert.equal(text, TEMPLATE_CSV);
+      assert.equal(name, TEMPLATE_FILENAME);
+      return { saved: true, name: 'my-template.csv' };
+    },
+  };
+  const io = createPackIO({
+    templateCsv: TEMPLATE_CSV,
+    onImport: (name, text) => imported.push({ name, text }),
+    toast: (m) => toasts.push(m),
+    desktop: () => desktop,
+    doc: null,
+  });
+
+  assert.equal(await io.pickFile(), true);
+  assert.equal(imported.length, 1);
+  assert.equal(imported[0].name, 'edited.csv');
+
+  // Cancel stays silent (both { canceled: true } and legacy null).
+  desktop = { pickCSV: async () => ({ canceled: true }), saveCSV: async () => ({ canceled: true }) };
+  assert.equal(await io.pickFile(), false);
+  assert.equal(await io.downloadTemplate(), false);
+  assert.equal(toasts.length, 0);
+
+  desktop = { pickCSV: async () => null };
+  assert.equal(await io.pickFile(), false);
+  assert.equal(toasts.length, 0);
+
+  // Explicit error result surfaces toast.
+  desktop = { pickCSV: async () => ({ error: 'That file is larger than 5 MB.' }) };
+  assert.equal(await io.pickFile(), false);
+  assert.match(toasts.at(-1), /5 MB/);
+
+  // Rejected IPC promise must NOT be swallowed as cancellation.
+  desktop = { pickCSV: async () => { throw new Error('IPC channel unavailable'); } };
+  assert.equal(await io.pickFile(), false);
+  assert.match(toasts.at(-1), /Could not open file chooser.*IPC channel unavailable/);
+
+  // Re-entrant call while dialog is open is ignored.
+  let openCalls = 0;
+  desktop = { pickCSV: () => { openCalls++; return new Promise((ok) => { resolveSlow = ok; }); } };
+  const p1 = io.pickFile();
+  assert.equal(io.busy(), true);
+  assert.equal(await io.pickFile(), false);
+  assert.equal(openCalls, 1);
+  resolveSlow({ canceled: true });
+  await p1;
+  assert.equal(io.busy(), false);
+
+  // Template save success and error reporting.
+  desktop = { saveCSV: async () => ({ saved: true, name: 'custom-trivia.csv' }) };
+  assert.equal(await io.downloadTemplate(), true);
+  assert.match(toasts.at(-1), /Saved template: custom-trivia\.csv/);
+
+  desktop = { saveCSV: async () => { throw new Error('Disk full'); } };
+  assert.equal(await io.downloadTemplate(), false);
+  assert.match(toasts.at(-1), /Could not save template.*Disk full/);
+});
+
+test('packIO browser fallback attaches download link, keeps 60s Blob lifetime, and resets input for same-file retry', async () => {
+  const { BLOB_REVOKE_MS, TEMPLATE_FILENAME, createPackIO } = await import('../src/party/packIO.js');
+  const appended = [], removed = [], clicked = [], revoked = [], scheduled = [], imported = [], toasts = [];
+  let createdBlob = null;
+  const fakeDoc = {
+    body: {
+      appendChild(el) { el.isConnected = true; appended.push(el); },
+    },
+    getElementById() { return null; },
+    createElement(tag) {
+      const el = {
+        tag,
+        style: {},
+        isConnected: false,
+        value: 'C:\\fakepath\\same.csv',
+        click() { clicked.push({ tag, connected: this.isConnected, valueAtClick: this.value, download: this.download }); },
+        remove() { this.isConnected = false; removed.push(this); },
+      };
+      return el;
+    },
+  };
+  class FakeBlob {
+    constructor(parts, opts) { this.parts = parts; this.opts = opts; createdBlob = this; }
+  }
+  const fakeUrl = {
+    createObjectURL(blob) { assert.equal(blob, createdBlob); return 'blob:fake-template'; },
+    revokeObjectURL(u) { revoked.push(u); },
+  };
+  const io = createPackIO({
+    templateCsv: TEMPLATE_CSV,
+    onImport: (name, text) => imported.push({ name, text }),
+    toast: (m) => toasts.push(m),
+    desktop: () => null,
+    doc: fakeDoc,
+    urlApi: fakeUrl,
+    BlobCtor: FakeBlob,
+    schedule: (fn, ms) => { scheduled.push({ fn, ms }); },
+  });
+
+  // Template download attaches <a> to document.body before clicking, removes after, and waits 60s to revoke.
+  assert.equal(await io.downloadTemplate(), true);
+  assert.equal(createdBlob.parts[0], TEMPLATE_CSV);
+  assert.equal(createdBlob.opts.type, 'text/csv;charset=utf-8');
+  assert.equal(clicked[0].tag, 'a');
+  assert.equal(clicked[0].connected, true);
+  assert.equal(clicked[0].download, TEMPLATE_FILENAME);
+  assert.equal(removed.length, 1);
+  assert.equal(scheduled[0].ms, BLOB_REVOKE_MS);
+  assert.ok(BLOB_REVOKE_MS >= 30000);
+  scheduled[0].fn();
+  assert.deepEqual(revoked, ['blob:fake-template']);
+
+  // Same-file retry clears input.value BEFORE click and handles re-selecting the edited file.
+  const input = appended.find((el) => el.tag === 'input');
+  input.value = 'mingo-kingdom-template.csv';
+  assert.equal(await io.pickFile(), true);
+  assert.equal(clicked[1].tag, 'input');
+  assert.equal(clicked[1].valueAtClick, '');
+  input.files = [{ name: 'mingo-kingdom-template.csv', text: async () => TEMPLATE_CSV }];
+  input.onchange();
+  await new Promise((ok) => setTimeout(ok, 0));
+  assert.equal(imported.length, 1);
+  assert.equal(imported[0].name, 'mingo-kingdom-template.csv');
+
+  // Unreadable file surfaces error toast instead of unhandled rejection.
+  assert.equal(await io.importFile({ name: 'bad.csv', text: async () => { throw new Error('Read blocked'); } }), false);
+  assert.match(toasts.at(-1), /Could not read CSV file.*Read blocked/);
+});
+
+test('voiceUiState prevents redundant VoxForge polling redraws and keeps buttons intact during step updates', async () => {
+  const { voiceUiState } = await import('../src/party/packIO.js');
+  const a = voiceUiState({ studioState: 'none', voiceSetup: { status: 'downloading', step: 'Checking for VoxForge Studio…', error: '' } });
+  const b = voiceUiState({ studioState: 'none', voiceSetup: { status: 'downloading', step: 'Checking for VoxForge Studio…', error: '' } });
+  const c = voiceUiState({ studioState: 'none', voiceSetup: { status: 'downloading', step: 'Downloading VoxForge Studio…', error: '' } });
+  const d = voiceUiState({ studioState: 'none', voiceSetup: { status: 'idle', step: '', error: '' } });
+  assert.equal(a.sig, b.sig, 'identical polls have the same signature');
+  assert.equal(a.btnMode, 'cancel');
+  assert.equal(c.btnMode, 'cancel', 'step text update keeps the same button row so buttons are not torn down');
+  assert.notEqual(a.sig, c.sig);
+  assert.equal(d.btnMode, 'download');
+});
+
+test('end-to-end template save, edit, re-import, and Mingo Kingdom play round-trip', async () => {
+  const { saveCsvDialog, pickCsvDialog } = await import('../desktop/csvDialog.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-roundtrip-'));
+  clearPacks();
+  try {
+    const filePath = path.join(tmp, 'mingo-kingdom-template.csv');
+    const saved = await saveCsvDialog({
+      dialog: { showSaveDialog: async () => ({ canceled: false, filePath }) },
+      win: { isFullScreen: () => true },
+      platform: 'darwin',
+      text: TEMPLATE_CSV,
+    });
+    assert.deepEqual(saved, { saved: true, name: 'mingo-kingdom-template.csv' });
+    const onDisk = fs.readFileSync(filePath, 'utf8');
+    assert.equal(onDisk, TEMPLATE_CSV);
+
+    // Edit the saved template by adding a custom question row and re-import it.
+    const edited = `${onDisk}Space,Which flamingo planet has neon rings?,Flamingurn,Pluto,Mars,Venus,1,Custom\n`;
+    fs.writeFileSync(filePath, edited, 'utf8');
+    const picked = await pickCsvDialog({
+      dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [filePath] }) },
+      win: { isFullScreen: () => true },
+      platform: 'darwin',
+    });
+    assert.equal(picked.name, 'mingo-kingdom-template.csv');
+    const { pack, bad } = buildPack(picked.name, picked.text);
+    assert.equal(bad.length, 0);
+    assert.equal(pack.count, 19);
+    registerPack(pack);
+    try {
+      const g = new PartySim('kingdom', Array.from({ length: 2 }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: -1, mods: {}, look: {}, skill: 0.7 })), { seed: 'RT164', extra: { trip: { len: 'short', set: pack.id, pack, clock: 'half' } } });
+      let steps = 0;
+      while (g.phase !== 'done' && steps++ < 6e5) {
+        g.step([]);
+        g.birds.forEach((b) => { b.events.length = 0; });
+        g.marks.length = 0;
+      }
+      assert.equal(g.phase, 'done');
+    } finally {
+      unregisterPack(pack.id);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

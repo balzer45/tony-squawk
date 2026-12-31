@@ -46,6 +46,10 @@ mac:
   icon: icon-large.png
   category: public.app-category.games
   artifactName: TonySquawk-${version}-${arch}.${ext}
+  extendInfo:
+    NSDocumentsFolderUsageDescription: Tony Squawk accesses your Documents folder when you import custom trivia CSV files or save the trivia template.
+    NSDownloadsFolderUsageDescription: Tony Squawk accesses your Downloads folder when you import custom trivia CSV files or save the trivia template.
+    NSDesktopFolderUsageDescription: Tony Squawk accesses your Desktop folder when you import custom trivia CSV files or save the trivia template.
   target:
     - target: dmg
       arch: [arm64, x64]

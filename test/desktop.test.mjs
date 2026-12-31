@@ -127,3 +127,93 @@ test('controller menu navigation routes to #cloud-modal when open', () => {
   assert.match(cloudSrc, /id="cs-sync" data-first/);
   assert.match(cloudSrc, /id="cs-user" data-first/);
 });
+
+test('desktop CSV open/save dialogs omit macOS fullscreen parent, report permission errors, and stay quiet on cancel', async () => {
+  const { readFileSync, writeFileSync } = await import('node:fs');
+  const { dialogParent, pickCsvDialog, safeCsvName, saveCsvDialog } = await import('../desktop/csvDialog.mjs');
+  const fullWin = { isDestroyed: () => false, isFullScreen: () => true, isSimpleFullScreen: () => false };
+  const simpleFullWin = { isDestroyed: () => false, isFullScreen: () => false, isSimpleFullScreen: () => true };
+  const normalWin = { isDestroyed: () => false, isFullScreen: () => false, isSimpleFullScreen: () => false };
+  const deadWin = { isDestroyed: () => true, isFullScreen: () => false };
+
+  assert.equal(dialogParent(fullWin, 'darwin'), undefined);
+  assert.equal(dialogParent(simpleFullWin, 'darwin'), undefined);
+  assert.equal(dialogParent(normalWin, 'darwin'), normalWin);
+  assert.equal(dialogParent(fullWin, 'win32'), fullWin);
+  assert.equal(dialogParent(deadWin, 'win32'), undefined);
+
+  assert.equal(safeCsvName('../../weird:name'), 'weirdname.csv');
+  assert.equal(safeCsvName(''), 'mingo-kingdom-template.csv');
+  assert.equal(safeCsvName('trivia.csv'), 'trivia.csv');
+
+  // macOS fullscreen calls showOpenDialog(opts) with 1 arg (standalone panel, not a hidden sheet).
+  const openArgs = [];
+  const cancelRes = await pickCsvDialog({
+    dialog: { showOpenDialog: async (...args) => { openArgs.push(args); return { canceled: true, filePaths: [] }; } },
+    win: fullWin,
+    platform: 'darwin',
+  });
+  assert.deepEqual(cancelRes, { canceled: true });
+  assert.equal(openArgs[0].length, 1);
+
+  // macOS EPERM surfaces Files & Folders permission guidance.
+  const eperm = Object.assign(new Error('operation not permitted'), { code: 'EPERM' });
+  const permRes = await pickCsvDialog({
+    dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: ['/Users/x/Documents/t.csv'] }) },
+    win: normalWin,
+    platform: 'darwin',
+    fs: { statSync: () => { throw eperm; }, readFileSync: () => '' },
+  });
+  assert.match(permRes.error, /Privacy & Security -> Files & Folders/);
+
+  // >5 MB file rejected cleanly.
+  const bigRes = await pickCsvDialog({
+    dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: ['/tmp/big.csv'] }) },
+    win: normalWin,
+    platform: 'darwin',
+    fs: { statSync: () => ({ size: 6 * 1024 * 1024 }), readFileSync: () => '' },
+  });
+  assert.match(bigRes.error, /larger than 5 MB/);
+
+  // saveCsvDialog writes UTF-8 CSV and omits parent in macOS fullscreen.
+  const tmp = mkdtempSync(path.join(tmpdir(), 'tony-csv-'));
+  try {
+    const outPath = path.join(tmp, 'mingo-kingdom-template.csv');
+    const saveArgs = [];
+    const saved = await saveCsvDialog({
+      dialog: { showSaveDialog: async (...args) => { saveArgs.push(args); return { canceled: false, filePath: outPath }; } },
+      win: fullWin,
+      platform: 'darwin',
+      text: 'Category,Question,Correct Answer,Wrong 1,Wrong 2,Wrong 3\n',
+    });
+    assert.deepEqual(saved, { saved: true, name: 'mingo-kingdom-template.csv' });
+    assert.equal(saveArgs[0].length, 1);
+    assert.equal(readFileSync(outPath, 'utf8'), 'Category,Question,Correct Answer,Wrong 1,Wrong 2,Wrong 3\n');
+
+    // Dialog rejection is returned as { error } instead of throwing across IPC.
+    const errSave = await saveCsvDialog({
+      dialog: { showSaveDialog: async () => { throw new Error('panel failed'); } },
+      win: normalWin,
+      platform: 'darwin',
+      text: 'a,b,c\n',
+    });
+    assert.match(errSave.error, /Could not save CSV template.*panel failed/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  // Verify wiring in desktop/main.mjs, desktop/preload.cjs, src/party/menu.js, and src/ui/fullscreen.js.
+  const mainSrc = readFileSync(new URL('../desktop/main.mjs', import.meta.url), 'utf8');
+  const preloadSrc = readFileSync(new URL('../desktop/preload.cjs', import.meta.url), 'utf8');
+  const menuSrc = readFileSync(new URL('../src/party/menu.js', import.meta.url), 'utf8');
+  const fullSrc = readFileSync(new URL('../src/ui/fullscreen.js', import.meta.url), 'utf8');
+  assert.match(mainSrc, /ipcMain\.handle\('tony-pick-csv'/);
+  assert.match(mainSrc, /ipcMain\.handle\('tony-save-csv'/);
+  assert.match(preloadSrc, /saveCSV:\s*\(text,\s*name\)\s*=>\s*ipcRenderer\.invoke\('tony-save-csv',\s*text,\s*name\)/);
+  assert.doesNotMatch(menuSrc, /pickCSV\(\)\.catch\(\(\)\s*=>\s*null\)/);
+  assert.match(fullSrc, /packPick.*packTemplate/);
+  const builderYml = readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8');
+  assert.match(builderYml, /NSDocumentsFolderUsageDescription:/);
+  assert.match(builderYml, /NSDownloadsFolderUsageDescription:/);
+  assert.match(builderYml, /NSDesktopFolderUsageDescription:/);
+});

@@ -13,5 +13,6 @@ contextBridge.exposeInMainWorld('mozaWheel', {
 });
 contextBridge.exposeInMainWorld('tonyDesktop', {
   pickCSV: () => ipcRenderer.invoke('tony-pick-csv'),
+  saveCSV: (text, name) => ipcRenderer.invoke('tony-save-csv', text, name),
   setFullscreen: (on) => ipcRenderer.send('tony-set-fullscreen', !!on),
 });

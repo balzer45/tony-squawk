@@ -5,9 +5,10 @@ import { app, BrowserWindow, dialog, Menu, ipcMain, session, shell, utilityProce
 import { mozaReady } from '../tools/moza.mjs';
 import { APP_USER_MODEL_ID, pinToTaskbar, syncTaskbarShortcuts } from './taskbar.mjs';
 import { readFullPref, writeFullPref } from './prefs.mjs';
+import { pickCsvDialog, saveCsvDialog } from './csvDialog.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 
 const DEBUG = process.argv.includes('--debug') || process.env.TONY_DEBUG === '1';
 const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.PORT) || 5178, url = `http://localhost:${port}`;
@@ -69,13 +70,8 @@ function mozaIpc() {
   ipcMain.handle('tony-moza-error', () => ({ message: mozaError, links: mozaLinks }));
   ipcMain.on('tony-moza-force', (e, f, t) => moza?.postMessage({ force: f, now: t }));
   ipcMain.on('tony-moza-stop', () => { try { moza?.postMessage({ pause: true }); } catch { /* already gone */ } });
-  ipcMain.handle('tony-pick-csv', async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Choose a Mingo Kingdom trivia CSV', filters: [{ name: 'Trivia CSV', extensions: ['csv', 'tsv', 'txt'] }, { name: 'All files', extensions: ['*'] }], properties: ['openFile'] });
-    if (r.canceled || !r.filePaths?.[0]) return null;
-    const p = r.filePaths[0];
-    if (statSync(p).size > 5 * 1024 * 1024) return { error: 'That file is larger than 5 MB.' };
-    return { name: path.basename(p), text: readFileSync(p, 'utf8') };
-  });
+  ipcMain.handle('tony-pick-csv', (e) => pickCsvDialog({ dialog, win: BrowserWindow.fromWebContents(e.sender) ?? win, log }));
+  ipcMain.handle('tony-save-csv', (e, text, name) => saveCsvDialog({ dialog, win: BrowserWindow.fromWebContents(e.sender) ?? win, text, name, log }));
   ipcMain.on('tony-set-fullscreen', (e, on) => {
     const want = !!on;
     try { writeFullPref(app.getPath('userData'), want); } catch { /* ignore */ }

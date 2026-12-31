@@ -18,6 +18,7 @@ The first start downloads the application frame (Electron, about 110 MB) into `r
 - Closing the window stops the game. A second start focuses the window that is already open.
 - Wheels and other USB devices are allowed through the same choice list as in Chrome, so force feedback works the same way. The app's gamepad list has the same 32-button limit as Chrome; `src/input/usb.js` reads the rest straight from the wheel.
 - `tools/desktop.mjs` fetches and checks the frame. `--get` only downloads it. Tests: `test/desktop.test.mjs`.
+- Custom Mingo Kingdom CSV import and template export run through two narrowly scoped IPC channels (`tony-pick-csv` and `tony-save-csv`, backed by `desktop/csvDialog.mjs`). On macOS when the window is in fullscreen, both dialogs omit the parent `BrowserWindow` so native Open/Save panels are not hidden or blocked by fullscreen sheet attachment; file-system and permission failures (`EPERM` / `EACCES`) are logged and returned to the UI with `System Settings -> Privacy & Security -> Files & Folders` guidance rather than failing silently. Packaged macOS builds (`electron-builder.yml`) set `NSDocumentsFolderUsageDescription`, `NSDownloadsFolderUsageDescription`, and `NSDesktopFolderUsageDescription` under `mac.extendInfo` for clear macOS folder-access prompts.
 
 ## The graphics backend
 
