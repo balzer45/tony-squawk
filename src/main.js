@@ -15,6 +15,7 @@ import { AIDriver } from './sim/AIDriver.js';
 import { parseCode, planTour, formatCode, CLASSIC, LAPS, lapFor, anyBiome, near } from './track/library.js';
 import { withUsb } from './input/usb.js';
 import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
+import { createTouchPad } from './input/touchPad.js';
 import { Triggers } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
 import { gunOf } from './party/ops.js';
@@ -123,7 +124,7 @@ if (back.kind === 'webgpu' || back.requested === 'nodes') await import('./render
 // A WebGPURenderer draws the node post chain (tsl/postRun.js), not the hand-written GLSL one, so it is loaded before the game's first picture.
 if (back.kind === 'webgpu') await import('./render/psychedelia.js').then((m) => m.prepareNodePost()).catch((e) => console.warn('[gpu] node post chain unavailable', e));
 setQuality(settings);   // The very first canvas and shader warm-up must respect the requested memory budget.
-const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
+const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), touchPad = createTouchPad(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
 hud.relation = (id, key) => relation(T(), id, key);
 audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn();
 const normalCache = post.kiln.most;
@@ -659,8 +660,24 @@ if (!new URLSearchParams(location.search).has('debug')) { const probe = new Audi
 /** A menu is up: whatever is pressed belongs to it, and the game behind it feels nothing. */
 const covered = () => state !== 'race' || activeMenu() !== panel || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
 let wasLive = false, calm = 0;   // calm: until then a menu that came up by itself takes no yes or no, so nobody hammering a button picks something unseen
+const touchMode = () => {
+  if (state !== 'race' || covered() || stage || !ses || ses.ctx === 'attract') return null;
+  if (input.slots.some((s) => s.index >= 0)) return null;
+  const typing = document.getElementById('typing');
+  if (typing && !typing.hidden) return null;
+  if (ses.ctx === 'hang' || ses.ctx === 'resort') return 'hang';
+  if (ses.ctx === 'crib') return 'shooter';
+  if (ses.party) {
+    if (ses.id === 'kingdom') return null;
+    if (ses.id === 'ops' || ses.id === 'royale') return 'shooter';
+    if (ses.sim?.game?.motor) return 'race';
+    return 'party';
+  }
+  return 'race';
+};
 function tick(dt, time) {
-  const polled = input.poll(), { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
+  const polled = input.poll(); touchPad.update(touchMode(), polled);
+  const { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
   pointPause(m, dt, state === 'paused' && activeMenu() === panel && !keys.on && !seating && !choosing && !m.pause, mouse);

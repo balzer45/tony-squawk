@@ -54,17 +54,20 @@ const urlRoom = (new URLSearchParams(location.search).get('room') || '').trim().
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeRoomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
 const isRoomCode = (s) => /^[A-Za-z0-9]{4,12}$/.test(s) && !/[.:]/.test(s);
-let cloudWsCache = null;
-async function getCloudWsBase() {
-  if (cloudWsCache) return cloudWsCache;
-  let url = '';
+let cloudCfgCache = null;
+async function getCloudConfig() {
+  if (cloudCfgCache) return cloudCfgCache;
+  let url = '', webUrl = '';
   try { url = localStorage.getItem('tony-cloud-url') || ''; } catch {}
-  if (!url) {
-    try { const r = await fetch('data/cloud.json', { cache: 'no-store' }); if (r.ok) url = (await r.json())?.url || ''; } catch {}
-  }
-  cloudWsCache = (url || 'https://tony-squawk-cloud.tony-squawk.workers.dev').trim().replace(/\/+$/, '').replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
-  return cloudWsCache;
+  try {
+    const r = await fetch('data/cloud.json', { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); if (!url) url = d?.url || ''; webUrl = d?.webUrl || ''; }
+  } catch {}
+  const wsBase = (url || 'https://tony-squawk-cloud.tony-squawk.workers.dev').trim().replace(/\/+$/, '').replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+  cloudCfgCache = { wsBase, webUrl: (webUrl || '').trim().replace(/\/+$/, '') };
+  return cloudCfgCache;
 }
+async function getCloudWsBase() { return (await getCloudConfig()).wsBase; }
 
 export function createLan(ctx) {
   const { show, pickOne, hide, btn, item, esc, money, glitter, C, quick, settings, savePrefs, hud, audio, kit, padText } = ctx, SLOTS = Object.keys(ctx.slots);
@@ -118,8 +121,9 @@ export function createLan(ctx) {
   async function hostCloud() {
     try {
       ctx.toast('Opening online room…');
-      const code = makeRoomCode(), base = await getCloudWsBase();
-      const link = `${location.origin}${location.pathname}?room=${code}`;
+      const code = makeRoomCode(), cfg = await getCloudConfig(), base = cfg.wsBase;
+      const inviteBase = cloudHosted ? `${location.origin}${location.pathname}` : (cfg.webUrl ? `${cfg.webUrl}/` : `${location.origin}${location.pathname}`);
+      const link = `${inviteBase}?room=${code}`;
       door = { cloud: true, code, link, addresses: [], port: '' };
       peers.clear(); wins = new Map(); ws = new WebSocket(`${base}/room/${code}/host?max=${ROOM - 1}`); role = 'host'; me = 0; pace.clear(); slow = []; note = '';
       const S = ws; S.onmessage = (e) => fromGuest(e.data); S.onclose = () => { if (ws === S) over('The online room has closed.'); }; S.onopen = lobby; S.onerror = () => {};
