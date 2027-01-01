@@ -96,3 +96,167 @@ test('local table has a rules card and stays out of PartySim and network cups', 
   assert.equal(TABLE_GAMES.chess.how.length,3);
   assert.ok(!EVERY_ID.includes('chess'));
 });
+
+test('clock handles presets, increment, low-time warning, pause and flagging', async () => {
+  const { Clock, TIME_CONTROLS, formatClock } = await import('../src/party/chess/clocks.js');
+  assert.ok(TIME_CONTROLS.length >= 6);
+  const free = new Clock('unlimited');
+  assert.equal(free.active, false);
+  assert.equal(free.format('w'), '∞');
+  assert.deepEqual(free.tick(5000), { flagged: null, low: null });
+
+  const c = new Clock('2+1');
+  assert.equal(c.format('w'), '2:00');
+  assert.deepEqual(c.tick(1000), { flagged: null, low: null }, 'does not run before first move');
+  c.press('b'); // White played; clock starts for Black
+  assert.equal(c.tick(110500).low, 'b');
+  assert.equal(c.tick(1000).low, null, 'low warning fires once per player');
+  assert.match(formatClock(c.time.b), /^0:0\d\.\d$/);
+  c.press('w'); // Black gets +1s increment
+  assert.equal(c.time.b, 9500);
+  c.pause();
+  assert.deepEqual(c.tick(5000), { flagged: null, low: null });
+  c.resume();
+  c.press('b');
+  assert.equal(c.tick(20000).flagged, 'b');
+  assert.equal(c.flagged, 'b');
+  assert.equal(c.time.b, 0);
+});
+
+test('match undo and finish support takeback, resign, draw and timeout', () => {
+  const m = new Match();
+  play(m, 'e2e4 e7e5 g1f3');
+  assert.equal(m.undo(2).length, 2);
+  assert.equal(m.moves.length, 1);
+  assert.equal(m.turn, 'b');
+  m.finish('White wins on time');
+  assert.equal(m.result, 'White wins on time');
+  assert.equal(m.legal().length, 0);
+  assert.equal(m.play('e7e5'), null);
+  m.undo(1);
+  assert.equal(m.result, '');
+  assert.equal(m.moves.length, 0);
+});
+
+test('flamingo pieces render distinct SVGs and SVG capture strips', async () => {
+  const { piece, capturesHTML } = await import('../src/party/chess/board.js');
+  const seen = new Set();
+  for (const type of 'pnbrqk') {
+    const w = piece({ color: 'w', type });
+    const b = piece({ color: 'b', type });
+    assert.match(w, /<svg/);
+    assert.match(b, /<svg/);
+    assert.notEqual(w, b);
+    assert.ok(!seen.has(w), `duplicate piece ${type}`);
+    seen.add(w);
+  }
+  const knight = piece({ color: 'w', type: 'n' });
+  assert.match(knight, /<circle/, 'knight flamingo has eye');
+  const m = new Match(); play(m, 'e2e4 d7d5 e4d5');
+  const html = capturesHTML(m, 'w');
+  assert.match(html, /class="cap"/);
+  assert.match(html, /\+1/);
+});
+
+test('review math: eval bar, win%, accuracy, move classification and summary', async () => {
+  const { toWhiteCp, winPercent, evalBarPercent, formatWhiteEval, moveAccuracy, classifyMove, summarizeReview } = await import('../src/party/chess/review.js');
+  assert.equal(toWhiteCp({ type: 'cp', value: 120 }, 'w'), 120);
+  assert.equal(toWhiteCp({ type: 'cp', value: 120 }, 'b'), -120);
+  assert.equal(evalBarPercent({ type: 'mate', value: 2 }, 'w'), 100);
+  assert.equal(evalBarPercent({ type: 'mate', value: 2 }, 'b'), 0);
+  assert.equal(formatWhiteEval({ type: 'mate', value: -3 }, 'w'), '-M3');
+  assert.equal(formatWhiteEval({ type: 'cp', value: 150 }, 'b'), '-1.5');
+  assert.ok(winPercent(0) > 49.9 && winPercent(0) < 50.1);
+  assert.ok(winPercent(400) > winPercent(0));
+  assert.equal(Math.round(moveAccuracy(0)), 100);
+  assert.ok(moveAccuracy(25) < moveAccuracy(2));
+
+  assert.equal(classifyMove({ winBefore: 55, winAfter: 55, playedUci: 'e2e4', bestUci: 'e2e4' }).key, 'best');
+  assert.equal(classifyMove({ winBefore: 60, winAfter: 60, playedUci: 'e2e4', bestUci: 'e2e4', secondWin: 45 }).key, 'great');
+  assert.equal(classifyMove({ winBefore: 55, winAfter: 54, playedUci: 'd2d4', bestUci: 'e2e4' }).key, 'excellent');
+  assert.equal(classifyMove({ winBefore: 55, winAfter: 52, playedUci: 'c2c4', bestUci: 'e2e4' }).key, 'good');
+  assert.equal(classifyMove({ winBefore: 55, winAfter: 48, playedUci: 'h2h3', bestUci: 'e2e4' }).key, 'inaccuracy');
+  assert.equal(classifyMove({ winBefore: 55, winAfter: 40, playedUci: 'g2g4', bestUci: 'e2e4' }).key, 'mistake');
+  assert.equal(classifyMove({ winBefore: 70, winAfter: 50, playedUci: 'a2a3', bestUci: 'e2e4' }).key, 'miss');
+  assert.equal(classifyMove({ winBefore: 60, winAfter: 25, playedUci: 'f2f3', bestUci: 'e2e4' }).key, 'blunder');
+
+  const sum = summarizeReview([
+    { color: 'w', key: 'best', acc: 100 },
+    { color: 'w', key: 'mistake', acc: 60 },
+    { color: 'b', key: 'blunder', acc: 20 },
+  ]);
+  assert.equal(sum.w.accuracy, 80);
+  assert.equal(sum.w.counts.mistake, 1);
+  assert.equal(sum.b.accuracy, 20);
+  assert.equal(sum.b.counts.blunder, 1);
+});
+
+test('reviewMatch sweeps positions with engine and arrowSVG computes coordinates', async () => {
+  const { reviewMatch } = await import('../src/party/chess/review.js');
+  const { arrowSVG } = await import('../src/party/chess/board.js');
+  const svg = arrowSVG('e2', 'e4', false, '#ca3431');
+  assert.match(svg, /class="hintArrow"/);
+  assert.match(svg, /#ca3431/);
+  assert.equal(arrowSVG('e2', 'e2', false), '');
+
+  const m = new Match();
+  play(m, 'e2e4 e7e5');
+  const replies = [
+    { best: 'e2e4', score: { type: 'cp', value: 30 } },
+    { best: 'e7e5', score: { type: 'cp', value: -20 } },
+    { best: 'g1f3', score: { type: 'cp', value: 25 } },
+  ];
+  let idx = 0;
+  const stub = {
+    async search(_pos, opts) {
+      const r = replies[idx++];
+      opts.info?.({ depth: 8, rank: 1, type: r.score.type, value: r.score.value, pv: [r.best] });
+      return r.best;
+    },
+  };
+  const prog = [];
+  const res = await reviewMatch(m, stub, { onProgress: (d, t) => prog.push([d, t]) });
+  assert.equal(res.entries.length, 2);
+  assert.deepEqual(prog, [[1, 3], [2, 3], [3, 3]]);
+  assert.equal(res.entries[0].key, 'best');
+});
+
+test('openings lookup returns deepest ECO match and handles deviations', async () => {
+  const { lookupOpening } = await import('../src/party/chess/openings.js');
+  assert.equal(lookupOpening([]), null);
+  assert.equal(lookupOpening(['e2e4']).eco, 'B00');
+  assert.equal(lookupOpening(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4']).name, 'Italian Game');
+  assert.equal(lookupOpening(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']).name, 'Giuoco Piano');
+  assert.equal(lookupOpening(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4']).name, 'Ruy Lopez · Morphy Defense');
+  assert.equal(lookupOpening(['a2a3']), null);
+});
+
+test('flamingo bot personalities are distinct and have valid Stockfish settings', async () => {
+  const { BOT_PERSONALITIES, botLine } = await import('../src/party/chess/bots.js');
+  assert.equal(BOT_PERSONALITIES.length, 4);
+  const ids = new Set();
+  for (const b of BOT_PERSONALITIES) {
+    assert.ok(!ids.has(b.id)); ids.add(b.id);
+    assert.ok(b.skill >= 0 && b.skill <= 20);
+    assert.ok(b.depth >= 1 && b.movetime >= 100);
+    assert.ok(botLine(b, 'start').length > 0);
+    assert.ok(botLine(b, 'check').length > 0);
+  }
+});
+
+test('every tactical puzzle has a valid FEN, legal solution, and mate puzzles checkmate', async () => {
+  const { PUZZLES } = await import('../src/party/chess/puzzles.js');
+  assert.ok(PUZZLES.length >= 10);
+  const ids = new Set();
+  for (const p of PUZZLES) {
+    assert.ok(!ids.has(p.id), `duplicate puzzle ${p.id}`); ids.add(p.id);
+    const m = new Match(p.fen);
+    assert.equal(m.result, '', `${p.id} starts already ended`);
+    for (const mv of p.moves) {
+      assert.ok(m.play(mv), `${p.id} illegal move ${mv}`);
+    }
+    if (p.theme.includes('Mate')) {
+      assert.match(m.result, /checkmate/i, `${p.id} expected checkmate, got "${m.result}"`);
+    }
+  }
+});

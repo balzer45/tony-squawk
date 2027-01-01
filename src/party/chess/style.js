@@ -1,8 +1,16 @@
 export const style = `<style>
 #panel:has(.rookery){padding:0;display:block;background:#1c122b}
-.rookery{--light:#f9ddb2;--dark:#b16752;display:flex;justify-content:center;align-items:center;gap:24px;padding:14px;min-height:calc(100 * var(--vh));background:radial-gradient(ellipse at 12% 10%,#493359,transparent 65%),#1c122b;color:#fff2da}
+.rookery{--light:#f9ddb2;--dark:#b16752;display:flex;justify-content:center;align-items:center;gap:18px;padding:12px;min-height:calc(100 * var(--vh));background:radial-gradient(ellipse at 12% 10%,#493359,transparent 65%),#1c122b;color:#fff2da}
 .rookery.lagoon{--light:#d8edda;--dark:#478789}
-.rookery .grid8{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(64%,calc(100 * var(--vh) - 44px));aspect-ratio:1;box-shadow:0 0 0 5px #352241,0 0 0 7px #ffbc71;touch-action:none;user-select:none;-webkit-user-select:none}
+.rookery .boardWrap{position:relative;display:flex;align-items:stretch;gap:8px;width:min(66%,calc(100 * var(--vh) - 32px));max-width:760px}
+.rookery .evalBar{position:relative;width:24px;flex:0 0 24px;border-radius:6px;overflow:hidden;background:#261a36;border:2px solid #352241;box-shadow:0 0 0 1px #ffbc7177}
+.rookery .evalFill{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fff4df;transition:height .28s ease}
+.rookery .evalBar.flip .evalFill{bottom:auto;top:0}
+.rookery .evalNum{position:absolute;left:0;right:0;top:4px;font:700 9px/1 sans-serif;text-align:center;color:#fff2da;text-shadow:0 1px 2px #000}
+.rookery .evalBar.whiteLead .evalNum{top:auto;bottom:4px;color:#261a36;text-shadow:none}
+.rookery .gridWrap{position:relative;flex:1;aspect-ratio:1}
+.rookery .grid8{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%;box-shadow:0 0 0 5px #352241,0 0 0 7px #ffbc71;touch-action:none;user-select:none;-webkit-user-select:none}
+.rookery .hintArrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .rookery button.sq{position:relative;display:block;min-height:0;min-width:0;border-radius:0;padding:0;background:var(--light);box-shadow:none;transform:none;color:var(--dark);outline:none}
 .rookery .sq.dark{background:var(--dark);color:var(--light)}
 .rookery .sq.recent{background:color-mix(in srgb,var(--light),#ffc600 54%);color:#633b38}
@@ -15,10 +23,34 @@ export const style = `<style>
 .rookery .sq i{inset:auto 3% 0 auto}
 .rookery .target:after{content:'';position:absolute;inset:36%;border-radius:50%;background:#28133577}
 .rookery .target.occupied:after{inset:2%;border:4px solid #e63565;background:none}
-.rookery aside{width:min(30%,330px);display:grid;gap:10px;line-height:1.25}
-.rookery strong{color:#ffbf72;font-size:22px}
-.rookery .notation{font:16px/1.6 monospace;max-height:calc(20 * var(--vh));overflow:auto;background:#130e2199;border-radius:12px;padding:8px 12px;white-space:pre-wrap}
-.rookery .tools{display:flex;gap:6px;flex-wrap:wrap}
-.rookery .tools button{font-size:16px;padding:8px 12px;min-height:40px}
-@media(max-aspect-ratio:11/10){.rookery{flex-direction:column;gap:18px}.rookery .grid8{width:min(98%,calc(65 * var(--vh)))}.rookery aside{width:98%;gap:6px}.rookery .notation{max-height:64px}}
+.rookery aside{width:min(31%,360px);display:grid;gap:8px;line-height:1.25}
+.rookery strong{color:#ffbf72;font-size:20px}
+.rookery .playerRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:#130e2199;border:1px solid #ffffff1a}
+.rookery .playerRow.turn{border-color:#ff8fb1;background:#2f1d45}
+.rookery .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rookery .who span.name{font-weight:700;font-size:14px;color:#fff2da}
+.rookery .caps{display:flex;align-items:center;flex-wrap:wrap;min-height:18px;gap:1px}
+.rookery .caps .cap{width:17px;height:17px;display:inline-block}
+.rookery .caps .cap svg{width:100%;height:100%;display:block}
+.rookery .caps em.lead{font:700 12px sans-serif;color:#ffca82;margin-left:4px;font-style:normal}
+.rookery .clock{font:700 17px monospace;padding:4px 8px;border-radius:8px;background:#0e0918;color:#d6c7e5;min-width:64px;text-align:center}
+.rookery .playerRow.turn .clock{color:#fff9ee;background:#53215c}
+.rookery .clock.low{color:#fff;background:#d6344f;animation:rookPulse .8s ease-in-out infinite alternate}
+@keyframes rookPulse{from{opacity:1}to{opacity:.68}}
+.rookery .note{font-size:13px;color:#ffca82;min-height:16px}
+.rookery .reviewBox{font-size:13px;background:#130e21cc;border:1px solid #ffffff22;border-radius:10px;padding:7px 10px;display:grid;gap:4px}
+.rookery .reviewBox .acc{display:flex;justify-content:space-between;font-weight:700;color:#fff9ee}
+.rookery .lines{font:12px/1.45 monospace;color:#d9c8ea;background:#0e0918cc;border-radius:8px;padding:6px 8px;max-height:66px;overflow:auto;white-space:pre-line}
+.rookery .notation{font:14px/1.55 monospace;max-height:calc(16 * var(--vh));overflow:auto;background:#130e2199;border-radius:12px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+.rookery .notation .num{color:#b79ecf;margin-left:4px;padding:2px 2px}
+.rookery .notation button.mv{padding:2px 5px;min-height:0;font:13px monospace;border-radius:5px;background:#261a36;color:#fff2da;box-shadow:none;transform:none}
+.rookery .notation button.mv.active{background:#ff8fb1;color:#1c122b;font-weight:700}
+.rookery .notation button.mv em{font-style:normal;font-weight:700;margin-left:2px}
+.rookery .scrub{display:flex;gap:4px}
+.rookery .scrub button{flex:1;padding:4px 0;min-height:30px;font-size:13px}
+.rookery .tools{display:flex;gap:5px;flex-wrap:wrap}
+.rookery .tools button{font-size:13px;padding:6px 10px;min-height:34px}
+.rookery .pgnModal{display:grid;gap:8px;background:#130e21f0;border:1px solid #ff8fb166;border-radius:10px;padding:10px}
+.rookery .pgnModal textarea{width:100%;min-height:84px;font:12px monospace;background:#0e0918;color:#fff2da;border:1px solid #ffffff33;border-radius:6px;padding:6px;resize:vertical}
+@media(max-aspect-ratio:11/10){.rookery{flex-direction:column;gap:12px}.rookery .boardWrap{width:min(98%,calc(60 * var(--vh)))}.rookery aside{width:98%;gap:6px}.rookery .notation{max-height:58px}}
 </style>`;

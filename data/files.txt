@@ -1,4 +1,4 @@
-# 0.168.1
+# 0.169.0
 ff6a938d51dcd0bb3244 17825 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-65a535b57f24cf479bda 23 - data/version.json
+c1ec5b4f9bf6df937f97 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21795,7 +21795,7 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
 f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-ce2fc74e0f6dea1cf2d3 61468 - docs/5-roadmap.md
+ae4ee9a7ea60017b5b3f 62047 - docs/5-roadmap.md
 bb61db248704c3ce21db 79843 - docs/6-party.md
 eaa576ec709eee0a50da 10234 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -21838,8 +21838,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-ef3dc43b4862a2328a39 528 - package-lock.json
-532ac10b03adb70c67ee 882 - package.json
+cd50b96dd71f3a5dac1a 528 - package-lock.json
+5b923f389ef81e89c541 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22050,11 +22050,16 @@ bf432b464a139b11d7ec 17948 - src/party/careerFoe.js
 eed916a9c6426670e35f 11489 - src/party/careerTalks.js
 f0b8116b7ce7a67bfd1a 12609 - src/party/castleShots.js
 07962790235c2ace5a0c 40954 - src/party/castleShows.js
-dfc636a49b93b4e3ba8c 4372 - src/party/chess/board.js
+025843485f558ba86169 7105 - src/party/chess/board.js
+755cb868585e123abc88 2498 - src/party/chess/bots.js
+29923dc2a65e9f44f4d9 2757 - src/party/chess/clocks.js
 a16ba9fcd90c99c8a8d5 3496 - src/party/chess/engine.js
-dfc1a857fdc639d7e636 1256 - src/party/chess/rules.js
-8c57196b69676f15792e 2340 - src/party/chess/style.js
-01372b57eb63b3ca6734 6132 - src/party/chess/ui.js
+67b5eb3fb6892b3ecc5b 3260 - src/party/chess/openings.js
+9c9675d47b0ed1431de0 2945 - src/party/chess/puzzles.js
+122b26f80a20f8ffcb8d 6812 - src/party/chess/review.js
+800c86e927176c84be7b 1713 - src/party/chess/rules.js
+c548044c3f0896e8cf45 5563 - src/party/chess/style.js
+22b983f325a8ab7c277e 28269 - src/party/chess/ui.js
 f318b42b3daf0053f149 1315 - src/party/chess/vendor/LICENSE
 c0006f773b36a96707f2 107052 - src/party/chess/vendor/chess.js
 1924e8d644a88c78ada7 5385 - src/party/closet.js
@@ -22460,7 +22465,7 @@ c9f380d914ea4e69183f 16632 - test/castle.test.mjs
 f3ed1b0a7b2f88aab80f 3694 - test/cheer.test.mjs
 4fd9d811794bde7071da 1132 - test/chess-worker.mjs
 dc44e40e2280d4923d01 1128 - test/chess.html
-42b11b01d83859ac52c7 5494 - test/chess.test.mjs
+f1fa8ee9340a8928bc15 12904 - test/chess.test.mjs
 97c0343f02043bac37ce 5188 - test/cinema.test.mjs
 c0346bb8415474417874 7630 - test/city-spots.test.mjs
 e667c958d1bc025ac9ee 5899 - test/city.test.mjs
