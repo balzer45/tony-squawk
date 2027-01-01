@@ -1,5 +1,6 @@
 // Different films for a bird that arrives at the castle, one of them by chance. Here: what they are called, which one comes, where the camera stands and how the bird behaves. What there is to see is built in castleShows.js.
 import { clamp, lerp } from '../core/math.js';
+import { makeRng } from '../core/rng.js';
 /** Where the bird stands while everybody watches: out in front of the gate, clear of the others. */
 export const STAGE = [0, -6.6];
 const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -38,9 +39,58 @@ export const SHOWS = [
   { id: 'sunrise', words: "Even the moat stays still for the golden sunrise", shots: [[1, [0, .95, -16], [2, 2.6, -13], [0, 6, -4], [0, 2, -4], 52]] },
   { id: 'explode', words: "The castle holds its breath—and you just explode", shots: [[.43, [0, 2, -16], [0, 2, -13], [0, 2, -4], [0, 2, -4], 42], [1, [0, 2, -16], [0, 2, -13], [0, 2, -4], [0, 2, -4], 48]] },
 ];
-/** The number of the next film: a shuffled pack, so that all films come before one comes again, and never the same twice in a row. */
+/* The number of the next film: a shuffled pack, so that all films come before one comes again, and a new pack never opens with any of the last few.
+   The pack, the films already played in it, the one last on and the last five are remembered in the browser, so that a reload, a new game or another
+   visit carries straight on; with nowhere to keep them (in tests, or a private window) every game keeps its own, and every game with the same seed runs
+   the same films. The pack is drawn from the game's seed and never from s.rng: what a browser happens to remember must not move the questions or the
+   rivals. The game's own copy is the one that counts, so a store that refuses a write only costs the remembering, never a film. */
+const KEEP = 'tony-squawk-castle-shows', AVOID = 5, RECENT = 5, IDS = SHOWS.map((o) => o.id), AT = new Map(IDS.map((id, i) => [id, i]));
+const mine = new WeakMap();   // nowhere to remember it: the pack stays with the game
+const sane = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
+const known = (L) => [...new Set((Array.isArray(L) ? L : []).filter((id) => typeof id === 'string' && AT.has(id)))];
+/** What the browser remembers, or null when there is nowhere to remember anything: { deck (the next one first), seen (played in this pack), last, recent (newest first), n (packs dealt) }. A store with nothing in it, or with rubbish in it, is an empty pack: it is mended as soon as a film is dealt. */
+function remembered() {
+  let store = null; try { store = globalThis.localStorage; } catch { return null; }   // reaching for it can itself be refused
+  if (!store || typeof store.getItem !== 'function') return null;
+  let raw = null; try { raw = store.getItem(KEEP); } catch { return null; }
+  let o = null; try { o = raw ? JSON.parse(raw) : null; } catch { o = null; }   // no storage, or something else wrote there
+  if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+  const deck = known(o.deck);   // a film in the pack has not been played in it, whatever a broken record says
+  return { deck, seen: known(o.seen).filter((id) => !deck.includes(id)), last: typeof o.last === 'string' && AT.has(o.last) ? o.last : null, recent: known(o.recent).slice(0, RECENT), n: sane(o.n) };
+}
+/** Kept in the browser, or false when there is no room for it: the game goes on with its own pack either way. */
+function kept(st) {
+  try { const store = globalThis.localStorage; if (!store || typeof store.setItem !== 'function') return false; store.setItem(KEEP, JSON.stringify({ v: 1, deck: st.deck, seen: st.seen, last: st.last, recent: st.recent, n: st.n })); return true; } catch { return false; }
+}
+/** A whole pack in the order they come, from the seed and the number of packs dealt, so that the same game always runs the same films. */
+function pack(s, st) {
+  const rng = makeRng(`${s.seed ?? 'kingdom'}/castle-shows/${++st.n}`), L = [...IDS]; st.seen = [];
+  for (let i = L.length - 1; i > 0; i--) { const j = rng.int(0, i); [L[i], L[j]] = [L[j], L[i]]; }
+  const had = new Set([...(st.last ? [st.last] : []), ...st.recent]);   // neither the film just on nor the last few before it comes again too soon
+  for (let i = 0; i < Math.min(AVOID, L.length - 1); i++) if (had.has(L[i])) { const j = L.findIndex((q, k) => k >= AVOID && !had.has(q)); if (j < 0) break; [L[i], L[j]] = [L[j], L[i]]; }
+  return L;
+}
+/** Films nobody here has seen yet, when the pack is out and the game has grown since: they come before any film is dealt again. Null when there are none, or when the record remembers too few films to be a pack that is out. */
+function unseen(s, st) {
+  if (!st.seen.length || st.seen.length * 2 < IDS.length) return null; const fresh = IDS.filter((id) => !st.seen.includes(id)); if (!fresh.length) return null;
+  const rng = makeRng(`${s.seed ?? 'kingdom'}/castle-shows/seen/${st.n}`);
+  for (let i = fresh.length - 1; i > 0; i--) { const j = rng.int(0, i); [fresh[i], fresh[j]] = [fresh[j], fresh[i]]; } return fresh;
+}
+/** A film put into the game since the pack was made comes in this pack too, or it would never be seen. Films taken out were dropped as it was read. */
+function mended(s, st) {
+  const fresh = IDS.filter((id) => !st.deck.includes(id) && !st.seen.includes(id));
+  if (!fresh.length) return st.deck; const rng = makeRng(`${s.seed ?? 'kingdom'}/castle-shows/new/${st.n}`);
+  for (let i = fresh.length - 1; i > 0; i--) { const j = rng.int(0, i); [fresh[i], fresh[j]] = [fresh[j], fresh[i]]; } return [...st.deck, ...fresh];
+}
 export function dealShow(s) {
-  if (!s.shows?.length) { const L = SHOWS.map((_, i) => i); for (let i = L.length - 1; i > 0; i--) { const j = s.rng.int(0, i); [L[i], L[j]] = [L[j], L[i]]; } if (L.at(-1) === s.shown) L.unshift(L.pop()); s.shows = L; } return (s.shown = s.shows.pop());
+  /* The pack this game holds is the one that counts; the browser's copy is read once, when the game first comes to the castle, and is written back after
+     every film. Where there is no room for that copy (a private window, a full store) the game simply goes on with its own. */
+  let st = mine.get(s);
+  if (!st) { const was = remembered(); st = was ? { ...was, keep: true } : { deck: [], seen: [], last: null, recent: [], n: 0, keep: false }; mine.set(s, st); }
+  if (!st.deck.length) st.deck = unseen(s, st) ?? pack(s, st); else st.deck = mended(s, st);
+  const id = st.deck.shift();
+  st.seen = st.seen.includes(id) ? st.seen : [...st.seen, id]; st.last = id; st.recent = [id, ...st.recent.filter((q) => q !== id)].slice(0, RECENT);
+  if (st.keep && !kept(st)) st.keep = false; return AT.get(id);
 }
 /** The camera, k from 0 to 1 through the film, d is the side it comes from. */
 export function showShot(n, k, d = 1) {

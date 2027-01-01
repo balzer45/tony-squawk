@@ -79,8 +79,8 @@ function rolled(s) {
 function walk(s) { const b = turnOf(s); s.way = [...s.ways[s.pick][1]]; host(s, `To ${nameOf(s, s.opts[s.pick])}`, colorOf(s, s.opts[s.pick])); go(s, 'walk', 20); b.from = b.at; }
 function arrive(s) {
   const b = turnOf(s), pal = s.birds.find((o) => o !== b && o.at === b.at); Object.assign(b, { vx: 0, vz: 0, speed: 0 }); s.opts = [];
-  /* One of ten films at the castle, by chance: every time for the birds of the players, and for the others the first time and when it is for the kingdom. */
-  if (b.at === HUB && s.film && s.limit >= 1000 && (b.human >= 0 || !b.royal || ready(s, b))) { b.royal = true; if (cut(s, 'castle', 'land', { who: b.id, n: dealShow(s) })) return; } if (pal && b.at !== HUB && cut(s, 'meet', 'land', { who: b.id, pal: pal.id })) return; landOn(s);
+  /* One of thirty-one films at the castle, by chance: every time for the birds of the players, and for the others the first time and when it is for the kingdom. The film is dealt only once cut() has taken it, so that none is spent on a cut there is no room left for. */
+  if (b.at === HUB && s.film && s.limit >= 1000 && (b.human >= 0 || !b.royal || ready(s, b))) { b.royal = true; if (cut(s, 'castle', 'land', { who: b.id })) { s.cut.n = dealShow(s); return; } } if (pal && b.at !== HUB && cut(s, 'meet', 'land', { who: b.id, pal: pal.id })) return; landOn(s);
 }
 function landOn(s) {
   const b = turnOf(s), p = PLACES[b.at];
