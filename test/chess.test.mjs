@@ -218,7 +218,9 @@ test('reviewMatch sweeps positions with engine and arrowSVG computes coordinates
   const res = await reviewMatch(m, stub, { onProgress: (d, t) => prog.push([d, t]) });
   assert.equal(res.entries.length, 2);
   assert.deepEqual(prog, [[1, 3], [2, 3], [3, 3]]);
-  assert.equal(res.entries[0].key, 'best');
+  assert.equal(res.entries[0].key, 'book');
+  assert.equal(res.entries[0].phase, 'opening');
+  assert.match(res.entries[0].coach, /Book move/);
 });
 
 test('openings lookup returns deepest ECO match and handles deviations', async () => {
@@ -263,8 +265,8 @@ test('every tactical puzzle has a valid FEN, legal solution, and mate puzzles ch
   }
 });
 
-test('Lichess defaults, time control classification, coordinates toggle and 3D piece shading', async () => {
-  const { classifyTimeControl } = await import('../src/party/chess/clocks.js');
+test('Lichess defaults, time control classification, custom clocks, coordinates toggle and 3D piece shading', async () => {
+  const { classifyTimeControl, makeCustomControl, TIME_CONTROLS } = await import('../src/party/chess/clocks.js');
   const { DEFAULT_PREFS } = await import('../src/party/chess/ui.js');
   const { piece } = await import('../src/party/chess/board.js');
   assert.equal(classifyTimeControl(0, 0), 'Unlimited');
@@ -273,17 +275,69 @@ test('Lichess defaults, time control classification, coordinates toggle and 3D p
   assert.equal(classifyTimeControl(300000, 3000), 'Blitz');
   assert.equal(classifyTimeControl(600000, 0), 'Rapid');
   assert.equal(classifyTimeControl(1800000, 0), 'Classical');
+  assert.ok(TIME_CONTROLS.some((c) => c.id === '30+20' && c.label === 'Classical · 30+20'));
+  assert.ok(TIME_CONTROLS.some((c) => c.id === '0.5+0' && c.label === 'Bullet · ½+0'));
+  assert.deepEqual(makeCustomControl(0, 0), { id: 'unlimited', label: 'Unlimited', base: 0, inc: 0 });
+  assert.deepEqual(makeCustomControl(7, 4), { id: 'custom-7+4', label: 'Rapid · 7+4', base: 420000, inc: 4000 });
+  assert.deepEqual(makeCustomControl(0.5, 0), { id: 'custom-0.5+0', label: 'Bullet · ½+0', base: 30000, inc: 0 });
   assert.deepEqual(DEFAULT_PREFS, {
     is3d: true,
-    coords: true,
+    coords: 'inside',
     showLegal: true,
     showLast: true,
-    autoQueen: false,
+    autoQueen: 'premove',
     sound: true,
     confirm: true,
     side: 'r',
+    takebacks: 'casual',
+    autoClaimDraw: 'lt30',
+    castling: 'both',
+    inputMode: 'both',
+    premove: true,
+    customMin: 0,
+    customInc: 0,
   });
   assert.equal((boardHTML(false, { coords: false }).match(/<b>/g) || []).length, 0);
   assert.match(piece({ color: 'w', type: 'n' }), /linearGradient/);
   assert.match(piece({ color: 'b', type: 'q' }), /linearGradient/);
+});
+
+test('Chess.com-depth Game Review: book moves, rating, phases, coach notes, SVG graph and review-only eval bar', async () => {
+  const { BADGES, classifyMove, coachNote, estimateGameRating, evalGraphSVG, summarizeReview } = await import('../src/party/chess/review.js');
+  assert.equal(BADGES.book.mark, '📖');
+  assert.equal(classifyMove({ winBefore: 52, winAfter: 51, isBook: true }).key, 'book');
+  assert.equal(classifyMove({ winBefore: 55, winAfter: 56, playedUci: 'g1f3', bestUci: 'g1f3', isSacrifice: true }).key, 'brilliant');
+  assert.ok(estimateGameRating(95) > estimateGameRating(72));
+  assert.ok(estimateGameRating(40) < estimateGameRating(72));
+  assert.equal(estimateGameRating(100), Math.min(3200, Math.round((1500 + (100 - 72) * 28) / 50) * 50));
+
+  const sum = summarizeReview([
+    { ply: 1, color: 'w', key: 'book', acc: 100, phase: 'opening' },
+    { ply: 2, color: 'b', key: 'best', acc: 98, phase: 'opening' },
+    { ply: 3, color: 'w', key: 'mistake', acc: 60, phase: 'middlegame' },
+    { ply: 4, color: 'b', key: 'blunder', acc: 20, phase: 'endgame' },
+  ]);
+  assert.equal(sum.w.phases.opening, 100);
+  assert.equal(sum.w.phases.middlegame, 60);
+  assert.equal(sum.w.phases.endgame, null);
+  assert.equal(sum.b.phases.opening, 98);
+  assert.equal(sum.b.phases.endgame, 20);
+  assert.deepEqual(sum.keyMoments, [3, 4]);
+  assert.equal(typeof sum.w.rating, 'number');
+
+  const note = coachNote({ key: 'blunder', san: 'Qxf7', playedUci: 'd5f7', bestMove: 'e2e4', scoreAfter: { type: 'cp', value: -350 }, turnAfter: 'w' });
+  assert.match(note, /Qxf7 is a blunder/);
+  assert.match(note, /e2e4/);
+
+  const graph = evalGraphSVG([
+    { key: 'best', scoreAfter: { type: 'cp', value: 40 }, turnAfter: 'b' },
+    { key: 'blunder', scoreAfter: { type: 'cp', value: -300 }, turnAfter: 'w' },
+  ], 1);
+  assert.match(graph, /class="evalGraph"/);
+  assert.match(graph, /<circle /);
+  assert.match(graph, /stroke="#ff8fb1"/);
+  assert.equal(evalGraphSVG([]), '');
+
+  const uiSrc = readFileSync(new URL('../src/party/chess/ui.js', import.meta.url), 'utf8');
+  assert.match(uiSrc, /const evalBarHTML = review\s*\?/);
 });

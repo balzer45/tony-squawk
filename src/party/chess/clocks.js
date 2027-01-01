@@ -10,8 +10,21 @@ export function classifyTimeControl(baseMs, incMs = 0) {
   return 'Classical';
 }
 
+/** Build a custom time control object from minutes and increment seconds. */
+export function makeCustomControl(minutes, incSec = 0) {
+  const m = Math.max(0, Math.min(180, Number(minutes) || 0));
+  const inc = Math.max(0, Math.min(180, Math.round(Number(incSec) || 0)));
+  if (m === 0 && inc === 0) return { id: 'unlimited', label: 'Unlimited', base: 0, inc: 0 };
+  const base = Math.round(m * 60000);
+  const incMs = inc * 1000;
+  const kind = classifyTimeControl(base, incMs);
+  const mLabel = m === 0.5 ? '½' : m === 0.25 ? '¼' : String(m);
+  return { id: `custom-${m}+${inc}`, label: `${kind} · ${mLabel}+${inc}`, base, inc: incMs };
+}
+
 export const TIME_CONTROLS = [
   { id: 'unlimited', label: 'Unlimited', base: 0, inc: 0 },
+  { id: '0.5+0', label: 'Bullet · ½+0', base: 30000, inc: 0 },
   { id: '1+0', label: 'Bullet · 1+0', base: 60000, inc: 0 },
   { id: '2+1', label: 'Bullet · 2+1', base: 120000, inc: 1000 },
   { id: '3+0', label: 'Blitz · 3+0', base: 180000, inc: 0 },
@@ -22,6 +35,7 @@ export const TIME_CONTROLS = [
   { id: '10+5', label: 'Rapid · 10+5', base: 600000, inc: 5000 },
   { id: '15+10', label: 'Rapid · 15+10', base: 900000, inc: 10000 },
   { id: '30+0', label: 'Classical · 30+0', base: 1800000, inc: 0 },
+  { id: '30+20', label: 'Classical · 30+20', base: 1800000, inc: 20000 },
 ];
 
 export const LOW_TIME_MS = 10000;

@@ -26,10 +26,12 @@ export const style = `<style>
 .rookery.is3d .sq span.pc svg{overflow:visible}
 .rookery .sq b,.rookery .sq i{position:absolute;left:3%;top:1%;font: bold clamp(8px,calc(1.6 * var(--vh)),15px) sans-serif;pointer-events:none}
 .rookery .sq i{inset:auto 3% 0 auto}
+.rookery.coordsOut .sq b{left:-18%;top:36%;color:#ffca82}
+.rookery.coordsOut .sq i{inset:auto 38% -22% auto;color:#ffca82}
 .rookery .target:after{content:'';position:absolute;inset:36%;border-radius:50%;background:#28133577;pointer-events:none}
 .rookery .target.occupied:after{inset:2%;border:4px solid #e63565;background:none}
-.rookery aside{width:min(31%,360px);display:grid;gap:8px;line-height:1.25}
-.rookery strong{color:#ffbf72;font-size:20px}
+.rookery aside{width:min(33%,380px);display:grid;gap:7px;line-height:1.25}
+.rookery strong{color:#ffbf72;font-size:19px}
 .rookery .playerRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:#130e2199;border:1px solid #ffffff1a}
 .rookery .playerRow.turn{border-color:#ff8fb1;background:#2f1d45}
 .rookery .who{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -43,10 +45,15 @@ export const style = `<style>
 .rookery .clock.low{color:#fff;background:#d6344f;animation:rookPulse .8s ease-in-out infinite alternate}
 @keyframes rookPulse{from{opacity:1}to{opacity:.68}}
 .rookery .note{font-size:13px;color:#ffca82;min-height:16px}
-.rookery .reviewBox{font-size:13px;background:#130e21cc;border:1px solid #ffffff22;border-radius:10px;padding:7px 10px;display:grid;gap:4px}
-.rookery .reviewBox .acc{display:flex;justify-content:space-between;font-weight:700;color:#fff9ee}
+.rookery .coach{font-size:13px;background:#2f1d45ee;border-left:4px solid #ff8fb1;border-radius:8px;padding:7px 10px;color:#fff4df}
+.rookery .reviewBox{font-size:12px;background:#130e21dd;border:1px solid #ffffff22;border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.rookery .reviewBox .acc{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:#fff9ee}
+.rookery .reviewBox .ratings{display:flex;justify-content:space-between;font-size:11px;color:#d9c8ea}
+.rookery .reviewBox .phases{display:flex;justify-content:space-between;font-size:11px;color:#b79ecf;border-top:1px solid #ffffff16;padding-top:4px}
+.rookery .reviewBox .badges{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px}
+.rookery .evalGraph{display:block;width:100%;height:56px;border-radius:6px;cursor:pointer;border:1px solid #ffffff22}
 .rookery .lines{font:12px/1.45 monospace;color:#d9c8ea;background:#0e0918cc;border-radius:8px;padding:6px 8px;max-height:66px;overflow:auto;white-space:pre-line}
-.rookery .notation{font:14px/1.55 monospace;max-height:calc(16 * var(--vh));overflow:auto;background:#130e2199;border-radius:12px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+.rookery .notation{font:14px/1.55 monospace;max-height:calc(15 * var(--vh));overflow:auto;background:#130e2199;border-radius:12px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
 .rookery .notation .num{color:#b79ecf;margin-left:4px;padding:2px 2px}
 .rookery .notation button.mv{padding:2px 5px;min-height:0;font:13px monospace;border-radius:5px;background:#261a36;color:#fff2da;box-shadow:none;transform:none}
 .rookery .notation button.mv.active{background:#ff8fb1;color:#1c122b;font-weight:700}
@@ -57,5 +64,7 @@ export const style = `<style>
 .rookery .tools button{font-size:13px;padding:6px 10px;min-height:34px}
 .rookery .pgnModal{display:grid;gap:6px;background:#130e21f0;border:1px solid #ff8fb166;border-radius:10px;padding:10px}
 .rookery .pgnModal textarea{width:100%;min-height:76px;font:12px monospace;background:#0e0918;color:#fff2da;border:1px solid #ffffff33;border-radius:6px;padding:6px;resize:vertical}
-@media(max-aspect-ratio:11/10){.rookery{flex-direction:column;gap:12px}.rookery .boardWrap{width:min(98%,calc(60 * var(--vh)))}.rookery aside{width:98%;gap:6px}.rookery .notation{max-height:58px}}
+.customClock{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;margin:4px 0}
+.customClock input{width:56px;padding:4px 6px;border-radius:6px;background:#130e21;color:#fff2da;border:1px solid #ffffff33;text-align:center}
+@media(max-aspect-ratio:11/10){.rookery{flex-direction:column;gap:12px}.rookery .boardWrap{width:min(98%,calc(58 * var(--vh)))}.rookery aside{width:98%;gap:6px}.rookery .notation{max-height:56px}}
 </style>`;

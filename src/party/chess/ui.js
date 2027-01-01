@@ -1,7 +1,7 @@
 import { Match, uci } from './rules.js';
 import { Engine } from './engine.js';
-import { Clock, TIME_CONTROLS } from './clocks.js';
-import { BADGES, evalBarPercent, formatWhiteEval, reviewMatch } from './review.js';
+import { Clock, TIME_CONTROLS, makeCustomControl } from './clocks.js';
+import { BADGES, evalBarPercent, evalGraphSVG, formatWhiteEval, reviewMatch } from './review.js';
 import { BOT_PERSONALITIES, botLine } from './bots.js';
 import { lookupOpening } from './openings.js';
 import { PUZZLES } from './puzzles.js';
@@ -10,16 +10,23 @@ import { style } from './style.js';
 
 export const BOT_LEVELS = BOT_PERSONALITIES;
 
-/** Lichess-aligned board & game defaults (with 3D flamingo board enabled by default). */
+/** Full Lichess online rules & board defaults (with 3D flamingo board enabled by default). */
 export const DEFAULT_PREFS = {
   is3d: true,
-  coords: true,
+  coords: 'inside',       // 'inside' | 'outside' | 'off'
   showLegal: true,
   showLast: true,
-  autoQueen: false,
+  autoQueen: 'premove',   // 'never' | 'premove' | 'always'
   sound: true,
   confirm: true,
-  side: 'r', // Random side matches Lichess "Play with the computer" default
+  side: 'r',              // 'r' Random (Lichess default) | 'w' | 'b'
+  takebacks: 'casual',    // 'allowed' | 'casual' | 'never'
+  autoClaimDraw: 'lt30',  // 'never' | 'lt30' | 'always'
+  castling: 'both',       // 'both' | 'king2' | 'rook'
+  inputMode: 'both',      // 'both' | 'click' | 'drag'
+  premove: true,
+  customMin: 0,
+  customInc: 0,
 };
 
 const PREFS_KEY = 'tony-chess-prefs';
@@ -27,7 +34,11 @@ function loadPrefs() {
   try {
     const raw = globalThis.localStorage?.getItem(PREFS_KEY);
     if (!raw) return { ...DEFAULT_PREFS };
-    return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    // Migrate older boolean coords/autoQueen smoothly.
+    if (typeof parsed.coords === 'boolean') parsed.coords = parsed.coords ? 'inside' : 'off';
+    if (typeof parsed.autoQueen === 'boolean') parsed.autoQueen = parsed.autoQueen ? 'always' : 'premove';
+    return { ...DEFAULT_PREFS, ...parsed };
   } catch { return { ...DEFAULT_PREFS }; }
 }
 function savePrefs(p) {
@@ -35,6 +46,15 @@ function savePrefs(p) {
 }
 
 const SIDES = [['r', 'Random'], ['w', 'White'], ['b', 'Black']];
+const COORD_OPTS = [['inside', 'Inside'], ['outside', 'Outside'], ['off', 'Off']];
+const QUEEN_OPTS = [['never', 'Never'], ['premove', 'When premoving'], ['always', 'Always']];
+const TAKEBACK_OPTS = [['allowed', 'Always allowed'], ['casual', 'Casual / vs bot'], ['never', 'Never']];
+const DRAW_OPTS = [['never', 'Never'], ['lt30', 'When time < 30s'], ['always', 'Always']];
+const CASTLE_OPTS = [['both', 'Both methods'], ['king2', 'Move king 2 squares'], ['rook', 'Move king onto rook']];
+const INPUT_OPTS = [['both', 'Click or drag'], ['click', 'Click only'], ['drag', 'Drag only']];
+
+const nextOpt = (list, cur) => list[(list.findIndex(([k]) => k === cur) + 1) % list.length][0];
+const labelOpt = (list, cur) => (list.find(([k]) => k === cur) || list[0])[1];
 
 function escHTML(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -49,12 +69,14 @@ function buildViewMatch(match, ply) {
 export function openChess({ panel, show, btn, audio }, game, back, rivals = true) {
   const prefs = loadPrefs();
   let lagoon = false, sideChoice = SIDES.some(([k]) => k === prefs.side) ? prefs.side : 'r';
-  let botIdx = 3, tcIdx = 0; // Default: Level 4 (~1500) & Unlimited (matches Lichess vs-bot casual default)
+  let botIdx = 3, tcIdx = 0; // Default: Level 4 (~1500) & Unlimited
   let puzzleIdx = 0, puzzleStreak = 0, puzzleSolved = 0;
   const theme = () => lagoon ? 'Lagoon' : 'Sunset';
-  const sideLabel = () => SIDES.find(([k]) => k === sideChoice)[1];
+  const sideLabel = () => labelOpt(SIDES, sideChoice);
   const level = () => BOT_PERSONALITIES[botIdx];
-  const tc = () => TIME_CONTROLS[tcIdx];
+  const tc = () => (prefs.customMin > 0 || prefs.customInc > 0)
+    ? makeCustomControl(prefs.customMin, prefs.customInc)
+    : TIME_CONTROLS[tcIdx];
   const playSfx = (name) => { if (prefs.sound) audio.ui(true, name); };
   const setPref = (key, val) => { prefs[key] = val; savePrefs(prefs); };
 
@@ -71,7 +93,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     ${btn('Time control · ' + tc().label, 'clock')}
     ${btn('View · ' + (prefs.is3d ? '3D' : '2D'), 'view')}
     ${btn('Board · ' + theme(), 'theme')}
-    ${btn('Board settings (Lichess defaults)', 'settings')}</div>
+    ${btn('Rules & board settings (Lichess)', 'settings')}</div>
     ${rivals ? `<p style="font-size:13px;opacity:.85">${escHTML(b.blurb)}</p>` : ''}
     <ul>${game.how.map(t=>'<li>'+t+'</li>').join('')}</ul>${btn('Back','back')}</section>`,
     {
@@ -79,8 +101,8 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       local: () => start(false),
       puzzles: () => startPuzzle(puzzleIdx),
       level: () => { botIdx = (botIdx + 1) % BOT_PERSONALITIES.length; setup(); },
-      side: () => { sideChoice = SIDES[(SIDES.findIndex(([k]) => k === sideChoice) + 1) % SIDES.length][0]; setPref('side', sideChoice); setup(); },
-      clock: () => { tcIdx = (tcIdx + 1) % TIME_CONTROLS.length; setup(); },
+      side: () => { sideChoice = nextOpt(SIDES, sideChoice); setPref('side', sideChoice); setup(); },
+      clock: () => { setPref('customMin', 0); setPref('customInc', 0); tcIdx = (tcIdx + 1) % TIME_CONTROLS.length; setup(); },
       view: () => { setPref('is3d', !prefs.is3d); setup(); },
       theme: () => { lagoon = !lagoon; setup(); },
       settings: () => openSettings(setup),
@@ -89,29 +111,65 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
   }, 'chessSetup');
 
   function openSettings(returnTo) {
-    show(() => [`<section class="card mid tall"><h2>Board settings</h2>
-      <p>Defaults match Lichess gameplay settings, with the 3D flamingo board enabled.</p>
+    show(() => [`<section class="card mid tall"><h2>Lichess rules &amp; board settings</h2>
+      <div class="customClock">
+        <label>Custom min <input id="ccMin" type="number" min="0" max="180" step="0.5" value="${prefs.customMin}"></label>
+        <label>+ sec <input id="ccInc" type="number" min="0" max="180" step="1" value="${prefs.customInc}"></label>
+        ${btn('Apply', 'applyClock')}
+      </div>
       <div class="stack">
         ${btn('View · ' + (prefs.is3d ? '3D flamingo board' : '2D flat board'), 'is3d')}
-        ${btn('Coordinates · ' + (prefs.coords ? 'On' : 'Off'), 'coords')}
+        ${btn('Coordinates · ' + labelOpt(COORD_OPTS, prefs.coords), 'coords')}
         ${btn('Legal move dots · ' + (prefs.showLegal ? 'On' : 'Off'), 'showLegal')}
         ${btn('Last move highlight · ' + (prefs.showLast ? 'On' : 'Off'), 'showLast')}
-        ${btn('Auto-queen · ' + (prefs.autoQueen ? 'Always' : 'Off'), 'autoQueen')}
-        ${btn('Sound · ' + (prefs.sound ? 'On' : 'Off'), 'sound')}
+        ${btn('Input method · ' + labelOpt(INPUT_OPTS, prefs.inputMode), 'inputMode')}
+        ${btn('Castling · ' + labelOpt(CASTLE_OPTS, prefs.castling), 'castling')}
+        ${btn('Premoves · ' + (prefs.premove ? 'On' : 'Off'), 'premove')}
+        ${btn('Auto-queen · ' + labelOpt(QUEEN_OPTS, prefs.autoQueen), 'autoQueen')}
+        ${btn('Takebacks · ' + labelOpt(TAKEBACK_OPTS, prefs.takebacks), 'takebacks')}
+        ${btn('Auto-claim draw · ' + labelOpt(DRAW_OPTS, prefs.autoClaimDraw), 'autoClaimDraw')}
         ${btn('Confirm resign/draw · ' + (prefs.confirm ? 'On' : 'Off'), 'confirm')}
-        ${btn('Reset to defaults', 'reset')}
+        ${btn('Sound · ' + (prefs.sound ? 'On' : 'Off'), 'sound')}
+        ${btn('Reset to Lichess defaults', 'reset')}
       </div>${btn('Done', 'done', undefined, 'main')}</section>`,
     {
+      applyClock: () => {
+        const m = Number(panel.querySelector('#ccMin')?.value || 0);
+        const i = Number(panel.querySelector('#ccInc')?.value || 0);
+        setPref('customMin', Math.max(0, Math.min(180, m)));
+        setPref('customInc', Math.max(0, Math.min(180, Math.round(i))));
+        openSettings(returnTo);
+      },
       is3d: () => { setPref('is3d', !prefs.is3d); openSettings(returnTo); },
-      coords: () => { setPref('coords', !prefs.coords); openSettings(returnTo); },
+      coords: () => { setPref('coords', nextOpt(COORD_OPTS, prefs.coords)); openSettings(returnTo); },
       showLegal: () => { setPref('showLegal', !prefs.showLegal); openSettings(returnTo); },
       showLast: () => { setPref('showLast', !prefs.showLast); openSettings(returnTo); },
-      autoQueen: () => { setPref('autoQueen', !prefs.autoQueen); openSettings(returnTo); },
-      sound: () => { setPref('sound', !prefs.sound); openSettings(returnTo); },
+      inputMode: () => { setPref('inputMode', nextOpt(INPUT_OPTS, prefs.inputMode)); openSettings(returnTo); },
+      castling: () => { setPref('castling', nextOpt(CASTLE_OPTS, prefs.castling)); openSettings(returnTo); },
+      premove: () => { setPref('premove', !prefs.premove); openSettings(returnTo); },
+      autoQueen: () => { setPref('autoQueen', nextOpt(QUEEN_OPTS, prefs.autoQueen)); openSettings(returnTo); },
+      takebacks: () => { setPref('takebacks', nextOpt(TAKEBACK_OPTS, prefs.takebacks)); openSettings(returnTo); },
+      autoClaimDraw: () => { setPref('autoClaimDraw', nextOpt(DRAW_OPTS, prefs.autoClaimDraw)); openSettings(returnTo); },
       confirm: () => { setPref('confirm', !prefs.confirm); openSettings(returnTo); },
+      sound: () => { setPref('sound', !prefs.sound); openSettings(returnTo); },
       reset: () => { Object.assign(prefs, DEFAULT_PREFS); sideChoice = DEFAULT_PREFS.side; savePrefs(prefs); openSettings(returnTo); },
       done: returnTo,
     }], 'chessSettings');
+  }
+
+  function resolveCastleMove(match, selected, targetSq) {
+    const legals = match.legal(selected);
+    const direct = legals.find(m => m.to === targetSq);
+    if (direct && prefs.castling === 'rook' && (direct.san === 'O-O' || direct.san === 'O-O-O')) return null;
+    if (direct) return direct;
+    if (prefs.castling === 'king2') return null;
+    const p = match.game.get(selected);
+    const t = match.game.get(targetSq);
+    if (p?.type === 'k' && t?.type === 'r' && p.color === t.color) {
+      const dest = targetSq[0] === 'h' ? 'g' + selected[1] : targetSq[0] === 'a' ? 'c' + selected[1] : null;
+      return dest ? legals.find(m => m.to === dest && (m.san === 'O-O' || m.san === 'O-O-O')) : null;
+    }
+    return null;
   }
 
   function startPuzzle(idx) {
@@ -153,14 +211,15 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     }
     function choose(s, drag) {
       if (solved || promotion) return;
+      if (drag && prefs.inputMode === 'click') return;
       audio.start();
       if (selected && !drag) {
-        const target = match.legal(selected).find(m => m.to === s);
+        const target = resolveCastleMove(match, selected, s);
         if (target?.promotion) {
-          if (prefs.autoQueen) { tryMove(selected + s + 'q'); return; }
-          promotion = selected + s; draw(); return;
+          if (prefs.autoQueen === 'always') { tryMove(selected + target.to + 'q'); return; }
+          promotion = selected + target.to; draw(); return;
         }
-        if (target) { tryMove(selected + s); return; }
+        if (target) { tryMove(selected + target.to); return; }
       }
       selected = movable(s) && (drag || selected !== s) ? s : null;
       refresh();
@@ -170,7 +229,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       if (!grid) return;
       paint(grid, match, selected, { showLegal: prefs.showLegal, showLast: prefs.showLast });
       const wrap = panel.querySelector('.rookery .gridWrap');
-      wrap?.querySelector('.hintArrow')?.remove();
+      wrap?.querySelectorAll('.hintArrow').forEach(el => el.remove());
       const expected = puz.moves[step];
       if (showHint && expected && !solved) {
         wrap?.insertAdjacentHTML('beforeend', arrowSVG(expected.slice(0, 2), expected.slice(2, 4), flip, '#26c2a3'));
@@ -183,7 +242,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     function mount() {
       const grid = panel.querySelector('.rookery .grid8');
       if (!grid) return;
-      bindBoard(grid, choose, movable);
+      bindBoard(grid, choose, (s) => prefs.inputMode !== 'click' && movable(s));
       refresh();
     }
     function draw() {
@@ -194,8 +253,8 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           : solved
             ? btn('Next puzzle', 'next', undefined, 'main') + btn('Retry', 'retry') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn(theme(), 'theme') + btn('Back', 'back')
             : btn('Hint', 'hint') + btn('Retry', 'retry') + btn('Skip', 'next') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn(theme(), 'theme') + btn('Back', 'back');
-        return [`${style}<section class="rookery ${lagoon ? 'lagoon' : ''} ${prefs.is3d ? 'is3d' : ''}">
-          <div class="boardWrap"><div class="gridWrap"><div class="grid8">${boardHTML(flip, { coords: prefs.coords })}</div></div></div>
+        return [`${style}<section class="rookery ${lagoon ? 'lagoon' : ''} ${prefs.is3d ? 'is3d' : ''} ${prefs.coords === 'outside' ? 'coordsOut' : ''}">
+          <div class="boardWrap"><div class="gridWrap"><div class="grid8">${boardHTML(flip, { coords: prefs.coords !== 'off' })}</div></div></div>
           <aside><small>PUZZLE ${((idx % PUZZLES.length) + 1)}/${PUZZLES.length}  ·  ${escHTML(puz.title)}  ·  Streak ${puzzleStreak}</small>
           <strong aria-live="polite"></strong>
           <div class="note"></div>
@@ -226,18 +285,27 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     let viewPly = null;
     let analyzing = false, analysisLines = {}, lastScore = null, lastScoreTurn = 'w';
     let review = null, reviewing = false, reviewProg = '', reviewCancel = false;
+    let retryIdx = -1, retryFeedback = '';
     let pgnOpen = false;
     let lastTick = performance.now();
 
     const activePly = () => viewPly === null ? match.moves.length : Math.max(0, Math.min(viewPly, match.moves.length));
     const isScrubbing = () => viewPly !== null && viewPly < match.moves.length;
+    const retryingMistake = () => !!(review && retryIdx >= 0 && retryIdx < review.summary.keyMoments.length);
     const cpu = () => bot && match.turn !== side && !match.result;
-    const locked = () => !!(promotion || confirmMode || pgnOpen || isScrubbing());
-    const movable = s => !cpu() && !locked() && !match.result && !reviewing && match.game.get(s)?.color === match.turn;
+    const locked = () => !!(promotion || confirmMode || pgnOpen || (isScrubbing() && !retryingMistake()));
+    const movable = s => {
+      if (retryingMistake()) {
+        const vm = buildViewMatch(match, activePly());
+        return vm.game.get(s)?.color === vm.turn;
+      }
+      return !cpu() && !locked() && !match.result && !reviewing && match.game.get(s)?.color === match.turn;
+    };
+    const canTakeback = () => prefs.takebacks === 'allowed' || (prefs.takebacks === 'casual' && (!clock.active || bot));
     const observer = new MutationObserver(() => { if (!panel.querySelector('.rookery') || panel.hidden) close(); });
 
     const clockTimer = clock.active ? setInterval(() => {
-      if (closed || match.result || confirmMode || pgnOpen) { lastTick = performance.now(); return; }
+      if (closed || match.result || confirmMode || pgnOpen || review) { lastTick = performance.now(); return; }
       const now = performance.now();
       const dt = Math.min(250, now - lastTick);
       lastTick = now;
@@ -269,6 +337,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     }
     function cancel() {
       if (pgnOpen) { pgnOpen = false; draw(); return; }
+      if (retryingMistake()) { retryIdx = -1; retryFeedback = ''; draw(); return; }
       if (promotion || confirmMode || selected) { promotion = confirmMode = selected = null; note = ''; draw(); }
       else if (reviewing) { reviewCancel = true; engine?.cancel(); reviewing = false; reviewProg = ''; draw(); }
       else if (!match.moves.length || match.result) leave();
@@ -279,6 +348,14 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       engine ??= new Engine();
       return engine;
     }
+    function maybeAutoClaimDraw() {
+      if (prefs.autoClaimDraw === 'never' || match.result) return;
+      const isRepOr50 = match.game.isThreefoldRepetition() || match.game.isDrawByFiftyMoves();
+      if (!isRepOr50) return;
+      if (prefs.autoClaimDraw === 'always' || (clock.active && clock.time[match.turn] < 30000)) {
+        match.finish(match.game.isThreefoldRepetition() ? 'Draw · repetition (auto-claimed)' : 'Draw · 50 moves (auto-claimed)');
+      }
+    }
     function commit(move) {
       const m = match.play(move);
       if (!m) return false;
@@ -286,8 +363,9 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       lastTick = performance.now();
       selected = promotion = confirmMode = null;
       viewPly = null;
-      review = null;
+      review = null; retryIdx = -1; retryFeedback = '';
       analysisLines = {};
+      maybeAutoClaimDraw();
       if (bot) {
         if (match.result) {
           const won = match.result.includes(side === 'w' ? 'White wins' : 'Black wins');
@@ -313,9 +391,9 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       return true;
     }
     function takeback() {
-      if (match.result || confirmMode || reviewing || !match.moves.length) return;
+      if (!canTakeback() || match.result || confirmMode || reviewing || !match.moves.length) return;
       engine?.cancel();
-      busy = false; error = false; selected = promotion = null; viewPly = null; review = null; analysisLines = {}; note = '';
+      busy = false; error = false; selected = promotion = null; viewPly = null; review = null; retryIdx = -1; analysisLines = {}; note = '';
       const count = bot && match.turn === side && match.moves.length >= 2 ? 2 : 1;
       match.undo(count);
       clock.turn = match.turn;
@@ -380,7 +458,6 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           skill: botLevel.skill,
           depth: botLevel.depth,
           movetime: botLevel.movetime,
-          info: (d) => { if (d.rank === 1) { lastScore = { type: d.type, value: d.value }; lastScoreTurn = match.turn; paintEval(); } },
         });
         if (!closed && cpu() && !commit(move)) throw new Error('Illegal reply');
       } catch (e) {
@@ -403,7 +480,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           info: (d) => {
             if (!analyzing || activePly() !== ply || closed) return;
             analysisLines[d.rank] = d;
-            if (d.rank === 1) { lastScore = { type: d.type, value: d.value }; lastScoreTurn = vm.turn; paintEval(); }
+            if (d.rank === 1) { lastScore = { type: d.type, value: d.value }; lastScoreTurn = vm.turn; if (review) paintEval(); }
             paintAnalysis();
             paintArrow();
           },
@@ -428,13 +505,13 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     async function runReview() {
       if (reviewing || !match.moves.length) return;
       reviewing = true; reviewCancel = false; reviewProg = `Reviewing 0/${match.moves.length + 1}…`;
-      analyzing = false; analysisLines = {};
+      analyzing = false; analysisLines = {}; retryIdx = -1; retryFeedback = '';
       draw();
       try {
         const eng = ensureEngine();
         eng.cancel();
         const res = await reviewMatch(match, eng, {
-          depth: 8, movetime: 200,
+          depth: 8, movetime: 200, baseElo: 1500,
           isCancelled: () => closed || reviewCancel,
           onProgress: (done, total) => {
             reviewProg = `Reviewing ${done}/${total}…`;
@@ -448,7 +525,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           reviewProg = '';
           const lastEv = res.evals.at(-1);
           if (lastEv?.score) { lastScore = lastEv.score; lastScoreTurn = lastEv.turn; }
-          note = `Review done · White ${res.summary.w.accuracy}% / Black ${res.summary.b.accuracy}%`;
+          note = `Review ready · ${res.summary.keyMoments.length} key moments`;
         }
       } catch (e) {
         if (e?.name === 'AbortError' || closed) return;
@@ -458,14 +535,24 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
         if (!closed) draw();
       }
     }
+    function startRetryMistake(k = 0) {
+      if (!review?.summary.keyMoments.length) return;
+      retryIdx = k % review.summary.keyMoments.length;
+      const mistPly = review.summary.keyMoments[retryIdx];
+      viewPly = Math.max(0, mistPly - 1);
+      selected = null;
+      retryFeedback = `Find a better move instead of ${review.entries[mistPly - 1].san}!`;
+      draw();
+    }
     function scrubTo(ply) {
+      retryIdx = -1; retryFeedback = '';
       const target = Math.max(0, Math.min(ply, match.moves.length));
       viewPly = target === match.moves.length ? null : target;
       selected = null;
       if (review && target > 0) {
         const e = review.entries[target - 1];
         if (e?.scoreAfter) { lastScore = e.scoreAfter; lastScoreTurn = e.turnAfter; }
-        note = `${e.ply}. ${e.san} — ${BADGES[e.key].label}${BADGES[e.key].mark ? ' ' + BADGES[e.key].mark : ''}${e.bestMove && e.playedUci !== e.bestMove ? ` (best: ${e.bestMove})` : ''}`;
+        note = '';
       } else if (review && target === 0) {
         const e0 = review.evals[0];
         if (e0?.score) { lastScore = e0.score; lastScoreTurn = e0.turn; }
@@ -477,22 +564,47 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       if (analyzing) runAnalysis();
     }
     function choose(s, drag) {
-      if (locked() || cpu() || match.result || reviewing) return;
+      if (drag && prefs.inputMode === 'click') return;
       audio.start();
-      if (selected && !drag) {
-        const target = match.legal(selected).find(m => m.to === s);
-        if (target?.promotion) {
-          if (prefs.autoQueen) { commit(selected + s + 'q'); return; }
-          promotion = selected + s; draw(); return;
+      if (retryingMistake()) {
+        const mistPly = review.summary.keyMoments[retryIdx];
+        const entry = review.entries[mistPly - 1];
+        const vm = buildViewMatch(match, mistPly - 1);
+        if (selected && !drag) {
+          const target = resolveCastleMove(vm, selected, s);
+          if (target) {
+            const tried = selected + target.to + (target.promotion ? 'q' : '');
+            if (tried === entry.bestMove || (entry.bestMove && tried.slice(0, 4) === entry.bestMove.slice(0, 4))) {
+              retryFeedback = `Nice! ${entry.bestMove} was the engine's best move.`;
+              playSfx('uiStart');
+            } else {
+              retryFeedback = `Not quite — try ${entry.bestMove} instead of ${target.san}.`;
+              playSfx('uiFlip');
+            }
+            selected = null;
+            refresh();
+            return;
+          }
         }
-        if (target) { commit(selected + s); return; }
+        selected = vm.game.get(s)?.color === vm.turn && (drag || selected !== s) ? s : null;
+        refresh();
+        return;
+      }
+      if (locked() || cpu() || match.result || reviewing) return;
+      if (selected && !drag) {
+        const target = resolveCastleMove(match, selected, s);
+        if (target?.promotion) {
+          if (prefs.autoQueen === 'always') { commit(selected + target.to + 'q'); return; }
+          promotion = selected + target.to; draw(); return;
+        }
+        if (target) { commit(selected + target.to); return; }
       }
       selected = movable(s) && (drag || selected !== s) ? s : null;
       refresh();
     }
     function paintEval() {
       const bar = panel.querySelector('.rookery .evalBar');
-      if (!bar) return;
+      if (!bar) return; // Eval bar is strictly only rendered in Game Review!
       const pct = evalBarPercent(lastScore, lastScoreTurn);
       bar.classList.toggle('flip', flip);
       bar.classList.toggle('whiteLead', pct >= 50);
@@ -504,21 +616,17 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     function paintArrow() {
       const wrap = panel.querySelector('.rookery .gridWrap');
       if (!wrap) return;
-      wrap.querySelector('.hintArrow')?.remove();
+      wrap.querySelectorAll('.hintArrow').forEach(el => el.remove());
       const ply = activePly();
-      let arrowMove = null, color = '#81b64c';
-      if (review && ply > 0) {
+      if (review && !retryingMistake() && ply > 0) {
         const e = review.entries[ply - 1];
         if (e?.bestMove && e.playedUci !== e.bestMove && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(e.key)) {
-          arrowMove = e.bestMove;
-          color = BADGES[e.key].color;
+          wrap.insertAdjacentHTML('beforeend', arrowSVG(e.playedUci.slice(0, 2), e.playedUci.slice(2, 4), flip, '#ca3431'));
+          wrap.insertAdjacentHTML('beforeend', arrowSVG(e.bestMove.slice(0, 2), e.bestMove.slice(2, 4), flip, '#81b64c'));
         }
       } else if (analyzing && analysisLines[1]?.pv?.[0]) {
-        arrowMove = analysisLines[1].pv[0];
-        color = '#26c2a3';
-      }
-      if (arrowMove && arrowMove.length >= 4) {
-        wrap.insertAdjacentHTML('beforeend', arrowSVG(arrowMove.slice(0, 2), arrowMove.slice(2, 4), flip, color));
+        const mv = analysisLines[1].pv[0];
+        wrap.insertAdjacentHTML('beforeend', arrowSVG(mv.slice(0, 2), mv.slice(2, 4), flip, '#26c2a3'));
       }
     }
     function paintAnalysis() {
@@ -564,15 +672,17 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       const grid = panel.querySelector('.rookery .grid8');
       if (!grid) return;
       const ply = activePly();
-      const vm = isScrubbing() ? buildViewMatch(match, ply) : match;
-      paint(grid, vm, isScrubbing() ? null : selected, { showLegal: prefs.showLegal, showLast: prefs.showLast });
+      const vm = isScrubbing() || retryingMistake() ? buildViewMatch(match, ply) : match;
+      paint(grid, vm, (isScrubbing() && !retryingMistake()) ? null : selected, { showLegal: prefs.showLegal, showLast: prefs.showLast });
       paintClocks();
-      paintEval();
+      if (review) paintEval();
       paintArrow();
       paintAnalysis();
       paintNotation();
       const name = match.turn === 'w' ? 'White' : 'Black';
-      panel.querySelector('.rookery strong').textContent = match.result || (error ? 'Bot unavailable' :
+      panel.querySelector('.rookery strong').textContent = retryingMistake()
+        ? `Retry mistake ${retryIdx + 1}/${review.summary.keyMoments.length}`
+        : match.result || (error ? 'Bot unavailable' :
         isScrubbing() ? `Viewing move ${ply}/${match.moves.length}` :
         name + (cpu() ? ` (${botLevel.name}) is thinking…` : ' to move') + (match.game.isCheck() ? ' · check' : ''));
       const openEl = panel.querySelector('.rookery .opening');
@@ -581,7 +691,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
         openEl.textContent = op ? `${op.eco} · ${op.name}` : '';
       }
       const noteEl = panel.querySelector('.rookery .note');
-      if (noteEl) noteEl.textContent = reviewing ? reviewProg : note;
+      if (noteEl) noteEl.textContent = reviewing ? reviewProg : retryingMistake() ? retryFeedback : note;
       grid.inert = locked() || reviewing;
       for (const cell of grid.children) cell.disabled = grid.inert;
       for (const c of ['w', 'b']) {
@@ -589,14 +699,22 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
         if (capEl) capEl.innerHTML = capturesHTML(vm, c);
       }
       const backBtn = panel.querySelector('.rookery [data-do="back"]');
-      if (backBtn && !confirmMode && !promotion && !pgnOpen) backBtn.textContent = selected ? 'Deselect' : 'Back';
+      if (backBtn && !confirmMode && !promotion && !pgnOpen && !retryingMistake()) backBtn.textContent = selected ? 'Deselect' : 'Back';
       const retryBtn = panel.querySelector('.rookery [data-do="retry"]');
       if (retryBtn) retryBtn.hidden = !error || !!confirmMode;
     }
     function mount() {
       const grid = panel.querySelector('.rookery .grid8');
       if (closed || !grid) return;
-      bindBoard(grid, choose, movable);
+      bindBoard(grid, choose, (s) => prefs.inputMode !== 'click' && movable(s));
+      const graph = panel.querySelector('.rookery .evalGraph');
+      if (graph && review) {
+        graph.onclick = (ev) => {
+          const rect = graph.getBoundingClientRect();
+          const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+          scrubTo(Math.round(frac * review.entries.length));
+        };
+      }
       refresh();
       if (confirmMode || promotion) panel.querySelector('.rookery .tools button:not([hidden])')?.focus();
     }
@@ -610,12 +728,20 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     }
     function reviewSummaryHTML() {
       if (!review) return '';
-      const badgeList = (c) => ['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder']
+      const order = ['brilliant', 'great', 'best', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+      const badgeList = (c) => order
         .filter(k => review.summary[c].counts[k])
         .map(k => `<span style="color:${BADGES[k].color}">${BADGES[k].mark} ${review.summary[c].counts[k]}</span>`).join(' ');
-      return `<div class="reviewBox">
+      const ph = (s, k) => s.phases[k] === null ? '—' : `${s.phases[k]}%`;
+      const curEntry = activePly() > 0 ? review.entries[activePly() - 1] : null;
+      const coachHTML = curEntry?.coach ? `<div class="coach">${escHTML(curEntry.coach)}</div>` : '';
+      return `${coachHTML}<div class="reviewBox">
         <div class="acc"><span>White ${review.summary.w.accuracy}%</span><span>Black ${review.summary.b.accuracy}%</span></div>
-        <div style="display:flex;justify-content:space-between;font-size:12px"><span>${badgeList('w') || 'Clean'}</span><span>${badgeList('b') || 'Clean'}</span></div>
+        <div class="ratings"><span>Est. Rating ~${review.summary.w.rating}</span><span>Est. Rating ~${review.summary.b.rating}</span></div>
+        <div class="phases"><span>Op ${ph(review.summary.w,'opening')} / ${ph(review.summary.b,'opening')}</span><span>Mid ${ph(review.summary.w,'middlegame')} / ${ph(review.summary.b,'middlegame')}</span><span>End ${ph(review.summary.w,'endgame')} / ${ph(review.summary.b,'endgame')}</span></div>
+        <div class="badges"><span>${badgeList('w') || 'Clean'}</span><span>${badgeList('b') || 'Clean'}</span></div>
+        ${evalGraphSVG(review.entries, activePly())}
+        ${review.summary.keyMoments.length ? `<div class="tools">${btn(retryingMistake() ? 'Next mistake' : `Retry mistakes (${review.summary.keyMoments.length})`, 'retryMistake', undefined, 'main')}${retryingMistake() ? btn('Exit retry', 'exitRetry') : ''}</div>` : ''}
       </div>`;
     }
     function pgnDrawerHTML() {
@@ -634,20 +760,24 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
         const topColor = flip ? 'w' : 'b';
         const botColor = flip ? 'b' : 'w';
         const over = !!match.result;
+        const evalBarHTML = review
+          ? `<div class="evalBar ${flip ? 'flip' : ''}"><div class="evalFill"></div><span class="evalNum">0.0</span></div>`
+          : '';
         const controls = confirmMode === 'leave' ? btn('Keep playing', 'back') + btn('Leave game', 'leave')
           : confirmMode === 'resign' ? btn('Cancel', 'back') + btn('Confirm resign', 'confirmResign')
           : confirmMode === 'draw' ? btn('Decline', 'back') + btn('Accept draw', 'acceptDraw')
           : promotion ? ['Queen','Rook','Bishop','Knight'].map((p,i)=>btn(p,'promote','qrbn'[i])).join('') + btn('Cancel','back')
-          : over ? btn('Rematch', 'rematch', undefined, 'main') + (match.moves.length ? btn(reviewing ? 'Cancel review' : 'Review', 'review') : '') + btn(analyzing ? 'Hide lines' : 'Analyze', 'analyze') + btn('PGN/FEN', 'pgn') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn('Flip', 'flip') + btn(theme(), 'theme') + btn('Back', 'leave')
-          : (match.moves.length ? btn('Undo', 'undo') + btn('Draw', 'draw') + btn('Resign', 'resign') : '') +
+          : over ? btn('Rematch', 'rematch', undefined, 'main') + (match.moves.length ? btn(reviewing ? 'Cancel review' : (review ? 'Re-review' : 'Review'), 'review') : '') + btn(analyzing ? 'Hide lines' : 'Analyze', 'analyze') + btn('PGN/FEN', 'pgn') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn('Flip', 'flip') + btn(theme(), 'theme') + btn('Back', 'leave')
+          : (match.moves.length && canTakeback() ? btn('Undo', 'undo') : '') +
+            (match.moves.length ? btn('Draw', 'draw') + btn('Resign', 'resign') : '') +
             btn(analyzing ? 'Hide lines' : 'Analyze', 'analyze') +
             btn('PGN/FEN', 'pgn') +
             btn(prefs.is3d ? '2D' : '3D', 'view') +
             btn('Flip', 'flip') + btn(theme(), 'theme') + btn(selected ? 'Deselect' : 'Back', 'back');
-        return [`${style}<section class="rookery ${lagoon?'lagoon':''} ${prefs.is3d?'is3d':''}">
+        return [`${style}<section class="rookery ${lagoon?'lagoon':''} ${prefs.is3d?'is3d':''} ${prefs.coords==='outside'?'coordsOut':''}">
           <div class="boardWrap">
-            <div class="evalBar ${flip ? 'flip' : ''}"><div class="evalFill"></div><span class="evalNum">0.0</span></div>
-            <div class="gridWrap"><div class="grid8">${boardHTML(flip, { coords: prefs.coords })}</div></div>
+            ${evalBarHTML}
+            <div class="gridWrap"><div class="grid8">${boardHTML(flip, { coords: prefs.coords !== 'off' })}</div></div>
           </div>
           <aside><small>CHESS ${prefs.is3d ? '3D' : '2D'}  /  ${bot ? `${botLevel.short} · ${tc().label}` : `Local 2P · ${tc().label}`}</small>
           <small class="opening" style="color:#d6c7e5;min-height:14px"></small>
@@ -675,6 +805,8 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
             confirmResign,
             analyze: toggleAnalyze,
             review: () => { if (reviewing) { reviewCancel = true; engine?.cancel(); reviewing = false; draw(); } else runReview(); },
+            retryMistake: () => startRetryMistake(retryingMistake() ? retryIdx + 1 : 0),
+            exitRetry: () => { retryIdx = -1; retryFeedback = ''; draw(); },
             pgn: () => { pgnOpen = !pgnOpen; draw(); },
             closePgn: () => { pgnOpen = false; draw(); },
             loadFen: () => {
