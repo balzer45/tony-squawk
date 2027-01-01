@@ -9,6 +9,7 @@ import { BIOMES } from '../core/data.js';
 import { HOMES, Jukebox, TUNES } from './tunes.js';
 import { WARP } from '../track/tour.js';
 import { Foley } from './foley.js';
+import { LOCAL_DESKTOP } from '../ui/phone.js';
 /** How far to turn a recording up or down, so that everybody in the story is about equally loud. Loud peaks may only just reach the top. */
 export function loudness(d) { let peak = 0, sum = 0, n = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.01) { sum += a * a; n++; } } return n ? Math.min(4, 0.17 / Math.sqrt(sum / n), 1.25 / peak) : 1; }
 /** The volume sliders. Each is a share of the normal mix: 1 is how the game is meant to sound. */
@@ -115,12 +116,18 @@ export class GameAudio {
   /** Bring the band down while somebody talks. */
   /** The recorded voices: loads packed binary index (packs.json) for static hosts, falling back to list.json. */
   async voicesFrom(dir = 'data/voice/') {
-    this.dir = dir; this.clips = new Map(); this.packIndex = null;
+    this.dir = dir; this.clips = new Map(); this.packIndex = null; this.packFiles = null;
     this.has = (id) => this.spoken !== false && !!id && (this.known.has(id) || this.babbles.has(id) || this.liveLines.has(id));
     this.known = new Set();
     try {
       const pr = await fetch(`${dir}packs.json`);
-      if (pr.ok) { this.packIndex = await pr.json(); this.known = new Set(Object.keys(this.packIndex)); return; }
+      if (pr.ok) {
+        const raw = await pr.json();
+        this.packFiles = Array.isArray(raw?.packs) ? raw.packs : null;
+        this.packIndex = raw?.entries && typeof raw.entries === 'object' ? raw.entries : raw;
+        this.known = new Set(Object.keys(this.packIndex));
+        return;
+      }
     } catch { /* fall back to list.json */ }
     try { const r = await fetch(`${dir}list.json`); if (r.ok) this.known = new Set(await r.json()); } catch { /* none recorded: everybody chirps */ }
   }
@@ -129,7 +136,8 @@ export class GameAudio {
     const entry = this.packIndex?.[id];
     if (entry) {
       const [p, off, len] = entry;
-      const url = `${this.dir}pack-${String(p).padStart(2, '0')}.bin`;
+      const file = this.packFiles?.[p] ?? `pack-${String(p).padStart(2, '0')}.bin`;
+      const url = `${this.dir}${file}`;
       const r = await fetch(url, { headers: { Range: `bytes=${off}-${off + len - 1}` } });
       if (!r.ok) throw new Error(`Voice pack ${r.status}`);
       const buf = await r.arrayBuffer();
@@ -157,11 +165,13 @@ export class GameAudio {
   async makeLive({ who = 'x-rex', text, url, voice, emotion = null }) {
     const decode = async (r) => { if (!r?.ok) return null; const buf = await this.ctx.decodeAudioData(await r.arrayBuffer()); buf.level = loudness(buf.getChannelData(0)); buf.live = true; return buf; };
     if (url) { try { const b = await decode(await fetch(url)); if (b) return b; } catch { /* try live studio */ } }
-    try {
-      const hostVoice = voice ?? { blend: { bm_george: 0.65, am_michael: 0.35 }, speed: 1.02, pitch: 0, low: true, british: false };
-      const b = await decode(await fetch('/voice', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ voice: hostVoice, text: String(text ?? '').slice(0, 240), emotion }) }));
-      if (b) return b;
-    } catch { /* studio not running */ }
+    if (LOCAL_DESKTOP) {
+      try {
+        const hostVoice = voice ?? { blend: { bm_george: 0.65, am_michael: 0.35 }, speed: 1.02, pitch: 0, low: true, british: false };
+        const b = await decode(await fetch('/voice', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ voice: hostVoice, text: String(text ?? '').slice(0, 240), emotion }) }));
+        if (b) return b;
+      } catch { /* studio not running */ }
+    }
     const bank = await this.syllables([who, text]), x = bank ? stitch(text, chatterOf(who), bank) : babble(text, beakOf(who)), buf = this.ctx.createBuffer(1, x.length, 24000);
     buf.getChannelData(0).set(x); buf.level = loudness(x); buf.live = false; return buf;
   }

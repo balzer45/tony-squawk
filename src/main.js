@@ -60,7 +60,7 @@ import { createHang } from './hangout/menu.js';
 import { birdOf, racerOf, relation, setBonds } from './game/bonds.js';
 import { createResort } from './resort/menu.js';
 import { canFull, keepFull } from './ui/fullscreen.js';
-import { PHONE, edges, firstGraphics, iconTip, settleIn } from './ui/phone.js';
+import { LOCAL_DESKTOP, PHONE, edges, firstGraphics, iconTip, settleIn } from './ui/phone.js';
 import { loadWheels } from './motor/wheelTune.js';
 import { restWheel } from './input/force.js';
 import { createHoopsPause } from './party/hoopsPause.js';
@@ -221,12 +221,12 @@ const dots = (v) => { const k = Math.min(devicePixelRatio, SHARPEST) * v; return
 }, GRAPHICS = Object.assign({}, ...Object.values(GROUPS)), WORK = ['Costs no speed.', 'Easy work for the graphics chip.', 'Some work for the graphics chip.', 'Hard work for the graphics chip. Lower this first if the game is slow.'];
 const chip = renderer.getContext ? chipOf(renderer.getContext()) : { name: 'the graphics chip', soft: false };   // a WebGPU renderer has no WebGL context to ask; the ?gpu log names its adapter instead
 const SLOW_CHIP = 'This browser is not using a graphics chip, so the game will be slow. Turn on hardware acceleration (graphics acceleration) in the browser\'s settings, then restart it.';
-const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => (k !== 'voices' || audio.known?.size) && (!['crier', 'ownVoices'].includes(k) || crier.there) && (k !== 'chat' || ['ready', 'on'].includes(talk.info.state))).map(([k, v]) => choice(k, v)).join('');
+const choice = (k, [name, all, f]) => optRow(name, f(settings[k]), 'opt', k, all.length < 3 && k !== 'split' && k !== 'court'), list = (o) => Object.entries(o).filter(([k]) => (k !== 'voices' || audio.known?.size) && (!['crier', 'ownVoices'].includes(k) || (LOCAL_DESKTOP && crier.there)) && (k !== 'chat' || (LOCAL_DESKTOP && ['ready', 'on'].includes(talk.info.state)))).map(([k, v]) => choice(k, v)).join('');
 /** The volume sliders. Left and right move the one under the highlight, and each plays a taste of itself. */
 const share = (k) => `${Math.round(settings.levels[k] * 100)}%`, soundList = () => `<p class="hint" style="margin:10px 0 0">100% is the normal mix.${settings.sound ? '' : ' Sound is switched off at the moment.'}</p>${Object.entries(VOLUMES).map(([k, name]) => `<label class="dial"><span>${name} <b data-share="${k}">${share(k)}</b></span><input type="range" data-level="${k}" min="0" max="${LOUDEST * 100}" step="5" value="${Math.round(settings.levels[k] * 100)}" aria-label="${name} volume"></label>`).join('')}<div class="stack" style="margin-top:12px">${btn('Back to the normal mix', 'opt', 'levels')}</div>`;
 const HANG_KEYS = ['pvp', 'pvpMelee', 'pvpGuns', 'police', 'brawlAI', 'fightCam', 'bonds', 'gore', 'gpsVoice', 'films', 'chat', 'pirates'];
 const hangOptionList = () => `<div class="stack">${list(Object.fromEntries(HANG_KEYS.filter((k) => k in OPTIONS).map((k) => [k, OPTIONS[k]])))}</div>`;
-const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}${['ready', 'on'].includes(talk.info.state) ? btn('Delete the language model for typed talks', 'opt', 'chatgone') : ''}</div>
+const optionList = () => `<div class="stack">${optRow('Graphics', NAMES[presetOf(settings)], 'opt', 'gfx')}${list(OPTIONS)}${triggerOption()}${LOCAL_DESKTOP && ['ready', 'on'].includes(talk.info.state) ? btn('Delete the language model for typed talks', 'opt', 'chatgone') : ''}</div>
   <details><summary>Volume</summary>${soundList()}</details>
   <div class="stack" style="margin-top:10px">${btn('Advanced graphics', 'opt', 'gfxall')}</div>`;
 /** Every part of the picture on one page. It opens from any list of options and goes back to the same place. */
@@ -562,7 +562,7 @@ function finish() {
     show(() => [`<section class="card"><h2>Race finished</h2><p>The results page could not be drawn, but the race counts.</p><div class="stack">${btn('Continue', 'on', undefined, 'main')}${L ? btn('Leave the LAN game', 'quit') : btn('Main menu', 'menu')}</div></section>`, { on: () => (ses?.race?.back ? ses.race.back() : camp ? campaign('board') : ses?.party || L ? menu() : quickMenu()), quit: () => L.quit(), menu: () => menu() }]); }
 }
 /** back: again, after the garage. told: what the LAN host made of the race, at a guest. */
-const crier = createCrier(audio, { on: () => settings.crier !== false && settings.voices, seek: () => settings.voices && (settings.crier !== false || settings.ownVoices !== false) }), birdVoices = createBirdVoices(audio, { on: () => settings.ownVoices !== false && settings.voices && crier.there }), talk = createTalk({ on: () => settings.chat !== false }); audio.birds = birdVoices;
+const crier = createCrier(audio, { on: () => LOCAL_DESKTOP && settings.crier !== false && settings.voices, seek: () => LOCAL_DESKTOP && settings.voices && (settings.crier !== false || settings.ownVoices !== false) }), birdVoices = createBirdVoices(audio, { on: () => LOCAL_DESKTOP && settings.ownVoices !== false && settings.voices && crier.there }), talk = createTalk({ on: () => LOCAL_DESKTOP && settings.chat !== false }); audio.birds = birdVoices;
 const pep = createPep({ save: () => save, settings, audio, persist: () => side(persist), money, esc });
 function results(back = false, told = null) {
   if (!back) side(() => pep.note(ses));

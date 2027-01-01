@@ -1,6 +1,11 @@
 // What a phone or tablet needs: the picture runs to the edges of the glass while words and dials stay clear of the notch, the screen stays awake, and the ring switch does not mute the game.
 const ask = (q) => !!globalThis.matchMedia?.(q).matches;
 export const PHONE = (globalThis.navigator?.maxTouchPoints ?? 0) > 1 && ask('(pointer: coarse)') && !ask('(any-pointer: fine)');
+/** Running locally on a desktop machine (Electron app or local game server, not a phone or hosted web build). */
+export const LOCAL_DESKTOP = !PHONE && (
+  /Electron/i.test(globalThis.navigator?.userAgent ?? '') ||
+  ['localhost', '127.0.0.1', '[::1]', '::1'].includes(globalThis.location?.hostname ?? '')
+);
 /** Opened from its icon on the home screen, so without the browser's bars. */
 export const fromIcon = () => !!globalThis.navigator?.standalone || ask('(display-mode: standalone)') || ask('(display-mode: fullscreen)');
 /** Page pixels at the left and right that the notch and the round corners may cover. */
