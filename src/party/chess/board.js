@@ -154,13 +154,13 @@ export function bindBoard(grid, choose, movable) {
     if (!suppress && Math.hypot(x, y) < 5) return;
     if (!suppress) { suppress = true; choose(drag.cell.dataset.square, true); }
     drag.cell.style.zIndex = 3;
-    const zoom = drag.cell.getBoundingClientRect().width / drag.cell.offsetWidth;
-    drag.cell.lastElementChild.style.transform = `translate(${x / zoom}px,${y / zoom}px)`;
+    const zoom = drag.cell.getBoundingClientRect().width / (drag.cell.offsetWidth || 1);
+    drag.cell.lastElementChild.style.translate = `${x / zoom}px ${y / zoom}px`;
   };
   grid.onpointerup = grid.onpointercancel = grid.onlostpointercapture = e => {
     if (drag?.id !== e.pointerId) return;
     const { cell } = drag; drag = null;
-    cell.style.zIndex = ''; cell.lastElementChild.style.transform = '';
+    cell.style.zIndex = ''; cell.lastElementChild.style.translate = '';
     const to = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-square]');
     if (suppress && e.type === 'pointerup' && to && grid.contains(to) && to !== cell) choose(to.dataset.square);
   };

@@ -2,19 +2,19 @@ export const style = `<style>
 #panel:has(.rookery){padding:0;display:block;background:#1c122b}
 .rookery{--light:#f9ddb2;--dark:#b16752;display:flex;justify-content:center;align-items:center;gap:18px;padding:12px;min-height:calc(100 * var(--vh));background:radial-gradient(ellipse at 12% 10%,#493359,transparent 65%),#1c122b;color:#fff2da}
 .rookery.lagoon{--light:#d8edda;--dark:#478789}
-.rookery .boardWrap{position:relative;display:flex;align-items:stretch;gap:10px;width:min(66%,calc(100 * var(--vh) - 32px));max-width:760px}
+.rookery .boardWrap{position:relative;z-index:1;display:flex;align-items:stretch;gap:10px;width:min(66%,calc(100 * var(--vh) - 32px));max-width:760px}
 .rookery .evalBar{position:relative;width:24px;flex:0 0 24px;border-radius:6px;overflow:hidden;background:#261a36;border:2px solid #352241;box-shadow:0 0 0 1px #ffbc7177}
 .rookery .evalFill{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fff4df;transition:height .28s ease}
 .rookery .evalBar.flip .evalFill{bottom:auto;top:0}
 .rookery .evalNum{position:absolute;left:0;right:0;top:4px;font:700 9px/1 sans-serif;text-align:center;color:#fff2da;text-shadow:0 1px 2px #000}
 .rookery .evalBar.whiteLead .evalNum{top:auto;bottom:4px;color:#261a36;text-shadow:none}
-.rookery .gridWrap{position:relative;flex:1;aspect-ratio:1;perspective:980px;transform-style:preserve-3d}
+.rookery .gridWrap{position:relative;z-index:1;flex:1;aspect-ratio:1;perspective:980px}
 .rookery .grid8{position:relative;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%;box-shadow:0 0 0 5px #352241,0 0 0 7px #ffbc71;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .28s ease,box-shadow .28s ease;transform-style:preserve-3d}
 .rookery.is3d .gridWrap{padding:8px 0 26px}
 .rookery.is3d .grid8{transform:rotateX(34deg) scale(0.95);transform-origin:50% 62%;box-shadow:0 0 0 5px #352241,0 0 0 7px #ffbc71,0 13px 0 #3a2346,0 19px 0 #24152e,0 32px 44px #000000b8}
 .rookery.is3d .hintArrow{transform:rotateX(34deg) scale(0.95);transform-origin:50% 62%}
 .rookery .hintArrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;transition:transform .28s ease}
-.rookery button.sq{position:relative;display:block;min-height:0;min-width:0;border-radius:0;padding:0;background:var(--light);box-shadow:none;transform:none;color:var(--dark);outline:none;transform-style:preserve-3d}
+.rookery button.sq{position:relative;display:block;min-height:0;min-width:0;border-radius:0;padding:0;background:var(--light);box-shadow:none;transform:none;color:var(--dark);outline:none;cursor:pointer;transform-style:preserve-3d}
 .rookery .sq.dark{background:var(--dark);color:var(--light)}
 .rookery .sq.recent{background:color-mix(in srgb,var(--light),#ffc600 54%);color:#633b38}
 .rookery .sq.dark.recent{background:#dca238}
