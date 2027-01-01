@@ -1,7 +1,7 @@
 // The buttons of The Beakiful Game. What they do depends on who has the ball. Hold a kick to give it more, let go to kick; press it before the ball arrives and it goes first time.
-import { MOODS, dir, far, holder, having, passTo, restart, strike, tackle } from './pitch.js';
+import { MOODS, bench, dir, far, holder, having, passTo, restart, strike, tackle } from './pitch.js';
 
-const { hypot: hyp, abs, min, sin, cos, atan2 } = Math, KEYS = ['jump', 'circle', 'sq', 'tri', 'l1', 'r1', 'du', 'dd', 'r3'], KICKS = { jump: 'pass', tri: 'thru', sq: 'lob', circle: 'shot' }, SECS = { pass: 0.55, thru: 0.7, lob: 0.8, shot: 0.75 };
+const { hypot: hyp, abs, min, sin, cos, atan2 } = Math, KEYS = ['jump', 'circle', 'sq', 'tri', 'l1', 'r1', 'l2', 'du', 'dd', 'r3'], KICKS = { jump: 'pass', tri: 'thru', sq: 'lob', circle: 'shot' }, SECS = { pass: 0.55, thru: 0.7, lob: 0.8, shot: 0.75 };
 /** A player's hands move to another bird of the same team. */
 export function pilot(s, from, to) { if (from.solo || !to || from === to || from.human < 0 || to.human >= 0 || from.team !== to.team || to.out) return false; to.human = to.pilot = from.human; from.human = from.pilot = -1; to.inp = from.inp; to.was = { ...from.was }; to.latch = from.latch; from.latch = false; to.held = { ...to.held, l3: from.held.l3 }; to.chg = null; from.chg = from.plan = null; from.shield = from.contain = false; to.since = s.time; return true; }
 /** The nearest player of a team who may change birds and does not have the ball. */
@@ -17,6 +17,7 @@ export function hands(s, b, dt) {
   const p = b.inp ?? {}, W = b.was, tap = {}, o = s.ball, h = holder(s), has = h === b, Q = s.play === 'set' && s.set.id === b.id ? s.set : null; for (const k of KEYS) { tap[k] = !!p[k] && !W[k]; W[k] = !!p[k]; }
   const m = hyp(p.ax ?? 0, p.ay ?? 0); let flick = null; if (m > 0.6) { if (!W.rs) { W.rs = true; const x = p.ax / m, y = p.ay / m, S = sin(b.view), C = cos(b.view); flick = [S * y - C * x, C * y + S * x]; } } else if (m < 0.35) W.rs = false; b.shield = false; b.contain = false;
   if (tap.r3) { s.zoom = (s.zoom + 1) % 3; } if (tap.du || tap.dd) { const t = b.team, n = Math.max(0, min(4, s.mood[t] + (tap.du ? 1 : -1))); if (n !== s.mood[t]) { s.mood[t] = n; s.say(b, MOODS[n][0], '#7fdcff'); } }
+  if (tap.l2 && s.play !== 'live' && !b.solo) bench(s, b);   // at a stoppage the bench is one press away, and never while the ball is in play
   if (s.play === 'dead') { b.chg = null; return; } const ax = p.wx ?? 0, az = p.wz ?? 0, stick = hyp(ax, az);
   if (Q) {
     if (stick > 0.3 && Q.k !== 'pen') { const now = atan2(Q.ax, Q.az), to = atan2(ax, az), turn = atan2(sin(to - now), cos(to - now)), a = now + Math.max(-2.6 * dt, min(2.6 * dt, turn)), inX = Q.x + sin(a) * 3, inZ = Q.z + cos(a) * 3; if (abs(inX) < s.F.HL + 0.2 && abs(inZ) < s.F.HW + 0.2) { Q.ax = sin(a); Q.az = cos(a); } }

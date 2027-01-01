@@ -9,6 +9,8 @@ import { readPad } from './flootPads.js';
 import { hands, pilot, spare } from './pitchPads.js';
 import { clears, containTo, crowdIn, legs, steerTo, think } from './pitchMind.js';
 import { athlete, bodyGait } from './sportBuild.js';
+import { SPORTS } from './sportKinds.js';
+import { autoPick, choices, energyOf, legs as legsOf, load, playerLabel, prepare, recover, rotate, touch as touchOf } from './sportRotation.js';
 
 /** How tall and long each job is, in inches, and how heavily it is built. The keeper is the biggest, the forwards the lightest and quickest off the mark. */
 export const BUILDS = { GK: [75, 80, 1.12], DF: [73, 78, 1.08], MF: [72, 77, 0.99], FW: [71, 76, 0.95] };
@@ -17,6 +19,8 @@ export function pitchBuild(b) {
   const role = BUILDS[b?.slot] ? b.slot : BUILDS[b?.job] ? b.job : 'MF', B = BUILDS[role], own = b?.size ?? {}, mine = b?.height ?? own.height;
   return athlete(b, role, mine ?? B[0], b?.span ?? own.span ?? B[1], b?.frame ?? own.frame ?? B[2], mine != null);
 }
+/** A stand-in is measured the first time it plays, and only then: its own frame shapes its strength, like everybody else's. */
+const shape = (b, fresh) => { if (!fresh || !b?.S) return b; b.ath = pitchBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; return b; };
 
 const { hypot: hyp, abs, sign, min, max, sqrt, exp, sin, cos, atan2, PI } = Math;
 export const BALL = 0.34, GW = 4.3, GH = 3.7, FALL = 15, ROLL = 0.42;
@@ -40,8 +44,8 @@ export const having = (s) => (s.ball.by >= 0 ? s.birds[s.ball.by].team : s.ball.
 export const inBox = (s, x, z, t) => { const d = dir(s, t); return -d * x > s.F.HL - s.F.box && -d * x < s.F.HL + 0.5 && abs(z) < s.F.wide; };
 const bell = (r) => r.next() + r.next() + r.next() - 1.5, unit = (x, z) => { const d = hyp(x, z); return d > 1e-6 ? [x / d, z / d] : [1, 0]; };
 export const shout = (s, text, color = '#ffd21f', t = 1.8, sub = '') => { s.call = { text, color, sub, until: s.time + t }; };
-/** Skills as this game reads them, around 1. */
-export const touch = (b) => b.S.reach ** 0.6 * (b.human >= 0 ? 1.05 : 0.84 + 0.26 * b.skill), finish = (b) => (b.S.grip * b.S.dash) ** 0.4 * (b.human >= 0 ? 1 : 0.78 + 0.34 * b.skill), steel = (b) => b.S.steady ** 0.7 * (b.human >= 0 ? 1.05 : 0.8 + 0.32 * b.skill);
+/** Skills as this game reads them, around 1. A spent bird has a slightly looser touch. */
+export const touch = (b) => b.S.reach ** 0.6 * (b.human >= 0 ? 1.05 : 0.84 + 0.26 * b.skill) * touchOf(b), finish = (b) => (b.S.grip * b.S.dash) ** 0.4 * (b.human >= 0 ? 1 : 0.78 + 0.34 * b.skill), steel = (b) => b.S.steady ** 0.7 * (b.human >= 0 ? 1.05 : 0.8 + 0.32 * b.skill) * legsOf(b);
 
 export const soccer = {
   name: 'The Beakiful Game', tag: 'Eleven a side', versus: true, teams: true, full: true, least: 1, squad: 22, unit: 'goals', time: 7200, biome: 'garden', style: 'poster', camera: { y: 30, z: 40, fov: 40 },
@@ -68,6 +72,8 @@ export const soccer = {
     for (const b of s.birds) Object.assign(b, { owner: b.human, pilot: b.human, who: b.id, number: b.seat ? b.seat + 1 : 1, stat: { gl: 0, as: 0, sh: 0, on: 0, ps: 0, pa: 0, tk: 0, ic: 0, sv: 0, fl: 0, yc: 0, rc: 0 }, was: {}, chg: null, plan: null, tk: null, dive: null, kickT: 0, kickK: '', trick: 0, trickX: 0, trickZ: 0, trickT: 0, shield: false, contain: false, go: { x: 0, z: 0 }, run: null, call: 0, lost: 0, n: -1, dT: -1, dS: 1, dY: 0, lT: -1, lS: false, fallen: 0, joy: 0, spot: null });
     s.team = [0, 1].map(() => ({ sh: 0, on: 0, ps: 0, pa: 0, cor: 0, fl: 0, off: 0, have: 0, yc: 0, rc: 0, sv: 0 })); s.mood = [2, 2]; s.rush = [0, 0]; s.help = [0, 0]; s.offs = []; s.feed = []; s.zoom = 0; s.call = null; s.set = null; s.next = null; s.cut = 1; s.shotAt = -9; s.shooter = -1; s.kicks = 0; s.wall = []; s.pens = null; s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); for (const b of s.birds) { b.ath = pitchBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; }
     s.ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0, bend: 0, by: -1, hand: false, to: -1, tx: 0, tz: 0, last: -1, prev: -1, kt: -9, n: 0, shot: false, roll: 0, throwIn: false }; s.first = s.rng.int(0, 1); if (o.what === 'pens') shootout(s); else ready(s, { k: 'kickoff', team: s.first, x: 0, z: 0 });
+    for (const b of s.birds) b.position = lg && s.side[b.team]?.length === 11 && Number.isInteger(b.slot) ? SPORTS.pitch.slots[b.slot] ?? b.job : b.job;   /* a league lists the place; the formation only says where to stand */
+    prepare(s, 'pitch', lg?.bench ?? lg?.reserves);   // who is on each bench, after the sides and the places are known
   },
   own(s, b, inp, dt) {
     for (const k of ['kickT', 'trickT', 'lost', 'call', 'joy', 'trapT', 'bumpT']) if (b[k] > 0) b[k] -= dt; if (b.fallen > 0) { b.fallen -= dt; b.vx *= 0.92; b.vz *= 0.92; b.x += b.vx * dt; b.z += b.vz * dt; b.speed = 0; if (b.fallen <= 0) b.stun = max(b.stun, 0.2); return; }
@@ -84,12 +90,15 @@ export const soccer = {
     think(s, dt); if (s.play === 'live') { roll(s, dt); if (s.pens && s.play === 'live' && s.t > 2.4) penDone(s, false); if (s.play === 'live') { meet(s, dt); robbing(s, dt); ref(s, dt); const h = having(s); if (h >= 0) s.team[h].have += dt; } }
     else if (s.play === 'set') waiting(s, dt); else dead(s, dt);
     if (!s.pens && (s.play === 'live' || (s.play === 'set' && s.set.k !== 'kickoff'))) s.clock += dt;
+    const share = dt * 0.75 / Math.max(60, s.len * 2);   // a whole match costs three quarters of a tank, so the last third is where the bench matters
+    for (const b of s.birds) if (!b.out) load(b, share * (b.sprint ? 1.9 : b.stun > 0 || b.fallen > 0 ? 0.2 : 0.9));
+    for (const L of s.reserves ?? []) for (const row of L) recover(row, share * 1.25);   // the bench gets it back while it watches
     if (o.by >= 0 && !o.hand) o.to = -1; for (const b of s.birds) b.score = s.goals[b.team];
   },
   sheet(s) {
-    const T = s.team, all = T[0].have + T[1].have || 1, row = (n, f) => ({ cells: [n, f(T[0], 0), f(T[1], 1)] }), P = [...s.birds, ...(s.gone ?? [])].filter((b) => b.stat.gl || b.stat.as || b.stat.sh || b.stat.sv || b.stat.tk > 1 || b.owner >= 0).sort((a, b) => markOf(b) - markOf(a)).slice(0, 12);
+    const T = s.team, all = T[0].have + T[1].have || 1, row = (n, f) => ({ cells: [n, f(T[0], 0), f(T[1], 1)] }), warm = (s.reserves ?? []).flatMap((L, t) => L.map((q) => ({ ...q, team: t, owner: -1, played: !!q.stat }))), P = [...s.birds, ...(s.gone ?? []), ...warm].filter((b) => b.stat && (b.played || b.stat.gl || b.stat.as || b.stat.sh || b.stat.sv || b.stat.tk > 1 || b.stat.ps > 0 || b.owner >= 0)).sort((a, b) => markOf(b) - markOf(a) || (a.owner >= 0 ? -1 : 1)).slice(0, 14);
     return [{ title: 'The match', heads: ['', sideName(s, 0), sideName(s, 1)], rows: [row('Goals', (q, t) => `${s.goals[t]}${s.pens ? ` (${s.pens.n[t]})` : ''}`), row('Shots', (q) => q.sh), row('On target', (q) => q.on), row('Possession', (q) => `${Math.round((q.have / all) * 100)}%`), row('Passes that arrived', (q) => `${q.ps} of ${q.pa}`), row('Corners', (q) => q.cor), row('Fouls', (q) => q.fl), row('Offside', (q) => q.off), row('Cards', (q) => `${q.yc} yellow${q.rc ? `, ${q.rc} red` : ''}`)] },
-      { title: 'Flamingos', heads: ['Flamingo', 'Mark', 'Goals', 'Assists', 'Shots', 'Passes', 'Tackles', 'Saves'], rows: P.map((b) => ({ me: b.owner >= 0, colors: [hue(s, b.team)], cells: [b.name, markOf(b).toFixed(1), b.stat.gl, b.stat.as, b.stat.sh, `${b.stat.ps} of ${b.stat.pa}`, b.stat.tk + b.stat.ic, b.stat.sv] })) }];
+      { title: 'Flamingos', heads: ['Flamingo', 'Mark', 'Goals', 'Assists', 'Shots', 'Passes', 'Tackles', 'Saves'], rows: P.map((b) => ({ me: b.owner >= 0, colors: [hue(s, b.team)], cells: [playerLabel(b, b.position, 26), markOf(b).toFixed(1), b.stat.gl, b.stat.as, b.stat.sh, `${b.stat.ps} of ${b.stat.pa}`, b.stat.tk + b.stat.ic, b.stat.sv] })) }];
   },
 };
 const STILL = { jump: false, dash: false };
@@ -97,7 +106,7 @@ export const winner = (s) => { const [a, b] = s.goals; if (a !== b) return a > b
 /** A mark out of ten, the way the papers give them. */
 export const markOf = (b) => { const q = b.stat; return clamp(6 + q.gl * 1.1 + q.as * 0.7 + q.on * 0.12 + (q.tk + q.ic) * 0.12 + q.sv * 0.3 + q.ps * 0.02 - (q.pa - q.ps) * 0.05 - q.fl * 0.15 - q.yc * 0.4 - q.rc * 1.5, 3, 10); };
 const lineOf = (q) => [q.gl ? `${q.gl} goal${q.gl > 1 ? 's' : ''}` : '', q.as ? `${q.as} assist${q.as > 1 ? 's' : ''}` : '', q.sv ? `${q.sv} save${q.sv > 1 ? 's' : ''}` : '', q.sh && !q.gl ? `${q.sh} shot${q.sh > 1 ? 's' : ''}` : '', q.tk + q.ic ? `${q.tk + q.ic} ball${q.tk + q.ic > 1 ? 's' : ''} won` : ''].filter(Boolean).slice(0, 2).join(', ') || `${q.ps} pass${q.ps === 1 ? '' : 'es'}`;
-const gait = (s, b, has) => { if (b.seat === 0 && s.ball.shot && s.ball.by < 0) return 0.34; const tired = 1 - 0.07 * clamp((s.clock + (s.half - 1) * s.len) / (s.len * 2), 0, 1) / b.S.tank; return (b.human >= 0 ? 1.0 : legs(b)) * tired * (has ? (b.shield ? 0.45 : b.zip > 0.5 ? 0.93 : 0.9) : b.contain ? 0.72 : b.chg && has ? 0.8 : 1); };
+const gait = (s, b, has) => { if (b.seat === 0 && s.ball.shot && s.ball.by < 0) return 0.34; const tired = 1 - 0.07 * clamp((s.clock + (s.half - 1) * s.len) / (s.len * 2), 0, 1) / b.S.tank; return (b.human >= 0 ? 1.0 : legs(b)) * legsOf(b) * tired * (has ? (b.shield ? 0.45 : b.zip > 0.5 ? 0.93 : 0.9) : b.contain ? 0.72 : b.chg && has ? 0.8 : 1); };
 /** Nobody but the taker may stand near a ball that is waiting. */
 function apart(s, b, Q) { const own = b.team === Q.team, r = Q.k === 'pen' ? s.F.ring : own ? 1.6 : Q.k === 'throw' ? 3 : s.F.ring; if (Q.k === 'pen' && b === keeper(s, 1 - Q.team)) return; const dx = b.x - Q.x, dz = b.z - Q.z, d = hyp(dx, dz); if (d < r) { const [x, z] = d > 0.01 ? [dx / d, dz / d] : [1, 0]; b.x = Q.x + x * r; b.z = Q.z + z * r; } const w = dir(s, b.team); if (Q.k === 'kickoff') { if (b.x * w > -0.5) b.x = -0.5 * w; } if (Q.k === 'goal' && !own && inBox(s, b.x, b.z, Q.team)) b.x = -dir(s, Q.team) * (s.F.HL - s.F.box - 0.3); if (Q.k === 'pen') { const e = dir(s, Q.team); if (b.x * e > s.F.HL - s.F.box - 0.4) b.x = e * (s.F.HL - s.F.box - 0.4); } }
 
@@ -110,7 +119,7 @@ const maps = new WeakMap();
 /** Where a free ball will be over the next three seconds: [{ x, y, z, t }], worked out anew after every touch and every tenth of a second. */
 export function path(s) { const o = s.ball, had = maps.get(s); if (had && had.n === o.n && s.time - had.at < 0.1) return had.L; const q = { x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, bend: o.bend }, L = [{ x: q.x, y: q.y, z: q.z, t: 0 }]; for (let i = 1; i <= 60; i++) { fly(q, 0.05); L.push({ x: q.x, y: q.y, z: q.z, t: i * 0.05 }); } maps.set(s, { n: o.n, at: s.time, L }); return L; }
 /** Where and when a bird can get to a free ball first. */
-export function reachAt(s, b, high = 2.2) { const v = 9.6 * b.S.speed * legs(b); let best = null; for (const p of path(s)) { if (p.y > high || abs(p.x) > s.F.HL + 0.5 || abs(p.z) > s.F.HW + 0.5) continue; const d = max(0, hyp(p.x - b.x, p.z - b.z) - 0.8); if (d / v + 0.12 <= p.t) return { x: p.x, z: p.z, y: p.y, t: p.t }; best = p; } const e = best ?? path(s).at(-1); return { x: e.x, z: e.z, y: e.y, t: 0.12 + hyp(e.x - b.x, e.z - b.z) / v }; }
+export function reachAt(s, b, high = 2.2) { const v = 9.6 * b.S.speed * legs(b) * legsOf(b);   /* a tired bird is a step late to a loose ball */ let best = null; for (const p of path(s)) { if (p.y > high || abs(p.x) > s.F.HL + 0.5 || abs(p.z) > s.F.HW + 0.5) continue; const d = max(0, hyp(p.x - b.x, p.z - b.z) - 0.8); if (d / v + 0.12 <= p.t) return { x: p.x, z: p.z, y: p.y, t: p.t }; best = p; } const e = best ?? path(s).at(-1); return { x: e.x, z: e.z, y: e.y, t: 0.12 + hyp(e.x - b.x, e.z - b.z) / v }; }
 export function send(s, b, vx, vy, vz, more = {}) { const o = s.ball; if (o.last >= 0 && s.birds[o.last].team === b.team && o.last !== b.id) o.prev = o.last; else if (o.last !== b.id) o.prev = -1; if (hyp(vx, vz) > 3) s.mark('kick', o.x, o.y, o.z, { force: clamp(hyp(vx, vz) / 28, 0.15, 1) }); Object.assign(o, { vx, vy, vz, bend: 0, by: -1, hand: false, to: -1, last: b.id, kt: s.time, n: o.n + 1, shot: false, throwIn: false, ...more }); s.kicks++; b.chg = null; }
 function hug(s, b) { const o = s.ball; o.x = b.x + sin(b.psi) * 0.7; o.z = b.z + cos(b.psi) * 0.7; o.y = 1.7; o.vx = b.vx; o.vz = b.vz; o.vy = 0; }
 /** Somebody has the ball at the feet, or a keeper in the wings. */
@@ -175,6 +184,7 @@ export function lineFor(s, t) { const d = dir(s, t), L = s.side[1 - t].filter((q
 const strays = (s, b) => { if (s.set && s.play === 'set' && ['throw', 'corner', 'goal'].includes(s.set.k)) return []; const d = dir(s, b.team), line = lineFor(s, b.team) + 0.35; return mates(s, b).filter((q) => q !== b && !q.out && q.x * d > line).map((q) => q.id); };
 /** Every kick with the feet. k: pass, thru, lob, lobthru, shot, fine, chip, clear. p: how long the button was held, 0 to 1. A: { ax, az, mate, zone } the way it goes. Returns false when there is nothing to kick. */
 export function strike(s, b, k, p, A = {}, first = false) {
+  s.want = null;   /* once the ball moves, a half made change is forgotten */
   const o = s.ball, d = dir(s, b.team), F = s.F, r = s.rng, foe = near(s, b, foes(s, b)), tight = foe && foe.d < 1.9 ? 1.45 : 1, hurry = (first ? 1.35 : 1) * tight * (b.sprint ? 1.2 : 1), [fx, fz] = hyp(A.ax ?? 0, A.az ?? 0) > 0.25 ? unit(A.ax, A.az) : [sin(b.psi), cos(b.psi)]; const Q = s.play === 'set' ? s.set : null; const wob = (hurry * (Q ? 0.8 : 1)) / touch(b); b.kickT = 0.34; b.kickK = Q?.k === 'throw' ? 'throw' : 'foot'; b.shield = false;
   if (o.hand) { o.x = b.x + fx * 0.9; o.z = b.z + fz * 0.9; o.y = Q?.k === 'throw' ? 3 : k === 'pass' ? 1.6 : 0.6; } else if (o.y < 0.6) o.y = max(o.y, BALL); const from = { x: o.x, z: o.z };
   const go = (x, z, T, end, more) => { send(s, b, (x - o.x) / T, (end - o.y + 0.5 * FALL * T * T) / T, (z - o.z) / T, more); };
@@ -221,7 +231,7 @@ function foul(s, b, v, slide, back) {
   let text = pen ? 'Penalty!' : 'Free kick', color = pen ? '#ff4f5f' : '#ffd21f', sub = `Foul by ${b.name}`; if (yellow) { const out = red || b.stat.yc > 0; if (out && b.solo) { text = pen ? text : 'Last warning'; sub = `${b.name} gets one more chance`; } else if (out) { b.stat.rc++; s.team[b.team].rc++; text = 'Red card!'; color = '#ff4f5f'; sub = `${b.name} has to go`; s.sent = { id: b.id, t: s.time }; tape(s, 'red', { who: b.id }); } else { b.stat.yc++; s.team[b.team].yc++; text = pen ? text : 'Yellow card'; sub = `${b.name} is in the book`; tape(s, 'yellow', { who: b.id }); } s.card = { id: b.id, red: b.stat.rc > 0, until: s.time + 2.4 }; }
   shout(s, text, color, 2.2, sub); const e = dir(s, v.team); whistle(s, pen ? { k: 'pen', team: v.team, x: e * (s.F.HL - s.F.spot), z: 0 } : { k: 'free', team: v.team, x: clamp(v.x, -s.F.HL + 2, s.F.HL - 2), z: clamp(v.z, -s.F.HW + 1, s.F.HW - 1) }, yellow || pen ? 2.6 : 1.5);
 }
-function gone(s) { const b = s.birds[s.sent.id]; s.sent = null; if (b.human >= 0) { const m = s.side[b.team].filter((q) => q !== b && q.human < 0 && q.seat && !q.out).sort((p, q) => far(p, b) - far(q, b))[0]; if (m) pilot(s, b, m); } if (b.owner >= 0) { const m = s.birds.find((q) => q.human === b.owner); if (m && m !== b) { m.owner = b.owner; b.owner = -1; } } b.out = true; b.outAt = s.time; if (b.seat === 0) { const m = s.side[b.team].filter((q) => !q.out && q.human < 0).at(-1); if (m) { m.seat = 0; b.seat = 99; } } }
+function gone(s) { const b = s.birds[s.sent.id]; s.sent = null; if (b.human >= 0) { const m = s.side[b.team].filter((q) => q !== b && q.human < 0 && q.seat && !q.out).sort((p, q) => far(p, b) - far(q, b))[0]; if (m) pilot(s, b, m); } if (b.owner >= 0) { const m = s.birds.find((q) => q.human === b.owner); if (m && m !== b) { m.owner = b.owner; b.owner = -1; } } b.out = true; b.outAt = s.time; if (b.seat === 0) { const m = s.side[b.team].filter((q) => !q.out && q !== b && q.human < 0 && !q.solo).sort((p, q) => energyOf(q) - energyOf(p))[0] ?? s.side[b.team].filter((q) => !q.out && q !== b && q.human < 0)[0]; if (m) { m.seat = 0; m.job = 'GK'; m.position = 'GK'; b.seat = 99; } } }
 function offside(s, b) { s.offs = []; s.team[b.team].off++; shout(s, 'Offside', '#7fdcff', 1.6, b.name); tape(s, 'offside', { who: b.id }); s.mark('ring', b.x, 1.5, b.z, { color: '#7fdcff' }); whistle(s, { k: 'free', team: 1 - b.team, x: clamp(b.x, -s.F.HL + 4, s.F.HL - 4), z: b.z }, 1.3); }
 
 // ---------- keepers
@@ -250,9 +260,56 @@ const home = (s) => { for (const b of s.birds) b.human = b.pilot = b.owner; };
 /** The clock runs through stoppages too, so the referee waits for a quiet moment, never in the middle of an attack. */
 function ref(s) { if (s.pens || s.clock < s.len + (s.more ||= s.rng.range(1, 5))) return; const o = s.ball, t = having(s), hot = t >= 0 && o.x * dir(s, t) > s.F.HL * 0.45; if (hot && s.clock < s.len + s.more + 12) return; if (o.shot) return; endHalf(s); }
 function endHalf(s) { const lvl = s.goals[0] === s.goals[1], o = s.game.o ?? {}, knock = o.league ? o.league.knock : o.level === 'pens'; whistle(s, null, 2.6); s.mark('whistle', s.ball.x, 2, s.ball.z); s.mark('cheer', 0, 2, 0); if (s.half === 1) { s.stop = 'half'; shout(s, 'Half time', '#ffd21f', 2.6, `${s.goals[0]} : ${s.goals[1]}`); tape(s, 'half', {}); } else if (lvl && knock) { s.stop = 'pens'; shout(s, 'Penalties!', '#ff4f5f', 2.6, 'Nobody could settle it'); tape(s, 'pens', {}); } else { s.stop = 'end'; shout(s, 'Full time', '#ffd21f', 2.6, `${s.goals[0]} : ${s.goals[1]}`); tape(s, 'end', {}); } }
-function turnRound(s) { s.half++; s.clock = 0; s.more = 0; ready(s, { k: 'kickoff', team: 1 - s.first, x: 0, z: 0 }); }
+function turnRound(s) {
+  s.half++; s.clock = 0; s.more = 0; benchTurn(s); s.rotatedAt = 0.5;   // the interval is a stop of its own
+  ready(s, { k: 'kickoff', team: 1 - s.first, x: 0, z: 0 });
+}
+/** The most tired bird of each side makes way for the most rested stand-in of its own place, if anybody is tired. A player keeps their own bird. */
+function benchTurn(s, late = s.half === 2 && s.clock > s.len * 0.7 && Math.abs(s.goals[0] - s.goals[1]) <= 1) {
+  if (!s.reserves) return false;
+  for (const t of [0, 1]) for (const b of [...s.side[t]].filter((q) => q.human < 0 && q.owner < 0 && !q.out && !q.solo).sort((p, q) => energyOf(p) - energyOf(q))) { const row = autoPick(s, t, b, late); if (row && swap(s, t, b, row)) return true; }
+  return false;
+}
+/** How far through the match it is, 0 at the kick-off and 1 at the whistle. */
+const shareOf = (s) => clamp(((s.half - 1) * s.len + s.clock) / max(1, 2 * s.len), 0, 1.2);
+/** A stoppage is where a bench is used: checked a few times a match, never while the ball is moving, so nobody is pulled out of a move. */
+function benchCheck(s, q) {
+  if (!s.reserves || q?.k === 'pen') return; const at = shareOf(s); if (at - (s.rotatedAt ?? 0) < 0.11) return;
+  s.rotatedAt = at; benchTurn(s);
+}
+/** One bird off, one on, with its own body and its own numbers. */
+function swap(s, t, b, row) {
+  if (!b || b.human >= 0 || b.owner >= 0 || b.solo || b.out) return false;   /* a player's own bird stays, wherever their hands are */
+  const fresh = row.fresh === true;
+  if (!rotate(s, t, b, row)) return false;
+  shape(b, fresh); b.position = b.job;
+  return true;
+}
+/** A stoppage is the other place: a player brings a rested stand-in on for their tiredest bird, never for the one in their hands, and only when it is worth it. */
+export function bench(s, b) {
+  if (s.play === 'live') { s.want = null; return false; }   /* a proposal never survives the ball being in play */
+  if (!s.reserves || !b || b.out) return false;
+  const W = s.want;
+  if (W && W.until > s.time && W.team === b.team) {   // the second press goes through, if it is still the same two birds and it was not a slipped thumb
+    const out = s.side[W.team].find((q) => q.id === W.id), row = (s.reserves[W.team] ?? []).find((r) => r.who === W.who);
+    if (s.time - W.at >= 0.6 && out && row && out.human < 0 && out.owner < 0 && !out.solo && swap(s, W.team, out, row)) {
+      s.want = null; shout(s, `On: ${playerLabel(out, out.position, 15)}`, '#7ff5c0', 2.4, `For ${W.name}`); tape(s, 'sub', { who: out.id, for: row.bird, on: row.name }); return true;
+    }
+    if (s.time - W.at < 0.6) return false;
+  }
+  s.want = null;
+  const L = s.side[b.team].filter((q) => q !== b && !q.out && !q.solo && q.human < 0 && q.owner < 0).sort((p, q) => energyOf(p) - energyOf(q)), pick = (q) => { const r = choices(s, q.team, q)[0]; return r && energyOf(r) > energyOf(q) + 0.06 ? r : null; }, worst = L.find(pick);
+  if (!worst) { shout(s, 'Nobody on the bench is fresher', '#ff7a7a', 1.6); return false; }
+  const row = pick(worst), off = playerLabel(worst, worst.position, 15), on = playerLabel(row, row.position, 15), was = Math.round(energyOf(worst) * 100), has = Math.round(energyOf(row) * 100);
+  s.want = { id: worst.id, team: worst.team, who: row.who, at: s.time, name: off, until: s.time + 8 };
+  shout(s, `On: ${on} ${has}%`, '#ffd21f', 8, `For ${off} ${was}% — press L2 again`);   /* nothing happens until the next press */
+  return false;
+}
+/** Whether the stoppage has a change waiting for a second press. */
+export const wantSub = (s) => (s.want && s.want.until > s.time ? s.want : null);
 /** Everybody to their places, the ball on the spot, and somebody to take it. */
 export function ready(s, q) {
+  benchCheck(s, q);   /* a stoppage is where the bench is used */
   const o = s.ball, L = s.side[q.team].filter((b) => !b.out), d = dir(s, q.team), cut = ['kickoff', 'corner', 'free', 'pen'].includes(q.k); s.play = 'set'; s.t = 0; s.next = null; s.net = null; s.offs = []; const field = L.filter((b) => b.seat); let b = q.k === 'goal' ? L.find((x) => x.seat === 0) ?? L[0] : q.k === 'pen' ? (s.pens ? field[s.pens.k[q.team] % field.length] : [...field].sort((x, y) => finish(y) * 1 + (y.human >= 0 ? 1 : 0) - finish(x) - (x.human >= 0 ? 1 : 0))[0]) : q.k === 'kickoff' ? field.at(-1) : q.k === 'corner' || (q.k === 'free' && q.x * d > s.F.HL - 34) ? [...field].sort((x, y) => touch(y) * finish(y) + (y.job === 'MF' ? 0.15 : 0) - touch(x) * finish(x) - (x.job === 'MF' ? 0.15 : 0))[0] : [...field].sort((x, y) => far(x, q) - far(y, q))[0]; b ??= L[0];
   if (s.pens && q.k === 'pen') s.pens.k[q.team]++; const ax = q.k === 'throw' ? 0 : q.k === 'corner' ? 0 : q.k === 'free' || q.k === 'pen' ? dir(s, q.team) * s.F.HL - q.x : d, az = q.k === 'throw' || q.k === 'corner' ? -sign(q.z) : q.k === 'free' || q.k === 'pen' ? -q.z : 0, [ux, uz] = unit(ax, az); s.set = { ...q, id: b.id, ax: q.k === 'corner' ? -d * 0.18 : ux, az: uz, back: q.k === 'throw' ? 0.2 : q.k === 'kickoff' ? 0.9 : q.k === 'goal' ? 2.2 : 1.9, auto: s.rng.range(0.9, 1.7), shy: 0 };
   Object.assign(o, { x: q.x, z: q.z, y: q.k === 'throw' ? 3 : BALL, vx: 0, vy: 0, vz: 0, bend: 0, by: -1, hand: false, to: -1, n: o.n + 1, shot: false, pass: false, prev: -1 }); for (const e of s.birds) { e.dive = e.tk = null; e.y = 0; e.fallen = 0; e.stun = 0; e.chg = e.plan = null; e.joy = 0; e.run = null; e.miss = -1; }

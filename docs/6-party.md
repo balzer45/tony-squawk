@@ -116,7 +116,7 @@ In the air: rings (speed), shrimp (points), feathers (height and all flaps back)
 
 **Choosing.** All menus share `src/ui/picker.js`. A setting with three or more choices opens a list: tick one and it counts at once, the list stays, and Circle, Esc or Done returns to the same button. Two choices flip in place. In `main.js`, `show(draw, id)` remembers the highlight, scroll bar and folds of each screen by its `id`. `test/menu-check.js` walks every list in the running game.
 
-**Sprinting.** In Flamingsketball, Beaksball (fielding and running the bases) and Flamingoal, hold the right trigger, or Q or comma. The bar at your feet is your breath: about three seconds, longer with a bigger boost tank. A click of the left stick keeps you going until you let go of it. Rivals sprint too. A game turns this on with `sprint: { secs, more }`; `PartySim.pace` does the rest.
+**Sprinting.** In Flamingsketball, Beaksball (fielding and running the bases), Flootball and The Beakiful Game, hold the right trigger, or Q or comma. The bar at your feet is your breath: about three seconds, longer with a bigger boost tank. A click of the left stick keeps you going until you let go of it. Rivals sprint too. A game turns this on with `sprint: { secs, more }`; `PartySim.pace` does the rest, and a tired bird can only fill that breath back up to what is left in its legs (`ceiling` in `sportRotation.js`).
 
 **Beak Brawl.** Light hits chain into three; heavy hits break a guard. Blocking just before a hit lands parries it and leaves the attacker open. Bats, katanas and hammers drop in and wear out. Hearts heal.
 
@@ -147,7 +147,7 @@ The rules card and the pause page list the rest.
 - **Passing.** Cross looks before it throws: `wise` in `hoopsPass.js` works out where the friend will be from how they are running, how close a defender can get to each kind of pass, and throws it flat, bounced or high. When nothing is safe, rivals keep the ball. By hand: chest, bounce, wrap, skip, lob, alley-oop, no-look, touch pass, give and go, off the glass, a fake, and by icon. **R1 switches the icons on and off**, or a tap of the guard key. They go away with the pass, or when the ball changes sides, and never throw a lob: `pick` chooses chest, bounce, skip or wrap from the lane, the passer's rating and their badges. Hold R1 and flick the right stick for a no-look pass.
 - **Throw-ins.** After a basket or a dead ball you play the bird who gets the ball. Run free and call for it with Cross, or Triangle for a high one; Square makes you another bird. The throw leads you where you are running. Five seconds, or it goes the other way.
 - **Defence.** Position decides (`pressure` in `hoops.js`): a contest is a body between the ball and the basket. It starts as a light one at about four feet of daylight (`GUARD`, 3.8 m from bird to bird) and grows with every step closer; beside the shooter it is worth little, behind nothing. Wings up, with the right stick held up or down, add a bit but take 40% off the feet, and a dribble move catches them more easily. Several defenders add up. A contest shrinks the green and may spoil good timing. A heavily contested jump shot hardly ever falls (`hopeless`: about two in a hundred), whoever takes it; only Deadeye at Hall of Fame keeps a real chance. **At the rim there is always a chance** (`atRim`: lay-ups, and anything from a step or two away): about a quarter of them fall in computer matches with somebody all over them, against more than four in five when open. Rivals know it and look for a friend first. Somebody on fire draws a second defender (`hot`), which leaves a friend open. A guard close by slows a drive and holds on to it. Cut-offs, lunges, charges, double-teams, swapping birds or matchups, blocks, steals, and a foul on purpose. The one who blocks or tips the ball has touched it last: out of bounds it stays with the attack and the shot clock goes on, with at least five seconds, unless it bounced off one of them on the way. Every shot says how early or late it was and how well it was covered.
-- **The team.** You play whoever has the ball, or one bird only. L1 calls plays and screens; the D-pad sets how to attack and defend and sends a bird off. Three timeouts each. Birds tire, and rest on the bench; seats swap without a pause.
+- **The team.** You play whoever has the ball, or one bird only. L1 calls plays and screens; the D-pad sets how to attack and defend and sends a bird off. Three timeouts each. Everybody has a place on the floor, PG to C, and a tank that lasts the match: the card under each player shows what is left of it as a bar and a whole number, and says **Low** when it runs out. The tired go off at a whistle for a bird of their own place, a rested starter comes back for a close finish, a bird who fouls out is always covered, and only somebody clearly fresher plays out of place. Your own bird is never taken off. A timeout brings a little of the tank back, but the breath never fills past what the legs have left.
 - **What a bird is.** Everyone has twelve skills and badges from bronze to Hall of Fame, in quick play too (`hoopsCards.js`). Your own flamingo brings those of its newest career, matched by name (`handOut`); without one it is a plain 78 at everything with silver badges. Racing upgrades do not count for it here. Rivals get gear to match (`matching`). On a LAN the card travels with the player and is checked by `cleanCourt`. Everyone also has a rating, hot and cold spots, and one of five takeovers that builds over six tiers.
 - **Broken ankles.** A sharp dribble move against a defender who is running, leaning the wrong way or answering one move too many makes them stumble, or sit down. Low and patient hardly ever falls.
 - **The referee.** Three referees run with the play, point, whistle, fetch a dead ball and hand it over; nobody plays on until they do. *Calls everything*: tip-off, out of bounds, shot clock, half court in eight seconds, backcourt, three seconds, five to inbound, goaltending, charges and blocks, free throws, and out after six fouls. *Street rules* drops most of it.
@@ -364,6 +364,8 @@ Nine a side for 1, 3, 6 or 9 innings, chosen on the rules card. A mix of games a
 
 In the full ballpark, the chaser and relay bird automatically sprint after a loose ball. Runners do it on steals and when sent on for another base. The burst uses stamina and adds up to 22% speed. R2 still dives or holds a runner.
 
+**The arm and the bench.** Every pitch spends a little of the pitcher's tank, and the tank lasts the whole game, so the gas bar in the bug is really what is left in the arm. **R3** calls the freshest arm out of the bullpen, and the note names it with its percentage (`…, P in, 87%`). **L2** at a walk to the plate or a dead ball gives fresh legs where they are needed: the tiredest fielder of your side makes way for the warmest reserve of the same post, never for the bird in your hands. A pitch being called is not a stoppage, so L2 there is still steal and pickoff. Between innings the tiredest fielder goes the same way by himself. A bench bird of the ballpark has to name one exact post (`parkPostOf`), because a shortstop does not stand in for a centre fielder, and the bug says who could come in (`Bench … 84%`, or `Next …` for the bullpen).
+
 | File | Job |
 |---|---|
 | `parkBall.js` | True distances, pitches, what bat and ball do to each other, and a ball that flies with drag and backspin. No birds in it |
@@ -378,10 +380,12 @@ Soccer by the real rulebook: eleven or seven a side, halves of 2, 3, 4, 6 or 10 
 
 | File | Job |
 |---|---|
-| `pitch.js` | The match: ball, rules, restarts, keepers, tackles, the camera |
-| `pitchPads.js` | What the buttons do: passes, through balls, crosses, finesse and chip shots, tricks, shielding, tackles, changing birds |
+| `pitch.js` | The match: ball, rules, restarts, keepers, tackles, the camera, the bench |
+| `pitchPads.js` | What the buttons do: passes, through balls, crosses, finesse and chip shots, tricks, shielding, tackles, changing birds, L2 for a change |
 | `pitchMind.js` | The computers: formations, runs, pressing, marking, choosing a pass or a shot |
-| `pitchSet.js`, `pitchHUD.js` | Field, goals with nets, shirts; score, small map, hints |
+| `pitchSet.js`, `pitchHUD.js` | Field, goals with nets, shirts; score, small map, hints, what is left in the legs |
+
+**The bench.** A whole match costs about three quarters of a bird's tank, so the last third is where the bench matters. At half time, and at a stoppage once about a tenth of the match has gone by, the tiredest bird of each side makes way for the warmest stand-in of its own place; never while the ball is live, and never for the bird in a player's hands. **L2** at a stoppage previews it and does nothing else: the shout names both birds with what is left in each (`On: …, 84%` / `For …, 71%`) and waits eight seconds. A second press, at least half a second after the first so a slipped thumb cannot do it, brings the change on; the proposal is forgotten the moment the ball goes live. The players' marks carry the same bar.
 
 `node --test test/soccer.test.mjs` plays whole matches. `test/pitch-look.js` jumps to a corner, a penalty or any other moment in `?debug` and has `thumbs`, a stand-in for a person with slow thumbs.
 
@@ -407,11 +411,29 @@ American football by the 2026 college rulebook. Eleven or seven a side, quarters
 
 **Controls.** The layout is College Football 26 on a PlayStation 5 pad, from EA's own list. Receivers 1 to 5, from left to right, are Cross, Circle, Square, Triangle and R1. `readPad` turns a pad or keyboard into that layout, `sense` finds flicks, holds and rolls of the right stick, `atLine` does everything before the snap. On a keyboard T (or [) with a direction is the right stick, E (or .) is L2, Q (or ,) is R2. `test/flootpads.test.mjs` presses all of them.
 
-What EA does not publish is our own: the menus behind D-pad left, D-pad right, Triangle and R1 on defense, and the buttons on the play cards. There is no bench, so a substitution swaps two birds that are on the field.
+What EA does not publish is our own: the menus behind D-pad left, D-pad right, Triangle and R1 on defense, and the buttons on the play cards. A bench of real reserves sits behind every side, one for each place that side puts on the field (five a side in a game with no league behind it, or the league's own; `prepare` in `sportRotation.js`). **D-pad up** at the line brings the warmest one of the same place on for the bird in your hands, keeping the seat, the controller and the place; the same is **Substitution** in the **R3** list, and Circle still swaps two birds who are on the field.
+
+**At the line.** The menus take the pixels they have: a long name or a long word is cut with an ellipsis, never squeezed, and a bird is named with the place it is playing on that snap (`placeOf`), so a reserve reads as the job he is doing.
 
 **Left out.** Coach's challenges and video review: the referee here sees everything. No injuries.
 
 **Clock in short quarters.** The last two minutes become the last 30% of a quarter, and the two-minute time-out needs quarters of three minutes or more.
+
+## The bench in the four team sports
+
+Flamingsketball, Flootball, Beaksball and The Beakiful Game share the rules of the bench. Flootball, Beaksball and The Beakiful Game keep their whole bench in `src/party/sportRotation.js`; Flamingsketball keeps its own squad and takes the same tank, the same curves and the same labels from that file (`prepare`, `rotate`, `playerLabel`). A label says the name and the place once, and is cut with an ellipsis rather than squeezed (`clipName`).
+
+**One tank.** Apart from the sprint's breath (`wind`), every bird has a tank that lasts the whole match: spent by every step, every pitch and every live play, given back on the bench. `energyOf` is what is left, 0 to 1, and the three field sports never let it fall below a tenth (`load`), so nobody is stranded. What a tired bird loses is small on purpose and never counted twice: `legs` (0.90 to 1.00) on how fast it still runs, `ceiling` (0.68 to 1.00) on how far its breath can fill up again (`PartySim.pace`), `touch` (0.92 to 1.00) on a first touch, a shot, an arm.
+
+| | Flamingsketball | Flootball | Beaksball | The Beakiful Game |
+|---|---|---|---|---|
+| When a bird comes off | at a whistle or a timeout | at a dead ball, before the snap | a walk to the plate, a dead ball, between innings | at a stoppage, once about a tenth of the match has gone |
+| A person brings one on | Substitutions on the pause page, or the coach's board | D-pad up at the line, also Substitution in the R3 list | L2 for fresh legs, R3 for the freshest arm | L2 to preview, L2 again to do it |
+| Your own bird | never | never | never | never |
+
+**What a swap keeps.** The controller, the side, the seat, the slot and the place stay where they are; only who is who changes, and the name, the numbers and what is left in the legs travel with the bird. A stand-in is measured once, the first time it plays, so its own frame shapes its reach. A reserve is a stock bird with a little taken off the top (`RESERVE_MODS`), so a starter who comes back is never worse than the bird he replaced. Everybody who got on the field is in the box score once, with the numbers he really made (`sportLeague.booked`).
+
+`test/sport-rotation.test.mjs`, `test/field-rotation.test.mjs`, `test/floot-rotation.test.mjs` and `test/hoops-rotation.test.mjs` play real matches; `test/rotation-lan.test.mjs` does the same over a pretend cable.
 
 ## The car games
 

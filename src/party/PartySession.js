@@ -78,9 +78,9 @@ export class PartySession {
   }
   /** Basketball: players change birds in the middle of play, and birds change places with the bench. On a LAN only the facts travel, so every computer works out here who that is. */
   reseat() {
-    const s = this.sim; if (!s.people) return; if (this.wire?.guest) for (const b of s.birds) b.human = b.pilot >= 0 ? this.seats.get(b.pilot) ?? b.pilot : -1;
+    const s = this.sim; if (!s.people) return; if (this.wire?.guest && s.birds.some((b) => b.pilot !== undefined)) for (const b of s.birds) b.human = b.pilot >= 0 ? this.seats.get(b.pilot) ?? b.pilot : -1;   // only where the sport keeps a pilot apart from the person (the small ballpark has neither)
     const now = s.locals().sort((a, b) => a.human - b.human); if (now.length !== this.humans.length || now.some((b, i) => b !== this.humans[i])) { this.humans = now; s.birds.forEach((b, i) => { this.discs[i].material.opacity = b.human >= 0 ? 0.95 : 0.55; }); }
-    this.worn ??= s.birds.map((b) => b.id); s.birds.forEach((b, i) => { if (b.who === this.worn[i]) return; this.worn[i] = b.who; const p = s.people[b.who]; b.S = p.S; this.wear(i, p.look ?? this.born[b.who]); });
+    this.worn ??= s.birds.map((b) => b.id); s.birds.forEach((b, i) => { if (b.who === this.worn[i]) return; this.worn[i] = b.who; const p = s.people[b.who]; if (!p) return; if (!s.reserves) b.S = p.S; this.wear(i, p.look ?? this.born[b.who] ?? this.looks[i]); });   // a bench bird (sportRotation.rotate) already carries its own S; here only the clothes and the model change
     if (this.buildKind) s.birds.forEach((b, i) => this.fitBuild(i));
   }
   /** The size its own sport measured for the bird in a seat. All four fill b.build (basketball) or b.ath (the field sports), and swap it with the bird. */

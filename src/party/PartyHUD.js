@@ -19,6 +19,7 @@ import { decaCard, decaPane } from './decaHUD.js';
 import { flightHUD } from './longshotHUD.js';
 
 import { flootHUD } from './flootHUD.js';
+import { clipName, playerLabel } from './sportRotation.js';
 import { motorHUD } from '../motor/motorHUD.js';
 import { quizHUD } from './quizHUD.js';
 import { kingdomHUD } from './kingdomHUD.js';
@@ -27,6 +28,8 @@ import { gabHUD } from './gabHUD.js';
 
 const CREAM = '#fff3d1', INK = '#2a0d3f', PLUM = '#5b2a7d', v3 = new Vector3(), LANES = ['#ff3f97', '#35c4ff', '#4fe07f', '#ffd21f'];
 const clock = (t) => { const n = Math.max(0, Math.ceil(t)); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : `${n}`; };
+/** A name that fits the room it is given: shortened with an ellipsis, never squeezed sideways. */
+const fitText = (g, text, max) => { const t = String(text ?? ''); if (!(max > 0) || g.measureText(t).width <= max) return t; let cut = t; while (cut.length > 1 && g.measureText(`${cut.trimEnd()}…`).width > max) cut = cut.slice(0, -1); return `${cut.trimEnd()}…`; };
 /** What to print beside a name. */
 export function tally(s, b) { const G = s.game; return G.card ? G.card(s, b) : G.timed ? (b.finished ? `${b.finishTime.toFixed(1)} s` : `${Math.round((b.prog / s.course.length) * 100)}%`) : G.survival ? (b.out ? 'Out' : 'In') : `${b.score}`; }
 
@@ -59,10 +62,16 @@ export function drawParty(H, ses, ps, dt, quiet = false) {
   function borders() { const n = ps.length; if (n < 2) return; g.fillStyle = INK; if (n > 2 || ses.settings.split === 'horizontal') g.fillRect(0, h / 2 - 2, w, 4); if (n > 2 || ses.settings.split !== 'horizontal') g.fillRect(w / 2 - 2, 0, 4, h); if (n === 3 && s.isle) quarter(); else if (n === 3) board(H, s, w / 2, h / 2, w / 2, h / 2); }
 }
 export function bar(g, x, y, w, h, v, col, back = PLUM) { g.fillStyle = INK; g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, h); g.fill(); g.fillStyle = back; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill(); if (v > 0.01) { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, Math.max(w * v, h * 0.7), h, h / 2); g.fill(); } }
-/** Everyone's score along the bottom, in player order. */
+/** Everyone's score along the bottom, in player order. The small ballpark lists the birds on the field only: eighteen chips cannot be read, and its own panel says the rest.
+ *  A job word is printed only when it leaves the name its room; otherwise the name keeps the chip. Nothing is ever squeezed, or laid over its neighbour. */
 function chips(H, s, w, h, u) {
-  const g = H.g, n = s.birds.length, cw = Math.min(190 * u, (w - 20) / n - 8 * u), x0 = (w - (cw + 8 * u) * n + 8 * u) / 2, y = h - 58 * u;
-  s.birds.forEach((b, i) => { const x = x0 + i * (cw + 8 * u); g.globalAlpha = b.out && s.game.survival ? 0.5 : 0.94; g.fillStyle = INK; g.beginPath(); g.roundRect(x, y, cw, 44 * u, 15 * u); g.fill(); if (b.human >= 0) { g.strokeStyle = '#ffd21f'; g.lineWidth = 2.5 * u; g.stroke(); } g.fillStyle = b.color; g.beginPath(); g.arc(x + 18 * u, y + 22 * u, 9 * u, 0, 7); g.fill(); g.font = `${15 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'left'; g.fillStyle = CREAM; const t = s.id === 'baseball' ? job(s, b) : s.game.teams ? '' : tally(s, b); g.font = `${(s.id === 'baseball' ? 14 : 20) * u}px "Arial Rounded MT Bold",system-ui`; const tw = g.measureText(t).width; g.font = `${15 * u}px "Arial Rounded MT Bold",system-ui`; g.fillText(b.name, x + 33 * u, y + 27 * u, Math.max(20 * u, cw - 52 * u - tw)); g.font = `${(s.id === 'baseball' ? 14 : 20) * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'right'; g.fillStyle = b.rank === 1 && !b.out ? '#ffd21f' : CREAM; g.fillText(t, x + cw - 11 * u, y + 29 * u); g.globalAlpha = 1; });
+  const fielding = s.id === 'baseball' && s.game.teams && s.birds.some((b) => b.role && b.role !== 'bench'), list = fielding ? s.birds.filter((b) => b.role !== 'bench') : s.birds, n = list.length; if (!n) return;
+  const g = H.g, cw = Math.min(190 * u, (w - 20) / n - 8 * u), x0 = (w - (cw + 8 * u) * n + 8 * u) / 2, y = h - 58 * u, scoreSize = (s.id === 'baseball' ? 14 : 20) * u;
+  list.forEach((b, i) => { const x = x0 + i * (cw + 8 * u); g.globalAlpha = b.out && s.game.survival ? 0.5 : 0.94; g.fillStyle = INK; g.beginPath(); g.roundRect(x, y, cw, 44 * u, 15 * u); g.fill(); if (b.human >= 0) { g.strokeStyle = '#ffd21f'; g.lineWidth = 2.5 * u; g.stroke(); } g.fillStyle = b.color; g.beginPath(); g.arc(x + 18 * u, y + 22 * u, 9 * u, 0, 7); g.fill(); g.textAlign = 'left'; g.fillStyle = CREAM;
+    let t = s.id === 'baseball' ? job(s, b) : s.game.teams ? '' : tally(s, b); g.font = `${scoreSize}px "Arial Rounded MT Bold",system-ui`; let tw = t ? g.measureText(t).width : 0;
+    if (tw && (cw - 44 * u - tw < 42 * u || cw - 44 * u - tw < labelWidth(g, playerLabel(b, b.position, 9), 15 * u))) { t = ''; tw = 0; }   /* the name and its place outrank the job word */
+    g.font = `${15 * u}px "Arial Rounded MT Bold",system-ui`; g.fillText(labelPx(g, b, 15 * u, Math.max(30 * u, cw - 44 * u - tw)), x + 33 * u, y + 27 * u);
+    if (t) { g.font = `${scoreSize}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'right'; g.fillStyle = b.rank === 1 && !b.out ? '#ffd21f' : CREAM; g.fillText(t, x + cw - 11 * u, y + 29 * u); } g.globalAlpha = 1; });
 }
 /** What a ballplayer is doing right now. */
 function job(s, b) { const r = s.runs.find((q) => q.b === b); return s.phase !== 'play' ? '' : s.hold === b ? 'Has the ball' : b === s.batter && s.play !== 'live' ? 'Batting' : b === s.pitcher && s.play !== 'live' ? 'Pitching' : r ? (r.goal > r.p ? 'Running' : `On ${['', '1st', '2nd', '3rd'][r.p] ?? ''}`) : b.team === s.bat ? 'Waiting' : 'Fielding'; }
@@ -75,7 +84,15 @@ function ballpark(H, s, w, h, u) {
   [['Balls', s.balls, 2, '#7fdcff'], ['Strikes', s.strikes, 2, '#ffd21f'], ['Outs', s.outs, 2, '#ff7a7a']].forEach(([n, v, of, c], i) => { const Y = y + (78 + i * 19) * u; T(n, x + W - 58 * u, Y + 5 * u, 14 * u, { align: 'right' }); dots(v, of, x + W - 42 * u, Y, c); });
   called(H, s, w, h, u);
 }
-function called(H, s, w, h, u) { const c = s.call; if (c && s.time < c.until && s.phase === 'play') H.text(c.text, w / 2, h * 0.24, 46 * u, { align: 'center', color: c.color }); }
+/** A word over the field that always fits its room: the letters shrink first, and only what still cannot fit is cut with an ellipsis.
+ *  A comment from the referee or the umpire is a sentence, so it may get long; it is never squeezed sideways. */
+function banner(H, text, x, y, size, max, color) {
+  const g = H.g; let z = size, t = `${text}`;
+  while (z > 20 && labelWidth(g, t, z) > max) z = Math.max(20, z * 0.94);
+  if (labelWidth(g, t, z) > max) { const was = g.font; g.font = LABEL_FONT(z); while (t.length > 2 && g.measureText(`${t.trimEnd()}…`).width + z * 0.6 > max) t = t.slice(0, -1); t = `${t.trimEnd()}…`; g.font = was; }
+  H.text(t, x, y, z, { align: 'center', color });
+}
+function called(H, s, w, h, u) { const c = s.call; if (c && s.time < c.until && s.phase === 'play') banner(H, c.text, w / 2, h * 0.24, 46 * u, w - 24 * u, c.color); }
 /** Breath left for sprinting, at a bird's feet. Gone when it is full. */
 function breath(H, b, v, cam, w, h, k) { if (b.wind > 0.985) return; v3.set(v.x, v.y - 0.3, v.z).project(cam); if (v3.z > 1) return; bar(H.g, ((v3.x + 1) / 2) * w - 30 * k, ((1 - v3.y) / 2) * h + 8 * k, 60 * k, 7 * k, b.wind, b.blown ? '#ff7a7a' : '#5ff0df'); }
 /** A shot being lined up: let go while the bar is in the green. Afterwards, one word on how it went. Hangouts use it too. */
@@ -84,7 +101,7 @@ export function shotMeter(H, b, v, cam, X, Y, W, HH, k) {
   if (b.grade && !b.aim && !D) { H.text(b.grade.text, x, y - 62 * k, 25 * k, { align: 'center', color: b.grade.color }); return; }
   const L = x + 46 * k, w = 15 * k, h = 96 * k, top = y - h / 2, best = D ? DUNK : b.aim.best, all = D ? 1.02 : best * 1.4, at = (t) => top + h * (1 - clamp(t / all, 0, 1)), z = D ? D.win : sweet(b) * squeeze(FULL, b.aim.c ?? 0, b.aim.hard, b.aim.near); g.fillStyle = INK; g.beginPath(); g.roundRect(L - 4 * k, top - 4 * k, w + 8 * k, h + 8 * k, 11 * k); g.fill(); g.fillStyle = PLUM; g.fillRect(L, top, w, h); g.fillStyle = '#ffc61a'; const n = at(D ? D.t / D.T : b.aim.t); g.fillRect(L, n, w, top + h - n); g.fillStyle = '#4fe07f'; const a = at(best + z), e = at(best - z); g.fillRect(L - 3 * k, a, w + 6 * k, e - a); g.fillStyle = CREAM; g.fillRect(L - 6 * k, n - 2 * k, w + 12 * k, 4 * k);
 }
-function board(H, s, X, Y, W, HH) { const g = H.g, list = s.game.card ? [...s.birds].sort((a, b) => a.team - b.team || b.kills - a.kills) : s.ranked, n = list.length, st = Math.min(40, (HH - 30) / n); g.fillStyle = INK; g.fillRect(X, Y, W, HH); list.forEach((b, i) => { const y = Y + (HH - st * n) / 2 + st * (i + 0.72), z = st * 0.58; g.fillStyle = b.color; g.beginPath(); g.arc(X + W * 0.16, y - z * 0.34, z * 0.38, 0, 7); g.fill(); H.text(b.name, X + W * 0.21, y, z, { color: b.human >= 0 ? '#ffd21f' : CREAM }); H.text(tally(s, b), X + W * 0.86, y, z, { align: 'right' }); }); }
+function board(H, s, X, Y, W, HH) { const g = H.g, list = s.game.card ? [...s.birds].sort((a, b) => a.team - b.team || b.kills - a.kills) : s.ranked, n = list.length, st = Math.min(40, (HH - 30) / n); g.fillStyle = INK; g.fillRect(X, Y, W, HH); list.forEach((b, i) => { const y = Y + (HH - st * n) / 2 + st * (i + 0.72), z = st * 0.58; g.fillStyle = b.color; g.beginPath(); g.arc(X + W * 0.16, y - z * 0.34, z * 0.38, 0, 7); g.fill(); H.text(clipName(b.name, 20), X + W * 0.21, y, z, { color: b.human >= 0 ? '#ffd21f' : CREAM }); H.text(tally(s, b), X + W * 0.86, y, z, { align: 'right' }); }); }
 /** Line strain over a bird that has a fish on. Green is safe; the bar turns red and the word changes when it is time to let go. Hangouts use it too. */
 export function reel(H, s, b, cam, X, Y, W, HH, k) {
   const r = b.rod, g = H.g; if (!r || (r.st !== 'fight' && !(r.bite > 0)) || s.phase === 'done') return; v3.set(r.x, 1.3, r.z).project(cam); if (v3.z > 1) return; const x = clamp(X + ((v3.x + 1) / 2) * W, X + 70 * k, X + W - 70 * k), y = clamp(Y + ((1 - v3.y) / 2) * HH, Y + 40 * k, Y + HH - 30 * k);
@@ -92,10 +109,44 @@ export function reel(H, s, b, cam, X, Y, W, HH, k) {
 }
 /** A name has to be readable on any floor: dark colours are mixed with white. */
 const seenAs = new Map(), bright = (c) => { if (seenAs.has(c)) return seenAs.get(c); let out = c; const m = /^#([0-9a-f]{6})$/i.exec(c ?? ''); if (m) { const q = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)), l = q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11; if (l < 165) { const f = (165 - l) / (255 - l); out = `rgb(${q.map((v) => Math.round(v + (255 - v) * f)).join(',')})`; } } seenAs.set(c, out); return out; };
+const LABEL_FONT = (z) => `${Math.max(z, 10)}px "Arial Rounded MT Bold","Cooper Black","Hiragino Maru Gothic ProN",ui-rounded,system-ui,sans-serif`;
+/** How wide a name is in the HUD's own lettering, with its dark outline, so a label can be placed without running into its neighbour. */
+const labelWidth = (g, text, z) => { const was = g.font; g.font = LABEL_FONT(z); const w = g.measureText(text).width + z * 0.6; g.font = was; return w; };
+/** "Name, POS" cut to the pixels it really has: the name gives way, the place is never the part that goes. */
+function labelPx(g, b, z, px) {
+  const floor = playerLabel(b, b.position, 9), was = g.font;   // nine letters is the shortest label that still says the place
+  if (labelWidth(g, floor, z) > px) { g.font = LABEL_FONT(z); const q = fitText(g, clipName(b.name, 40), px - z * 0.6); g.font = was; return q; }
+  let out = floor, lo = 10, hi = 24;
+  while (lo <= hi) { const m = (lo + hi) >> 1, q = playerLabel(b, b.position, m); if (labelWidth(g, q, z) <= px) { out = q; lo = m + 1; } else hi = m - 1; }
+  return out;
+}
 function tags(H, ses, p, X, Y, W, HH, k, me = null) {
-  const g = H.g, s = ses.sim; if (s.game.blind?.(s)) return; for (const v of ses.view) {
+  const g = H.g, s = ses.sim; if (s.game.blind?.(s)) return;
+  // The team sports keep a tank (sportRotation.js), so a picture can hold a dozen names, some of them 48 letters long. Their labels are
+  // measured and set out row by row: the birds with a person behind them, and whoever has the ball, keep their name; a rival's is dropped
+  // only when there is no room left. Everything else on the screen is drawn exactly as it was.
+  const sports = s.birds.some((b) => Number.isFinite(b.energy)), list = [];
+  for (const v of ses.view) {
     const b = s.birds[v.id]; if (b === me || b.out || b.aim || b.slam || (s.phase === 'done' && ses.idle > 2.6)) continue; const d = v3.set(v.x, v.y + (s.id === 'rollOut' ? 4.5 : s.id === 'decathlon' ? 2.7 : 4), v.z).distanceTo(p.camera.position); if (me && (d > 70 || (s.id === 'decathlon' && d < 4.5) || (s.id === 'brawl' && b.id !== ses.foe && !(d < 34 && seen(s, me, b))))) continue;
-    v3.project(p.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.02 || Math.abs(v3.y) > 1.02) continue; const x = X + ((v3.x + 1) / 2) * W, y = Y + ((1 - v3.y) / 2) * HH, z = (b.human >= 0 ? 17 : 13) * k; g.globalAlpha = b.human >= 0 ? 1 : 0.85; H.text(b.name, x, y, z, { align: 'center', color: bright(b.color) }); if (s.id === 'brawl' && b.hp < 100) bar(g, x - 22 * k, y + 5 * k, 44 * k, 4 * k, b.hp / 100, '#7ff5c0'); g.globalAlpha = 1;
+    v3.project(p.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.02 || Math.abs(v3.y) > 1.02) continue; const x = X + ((v3.x + 1) / 2) * W, y = Y + ((1 - v3.y) / 2) * HH, z = (b.human >= 0 ? 17 : 13) * k;
+    if (sports) { const text = labelPx(g, b, z, W - 10 * k), w = labelWidth(g, text, z), half = w / 2;   /* Name, POS: the place is never the part that goes */
+      const cx = 2 * half >= W ? X + W / 2 : clamp(x, X + half + 2 * k, X + W - half - 2 * k);
+      list.push({ b, x: cx, y, z, text, w, human: b.human >= 0, hold: !!((s.ball && s.ball.by === b.id) || s.hold === b || s.batter === b || s.pitcher === b), d }); continue; }
+    g.globalAlpha = b.human >= 0 ? 1 : 0.85; H.text(clipName(b.name, 18), x, y, z, { align: 'center', color: bright(b.color) }); if (s.id === 'brawl' && b.hp < 100) bar(g, x - 22 * k, y + 5 * k, 44 * k, 4 * k, b.hp / 100, '#7ff5c0'); g.globalAlpha = 1;
+  }
+  if (!sports || !list.length) return;
+  const band = s.id === 'hoops' ? [] : [[0, HH - 62 * k, W, HH]];   // the score chips along the bottom, the ballpark's box and the banner across the middle: nothing is laid over them
+  if (s.id === 'baseball') band.push([W - 310 * k, 0, W, 152 * k]);
+  if (s.call && s.time < s.call.until && s.phase === 'play') band.push([0, HH * 0.24 - 36 * k, W, HH * 0.24 + 36 * k]);
+  if (s.phase === 'countdown') band.push([W * 0.22, HH * 0.36 - 100 * k, W * 0.78, HH * 0.36 + 70 * k]);   // the three, two, one and the name of the game
+  const rects = band.map(([a, b2, c, e]) => [X + a, Y + b2, X + c, Y + e]), rows = [0, -1.15, 1.15, -2.3, 2.3, -3.45, 3.45];
+  list.sort((a, c) => (c.human - a.human) || (c.hold - a.hold) || (a.d - c.d));
+  for (const q of list) {
+    const top = Y + q.z * 1.1, base = Y + HH - q.z * 0.5, box = (y) => [q.x - q.w / 2, y - q.z * 0.85, q.x + q.w / 2, y + q.z * 0.2];
+    let at = null;
+    for (const off of rows) { const y = clamp(q.y + off * q.z, top, base), r = box(y); if (!rects.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { at = { y, r }; break; } }
+    if (!at) { if (!q.human) continue; const y = clamp(q.y, top, base); at = { y, r: box(y) }; }   // a person's own name is never taken off the screen
+    rects.push(at.r); g.globalAlpha = q.human ? 1 : 0.85; H.text(q.text, q.x, at.y, q.z, { align: 'center', color: bright(q.b.color) }); g.globalAlpha = 1;
   }
 }
 /** The plate at the top of a party special: what to do right now. */
@@ -114,7 +165,7 @@ function extras(H, ses, p, w, h, u) {
 function secrets(H, s, w, h, u) {
   const g = H.g, n = s.birds.length, L = [0, 3, 2, 1], two = n > 3, rows = two ? Math.ceil(n / 2) : n, W = 500 * u, B = 128 * u, x0 = w / 2 - (two ? W + 8 * u : W / 2), y0 = h * 0.52 - (rows * (B + 12 * u)) / 2, turn = [Math.PI, Math.PI / 2, -Math.PI / 2, 0];
   s.birds.forEach((b, i) => {
-    const x = x0 + (two ? i % 2 : 0) * (W + 16 * u), y = y0 + (two ? Math.floor(i / 2) : i) * (B + 12 * u); g.fillStyle = INK; g.beginPath(); g.roundRect(x, y, W, B, 20 * u); g.fill(); g.strokeStyle = b.color; g.lineWidth = 4 * u; g.stroke(); g.font = `${22 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'left'; g.fillStyle = b.color; g.fillText(b.name, x + 18 * u, y + 32 * u, W - 36 * u);
+    const x = x0 + (two ? i % 2 : 0) * (W + 16 * u), y = y0 + (two ? Math.floor(i / 2) : i) * (B + 12 * u); g.fillStyle = INK; g.beginPath(); g.roundRect(x, y, W, B, 20 * u); g.fill(); g.strokeStyle = b.color; g.lineWidth = 4 * u; g.stroke(); g.font = `${22 * u}px "Arial Rounded MT Bold",system-ui`; g.textAlign = 'left'; g.fillStyle = b.color; g.fillText(fitText(g, b.name, W - 36 * u), x + 18 * u, y + 32 * u);
     L.forEach((k, j) => { const cx = x + (68 + j * 121) * u, cy = y + 66 * u, fox = b.row[k]; g.save(); g.translate(cx, cy); g.rotate(turn[k]); g.fillStyle = CREAM; const q = 19 * u; g.beginPath(); g.moveTo(q, 0); g.lineTo(0, -q); g.lineTo(0, -q * 0.42); g.lineTo(-q, -q * 0.42); g.lineTo(-q, q * 0.42); g.lineTo(0, q * 0.42); g.lineTo(0, q); g.fill(); g.restore(); H.text(fox ? 'FOX' : 'Flock', cx, y + 114 * u, 21 * u, { align: 'center', color: fox ? '#ff8a2e' : '#7ff5c0' }); });
   });
 }
@@ -132,13 +183,13 @@ function dance(H, ses, w, h, u) {
   hs.forEach((b, i) => { const x = x0 + i * (pw + 14 * u), lw = pw / 4, r = Math.min(lw * 0.36, 25 * u); g.save(); g.beginPath(); g.roundRect(x, y0, pw, ph, 20 * u); g.fillStyle = 'rgba(42,13,63,.94)'; g.fill(); g.lineWidth = 4 * u; g.strokeStyle = b.color; g.stroke(); g.clip();
     for (let l = 0; l < 4; l++) arrow(g, x + lw * (l + 0.5), line, r, l, 'rgba(255,243,209,.16)', 'rgba(255,243,209,.55)');
     s.notes.forEach((q, j) => { const t = q.t - s.time; if (b.hits[j] > 0 || t > lead || t < -0.35) return; g.globalAlpha = b.hits[j] < 0 ? 0.25 : 1; arrow(g, x + lw * (q.lane + 0.5), line - (t / lead) * (ph - 60 * u), r, q.lane, LANES[q.lane]); g.globalAlpha = 1; });
-    H.text(b.name, x + 12 * u, y0 + 24 * u, 16 * u, { color: b.color }); H.text(b.score, x + pw - 12 * u, y0 + 26 * u, 21 * u, { align: 'right' }); if (b.combo > 2) H.text(`${b.combo} streak`, x + pw - 12 * u, y0 + 46 * u, 14 * u, { align: 'right', color: '#ffd21f' }); if (b.grade) H.text(b.grade.text, x + pw / 2, y0 + ph - 9 * u, 20 * u, { align: 'center', color: b.grade.color }); g.restore(); });
+    H.text(clipName(b.name, 20), x + 12 * u, y0 + 24 * u, 16 * u, { color: b.color }); H.text(b.score, x + pw - 12 * u, y0 + 26 * u, 21 * u, { align: 'right' }); if (b.combo > 2) H.text(`${b.combo} streak`, x + pw - 12 * u, y0 + 46 * u, 14 * u, { align: 'right', color: '#ffd21f' }); if (b.grade) H.text(b.grade.text, x + pw / 2, y0 + ph - 9 * u, 20 * u, { align: 'center', color: b.grade.color }); g.restore(); });
 }
 function message(H, ses, X, Y, W, HH, k, b, dt) {
   const s = ses.sim, cx = X + W / 2, mid = Y + HH * 0.36, T = (t, y, z, color) => H.text(t, cx, y, z, { align: 'center', color });
   if (s.phase === 'countdown') { if (s.time > -3) T(Math.ceil(-s.time), mid + 44 * k, 110 * k, '#ffd21f'); T(s.game.title ?? s.game.name, mid - 66 * k, 34 * k, CREAM); if (s.rule) { T(`${s.game.place ?? 'The Estate'}. ${s.rule.word}`, mid + 78 * k, 17 * k, '#ffc9e3'); if (s.bend.word) T(`${s.bend.name}: ${s.bend.word}`, mid + 102 * k, 17 * k, '#ffd21f'); } return; }
   if (s.phase === 'done') { if (!s.ranked?.some((x) => x.rank === 1)) s.rank(); const top = s.ranked.filter((x) => x.rank === 1); T(s.game.final ? s.game.final(s) : s.flock > 1 ? `${top.map((x) => x.name).join(', ')} win!` : s.game.teams ? (top.length === s.birds.length ? 'A draw!' : s.clubs ? `The ${s.clubs[top[0].team].nick} win!` : s.birds.length > 6 ? `${TEAM_NAMES[top[0].team]} team wins!` : `${top.map((x) => x.name).join(', ')} win!`) : s.birds.length === 1 ? 'Finished!' : top.length > 1 ? 'A tie!' : `${top[0].name} wins!`, s.film ? Y + HH * 0.13 : mid, ((s.game.teams && s.birds.length < 7) || s.flock > 2 ? 26 : s.flock > 1 ? 36 : 50) * k, '#ffd21f'); return; }
   if (s.id === 'fishing') { for (const x of ses.humans) { const M = H.msg[x.human]; if (!M) continue; v3.set(x.x, 5.5, x.z).project(ses.cams[0]); H.text(M.text, clamp(X + ((v3.x + 1) / 2) * W, X + 210 * k, X + W - 210 * k), clamp(Y + ((1 - v3.y) / 2) * HH, Y + 78 * k, Y + HH - 90 * k), 21 * k, { align: 'center', color: M.color }); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; } if (s.time < 0.9) T('Go!', mid + 44 * k, 90 * k, '#7ff5c0'); return; }   // everyone reads their own, over their own bird
-  const list = b ? [b] : ses.humans; list.forEach((x, i) => { const M = H.msg[x.human]; if (!M) return; const off = b ? 0 : (i - (list.length - 1) / 2) * 34 * k; T(!b && list.length > 1 ? `${x.name}: ${M.text}` : M.text, (s.id === 'danceOff' ? Y + HH * 0.6 : s.id === 'golf' ? Y + HH * 0.24 : b ? Y + HH * 0.3 : mid) + off - (1 - M.time / M.max) * 12 * k, (b ? 30 : 28) * k, M.color); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; });
+  const list = b ? [b] : ses.humans; list.forEach((x, i) => { const M = H.msg[x.human]; if (!M) return; const off = b ? 0 : (i - (list.length - 1) / 2) * 34 * k; T(!b && list.length > 1 ? `${clipName(x.name, 16)}: ${M.text}` : M.text, (s.id === 'danceOff' ? Y + HH * 0.6 : s.id === 'golf' ? Y + HH * 0.24 : b ? Y + HH * 0.3 : mid) + off - (1 - M.time / M.max) * 12 * k, (b ? 30 : 28) * k, M.color); M.time -= dt; if (M.time <= 0) H.msg[x.human] = null; });
   if (b?.finished) T('Home! Waiting for the others', mid + 30 * k, 26 * k, '#7ff5c0'); if (s.time < 0.9 && s.id !== 'golf' && s.id !== 'decathlon') T('Go!', mid + 44 * k, 90 * k, '#7ff5c0');
 }

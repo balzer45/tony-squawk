@@ -4,8 +4,9 @@ import { clamp } from '../core/math.js';
 import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
 import { FLOOR, note } from './hoops.js';
-import { shapeBird } from './hoopsBody.js';
+import { placeOf, shapeBird } from './hoopsBody.js';
 import { rating } from './hoopsTeams.js';
+import { ceiling, energyOf, legs as energyLegs, playerLabel, touch } from './sportRotation.js';
 import { after, facing } from './hoopsScreen.js';
 import { badgesOf, courtCard, giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
 import { rivalLook, rivalName } from '../game/rivals.js';
@@ -45,12 +46,17 @@ const ONRUN = ['floater', 'layup', 'scoop', 'reverse', 'euro', 'through', 'hook'
 const feet = (s, b, kind) => (ONRUN.includes(kind) ? 1 : (1.04 - 0.3 * clamp((b.speed - 2.5) / 8, 0, 1)) * (s.ball.from >= 0 && s.time - s.ball.fromAt < 0.9 ? 1.08 : 1));
 /** How wide the perfect moment is, on top of the kind of shot: the spot, tired legs, a good pass, a close finish. */
 export function wide(s, b, kind, h) {
-  const z = zoneOf(b, h), pass = s.ball.from >= 0 && s.time - s.ball.fromAt < 1.4 ? s.birds[s.ball.from] : null, late = s.period >= s.deal.periods && s.clock < 40 ? edge(s, b, 'clutch') : 1, touch = ['floater', 'hook', 'scoop', 'reverse', 'euro', 'through'].includes(kind) ? edge(s, b, 'soft') : 1;
-  return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * (0.8 + 0.2 * clamp((b.energy ?? 1) / 0.6, 0, 1)) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? 1.26 * edge(s, b, 'deep') : z ? 0.74 * edge(s, b, 'mid') : 0.88 * edge(s, b, 'rim')) * late * touch * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
+  const z = zoneOf(b, h), pass = s.ball.from >= 0 && s.time - s.ball.fromAt < 1.4 ? s.birds[s.ball.from] : null, late = s.period >= s.deal.periods && s.clock < 40 ? edge(s, b, 'clutch') : 1, soft = ['floater', 'hook', 'scoop', 'reverse', 'euro', 'through'].includes(kind) ? edge(s, b, 'soft') : 1;
+  return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * touchOf(b) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? 1.26 * edge(s, b, 'deep') : z ? 0.74 * edge(s, b, 'mid') : 0.88 * edge(s, b, 'rim')) * late * soft * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
 }
-/** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. */
-export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) / b.S.tank ** 0.4, 0, 1); for (const T of s.squad) for (const p of T) p.energy = Math.min(1, p.energy + dt / (all * 0.35)); }
-export const legs = (b) => 0.86 + 0.14 * clamp((b.energy ?? 1) / 0.5, 0, 1);
+/** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. On the bench the breath comes back too.
+ *  PartySim fills the tank from the breath a bird had when its feet moved, so the step that then costs it breath leaves the tank a hair above the new ceiling: it is capped here, in the same step. A running bird spends its own and is never touched. */
+export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) { b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) / b.S.tank ** 0.4, 0, 1); if (!b.sprint) b.wind = Math.min(b.wind ?? 1, ceiling(b)); } for (const T of s.squad) for (const p of T) { p.energy = Math.min(1, p.energy + dt / (all * 0.35)); p.wind = Math.min(ceiling(p), (p.wind ?? 1) + dt / 5); } }
+/** The ceiling a bird's sprint can be filled to is what is left in its legs. The sprint itself is PartySim's (the same rule for all four team sports); here only the two places that fill a tank by hand use it. */
+/** Legs: how fast a tired bird still runs, from the shared rotation curve (0.90 to 1.00), so a bird is never slowed twice for the same breath. */
+export const legs = energyLegs;
+/** How much of a shot a tired bird still has: the same curve (0.92 to 1.00). */
+export const touchOf = touch;
 
 // ---------- who plays whom
 /** Somebody who chose to play one bird and nobody else. The lock belongs to the seat: a bird that somebody else takes over is not locked. */
@@ -71,9 +77,10 @@ export function nextBird(s, b) { if (locked(b)) return null; const o = s.ball, d
 
 // ---------- the bench
 /** Everything that belongs to a player rather than to a place on the court. */
-const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'tend', 'onFloor'];
+const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'tend', 'onFloor', 'position', 'pos', 'big', 'start', 'asked', 'wind'];
 export const LINE = { blocks: 0, reb: 0, ast: 0, stl: 0, tov: 0, fouls: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, plus: 0, pts: 0, best: 0, streak: 0, fire: 0, heat: 0, take: 'shoot', energy: 1 };
-const fresh = () => ({ ...LINE, card: null, gift: null, tend: null, tiers: null, onFloor: 0, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
+/** Everything a bird carries onto the court: numbers that belong to it, its place on the floor, and how much breath it has left. asked: when it was last swapped, so nobody is pulled about every whistle. */
+const fresh = () => ({ ...LINE, card: null, gift: null, tend: null, tiers: null, onFloor: 0, wind: 1, asked: -99, start: false, position: 'SF', meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
 /** A bird from the season brings its own card: how good it is, what kind, and what it does well. */
 const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: c.badges ? c.badges.filter((id) => BADGES[id]) : badgesOf(c.type, c.ovr), tiers: c.tiers ?? null, tend: cleanTend(c.tend) } : {});
 /** Where somebody of that kind would play, for birds that have no place of their own. */
@@ -82,20 +89,38 @@ const PLACE = { Sharpshooter: 1, Speedster: 0, 'Ball wizard': 0, 'High flyer': 3
 const made = (S, R) => { const r = skillsOf(S, R.n), B = levelsFrom(R.type, r, R.n); return { gift: giftFrom(r), tend: tendFrom(r, PLACE[R.type] ?? 2), badges: Object.keys(B), tiers: Object.fromEntries(Object.entries(B).map(([id, v]) => [id, v - 1])) }; };
 /** s.people: everybody who can play, by number; what they look like and what they are made of never travels, both ends of a LAN build it from the same recipe. s.squad: the bench of each side. */
 export function signUp(s) {
-  s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, ...(s.deal.cards?.[b.id] ? dealt(s.deal.cards[b.id]) : b.human >= 0 ? dealt(courtCard(b.court)) : made(b.S, rating(b))) }); }); s.squad = [[], []]; const D = s.deal.bench;
-  D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; s.squad[t].push({ ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type), ...(p.card ? dealt(p.card) : made(S, R)) }); }));
+  s.people = s.birds.map((b) => ({ S: b.S })); s.birds.forEach((b) => { Object.assign(b, fresh(), { who: b.id, pilot: b.human, owner: b.human, start: true, ...(s.deal.cards?.[b.id] ? dealt(s.deal.cards[b.id]) : b.human >= 0 ? dealt(courtCard(b.court)) : made(b.S, rating(b))) }); b.position = placeOf(b); }); s.squad = [[], []]; const D = s.deal.bench;
+  D?.forEach((T, t) => T.forEach((p) => { if (!s.birds.some((b) => b.team === t)) return; const id = s.people.length, S = partyStats(buildTuning(p.mods ?? {})), row = { ...fresh(), id, S, human: -1, skill: p.skill }, R = rating(row), rng = makeRng(`${s.seed}/bench/${id}`); s.people.push({ S, look: p.look, mods: p.mods, name: p.name }); delete row.S; delete row.id; delete row.human; const q = { ...row, who: id, owner: -1, name: p.name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type), ...(p.card ? dealt(p.card) : made(S, R)) }; q.position = placeOf(q); s.squad[t].push(q); }));
   // a fan for each side, in case somebody is thrown out and nobody is left on the bench
-  for (const t of [0, 1]) { const id = s.people.length, rng = makeRng(`${s.seed}/fan/${t}`), S = partyStats(buildTuning({})), name = rivalName(rng).split(' ')[0], row = { ...fresh(), S, human: -1, skill: 0.4 }, R = rating(row); delete row.S; delete row.human; s.people.push({ S, look: { ...rivalLook(rng, 1), gear: {} }, mods: {}, name }); s.fans[t] = { ...row, who: id, owner: -1, name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type) }; }
+  for (const t of [0, 1]) { const id = s.people.length, rng = makeRng(`${s.seed}/fan/${t}`), S = partyStats(buildTuning({})), name = rivalName(rng).split(' ')[0], row = { ...fresh(), S, human: -1, skill: 0.4 }, R = rating(row); delete row.S; delete row.human; s.people.push({ S, look: { ...rivalLook(rng, 1), gear: {} }, mods: {}, name }); const q = { ...row, who: id, owner: -1, name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type) }; q.position = placeOf(q); s.fans[t] = q; }
 }
-/** One bird walks off, another walks on, and keeps its own numbers. */
-export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; b.S = s.people[b.who].S; shapeBird(b); b.aim = b.slam = b.grade = null; s.swaps = (s.swaps ?? 0) + 1; s.news = { text: `${b.name} in for ${was}${why ? `, ${why}` : ''}`, team: b.team, until: s.time + 3.4 }; }
-/** At a whistle: whoever fouled out, whoever was called for, and rivals who are out of breath. */
+/** One bird walks off, another walks on, and keeps its own numbers, its place on the floor and what is left of its breath. */
+export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; b.S = s.people[b.who].S; shapeBird(b); b.aim = b.slam = b.grade = null; s.swaps = (s.swaps ?? 0) + 1; s.news = { text: `${playerLabel(b)} in for ${was}${why ? `, ${why}` : ''}`, team: b.team, until: s.time + 3.4 }; }
+/** Somebody has to come on (a foul-out): the natural place on the floor first, whatever is left of his legs. */
+export function coverFor(s, B, b, skip = new Set(), must = false) {
+  const L = B.filter((p) => p.fouls < OUTS && !skip.has(p.who)); if (!L.length) return null;
+  const by = (A) => [...A].sort((p, q) => energyOf(q) * q.ovr - energyOf(p) * p.ovr || p.who - q.who)[0], near = by(L.filter((p) => p.position === b.position)), far = by(L);
+  if (must) return near ?? far;
+  if (near && energyOf(near) >= energyOf(b) + 0.12) return near;   // the same place, and fresher: no reason to look at anybody else
+  return far && !near && energyOf(far) >= energyOf(b) + 0.24 ? far : null;   // nobody plays out of place for a rest, unless he is clearly fresher
+}
+/** Late in the last period and within a handful of points: the time when the best five belong on the floor. */
+export const close = (s) => s.period >= s.deal.periods && (s.extra || s.clock <= Math.max(30, s.deal.secs * 0.35)) && Math.abs(s.goals[0] - s.goals[1]) <= 7;
+/** At a whistle: whoever fouled out, whoever was called for, the tired, and the rested starters back for a close finish. */
 export function changes(s) {
+  const held = new Set([s.free?.by, s.inb?.by, ...(s.tip?.ids ?? [])]), late = close(s);
   for (const t of [0, 1]) {
-    const B = s.squad[t], C = s.coach[t], L = s.birds.filter((b) => b.team === t), free = () => B.filter((p) => p.fouls < OUTS).sort((p, q) => q.energy * q.ovr - p.energy * p.ovr)[0], held = new Set([s.free?.by, s.inb?.by, ...(s.tip?.ids ?? [])]);
-    if (s.deal.calls !== 'street') for (const b of L) if (b.fouls >= OUTS && free()) sub(s, b, free(), 'fouled out'); 
+    const B = s.squad[t], C = s.coach[t], L = s.birds.filter((b) => b.team === t), taken = () => new Set(Object.values(C.subs));
+    if (s.deal.calls !== 'street') for (const b of L) if (b.fouls >= OUTS && C.subs[b.who] === undefined) { const p = coverFor(s, B, b, taken(), true); if (p) { sub(s, b, p, 'fouled out'); b.asked = s.time; } }
     for (const out of Object.keys(C.subs)) { const b = L.find((q) => q.who === +out), p = B.find((q) => q.who === C.subs[out]); if (b && held.has(b.id)) continue; delete C.subs[out]; if (b && p && p.fouls < OUTS) { sub(s, b, p); b.asked = s.time; } }
-    const tired = L.filter((b) => b.energy < 0.34 && b.owner < 0 && !held.has(b.id) && !(s.time - (b.asked ?? -99) < 40)).sort((p, q) => p.energy - q.energy)[0], p = free(); if (tired && p && p.energy > tired.energy + 0.3) sub(s, tired, p, 'to rest');
+    // the last few minutes of a close one: a rested starter comes back for the finish, in his own place on the floor
+    if (late) for (const b of L) {
+      if (held.has(b.id) || b.human >= 0 || b.owner >= 0 || locked(b) || b.fouls >= OUTS || s.time - b.asked < 40 || energyOf(b) > 0.72) continue;
+      const back = B.filter((q) => q.start && q.fouls < OUTS && !taken().has(q.who) && q.position === b.position && energyOf(q) >= 0.5).sort((p, q) => energyOf(q) * q.ovr - energyOf(p) * p.ovr || p.who - q.who)[0];
+      if (back && energyOf(back) > energyOf(b) + 0.2) { sub(s, b, back, 'for the finish'); b.asked = s.time; }
+    }
+    const tired = L.filter((b) => energyOf(b) < 0.34 && b.human < 0 && b.owner < 0 && !locked(b) && !held.has(b.id) && s.time - b.asked >= 40).sort((p, q) => energyOf(p) - energyOf(q) || p.id - q.id)[0];
+    if (tired) { const p = coverFor(s, B, tired, taken()); if (p && energyOf(p) > energyOf(tired) + 0.3) { sub(s, tired, p, 'to rest'); tired.asked = s.time; } }
   }
 }
 /** Starters are put back before anybody reads the final table, so a party knows whose points they are. */

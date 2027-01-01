@@ -1,7 +1,8 @@
 // What the buttons of Flootball do, laid out like College Football 26 on a PlayStation 5 pad: flicks and holds of the right stick, and everything you can change at the line before the snap.
 import { clamp, wrapAngle } from '../core/math.js';
 import { CATCHERS, FRONT, GUARDS, LINE, PLAYS, ROLES, ROUTES } from './flootPlays.js';
-import { YD, SIDE, again, arrange, captain, callTime, duties, pilot, roleOf, swap, who } from './flootball.js';
+import { YD, SIDE, again, arrange, benchOf, bring, captain, callTime, duties, pilot, roleOf, swap, who } from './flootball.js';
+import { energyOf, playerLabel } from './sportRotation.js';
 import { toGo } from './flootRules.js';
 
 const hyp = Math.hypot;
@@ -63,10 +64,20 @@ function choose(s, b, D, k) {
   if (D.menu === 'job') { const i = ICONS.indexOf(k), e = i >= 0 ? s.icons[i] : undefined, J = i >= 0 ? (e === undefined ? null : { k: 'man', e }) : { Rd: { k: 'rush' }, Ru: { k: 'spy' }, Lu: { k: 'deep' }, Ld: { k: 'hook' }, Ll: { k: 'flat', side: -1 }, Lr: { k: 'flat', side: 1 } }[k]; if (!J) return false; A.jobs[b.id] = J; return say('New job'); }
   return false;
 }
-/** Somebody else takes this place, and the other way round. */
+/** A reserve takes this bird's place; with nobody on the bench, two on the field change places as before. */
 function substitute(s, b) {
+  if (!b.solo) {
+    const row = benchOf(s, b.team, b).find((q) => !q.out && !q.ejected);
+    if (row) {
+      const out = { name: b.name, position: b.position, energy: energyOf(b) };
+      if (bring(s, b.team, b, row)) {
+        s.say(b, `${playerLabel(b, b.position, 10)} ${Math.round(energyOf(b) * 100)}% in, ${playerLabel(out, out.position, 10)} ${Math.round(out.energy * 100)}% out`, '#7ff5c0');
+        s.tell(b, 'tick'); return;
+      }
+    }
+  }
   let me = b; const att = b.team === s.g.off, names = att ? ROLES : GUARDS; if (att && !CATCHERS.includes(ROLES[b.seat])) me = who(s, b.team, 'HB') ?? s.side[b.team].find((q) => CATCHERS.includes(ROLES[q.seat])); const G = att ? CATCHERS : FRONT.includes(GUARDS[me.seat]) ? FRONT : GUARDS.filter((g) => !FRONT.includes(g)), at = G.indexOf(names[me.seat]);
-  for (let n = 1; n < G.length; n++) { const q = s.side[b.team].find((o) => names[o.seat] === G[(at + n) % G.length]); if (!q || q === me || q.human >= 0) continue; const [a, c] = [me, q].map((o) => ({ ...(o.at ?? { x: o.x, z: o.z }) })); [me.seat, q.seat] = [q.seat, me.seat]; me.at = c; q.at = { x: a.x, z: a.z }; me.at = { x: c.x, z: c.z }; s.icons = s.icons.map((i) => (i === me.id ? q.id : i === q.id ? me.id : i)); s.say(b, `${me.name} and ${q.name} change places`, '#7ff5c0'); s.tell(b, 'tick'); return; }
+  for (let n = 1; n < G.length; n++) { const q = s.side[b.team].find((o) => names[o.seat] === G[(at + n) % G.length]); if (!q || q === me || q.human >= 0) continue; const [a, c] = [me, q].map((o) => ({ ...(o.at ?? { x: o.x, z: o.z }) })); [me.seat, q.seat] = [q.seat, me.seat]; me.at = c; q.at = { x: a.x, z: a.z }; me.at = { x: c.x, z: c.z }; s.icons = s.icons.map((i) => (i === me.id ? q.id : i === q.id ? me.id : i)); s.say(b, `${playerLabel(me, me.position, 18)} and ${playerLabel(q, q.position, 18)} change places`, '#7ff5c0'); s.tell(b, 'tick'); return; }
 }
 function flipRun(s, w) { const P = PLAYS[s.pick[s.g.off].list[s.pick[s.g.off].i]]; if (P.type !== 'run' || P.hole === undefined) return false; const now = Math.sign(P.hole) * (s.adj.flip ? -1 : 1), want = w === 'r' ? 1 : w === 'l' ? -1 : -now; if (now !== want) s.adj.flip = !s.adj.flip; shoutSide(s, want); return true; }
 const shoutSide = (s, w) => { const b = inHand(s, s.g.off); if (b) s.say(b, w > 0 ? 'Run right' : 'Run left', '#7ff5c0'); };

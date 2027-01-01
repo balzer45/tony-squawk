@@ -5,6 +5,7 @@ import { coverPick } from './hoopsScreen.js';
 import { clamp } from '../core/math.js';
 import { FLOOR, note } from './hoops.js';
 import { likes } from './hoopsSliders.js';
+import { legs } from './sportRotation.js';
 
 const { HX, CX, CZ, ARC } = FLOOR, hyp = Math.hypot;
 const mates = (s, b) => s.birds.filter((q) => q.team === b.team && q !== b), foes = (s, b) => s.birds.filter((q) => q.team !== b.team), flat = (b, h) => hyp(h.x - b.x, h.z - b.z);
@@ -60,7 +61,7 @@ const legOf = (Q, part) => { const L = SETS[Q.set].run[part]; let at = null; for
 export function setStep(s, C, dt) {
   const Q = C.play, S = SETS[Q.set], hand = s.birds[Q.hand], h = hoopOf(hand.team), o = s.ball, holder = o.by >= 0 ? s.birds[o.by] : null; Q.t += dt; Q.calm = Math.max(0, (Q.calm ?? 0) - dt);
   const end = () => { C.play = null; C.ran = Q.set; C.freeAt = s.time; for (const b of s.birds) if (b.team === hand.team && b.human < 0) b.screen = null; }; if (s.side !== hand.team || ['shot', 'net', 'dead'].includes(o.mode)) return end();
-  if (Q.st === 'form') { const L = Object.keys(Q.parts).map((id) => s.birds[id]), there = L.filter((b) => { const [x, z] = spotOf(Q, h, S.form[Q.parts[b.id]]); return hyp(x - b.x, z - b.z) < 2.6; }).length, up = hand.x * h.dx > 1.5; if (holder && holder !== hand && Q.parts[holder.id] === undefined) return end(); if (up) Q.done += dt; if ((up && Q.done > (Q.fast ? 0.2 : Q.set === 'motion' ? 0.5 : 1.6) && (there >= L.length || (there >= L.length - (Q.set === 'motion' ? 2 : 1) && Q.done > (Q.set === 'motion' ? 0.5 : 2)))) || Q.done > (Q.fast ? 1.8 : 5)) { Q.st = 'run'; Q.t = 0; if (hand.human < 0) note(hand, `${S.name}!`, '#ffd21f'); s.called = (s.called ?? 0) + 1; } else if (Q.t > 14) end(); return; }
+  if (Q.st === 'form') { const L = Object.keys(Q.parts).map((id) => s.birds[id]), there = L.filter((b) => { const [x, z] = spotOf(Q, h, S.form[Q.parts[b.id]]); return hyp(x - b.x, z - b.z) < 2.6; }).length, up = hand.x * h.dx > 1.5, tardy = 1 + 2 * (1 - L.reduce((n, b) => n + legs(b), 0) / Math.max(1, L.length));   /* tired legs take a moment longer to get set, and the coach waits for them */ if (holder && holder !== hand && Q.parts[holder.id] === undefined) return end(); if (up) Q.done += dt; if ((up && Q.done > (Q.fast ? 0.2 : Q.set === 'motion' ? 0.5 : 1.6) * tardy && (there >= L.length || (there >= L.length - (Q.set === 'motion' ? 2 : 1) && Q.done > (Q.set === 'motion' ? 0.5 : 2) * tardy))) || Q.done > (Q.fast ? 1.8 : 5) * tardy) { Q.st = 'run'; Q.t = 0; if (hand.human < 0) note(hand, `${S.name}!`, '#ffd21f'); s.called = (s.called ?? 0) + 1; } else if (Q.t > 14) end(); return; }
   if (Q.t > S.long || s.shot < 4) end();
 }
 /** Where a bird without the ball goes while a play is on. */

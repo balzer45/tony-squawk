@@ -6,6 +6,7 @@ import { BADGE_NAMES, GROUPS, TIER } from './career.js';
 import * as E from './rosterEdit.js';
 import { TENDS, TEND_GROUPS, knownFor, tendsOf } from './hoopsTend.js';
 import * as L from './season.js';
+import { clipName } from './sportRotation.js';
 
 const NAMES = Object.values(SKILLS), dot = (c) => (c ? `<i class="dot" style="background:${CLUBS[c].color}"></i> ` : ''), million = (v) => `${v} million`, KEEP = ['name', 'pos', 'b', 'age', 'r', 'pot', 'pay', 'years', 'hurt', 'fix', 'bt', 'td'];
 /** k: { league(), keep(), seat(), card, back, btn, item, esc, toast, pickOne } from seasonMenu.js. */
@@ -18,7 +19,7 @@ export function createEditor(k) {
 
   function rosters(club = at ?? S().club, from) {
     at = club; if (from) rosters.from = from; const L1 = list(at);
-    card(() => `<h2>Edit rosters</h2><p>Change anybody in the league and put them wherever you like. Pay limits and trade rules do not count here.</p><div class="stack">${k.back()}${optRow('Club', `${dot(at)}${esc(place(at))}`, 'club')}${btn('Make a new flamingo', 'make', undefined, 'alt')}</div><p>${about(at)}${at ? `, pay ${L.payroll(S(), at).toFixed(1)} of ${L.CAP} million` : ''}.</p><div class="stack">${L1.map((p) => item(esc(p.name), `${facts(p)}. ${p.me !== undefined ? 'A player\'s own flamingo' : L.kindOf(p)}${knownFor(tendsOf(p)).length ? `. Likes ${knownFor(tendsOf(p)).join(', ')}` : ''}${p.hurt ? `. Hurt, ${p.hurt} games` : ''}`, 'Edit', 'one', p.id)).join('') || '<p>Nobody here.</p>'}</div><p class="note"></p>`,
+    card(() => `<h2>Edit rosters</h2><p>Change anybody in the league and put them wherever you like. Pay limits and trade rules do not count here.</p><div class="stack">${k.back()}${optRow('Club', `${dot(at)}${esc(place(at))}`, 'club')}${btn('Make a new flamingo', 'make', undefined, 'alt')}</div><p>${about(at)}${at ? `, pay ${L.payroll(S(), at).toFixed(1)} of ${L.CAP} million` : ''}.</p><div class="stack">${L1.map((p) => item(esc(clipName(p.name, 22)), `${facts(p)}. ${p.me !== undefined ? 'A player\'s own flamingo' : L.kindOf(p)}${knownFor(tendsOf(p)).length ? `. Likes ${knownFor(tendsOf(p)).join(', ')}` : ''}${p.hurt ? `. Hurt, ${p.hurt} games` : ''}`, 'Edit', 'one', p.id)).join('') || '<p>Nobody here.</p>'}</div><p class="note"></p>`,
       { back: () => { const f = rosters.from; at = null; f(); }, club: () => pickOne({ title: 'Whose roster?', rows: () => where().map((c) => rowOf(c)), now: () => at, set: (c) => { at = c; }, back: () => rosters() }), make: () => { const id = E.create(S(), at); if (!id) return toast('There are too many free agents already.'); save(); const c = L.clubOf(S(), id) ?? ''; edit(id, () => rosters()); toast(c === at ? 'Here is your new flamingo.' : `${place(at)} has no room, so it starts as a free agent.`); }, one: (id) => edit(id, () => rosters()) }, 'season-edit');
   }
 
@@ -43,7 +44,7 @@ export function createEditor(k) {
   /** Two clubs trade places for one bird each, or one comes from the free agents. */
   function swapWith(id, c = null) {
     const p = bird(id), mine = L.clubOf(S(), id) ?? ''; if (c === null) return pickOne({ title: `Swap ${esc(p.name)} with a flamingo of`, always: true, rows: () => where().filter((x) => x !== mine).map((x) => rowOf(x)), now: () => null, set: (x) => swapWith(id, x), back: () => edit(id) });
-    card(() => `<h2>${esc(place(c))}</h2><p>Who comes for ${esc(p.name)}, ${facts(p)}?</p><div class="stack">${k.back()}${list(c).filter((q) => q.me === undefined).map((q) => item(esc(q.name), `${facts(q)}. ${L.kindOf(q)}`, 'Swap', 'take', q.id)).join('')}</div><p class="note"></p>`, { back: () => swapWith(id), take: (q) => { const why = E.swap(S(), id, q); if (why) return toast(why); save(); const n = bird(q).name; edit(id); toast(`Done. ${n} went the other way.`); } }, 'season-edit-swap');
+    card(() => `<h2>${esc(place(c))}</h2><p>Who comes for ${esc(p.name)}, ${facts(p)}?</p><div class="stack">${k.back()}${list(c).filter((q) => q.me === undefined).map((q) => item(esc(clipName(q.name, 22)), `${facts(q)}. ${L.kindOf(q)}`, 'Swap', 'take', q.id)).join('')}</div><p class="note"></p>`, { back: () => swapWith(id), take: (q) => { const why = E.swap(S(), id, q); if (why) return toast(why); save(); const n = bird(q).name; edit(id); toast(`Done. ${n} went the other way.`); } }, 'season-edit-swap');
   }
 
   /** A slider moved. The numbers change on the spot, the screen stays as it is. */

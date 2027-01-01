@@ -9,6 +9,7 @@ import { partyStats } from './stats.js';
 import { buildTuning } from '../sim/tuning.js';
 import { ICONS, readPad, sense } from './flootPads.js';
 import { athlete, bodyGait } from './sportBuild.js';
+import { autoPick, ceiling, choices, energyOf, legs as legsOf, load, playerLabel, prepare, recover, rotate, touch as touchOf } from './sportRotation.js';
 import { BASES, FT, GOOD, HOME, LAG, LEG, MOUND, MPH, PERFECT, PITCHES, POSTS, POST_IDS, SHAPES, SWINGS, WALL, ZH, ZW, ZY, along, armoury, bearing, fall, fenceAt, hemmed, inFair, launch, predict, range, spot, strike } from './parkBall.js';
 
 /** How tall and long each job is, in inches, and how heavily it is built. The outfielders are the rangy ones, the catcher the stockiest, the middle the quickest off the mark. */
@@ -25,7 +26,7 @@ export const HUSTLE = { secs: 3.2, more: 0.22, regain: 4.5 };
 export function hustle(b, on, dt) {
   const S = b.S, go = !!on && b.stun <= 0 && !b.blown;
   if (go) { b.wind = Math.max(0, b.wind - dt / (HUSTLE.secs * Math.sqrt(S.tank))); if (b.wind <= 0) b.blown = true; }
-  else { b.wind = Math.min(1, b.wind + (dt / HUSTLE.regain) * S.recharge); if (b.wind > 0.3) b.blown = false; }
+  else { b.wind = Math.min(1, ceiling(b), b.wind + (dt / HUSTLE.regain) * S.recharge); if (b.wind > 0.3) b.blown = false; }   /* a tired bird has less breath to give */
   const live = go && !b.blown; b.zip = clamp(b.zip + (live ? dt * 4 : -dt * 3), 0, 1); b.sprint = live && b.zip > 0.05;
   return 1 + HUSTLE.more * b.zip;
 }
@@ -43,8 +44,12 @@ const seats = (s, t) => s.crew[t], userOf = (s, t) => { const L = seats(s, t); r
 function give(s, seat, to) { if (seat < 0 || !to || to.human === seat) return; const from = s.birds.find((b) => b.human === seat); if (!from || from.solo || from.team !== to.team) return; const old = to.human; to.human = to.pilot = seat; from.human = from.pilot = old; const w = from.was, i = from.inp; from.was = to.was; from.inp = to.inp; to.was = w; to.inp = i; from.tap = {}; from.flick = ''; }
 const forced = (s, r) => !s.caught && (r.bat || s.runs.some((q) => q !== r && q.from === r.from - 1 && forced(s, q)));
 const loose = (s) => !s.hold && !s.toss, moving = (r) => Math.abs(r.goal - r.p) > 1e-4, throwT = (d, b) => d / (118 * FT * (b?.S.dash ?? 1) ** 0.35) + 0.04;
-/** How good an eye, how strong a swing, how sure an arm: from the bird's own upgrades and how clever it is. */
-const eyeOf = (b) => b.S.steady ** 0.8 * (b.human >= 0 ? 1.08 : 0.82 + 0.36 * b.skill), quick = (b) => 11.4 * b.S.speed ** 0.8;
+/** Work in the tank, and the pitcher's gas is the same number said another way: the arm tires as the innings go on. */
+const spend = (b, amount) => { load(b, amount); b.gas = energyOf(b); return b.gas; };
+/** How good an eye, how strong a swing, how sure an arm: from the bird's own upgrades and how clever it is. A spent bird sees it a little later. */
+const eyeOf = (b) => b.S.steady ** 0.8 * (b.human >= 0 ? 1.08 : 0.82 + 0.36 * b.skill) * touchOf(b);
+/** How fast a bird gets about the field: a tired one is a tenth slower at most, never a third. */
+export const quick = (b) => 11.4 * b.S.speed ** 0.8 * legsOf(b);
 export const parOf = (s, type) => { const t = 1 - s.bat, P = armOf(s, t), how = { classic: 1.3, pulse: 1.08, meter: 1, analog: 0.92, pin: 0.8 }[P.human >= 0 ? s.how.pitch : 'meter'], often = 1 - Math.min(0.12, (P.thrown?.[type] ?? 0) * 0.012); return 0.34 * PITCHES[type].hard * how * often * (1 + 0.8 * clamp(0.5 - P.gas, 0, 0.5) * 2) * (1.22 - 0.36 * P.nerve) / P.S.steady ** 0.5 * (s.del?.bear ? 0.6 : 1); };
 
 export const park = {
@@ -65,12 +70,14 @@ export const park = {
     Object.assign(s, { goals: [0, 0], arm: [0, 0], up: [0, 0], inning: 1, bat: 0, outs: 0, strikes: 0, balls: 0, runs: [], lines: [[], []], hits: [0, 0], errors: [0, 0], checks: [2, 2], bears: [1, 1], post: [{}, {}], call: null, play: 'walk', t: 0, ball: { x: 0, y: 2, z: MOUND.z, vx: 0, vy: 0, vz: 0, spin: 0 } });
     for (const t of [0, 1]) { const L = s.side[t]; L.forEach((b, i) => { b.team = t; b.seat = i; b.owner = b.human; b.pilot = b.human; b.color = hue(s, t); b.number = 1 + ((i * 17 + t * 7) % 98); Object.assign(b, { was: {}, tap: {}, flick: '', hold: '', push: '', gas: 1, nerve: 0.5, thrown: {}, kit: armoury(r), reach: 0, dive: 0, jumpT: 0, swung: null, threw: -9, stat: { ab: 0, h: 0, d: 0, tr: 0, hr: 0, rbi: 0, r: 0, bb: 0, so: 0, sb: 0, k: 0, outs: 0, np: 0, er: 0, a: 0 } }); }); if (lg) { for (const b of L) s.post[t][POST_IDS[b.slot]] = b.id; s.arm[t] = s.post[t].P; continue; }
       const order = [...L].sort((a, b) => b.S.dash * b.S.steady * (b.human >= 0 ? 0.7 : 1) - a.S.dash * a.S.steady * (a.human >= 0 ? 0.7 : 1)); POST_IDS.forEach((k, i) => { s.post[t][k] = order[i].id; }); s.arm[t] = order[0].id; }
-    s.birds.forEach((b) => { b.who = b.id; }); s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); s.left = []; s.pens = [[], []]; if (lg) lg.pens?.forEach((L, t) => { for (const p of L) { const S = partyStats(buildTuning(p.mods ?? {})), ath = parkBuild({ bird: p.bird, name: p.name }), gait = bodyGait(ath); S.speed *= gait.top; S.accel *= gait.first; S.reach *= ath.reach; s.pens[t].push({ name: p.name, bird: p.bird, skill: p.skill, who: s.people.length, ath, gait }); s.people.push({ S, look: p.look }); } }); for (const b of s.birds) { const post = b.at ?? POST_IDS.find((k) => s.post[b.team]?.[k] === b.id); b.ath = parkBuild({ ...b, at: post }); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; } half(s, true);
+    s.birds.forEach((b) => { b.who = b.id; }); s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); s.left = []; s.pens = [[], []]; if (lg) lg.pens?.forEach((L, t) => { for (const p of L) { const S = partyStats(buildTuning(p.mods ?? {})), ath = parkBuild({ bird: p.bird, name: p.name }), gait = bodyGait(ath); S.speed *= gait.top; S.accel *= gait.first; S.reach *= ath.reach; s.pens[t].push({ name: p.name, bird: p.bird, skill: p.skill, who: s.people.length, ath, gait, energy: 1 }); s.people.push({ S, look: p.look }); } }); for (const b of s.birds) { const post = b.at ?? POST_IDS.find((k) => s.post[b.team]?.[k] === b.id); b.ath = parkBuild({ ...b, at: post }); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; }
+    prepare(s, 'park', lg?.bench ?? lg?.reserves); half(s, true);
   },
   /** Playing only your own bird, whatever does not concern you goes by four times as fast. */
   step(s, dt) { const n = s.solo && !near(s) ? 4 : 1; for (let i = 0; i < n; i++) { park.beat(s, dt); if (s.play === 'live' || s.finished) return; } },
   beat(s, dt) {
-    s.t += dt; for (const b of s.birds) { b.tap = {}; b.flick = b.hold = b.push = ''; if (b.human >= 0) sense(s, b, dt); if (b.dive > 0) b.dive -= dt; if (b.jumpT > 0) b.jumpT -= dt; if (b.catchT > 0) b.catchT -= dt; if (b.tagT > 0) b.tagT -= dt; if (b.kT > 0) b.kT -= dt; if (b.joyT > 0) b.joyT -= dt; }
+    s.t += dt; for (const b of s.birds) { b.tap = {}; b.flick = b.hold = b.push = ''; if (b.human >= 0) sense(s, b, dt); if (b.dive > 0) b.dive -= dt; if (b.jumpT > 0) b.jumpT -= dt; if (b.catchT > 0) b.catchT -= dt; if (b.tagT > 0) b.tagT -= dt; if (b.kT > 0) b.kT -= dt; if (b.joyT > 0) b.joyT -= dt; b.gas = energyOf(b); if (b.role === 'bench') recover(b, dt / 1500); if (b.human >= 0 && b.tap.l2 && canSub(s)) freshLegs(s, b); }   /* the dugout gives a bird its legs back */
+    for (const L of s.reserves ?? []) for (const row of L) recover(row, dt / 1500); for (const L of s.pens ?? []) for (const p of L) recover(p, dt / 1500);
     const L = s.play; if (L === 'walk') { settle(s, dt); const P = armOf(s, 1 - s.bat), B = s.batter; if (s.t > 0.7 && ((far(P, P.spot) < 1 && far(B, B.spot) < 1) || s.t > 4)) { s.play = 'sign'; s.t = 0; } } else if (L === 'sign') { settle(s, dt); sign(s, dt); } else if (L === 'pitch') { settle(s, dt); flight(s, dt); } else if (L === 'live') live(s, dt); else dead(s, dt);
     for (const b of s.birds) b.score = s.goals[b.team];
   },
@@ -83,6 +90,7 @@ const sees = (s) => { const F = seats(s, 1 - s.bat).length, A = seats(s, s.bat).
 // ---------- between the pitches
 function half(s, first) {
   s.outs = 0; s.runs = []; s.fresh = false; for (const t of [0, 1]) s.half0 = [...s.goals]; if (s.inning > s.innings) { const T = s.side[s.bat], b = T[(s.up[s.bat] + 8) % 9]; s.runs = [{ b, p: 2, goal: 2, from: 2, v: 0, lead: 8, color: b.color }]; note(s, 'ghost', { b: b.id }); }
+  if (!first) { roster(s); const P = armOf(s, 1 - s.bat); for (const b of s.birds) if (b !== P && (b.role === 'field' || b.role === 'bat' || b.role === 'run')) spend(b, 0.1); }   /* an inning in the sun costs a little; the arm pays for its own pitches */
   next(s); for (const b of s.birds) { const q = b.spot; Object.assign(b, { x: q.x, z: q.z, y: 0, vx: 0, vz: 0, speed: 0, psi: q.psi }); } if (!first) call(s, `${s.bat ? 'Bottom' : 'Top'} of inning ${s.inning}. ${sideName(s, s.bat)} bat`, hue(s, s.bat), 2.4); note(s, 'half', { inning: s.inning, bat: s.bat });
 }
 function next(s) {
@@ -125,16 +133,52 @@ function pickPitch(s, P) {
 /** The ball leaves the hand. e: how badly it was delivered, 0 to about 1.5; pw: how much of the speed. */
 function release(s, e, pw = 1) {
   const F = 1 - s.bat, P = armOf(s, F), D = s.del, T = PITCHES[D.type || 'four'], r = s.rng, a = r.next() * Math.PI * 2, par = parOf(s, D.type || 'four'), tired = clamp(0.5 - P.gas, 0, 0.5) * 2, hang = T.drop > 0.3 || Math.abs(T.side) > 0.7 ? clamp((e - 0.8) * 0.9 + tired * 0.35 * r.next(), 0, 0.7) : 0; let u = D.u + Math.cos(a) * par * e * 1.5, v = D.v + Math.sin(a) * par * e * 1.5; if (hang) { u *= 1 - hang * 0.6; v = lerp(v, 0.15, hang); }
-  const mph = T.mph * P.S.dash ** 0.12 * (0.86 + 0.14 * pw) * (1 - 0.05 * tired) + (D.bear ? 2 : 0) + bell(r) * 1.1, time = 55 / (mph * 1.467 * 0.93) / paceOf(s); if (D.bear) s.bears[F]--; s.pitch = { type: D.type || 'four', u, v, au: D.u, av: D.v, mph, T: time, t: -WIND, side: T.side * (1 - hang), drop: T.drop * (1 - hang), good: e < 0.35, hang: hang > 0.25 }; s.play = 'pitch'; s.t = 0; s.batter.swung = null; P.wound = s.time; P.gas = Math.max(0, P.gas - 0.0095 / P.S.tank ** 0.6); P.stat.np++; P.thrown[s.pitch.type] = (P.thrown[s.pitch.type] ?? 0) + 1; s.tell(P, 'swing', { heavy: e < 0.35 });
+  const mph = T.mph * P.S.dash ** 0.12 * (0.86 + 0.14 * pw) * (1 - 0.05 * tired) + (D.bear ? 2 : 0) + bell(r) * 1.1, time = 55 / (mph * 1.467 * 0.93) / paceOf(s); if (D.bear) s.bears[F]--; s.pitch = { type: D.type || 'four', u, v, au: D.u, av: D.v, mph, T: time, t: -WIND, side: T.side * (1 - hang), drop: T.drop * (1 - hang), good: e < 0.35, hang: hang > 0.25 }; s.play = 'pitch'; s.t = 0; s.batter.swung = null; P.wound = s.time; spend(P, 0.0095); /* a pitch costs the arm, and the tank is spent the same way all game */ P.stat.np++; P.thrown[s.pitch.type] = (P.thrown[s.pitch.type] ?? 0) + 1; s.tell(P, 'swing', { heavy: e < 0.35 });
   for (const q of s.runs) if (q.b.human < 0 && !q.steal && q.from < 3 && !s.runs.some((z) => z.from === q.from + 1) && s.outs < 2 + (s.strikes < 2) && r.chance(clamp((q.b.S.speed - 0.85) * 0.12 + 0.012, 0, 0.09))) q.steal = true; for (const q of s.runs) if (q.steal) { q.goal = q.from + 1; q.p += q.lead / 90; q.early = false; } s.batter.mind.park = null;
 }
 /** Leads, steals and calling runners back, by the first player of the side at bat. */
 function leads(s) { const c = s.batter.human >= 0 ? s.batter : null; if (!c || !s.runs.length) return; const p = c.inp ?? {}, k = c.tap; if (k.l2) { for (const r of [...s.runs].sort((a, b) => b.from - a.from)) if (r.from < 3 && !s.runs.some((q) => q.from === r.from + 1 && !q.steal)) r.steal = !r.steal; s.say(c, s.runs.some((r) => r.steal) ? 'Steal!' : 'Stay', '#ffd21f'); } void p; if (k.l1) { for (const r of s.runs) r.lead = Math.min(18, r.lead + 2); s.tell(c, 'tick'); } if (k.r1) for (const r of s.runs) { r.lead = Math.max(3, r.lead - 3); r.steal = false; } }
 function pickoff(s, k) { const r = s.runs.find((q) => q.from === k), P = armOf(s, 1 - s.bat); if (!r) return; P.threw = s.time; s.t = 0; s.tell(P, 'swing', {}); if (s.rng.chance(clamp((r.lead - 9) * 0.05 + (r.steal ? 0.25 : 0), 0.01, 0.6))) { out(s, r, `Picked off ${BASE[k]}!`, P); s.play = 'dead'; s.t = 0; s.fresh = false; } else { r.lead = Math.max(4, r.lead - 4); r.steal = false; call(s, 'Back in time', '#7fdcff', 1.1); } }
+/** Between innings the tired make way for the rested, and a rested starter comes back for a close one. A player's own bird and anybody sent off stay. */
+function roster(s) {
+  if (!s.reserves) return; const late = s.inning >= s.innings && Math.abs(s.goals[0] - s.goals[1]) <= 1;
+  for (const t of [0, 1]) for (const b of [...s.side[t]].filter((q) => !q.out && q.human < 0 && q.owner < 0 && !q.solo).sort((a, c) => energyOf(a) - energyOf(c))) { const row = autoPick(s, t, b, late); if (row && swapIn(s, t, b, row)) break; }   /* a player keeps their own bird */
+}
+/** One bird off, one on: a stand-in is measured the first time it plays, and only then. */
+function swapIn(s, t, b, row) {
+  if (!b || b.human >= 0 || b.owner >= 0 || b.solo || b.out) return false;   /* a player's own bird stays */
+  const fresh = row.fresh === true;
+  if (!rotate(s, t, b, row)) return false;
+  if (fresh) { b.ath = parkBuild({ ...b, at: b.position }); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; }
+  b.gas = energyOf(b); b.kit = armoury(s.rng); b.pitched = false; b.mind.park = null;
+  return true;
+}
+/** Where a fielder may be changed: a walk to the plate or a dead ball, never while it is in play and never over a call to measure. */
+export const canSub = (s) => !!s?.reserves && (s.play === 'walk' || (s.play === 'dead' && !(s.verdict && s.time < s.verdict.until)));
+/** L2 at a stoppage: fresh legs for the tiredest fielder of their side, never for the bird in their hands. */
+function freshLegs(s, b) {
+  if (!canSub(s) || !b || b.out) return false;
+  const L = s.side[b.team].filter((q) => q !== b && !q.out && !q.solo && q.human < 0 && q.owner < 0).sort((p, q) => energyOf(p) - energyOf(q)), pick = (q) => { const r = choices(s, q.team, q)[0]; return r && energyOf(r) > energyOf(q) + 0.06 ? r : null; }, worst = L.find(pick);
+  if (!worst) { call(s, 'Nobody fresher for that post', '#ff7a7a', 1.4); return false; }
+  const row = pick(worst), was = playerLabel(worst, worst.position, 20), energy = Math.round(energyOf(row) * 100);
+  if (!swapIn(s, worst.team, worst, row)) return false;
+  call(s, `${playerLabel(worst, worst.position, 18)} in, ${energy}%`, '#7ff5c0', 2.4); note(s, 'sub', { b: worst.id, for: row.bird, forName: was });
+  return true;
+}
 /** Somebody rested takes the mound; the two change places. */
-function relief(s, asked) { const F = 1 - s.bat, P = armOf(s, F); if (s.clubs) return fromPen(s, F, P, asked); const b = s.side[F].filter((q) => q !== P && !q.pitched).sort((a, c) => c.S.dash * c.S.steady * c.gas - a.S.dash * a.S.steady * a.gas)[0]; if (!b) { if (asked) s.say(P, 'Nobody is rested', '#ff7a7a'); return; } const k = b.at; P.pitched = true; s.post[F].P = b.id; s.post[F][k] = P.id; s.arm[F] = b.id; give(s, userOf(s, F), b); s.del = null; call(s, `${b.name} comes in to pitch`, hue(s, F), 2); note(s, 'relief', { b: b.id }); reset(s); s.play = 'walk'; s.t = 0; }
+function relief(s, asked) { const F = 1 - s.bat, P = armOf(s, F); if (s.clubs) return fromPen(s, F, P, asked); const b = s.side[F].filter((q) => q !== P && !q.pitched).sort((a, c) => c.S.dash * c.S.steady * c.gas - a.S.dash * a.S.steady * a.gas)[0]; if (!b) { if (asked) s.say(P, 'Nobody is rested', '#ff7a7a'); return; } const k = b.at; P.pitched = true; s.post[F].P = b.id; s.post[F][k] = P.id; s.arm[F] = b.id; give(s, userOf(s, F), b); s.del = null; call(s, `${playerLabel(b, 'P', 18)} in to pitch`, hue(s, F), 2.4); note(s, 'relief', { b: b.id }); reset(s); s.play = 'walk'; s.t = 0; }
 /** In a league a rested pitcher comes in from the bullpen and takes the place of the tired one, in the batting order too. A player's own bird is never taken out. */
-function fromPen(s, F, P, asked) { if (P.solo && P.human >= 0) { if (asked) s.say(P, 'The coach leaves you in', '#7fdcff'); return; } const p = s.pens[F].shift(); if (!p) { if (asked) s.say(P, 'Nobody is left in the bullpen', '#ff7a7a'); return; } s.left.push({ team: F, bird: P.bird, stat: { ...P.stat } }); for (const k in P.stat) P.stat[k] = 0; Object.assign(P, { name: p.name, bird: p.bird, skill: p.skill, who: p.who, S: s.people[p.who].S, ath: p.ath, gait: p.gait, gas: 1, nerve: 0.5, thrown: {}, kit: armoury(s.rng) }); P.mind.park = null; s.del = null; call(s, `${P.name} comes in to pitch`, hue(s, F), 2); note(s, 'relief', { b: P.id }); reset(s); s.play = 'walk'; s.t = 0; }
+function fromPen(s, F, P, asked) {
+  if (P.solo && P.human >= 0) { if (asked) s.say(P, 'The coach leaves you in', '#7fdcff'); return; }
+  const L = s.pens[F].filter((p) => energyOf(p) > energyOf(P) + 0.05).sort((a, b) => energyOf(b) - energyOf(a)), p = L[0];
+  if (!p) { if (asked) s.say(P, 'Nobody is left in the bullpen', '#ff7a7a'); return; }
+  const energy = Math.round(energyOf(p) * 100);
+  s.pens[F] = s.pens[F].filter((q) => q !== p); s.left.push({ team: F, bird: P.bird, stat: { ...P.stat } });
+  Object.assign(P, { name: p.name, bird: p.bird, skill: p.skill, who: p.who, S: s.people[p.who].S, ath: p.ath, gait: p.gait, energy: energyOf(p), gas: energyOf(p), nerve: 0.5, thrown: {}, kit: armoury(s.rng), stat: Object.fromEntries(Object.keys(P.stat).map((k) => [k, 0])) });
+  P.mind.park = null; s.del = null;
+  call(s, `${playerLabel(P, P.position, 18)} in, ${energy}%`, hue(s, F), 2.6);
+  note(s, 'relief', { b: P.id }); reset(s); s.play = 'walk'; s.t = 0;
+}
 /** The hitting marker: with the stick held, left where it was, in nine boxes, or not at all. */
 function marker(s, B, dt) { const D = s.desk[B.human], p = B.inp ?? {}, x = p.mx ?? 0, y = p.my ?? 0, how = s.how.hit; if (how === 'zone') { const k = Math.min(1, 13 * dt); D.mu += (x * 1.35 - D.mu) * k; D.mv += (y * 1.35 - D.mv) * k; } else if (how === 'fixed') { D.mu = clamp(D.mu + x * 3.1 * dt, -1.4, 1.4); D.mv = clamp(D.mv + y * 3.1 * dt, -1.4, 1.4); } else if (how === 'big') { D.mu = Math.abs(x) > 0.4 ? Math.sign(x) * 0.67 : 0; D.mv = Math.abs(y) > 0.4 ? Math.sign(y) * 0.67 : 0; } else D.mu = D.mv = 0; }
 
@@ -179,7 +223,7 @@ function hit(s, h) {
   if (Math.abs(h.way) > 72) { foul(s, h.bunt); return; } Object.assign(s, { play: 'live', t: 0, wide: true, hold: null, toss: null, landed: false, caught: false, homer: false, foul: false, fair: false, steal: false, error: false, quiet: 0, scored: 0, grab: 0, shot: { ev: h.ev, loft: h.loft, by: B.id, bunt: h.bunt, perfect: h.perfect }, verdict: null }); B.stat.ab++;
   for (const q of s.runs) if (!q.steal) q.p = Math.min(q.from + 0.98, q.p + (q.lead + 4) / 90); s.runs.push({ b: B, p: 0, goal: 1, from: 0, v: 0, wait: 0.45, color: B.color, bat: true }); B.role = 'run'; const path = predict(o); PATHS.set(s, path); const i = path.findIndex((p) => p.y < 0.3 && p.t > 0.05), d = path[Math.max(0, i)]; s.land = { x: d.x, z: d.z, t: d.t, up: Math.max(...path.slice(0, Math.max(1, i)).map((p) => p.y)) };
   s.pop = d.t > 1.9 && range(d) < 175 * FT && inFair(d) && s.outs < 2 && [1, 2].every((k) => s.runs.some((q) => q.from === k)); if (s.pop) call(s, 'Infield fly: the batter is out', '#ffd21f', 2);
-  for (const b of fielders(s)) { b.mind.late = s.time + (POSTS[b.at][0] < 200 ? 0.38 : 0.7) + 0.16 * (1 - b.skill) + r.next() * 0.06; b.mind.off = [bell(r), bell(r)].map((e) => e * 2.4 * (1.1 - b.skill)); b.mind.go = null; b.fumble = 0; } P.mind.late += 0.25; cover(s); note(s, 'hit', { b: B.id, ev: Math.round(h.ev), loft: Math.round(h.loft), way: Math.round(h.way), perfect: !!h.perfect });
+  for (const b of fielders(s)) { b.mind.late = s.time + (POSTS[b.at][0] < 200 ? 0.38 : 0.7) + 0.16 * (1 - b.skill) + 0.1 * (1 - energyOf(b)) + r.next() * 0.06; b.mind.off = [bell(r), bell(r)].map((e) => e * 2.4 * (1.1 - b.skill)); b.mind.go = null; b.fumble = 0; } P.mind.late += 0.25; cover(s); note(s, 'hit', { b: B.id, ev: Math.round(h.ev), loft: Math.round(h.loft), way: Math.round(h.way), perfect: !!h.perfect });
 }
 function foul(s, bunt) { s.mark('foulTip', s.ball.x, s.ball.y ?? 1, s.ball.z); s.play = 'dead'; s.t = 0; s.wide = s.wide && !!s.landed; const B = s.batter; const bat = s.runs.find((r) => r.bat); if (bat) { s.runs.splice(s.runs.indexOf(bat), 1); B.stat.ab--; } B.role = 'bat'; for (const r of s.runs) { r.goal = r.p = r.from; r.steal = false; } if (bunt && s.strikes === 2) { B.stat.ab++; B.stat.so++; out(s, null, 'Bunted foul on two strikes: out', null); s.up[s.bat]++; s.fresh = true; return; } if (s.strikes < 2) s.strikes++; call(s, 'Foul ball', '#ffc9e3', 1.2); note(s, 'foul', { b: B.id }); }
 /** Who goes for the ball, and who stands on which base. */

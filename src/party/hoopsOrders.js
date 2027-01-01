@@ -3,6 +3,7 @@
 import { note } from './hoops.js';
 import { gradeName, regrade } from './hoopsSliders.js';
 import { BOARDS, OFFENCE, OUTS, PICKS, TIGHT, locked, pilot, plansFor, takeOver, timeout } from './hoopsCoach.js';
+import { playerLabel } from './sportRotation.js';
 
 export const birdOf = (s, seat) => (seat >= 0 ? s.birds.find((b) => b.pilot === seat) : undefined);
 /** The flamingo somebody brought, on the court or on the bench. */
@@ -42,7 +43,7 @@ function shift(s, m) {
     const to = landing(s, m.seat, m.side); if (!to) return true; const all = [...s.birds.filter((q) => q.team === m.side), ...s.squad[m.side]], first = new Set(s.birds.filter((q) => q.team === m.side).map((q) => q.id)), own = ownOf(s, m.seat);
     // the result counts for the side you finish on, so a bird from its first line-up carries your name now
     const p = [to, ...all].find((q) => first.has(q.who) && !(q.owner >= 0)); if (p) { if (own) own.owner = -1; p.owner = m.seat; }
-    takeOver(s, b, to); for (const q of s.boards) if (q.by === m.seat) { q.t = 0; q.team = m.side; } s.news = { text: `${s.callers[m.seat] ?? 'A player'} now plays for the ${s.clubs[m.side].name}`, team: m.side, until: s.time + 3 }; b = to;
+    takeOver(s, b, to); for (const q of s.boards) if (q.by === m.seat) { q.t = 0; q.team = m.side; } s.news = { text: `${playerLabel(to)} now plays for the ${s.clubs[m.side].name}`, team: m.side, until: s.time + 3 }; b = to;
   }
   for (const q of s.birds) if (q.lock === m.seat) q.lock = -1; if (m.lock) { const q = s.birds.find((x) => x.owner === m.seat && x.team === b.team && !x.out); if (q && q !== b && pilot(s, b, q)) b = q; b.lock = m.seat; }
   note(b, 'You', '#ffd21f'); b.grade.t = 2; return true;

@@ -6,12 +6,26 @@ import { clamp } from '../core/math.js';
 import { TEAMS, TEAM_NAMES } from './teams.js';
 import { park, parkBuild } from './park.js';
 import { bodyGait } from './sportBuild.js';
+import { autoPick, energyOf, legs as legsOf, load, prepare, recover, rotate } from './sportRotation.js';
 
 const hyp = Math.hypot, HOME = -16, SIDE = 9.6, G = 20, LAG = 0.1, PLATE = 0.62;
 export const BASES = [{ x: 0, z: HOME }, { x: -SIDE, z: HOME + SIDE }, { x: 0, z: HOME + SIDE * 2 }, { x: SIDE, z: HOME + SIDE }, { x: 0, z: HOME }], MOUND = { x: 0, z: HOME + 9.2 }, FENCE = 33, WALL = 2.6, SIDES = 26.8, BEHIND = 6;
 const LEG = SIDE * Math.SQRT2, OUTS = 3, INNINGS = 2, MERCY = 6;
 export const PITCHES = { fast: { name: 'Fastball', T: 0.62, lift: 0.35, bend: 0 }, curve: { name: 'Curve', T: 0.82, lift: 0.7, bend: 1.5 }, slow: { name: 'Changeup', T: 1.12, lift: 1.7, bend: 0 } };
-const BASE_NAME = ['home', 'first', 'second', 'third'], bell = (r) => r.next() + r.next() + r.next() - 1.5;
+const BASE_NAME = ['home', 'first', 'second', 'third'], FIELD_PLACES = ['CF', 'C', '1B', '2B', '3B', 'SS', 'LF', 'RF'], bell = (r) => r.next() + r.next() + r.next() - 1.5;
+/** An innings break: a tired computer makes way for a warm stand-in of its own place. A side of two or three has no bench, and a player's own bird never comes off. */
+function roster(s) {
+  if (!s.reserves) return;
+  for (const t of [0, 1]) { const L = s.side[t] ?? []; if (L.length < 5) continue;
+    for (const b of [...L].filter((q) => !q.out && q.human < 0 && !q.solo).sort((p, q) => energyOf(p) - energyOf(q))) {
+      if (b.human >= 0 || b.owner >= 0 || b.solo || b.out) continue;
+      const row = autoPick(s, t, b, false); if (!row || row.position !== b.position) continue; const fresh = row.fresh === true;
+      if (!rotate(s, t, b, row)) continue;
+      if (fresh) { b.ath = parkBuild({ ...b, at: b.position }); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; }
+      Object.assign(b, { hits: 0, runs: 0, homers: 0, a: 0 });   /* the numbers start again for the bird coming on */
+      return;
+    } }
+}
 const at = (p) => { const i = Math.min(3, Math.floor(p)), f = p - i, a = BASES[i], b = BASES[i + 1]; return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, psi: Math.atan2(b.x - a.x, b.z - a.z) }; };
 const arc = (o) => hyp(o.x, o.z - HOME), throwT = (d, by) => d / (24 * (by?.S.dash ?? 1) ** 0.5) + 0.05;
 
@@ -24,9 +38,12 @@ export const baseball = {
   eye(s) { const o = s.ball, live = s.play === 'live' || (s.play === 'dead' && s.wide), fx = clamp(o.x, -16, 16), out = clamp((o.z + 6) / 26, 0, 1); return live ? { p: [fx * 0.4, 21 + out * 6, HOME - 17 + out * 7], l: [fx * 0.55, 0, -4 + out * 13], fov: 47, rate: 3.6 } : { p: [0, 7.4, HOME - 11.5], l: [0, 1.7, HOME + 9], fov: 40, rate: 5 }; },
   init(s) {
     s.goals = [0, 0]; s.birds.forEach((b, i) => { b.team = i % 2; b.color = TEAMS[b.team]; Object.assign(b, { hits: 0, runs: 0, homers: 0, role: 'bench', a: 0 }); });
-    const team = (t) => s.birds.filter((b) => b.team === t); Object.assign(s, { side: [team(0), team(1)], up: [0, 0], arm: [0, 0], inning: 1, bat: 0, outs: 0, strikes: 0, balls: 0, runs: [], halfRuns: 0, call: null, lines: [[], []], ball: { x: 0, y: 1.6, z: MOUND.z, vx: 0, vy: 0, vz: 0, spin: 0 } }); for (const b of s.birds) { b.ath = parkBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; } baseball.half(s, true);
+    const team = (t) => s.birds.filter((b) => b.team === t); Object.assign(s, { side: [team(0), team(1)], up: [0, 0], arm: [0, 0], inning: 1, bat: 0, outs: 0, strikes: 0, balls: 0, runs: [], halfRuns: 0, call: null, lines: [[], []], ball: { x: 0, y: 1.6, z: MOUND.z, vx: 0, vy: 0, vz: 0, spin: 0 } }); for (const b of s.birds) { b.ath = parkBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; }
+    baseball.half(s, true);
+    for (const L of s.side) L.forEach((b, i) => { b.position = i === 0 ? 'P' : FIELD_PLACES[(i - 1) % FIELD_PLACES.length]; });
+    prepare(s, 'baseball');   /* no dugout in the yard, but the arm still tires and the bench still warms up */
   },
-  half(s, first) { s.outs = s.halfRuns = 0; s.runs = []; s.wait = first ? 1.2 : 2.6; baseball.next(s); if (first) for (const b of s.birds) { s.spawnAt(b, b.spot.x, b.spot.z, b.spot.psi); b.psi = b.spot.psi; } },
+  half(s, first) { s.outs = s.halfRuns = 0; s.runs = []; s.wait = first ? 1.2 : 2.6; if (!first) { roster(s); for (const b of s.side[1 - s.bat] ?? []) load(b, 0.08); for (const b of s.side[s.bat] ?? []) recover(b, 0.01); } baseball.next(s); if (first) for (const b of s.birds) { s.spawnAt(b, b.spot.x, b.spot.z, b.spot.psi); b.psi = b.spot.psi; } },
   /** Bring up the next batter and set the field. A teammate still on base leaves a chick to run for them. */
   next(s) {
     s.strikes = s.balls = 0; s.play = 'walk'; s.t = 0; s.wide = false; s.hold = s.toss = s.pitch = null; const T = s.side[s.bat], F = s.side[1 - s.bat]; s.batter = T[s.up[s.bat] % T.length]; s.pitcher = F[s.arm[1 - s.bat] % F.length]; for (const r of s.runs) if (r.b === s.batter) r.b = null;
@@ -37,7 +54,7 @@ export const baseball = {
   tapped(b, inp, k) { const was = b.was?.[k]; (b.was ??= {})[k] = !!inp[k]; return !!inp[k] && !was; },
   floor: () => 0, walls(s, b) { const d = arc(b), m = FENCE - 1; if (d > m && b.z > HOME) { b.x *= m / d; b.z = HOME + ((b.z - HOME) * m) / d; } b.x = clamp(b.x, -26, 26); b.z = Math.max(b.z, HOME - 5); },
   own() {}, call(s, text, color = '#ffd21f', t = 1.5) { s.call = { text, color, until: s.time + t }; },
-  walk(s, b, dt) { const dx = b.spot.x - b.x, dz = b.spot.z - b.z, d = hyp(dx, dz); if (d > 0.35) s.move(b, (dx / d) * Math.min(1, d / 1.5), (dz / d) * Math.min(1, d / 1.5), { jump: false, dash: false }, dt, { max: 1.35, dash: false }); else { s.move(b, 0, 0, { jump: false, dash: false }, dt, { dash: false }); b.x += dx * Math.min(1, 8 * dt); b.z += dz * Math.min(1, 8 * dt); b.psi += Math.atan2(Math.sin(b.spot.psi - b.psi), Math.cos(b.spot.psi - b.psi)) * Math.min(1, 9 * dt); } return d; },
+  walk(s, b, dt) { const dx = b.spot.x - b.x, dz = b.spot.z - b.z, d = hyp(dx, dz); if (d > 0.35) s.move(b, (dx / d) * Math.min(1, d / 1.5), (dz / d) * Math.min(1, d / 1.5), { jump: false, dash: false }, dt, { max: 1.35 * legsOf(b), dash: false }); else { s.move(b, 0, 0, { jump: false, dash: false }, dt, { dash: false }); b.x += dx * Math.min(1, 8 * dt); b.z += dz * Math.min(1, 8 * dt); b.psi += Math.atan2(Math.sin(b.spot.psi - b.psi), Math.cos(b.spot.psi - b.psi)) * Math.min(1, 9 * dt); } return d; },
 
   step(s, dt) {
     s.t += dt; if (s.wait > 0) s.wait -= dt; const inp = (b) => b.inp ?? {}, tap = Object.fromEntries(s.birds.map((b) => { const p = inp(b), o = {}; for (const k of ['jump', 'dash', 'light', 'heavy', 'near', 'fire']) o[k] = baseball.tapped(b, p, k); return [b.id, o]; }));
@@ -48,7 +65,7 @@ export const baseball = {
     if (s.play === 'walk') { if (s.wait <= 0 && s.t > 0.9 && (hyp(B.x - B.spot.x, B.z - B.spot.z) < 0.8 && hyp(P.x - P.spot.x, P.z - P.spot.z) < 0.8 || s.t > 4)) { s.play = 'ready'; s.t = 0; } }
     else if (s.play === 'ready') {
       const k = tap[P.id]; Object.assign(s.ball, { x: P.x - 0.45, y: 2 + 0.08 * Math.sin(s.time * 5), z: P.z - 0.3 }); const type = k.jump || k.fire ? 'fast' : k.light || k.dash ? 'curve' : k.heavy ? 'slow' : s.t > 6 ? 'fast' : null;
-      if (type && s.t > 0.35) { const q = PITCHES[type], u = clamp((inp(P).mx ?? 0) * 1.32, -1.45, 1.45); s.pitch = { type, u, T: q.T / P.S.dash ** 0.2, bend: q.bend * (u > 0 ? -1 : 1), t: 0, lift: q.lift, seen: s.pitches = (s.pitches ?? 0) + 1 }; s.play = 'pitch'; s.t = 0; B.swung = null; P.threw = s.time; s.tell(P, 'swing', { heavy: type === 'fast' }); }
+      if (type && s.t > 0.35) { const q = PITCHES[type], u = clamp((inp(P).mx ?? 0) * 1.32, -1.45, 1.45); load(P, 0.02); s.pitch = { type, u, T: q.T / P.S.dash ** 0.2, bend: q.bend * (u > 0 ? -1 : 1), t: 0, lift: q.lift, seen: s.pitches = (s.pitches ?? 0) + 1 }; s.play = 'pitch'; s.t = 0; B.swung = null; P.threw = s.time; s.tell(P, 'swing', { heavy: type === 'fast' }); }
     } else if (s.play === 'pitch') baseball.flight(s, dt, tap);
     else if (live) baseball.field(s, dt, tap);
     else if (s.play === 'dead') { if (s.ball.vy || s.ball.y > 0.3) baseball.fly(s, dt, true); if (s.t > (s.wide ? 1.7 : 1.05) && !s.runs.some((r) => r.goal > r.p)) baseball.after(s); }
@@ -96,7 +113,7 @@ export const baseball = {
   /** Runners keep to the base paths. Reach a base and hold the run button to try for the next one. */
   runners(s, dt, wants) {
     for (const r of [...s.runs].sort((a, b) => b.p - a.p)) {
-      const S = r.b?.S.speed ?? 1; const w = r.b?.inp ?? {}; const target = 8 * S * (s.homer ? 1.5 : 1) * (r.b ? s.pace(r.b, { l3: w.l3, run: w.run || (r.b.human < 0 && s.keen(r.b)) }, r.goal > r.p ? 1 : 0, dt, { more: (s.game.sprint?.more ?? 0.3) * (r.b.gait?.sprint ?? 1) }) : 1), A0 = r.b?.S.accel ?? 1; r.v = Math.min(target, (r.v || 0) + 26 * A0 * dt); if (r.goal > r.p) { const step = (r.v * dt) / LEG; r.p = r.goal - r.p <= step ? r.goal : r.p + step; if (r.p === r.goal && r.goal < 4) { if (r.b && r.bat && !r.credited) { r.credited = true; if (s.play === 'live') r.b.hits++; } if (r.b) s.tell(r.b, 'tick'); } }
+      const S = r.b?.S.speed ?? 1; const w = r.b?.inp ?? {}; const target = 8 * S * (r.b ? legsOf(r.b) : 1) * (s.homer ? 1.5 : 1) * (r.b ? s.pace(r.b, { l3: w.l3, run: w.run || (r.b.human < 0 && s.keen(r.b)) }, r.goal > r.p ? 1 : 0, dt, { more: (s.game.sprint?.more ?? 0.3) * (r.b.gait?.sprint ?? 1) }) : 1), A0 = r.b?.S.accel ?? 1; r.v = Math.min(target, (r.v || 0) + 26 * A0 * dt); if (r.goal > r.p) { const step = (r.v * dt) / LEG; r.p = r.goal - r.p <= step ? r.goal : r.p + step; if (r.p === r.goal && r.goal < 4) { if (r.b && r.bat && !r.credited) { r.credited = true; if (s.play === 'live') r.b.hits++; } if (r.b) s.tell(r.b, 'tick'); } }
       if (r.p >= 4) { s.runs.splice(s.runs.indexOf(r), 1); s.goals[s.bat]++; s.halfRuns++; if (r.b) { r.b.runs++; s.tell(r.b, 'lap', {}); r.b.x = 0; r.b.z = HOME - 1; } s.mark('yum', 0, 1.5, HOME, { color: r.color }); if (!s.homer) baseball.call(s, `${TEAM_NAMES[s.bat]} score!`, TEAMS[s.bat], 1.6); continue; }
       if (s.play === 'live' && !s.settled && !s.caught && r.p === r.goal && r.goal < 4 && (s.landed || r.bat) && !s.runs.some((q) => q !== r && q.p > r.p - 0.001 && q.goal <= r.goal + 1 && q.goal < 4 && q !== r)) { const go = r.b && r.b.human >= 0 && !r.b.auto ? wants(r.b) : baseball.dare(s, r); if (go) r.goal++; }
       if (r.b) { const w = at(Math.min(r.p, 3.999)), b = r.b, going = r.goal > r.p; b.x = w.x; b.z = w.z; b.y = 0; b.vx = b.vz = 0; b.speed = going ? r.v : 0; b.stride += (b.speed * dt) / 2.1; b.psi = going ? w.psi : w.psi; b.grounded = true; b.airTime = 0; }

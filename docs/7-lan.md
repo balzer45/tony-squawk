@@ -79,11 +79,17 @@ Basketball matches on a LAN have a bench on both sides, so substitutions and tim
 
 **Flamingo party.** Choose it under Play in the room: board, rounds, minigames, number of flamingos. Before each minigame every computer shows the rules, and the host picks Play or Practice first (`rules` and `match` in `net/party.js`). A practice round is an ordinary match with its own seed whose result nobody counts. Up to six people. The host's computer works out the board (`net/party.js`) and sends what happened; every computer shows it at its own pace and sends back only what its players choose. The minigames in between are ordinary LAN matches. If a computer leaves, computer birds play on for it. Whoever joins during a party watches until the next one. A LAN party cannot be put away for later.
 
-LAN rules version: 65. All computers need 0.80.0 or newer.
+LAN rules version: 127. All computers need 0.80.0 or newer.
 
 ## Friends and nemeses on a LAN
 
 They live in the host's save. The host's option counts for everybody, talks and entrances are part of the hangout that is mirrored to all, and in seasons and careers the words before and after a match are on the host's screen, like the office itself.
+
+## The bench in the team sports (wire 127)
+
+A substitution only changes who is standing in a seat, so a bench is cheap to send: `s.reserves` (the warm birds of each side, with their places, names, looks and what is left of them), `b.position`, `b.energy`, `b.who` and `b.starter` are numbers and plain objects and travel like the rest. Host and guests need the same wire version, because a swap moves a bird reference through `who` on both sides at once.
+
+`S`, the numbers a bird is made of, still does not travel (`SKIP` in `net/graph.js`). In Flamingsketball the guest measures a bird who walks on again from its own `people`, before it is played ahead: `GuestWire.reseat` in `src/net/wire.js`, called at the top of `GuestWire.predict`. `PartySession.reseat` is a different job — it dresses the same bird (clothes, model, sound, rumble, camera) and does not touch `S`. In the three field sports the guest keeps the numbers of the bird who went off; nothing there reads `S` on a guest, so nobody sees it. The place, the name, the tired legs and the book are the same everywhere, and `test/rotation-lan.test.mjs` checks all of it over a pretend cable. Two real computers have not been tried.
 
 ## Team sports (wire 126)
 

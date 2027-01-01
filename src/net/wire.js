@@ -5,6 +5,7 @@ import { stepFlamingo } from '../sim/FlamingoPhysics.js';
 import { STEP } from '../sim/RaceSim.js';
 import { inWarp, roadOf, startWarp } from '../track/tour.js';
 import { STEP as PSTEP } from '../party/PartySim.js';
+import { shapeBird } from '../party/hoopsBody.js';
 import { Listener, Teller } from './graph.js';
 
 // ---------- what a player pressed, packed small and never trusted on arrival
@@ -49,10 +50,23 @@ export class GuestWire {
     let air = 0; for (const e of this.past) if (e.n > this.ack) air += e.dt; const want = this.b + Math.min(air, 0.4); if (this.now === undefined || Math.abs(this.now + dt - want) > 0.25) this.now = want; else this.now += dt + (want - this.now - dt) * Math.min(1, dt * 1.2);
     ses.acc = clamp((this.play - this.a) / Math.max(1e-3, this.b - this.a), 0, 1) * (ses.party ? PSTEP : STEP);
   }
+  /** Basketball sends who a bird is and never the numbers it plays with (graph.js leaves S out), so a bird who walks on is measured again here,
+   *  from this computer's own s.people, before it is played ahead. PartySession.reseat dresses the same bird and asks the same question, so only
+   *  the numbers belong here. The field sports keep their own bench (sportRotation), so only a sport with a bench of people and no field bench
+   *  is reseated. The body rule runs on a copy: `build` and `position` belong to the graph. */
+  reseat(s) {
+    const people = s.people; if (!people || s.reserves) return;
+    this.seated ??= s.birds.map((b) => b.who);
+    s.birds.forEach((b, i) => {
+      if (b.who === this.seated[i]) return; this.seated[i] = b.who; const p = people[b.who]; if (!p) return;
+      const q = { ...b, S: p.S }; shapeBird(q); b.S = q.S;
+    });
+  }
   /** Own birds: start from what the host last said and replay everything pressed since. Small disagreements melt away instead of jerking. */
   predict(ses, dt) {
+    const s = ses.sim; this.reseat(s);   // who walked on, and the numbers he plays with, before either is played ahead
     if (this.now === undefined) return;   // the host has not said anything yet
-    const s = ses.sim, party = ses.party, G = s.game, on = party ? s.phase === 'play' && G.foresee && !(s.cine?.wait <= 0) : s.phase === 'racing'; if (!on) { this.ghost.clear(); return; }
+    const party = ses.party, G = s.game, on = party ? s.phase === 'play' && G.foresee && !(s.cine?.wait <= 0) : s.phase === 'racing'; if (!on) { this.ghost.clear(); return; }
     for (const r of s.locals()) {
       const g0 = this.ghost.get(r.id); if (r.out || r.finished || (party && r.stun > 0)) { this.ghost.delete(r.id); continue; }
       const q = twin(r, KEEP), step = party ? PSTEP : STEP, run = clamp(this.now - this.b, 0, 0.4); let i = this.past.length, back = run, acc = 0; while (i > 0 && back > 0) back -= this.past[--i].dt; const first = this.past[Math.max(0, i - 1)]; q.held = { jump: !!first?.p[r.human].jump, dash: !!first?.p[r.human].dash, l3: !!first?.p[r.human].l3 }; acc = back;   // back: how much of the oldest press is already in what the host sent

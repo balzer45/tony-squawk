@@ -7,6 +7,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { buildTuning } from '../sim/tuning.js';
 import { ease, partyStats } from './stats.js';
+import { ceiling } from './sportRotation.js';
 import { GAMES } from './games.js';
 
 export const STEP = 1 / 60, FIELD = 6;
@@ -80,7 +81,7 @@ export class PartySim {
   pace(b, inp, want, dt, o = {}) {
     const G = this.game.sprint, S = b.S; if (inp.l3 && !b.held.l3) b.latch = !b.latch; b.held.l3 = !!inp.l3; if (want < 0.3) b.latch = false;
     b.sprint = !!(inp.run || b.latch) && want > 0.3 && b.stun <= 0 && !b.blown && o.run !== false;
-    if (b.sprint) { b.wind = Math.max(0, b.wind - dt / (G.secs * (o.breath ?? 1) * S.tank ** 0.5)); if (b.wind <= 0) { b.blown = true; b.latch = false; } } else { b.wind = Math.min(1, b.wind + (dt / 4.5) * S.recharge); if (b.wind > 0.3) b.blown = false; }
+    if (b.sprint) { b.wind = Math.max(0, b.wind - dt / (G.secs * (o.breath ?? 1) * S.tank ** 0.5)); if (b.wind <= 0) { b.blown = true; b.latch = false; } } else { const cap = Number.isFinite(b.energy) ? ceiling(b) : 1; b.wind = b.wind > cap ? Math.max(cap, b.wind - dt * 0.4) : Math.min(cap, b.wind + (dt / 4.5) * S.recharge); if (b.wind > 0.3) b.blown = false; }   // the four team sports (sportRotation.js): a tired bird breathes back only as far as its legs allow, never through its ceiling
     // When sprint stamina empties (b.blown), maintain momentum briefly (G.coast) instead of slamming to a halt; voluntary release drops crisp for cuts.
     const drop = b.blown && G.coast && want > 0.3 ? 1 / G.coast : 5;
     b.zip = clamp(b.zip + (b.sprint ? dt * 5.5 : -dt * drop), 0, 1); return 1 + (o.more ?? G.more) * b.zip;

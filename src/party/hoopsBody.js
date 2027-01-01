@@ -26,9 +26,11 @@ export function hoopsBuild(b = {}) {
   const pounds = big && Number.isFinite(+big[1]) && +big[1] >= 90 && +big[1] <= 420 ? +big[1] : null;
   return { ...athlete({ bird: seedOf(b) }, role, inches, null, inches && pounds ? frameOf(inches, pounds) : null, !!big), exact: true };
 }
+/** The place on the floor a bird plays, in the two letters the sport uses: PG, SG, SF, PF or C. A bird carries it as b.position, and it walks with the bird to the bench. */
+export const placeOf = (b = {}) => hoopsBuild(b).role;
 /** Size belongs to the player, not the controller. Keep the original reach across bench returns. */
 export function shapeBird(b) {
-  const A = b.build = hoopsBuild(b); if (!b.S) return A;
+  const A = b.build = hoopsBuild(b); b.position = A.role; if (!b.S) return A;
   // Uncarded pickup archetypes are inferred from their stats, including reach. Don't count that reach twice.
   const base = b.S.baseReach ?? b.S.reach ?? 1, inferred = !b.card && !b.court && !b.big && b.pos == null && b.who != null;
   A.inferred = inferred;

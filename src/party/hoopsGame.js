@@ -19,6 +19,7 @@ import { battle, bodyUp, boards, boxing, carom, crash, expect, holdOff, landing,
 import { after, coverPick, readPick, tradePick, useScreen } from './hoopsScreen.js';
 import { feed, fetchStep, nearRef, newRefs, refGrip, refLook, refStep, refTo, signal } from './hoopsRefs.js';
 import { WAIT, closeBoards, gather, restBoard, waiting } from './hoopsBoard.js';
+import { ceiling } from './sportRotation.js';
 import { drama, temper, wow } from './hoopsDrama.js';
 import { flowLead, inFlow } from './hoopsMotion.js';
 import { callSet, go, lane, lead, matchUp, pickSet, running, shell, trade } from './hoopsPlays.js';
@@ -158,7 +159,7 @@ function buzzer(s) {
 }
 /** The clock stops, everybody breathes, and the same side brings the ball in again. */
 function restNow(s) {
-  const t = s.wantRest, I = s.inb, o = s.ball, H = o.by >= 0 ? s.birds[o.by] : null, k = o.z >= 0 ? 1 : -1; s.wantRest = -1; s.spot = I ? [I.team, I.x, I.z, I.nx, I.nz] : [H ? H.team : t, clamp(o.x, -CX + 3, CX - 3), k * (CZ + 0.9), 0, -k]; s.inb = null; s.pause = 5; s.next = 'rest'; for (const q of s.boards) q.t = 0; gather(s); if (waiting(s)) s.pause = mine(s, t) ? WAIT : 12; for (const b of s.birds) { b.aim = b.slam = b.screen = null; b.picked = b.post = false; b.energy = Math.min(1, b.energy + (b.team === t ? 0.16 : 0.1)); b.wind = 1; }
+  const t = s.wantRest, I = s.inb, o = s.ball, H = o.by >= 0 ? s.birds[o.by] : null, k = o.z >= 0 ? 1 : -1; s.wantRest = -1; s.spot = I ? [I.team, I.x, I.z, I.nx, I.nz] : [H ? H.team : t, clamp(o.x, -CX + 3, CX - 3), k * (CZ + 0.9), 0, -k]; s.inb = null; s.pause = 5; s.next = 'rest'; for (const q of s.boards) q.t = 0; gather(s); if (waiting(s)) s.pause = mine(s, t) ? WAIT : 12; for (const b of s.birds) { b.aim = b.slam = b.screen = null; b.picked = b.post = false; b.energy = Math.min(1, b.energy + (b.team === t ? 0.16 : 0.1)); b.wind = ceiling(b); }   /* a timeout fills the tank, but no further than what is left in the legs */
   Object.assign(o, { by: -1, mode: 'dead', pts: 0, vx: 0, vz: 0, lob: false }); shout(s, `Timeout, ${s.clubs[t].nick}`, '#ffd21f', 2.4); tape(s, 'rest', { team: t }); s.mark('call', 0, 5, 0, { sound: 'whistle' });
 }
 function resume(s) {
@@ -186,10 +187,10 @@ export function heft(b, max = 1) {
 }
 /** A defender's body slows the one with the ball long before they touch: down low and in front most of all. A dribble move gets half of it back. */
 function body(s, b) { const w = b.inp ?? {}, m = hyp(w.wx ?? 0, w.wz ?? 0); let k = 1; if (m < 0.2) return 1; for (const f of other(s, b)) { if (f.stun > 0) continue; const dx = f.x - b.x, dz = f.z - b.z, d = hyp(dx, dz) || 0.1; if (d > 3.3) continue; const way = (dx * w.wx + dz * w.wz) / (d * m); if (way > 0.1) k -= (f.guarding ? 0.27 : 0.12) * clamp((3.3 - d) / 1.4, 0, 1) * way * (b.burst > 0 ? 0.25 : 1) / b.S.dash ** 0.3; } return clamp(k, 0.6, 1); }
-/** Holding guard near the ball keeps a player's bird between it and the hoop: a gentle pull to the right spot, which gives way to the stick. */
+/** Holding guard near the ball keeps a player's bird between it and the hoop: a gentle pull to the right spot, which gives way to the stick. A tired bird gets back to that spot more slowly, which is the whole of his defensive reaction. */
 function magnet(s, dt) {
   const H = s.ball.by >= 0 ? s.birds[s.ball.by] : null; if (!H || H.slam || s.free || s.inb) return; const h = COURT.hoops[H.team], d = flat(H, h) || 1; for (const b of s.birds) {
-    if (b.human < 0 || b.team === H.team || !b.guarding || b.stun > 0 || !b.grounded || b.deke > 0) continue; const q = hyp(b.x - H.x, b.z - H.z); if (q > 6 || flat(b, h) > d + 1.5) continue; const gap = clamp(q, 1.9, 3.2), x = H.x + H.vx * 0.12 + ((h.x - H.x) / d) * gap, z = H.z + H.vz * 0.12 + ((h.z - H.z) / d) * gap, tx = clamp((x - b.x) * 4, -7, 7), tz = clamp((z - b.z) * 4, -7, 7), w = b.inp ?? {}, against = (w.wx ?? 0) * tx + (w.wz ?? 0) * tz < -1.5, k = against ? 0 : (b.hands > 0 ? 1.5 : 3.4) * dt; b.vx += (tx - b.vx) * k; b.vz += (tz - b.vz) * k;
+    if (b.human < 0 || b.team === H.team || !b.guarding || b.stun > 0 || !b.grounded || b.deke > 0) continue; const q = hyp(b.x - H.x, b.z - H.z); if (q > 6 || flat(b, h) > d + 1.5) continue; const gap = clamp(q, 1.9, 3.2), x = H.x + H.vx * 0.12 + ((h.x - H.x) / d) * gap, z = H.z + H.vz * 0.12 + ((h.z - H.z) / d) * gap, tx = clamp((x - b.x) * 4, -7, 7), tz = clamp((z - b.z) * 4, -7, 7), w = b.inp ?? {}, against = (w.wx ?? 0) * tx + (w.wz ?? 0) * tz < -1.5, k = against ? 0 : (b.hands > 0 ? 1.5 : 3.4) * dt * ceiling(b); b.vx += (tx - b.vx) * k; b.vz += (tz - b.vz) * k;
   }
 }
 export const hoops = {
@@ -251,11 +252,11 @@ export const hoops = {
   idle(s) { for (const b of s.birds) b.icons = b.human >= 0 && iconMenu(s, b, b.inp ?? {}, s.side === b.team); },
   end: lastBow,
   over: (s) => s.over > 0 && s.time - s.over > 0.8, worth: (s, b) => s.goals[b.team],
-  /** The box score, for the results and the breaks. */
+  /** The box score, for the results and the breaks. A row keeps the bird's bare name in its first cell and its place on the floor beside it, so a table can show one without the other. */
   card: (s, b) => `${b.pts} pts, ${b.reb} reb, ${b.ast} ast`,
   sheet(s) {
     const of = (m, a) => `${m}/${a}`, line = (b) => [b.name, b.pts, b.reb, b.ast, b.stl, b.blocks, of(b.fgm, b.fga), of(b.tpm, b.tpa), of(b.ftm, b.fta), b.fouls, b.tov]; return [0, 1].map((t) => { const L = [...s.birds.filter((b) => b.team === t), ...s.squad[t].filter((p) => p.energy < 1 || p.fga || p.reb || p.fouls)].sort((p, q) => q.pts - p.pts || q.reb - p.reb), sum = (k) => L.reduce((n, b) => n + b[k], 0);
-      return { title: `${s.clubs[t].name}: ${s.goals[t]}`, color: s.clubs[t].color, heads: ['', 'Pts', 'Reb', 'Ast', 'Stl', 'Blk', 'Shots', '3s', 'Free', 'Fouls', 'Lost'], rows: [...L.map((b) => ({ me: b.owner >= 0, cells: line(b) })), { sum: true, cells: ['Team', s.goals[t], sum('reb'), sum('ast'), sum('stl'), sum('blocks'), of(sum('fgm'), sum('fga')), of(sum('tpm'), sum('tpa')), of(sum('ftm'), sum('fta')), sum('fouls'), sum('tov')] }] }; });
+      return { title: `${s.clubs[t].name}: ${s.goals[t]}`, color: s.clubs[t].color, heads: ['', 'Pts', 'Reb', 'Ast', 'Stl', 'Blk', 'Shots', '3s', 'Free', 'Fouls', 'Lost'], rows: [...L.map((b) => ({ me: b.owner >= 0, place: b.position, cells: line(b) })), { sum: true, cells: ['Team', s.goals[t], sum('reb'), sum('ast'), sum('stl'), sum('blocks'), of(sum('fgm'), sum('fga')), of(sum('tpm'), sum('tpa')), of(sum('ftm'), sum('fta')), sum('fouls'), sum('tov')] }] }; });
   },
   /** Best of the match so far, by the usual rough sum. */
   star: (s) => [...s.birds].sort((a, b) => b.pts + b.reb * 1.2 + b.ast * 1.5 + b.stl * 2 + b.blocks * 2 - b.tov - (a.pts + a.reb * 1.2 + a.ast * 1.5 + a.stl * 2 + a.blocks * 2 - a.tov) || a.id - b.id)[0],
