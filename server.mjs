@@ -10,7 +10,7 @@ import { OFF } from './update.mjs';
 import { createStudio, serveStudio } from './voxforge.mjs';
 import { createTalker, serveTalker } from './talker.mjs';
 const root = import.meta.dirname, port = Number(process.env.PORT) || 5178;
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webmanifest': 'application/manifest+json' };
+const types = { '.wasm': 'application/wasm', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webmanifest': 'application/manifest+json' };
 let seen = Date.now(); const idle = Number(process.env.QUIT_IDLE); if (idle > 0) setInterval(() => { if (!busy() && Date.now() - seen > idle * 36e5) process.exit(0); }, 60000).unref();
 /** guest: a visitor from the network, who gets the game itself and nothing else in the folder. */
 const files = (guest) => async (req, res) => {

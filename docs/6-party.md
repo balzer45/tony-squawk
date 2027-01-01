@@ -1,5 +1,15 @@
 # 6. Party mode
 
+## Chess (phase 1)
+
+Party → Chess opens a shared table for two local players or a bot. Turn computer rivals on in the lobby for bot play. Choose a side against the bot. Select a square twice to cancel, or use Back. Tap, drag or use the menu cursor and confirm. Flip rotates the board. Sunset and Lagoon switch in place.
+
+The table lives in TABLE_GAMES in src/party/games.js. Its turn loop in src/party/chess/ui.js keeps it out of timed cups, board draws and LAN matchmaking. Rules use the vendored chess.js 1.4.0 module. Only bot games start the separate single-threaded Stockfish.js 17.1 lite worker under data/stockfish. Serve both worker files together with application/wasm for the binary. No save or network format changes.
+
+The isolated test/chess.html uses a mock menu without game audio or gamepad polling. Use a fresh test server with WASM support. For the actual menu and sound, test through Party in the game.
+
+## Party games
+
 Twenty minigames for six flamingos (twelve in Beak Ops, ten in five-a-side basketball, forty in the battle royale): one to four players and the rest rivals. **Computer rivals: Off** in the lobby makes it humans only. A minigame opens in Party when your campaign reaches the chapter whose hangout has it (`gameOpen` in `cup.js`); on a LAN the host's campaign decides. Everyone plays as the flamingo from their garage, with its name, colours, gear and dance.
 
 The rules run in Node without a screen, like the racing: `PartySim.js` is the shared engine (run, jump, glide, dash, shove) at 60 steps a second, and each game plugs its own rules and rival brain into it.

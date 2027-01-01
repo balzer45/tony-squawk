@@ -1,0 +1,8 @@
+Stockfish.js 17.1.0, lite single-threaded JS and WASM, unmodified from
+https://registry.npmjs.org/stockfish/-/stockfish-17.1.0.tgz
+GPLv3, see Copying.txt and the credits in the worker.
+Source and build instructions: https://github.com/nmrugg/stockfish.js
+Build variant: lite, single threaded.
+
+The separate rules library in src/party/chess/vendor is the ESM distribution
+of chess.js 1.4.0 from npm, under the adjacent BSD license.

@@ -52,7 +52,12 @@ test('the wardrobe: open between two games only, nonsense refused, and the bird 
   const n = seen.length; F.frame(null, 'play'); F.hear(1, JSON.stringify({ t: 'wear', slot: 'hat', outfit: {} })); assert.equal(seen.length, n, 'not in the middle of a game'); assert.equal(F.people[0].outfit.hat, 'octopus'); assert.equal(readPhone('{"t":"closet","slot":"trail"}').slot, null); assert.deepEqual(readPhone('{"t":"wear","slot":7,"outfit":{"hat":["octopus"],"trail":"x"}}'), { t: 'wear', outfit: {}, slot: 'palette' });
   const look = { palette: 'pink', form: { cBody: '#123456', neck: 1.2 } }; assert.equal(wearing(look).palette, ''); assert.deepEqual(putOn(look, { palette: 'mint' }).form, { neck: 1.2 }); assert.equal(look.form.cBody, '#123456'); assert.ok(S.sim);
 });
-test('the QR code is the right size and refuses what does not fit', () => { const M = qr('http://192.0.2.200:5198'); assert.equal(M.length, 29); assert.ok(M.flat().every((v) => v === 0 || v === 1)); assert.equal(qr('x'.repeat(43)), null); });
+test('the QR code is the right size and refuses what does not fit', () => {
+  const M = qr('http://192.0.2.200:5198'); assert.equal(M.length, 29); assert.ok(M.flat().every((v) => v === 0 || v === 1));
+  const C = qr('x'.repeat(49)); assert.equal(C.length, 33); assert.ok(C.flat().every((v) => v === 0 || v === 1));
+  assert.equal(qr('x'.repeat(84)).length, 37); assert.equal(qr('x'.repeat(106)).length, 41);
+  assert.equal(qr('x'.repeat(107)), null);
+});
 
 const free = () => new Promise((ok) => { const d = net.createServer().listen(0, '127.0.0.1', () => { const { port } = d.address(); d.close(() => ok(port)); }); }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } } throw new Error('waited too long'); };

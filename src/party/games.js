@@ -252,6 +252,11 @@ const danceOff = {
   step(s, dt) { const n = Math.floor((s.time / BEAT) * 2); if (n !== s.lastBeat) { s.lastBeat = n; s.mark('beat', 0, 0, 0, { n }); } }, bot: () => ({}),
 };
 
+// Shared local tables have their own turn loop and never enter timed PartySim cups.
+export const TABLE_GAMES = {
+  chess: { name: 'Chess', blurb: 'Checkmate the other king. Share a board or challenge a computer rival.',
+    how: ['Tap twice or drag a piece to move.', 'Use the stick or D-pad and confirm to pick and place.', 'Back cancels a selection. Flip rotates the board.'] }
+};
 export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, soccer, hoops, golf, decathlon, flockcar, formula, quiz, kingdom, baseball, flootball, tennis, kingNest, danceOff, ...FEET, ...NERVE, who, ...GAB, fowl: fowlGame };
 /** The minigames of the party lobby, the hangouts and the LAN room. */
 export const GAME_IDS = Object.keys(GAMES).filter((id) => !GAMES[id].mini);

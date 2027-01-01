@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess · isolated playtest</title>
+<style>*{box-sizing:border-box}body{margin:0;font:18px system-ui;color:white;background:#1c122b}button{font:inherit;padding:12px;border:0;border-radius:12px}.stack{display:grid;gap:10px}.card{max-width:520px;margin:auto;padding:24px}</style>
+<div id="panel"></div>
+<script type="module">
+import { openChess } from '../src/party/chess/ui.js';
+const panel=document.querySelector('#panel');
+function size(){document.documentElement.style.setProperty('--vh',innerHeight/100+'px')}
+size();window.onresize=size;
+const ctx={panel,audio:{start(){},ui(){}},btn:(text,id,arg='')=>`<button data-do="${id}" data-arg="${arg}">${text}</button>`,
+  show(draw){const [html,on]=draw();panel.innerHTML=html;
+    for(const el of panel.querySelectorAll('[data-do]'))el.onclick=()=>on[el.dataset.do](el.dataset.arg);
+    panel.querySelector('[data-first],button')?.focus();
+  }};
+const run=()=>openChess(ctx,{name:'Chess',blurb:'Isolated board test',how:['Tap or drag a piece.']},run);
+run();
+</script>
