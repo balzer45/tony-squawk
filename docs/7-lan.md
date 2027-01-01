@@ -85,6 +85,10 @@ LAN rules version: 65. All computers need 0.80.0 or newer.
 
 They live in the host's save. The host's option counts for everybody, talks and entrances are part of the hangout that is mirrored to all, and in seasons and careers the words before and after a match are on the host's screen, like the office itself.
 
+## Team sports (wire 126)
+
+Player measurements and movement profiles add objects to the shared simulation graph. Host and guests need the same wire version so that player references still match, including after substitutions.
+
 ## City fights (wire 125)
 
 The host runs encounters, wing strikes, gun hits and knockouts. L1 already travels with the normal inputs. The graph carries swing times, fighter states and host damage percentages. Guests cannot override the host. PvP starts off.

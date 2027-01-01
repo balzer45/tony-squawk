@@ -15,6 +15,9 @@ import { santaHat, festiveHat } from './santa.js';
 
 const Y = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
 const SPHERE = new THREE.SphereGeometry(1, 16, 12), LIMB = new THREE.CylinderGeometry(1, 1, 1, 8);
+/** Colours for the athletic strip, picked clear of the bird's own so it always shows. */
+const TRIM = ['#ffffff', '#ffd21f', '#19b8ff', '#ff3f6e', '#7ff5c0', '#b06bff', '#ff8416'];
+const colorGap = (c, a) => Math.hypot(c.r - a.r, c.g - a.g, c.b - a.b);
 
 function bone(mesh, a, b, r) { // stretch a unit cylinder between two points
   tmp.subVectors(b, a);
@@ -61,7 +64,7 @@ export class FlamingoModel {
     const add = (geo, m, parent = this.lean) => { const x = new THREE.Mesh(geo, m); x.castShadow = !simple; parent.add(x); return x; }; add.mat = mat;
 
     this.body = new THREE.Group(); this.lean.add(this.body); const hull = (this.hull = new THREE.Group()); this.body.add(hull);   // the hull stretches, and takes whatever is bolted to it along
-    this.girth = D('chest', 0.76, 1.3); const tall = D('belly', 0.8, 1.3), far = D('length', 0.8, 1.22); hull.scale.set(this.girth, tall, far); this.gut = 0.46 * tall; this.front = 0.46 * Math.max(1, far / 1.22); this.back = Math.max(0, this.gut - 0.6) * 0.75;   // a very round bird carries its belly, and the root of its neck, higher
+    this.girth = D('chest', 0.76, 1.3); const tall = D('belly', 0.8, 1.3), far = D('length', 0.8, 1.22); hull.scale.set(this.girth, tall, far); this.hullBase = { x: this.girth, y: tall, z: far }; this.gut = 0.46 * tall; this.front = 0.46 * Math.max(1, far / 1.22); this.back = Math.max(0, this.gut - 0.6) * 0.75;   // a very round bird carries its belly, and the root of its neck, higher
     const torso = add(SPHERE, pink, hull); torso.castShadow = true; torso.scale.set(0.42 * (1 + 0.05 * B), 0.44 * (1 + 0.03 * B), 0.68);
     const own = (c, m = 0) => plumage(c, m, { ...skin, tip: null }), tailM = hue.cTail ? [own(hue.cTail), own(new THREE.Color(hue.cTail).multiplyScalar(0.6))] : [pink, dark];
     buildTail(add, hull, L.form, D, ...tailM, white); if (hue.hips > 0) { const r = add(SPHERE, pink, hull); r.scale.set(0.42 + 0.1 * hue.hips, 0.3 + 0.06 * hue.hips, 0.42); r.position.set(0, -0.17, -0.14); } if (hue.hump) { const r = add(SPHERE, pink, hull); r.scale.set(0.3 + 0.04 * hue.hump, 0.24 + 0.1 * hue.hump, 0.5); r.position.set(0, 0.2 + 0.09 * hue.hump, -0.02); }
@@ -100,13 +103,15 @@ export class FlamingoModel {
     }
     const wingM = hue.cWing ? own(hue.cWing, mode) : sleeve, tipM = hue.cWingTip ? mat(hue.cWingTip) : black;
     this.wings = [-1, 1].map((side) => {
-      const g = new THREE.Group(); this.body.add(g); g.position.set(side * 0.36 * this.girth, 0.2 + D('wingY', -0.16, 0.13, 0), 0.14); const arm = new THREE.Group(), size = D('wings', 0.7, 1.35); arm.scale.set(size * D('wingW', 0.6, 2), size, size); arm.rotation.z = side * D('wingRest', -0.1, 0.35, 0); g.add(arm);
+      const g = new THREE.Group(); this.body.add(g); g.position.set(side * 0.36 * this.girth, 0.2 + D('wingY', -0.16, 0.13, 0), 0.14); const arm = new THREE.Group(), size = D('wings', 0.7, 1.35), wide = D('wingW', 0.6, 2); arm.scale.set(size * wide, size, size); arm.rotation.z = side * D('wingRest', -0.1, 0.35, 0); g.add(arm);
       const upper = add(SPHERE, wingM, arm); upper.scale.set(0.09, 0.24, 0.4); upper.position.set(0, -0.1, -0.25);
       const feathers = add(SPHERE, tipM, arm); feathers.scale.set(0.055, 0.15, 0.3); feathers.position.set(0, -0.16, -0.62);
       if (hue.wingKind && !simple) buildWing(add, arm, hue.wingKind, mat(hue.cWingP ?? accent), tipM, wingM);
       if (ripped) { const m = add(SPHERE, wingM, arm); m.scale.set(0.075 + 0.035 * B, 0.16, 0.2); m.position.set(side * 0.012, -0.03, -0.12); }   // shoulder
-      return { side, g };
+      return { side, g, arm, size, wide, baseX: side * 0.36 * this.girth, tipZ: 0.88 * size };
     });
+    this.build = { leg: 1, neck: 1, frame: 1, wing: 1, lift: 1 };   // a sport's own size, from sportBuild.js
+    this.trim = null;   // the sport's athletic strip, made the first time a build arrives
     this.p = { spread: 0, tuck: 0, roll: 0, pitch: 0, slide: 0, crouch: 0, flap: 0 };
     this.v = Array.from({ length: 10 }, () => new THREE.Vector3());
     this.hip = new THREE.Vector3(); this.kneeP = new THREE.Vector3(); this.ankle = new THREE.Vector3(); this.end = new THREE.Vector3(); this.from = new THREE.Vector3();
@@ -126,7 +131,7 @@ export class FlamingoModel {
     P.crouch = damp(P.crouch, drift ? 0.3 : f.draft.active ? 0.14 : (f.low ?? 0) + (f.heave ? 0.16 * Math.min(1, Math.hypot(f.heave.fwd, f.heave.side)) : 0), 10, dt);
     const phase = f.stride * Math.PI, amp = clamp(f.speed / 14, 0, 1) * (1 - P.slide) * (air ? 0.25 : 1);
     const bob = Math.abs(Math.sin(phase)) * 0.14 * amp + Math.min(0, J?.up ?? 0) + (f.speed < 1 ? Math.sin(time * 2.2) * 0.02 : 0);
-    const K = this.long, hipY = 0.04 + 1.38 * K - P.crouch * K + bob + this.lift, D = this.D;
+    const K = this.long * this.build.leg, hipY = 0.04 + 1.38 * K - P.crouch * K + bob + this.lift, D = this.D;
 
     this.root.position.set(f.x, f.y, f.z); this.root.rotation.y = f.psi + (J?.yaw ?? 0);
     this.lean.rotation.set(P.pitch * 0.55 + (J?.flip ?? 0), 0, P.roll + (J?.roll ?? 0) + (J?.wheel ?? 0)); this.lean.position.set(J?.dx ?? 0, Math.max(0, J?.up ?? 0), J?.dz ?? 0);   // jumps lift the whole bird, dips only bend the knees
@@ -136,7 +141,7 @@ export class FlamingoModel {
     // Neck: cubic Bezier from chest to head; tucks into a javelin at speed.
     const sulk = mood === 'sulk' ? 1 : 0, sway = -clamp(f.steer, -1, 1) * 0.28;
     const ax = 0, ay = top + 0.45 + this.back, az = this.front;
-    const hx = sway, stretch = D('neck', 0.58, 1.4), bend = D('neckBend', 0.25, 1.7), hy = ay + lerp(1.15 * stretch, 0.35, P.tuck) - sulk * 0.85 * Math.min(1, stretch), hz = az + lerp(0.28, 1.15, P.tuck) + sulk * 0.4 + D('neckLean', -0.26, 0.34, 0) * (1 - P.tuck);
+    const hx = sway, stretch = D('neck', 0.58, 1.4) * this.build.neck, bend = D('neckBend', 0.25, 1.7), hy = ay + lerp(1.15 * stretch, 0.35, P.tuck) - sulk * 0.85 * Math.min(1, stretch), hz = az + lerp(0.28, 1.15, P.tuck) + sulk * 0.4 + D('neckLean', -0.26, 0.34, 0) * (1 - P.tuck);
     for (let i = 0; i < 10; i++) {
       const t = i / 9, u = 1 - t, b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t;
       this.v[i].set(b0 * ax + b2 * hx * 0.7 + b3 * hx,
@@ -159,13 +164,13 @@ export class FlamingoModel {
       if (air) { hipA = 0.5 * L.side; kneeA = 0.9; }
       hipA = lerp(hipA, 0.12 * L.side, P.slide); kneeA = lerp(kneeA, 0.3, P.slide);
       if (J?.hip) hipA = lerp(hipA, J.hip(L.side), J.hipShare ?? J.legs ?? 1); if (J?.knee) kneeA = lerp(kneeA, J.knee(L.side), J.kneeShare ?? J.legs ?? 1);
-      const splay = 0.17 * this.wide + P.slide * 0.34, hipX = 0.17 * lerp(1, this.wide, 0.5) * D('hips', 0.75, 1.3);
+      const splay = 0.17 * this.wide + P.slide * 0.34, hipX = 0.17 * lerp(1, this.wide, 0.5) * D('hips', 0.75, 1.3) * this.build.frame;
       this.hip.set(L.side * hipX, hipY, 0);
       this.kneeP.set(L.side * lerp(hipX, splay, 0.5), hipY - Math.cos(hipA) * 0.68 * K, Math.sin(hipA) * 0.68 * K);
       let s = hipA - kneeA;
       this.ankle.set(L.side * splay, Math.max(0.06 + this.lift, this.kneeP.y - Math.cos(s) * 0.7 * K), this.kneeP.z + Math.sin(s) * 0.7 * K);
       if (pins) { const i = L.side > 0 ? 1 : 0, w = air || !f.grounded ? 0 : 1 - (J?.hip ? (J.hipShare ?? J.legs ?? 1) * (1 - (J.stand ?? 0)) : 0), psi = this.root.rotation.y, m = pins.place(i, f, psi, dt, K, splay); if (w > 0.02) { pins.bend(i, f, psi, this.lean, this.hip, this.kneeP, this.ankle, K, 0.06 + this.lift, w); s = lerp(s, m.on ? 0 : 0.5, w); } }
-      bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW); L.bands?.forEach((m, i) => bone(m, this.from.lerpVectors(this.kneeP, this.ankle, 0.24 + i * 0.2), this.end.lerpVectors(this.kneeP, this.ankle, 0.3 + i * 0.2), 0.062 * this.muscle * this.thick * this.calfW));
+      bone(L.thigh, this.hip, this.kneeP, 0.085 * this.muscle * this.muscle * this.ham); bone(L.shin, this.kneeP, this.ankle, 0.05 * this.muscle * this.thick * this.calfW); L.bands?.forEach((m, i) => bone(m, this.from.lerpVectors(this.kneeP, this.ankle, 0.24 + i * 0.2), this.end.lerpVectors(this.kneeP, this.ankle, 0.3 + i * 0.2), 0.062 * this.muscle * this.thick * this.calfW)); const cuff = this.trim?.cuffs?.[L.side > 0 ? 1 : 0]; if (cuff?.visible) bone(cuff, this.from.lerpVectors(this.kneeP, this.ankle, 0.33), this.end.lerpVectors(this.kneeP, this.ankle, 0.45), 0.062 * this.muscle * this.thick * this.calfW + 0.008);
       if (L.calf) { const k = this.muscle * this.thick * this.calfW * (0.72 + 0.28 * this.buff); L.calf.position.lerpVectors(this.kneeP, this.ankle, 0.27); L.calf.position.z -= 0.024 * this.thick; L.calf.scale.set(0.058 * k, 0.2 * K, 0.074 * k); }
       if (L.quad) { const w = this.muscle * this.muscle * this.ham * (0.85 + 0.15 * this.buff); aim.subVectors(this.kneeP, this.hip).normalize(); fore.set(0, 0, 1).addScaledVector(aim, -aim.z).normalize(); for (const [m, t, o, r] of [[L.quad, 0.47, 0.026, 0.082], [L.ham, 0.42, -0.026, 0.08]]) { m.position.lerpVectors(this.hip, this.kneeP, t).addScaledVector(fore, o * w); m.scale.set(r * w, 0.3 * K, r * w); m.quaternion.setFromUnitVectors(DOWN, aim); } }
       L.knee.position.copy(this.kneeP); L.knee.scale.setScalar(0.085 * this.knob * Math.sqrt(this.thick));
@@ -183,6 +188,42 @@ export class FlamingoModel {
       w.g.scale.set(1, 1 + P.spread * 0.35, 1 + P.spread * 0.9); if (!J?.wing) continue; const [x, y, z] = J.wing(w.side), k = J.arms ?? 1, r = w.g.rotation;
       r.set(lerp(r.x, x, k), lerp(r.y, y, k), lerp(r.z, z, k)); if (J.reach) w.g.scale.set(1, lerp(w.g.scale.y, 1.15, k), lerp(w.g.scale.z, J.reach, k));
     }
+  }
+  /** A sport's own size for this bird: multipliers around 1 for legs, neck, frame and wings, and lift for the field's scale. Kits, colours, faces and gear are untouched, so a bird is still itself. */
+  setBuild(b) {
+    const q = (this.build = { leg: 1, neck: 1, frame: 1, wing: 1, lift: 1, ...(b ?? {}) });
+    this.hull.scale.set(this.hullBase.x * q.frame, this.hullBase.y, this.hullBase.z * (1 + (q.frame - 1) * 0.45));   // a solid bird is broader before it is longer
+    for (const w of this.wings) {
+      w.g.position.x = w.baseX * q.frame;
+      // Full span includes the chest. The last feather ends at 0.62 + 0.30 along the arm.
+      w.tipZ = q.halfSpan ? Math.max(0.5, q.halfSpan - Math.abs(w.g.position.x)) : 0.92 * w.size * q.wing;
+      w.arm.scale.set(w.size * w.wide * q.wing, w.size * q.wing, w.tipZ / 0.92);
+    }
+    if (q.units) {
+      // Roster looks already have height sliders. Apply the measurements once, up to the skull rather than its pivot.
+      q.leg /= this.long; q.neck /= this.D('neck', 0.58, 1.4);
+      const skull = this.head.children[0], crown = (skull.position.y + skull.scale.y) * this.head.scale.y;
+      q.lift = q.units / (q.units / q.lift + crown + this.lift + this.back);
+    }
+    this.lean.scale.set(1, q.lift, 1);
+    this.setTrim(q.band, q.tint);
+  }
+  /** The athletic trim is made once and then only shown, coloured and posed: a slim headband, two shin bands or two wing sleeves. */
+  trimOf() {
+    if (this.trim) return this.trim;
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.08 }), D = this.D;
+    const headBase = [D('skullW', 0.78, 1.32) * 1.02, D('skullL', 0.8, 1.35) * 1.02, 1], head = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.024, 6, 22), mat); head.rotation.x = Math.PI / 2 - 0.2; head.position.y = 0.12; head.scale.set(...headBase); this.head.add(head);
+    const cuffs = [-1, 1].map(() => { const m = new THREE.Mesh(LIMB, mat); m.castShadow = false; this.lean.add(m); return m; });
+    const sleeveBase = [1, 1.7, 1], sleeves = this.wings.map((w) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.026, 6, 16), mat); m.position.set(0, -0.05, -0.18); m.scale.set(...sleeveBase); m.castShadow = false; w.arm.add(m); return m; });
+    return (this.trim = { mat, head, headBase, cuffs, sleeves, sleeveBase });
+  }
+  /** A strip in a colour that stands off the bird's own, chosen by place and a stable tint: the kit and any hat stay exactly as they were. */
+  setTrim(band = 0, tint = 0) {
+    const t = this.trimOf(), style = (this.hat || this.santa) && band === 0 ? 2 : band, body = new THREE.Color(this.look.body), accent = new THREE.Color(this.look.accent);
+    let best = TRIM[tint % TRIM.length], gap = -1;
+    for (let i = 0; i < TRIM.length; i++) { const q = TRIM[(tint + i) % TRIM.length], c = new THREE.Color(q), d = Math.min(colorGap(c, body), colorGap(c, accent)); if (d > 0.42) { best = q; break; } if (d > gap) { gap = d; best = q; } }
+    const tiny = [1e-4, 1e-4, 1e-4]; t.mat.color.set(best); t.head.visible = style === 0; t.head.scale.set(...(style === 0 ? t.headBase : tiny));
+    t.cuffs.forEach((m) => { m.visible = style === 1; if (style !== 1) m.scale.setScalar(1e-4); }); t.sleeves.forEach((m) => { m.visible = style === 2; m.scale.set(...(style === 2 ? t.sleeveBase : tiny)); });   // a hidden strip shrinks away, so measurements and cameras never see it
   }
   /** For cameras: how high the head stands and how far the bird reaches to the side, in metres. A standard one: 3 and 0.8. */
   get size() { const k = this.D; return { high: this.head.position.y, wide: Math.max(0.42 * this.girth, 0.2 * k('head', 0.72, 1.5) * k('skullW', 0.78, 1.32)) + 0.38 }; }

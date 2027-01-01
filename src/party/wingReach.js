@@ -14,7 +14,7 @@ export const wingOf = (model, side) => model?.wings?.find((w) => (side < 0 ? w.s
  * Aims a wing so its tip (or held tool sweet spot at local -tipZ) touches world position (x, y, z).
  * k: blend factor [0..1] from current pose toward the target.
  */
-export function wingTipReach(w, x, y, z, k = 1, { tipZ = 0.88, tipY = -0.16, minScale = 0.9, maxScale = 2.0, stretch = true } = {}) {
+export function wingTipReach(w, x, y, z, k = 1, { tipZ = w?.tipZ ?? 0.88, tipY = -0.16, minScale = 0.9, maxScale = 2.0, stretch = true } = {}) {
   if (!w?.g?.parent || k <= 0) return { dist: Infinity, reached: false };
   const g = w.g;
   g.parent.updateWorldMatrix(true, false);

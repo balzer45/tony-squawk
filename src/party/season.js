@@ -319,7 +319,7 @@ export const kindOf = (p) => (p.b ? BUILDS[p.b][0] : typeOf(p));
 /** The badges of a bird in the league, by level: 1 bronze to 4 Hall of Fame. They follow its skills, so they grow with training, until somebody sets them by hand in the roster editor (p.bt). */
 export function badgesFor(p) { if (p.bt) return Object.fromEntries(Object.entries(p.bt).filter(([, v]) => v > 0)); return levelsFrom(typeOf(p), p.r, overall(p)); }
 const worn = (p) => { const B = badgesFor(p); return { badges: Object.keys(B), tiers: Object.fromEntries(Object.entries(B).map(([id, v]) => [id, v - 1])) }; };
-export const cardOf = (p, S = null) => ({ ovr: overall(p), type: typeOf(p), gift: giftOf(p), id: p.id, ...(S?.career && p.me !== undefined ? cardFor(S) : worn(p)) });
+export const cardOf = (p, S = null) => ({ ovr: overall(p), type: typeOf(p), gift: giftOf(p), id: p.id, pos: p.pos, ...(Array.isArray(p.big) ? { big: [...p.big] } : {}), ...(S?.career && p.me !== undefined ? cardFor(S) : worn(p)) });
 /** Everybody for the next game. humans: entrants for the players here, in order. level: how clever rivals are, 0 to 1. picks: [{ side: 0 home, 1 away, -1 watching, lock }] for each of them.
  *  Whoever plays for a club that is not their own takes over one of its birds; their own flamingo stays with its club and the coach plays it. */
 export function entrantsFor(S, humans, level = 0.6, picks = firstPicks(S, humans)) { const g = nextGame(S), C = [g.home, g.away]; return lineUps(S, C, C.map((c) => S.clubs[c].line.map((id) => S.birds[id])), humans, level, picks); }

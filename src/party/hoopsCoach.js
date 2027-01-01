@@ -4,6 +4,7 @@ import { clamp } from '../core/math.js';
 import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
 import { FLOOR, note } from './hoops.js';
+import { shapeBird } from './hoopsBody.js';
 import { rating } from './hoopsTeams.js';
 import { after, facing } from './hoopsScreen.js';
 import { badgesOf, courtCard, giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
@@ -87,7 +88,7 @@ export function signUp(s) {
   for (const t of [0, 1]) { const id = s.people.length, rng = makeRng(`${s.seed}/fan/${t}`), S = partyStats(buildTuning({})), name = rivalName(rng).split(' ')[0], row = { ...fresh(), S, human: -1, skill: 0.4 }, R = rating(row); delete row.S; delete row.human; s.people.push({ S, look: { ...rivalLook(rng, 1), gear: {} }, mods: {}, name }); s.fans[t] = { ...row, who: id, owner: -1, name, ovr: R.n, type: R.type, badges: badgesOf(R.type, R.n), spots: spotsOf(rng, R.type) }; }
 }
 /** One bird walks off, another walks on, and keeps its own numbers. */
-export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; b.S = s.people[b.who].S; b.aim = b.slam = b.grade = null; s.swaps = (s.swaps ?? 0) + 1; s.news = { text: `${b.name} in for ${was}${why ? `, ${why}` : ''}`, team: b.team, until: s.time + 3.4 }; }
+export function sub(s, b, p, why) { const was = b.name; for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; b.S = s.people[b.who].S; shapeBird(b); b.aim = b.slam = b.grade = null; s.swaps = (s.swaps ?? 0) + 1; s.news = { text: `${b.name} in for ${was}${why ? `, ${why}` : ''}`, team: b.team, until: s.time + 3.4 }; }
 /** At a whistle: whoever fouled out, whoever was called for, and rivals who are out of breath. */
 export function changes(s) {
   for (const t of [0, 1]) {
@@ -98,7 +99,7 @@ export function changes(s) {
   }
 }
 /** Starters are put back before anybody reads the final table, so a party knows whose points they are. */
-export function lastBow(s) { for (let i = 0; i < 40; i++) { const b = s.birds.find((q) => q.who !== q.id); if (!b) break; const p = s.squad.flat().find((q) => q.who === b.id); if (p) { for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; } else break; b.S = s.people[b.who].S; } for (const b of s.birds) { b.human = b.pilot = b.owner; } }
+export function lastBow(s) { for (let i = 0; i < 40; i++) { const b = s.birds.find((q) => q.who !== q.id); if (!b) break; const p = s.squad.flat().find((q) => q.who === b.id); if (p) { for (const k of MOVES) [b[k], p[k]] = [p[k], b[k]]; } else break; b.S = s.people[b.who].S; shapeBird(b); } for (const b of s.birds) { b.human = b.pilot = b.owner; } }
 
 // ---------- the coach
 export const OFFENCE = ['Freelance', 'Spread the floor', 'Feed the post', 'Run!', 'Slow it down'], BOARDS = ['Crash the boards', 'Get back'], TIGHT = ['Normal cushion', 'Tight', 'Loose'], PICKS = ['Coach decides', 'Drop back', 'Switch', 'Hedge', 'Trap the ball', 'Force them wide'];

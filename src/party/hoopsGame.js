@@ -15,7 +15,7 @@ import { cutoff, faked, hands, iconMenu, pro, proButtons, send, settle, stickSho
 import { options, reachFor, wise } from './hoopsPass.js';
 import { breathOf, calls, cleanDials, likes, quickOf, speedOf, sprintOf } from './hoopsSliders.js';
 import { effort } from './hoopsHustle.js';
-import { battle, bodyUp, boards, boxing, carom, crash, expect, holdOff, landing, overBack, press, round, sealed, wall, weight } from './hoopsBody.js';
+import { battle, bodyUp, boards, boxing, carom, crash, expect, holdOff, landing, overBack, press, round, sealed, shapeBird, wall, weight } from './hoopsBody.js';
 import { after, coverPick, readPick, tradePick, useScreen } from './hoopsScreen.js';
 import { feed, fetchStep, nearRef, newRefs, refGrip, refLook, refStep, refTo, signal } from './hoopsRefs.js';
 import { WAIT, closeBoards, gather, restBoard, waiting } from './hoopsBoard.js';
@@ -181,7 +181,7 @@ function whistle(s, dt) {
 const TOP = 13.5, FIRST = 27, DRIVE = 14.5;
 export function heft(b, max = 1) {
   const w = b.inp ?? {}, m = hyp(w.wx ?? 0, w.wz ?? 0), v = b.speed, k = (b.guarding ? 1.25 : 1) * (b.deke > 0 ? 0.55 : b.burst > 0 ? 1.9 : 1), n = clamp((v - 2) / 9, 0, 1), halt = 0.62 - 0.24 * n; if (m < 0.1) return { push: 0.5 * k, halt };
-  const along = v > 0.5 ? (w.wx * b.vx + w.wz * b.vz) / (m * v) : 1, want = 9 * b.S.speed * max * (1 + 0.42 * b.zip) * m, build = v < 2.4 ? FIRST : DRIVE * Math.max(0.12, 1 - v / (TOP * b.S.speed ** 0.5)), brake = 22 - 7 * n, t = v > want + 0.3 ? 0 : clamp((along - 0.45) / 0.4, 0, 1);
+  const along = v > 0.5 ? (w.wx * b.vx + w.wz * b.vz) / (m * v) : 1, want = 9 * b.S.speed * max * (1 + 0.42 * b.zip) * m, build = v < 2.4 ? FIRST * (b.S.accel ?? 1) : DRIVE * Math.max(0.12, 1 - v / (TOP * b.S.speed ** 0.5)), brake = 22 - 7 * n, t = v > want + 0.3 ? 0 : clamp((along - 0.45) / 0.4, 0, 1);
   return { push: ((brake + (build - brake) * t) * k) / 38, halt };
 }
 /** A defender's body slows the one with the ball long before they touch: down low and in front most of all. A dribble move gets half of it back. */
@@ -206,7 +206,7 @@ export const hoops = {
     const D = (s.deal = { ...DEAL, ...s.game.deal }); s.dials = D.dials ? cleanDials({ level: 'own', dials: D.dials }).dials : null; Object.assign(s, { goals: [0, 0], lines: [[], []], fouls: [0, 0], side: -1, long: D.secs >= 100 ? 24 : SHOT, call: null, madeAt: -9, extra: false, late: 0, period: 1, clock: D.secs, asleep: true, pause: 0, next: '', over: 0, free: null, out: false, arrow: 0, reel: null, cheer: null, show: null, due: null, fought: false, floored: null, calm: 12, fans: [null, null], wantRest: -1, boards: [], shifts: [], front: false, bring: 0, run: null, news: null, coach: [0, 1].map((t) => { const [off, def] = D.plans?.[t] ?? [0, 0]; return { ...newCoach(), off, def }; }), ball: newBall(0, 0) }); s.shot = s.long; const own = D.built ?? {}, known = (id) => (OWN_ID.test(id) && Object.hasOwn(own, id) ? cleanClub(own[id]) : null) ?? CLUBS[id] ?? CLUBS.stilts; s.clubs = D.clubs.map(known); if (s.clubs[0] !== s.clubs[1] && clash(...s.clubs)) s.clubs[1] = { ...s.clubs[1], color: '#eee8de', trim: s.clubs[1].color };   // away shirts, when the colours are too alike
    
     const most = Math.ceil(s.birds.length / 2), n = [0, 0], put = (b, t) => { b.team = n[t] < most ? t : 1 - t; n[b.team]++; }; s.birds.forEach((b, i) => { b.team = i % 2; }); if (D.sides === 'together' && s.birds.some((b) => b.human < 0)) { for (const b of s.birds) if (b.human >= 0) put(b, 0); for (const b of s.birds) if (b.human < 0) put(b, n[0] < most ? 0 : 1); } if (D.seats) s.birds.forEach((b, i) => { b.team = D.seats[i]; });
-    s.birds.forEach((b) => { b.color = s.clubs[b.team].color; if (b.human >= 0 && !D.cards) { b.court = cleanCourt(b.court); b.S = partyStats(buildTuning(bodyOf((b.court ?? PLAIN).r))); } Object.assign(b, { fouled: null, over: false, icons: false, screen: null, planted: 0, key: 0, spinBy: 1, keep: 1, move: '', beat: 0, knock: 0 }); readyBird(b); const R = rating(b); b.ovr = R.n; b.type = R.type; b.badges = badgesOf(R.type, R.n); b.spots = spotsOf(makeRng(`${s.seed}/spots/${b.id}`), R.type); }); s.refs = D.calls === 'full' ? newRefs() : null; signUp(s); s.birds.forEach((b, i) => { if (b.pilot >= 0 && (D.locks?.[i] ?? D.control === 'bird')) b.lock = b.pilot; }); s.callers = Object.fromEntries(s.birds.filter((b) => b.pilot >= 0).map((b) => [b.pilot, b.name])); tipOff(s);
+    s.birds.forEach((b) => { b.color = s.clubs[b.team].color; if (b.human >= 0 && !D.cards) { b.court = cleanCourt(b.court); b.S = partyStats(buildTuning(bodyOf((b.court ?? PLAIN).r))); } Object.assign(b, { fouled: null, over: false, icons: false, screen: null, planted: 0, key: 0, spinBy: 1, keep: 1, move: '', beat: 0, knock: 0 }); readyBird(b); const R = rating(b); b.ovr = R.n; b.type = R.type; b.badges = badgesOf(R.type, R.n); b.spots = spotsOf(makeRng(`${s.seed}/spots/${b.id}`), R.type); }); s.refs = D.calls === 'full' ? newRefs() : null; signUp(s); s.birds.forEach(shapeBird); s.birds.forEach((b, i) => { if (b.pilot >= 0 && (D.locks?.[i] ?? D.control === 'bird')) b.lock = b.pilot; }); s.callers = Object.fromEntries(s.birds.filter((b) => b.pilot >= 0).map((b) => [b.pilot, b.name])); tipOff(s);
   },
   floor: () => 0, walls: fence,
   feel(s, b) {

@@ -8,6 +8,15 @@ import { stepOf } from './pace.js';
 import { readPad } from './flootPads.js';
 import { hands, pilot, spare } from './pitchPads.js';
 import { clears, containTo, crowdIn, legs, steerTo, think } from './pitchMind.js';
+import { athlete, bodyGait } from './sportBuild.js';
+
+/** How tall and long each job is, in inches, and how heavily it is built. The keeper is the biggest, the forwards the lightest and quickest off the mark. */
+export const BUILDS = { GK: [75, 80, 1.12], DF: [73, 78, 1.08], MF: [72, 77, 0.99], FW: [71, 76, 0.95] };
+/** The bird's physique for its job: a league slot, or the seat it plays. A player's own listed size wins. */
+export function pitchBuild(b) {
+  const role = BUILDS[b?.slot] ? b.slot : BUILDS[b?.job] ? b.job : 'MF', B = BUILDS[role], own = b?.size ?? {}, mine = b?.height ?? own.height;
+  return athlete(b, role, mine ?? B[0], b?.span ?? own.span ?? B[1], b?.frame ?? own.frame ?? B[2], mine != null);
+}
 
 const { hypot: hyp, abs, sign, min, max, sqrt, exp, sin, cos, atan2, PI } = Math;
 export const BALL = 0.34, GW = 4.3, GH = 3.7, FALL = 15, ROLL = 0.42;
@@ -57,14 +66,14 @@ export const soccer = {
       s.side[t].forEach((b, i) => { b.seat = i; b.color = hue(s, t); b.job = (A[i] ?? A.at(-1))[2]; });
     }
     for (const b of s.birds) Object.assign(b, { owner: b.human, pilot: b.human, who: b.id, number: b.seat ? b.seat + 1 : 1, stat: { gl: 0, as: 0, sh: 0, on: 0, ps: 0, pa: 0, tk: 0, ic: 0, sv: 0, fl: 0, yc: 0, rc: 0 }, was: {}, chg: null, plan: null, tk: null, dive: null, kickT: 0, kickK: '', trick: 0, trickX: 0, trickZ: 0, trickT: 0, shield: false, contain: false, go: { x: 0, z: 0 }, run: null, call: 0, lost: 0, n: -1, dT: -1, dS: 1, dY: 0, lT: -1, lS: false, fallen: 0, joy: 0, spot: null });
-    s.team = [0, 1].map(() => ({ sh: 0, on: 0, ps: 0, pa: 0, cor: 0, fl: 0, off: 0, have: 0, yc: 0, rc: 0, sv: 0 })); s.mood = [2, 2]; s.rush = [0, 0]; s.help = [0, 0]; s.offs = []; s.feed = []; s.zoom = 0; s.call = null; s.set = null; s.next = null; s.cut = 1; s.shotAt = -9; s.shooter = -1; s.kicks = 0; s.wall = []; s.pens = null; s.people = s.birds.map((b) => ({ S: b.S, look: b.look }));
+    s.team = [0, 1].map(() => ({ sh: 0, on: 0, ps: 0, pa: 0, cor: 0, fl: 0, off: 0, have: 0, yc: 0, rc: 0, sv: 0 })); s.mood = [2, 2]; s.rush = [0, 0]; s.help = [0, 0]; s.offs = []; s.feed = []; s.zoom = 0; s.call = null; s.set = null; s.next = null; s.cut = 1; s.shotAt = -9; s.shooter = -1; s.kicks = 0; s.wall = []; s.pens = null; s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); for (const b of s.birds) { b.ath = pitchBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach *= b.ath.reach; }
     s.ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0, bend: 0, by: -1, hand: false, to: -1, tx: 0, tz: 0, last: -1, prev: -1, kt: -9, n: 0, shot: false, roll: 0, throwIn: false }; s.first = s.rng.int(0, 1); if (o.what === 'pens') shootout(s); else ready(s, { k: 'kickoff', team: s.first, x: 0, z: 0 });
   },
   own(s, b, inp, dt) {
     for (const k of ['kickT', 'trickT', 'lost', 'call', 'joy', 'trapT', 'bumpT']) if (b[k] > 0) b[k] -= dt; if (b.fallen > 0) { b.fallen -= dt; b.vx *= 0.92; b.vz *= 0.92; b.x += b.vx * dt; b.z += b.vz * dt; b.speed = 0; if (b.fallen <= 0) b.stun = max(b.stun, 0.2); return; }
     if (b.dive) return diving(s, b, dt); if (b.tk) return lunge(s, b, dt); const Q = s.play === 'set' ? s.set : null, has = s.ball.by === b.id;
     if (Q && Q.id === b.id) { const face = atan2(Q.ax, Q.az); b.x = Q.x - Q.ax * Q.back; b.z = Q.z - Q.az * Q.back; b.vx = b.vz = 0; s.move(b, 0, 0, STILL, dt, { dash: false, jump: false, face }); b.x = Q.x - Q.ax * Q.back; b.z = Q.z - Q.az * Q.back; return; }
-    let { wx = 0, wz = 0 } = inp; if (b.human >= 0 && hyp(wx, wz) < 0.25 && s.play === 'live') [wx, wz] = containTo(s, b); const o = { dash: false, jump: false, max: gait(s, b, has), breath: 1 }; if (b.trickT > 0) { wx = b.trickX; wz = b.trickZ; o.max *= 1.12; o.push = 1.8; } if (has && s.ball.hand) o.max *= 0.55; if (s.play === 'dead' && !(b.joy > 0)) o.max *= 0.6; if (b.shield || b.contain) o.run = false; if (b.contain && !has) { const h = s.ball; o.face = atan2(h.x - b.x, h.z - b.z); }
+    let { wx = 0, wz = 0 } = inp; if (b.human >= 0 && hyp(wx, wz) < 0.25 && s.play === 'live') [wx, wz] = containTo(s, b); const o = { dash: false, jump: false, max: gait(s, b, has), breath: 1, more: (s.game.sprint?.more ?? 0.24) * (b.gait?.sprint ?? 1) }; if (b.trickT > 0) { wx = b.trickX; wz = b.trickZ; o.max *= 1.12; o.push = 1.8; } if (has && s.ball.hand) o.max *= 0.55; if (s.play === 'dead' && !(b.joy > 0)) o.max *= 0.6; if (b.shield || b.contain) o.run = false; if (b.contain && !has) { const h = s.ball; o.face = atan2(h.x - b.x, h.z - b.z); }
     if (Q && Q.k === 'pen' && b === keeper(s, 1 - Q.team)) { o.face = atan2(Q.x - b.x, Q.z - b.z); b.x = dir(s, Q.team) * (s.F.HL - 0.25); wx = 0; wz = clamp(wz, -1, 1) * 0.35; if (abs(b.z) > 1.6) wz = -sign(b.z) * 0.4; }
     s.move(b, wx, wz, { run: inp.run, l3: inp.l3 }, dt, o); if (Q) apart(s, b, Q); if (has && s.ball.hand) hug(s, b);
   },

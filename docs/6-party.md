@@ -352,9 +352,17 @@ Basketball, football and baseball at the ballpark are called by two announcers. 
 
 A call is put together from clips: a name, then what happened, then a score or a number. Every line comes with the game, and so does every first name a computer bird can have. Names of players are left out. After changing words, run `node tools/voices.mjs`.
 
+### Player size and speed in the four team sports
+
+`sportBuild.js` uses inches for height and full wingspan. Each sport supplies its own positions and converts to its own playing scale. In Flamingsketball the 10-foot rim is 5 game units high, so 24 inches make one unit. A player's listed size takes priority over the position estimate. The standing measurement excludes hats and crests; a running or crouching bird sits lower.
+
+Speed and first-step acceleration have separate rating curves. Position, carrying the ball, fatigue and sprinting still matter. The rating curves apply to the sports, not to racing or the other party games.
+
 ## Beaksball at the ballpark
 
 Nine a side for 1, 3, 6 or 9 innings, chosen on the rules card. A mix of games and the board game use the small backyard version in `baseball.js`.
+
+In the full ballpark, the chaser and relay bird automatically sprint after a loose ball. Runners do it on steals and when sent on for another base. The burst uses stamina and adds up to 22% speed. R2 still dives or holds a runner.
 
 | File | Job |
 |---|---|

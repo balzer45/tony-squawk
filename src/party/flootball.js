@@ -9,6 +9,7 @@ import { ICONS, atLine, cardsOf, inHand, keyed, lineWork, newAdj, newDesk, readP
 import { stepOf } from './pace.js';
 import { CATCHERS, COVERS, FLIPPED, FORMS, FRONT, GUARDS, LINE, PACE, PLAYS, ROLES, ROUTES, SITS, callAttack, callDefence, callsFor } from './flootPlays.js';
 import { FBS_TEAMS, makeRatings, ratK } from './flootTeams.js';
+import { athlete, bodyGait } from './sportBuild.js';
 
 export const YD = 1.5, GOAL = 75, END = 90, SIDE = 40, BAR = 5, POST = 4.62, BG = 18;
 const hyp = Math.hypot, bell = (r) => r.next() + r.next() + r.next() - 1.5, far = (a, b) => hyp(a.x - b.x, a.z - b.z);
@@ -17,8 +18,20 @@ export const roleOf = (s, b) => (b.team === s.g.off ? ROLES : GUARDS)[b.seat], w
 const team = (s, t) => s.side[t], foes = (s, b) => s.side[1 - b.team], up = (b) => !b.down && b.stun <= 0, holder = (s) => (s.ball.by >= 0 ? s.birds[s.ball.by] : null);
 /** The player who picks the plays of a side. b.solo: somebody plays only their own bird, all game. When all of a side do, the coach picks. */
 export const captain = (s, t) => s.side[t].filter((b) => b.owner >= 0 && !b.solo).sort((a, b) => a.owner - b.owner)[0] ?? null, crewed = (s, t) => s.side[t].some((b) => b.owner >= 0);
-const pace = (s, b) => (s.play === 'live' && s.P?.free ? Math.max(0.8, PACE[roleOf(s, b)]) : PACE[roleOf(s, b)]) * (b.owner >= 0 ? 1.02 : 0.94 + 0.08 * b.skill) * ratK(b.R?.spd, 0.08);
+const pace = (s, b) => (s.play === 'live' && s.P?.free ? Math.max(0.8, PACE[roleOf(s, b)]) : PACE[roleOf(s, b)]) * (b.owner >= 0 ? 1.02 : 0.94 + 0.08 * b.skill) * (s.game.o?.league ? 1 : ratK(b.R?.spd, 0.08));
+/** The speed a moving bird is taken to keep a moment ahead. One model, used by a passer's lead and a defender's pursuit alike. */
+const leadSpeed = (s, b) => 9 * b.S.speed * pace(s, b);
 const crunchTime = (R) => late(R) && R.goals[R.off] <= R.goals[1 - R.off];
+
+// ---------- builds
+/** The physical job each seat is built for. A Flootball side plays both ways, so a seat keeps one body; a defensive place is an alias of the offensive job it is a role swap of. */
+const SEAT_POS = ['QB', 'OL', 'WR', 'WR', 'HB', 'OL', 'OL', 'OL', 'OL', 'TE', 'WR'];
+const POS_ALIAS = { QB: 'QB', HB: 'HB', WR: 'WR', TE: 'TE', OL: 'OL', C: 'OL', LG: 'OL', RG: 'OL', LT: 'OL', RT: 'OL', X: 'WR', Z: 'WR', H: 'WR', Y: 'TE', MLB: 'OL', NT: 'OL', DT: 'OL', DE1: 'OL', DE2: 'OL', OLB: 'OL', CB1: 'WR', CB2: 'WR', NB: 'WR', FS: 'WR', SS: 'WR' };
+/** The physical position a bird plays, from a listed place or from its seat. */
+export function flootPos(b) { const raw = (typeof b?.pos === 'string' && b.pos) || (typeof b?.role === 'string' && b.role) || SEAT_POS[b?.seat] || SEAT_POS[b?.slot]; return POS_ALIAS[raw] ?? 'QB'; }
+/** One bird's measurements: inches for height and span, a frame factor, and reach (span over 78). A listed size on the bird wins; otherwise the job's usual college size is used, and sportBuild.js adds only a small, seeded variation so both ends of a LAN agree. */
+export const BUILDS = { QB: [75, 78], HB: [71, 73], WR: [74, 79], TE: [77, 82], OL: [77, 80] };
+export function flootBuild(b) { const role = flootPos(b), B = BUILDS[role] ?? BUILDS.QB; return athlete(b, role, b?.height ?? B[0], b?.span ?? B[1], b?.frame); }
 
 const FLOOT_KEYS = ['#Choosing a play', 'ffCards', 'ffTabs', 'ffFlip', '#At the line, with the ball', 'ffSnap', 'ffHot', 'ffAudible', 'ffProt', 'ffFake', 'ffOther', 'ffMotion', 'ffRight', 'ffUntarget', '#At the line, on defense', 'ffCov', 'ffAudible', 'ffJob', 'ffKeys', 'ffLine', 'ffBackers', 'ffOther', '#Either side, before the snap', 'ffArt', 'ffMen', 'ffSub', 'ffZoom', 'ffLock', 'ffMenu', 'ffTime', '#Passing', 'ffThrow', 'ffTouch', 'ffPump', 'ffHigh', 'ffPlace', 'ffMaker', 'ffScramble', 'ffPocket', 'ffAway', '#With the ball', 'ffSprint', 'ffStiff', 'ffSpin', 'ffHurdle', 'ffDive', 'ffSlide', 'ffPitch', 'ffTuck', 'ffJuke', 'ffTruck', 'ffStop', 'ffReach', 'ffShow', 'ffJoy', '#Ball in the air', 'ffHighCatch', 'ffRunCatch', 'ffSafeCatch', 'ffSpec', 'ffStrafe', 'ffSwap', '#Defense: chasing', 'ffSafe', 'ffDiveHit', 'ffHit', 'ffCut', 'ffBull', 'ffStrip', 'ffAssist', 'ffCross', 'ffSwap', '#Defense: covering', 'ffStrafe', 'ffAssist', 'ffChuck', 'ffFlickTo', '#Defense: held by a blocker', 'ffOff', 'ffRip', 'ffBullRush', 'ffSwim', 'ffSwat', 'ffEffort', '#Blocking', 'ffBlock', 'ffImpact', 'ffCutBlock', '#Locked to a receiver', 'ffCall', 'ffRelease', 'ffFire', 'ffCuts', 'ffQuick', '#Kicking', 'ffKick', 'ffAim', 'ffFair'];
 export const flootball = {
@@ -42,6 +55,8 @@ export const flootball = {
     if (lg) for (const t of [0, 1]) s.side[t].sort((a, b) => a.slot - b.slot); for (const t of [0, 1]) s.side[t].forEach((b, i) => { b.seat = i; b.color = hue(s, t); b.R = makeRatings(`${s.seed}/${t}/${i}`, ROLES[i] ?? 'HB', s.clubs?.[t]?.ovr ?? 82, b.skill); }); const zero = { cmp: 0, att: 0, pass: 0, pint: 0, car: 0, rush: 0, rec: 0, yds: 0, tds: 0, ptd: 0, tkl: 0, sacks: 0, ints: 0, fg: 0, fga: 0 };
     for (const b of s.birds) Object.assign(b, { owner: b.human, pilot: b.human, who: b.id, down: false, eng: -1, engT: 0, free: 0, move: '', moveT: 0, tryT: 0, hands: false, foot: 0, stat: { ...zero }, was: {}, number: 1 + ((b.seat * 17 + b.team * 7) % 98), catchT: 0, catchK: '', brokeT: 0, brokeDir: 1, missT: 0, bumpT: 0, bumpSide: 1, bumpF: 0, throwT: 0, throwK: '', kickT: 0, kickK: '', shedT: 0, shedK: '', fallK: '', fallAge: 0, fallDir: 1, jukeDir: 1, burstT: 0, grabT: 0, wasSprint: false });
     s.desk = {}; for (const b of folk) { s.desk[b.human] = newDesk(); s.desk[b.human].lock = !!b.solo; } s.adj = newAdj(); s.icons = []; s.zoom = 0; s.walks = -1; s.pen = null; s.hurry = false; s.people = s.birds.map((b) => ({ S: b.S, look: b.look })); s.g = newGame({ secs: o.mins * 60, first: s.rng.int(0, 1), only: o.only }); s.ball = { mode: 'held', by: -1, x: 0, y: 0.5, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, to: -1 };
+    // Position and size shape how the bird runs and reaches: reach from the wingspan, first step and top speed from the frame (sportBuild.js bodyGait). A league match has already put its speed and accel skill into b.S (sportKinds.mods), so this adds only the size, never the same rating twice. Long wings reach further; nobody is cut below a plain bird's stretch.
+    for (const b of s.birds) { b.ath = flootBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach = clamp(b.S.reach * clamp(b.ath.reach, 1, 1.16), 0.8, 1.5); }
     s.spotx = 0; s.feed = []; s.pc = 40; s.call = null; s.P = null; begin(s, true);
   },
   step(s, dt) {
@@ -294,7 +309,7 @@ function throwIt(s, x, y, z, T, to) { const o = s.ball; for (const b of s.birds)
 function away(s, q) { const P = s.P, R = s.g, side = Math.sign(q.x) || 1, out = Math.abs(q.x - s.x0) > 5.5, x = side * (SIDE + 6), z = q.z + s.dir * 16, near = P.targets.some((i) => hyp(s.birds[i].x - side * SIDE, s.birds[i].z - z) < 12); if (!(out && (z - s.los) * s.dir > 0) && !near) P.fouls.push({ type: 'grounding', by: R.off, at: atOf(s, q.z), bird: q.id }); P.thrown = P.away = true; P.passer = q.id; P.threwAt = P.t; q.stat.att++; q.throwT = 0.4; q.throwK = 'lob'; throwIt(s, x, 1, z, clamp(hyp(x - q.x, z - q.z) / 30, 0.5, 1.6), -1); }
 /** Where a receiver will be T seconds from now if it keeps to its route (accounting for sharp route breaks and sitting zones). */
 function foresee(s, e, T) {
-  const J = e.job, v = 9 * e.S.speed * pace(s, e) * 1.08; if (J?.k !== 'route' || (e.human >= 0 && e.hands)) return { x: clamp(e.x + e.vx * T, -SIDE + 1.2, SIDE - 1.2), z: clamp(e.z + e.vz * T, -END + 1.5, END - 1.5) };
+  const J = e.job, v = leadSpeed(s, e) * 1.08; if (J?.k !== 'route' || (e.human >= 0 && e.hands)) return { x: clamp(e.x + e.vx * T, -SIDE + 1.2, SIDE - 1.2), z: clamp(e.z + e.vz * T, -END + 1.5, END - 1.5) };
   let x = e.x, z = e.z, left = v * T, i = e.leg, dx = 0, dz = s.dir;
   while (left > 0 && i < J.pts.length) {
     const q = J.pts[i], d = hyp(q.x - x, q.z - z);
@@ -634,7 +649,7 @@ function motion(s, dt) {
     const jukeCarry = b.move === 'juke' && b.moveT > 0.16;
     const push = jukeCarry ? 0.28 : (b.zip ?? 0) > 0.35 ? 0.58 : 0.86;
     const halt = (b.zip ?? 0) > 0.35 ? 0.54 : 0.86;
-    s.move(b, w.x, w.z, { run: w.run }, dt, { max: pace(s, b) * fatigued * burst * (b.id === o.by && b.tuck ? 0.94 : 1) * (more.face !== undefined && b.team !== R.off ? 0.9 : 1) * (b.moveT > 0 && b.move === 'spin' ? 0.84 : 1) * (b.id === o.by ? 0.97 : 1), push, halt, dash: false, jump: false, ...more, ...(b.moveT > 0 && b.move === 'spin' ? { face: b.psi + dt * 14 } : {}) });
+    s.move(b, w.x, w.z, { run: w.run }, dt, { max: pace(s, b) * fatigued * burst * (b.id === o.by && b.tuck ? 0.94 : 1) * (more.face !== undefined && b.team !== R.off ? 0.9 : 1) * (b.moveT > 0 && b.move === 'spin' ? 0.84 : 1) * (b.id === o.by ? 0.97 : 1), push, halt, dash: false, jump: false, ...more, ...(b.moveT > 0 && b.move === 'spin' ? { face: b.psi + dt * 14 } : {}), more: (s.game.sprint?.more ?? 0.38) * (b.gait?.sprint ?? 1) });
   }
   const L = s.birds; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (a.down || b.down || a.y > 1 || b.y > 1) continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz); if (d > 1.35 || d < 1e-5) continue; if (a.id === o.by || b.id === o.by) { if (a.team !== b.team) continue; } const nx = dx / d, nz = dz / d, e = (1.35 - d) / 2; a.x -= nx * e; a.z -= nz * e; b.x += nx * e; b.z += nz * e; const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (closing > 1.6 || (d < 1.1 && a.bumpT <= 0.05 && b.bumpT <= 0.05)) { const bf = clamp(closing / 7.5, 0.35, 1); if (a.bumpT < 0.18) { a.bumpT = 0.28; a.bumpF = bf; a.bumpSide = Math.sign(-nx * Math.cos(a.psi) + nz * Math.sin(a.psi)) || 1; } if (b.bumpT < 0.18) { b.bumpT = 0.28; b.bumpF = bf; b.bumpSide = Math.sign(nx * Math.cos(b.psi) - nz * Math.sin(b.psi)) || 1; } } }
   if (o.mode === 'air' && !o.lateral && !P.pick) contact(s);
@@ -670,7 +685,7 @@ function decide(s, b) {
   const q = c ?? o; return to(b, q.x, s.los + f * 5, 0.8);
 }
 /** Straight at where the runner is going to be. */
-function chase(s, b, c) { const v = 9 * b.S.speed * pace(s, b), d = far(b, c), T = clamp((d / v) * (0.45 + 0.5 * b.skill), 0, 1.6), x = clamp(c.x + c.vx * T, -SIDE, SIDE), z = clamp(c.z + c.vz * T, -END, END), e = b.mind.err ?? [0, 0], w = Math.min(1, d / 8) * (1 - b.skill) * 2.4; return to(b, x + e[0] * w, z + e[1] * w, 0.1, true); }
+function chase(s, b, c) { const v = leadSpeed(s, b), d = far(b, c), T = clamp((d / v) * (0.45 + 0.5 * b.skill), 0, 1.6), x = clamp(c.x + c.vx * T, -SIDE, SIDE), z = clamp(c.z + c.vz * T, -END, END), e = b.mind.err ?? [0, 0], w = Math.min(1, d / 8) * (1 - b.skill) * 2.4; return to(b, x + e[0] * w, z + e[1] * w, 0.1, true); }
 /** The birds of the side that has the ball. */
 function helper(s, b, c, role, pl, f) {
   const P = s.P, R = s.g, J = b.job, ran = c && (P.gave || P.crossed || P.turned), fwd = P.turned ? -f : f;

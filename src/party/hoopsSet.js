@@ -23,7 +23,7 @@ export function hoopKit(scene, h, { color = '#ff3f97', post = '#5b2a7d', reach =
 }
 /** Puts the tip of a wing on a place in the world. k: how far from the present pose to that one, most: how long the wing may get. */
 function grasp(w, x, y, z, k, most = 2) {
-  return wingTipReach(w, x, y, z, k, { tipZ: 0.86, tipY: -0.15, minScale: 0.9, maxScale: most });
+  return wingTipReach(w, x, y, z, k, { tipZ: w?.tipZ ?? 0.86, tipY: -0.15, minScale: 0.9, maxScale: most });
 }
 /** The ball, its shadow ring and its flames. view: smoothed birds, so a carried ball never lags behind the wing. */
 const at = new THREE.Vector3();

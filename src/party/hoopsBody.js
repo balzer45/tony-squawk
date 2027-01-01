@@ -2,13 +2,41 @@
 // Everything comes down to weight, speed and stance. A big bird moves a small one, a low stance holds better than a high one, and nobody falls over for nothing.
 //   b.box: { on: whom it holds off, t }   b.seal: { by, t }: held off by somebody right now   b.bodied, b.swam: how long until the next one counts
 import { clamp, wrapAngle } from '../core/math.js';
+import { athlete } from './sportBuild.js';
 import { FLOOR, G as GB, RIM, carries, lose, note } from './hoops.js';
 import { edge } from './hoopsCoach.js';
 import { calls } from './hoopsSliders.js';
 
 const hyp = Math.hypot, { CX, CZ } = FLOOR, flat = (b, h) => hyp(h.x - b.x, h.z - b.z);
-/** How much there is of a bird: 1 is plain, a strong centre comes close to 2. Strength counts most, balance second, and tired legs give way. */
-export const mass = (s, b) => b.S.dash ** 1.6 * b.S.steady ** 0.7 * edge(s, b, 'push') ** 0.5 * (0.88 + 0.12 * clamp((b.energy ?? 1) / 0.5, 0, 1));
+/** Where a kind of bird plays when it has no place of its own: the broad types of typeOf, and the builds of hoopsBuilds by the first place they can play. */
+const PLACE_OF = {
+  Speedster: 'PG', 'Ball wizard': 'PG', 'Floor general': 'PG', Sharpshooter: 'SG', 'Shot creator': 'SG', 'Deep threat': 'SG', 'Two-way guard': 'PG', Lockdown: 'SF', 'Shutdown specialist': 'SG', 'High flyer': 'PF', 'Three and defence': 'SF', 'Point forward': 'SF', 'Scoring forward': 'PF', Slasher: 'SF', Bruiser: 'PF', 'Stretch four': 'PF', 'Rim runner': 'C', 'Rim protector': 'C', 'Post scorer': 'C', 'Glass cleaner': 'PF', 'Stretch five': 'C', 'Point center': 'C', 'Three-point specialist': 'SG', 'Do-it-all': 'SF', 'All-rounder': 'SF',
+}, SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
+/** How heavy a bird is for the width it carries: pounds against the plain bird's two and three-quarter per inch. */
+const frameOf = (inches, pounds) => clamp(pounds / (inches * 2.75), 0.85, 1.25);
+/** A stable bird to work a build out from: b.key is a clock on the court, so never use it for the seed. */
+const seedOf = (b) => b?.card?.id ?? b?.bird ?? b?.who ?? b?.id;
+/** How big a bird really is, in inches: height, wingspan, frame, and reach = wingspan over 78. A listed size wins over the place it plays; a human in quick play brings its court card. */
+export function hoopsBuild(b = {}) {
+  const card = b?.card && typeof b.card === 'object' ? b.card : {}, court = b?.court && typeof b.court === 'object' ? b.court : {}, own = card.pos !== undefined || card.big !== undefined ? card : court;
+  const pos = Number.isInteger(b?.pos) ? b.pos : Number.isInteger(own.pos) ? own.pos : -1;
+  const role = pos >= 0 && pos < 5 ? SPOTS[pos] : PLACE_OF[b?.type] ?? PLACE_OF[own.type] ?? PLACE_OF[card.type] ?? 'SF';
+  const big = (Array.isArray(b?.big) && b.big.length === 2 ? b.big : Array.isArray(own.big) && own.big.length === 2 ? own.big : null);
+  const inches = big && Number.isFinite(+big[0]) && +big[0] >= 60 && +big[0] <= 96 ? +big[0] : null;
+  const pounds = big && Number.isFinite(+big[1]) && +big[1] >= 90 && +big[1] <= 420 ? +big[1] : null;
+  return { ...athlete({ bird: seedOf(b) }, role, inches, null, inches && pounds ? frameOf(inches, pounds) : null, !!big), exact: true };
+}
+/** Size belongs to the player, not the controller. Keep the original reach across bench returns. */
+export function shapeBird(b) {
+  const A = b.build = hoopsBuild(b); if (!b.S) return A;
+  // Uncarded pickup archetypes are inferred from their stats, including reach. Don't count that reach twice.
+  const base = b.S.baseReach ?? b.S.reach ?? 1, inferred = !b.card && !b.court && !b.big && b.pos == null && b.who != null;
+  A.inferred = inferred;
+  const next = { ...b.S, reach: inferred ? base : clamp(base * clamp(A.reach, 0.9, 1.16), 0.8, 1.5) };
+  Object.defineProperty(next, 'baseReach', { value: base, enumerable: false }); b.S = next; return A;
+}
+/** How much there is of a bird: 1 is plain, a strong centre comes close to 2. Strength counts most, balance second, a heavy frame a little, and tired legs give way. */
+export const mass = (s, b) => b.S.dash ** 1.6 * b.S.steady ** 0.7 * edge(s, b, 'push') ** 0.5 * (b.build?.inferred ? 1 : 0.8 + 0.2 * clamp(b.build?.frame ?? 1, 0.85, 1.25)) * (0.88 + 0.12 * clamp((b.energy ?? 1) / 0.5, 0, 1));
 /** How firmly it stands. A wall set for a screen hardly moves at all, somebody in the air is easy to move. */
 const stance = (b) => (b.screen || b.planted > 0.1 ? 5 : !b.grounded ? 0.6 : b.box ? 1.5 : b.post ? 1.3 : b.deke > 0 ? 0.8 : b.guarding ? 1.25 : 1);
 export const weight = (s, b) => mass(s, b) * stance(b);
