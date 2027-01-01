@@ -217,3 +217,14 @@ test('desktop CSV open/save dialogs omit macOS fullscreen parent, report permiss
   assert.match(builderYml, /NSDownloadsFolderUsageDescription:/);
   assert.match(builderYml, /NSDesktopFolderUsageDescription:/);
 });
+
+test('a folder written the Windows way keeps its backslashes on any computer', () => {
+  const dev = resolveLaunchTarget('C:\\Games\\Test', { execPath: 'C:\\Games\\Test\\runtime\\electron\\electron.exe', packaged: false });
+  assert.equal(dev.targetPath, 'C:\\Games\\Test\\runtime\\electron\\electron.exe');
+  assert.equal(dev.args, '"C:\\Games\\Test\\desktop\\main.mjs"');
+  assert.equal(dev.workingDir, 'C:\\Games\\Test');
+  const pkg = resolveLaunchTarget('C:\\Games\\Test\\resources\\app', { execPath: 'C:\\Games\\Test\\TonySquawk.exe', packaged: true });
+  assert.equal(pkg.targetPath, 'C:\\Games\\Test\\TonySquawk.exe');
+  assert.equal(pkg.workingDir, 'C:\\Games\\Test');
+  assert.equal(pkg.iconLocation, 'C:\\Games\\Test\\TonySquawk.exe,0');
+});

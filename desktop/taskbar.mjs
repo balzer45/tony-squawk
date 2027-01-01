@@ -18,18 +18,22 @@ export function isTonySquawkShortcut({ fileName = '', targetPath = '', args = ''
   return /tony[\s_-]*squawk/.test(hay);
 }
 
+/** A folder written the Windows way ("C:\\..."), which keeps its backslashes when this runs on a Mac. */
+const windowsPaths = (root) => process.platform === 'win32' || /^[a-zA-Z]:[\\/]/.test(String(root ?? ''));
+
 /** Determine the best executable, arguments, working directory, and icon for the current installation. */
 export function resolveLaunchTarget(root, { execPath = process.execPath, packaged } = {}) {
-  const exeName = path.basename(execPath || '').toLowerCase();
+  const P = windowsPaths(root) ? path.win32 : path;   /* a Windows folder is written with backslashes, even when this runs on a Mac */
+  const exeName = P.basename(execPath || '').toLowerCase();
   const isPackaged = packaged ?? (exeName === 'tonysquawk.exe');
-  const iconFile = path.join(root, 'build', 'icon.ico');
+  const iconFile = P.join(root, 'build', 'icon.ico');
   const hasIco = existsSync(iconFile);
 
   if (isPackaged) {
     return {
       targetPath: execPath,
       args: '',
-      workingDir: path.dirname(execPath),
+      workingDir: P.dirname(execPath),
       iconLocation: `${execPath},0`,
       description: SHORTCUT_NAME,
     };
@@ -38,26 +42,26 @@ export function resolveLaunchTarget(root, { execPath = process.execPath, package
   if (exeName === 'electron.exe') {
     return {
       targetPath: execPath,
-      args: `"${path.join(root, 'desktop', 'main.mjs')}"`,
+      args: `"${P.join(root, 'desktop', 'main.mjs')}"`,
       workingDir: root,
       iconLocation: hasIco ? `${iconFile},0` : `${execPath},0`,
       description: SHORTCUT_NAME,
     };
   }
 
-  const localElectron = path.join(root, 'runtime', 'electron', 'electron.exe');
+  const localElectron = P.join(root, 'runtime', 'electron', 'electron.exe');
   if (existsSync(localElectron)) {
     return {
       targetPath: localElectron,
-      args: `"${path.join(root, 'desktop', 'main.mjs')}"`,
+      args: `"${P.join(root, 'desktop', 'main.mjs')}"`,
       workingDir: root,
       iconLocation: hasIco ? `${iconFile},0` : `${localElectron},0`,
       description: SHORTCUT_NAME,
     };
   }
 
-  const appBat = path.join(root, 'Tony Squawk (Windows App).bat');
-  const winBat = path.join(root, 'Tony Squawk (Windows).bat');
+  const appBat = P.join(root, 'Tony Squawk (Windows App).bat');
+  const winBat = P.join(root, 'Tony Squawk (Windows).bat');
   const targetPath = existsSync(appBat) ? appBat : winBat;
   return {
     targetPath,

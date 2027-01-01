@@ -116,3 +116,12 @@ test('an interrupted 4B upgrade keeps a working 2B and its install marker', asyn
     assert.equal(readFileSync(path.join(dir, MODEL.file), 'utf8'), 'small');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+test('where there is no page at all, that is still this computer, so the model is found', async () => {
+  const { LOCAL_DESKTOP } = await import('../src/ui/phone.js');
+  assert.equal(typeof globalThis.location, 'undefined'); assert.equal(LOCAL_DESKTOP, true);
+  let hit = 0;
+  const talk = createTalk({ call: async (o) => { if (o.body) hit++; return { ok: true, json: async () => ({ state: 'ready', size: 10 }) }; } });
+  talk.look(); await new Promise((ok) => setImmediate(ok));
+  assert.equal(talk.info.state, 'ready'); assert.equal(talk.ready, true);
+  assert.equal(await talk.ask({ text: 'hello' }, 50), null); assert.equal(hit, 1, 'the question reached the model');
+});

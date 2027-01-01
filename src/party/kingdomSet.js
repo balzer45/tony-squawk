@@ -76,9 +76,9 @@ export function kingdomSet(s, scene, ses) {
     if (hit.type === 'space') { touchPulse = { ok: s.pick === hit.i, ax: (hit.i + 1) / 20, t: 0.08, no: s.no }; return; }
     if (hit.type === 'ok') { touchPulse = { ok: true, ax: 0, t: 0.08, no: s.no }; }
   };
-  window.addEventListener('pointerdown', onPointer, { passive: false });
+  const here = typeof window !== 'undefined'; if (here) window.addEventListener('pointerdown', onPointer, { passive: false });   /* the park is also built in Node, where there is no page to touch */
   return {
-    dispose() { window.removeEventListener('pointerdown', onPointer); shows.dispose(); },
+    dispose() { if (here) window.removeEventListener('pointerdown', onPointer); shows.dispose(); },
     sticks(players, dt) {
       if (touchPulse && (touchPulse.no !== s.no || (touchPulse.t -= dt) <= 0)) touchPulse = null;
       if (touchTap && (touchTap.no !== s.no || (touchTap.t -= dt) <= 0)) touchTap = null;

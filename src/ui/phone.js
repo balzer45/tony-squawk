@@ -3,6 +3,7 @@ const ask = (q) => !!globalThis.matchMedia?.(q).matches;
 export const PHONE = (globalThis.navigator?.maxTouchPoints ?? 0) > 1 && ask('(pointer: coarse)') && !ask('(any-pointer: fine)');
 /** Running locally on a desktop machine (Electron app or local game server, not a phone or hosted web build). */
 export const LOCAL_DESKTOP = !PHONE && (
+  typeof globalThis.location === 'undefined' ||   /* no page at all: the rules themselves, running on the computer (tests, tools) */
   /Electron/i.test(globalThis.navigator?.userAgent ?? '') ||
   ['localhost', '127.0.0.1', '[::1]', '::1'].includes(globalThis.location?.hostname ?? '')
 );

@@ -203,3 +203,9 @@ test('castle shows warm cues on start, cancel late-decoded cues, and fade out pl
   W.stop();
   assert.deepEqual(stoppedTags, ['castleShow']);
 });
+
+test('the park is built and put away where there is no page, so the shows can be tested without a browser', async () => {
+  const { kingdomSet } = await import('../src/party/kingdomSet.js');
+  assert.equal(typeof globalThis.window, 'undefined');
+  for (const count of [1, 4]) { const scene = new THREE.Scene(), before = scene.children.length, set = kingdomSet(park(count, `headless${count}`), scene); assert.ok(scene.children.length > before); assert.doesNotThrow(() => set.dispose()); }
+});
