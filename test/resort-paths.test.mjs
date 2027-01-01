@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { K, PASSAGES, makeMap } from '../src/resort/map.js';
+import { K, PASSAGES, inside, makeMap } from '../src/resort/map.js';
 import { BARE, gates } from '../src/resort/icons.js';
 import { RIDE, RIDES, layTracks } from '../src/resort/rides.js';
 import { banks, bridged, sidings, SPOTS } from '../src/resort/resort.js';
@@ -33,3 +33,75 @@ test('nobody walks through a low coaster, and a hop off the train lands outside'
 });
 test('the Christmas singers stand clear of the way in', () => { const A = ACTS.find((q) => q.season); assert.ok(A); for (const [, a, b, c, d] of [...PASSAGES, [8, 4, 310, 4, 250]]) for (let i = 0; i <= 20; i++) assert.ok(hyp(a * K + ((c - a) * K * i) / 20 - A.x, b * K + ((d - b) * K * i) / 20 - A.z) > 18, 'they are in the way'); assert.ok(F(A.x, A.z)); });
 test('a bank of rocks that curves round a river is not drawn as one hill over it', () => { assert.ok(bent([[0, 0], [20, 0], [20, 20], [0, 20], [0, 17], [17, 17], [17, 3], [0, 3]], [12, 10])); assert.ok(!bent([[0, 0], [20, 0], [20, 20], [0, 20]], [10, 10])); });
+
+
+test('arrival uses the station ring, castle throat and two track crossings, including the loop seam', () => {
+  const A = M.arrival;
+  assert.equal(A.station, M.houses[481]);
+  assert.equal(A.axis, 5.92);
+  assert.equal(A.bed, M.ground.garden[28]);
+  assert.ok(inside(M.ground.garden[1093][0], ...A.center));
+  assert.equal(A.portals.length, 2);
+  for (const {x,z,span} of A.portals) {
+    assert.ok(Math.abs(span-8.4*K)<.001);
+    const t=T.railroad;
+    let k=0;
+    for(let i=1;i<t.N;i++) if(hyp(x-t.X[i],z-t.Z[i])<hyp(x-t.X[k],z-t.Z[k])) k=i;
+    assert.ok(hyp(x-t.X[k],z-t.Z[k])<1.6 && t.Y[k]>=6);
+  }
+  for(const {booth:[x,z]} of A.gates) {
+    assert.ok(z-.69>(269+12)*K && Math.abs(x-4*K)>4);
+    const b={x:x+.72,y:0,z}; M.push(b,.3,0); assert.ok(b.x>x+.8);
+  }
+  for (const [x,a,b] of A.rails) {
+    assert.equal(a,-108.48); assert.equal(b,-84.64);
+    const side=Math.sign(x-A.axis), body={x:x-side*.4,y:0,z:(a+b)/2};
+    M.push(body,.5,0); assert.ok(Math.abs(body.x-x)>.78);
+  }
+  const count=M.segs.length; gates(M); assert.equal(M.segs.length,count);
+});
+
+test('canopy supports sit under their own roofs and outside the full passage strips',async()=>{
+  const {support}=await import('../src/resort/arrival.js');
+  assert.equal(M.arrival.canopies.size,5);
+  for(const H of M.arrival.canopies){
+    const posts=H.L[0].map(p=>support(M,H,p)).filter(Boolean);
+    assert.ok(posts.length>=4);
+    for(const [x,z] of posts){
+      for(const dx of [-.15,.15]) for(const dz of [-.15,.15]) assert.ok(inside(H.L[0],x+dx,z+dz));
+      for(const [w,a,b,,d] of PASSAGES) if(z>=d*K&&z<=b*K) assert.ok(Math.abs(x-a*K)>w*K/2+.14);
+      for(const {booth:[u,v]} of M.arrival.gates) assert.ok(hyp(x-u,z-v)>1.09);
+    }
+  }
+});
+
+test('three clear walking lines through the arrival, Strut and castle after street furniture', () => {
+  for(const [x,start,end] of [...M.arrival.portals.map(p=>[p.x,358.4,428.8]),[6.4,423,467],[5.92,-145,-81.44],[6.08,54,269]]) {
+    for(let z=start;z<=end;z+=.25) for(const d of [-1.5,0,1.5]){
+      const b={x:x+d,y:0,z}; M.push(b,.65,0);
+      assert.ok(hyp(b.x-x-d,b.z-z)<.001,`blocked at ${x+d}, ${z}`);
+    }
+  }
+});
+
+test('the five named fronts use exact OSM wall segments and produce finite, attached detail', async () => {
+  const { frontage, dress, drawArrival, bankHeight }=await import('../src/resort/arrival.js');
+  const { Heap, ccw, flatTop }=await import('../src/resort/houses.js');
+  const shapes=[], B={put(...args){ shapes.push(args); return this; }};
+  const names=[];
+  for(const i of [788,389,611,746]){
+    const h=M.houses[i], L=ccw(h.L[0]);
+    L.forEach((a,j)=>{
+      const b=L[(j+1)%L.length], id=frontage(a,b);
+      if(id){names.push(id); dress(B,id,a,b,h.h);}
+    });
+  }
+  assert.deepEqual(names.sort(),['bakery','emporium','emporium','engine','hall','opera']);
+  const H=new Heap();
+  drawArrival(M,B,H,()=>{},ccw,flatTop);
+  for(const bin of H.bins.values()) assert.ok(bin.p.every(Number.isFinite));
+  const flowers=shapes.filter(([shape,c,x,y,z])=>shape==='ball' && z>397 && z<409);
+  assert.ok(flowers.length>500);
+  for(const [,,x,y,z,,r] of flowers) assert.ok(inside(M.arrival.bed[0],x,z) && Math.abs(y-r-bankHeight(z))<.03);
+  for(const [shape,c,x,y,z,w,h,d] of shapes) assert.ok([x,y,z,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0,shape);
+});

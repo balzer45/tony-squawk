@@ -25,5 +25,11 @@ export function groundOf(scene, M) {
   LAYERS.forEach((k, i) => { if (!M.ground[k] && !M.ways[k]) return; const soft = k === 'grass' || k === 'wood' || k === 'garden' || k === 'rock'; lay(sheet(M.ground[k], M.ways[k], k === 'path' ? tint : () => LAID[k]), i + 1, '#ffffff', null, soft ? 0.5 : 0); });
   /* the roadway of the Strut, darker than its brick pavements */ const x = 3.4 * K, n = LAYERS.length + 1, road = [[x, 28 * K], [x, 174 * K]];
   lay(sheet([], [{ w: 11.4, L: road }], () => ['#c4bcae', KIND.stone]), n, '#ffffff', null, 0); lay(sheet([], [{ w: 10.4, L: road }], () => LAID.road), n + 1, '#ffffff', null, 0);
+  // Follow the two actual gate runs with contrasting paving. No raised plane or new path mask.
+  const border = M.arrival?.gates.map(({point,ry}) => {
+    const side = Math.cos(ry)>0 ? -1 : 1;
+    return {w:.68, L:[point(.02,side*1.05),point(.98,side*1.05)]};
+  });
+  if (border?.length) lay(sheet([],border,()=>['#ba8061',BRICK]),n+2,'#ffffff',null,0);
   return wind;
 }
