@@ -231,11 +231,13 @@ test('openings lookup returns deepest ECO match and handles deviations', async (
   assert.equal(lookupOpening(['a2a3']), null);
 });
 
-test('flamingo bot personalities are distinct and have valid Stockfish settings', async () => {
+test('flamingo bot personalities match Lichess 8 Stockfish levels', async () => {
   const { BOT_PERSONALITIES, botLine } = await import('../src/party/chess/bots.js');
-  assert.equal(BOT_PERSONALITIES.length, 4);
+  assert.equal(BOT_PERSONALITIES.length, 8);
   const ids = new Set();
-  for (const b of BOT_PERSONALITIES) {
+  for (let i = 0; i < BOT_PERSONALITIES.length; i++) {
+    const b = BOT_PERSONALITIES[i];
+    assert.equal(b.level, i + 1);
     assert.ok(!ids.has(b.id)); ids.add(b.id);
     assert.ok(b.skill >= 0 && b.skill <= 20);
     assert.ok(b.depth >= 1 && b.movetime >= 100);
@@ -259,4 +261,29 @@ test('every tactical puzzle has a valid FEN, legal solution, and mate puzzles ch
       assert.match(m.result, /checkmate/i, `${p.id} expected checkmate, got "${m.result}"`);
     }
   }
+});
+
+test('Lichess defaults, time control classification, coordinates toggle and 3D piece shading', async () => {
+  const { classifyTimeControl } = await import('../src/party/chess/clocks.js');
+  const { DEFAULT_PREFS } = await import('../src/party/chess/ui.js');
+  const { piece } = await import('../src/party/chess/board.js');
+  assert.equal(classifyTimeControl(0, 0), 'Unlimited');
+  assert.equal(classifyTimeControl(60000, 0), 'Bullet');
+  assert.equal(classifyTimeControl(180000, 2000), 'Blitz');
+  assert.equal(classifyTimeControl(300000, 3000), 'Blitz');
+  assert.equal(classifyTimeControl(600000, 0), 'Rapid');
+  assert.equal(classifyTimeControl(1800000, 0), 'Classical');
+  assert.deepEqual(DEFAULT_PREFS, {
+    is3d: true,
+    coords: true,
+    showLegal: true,
+    showLast: true,
+    autoQueen: false,
+    sound: true,
+    confirm: true,
+    side: 'r',
+  });
+  assert.equal((boardHTML(false, { coords: false }).match(/<b>/g) || []).length, 0);
+  assert.match(piece({ color: 'w', type: 'n' }), /linearGradient/);
+  assert.match(piece({ color: 'b', type: 'q' }), /linearGradient/);
 });

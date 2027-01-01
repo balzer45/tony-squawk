@@ -10,7 +10,31 @@ import { style } from './style.js';
 
 export const BOT_LEVELS = BOT_PERSONALITIES;
 
-const SIDES = [['w', 'White'], ['b', 'Black'], ['r', 'Random']];
+/** Lichess-aligned board & game defaults (with 3D flamingo board enabled by default). */
+export const DEFAULT_PREFS = {
+  is3d: true,
+  coords: true,
+  showLegal: true,
+  showLast: true,
+  autoQueen: false,
+  sound: true,
+  confirm: true,
+  side: 'r', // Random side matches Lichess "Play with the computer" default
+};
+
+const PREFS_KEY = 'tony-chess-prefs';
+function loadPrefs() {
+  try {
+    const raw = globalThis.localStorage?.getItem(PREFS_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+  } catch { return { ...DEFAULT_PREFS }; }
+}
+function savePrefs(p) {
+  try { globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify(p)); } catch {}
+}
+
+const SIDES = [['r', 'Random'], ['w', 'White'], ['b', 'Black']];
 
 function escHTML(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -23,25 +47,31 @@ function buildViewMatch(match, ply) {
 }
 
 export function openChess({ panel, show, btn, audio }, game, back, rivals = true) {
-  let lagoon = false, sideChoice = 'w', botIdx = 2, tcIdx = 0;
+  const prefs = loadPrefs();
+  let lagoon = false, sideChoice = SIDES.some(([k]) => k === prefs.side) ? prefs.side : 'r';
+  let botIdx = 3, tcIdx = 0; // Default: Level 4 (~1500) & Unlimited (matches Lichess vs-bot casual default)
   let puzzleIdx = 0, puzzleStreak = 0, puzzleSolved = 0;
   const theme = () => lagoon ? 'Lagoon' : 'Sunset';
   const sideLabel = () => SIDES.find(([k]) => k === sideChoice)[1];
   const level = () => BOT_PERSONALITIES[botIdx];
   const tc = () => TIME_CONTROLS[tcIdx];
+  const playSfx = (name) => { if (prefs.sound) audio.ui(true, name); };
+  const setPref = (key, val) => { prefs[key] = val; savePrefs(prefs); };
 
   const setup = () => show(() => {
     const b = level();
     return [`<section class="card mid tall"><h2>${game.name}</h2>
     <p>${game.blurb}</p><div style="display:flex;max-width:264px;margin:12px auto;border-radius:8px;overflow:hidden">${[...'rnbqkp'].map((type,i) =>
       '<div style="width:16.66%;background:' + ((i%2) ? (lagoon?'#478789':'#b16752') : (lagoon?'#d8edda':'#f9ddb2')) + '">' + piece({type,color:i%2?'w':'b'}) + '</div>').join('')}</div>
-    <div class="stack">${rivals ? btn(`Play ${b.name} (${b.elo})`, 'bot', undefined, 'main') : '<p>Turn on computer rivals in Party to play a bot.</p>'}
+    <div class="stack">${rivals ? btn(`Play ${b.name} (${b.short} · ${b.elo})`, 'bot', undefined, 'main') : '<p>Turn on computer rivals in Party to play a bot.</p>'}
     ${btn('Two players · local', 'local', undefined, 'alt')}
     ${btn(`Tactical puzzles (${puzzleSolved} solved)`, 'puzzles', undefined, 'alt')}
-    ${rivals ? btn(`Bot · ${b.name} (${b.short})`, 'level') : ''}
+    ${rivals ? btn(`Strength · ${b.short} (${b.name})`, 'level') : ''}
     ${rivals ? btn('Your side · ' + sideLabel(), 'side') : ''}
-    ${btn('Clock · ' + tc().label, 'clock')}
-    ${btn('Board · ' + theme(), 'theme')}</div>
+    ${btn('Time control · ' + tc().label, 'clock')}
+    ${btn('View · ' + (prefs.is3d ? '3D' : '2D'), 'view')}
+    ${btn('Board · ' + theme(), 'theme')}
+    ${btn('Board settings (Lichess defaults)', 'settings')}</div>
     ${rivals ? `<p style="font-size:13px;opacity:.85">${escHTML(b.blurb)}</p>` : ''}
     <ul>${game.how.map(t=>'<li>'+t+'</li>').join('')}</ul>${btn('Back','back')}</section>`,
     {
@@ -49,12 +79,40 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       local: () => start(false),
       puzzles: () => startPuzzle(puzzleIdx),
       level: () => { botIdx = (botIdx + 1) % BOT_PERSONALITIES.length; setup(); },
-      side: () => { sideChoice = SIDES[(SIDES.findIndex(([k]) => k === sideChoice) + 1) % SIDES.length][0]; setup(); },
+      side: () => { sideChoice = SIDES[(SIDES.findIndex(([k]) => k === sideChoice) + 1) % SIDES.length][0]; setPref('side', sideChoice); setup(); },
       clock: () => { tcIdx = (tcIdx + 1) % TIME_CONTROLS.length; setup(); },
+      view: () => { setPref('is3d', !prefs.is3d); setup(); },
       theme: () => { lagoon = !lagoon; setup(); },
+      settings: () => openSettings(setup),
       back
     }];
   }, 'chessSetup');
+
+  function openSettings(returnTo) {
+    show(() => [`<section class="card mid tall"><h2>Board settings</h2>
+      <p>Defaults match Lichess gameplay settings, with the 3D flamingo board enabled.</p>
+      <div class="stack">
+        ${btn('View · ' + (prefs.is3d ? '3D flamingo board' : '2D flat board'), 'is3d')}
+        ${btn('Coordinates · ' + (prefs.coords ? 'On' : 'Off'), 'coords')}
+        ${btn('Legal move dots · ' + (prefs.showLegal ? 'On' : 'Off'), 'showLegal')}
+        ${btn('Last move highlight · ' + (prefs.showLast ? 'On' : 'Off'), 'showLast')}
+        ${btn('Auto-queen · ' + (prefs.autoQueen ? 'Always' : 'Off'), 'autoQueen')}
+        ${btn('Sound · ' + (prefs.sound ? 'On' : 'Off'), 'sound')}
+        ${btn('Confirm resign/draw · ' + (prefs.confirm ? 'On' : 'Off'), 'confirm')}
+        ${btn('Reset to defaults', 'reset')}
+      </div>${btn('Done', 'done', undefined, 'main')}</section>`,
+    {
+      is3d: () => { setPref('is3d', !prefs.is3d); openSettings(returnTo); },
+      coords: () => { setPref('coords', !prefs.coords); openSettings(returnTo); },
+      showLegal: () => { setPref('showLegal', !prefs.showLegal); openSettings(returnTo); },
+      showLast: () => { setPref('showLast', !prefs.showLast); openSettings(returnTo); },
+      autoQueen: () => { setPref('autoQueen', !prefs.autoQueen); openSettings(returnTo); },
+      sound: () => { setPref('sound', !prefs.sound); openSettings(returnTo); },
+      confirm: () => { setPref('confirm', !prefs.confirm); openSettings(returnTo); },
+      reset: () => { Object.assign(prefs, DEFAULT_PREFS); sideChoice = DEFAULT_PREFS.side; savePrefs(prefs); openSettings(returnTo); },
+      done: returnTo,
+    }], 'chessSettings');
+  }
 
   function startPuzzle(idx) {
     const puz = PUZZLES[idx % PUZZLES.length];
@@ -76,20 +134,19 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           puzzleSolved++;
           puzzleStreak++;
           msg = `Solved! ${puz.title} complete. Streak: ${puzzleStreak}`;
-          audio.ui(true, 'uiStart');
+          playSfx('uiStart');
         } else {
-          // Auto-play opponent's forced reply if multi-move puzzle.
           const reply = puz.moves[step];
           if (reply && match.play(reply)) step++;
           msg = 'Nice! Keep going…';
-          audio.ui(true, 'tool');
+          playSfx('tool');
         }
       } else {
         match.undo(1);
         puzzleStreak = 0;
         selected = promotion = null;
         msg = 'Not quite — try another move!';
-        audio.ui(true, 'uiFlip');
+        playSfx('uiFlip');
       }
       draw();
       return true;
@@ -99,7 +156,10 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       audio.start();
       if (selected && !drag) {
         const target = match.legal(selected).find(m => m.to === s);
-        if (target?.promotion) { promotion = selected + s; draw(); return; }
+        if (target?.promotion) {
+          if (prefs.autoQueen) { tryMove(selected + s + 'q'); return; }
+          promotion = selected + s; draw(); return;
+        }
         if (target) { tryMove(selected + s); return; }
       }
       selected = movable(s) && (drag || selected !== s) ? s : null;
@@ -108,7 +168,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     function refresh() {
       const grid = panel.querySelector('.rookery .grid8');
       if (!grid) return;
-      paint(grid, match, selected);
+      paint(grid, match, selected, { showLegal: prefs.showLegal, showLast: prefs.showLast });
       const wrap = panel.querySelector('.rookery .gridWrap');
       wrap?.querySelector('.hintArrow')?.remove();
       const expected = puz.moves[step];
@@ -132,10 +192,10 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
         const controls = promotion
           ? ['Queen', 'Rook', 'Bishop', 'Knight'].map((p, i) => btn(p, 'promote', 'qrbn'[i])).join('') + btn('Cancel', 'cancelPromo')
           : solved
-            ? btn('Next puzzle', 'next', undefined, 'main') + btn('Retry', 'retry') + btn(theme(), 'theme') + btn('Back', 'back')
-            : btn('Hint', 'hint') + btn('Retry', 'retry') + btn('Skip', 'next') + btn(theme(), 'theme') + btn('Back', 'back');
-        return [`${style}<section class="rookery ${lagoon ? 'lagoon' : ''}">
-          <div class="boardWrap"><div class="gridWrap"><div class="grid8">${boardHTML(flip)}</div></div></div>
+            ? btn('Next puzzle', 'next', undefined, 'main') + btn('Retry', 'retry') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn(theme(), 'theme') + btn('Back', 'back')
+            : btn('Hint', 'hint') + btn('Retry', 'retry') + btn('Skip', 'next') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn(theme(), 'theme') + btn('Back', 'back');
+        return [`${style}<section class="rookery ${lagoon ? 'lagoon' : ''} ${prefs.is3d ? 'is3d' : ''}">
+          <div class="boardWrap"><div class="gridWrap"><div class="grid8">${boardHTML(flip, { coords: prefs.coords })}</div></div></div>
           <aside><small>PUZZLE ${((idx % PUZZLES.length) + 1)}/${PUZZLES.length}  ·  ${escHTML(puz.title)}  ·  Streak ${puzzleStreak}</small>
           <strong aria-live="polite"></strong>
           <div class="note"></div>
@@ -144,6 +204,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
             hint: () => { showHint = true; refresh(); },
             retry: () => startPuzzle(idx),
             next: () => { puzzleIdx = (idx + 1) % PUZZLES.length; startPuzzle(puzzleIdx); },
+            view: () => { setPref('is3d', !prefs.is3d); draw(); },
             theme: () => { lagoon = !lagoon; draw(); },
             promote: p => tryMove(promotion + p),
             cancelPromo: () => { promotion = null; draw(); },
@@ -181,11 +242,11 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       const dt = Math.min(250, now - lastTick);
       lastTick = now;
       const ev = clock.tick(dt);
-      if (ev.low) audio.ui(true, 'uiFlip');
+      if (ev.low) playSfx('uiFlip');
       if (ev.flagged) {
         engine?.cancel();
         match.finish((ev.flagged === 'w' ? 'Black' : 'White') + ' wins on time');
-        audio.ui(true, 'uiStart');
+        playSfx('uiStart');
         note = bot ? `${botLevel.name}: "${botLine(botLevel, ev.flagged === side ? 'win' : 'lose', botChat++)}"` : '';
         draw();
         return;
@@ -211,7 +272,8 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       if (promotion || confirmMode || selected) { promotion = confirmMode = selected = null; note = ''; draw(); }
       else if (reviewing) { reviewCancel = true; engine?.cancel(); reviewing = false; reviewProg = ''; draw(); }
       else if (!match.moves.length || match.result) leave();
-      else { confirmMode = 'leave'; draw(); }
+      else if (prefs.confirm) { confirmMode = 'leave'; draw(); }
+      else leave();
     }
     function ensureEngine() {
       engine ??= new Engine();
@@ -242,7 +304,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       }
       if (match.result) clock.pause();
       audio.start();
-      audio.ui(true, match.game.isCheck() || match.result ? 'uiStart' : m.captured ? 'tool' : 'uiFlip');
+      playSfx(match.game.isCheck() || match.result ? 'uiStart' : m.captured ? 'tool' : 'uiFlip');
       draw();
       if (!match.result) {
         if (cpu()) think();
@@ -259,7 +321,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       clock.turn = match.turn;
       if (!match.moves.length) clock.reset();
       lastTick = performance.now();
-      audio.ui(true, 'uiFlip');
+      playSfx('uiFlip');
       draw();
       if (cpu()) think();
       else if (analyzing) runAnalysis();
@@ -272,16 +334,18 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           engine?.cancel();
           match.finish('Draw · agreed');
           clock.pause();
-          audio.ui(true, 'uiStart');
+          playSfx('uiStart');
           note = '';
           draw();
         } else {
           note = `${botLevel.name}: "${botLine(botLevel, 'drawDecline', botChat++)}"`;
           refresh();
         }
-      } else {
+      } else if (prefs.confirm) {
         confirmMode = 'draw';
         draw();
+      } else {
+        acceptDraw();
       }
     }
     function acceptDraw() {
@@ -289,13 +353,13 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       match.finish('Draw · agreed');
       clock.pause();
       confirmMode = null; note = '';
-      audio.ui(true, 'uiStart');
+      playSfx('uiStart');
       draw();
     }
     function askResign() {
       if (match.result || confirmMode) return;
-      confirmMode = 'resign';
-      draw();
+      if (prefs.confirm) { confirmMode = 'resign'; draw(); }
+      else confirmResign();
     }
     function confirmResign() {
       engine?.cancel();
@@ -304,7 +368,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       clock.pause();
       confirmMode = null;
       note = bot ? `${botLevel.name}: "${botLine(botLevel, 'win', botChat++)}"` : '';
-      audio.ui(true, 'uiStart');
+      playSfx('uiStart');
       draw();
     }
     async function think() {
@@ -417,7 +481,10 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       audio.start();
       if (selected && !drag) {
         const target = match.legal(selected).find(m => m.to === s);
-        if (target?.promotion) { promotion = selected + s; draw(); return; }
+        if (target?.promotion) {
+          if (prefs.autoQueen) { commit(selected + s + 'q'); return; }
+          promotion = selected + s; draw(); return;
+        }
         if (target) { commit(selected + s); return; }
       }
       selected = movable(s) && (drag || selected !== s) ? s : null;
@@ -498,7 +565,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
       if (!grid) return;
       const ply = activePly();
       const vm = isScrubbing() ? buildViewMatch(match, ply) : match;
-      paint(grid, vm, isScrubbing() ? null : selected);
+      paint(grid, vm, isScrubbing() ? null : selected, { showLegal: prefs.showLegal, showLast: prefs.showLast });
       paintClocks();
       paintEval();
       paintArrow();
@@ -535,7 +602,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
     }
     function playerRow(c) {
       const label = c === 'w' ? 'White' : 'Black';
-      const role = bot ? (c === side ? 'You' : `${botLevel.name} (${botLevel.elo})`) : 'Local';
+      const role = bot ? (c === side ? 'You' : `${botLevel.name} · ${botLevel.short}`) : 'Local';
       return `<div class="playerRow ${!match.result && match.turn === c ? 'turn' : ''}">
         <div class="who"><span class="name">${label} · ${role}</span><div class="caps" data-caps="${c}"></div></div>
         <span class="clock" data-clock="${c}">${clock.format(c)}</span>
@@ -571,17 +638,18 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           : confirmMode === 'resign' ? btn('Cancel', 'back') + btn('Confirm resign', 'confirmResign')
           : confirmMode === 'draw' ? btn('Decline', 'back') + btn('Accept draw', 'acceptDraw')
           : promotion ? ['Queen','Rook','Bishop','Knight'].map((p,i)=>btn(p,'promote','qrbn'[i])).join('') + btn('Cancel','back')
-          : over ? btn('Rematch', 'rematch', undefined, 'main') + (match.moves.length ? btn(reviewing ? 'Cancel review' : 'Review', 'review') : '') + btn(analyzing ? 'Hide lines' : 'Analyze', 'analyze') + btn('PGN/FEN', 'pgn') + btn('Flip', 'flip') + btn(theme(), 'theme') + btn('Back', 'leave')
+          : over ? btn('Rematch', 'rematch', undefined, 'main') + (match.moves.length ? btn(reviewing ? 'Cancel review' : 'Review', 'review') : '') + btn(analyzing ? 'Hide lines' : 'Analyze', 'analyze') + btn('PGN/FEN', 'pgn') + btn(prefs.is3d ? '2D' : '3D', 'view') + btn('Flip', 'flip') + btn(theme(), 'theme') + btn('Back', 'leave')
           : (match.moves.length ? btn('Undo', 'undo') + btn('Draw', 'draw') + btn('Resign', 'resign') : '') +
             btn(analyzing ? 'Hide lines' : 'Analyze', 'analyze') +
             btn('PGN/FEN', 'pgn') +
+            btn(prefs.is3d ? '2D' : '3D', 'view') +
             btn('Flip', 'flip') + btn(theme(), 'theme') + btn(selected ? 'Deselect' : 'Back', 'back');
-        return [`${style}<section class="rookery ${lagoon?'lagoon':''}">
+        return [`${style}<section class="rookery ${lagoon?'lagoon':''} ${prefs.is3d?'is3d':''}">
           <div class="boardWrap">
             <div class="evalBar ${flip ? 'flip' : ''}"><div class="evalFill"></div><span class="evalNum">0.0</span></div>
-            <div class="gridWrap"><div class="grid8">${boardHTML(flip)}</div></div>
+            <div class="gridWrap"><div class="grid8">${boardHTML(flip, { coords: prefs.coords })}</div></div>
           </div>
-          <aside><small>CHESS  /  ${bot ? `${botLevel.name} · ${tc().label}` : `Local 2P · ${tc().label}`}</small>
+          <aside><small>CHESS ${prefs.is3d ? '3D' : '2D'}  /  ${bot ? `${botLevel.short} · ${tc().label}` : `Local 2P · ${tc().label}`}</small>
           <small class="opening" style="color:#d6c7e5;min-height:14px"></small>
           ${playerRow(topColor)}
           <strong aria-live="polite"></strong>
@@ -595,6 +663,7 @@ export function openChess({ panel, show, btn, audio }, game, back, rivals = true
           <div class="tools">${controls}${btn('Retry bot', 'retry')}</div></aside></section>`,
           {
             flip: () => { flip = !flip; draw(); },
+            view: () => { setPref('is3d', !prefs.is3d); draw(); },
             theme: () => { lagoon = !lagoon; draw(); },
             back: cancel,
             leave,

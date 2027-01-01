@@ -1,4 +1,15 @@
-// Time controls and increment clock for Chess. Pure JS so tests run in Node without a DOM.
+// Time controls and increment clock for Chess matching Lichess speed classification:
+// estimated duration = initialSeconds + 40 * incrementSeconds.
+export function classifyTimeControl(baseMs, incMs = 0) {
+  if (!baseMs || baseMs <= 0) return 'Unlimited';
+  const est = baseMs / 1000 + 40 * (incMs / 1000);
+  if (est <= 29) return 'UltraBullet';
+  if (est <= 179) return 'Bullet';
+  if (est <= 479) return 'Blitz';
+  if (est <= 1499) return 'Rapid';
+  return 'Classical';
+}
+
 export const TIME_CONTROLS = [
   { id: 'unlimited', label: 'Unlimited', base: 0, inc: 0 },
   { id: '1+0', label: 'Bullet · 1+0', base: 60000, inc: 0 },
@@ -6,8 +17,11 @@ export const TIME_CONTROLS = [
   { id: '3+0', label: 'Blitz · 3+0', base: 180000, inc: 0 },
   { id: '3+2', label: 'Blitz · 3+2', base: 180000, inc: 2000 },
   { id: '5+0', label: 'Blitz · 5+0', base: 300000, inc: 0 },
+  { id: '5+3', label: 'Blitz · 5+3', base: 300000, inc: 3000 },
   { id: '10+0', label: 'Rapid · 10+0', base: 600000, inc: 0 },
+  { id: '10+5', label: 'Rapid · 10+5', base: 600000, inc: 5000 },
   { id: '15+10', label: 'Rapid · 15+10', base: 900000, inc: 10000 },
+  { id: '30+0', label: 'Classical · 30+0', base: 1800000, inc: 0 },
 ];
 
 export const LOW_TIME_MS = 10000;

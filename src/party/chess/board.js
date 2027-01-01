@@ -1,39 +1,63 @@
-// Flamingo-themed chess pieces that preserve classic Staunton silhouettes for instant recognition.
+// 3D-shaded sculpted flamingo chess standees that stay instantly recognizable as chess pieces.
 const shapes = {
-  // Pawn: classic rounded pawn with a tiny flamingo feather tuft at the crown.
-  p: 'M14 35Q14 29 19 25C13 21 15 15 21 13Q20 9 24 7Q25 10 27 12C33 15 35 21 29 25Q34 29 34 35Z',
-  // Knight: classic curved neck facing left, styled as a flamingo head with hooked bill and feather crest.
-  n: 'M12 35Q11 29 21 21Q23 17 20 14L15 13Q9 15 8 21L6 19Q7 12 14 9Q19 7 23 10L27 6Q27 10 31 13Q36 19 35 35Z',
-  // Bishop: classic mitre silhouette with a slender flamingo plume crest.
-  b: 'M12 35Q19 29 17 25Q7 18 22 7L24 4L26 7Q41 18 31 25Q29 29 36 35Z',
-  // Rook: classic crenellated tower with an arched lagoon perch.
+  // Pawn: plump flamingo chick bust with feather tuft crown on a classic round pawn base.
+  p: 'M14 35Q14 29 19 25C13 21 15 15 21 13Q20 8.5 24 6.5Q25.5 9.5 27.5 11.5C33.5 15 35 21 29 25Q34 29 34 35Z',
+  // Knight: iconic sweeping S-curve flamingo neck facing left with hooked bill and feather crest.
+  n: 'M12 35Q11 29 21 21Q23.5 16.5 20 13.5L15 12.5Q9 14.5 7.5 21.5L5.5 19Q6.5 11.5 14 8.5Q19 6.5 23.5 9.5L27.5 5.5Q27.5 9.5 31.5 13Q36.5 19.5 35 35Z',
+  // Bishop: classic mitre silhouette topped with a slender flamingo plume finial.
+  b: 'M12 35Q19 29 17 25Q6.5 18 22 7L24 3.5L26 7Q41.5 18 31 25Q29 29 36 35Z',
+  // Rook: crenellated coastal perch tower with stepped battlements.
   r: 'M11 35L15 30V18L10 14V6H17V11H21V6H27V11H31V6H38V14L33 18V30L37 35Z',
-  // Queen: classic spiked crown with fanned flamingo tail feathers.
-  q: 'M12 35L14 28L6 12L15 20L15 8L22 18L24 6L26 18L33 8L33 20L42 12L34 28L36 35Z',
-  // King: classic wide royal shoulders and cross finial with feathered collar.
-  k: 'M12 35L14 28C3 16 14 9 21 16L24 20L27 16C34 9 45 16 34 28L36 35ZM24 20V5M19 10H29'
+  // Queen: tall royal spiked crown fanned out like flamingo tail plumage.
+  q: 'M11.5 35L14 28L5.5 11.5L15 19.5L15 7.5L22 18L24 5L26 18L33 7.5L33 19.5L42.5 11.5L34 28L36.5 35Z',
+  // King: tall regal king with broad feathered shoulders and cross finial.
+  k: 'M11.5 35L14 28C2.5 16 14 8.5 21 16L24 20L27 16C34 8.5 45.5 16 34 28L36.5 35ZM24 20V4.5M19 9.5H29',
 };
 
-// Flamingo accents drawn over each piece: hooked beak tip on the knight, feather ribs & collar trims.
+// Flamingo feather trim & contour highlights.
 const accents = {
-  p: 'M14 38H34M19 25H29M24 12Q27 14 26 18',
-  n: 'M13 38H35M9 19Q11 16 14 15M25 14Q31 19 31 29',
+  p: 'M14 38H34M19 25H29M24 12.5Q27 14.5 26 19',
+  n: 'M13 38H35M9.5 19Q11 16 14 15M25.5 14Q31.5 19 31 29.5',
   b: 'M14 38H34M17 25H31M29 13L21 21',
-  r: 'M14 38H34M15 18H33M20 30V23Q24 19 28 23V30',
-  q: 'M14 38H34M14 28H34M16 24Q24 18 32 24',
-  k: 'M14 38H34M14 28H34M24 20V26M18 23Q24 19 30 23'
+  r: 'M14 38H34M15 18H33M20 30V23Q24 18.5 28 23V30',
+  q: 'M14 38H34M14 28H34M16 24Q24 17.5 32 24',
+  k: 'M14 38H34M14 28H34M24 20V26M18 23Q24 18.5 30 23',
 };
+
+let gradSeq = 0;
 
 export function piece({ color, type }) {
   const white = color === 'w';
-  const fill = white ? '#fff9ee' : '#281c38';
-  const stroke = white ? '#2a1833' : '#180f24';
-  const trim = white ? '#e85d75' : '#ff8fb1';
-  const beak = type === 'n' ? `<path d="M8 21Q7 15 11 13L13 15Q10 17 10 21Z" fill="${trim}" stroke="${stroke}" stroke-width="1.2"/>` : '';
-  const eye = type === 'n' ? `<circle cx="17" cy="11.5" r="1.4" fill="${white ? '#2a1833' : '#fff2da'}"/>` : '';
-  return `<svg aria-hidden="true" viewBox="0 0 48 48" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
-    <path d="${shapes[type]}"/>${beak}${eye}<path d="M11 35H37L40 41H8Z"/>
-    <path fill="none" stroke="${trim}" stroke-width="1.9" d="${accents[type]}"/></svg>`;
+  const gid = `f${white ? 'w' : 'b'}${type}${(gradSeq++) % 1000}`;
+  const top = white ? '#fffdf8' : '#4a3562';
+  const mid = white ? '#ffe3ec' : '#2a1d3b';
+  const bot = white ? '#f2b8cb' : '#170f24';
+  const baseFill = white ? '#f5c7d6' : '#1e142d';
+  const stroke = white ? '#2c1733' : '#120a1c';
+  const trim = white ? '#e84a72' : '#ff75a0';
+  const rim = white ? '#ffffff' : '#ffd08a';
+  const beak = type === 'n'
+    ? `<path d="M7.5 21.5Q6.5 15 11 12.5L13.5 15Q10 17.5 10 21.5Z" fill="${trim}" stroke="${stroke}" stroke-width="1.2"/><path d="M7.6 21.5L9.8 19.2L10.3 21.5Z" fill="#1b1126"/>`
+    : type === 'p'
+      ? `<path d="M16.2 18.2Q14 18.4 13.4 20.4L16.4 19.8Z" fill="${trim}" stroke="${stroke}" stroke-width="0.9"/>`
+      : '';
+  const eye = type === 'n'
+    ? `<circle cx="17" cy="11.5" r="1.45" fill="${white ? '#2a1833' : '#fff2da'}"/>`
+    : type === 'p'
+      ? `<circle cx="20" cy="17.2" r="1.15" fill="${white ? '#2a1833' : '#fff2da'}"/>`
+      : '';
+  const crownGems = type === 'q'
+    ? `<circle cx="6" cy="11.2" r="1.8" fill="${trim}" stroke="${stroke}" stroke-width="1"/><circle cx="15" cy="7.2" r="1.8" fill="${trim}" stroke="${stroke}" stroke-width="1"/><circle cx="24" cy="4.8" r="2.1" fill="${rim}" stroke="${stroke}" stroke-width="1"/><circle cx="33" cy="7.2" r="1.8" fill="${trim}" stroke="${stroke}" stroke-width="1"/><circle cx="42" cy="11.2" r="1.8" fill="${trim}" stroke="${stroke}" stroke-width="1"/>`
+    : '';
+  return `<svg aria-hidden="true" viewBox="0 0 48 48" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${top}"/><stop offset="52%" stop-color="${mid}"/><stop offset="100%" stop-color="${bot}"/></linearGradient></defs>
+    <ellipse cx="24" cy="41.5" rx="14.5" ry="2.8" fill="#12091d55" stroke="none"/>
+    <path d="${shapes[type]}" fill="url(#${gid})"/>
+    ${crownGems}${beak}${eye}
+    <path d="M11 35H37L40 41H8Z" fill="${baseFill}"/>
+    <path fill="none" stroke="${rim}" stroke-width="1.1" opacity="0.65" d="M12.5 36.2H35.5"/>
+    <path fill="none" stroke="${trim}" stroke-width="1.9" d="${accents[type]}"/>
+  </svg>`;
 }
 
 export const squareAt = (i, flip) => {
@@ -64,20 +88,22 @@ export function arrowSVG(from, to, flip, color = '#81b64c') {
   </svg>`;
 }
 
-export function boardHTML(flip) {
-  return Array.from({length:64}, (_,i) => {
+export function boardHTML(flip, { coords = true } = {}) {
+  return Array.from({ length: 64 }, (_, i) => {
     const s = squareAt(i, flip);
-    return `<button type="button" class="sq ${(i + (i >> 3)) % 2 ? 'dark' : ''}" data-square="${s}" ${i === 52 ? 'data-first' : ''}>${i % 8 ? '' : '<b>' + s[1] + '</b>'}${i < 56 ? '' : '<i>' + s[0] + '</i>'}<span></span></button>`;
+    const rank = coords && i % 8 === 0 ? `<b>${s[1]}</b>` : '';
+    const file = coords && i >= 56 ? `<i>${s[0]}</i>` : '';
+    return `<button type="button" class="sq ${(i + (i >> 3)) % 2 ? 'dark' : ''}" data-square="${s}" ${i === 52 ? 'data-first' : ''}>${rank}${file}<span class="pc"></span></button>`;
   }).join('');
 }
 
-const names = {p:'pawn',n:'knight',r:'rook',b:'bishop',q:'queen',k:'king'};
+const names = { p: 'pawn', n: 'knight', r: 'rook', b: 'bishop', q: 'queen', k: 'king' };
 const capOrder = { p: 0, n: 1, b: 2, r: 3, q: 4 };
 
 export function material(match) {
-  const value = {p:1,n:3,b:3,r:5,q:9,k:0}, taken = {w:[],b:[]};
+  const value = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, taken = { w: [], b: [] };
   for (const m of match.moves) if (m.captured) taken[m.color].push(m.captured.toUpperCase());
-  const lead = match.game.board().flat().reduce((sum,p) => p ? sum + (p.color === 'w' ? 1 : -1) * value[p.type] : sum, 0);
+  const lead = match.game.board().flat().reduce((sum, p) => p ? sum + (p.color === 'w' ? 1 : -1) * value[p.type] : sum, 0);
   return { taken, lead };
 }
 
@@ -90,13 +116,15 @@ export function capturesHTML(match, color) {
   return `${icons}${diff > 0 ? `<em class="lead">+${diff}</em>` : ''}`;
 }
 
-export function paint(grid, match, selected) {
-  const last = match.moves.at(-1), moves = selected ? match.legal(selected) : [], check = match.game.isCheck();
+export function paint(grid, match, selected, { showLegal = true, showLast = true } = {}) {
+  const last = showLast ? match.moves.at(-1) : null;
+  const moves = selected && showLegal ? match.legal(selected) : [];
+  const check = match.game.isCheck();
   for (const cell of grid.children) {
     const s = cell.dataset.square, p = match.game.get(s);
     cell.lastElementChild.innerHTML = p ? piece(p) : '';
     cell.setAttribute('aria-label', s + (p ? ' ' + (p.color === 'w' ? 'white ' : 'black ') + names[p.type] : ''));
-    cell.classList.toggle('recent', s === last?.from || s === last?.to);
+    cell.classList.toggle('recent', !!(last && (s === last.from || s === last.to)));
     cell.classList.toggle('chosen', s === selected);
     cell.classList.toggle('danger', check && p?.type === 'k' && p.color === match.turn);
     cell.classList.toggle('target', moves.some(m => m.to === s));
@@ -118,16 +146,16 @@ export function bindBoard(grid, choose, movable) {
     const cell = e.target.closest('[data-square]');
     if (!cell || !movable(cell.dataset.square)) return;
     cell.setPointerCapture(e.pointerId);
-    drag = { cell, id:e.pointerId, x:e.clientX, y:e.clientY };
+    drag = { cell, id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   grid.onpointermove = e => {
     if (drag?.id !== e.pointerId) return;
     const x = e.clientX - drag.x, y = e.clientY - drag.y;
-    if (!suppress && Math.hypot(x,y) < 5) return;
+    if (!suppress && Math.hypot(x, y) < 5) return;
     if (!suppress) { suppress = true; choose(drag.cell.dataset.square, true); }
     drag.cell.style.zIndex = 3;
     const zoom = drag.cell.getBoundingClientRect().width / drag.cell.offsetWidth;
-    drag.cell.lastElementChild.style.transform = `translate(${x/zoom}px,${y/zoom}px)`;
+    drag.cell.lastElementChild.style.transform = `translate(${x / zoom}px,${y / zoom}px)`;
   };
   grid.onpointerup = grid.onpointercancel = grid.onlostpointercapture = e => {
     if (drag?.id !== e.pointerId) return;
