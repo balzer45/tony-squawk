@@ -16,7 +16,7 @@ import { parseCode, planTour, formatCode, CLASSIC, SHORTCUT, LAPS, lapFor, anyBi
 import { withUsb } from './input/usb.js';
 import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
 import { createTouchPad } from './input/touchPad.js';
-import { Triggers } from './input/dualsense.js';
+import { Triggers, glowOf } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
 import { gunOf } from './party/ops.js';
 import { VIEWS, nextView } from './party/hoopsCam.js';
@@ -87,7 +87,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, pvp: false, pvpMelee: 100, pvpGuns: 100, police: 'on', brawlAI: 'standard', fightCam: 'dynamic', bonds: 'on', films: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on', pepVoice: true, crier: true, ownVoices: true, chat: true };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, pvp: false, pvpMelee: 100, pvpGuns: 100, police: 'on', brawlAI: 'standard', fightCam: 'dynamic', bonds: 'on', films: true, killcam: true, court: 'play', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, lights: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on', pepVoice: true, crier: true, ownVoices: true, chat: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); if (settings.pep === 'after') settings.pep = 'on'; } catch { /* corrupt settings: keep defaults */ }
 remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile);
 const urlGfx = params.get('gfx');
@@ -242,7 +242,9 @@ function fitGraphics() {
 }
 /** The adaptive triggers of a DualSense. The browser wants a real click before it lets a page near them, and forgets some controllers when they are unplugged. */
 const triggers = new Triggers(input), triggerWord = () => (!settings.triggers ? 'Off' : triggers.on < Math.max(1, triggers.seats().length) ? (triggers.on ? `On for ${triggers.on}. Click to add another` : 'Click to connect') : 'On');
-const triggerOption = () => (triggers.able && (triggers.on || triggers.seats().length) ? `<button class="opt" data-do="opt" data-arg="triggers">DualSense trigger effects <b>${triggerWord()}</b></button>${triggers.note ? `<p class="pads">${triggers.note}</p>` : ''}` : '');
+const triggerOption = () => (triggers.able && (triggers.on || triggers.seats().length) ? `<button class="opt" data-do="opt" data-arg="triggers">DualSense trigger effects <b>${triggerWord()}</b></button>${triggers.note ? `<p class="pads">${triggers.note}</p>` : ''}${triggers.on ? optRow('DualSense light in your color', settings.lights ? 'On' : 'Off', 'opt', 'lights', true) : ''}` : '');
+/** The color of each seat's own flamingo, for the light bars. Looked up four times a second, so a new coat of feathers shows at once. */
+let lampsAt = 0, lampsNow = [], blank = null; const lamps = () => { const t = performance.now(); if (t > lampsAt) { lampsAt = t + 250; lampsNow = (save ?? (blank ??= newSave())).players.map((p) => glowOf(resolveLook(C.lookOfPlayer(p)).body)); } return lampsNow; };
 triggers.onChange = () => { if (panel.querySelector('[data-arg=triggers]') || triggers.on) redraw?.(); };
 /** Automatic updates belong to the copy of the game on this computer, so a page from a LAN host does not show the switch. */
 let version = '', fresh = false, updates = null, newer = '';
@@ -254,11 +256,11 @@ fetch('/updates').then((r) => (r.ok ? r.json() : null)).then((u) => { updates = 
 const versionLine = () => (version ? `Version ${version}${fresh ? ', just updated' : ''}` : ''), flipUpdates = () => fetch('/updates', { method: 'POST', headers: { 'x-tony-squawk': updates.on ? 'updates-off' : 'updates-on' } }).then((r) => r.json()).then((u) => { updates = u; redraw?.(); }).catch(() => {});
 const optionsPage = () => { const cs = cloud.getSession(); return `${optionList()}<div class="stack" style="margin-top:10px"><button class="opt" data-do="cloud">Cloud sync <b>${cs?.username ? esc(cs.username) : 'Off (optional)'}</b></button>${updates ? `<button class="opt" data-do="updates">Automatic updates <b>${updates.on ? 'On' : 'Off'}</b></button>` : ''}${btn('Set up controller buttons', 'buttons')}</div>`; };
 const full = keepFull(() => settings.full);
-const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'chatgone') { talk.remove(); setTimeout(() => redraw?.(), 700); return; } if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
+const opt = (k) => { if (k === 'gfxall') return graphicsPage(); if (k === 'chatgone') { talk.remove(); setTimeout(() => redraw?.(), 700); return; } if (k === 'gfxfit') return fitGraphics(); if (k === 'levels') { settings.levels = cleanLevels(); audio.setLevels(settings.levels); savePrefs(); return redraw(); } if (k === 'triggers' && settings.triggers && triggers.on < Math.max(1, triggers.seats().length)) return void triggers.ask(); if (k === 'triggers') { settings.triggers = !settings.triggers; triggers.note = ''; } else if (k === 'lights') settings.lights = !settings.lights; else if (k === 'gfx') return pickOne({ title: 'Graphics', rows: () => Object.keys(PRESETS).map((q) => [q, NAMES[q], GFX_NOTE[q]]), now: () => presetOf(settings), set: (q) => { Object.assign(settings, PRESETS[q]); setOpt(k); } });
   else { const [title, all, f, what, work] = OPTIONS[k] ?? GRAPHICS[k]; return pickOne({ title, head: what ? () => `<p>${what}${work === undefined ? '' : ` ${WORK[work]}`}</p>` : undefined, rows: () => all.map((v) => [v, f(v), '', { see: k === 'music' ? `song:${v}` : k === 'split' || k === 'court' ? `${k}:${v}` : '' }]), always: k === 'split' || k === 'court', now: () => settings[k], set: (v) => { settings[k] = v; setOpt(k); } }); } setOpt(k); redraw(); };
 const GFX_NOTE = { ultra: 'Everything at its finest, for a strong graphics chip', high: 'All the light, glow and reflections. Right for most computers', medium: 'A little softer, and lighter work for the computer', low: 'For older laptops. You see the same things, only coarser', mobile: 'For phones and tablets. Sharp on a small screen, without the costly extras', potato: 'Built for very slow computers: lowest resolution and light shadows, kept crisp with sharp upscaling', superSadPotato: 'For Celeron laptops and 4 GB RAM: skips upscaling and edge passes completely to save memory and speed' };
 const setOpt = (k) => { if (k === 'gfx' || k in GRAPHICS) { auto = 1; raises = slowFrames = fastT = 0; } savePrefs(); applySettings(); if (k === 'full') full.sync(); };
-function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; cinema.on = settings.films !== false; setBonds(settings.bonds); audio.setEnabled(settings.sound); audio.setLevels(settings.levels); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
+function applySettings() { setQuality(settings); resize(); rate.hidden = !settings.fps; cinema.on = settings.films !== false; setBonds(settings.bonds); audio.setEnabled(settings.sound); audio.setLevels(settings.levels); audio.spoken = settings.voices; audio.setMusic(settings.music); triggers.level = settings.triggers ? 1 : 0; triggers.glow = settings.lights !== false; Object.assign(input.settings, { rumble: settings.rumble, curve: settings.curve, deadzone: settings.deadzone }); }
 applySettings(); input.maps = settings.padMaps = cleanMaps(settings.padMaps);
 /** Who holds what, for the players who are racing plus any extra pad that has checked in. */
 const padText = () => { const keys = input.layouts(); return input.slots.map((s, i) => (i >= Math.max(input.crew, 2) && s.index < 0 ? '' : `Player ${i + 1}: ${s.index >= 0 ? `${s.model} connected` : keys[i] >= 0 ? `keyboard (${LAYOUTS[keys[i]]}). Press any controller button to join` : 'needs a controller. Press any button on one'}`)).filter(Boolean).join('<br>'); };
@@ -704,7 +706,7 @@ function tick(dt, time) {
     if (live && ses.sim.phase === 'done' && ses.idle > (ses.director?.stay ?? ses.stay ?? 2.6)) finish();
   }
   pep.tick(dt);
-  input.flushRumble(!live); if (triggers.on) triggers.frame(stage ? null : feelFor(ses, players, { live, gunOf }), pads()); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update(); hang.typingNow(post.dt || 1 / 60, players);
+  input.flushRumble(!live); if (triggers.on) triggers.frame(stage ? null : feelFor(ses, players, { live, gunOf }), pads(), lamps()); if ((live && ses?.ctx === 'hang') || (ses?.ctx === 'hang' && ses.wire) || parked) hang.update(); hang.typingNow(post.dt || 1 / 60, players);
 }
 /** Nobody touching anything: what a hangout hears from players who are busy in a menu. */
 const idle = () => Array.from({ length: SEATS }, () => ({ ...REST, taps: [] }));
