@@ -221,4 +221,12 @@ export function worldWeather(kind, cam) {
   return { mesh: flecks(new THREE.InstancedBufferAttribute(p, 3), {}, m) };
 }
 
-export default { smokeMaterial, rubberMaterial, rainMaterial, carShadow, warmMaterial, weatherWall, powderMaterial, venueSky, crowdBounce, worldWeather };
+/** What THREE.PointsMaterial draws: square dots, size in meters, smaller the further off. Each dot's own `color` when it carries one. */
+export function dots({ geometry, size, color = '#ffffff', opacity = 1, transparent = false, depthWrite = true }) {
+  const m = new PointsNodeMaterial({ transparent, depthWrite, sizeAttenuation: false }), P = geometry.attributes, at = (a) => new THREE.InstancedBufferAttribute(a.array, 3);
+  m.positionNode = spot; m.sizeNode = pixels(screenSize.y.mul(size / 2).div(max(positionView.z.negate(), 0.1)));
+  m.colorNode = vec4(P.color ? varying(attribute('color', 'vec3'), 'vColor') : uniform(new THREE.Color(color), 'color'), opacity);
+  return flecks(at(P.position), P.color ? { color: at(P.color) } : {}, m);
+}
+
+export default { dots, smokeMaterial, rubberMaterial, rainMaterial, carShadow, warmMaterial, weatherWall, powderMaterial, venueSky, crowdBounce, worldWeather };

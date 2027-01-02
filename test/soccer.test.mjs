@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';
 import { BALL, FIELDS, GH, GW, SHAPES, dir, inBox, keeper, lineFor, minute, soccer, strike, tackle } from '../src/party/pitch.js';
+import { KEEP } from '../src/party/pitchMind.js';
 import { SETUPS } from '../src/party/setups.js';
 import { armsFor } from '../src/party/cup.js';
 import { thumbs } from './pitch-look.js';
@@ -51,3 +52,12 @@ test('every choice on the rules card gives a game that starts, and in a party it
   for (const [k, S] of Object.entries(SHAPES)) { assert.equal(S.at.length, k === '7' ? 7 : 11, k); assert.equal(S.at[0][2], 'GK'); assert.equal(S.at.filter((a) => a[2] === 'GK').length, 1); }
 });
 test('the clock says 1 to 90, and the sides change ends', () => { const s = match(); assert.equal(minute(s), 1); const d = dir(s, 0); s.half = 2; assert.equal(dir(s, 0), -d); s.clock = 9e3; assert.equal(minute(s), 90); });
+test('a player who keeps the ball in the keeper\'s hands has to let it go after a while, and one who kicks in time kicks it', () => {
+  const held = (pad) => { const s = open(match({}, { humans: 1 })), me = s.birds.find((q) => q.human === 0), k = s.side[me.team][0]; if (k !== me) { k.human = k.pilot = 0; me.human = me.pilot = -1; } s.spawnAt(k, -dir(s, k.team) * (s.F.HL - 5), 0, 0); Object.assign(s.ball, { by: k.id, hand: true, last: k.id, to: -1 }); k.held.hold = 0; let t = 0; while (s.ball.by === k.id && s.ball.hand && t < 30) { s.step([{ ...REST, ...pad(t) }]); calm(s); t += 1 / 60; } return t; };
+  const t = held(() => ({})); assert.ok(t > KEEP - 0.5 && t < KEEP + 0.5, `idle hands let go after ${t.toFixed(1)} s`); assert.ok(held((q) => ({ jump: q > 1 && q < 1.2 })) < 2, 'a press still kicks at once');
+});
+test('a player who stands still on the ball loses it, to easy opponents too and with another player beside them', () => {
+  const stands = (skill, humans, near = 4) => { const s = open(match({}, { humans, skill })), me = s.birds.find((q) => q.human === 0); s.spawnAt(me, 0, 0, 0); if (humans > 1) { const q = s.birds.find((e) => e.human === 1); assert.notEqual(q.team, me.team); s.spawnAt(q, near, near, 0); } Object.assign(s.ball, { by: me.id, hand: false, last: me.id, to: -1, x: 0, z: 0.7 }); let t = 0; while (s.ball.by === me.id && s.play === 'live' && t < 60) { s.step([REST, REST]); calm(s); t += 1 / 60; } return t; };
+  for (const skill of [0.1, 0.4, 0.9]) for (const humans of [1, 2]) { const t = stands(skill, humans); assert.ok(t < 30, `skill ${skill}, ${humans} players: ${t.toFixed(1)} s`); }
+  assert.ok(stands(0.4, 2, 1.2) < 30, 'also with the other player right beside the ball and doing nothing');
+});

@@ -22,8 +22,8 @@ const held = new WeakMap();
  *  until it has finished, and every scene builder takes its GLSL materials while it is false, which a WebGPURenderer cannot draw. */
 export async function prepareTSL() {
   if (mods) return true;
-  const [sky, mats, ink, crowd, city, glow, wonder, real, sets, fx, show, warp, photo, car, trail, plumage] = await Promise.all([import('./sky.js'), import('./materials.js'), import('./ink.js'), import('./crowd.js'), import('./city.js'), import('./glow.js'), import('./wonder.js'), import('./real.js'), import('./sets.js'), import('./fx.js'), import('./show.js'), import('./warp.js'), import('./photo.js'), import('./car.js'), import('./trail.js'), import('./plumage.js')]);
-  mods = { sky, mats, ink, crowd, city, glow, wonder, real, sets, fx, show, warp, photo, car, trail, plumage, bits: await import('./bits.js'), tsl: await import('three/tsl') };
+  const [sky, mats, ink, crowd, city, glow, wonder, real, sets, fx, show, warp, photo, car, trail, plumage, islands] = await Promise.all([import('./sky.js'), import('./materials.js'), import('./ink.js'), import('./crowd.js'), import('./city.js'), import('./glow.js'), import('./wonder.js'), import('./real.js'), import('./sets.js'), import('./fx.js'), import('./show.js'), import('./warp.js'), import('./photo.js'), import('./car.js'), import('./trail.js'), import('./plumage.js'), import('./islands.js')]);
+  mods = { sky, mats, ink, crowd, city, glow, wonder, real, sets, fx, show, warp, photo, car, trail, plumage, islands, bits: await import('./bits.js'), tsl: await import('three/tsl') };
   if (want) ink.paint(ink.TSL_LOOK, want.look, want.snow);   // whatever the game painted while this was loading
   return true;
 }
@@ -32,7 +32,12 @@ export async function prepareTSL() {
 export const skyFor = () => (mods ? mods.sky.makeSkyNode() : null);
 export const trackNode = () => mods.mats.trackMaterialNode();
 export const groundNode = () => mods.mats.groundMaterialNode();
+export const flameNode = (H) => mods.mats.flameMaterialNode(H);
 export const propNode = (...args) => mods.mats.propMaterialNode(...args);
+/** The grounds of the two games that stand on islands: a golf hole, its sea, and the royale's hills. */
+export const golfGround = (U) => mods.islands.golfGround(U);
+export const golfWater = (U) => mods.islands.golfWater(U);
+export const isleGround = (road, o) => mods.islands.isleGround(road, o);
 /** The birds of the city: their feathers and the shadow they cast. */
 export const crowdPlumage = () => mods.crowd.plumageMaterial();
 export const crowdBounce = () => mods.fx.crowdBounce();
@@ -106,6 +111,8 @@ export const starSprite = (map) => mods.sets.star(map);
 export const warMark = (BOMB, uU, uId) => mods.sets.warMark(BOMB, uU, uId);
 /** Points that keep their size on a WebGPURenderer (bits.js's flecks()): `at` where they stand, `more` what else each one carries. */
 export const flecks = (at, more, material) => mods.bits.flecks(at, more, material);
+/** new THREE.Points with a PointsMaterial, for either renderer: a WebGPURenderer would draw each dot one pixel wide. */
+export const points = (geometry, look) => (usable() ? mods.fx.dots({ geometry, ...look }) : new THREE.Points(geometry, new THREE.PointsMaterial(look)));
 /** The world's sparks, dust and splashes: round flecks in the colours each one carries. */
 export const weather = () => mods.sets.weather();
 /** The painted sky over a car: the node twin of motor/photo.js's skyMesh(). */

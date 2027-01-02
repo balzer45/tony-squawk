@@ -6,7 +6,7 @@
 //   shadeOf()  a depth material for the shadow pass, so a bird that bends is shaded by the shape it really has;
 //   pointAt()  where a point's own sprite is being read, on the backend that is drawing it (gl_PointCoord has no twin in WebGPU).
 // All of it is nodes: nothing here compiles GLSL, and nothing here draws by itself.
-import { Fn, float, smoothstep, abs, positionView, fog, positionGeometry, normalGeometry, attribute, referenceAttribute, vec2, vec3, vec4, mat3, screenCoordinate, screenSize, screenDPR, pointUV, uv } from 'three/tsl';
+import { Fn, float, smoothstep, abs, length, positionView, fog, positionGeometry, normalGeometry, attribute, referenceAttribute, vec2, vec3, vec4, mat3, screenCoordinate, screenSize, screenDPR, pointUV, uv, varying, transformNormalToView, faceDirection } from 'three/tsl';
 import { NodeMaterial } from 'three/webgpu';
 import * as THREE from 'three';
 import { dither, cut } from './ink.js';
@@ -42,8 +42,10 @@ export const placed = (bend, builder) => { const p = bend(positionGeometry, norm
 /** A bent spot and the copy's matrix in one node, for a material's positionNode: the spot is placed where its copy stands, so a bird drawn
  *  many times over stands in the right place. The caller writes the whole chain, so the shader has one place for it. */
 export const placedFn = (bend) => Fn((builder) => { const p = bend(), M = instanced(builder); return M ? M.mul(p) : p; })();
-/** The same for a normal: a bent normal in the shape's own space, turned by the copy's matrix. */
-export const placedNormal = (bend, builder) => { const n = bend(normalGeometry); const M = instanced(builder); return (M ? mat3(M).mul(n) : n).normalize(); };
+/** The same for a normal, ready for a material's normalNode: bent in the shape's own space, turned by the copy's matrix, and then seen from the
+ *  camera, which is how three reads a normalNode. Left in the shape's space, a thing would be lit from a side that swings with the camera. A
+ *  sheet seen from behind is turned round, as the GLSL does. */
+export const placedNormal = (bend) => varying(Fn((builder) => { const n = bend(normalGeometry), M = instanced(builder); return transformNormalToView(M ? mat3(M).mul(n) : n); })(), 'vBentNormal').normalize().mul(faceDirection);
 
 /** Which pixels of a leaf or a guest are left out, exactly as the GLSL has it: only within 6.5 m, about half of them, on a steady pattern
  *  that does not crawl as the camera moves. part skips the check for a surface that is never in the way (real.js's `part`). */

@@ -5,6 +5,7 @@ import { clamp, damp, lerp } from '../core/math.js';
 import { gearMaterial, merged } from '../render/gear.js';
 import { patch, setLook } from '../render/psychedelia.js';
 import { lookOf } from '../render/styles.js';
+import * as TSL from '../render/tsl/index.js';
 import { disposeScene } from '../render/World.js';
 import { buildLandmark } from '../render/wonders/landmarks.js';
 import { wonderMaterial } from '../render/wonders/kit.js';
@@ -59,6 +60,7 @@ function groundOf(H, P) {
   const seg = (L) => Array.from({ length: MAXG }, (_, i) => new THREE.Vector4(...(L[i] ?? [0, 0, 1, 1]))), E = ovals(H), U = {
     uSolid: { value: seg(H.solid) }, uFair: { value: seg(H.fair) }, uCount: { value: new THREE.Vector3(H.solid.length, H.fair.length, E.length) }, uWide: { value: new THREE.Vector2(H.w, H.rough) }, uE: { value: Array.from({ length: MAXE }, (_, i) => new THREE.Vector4(...(E[i]?.[0].slice(0, 4) ?? [0, 0, 1, 1]))) }, uR: { value: Array.from({ length: MAXE }, (_, i) => new THREE.Vector2(E[i]?.[0][4] ?? 0, E[i]?.[1] ?? 9)) },
     uTone: { value: [...P.fair, ...P.rough, ...P.green, P.sand, P.line].map(col) }, uGlow: { value: P.glow ?? 0 }, uPin: { value: new THREE.Vector2(H.pin.x, H.pin.z) } };
+  if (TSL.usable()) return TSL.golfGround(U);   // the node twin of the paint below
   return patch(new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide }), 'golf', { uniforms: U, vertHead: 'varying vec3 vG;', vert: 'vG = position;',
     fragHead: /* glsl */`varying vec3 vG; uniform vec4 uSolid[${MAXG}], uFair[${MAXG}], uE[${MAXE}]; uniform vec2 uR[${MAXE}], uWide, uPin; uniform vec3 uCount, uTone[8]; uniform float uGlow;
       float seg(vec4 g, vec2 p){ vec2 d=g.zw-g.xy; float t=clamp(dot(p-g.xy,d)/max(dot(d,d),1e-4),0.,1.); return length(p-g.xy-d*t); }
@@ -82,7 +84,8 @@ function groundOf(H, P) {
 }
 /** Two calm tones in slow waves, drawn sharp, for the sea and the ponds. */
 function water(P, y = 0) {
-  return patch(new THREE.MeshStandardMaterial({ roughness: 0.55 }), 'golfsea', { uniforms: { uA: { value: col(P.sea[0]) }, uB: { value: col(P.sea[1]) }, uLit: { value: P.seaGlow ?? 0.08 }, uOff: { value: y } }, vertHead: 'varying vec3 vG;', vert: 'vG=(modelMatrix*vec4(position,1.)).xyz;', fragHead: 'varying vec3 vG; uniform vec3 uA, uB; uniform float uLit, uOff;',
+  const U = { uA: { value: col(P.sea[0]) }, uB: { value: col(P.sea[1]) }, uLit: { value: P.seaGlow ?? 0.08 }, uOff: { value: y } }; if (TSL.usable()) return TSL.golfWater(U);
+  return patch(new THREE.MeshStandardMaterial({ roughness: 0.55 }), 'golfsea', { uniforms: U, vertHead: 'varying vec3 vG;', vert: 'vG=(modelMatrix*vec4(position,1.)).xyz;', fragHead: 'varying vec3 vG; uniform vec3 uA, uB; uniform float uLit, uOff;',
     frag: /* glsl */`vec2 p=vG.xz*.055+uOff; float w=sin(p.x*1.3+1.4*sin(p.y*.8+uTime*.16))+sin(p.y*1.7+1.2*sin(p.x*.7-uTime*.12)); float n=w*1.1, a=fwidth(n)*1.2+1e-4, k=abs(fract(n)-.5); float s=mix(smoothstep(.25-a,.25+a,k), .5, smoothstep(.15,.5,a)); float glow=uLit; diffuseColor.rgb=mix(uA,uB,s);` });
 }
 /** The island: a grid of heights, trimmed to its edge by the paint, and a cliff all the way round. */

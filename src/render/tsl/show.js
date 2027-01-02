@@ -111,7 +111,7 @@ export const bulbDots = (geometry, uT, uOn) => dots(geometry, ({ p, c, s }) => {
 export function mistMaterial(uT, uOn, tPic) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, fog: false }), vU = varying(uv(), 'vU');
   const hashAt = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-  const noiseAt = (p) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(hashAt(i), hashAt(i.add(vec2(1, 0))), s.x), mix(hashAt(i.add(vec2(0, 1))), hashAt(i.add(1, 1)), s.x), s.y); };
+  const noiseAt = (p) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(hashAt(i), hashAt(i.add(vec2(1, 0))), s.x), mix(hashAt(i.add(vec2(0, 1))), hashAt(i.add(vec2(1, 1))), s.x), s.y); };
   m.colorNode = Fn(() => {
     const q = vU.mul(vec2(9, 5)).add(vec2(0, uT.mul(-1.3))), mm = noiseAt(q).mul(0.5).add(noiseAt(q.mul(2.3).add(3)).mul(0.3)).add(noiseAt(q.mul(5.1)).mul(0.2));
     const e = abs(vU.sub(vec2(0.5, 0.42))).mul(vec2(2, 1.72)), edge = float(1).sub(smoothstep(0.72, 1, length(e.mul(vec2(1, 0.92))).add(mm.mul(0.24))));

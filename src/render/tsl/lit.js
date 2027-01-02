@@ -12,7 +12,8 @@ export function litOnly(mat) {
   const setup = mat.setupEnvironment;
   mat.setupEnvironment = function (builder) {
     const node = setup.call(this, builder);
-    return node && node.isLightingNode === true ? new GlossEnvironment(node.envNode ?? node._pmremNode ?? null) : node;
+    return node && node.isLightingNode === true && isGlossy(mat) ?   // asked as the shader is built: a car's inSky() takes the mark off again
+      new GlossEnvironment(node.envNode ?? node._pmremNode ?? null) : node;
   };
   mat.needsUpdate = true;
   return mat;
