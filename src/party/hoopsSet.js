@@ -5,6 +5,8 @@ import { clamp } from '../core/math.js';
 import { ARC, BALL, FLOOR, HOLE, RIM, hot } from './hoops.js';
 import { playCam } from './hoopsCam.js';
 import { arena, leather, proHoop, stripes } from './arenaSet.js';
+import { lot } from './lotSet.js';
+import { periodName } from './hoopsGame.js';
 import { INK, canvas, mesh, paint } from './setkit.js';
 import { act, Flair, flairOf } from './hoopsFlair.js';
 import { wingHandsHold, wingOf, wingTipReach } from './wingReach.js';
@@ -120,7 +122,7 @@ export function showy(s, ses) { const all = (ses.flairs = s.birds.map(() => new 
 /** The same on a park court, but only for whoever has the ball, shoots it or has just let go of it. Everybody else is out for a stroll. */
 export function playful(s, ses) { const all = (ses.flairs = []); return (i, v, dt, t) => { const b = s.birds[i]; if (!b || !s.ball) return null; const on = !b.rod && !b.talk && (b.aim || b.slam || b.deke > 0 || (s.ball.last === b.id && s.ball.mode === 'shot') || (s.ball.by === b.id && b.speed < 5)); v.act = act(s, b); return (all[i] ??= new Flair()).step(on ? flairOf(v.act, t, ses.looks?.[i]?.dance?.id, v.speed) : null, dt); }; }
 export function hoopsSet(s, scene, ses) {
-  const A = arena(s, scene, ses), kits = [{ x: HX, z: 0, dx: 1, dz: 0 }, { x: -HX, z: 0, dx: -1, dz: 0 }].map((h) => proHoop(scene, h, s.clubs[0])), ball = ballKit(s, scene, ses, leather()), officials = stripes(s, scene), { ends, near } = A, cam = playCam(s, () => ses.humans.map((b) => b.id)), low = () => ses.settings.court !== 'side'; near.g.visible = false;
+  const A = (s.deal.lot ? lot : arena)(s, scene, ses), kits = [{ x: HX, z: 0, dx: 1, dz: 0 }, { x: -HX, z: 0, dx: -1, dz: 0 }].map((h) => proHoop(scene, h, s.clubs[0])), ball = ballKit(s, scene, ses, leather()), officials = stripes(s, scene), { ends, near } = A, cam = playCam(s, () => ses.humans.map((b) => b.id)), low = () => ses.settings.court !== 'side'; near.g.visible = false;
   /** Whatever stands between the camera and the court gives way: the hoop it looks past, the seats it stands in, and birds right under the lens that would only flicker by. */
   const clearWay = (e) => { const [x, y, z] = e.p, dx = e.l[0] - x, dz = e.l[2] - z, k = dx / Math.hypot(dx, dz); [1, -1].forEach((d, i) => { const in1 = e.cut && x * d > HX - 5 && k * d < 0; kits[i].g.visible = !in1; ends[i].g.visible = !(e.cut && x * d > HX + 1 && k * d < 0.1); }); near.g.visible = z > -CZ - 6; A.cube.visible = !(e.cut && y > 12) && z > -CZ - 6; if (e.cut) ses.view.forEach((v, i) => { if (s.birds[i].human >= 0 && s.birds[i].human < 4 || s.ball.by === i || (v.x - x) * k > 9.5) return; ses.models[i].root.visible = ses.discs[i].visible = false; }); };
   const film = filmOf(s, ses); let joy = 0, shot = null, hum = 0; const dress = (i) => { const b = s.birds[i]; shirt(ses.models[i], s.clubs[b.team], ((b.who * 17 + b.name.length * 5) % 89) + 1); }; s.birds.forEach((b, i) => dress(i));
@@ -135,7 +137,7 @@ export function hoopsSet(s, scene, ses) {
    sticks: (players, dt) => (low() ? cam.sticks(players, ses.humans.map((b) => b.human), dt) : players), stickYaw: (i) => (low() ? cam.of(i) : 0),
    mark(m) { if (m.sound === 'swish' || m.sound === 'slam') { kits[m.x > 0 ? 0 : 1].swish(); joy = m.sound === 'slam' ? 1.3 : 1; } if (m.sound === 'ooh') joy = 1.2; },
    update(dt, t, view) {
-     joy = s.phase === 'done' ? 1 : Math.max(0.05, joy - dt * 0.45); A.set(joy, t); const n = Math.ceil(s.clock), late = s.clock < 24 && s.goals && Math.abs(s.goals[0] - s.goals[1]) < 5; A.board(s.gym ? 'Practice' : s.over ? 'Overtime' : `Quarter ${s.period}`, s.gym ? '' : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`); const left = !s.gym && s.side >= 0 && s.shot > 0 && !s.free ? `${Math.ceil(s.shot)}` : ''; kits.forEach((k) => { k.update(dt, t); k.clock(left); }); ball.update(dt, t, view, shot); sprawl(s, view, ses.models); officials?.(dt, t);
+     joy = s.phase === 'done' ? 1 : Math.max(0.05, joy - dt * 0.45); A.set(joy, t); const n = Math.ceil(s.clock), late = s.clock < 24 && s.goals && Math.abs(s.goals[0] - s.goals[1]) < 5; A.board(periodName(s), s.gym ? '' : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`); const left = !s.gym && s.side >= 0 && s.shot > 0 && !s.free ? `${Math.ceil(s.shot)}` : ''; kits.forEach((k) => { k.update(dt, t); k.clock(left); }); ball.update(dt, t, view, shot); sprawl(s, view, ses.models); officials?.(dt, t);
      if ((hum -= dt) < 0 && ses.humans.length) { hum = 1.1; ses.audio.party?.(ses.humans[0].human, [{ type: 'murmur', q: clamp(joy + (late ? 0.5 : 0), 0, 1) }]); }
    } };
 }

@@ -60,7 +60,7 @@ export function wide(s, b, kind, h) {
 }
 /** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. On the bench the breath comes back too.
  *  PartySim fills the tank from the breath a bird had when its feet moved, so the step that then costs it breath leaves the tank a hair above the new ceiling: it is capped here, in the same step. A running bird spends its own and is never touched. */
-export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) { b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) * edge(s, b, 'legs') / b.S.tank ** 0.4, 0, 1); if (!b.sprint) b.wind = Math.min(b.wind ?? 1, ceiling(b)); } for (const T of s.squad) for (const p of T) { p.energy = Math.min(1, p.energy + dt / (all * 0.35)); p.wind = Math.min(ceiling(p), (p.wind ?? 1) + dt / 5); } }
+export function tire(s, dt) { const all = s.deal.secs * s.deal.periods * (s.deal.to ? 2.2 : 1); /* first to a number: nobody can come off, so legs last longer */ s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) { b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) * edge(s, b, 'legs') / b.S.tank ** 0.4, 0, 1); if (!b.sprint) b.wind = Math.min(b.wind ?? 1, ceiling(b)); } for (const T of s.squad) for (const p of T) { p.energy = Math.min(1, p.energy + dt / (all * 0.35)); p.wind = Math.min(ceiling(p), (p.wind ?? 1) + dt / 5); } }
 /** The ceiling a bird's sprint can be filled to is what is left in its legs. The sprint itself is PartySim's (the same rule for all four team sports); here only the two places that fill a tank by hand use it. */
 /** Legs: how fast a tired bird still runs, from the shared rotation curve (0.90 to 1.00), so a bird is never slowed twice for the same breath. */
 export const legs = energyLegs;
@@ -114,7 +114,7 @@ export function coverFor(s, B, b, skip = new Set(), must = false) {
   return far && !near && energyOf(far) >= energyOf(b) + 0.24 ? far : null;   // nobody plays out of place for a rest, unless he is clearly fresher
 }
 /** Late in the last period and within a handful of points: the time when the best five belong on the floor. */
-export const close = (s) => s.period >= s.deal.periods && (s.extra || s.clock <= Math.max(30, s.deal.secs * 0.35)) && Math.abs(s.goals[0] - s.goals[1]) <= 7;
+export const close = (s) => (s.deal.to && Math.max(...s.goals) >= s.deal.to - 3 && Math.abs(s.goals[0] - s.goals[1]) <= 4) || s.period >= s.deal.periods && (s.extra || s.clock <= Math.max(30, s.deal.secs * 0.35)) && Math.abs(s.goals[0] - s.goals[1]) <= 7;
 /** At a whistle: whoever fouled out, whoever was called for, the tired, and the rested starters back for a close finish. */
 export function changes(s) {
   const held = new Set([s.free?.by, s.inb?.by, ...(s.tip?.ids ?? [])]), late = close(s);
