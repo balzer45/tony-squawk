@@ -91,7 +91,7 @@ export class FilmSound {
 /** Two dark bars, a title, and how to skip. */
 export function filmHUD(H, { title, sub = '', color = '#ffd21f', t = 1, card = false }, w, h, u, skip = 'Press any button to skip') {
   const g = H.g, bar = h * 0.09; g.save(); g.fillStyle = '#12061c'; g.fillRect(0, 0, w, bar); g.fillRect(0, h - bar, w, bar); g.restore(); g.globalAlpha = clamp(t * 5, 0, 1);
-  if (title) H.text(title, w / 2, card ? h * 0.8 : h * 0.3, (card ? 46 : 78) * u, { align: 'center', color, max: w * 0.9 }); if (sub) H.text(sub, w / 2, (card ? h * 0.8 : h * 0.3) + 34 * u, 23 * u, { align: 'center' }); g.globalAlpha = 0.75; H.text(skip, w - 22 * u, h - bar * 0.38, 17 * u, { align: 'right' }); g.globalAlpha = 1;
+  if (title) H.text(title, w / 2, card ? h * 0.8 : h * 0.3, (card ? 46 : 78) * u, { align: 'center', color, max: w * 0.9 }); if (sub) H.text(sub, w / 2, (card ? h * 0.8 : h * 0.3) + 34 * u, 23 * u, { align: 'center' }); g.globalAlpha = 0.75; if (!H.glass) H.text(skip, w - 22 * u, h - bar * 0.38, 17 * u, { align: 'right' }); g.globalAlpha = 1;
 }
 export function showHUD(H, s, w, h, u) {
   if (cutting(s) && s.cut.kind === 'castle') { const [title, sub] = titleOf(s), bar = h * 0.09; filmHUD(H, { title: '' }, w, h, u, 'Any button skips'); H.text(`${title}. ${sub}`, 22 * u, h - bar * 0.38, 24 * u, { color: s.birds[s.cut.who]?.color ?? '#ffd21f', max: w - 260 * u }); return; }   // in the dark bar, so that nothing covers the show

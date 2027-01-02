@@ -115,6 +115,8 @@ There are four seats and two keyboard layouts. Players 1 and 2 own a layout each
 | Reset to track | D-pad down | R | Backspace |
 | Fly down / up | Stick forward / back | G / T | ] / [ |
 
+**On a touch screen** the buttons on the glass are one more standard pad, "Touch screen" at index 32 (`GLASS`). `touchPad.js` fills it in and `InputManager` seats it first while nobody holds a real one, so a game needs no code of its own for touch. `touchLayout.js` says which buttons each game shows, and the words on them; a new move or game needs its line there, and `test/touch.test.mjs` notices when it is missing. A screen whose tiles are buttons publishes them as `ses.tiles` (`{ b, x, y, w, h }` in points). Anything drawn on screen asks `H.glass` whether thumbs cover the lower corners. Try it on a computer with `?touch`.
+
 In party mode: left stick moves, right stick aims, Cross jumps (hold to glide), Circle or R1 dashes, R2 fires. Each game shows its controls first.
 
 ```

@@ -9,14 +9,20 @@ export const BTN = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, 
 const NAMES = {
   sony: {}, xbox: { Cross: 'A', Circle: 'B', Square: 'X', Triangle: 'Y', L1: 'LB', R1: 'RB', L2: 'LT', R2: 'RT', L3: 'LS click', R3: 'RS click', Options: 'Menu', touchpad: 'View' },
   nintendo: { Cross: 'B', Circle: 'A', Square: 'Y', Triangle: 'X', L1: 'L', R1: 'R', L2: 'ZL', R2: 'ZR', L3: 'Left stick click', R3: 'Right stick click', Options: 'Plus', touchpad: 'Minus' },
+  touch: { Cross: '✕', Circle: '○', Square: '□', Triangle: '△', Options: 'the pause button', touchpad: 'Map' },
   steam: { Cross: 'A', Circle: 'B', Square: 'X', Triangle: 'Y', Options: 'Menu', touchpad: 'View' }, plain: { Cross: 'Bottom button', Circle: 'Right button', Square: 'Left button', Triangle: 'Top button', Options: 'Start', touchpad: 'Select' },
 };
-export const HEADS = { sony: 'PlayStation', xbox: 'Xbox', nintendo: 'Nintendo', steam: 'Steam', plain: 'Controller' };
+export const HEADS = { sony: 'PlayStation', xbox: 'Xbox', nintendo: 'Nintendo', steam: 'Steam', touch: 'Touch screen', plain: 'Controller' };
+/** A thumb on the glass has no stick to click and no cross to press: the right side of the screen is the right stick, and the arrows, L3 and R3 wait behind More. */
+const onGlass = (t) => t.replace(/\b[Cc]lick the (left|right) stick( twice)?/g, (_, s, n) => `${s === 'left' ? 'L3' : 'R3'}${n ?? ''} under More`).replace(/\bRight stick\b/g, 'Right side of the screen').replace(/\bright stick\b/g, 'right side of the screen').replace(/\bD-pad\b/g, 'Arrows');
 /** Put a sentence written with PlayStation names into another controller's words. */
-export const padWords = (text, family = 'sony') => { const N = NAMES[family] ?? {}; return text.replace(/\bShare\b/g, family === 'sony' ? 'Share / Create' : N.touchpad ?? 'Select').replace(/\b(Cross|Circle|Square|Triangle|L1|R1|L2|R2|L3|R3|Options|touchpad)\b/g, (w) => N[w] ?? w); };
+export const padWords = (text, family = 'sony') => { const N = NAMES[family] ?? {}; if (family === 'touch') text = onGlass(text); return text.replace(/\bShare\b/g, family === 'sony' ? 'Share / Create' : N.touchpad ?? 'Select').replace(/\b(Cross|Circle|Square|Triangle|L1|R1|L2|R2|L3|R3|Options|touchpad)\b/g, (w) => N[w] ?? w); };
 
 const vendor = (s, v) => new RegExp(`(vendor: ?|^|[^0-9a-f])0*${v.replace(/^0+/, '')}([^0-9a-f]|$)`).test(s);
+/** What the buttons on the glass of a phone call themselves. */
+export const TOUCH_SCREEN = 'Touch screen';
 export function identifyPad(id) {
+  if (id === TOUCH_SCREEN) return TOUCH_SCREEN;
   const wheel = wheelOf(id); if (wheel) return wheel.name;
   const s = id.toLowerCase();
   if (/0ce6/.test(s)) return 'DualSense'; if (/0df2/.test(s)) return 'DualSense Edge'; if (/05c4|09cc|0ba0/.test(s)) return 'DualShock 4';
@@ -29,7 +35,7 @@ export function identifyPad(id) {
   return 'Gamepad';
 }
 export function familyOf(id) {
-  const wheel = wheelOf(id); if (wheel) return wheel.family;
+  if (id === TOUCH_SCREEN) return 'touch'; const wheel = wheelOf(id); if (wheel) return wheel.family;
   const m = identifyPad(id); if (/^Dual/.test(m)) return 'sony'; if (/Switch|Joy-Con/.test(m)) return 'nintendo'; if (/Steam/.test(m)) return 'steam';
   return m === 'Gamepad' ? 'plain' : 'xbox';
 }

@@ -13,6 +13,8 @@ const KEYS = [
 
 /** Browsers refuse controllers to a page that came over plain http from another computer, and some do it by throwing. */
 import { padList, twin } from './rim.js';
+/** Where the buttons on the glass of a phone stand in the list of pads: far past every real one. touchPad.js fills them in, and everything that reads a pad reads them too. */
+export const GLASS = 32;
 export const SEATS = 4, LAYOUTS = ['WASD', 'arrows'];
 
 /** Radial-free single axis: rescaled deadzone, then a power curve for fine control near centre. */
@@ -55,7 +57,7 @@ export class InputManager {
     this.slots = Array.from({ length: SEATS }, () => ({ index: -1, model: '', id: '', prev: [], stickX: 0, stickY: 0, kb: -1, rumble: new Rumble() })); this.order = null;   // kb: keyboard half a player signed up with. order: set while everyone is taking a seat
     this.settings = { deadzone: 0.12, curve: 1.5, rumble: 1 }; this.maps = {}; this.setup = null;   // maps: buttons a player has set up, by pad id
     this.waiting = new Set();   // pads that must let go of every button before they can claim a seat again
-    this.onChange = () => {}; this.onLost = () => {}; this.only = null; this.shut = false;   // only: the one seat whose controller works the menu, or null for everybody's
+    this.onChange = () => {}; this.onLost = () => {}; this.only = null; this.shut = false; this.glass = null;   // glass: the pad on a touch screen, while there is one. only: the one seat whose controller works the menu, or null for everybody's
     const used = new Set(KEYS.flatMap((k) => Object.values(k)));
     addEventListener('keydown', (e) => {
       if (e.target.matches?.('input,textarea') || e.metaKey || e.ctrlKey) return;
@@ -103,7 +105,7 @@ export class InputManager {
   takeSeats(pads) {
     const O = this.order, now = performance.now(), free = () => this.slots.find((s, i) => i < O.max && s.index < 0 && s.kb < 0);
     for (const p of pads) {
-      if (!p?.connected || this.slots.some((s) => s.index === p.index)) continue; const on = (b) => !!p.buttons[b]?.pressed || p.buttons[b]?.value > 0.5, any = p.buttons.some((b) => b.pressed);
+      if (!p?.connected || p.index === GLASS || this.slots.some((s) => s.index === p.index)) continue; const on = (b) => !!p.buttons[b]?.pressed || p.buttons[b]?.value > 0.5, any = p.buttons.some((b) => b.pressed);
       if (!any) { this.waiting.delete(p.index); if (O.held.delete(p.index)) O.hint = { id: p.id, at: now }; continue; } if (this.waiting.has(p.index)) continue; if (!O.held.has(p.index)) O.held.set(p.index, now);
       if (!((on(BTN.L1) || on(BTN.L2)) && (on(BTN.R1) || on(BTN.R2))) && now - O.held.get(p.index) < 1100) continue; const s = free(); if (!s) continue;
       Object.assign(s, { index: p.index, id: p.id, model: identifyPad(p.id), prev: p.buttons.map((b) => b.pressed), lost: false }); O.held.delete(p.index); O.hint = null; s.rumble.jolt(0.6, 1, 300); this.onChange();
@@ -116,22 +118,29 @@ export class InputManager {
   /** Start asking the player in this seat to press each button in turn. */
   configure(seat) { const raw = padList()[this.slots[seat]?.index]; if (raw) this.setup = new PadSetup(raw); return this.setup; }
 
+  /** Is this seat played on the glass? */
+  onGlass(i) { return this.slots[i]?.index === GLASS; }
+  /** The buttons on the glass take the first seat while nobody holds a real pad, and give it up to the first one that is picked up. */
+  sitGlass() {
+    const on = this.slots.find((s) => s.index === GLASS), pad = this.slots.some((s) => s.index >= 0 && s.index !== GLASS); if (on && (!this.glass || pad)) { Object.assign(on, { index: -1, id: '', model: '', prev: [] }); this.onChange(); return; }
+    const s = this.slots[0]; if (on || pad || !this.glass || this.order || s.index >= 0 || s.kb >= 0) return; Object.assign(s, { index: GLASS, id: this.glass.id, model: this.glass.id, prev: [], stickX: 0, stickY: 0, lost: false }); this.onChange();
+  }
   /** Call once per rendered frame. Returns { players: [input per seat], menu, seats: [who pressed what, for the controller screen] }. */
   poll() {
-    const up = this.menuUp(); for (const c of this.dead) if (!this.keys.has(c) && !this.pressed.has(c)) this.dead.delete(c); if (up) for (const c of this.keys) if (MENU_KEYS.has(c)) this.dead.add(c);
-    const busy = this.setup?.index, raws = [...(padList(true) ?? [])].map(withUsb).map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set()), this.maps[p.id], (this.rests ??= new Map())) : p)), pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
+    this.sitGlass(); const up = this.menuUp(); for (const c of this.dead) if (!this.keys.has(c) && !this.pressed.has(c)) this.dead.delete(c); if (up) for (const c of this.keys) if (MENU_KEYS.has(c)) this.dead.add(c);
+    const busy = this.setup?.index, raws = [...(padList(true) ?? [])].map(withUsb).map((p) => (p && wheelOf(p.id) && p.mapping !== 'standard' ? awake(p, (this.moved ??= new Set()), this.maps[p.id], (this.rests ??= new Map())) : p)); if (this.glass) raws[GLASS] = this.glass; const pads = raws.map((p) => (p && p.index !== busy ? normal(p, this.maps[p.id]) : null));   // a pad being set up presses nothing
     const native = raws.find(p => p?.nativeWheel);
     for (const [i, slot] of this.slots.entries()) {
       if (slot.index < 0) continue;
       if (native && (slot.id === native.id || (!raws[slot.index] && twin(slot.id)))) { slot.index = native.index; slot.id = native.id; }
       else if (slot.index >= 4 && slot.id !== raws[slot.index]?.id && /MOZA R3 PC|PXN V10 Ultra/.test(slot.id)) { slot.index = -1; slot.lost = true; if (this.only === i) this.only = null; this.onLost(i, slot.model); this.onChange(); }
     }
-    this.touched = pads.some((p) => p?.connected && p.buttons.some((q) => q.pressed));
+    this.touched = pads.some((p) => p?.connected && p.index !== GLASS && p.buttons.some((q) => q.pressed));
     if (this.order) this.takeSeats(pads); else for (const pad of pads) {
-      if (!pad?.connected || this.slots.some((s) => s.index === pad.index)) continue;
+      if (!pad?.connected || pad.index === GLASS || this.slots.some((s) => s.index === pad.index)) continue;
       if (!pad.buttons.some((b) => b.pressed)) { this.waiting.delete(pad.index); continue; }
       if (this.waiting.has(pad.index)) continue;     // claim a seat by pressing any button
-      const free = this.slots.find((s) => s.lost && s.id === pad.id) ?? this.slots.find((s) => s.index < 0 && s.kb < 0) ?? this.slots.find((s) => s.index < 0);
+      const free = this.slots.find((s) => s.index === GLASS) ?? this.slots.find((s) => s.lost && s.id === pad.id) ?? this.slots.find((s) => s.index < 0 && s.kb < 0) ?? this.slots.find((s) => s.index < 0);
       if (!free) continue;
       Object.assign(free, { index: pad.index, id: pad.id, model: identifyPad(pad.id), prev: pad.buttons.map((b) => b.pressed), lost: false });
       free.rumble.jolt(0.4, 0.8, 250);
@@ -191,7 +200,7 @@ export class InputManager {
 
   flushRumble(quiet) {
     const pads = padList() ?? [];
-    this.slots.forEach((s) => { if (s.index >= 0) s.rumble.flush(pads[s.index], quiet ? 0 : this.settings.rumble); });
+    this.slots.forEach((s) => { if (s.index >= 0) s.rumble.flush(s.index === GLASS ? this.glass : pads[s.index], quiet ? 0 : this.settings.rumble); });
   }
 }
 

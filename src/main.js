@@ -16,6 +16,7 @@ import { parseCode, planTour, formatCode, CLASSIC, SHORTCUT, LAPS, lapFor, anyBi
 import { withUsb } from './input/usb.js';
 import { InputManager, LAYOUTS, SEATS } from './input/InputManager.js';
 import { createTouchPad } from './input/touchPad.js';
+import { layoutOf } from './input/touchLayout.js';
 import { Triggers, glowOf } from './input/dualsense.js';
 import { feelFor } from './input/triggers.js';
 import { gunOf } from './party/ops.js';
@@ -88,7 +89,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, pvp: false, pvpMelee: 100, pvpGuns: 100, police: 'on', brawlAI: 'standard', fightCam: 'dynamic', bonds: 'on', films: true, killcam: true, court: 'play', meter: 'bar', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, lights: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on', pepVoice: true, crier: true, ownVoices: true, chat: true };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, pvp: false, pvpMelee: 100, pvpGuns: 100, police: 'on', brawlAI: 'standard', fightCam: 'dynamic', bonds: 'on', films: true, killcam: true, court: 'play', meter: 'bar', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, lights: true, touchSize: 1, touchSide: 'right', touchGas: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on', pepVoice: true, crier: true, ownVoices: true, chat: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); if (settings.pep === 'after') settings.pep = 'on'; } catch { /* corrupt settings: keep defaults */ }
 remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile);
 const urlGfx = params.get('gfx');
@@ -124,7 +125,7 @@ if (back.kind === 'webgpu' || back.requested === 'nodes') await import('./render
 // A WebGPURenderer draws the node post chain (tsl/postRun.js), not the hand-written GLSL one, so it is loaded before the game's first picture.
 if (back.kind === 'webgpu') await import('./render/psychedelia.js').then((m) => m.prepareNodePost()).catch((e) => console.warn('[gpu] node post chain unavailable', e));
 setQuality(settings);   // The very first canvas and shader warm-up must respect the requested memory budget.
-const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), touchPad = createTouchPad(), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
+const post = new TripPost(renderer), hud = new HUD($('#hud')), input = new InputManager(), touchPad = createTouchPad({ settings, save: () => savePrefs() }), audio = new GameAudio(), kit = { hud, audio, input, settings, post };
 hud.relation = (id, key) => relation(T(), id, key);
 audio.voicesFrom(); audio.box.load(); audio.foley.load(); settleIn();
 const normalCache = post.kiln.most;
@@ -195,6 +196,7 @@ const item = (title, sub, right, act, arg, { cls = '', off = false, see = '' } =
 const OPTIONS = {
   ...(canFull ? { full: ['Full screen', [true, false], (v) => (v ? 'On' : 'Off')] } : {}),
   size: ['Text and menu size', SIZES, (v) => ({ 0.85: 'Small', 1: 'Fits the screen', 1.2: 'Large', 1.4: 'Very large' })[v]],
+  ...(PHONE || navigator.maxTouchPoints > 0 ? { touchSize: ['Touch buttons', [0.85, 1, 1.2], (v) => ({ 0.85: 'Small', 1: 'Normal', 1.2: 'Large' })[v]], touchSide: ['Touch stick', ['right', 'left'], (v) => (v === 'left' ? 'On the right' : 'On the left')] } : {}),
   split: ['Two-player split', ['horizontal', 'vertical'], (v) => (v === 'horizontal' ? 'Top / bottom' : 'Side by side')], trip: ['Visuals', ['full', 'mellow'], (v) => (v === 'full' ? 'Full trip' : 'Mellow')],
   pvp: ['City PvP (host)', [true, false], (v) => v ? 'On' : 'Off'],
   pvpMelee: ['PvP punch damage', [0, 25, 50, 75, 100, 150, 200], (v) => v ? v + '%' : 'Off'],
@@ -324,7 +326,7 @@ function runSeats(m, who, dt) {
 }
 /** For odd pads whose buttons land in the wrong place. Kept out of the way, under Options. */
 function buttonsMenu() {
-  show(() => [`<section class="card mid tall"><h2>Set up buttons</h2><p>Only needed if a button does the wrong thing. You will press each one once.</p><div class="stack">${input.slots.map((s, i) => (s.index < 0 ? '' : `<div class="row">${btn(`Player ${i + 1}: ${s.model}`, 'setup', i, 'alt')}${input.maps[s.id] ? btn('Use standard', 'plain', i, 'fit') : ''}</div>`)).join('') || '<p>No controller is connected. Press any button on one.</p>'}${btn('Back', 'back', undefined, 'main')}</div></section>`,
+  show(() => [`<section class="card mid tall"><h2>Set up buttons</h2><p>Only needed if a button does the wrong thing. You will press each one once.</p><div class="stack">${input.slots.map((s, i) => (s.index < 0 || input.onGlass(i) ? '' : `<div class="row">${btn(`Player ${i + 1}: ${s.model}`, 'setup', i, 'alt')}${input.maps[s.id] ? btn('Use standard', 'plain', i, 'fit') : ''}</div>`)).join('') || '<p>No controller is connected. Press any button on one.</p>'}${btn('Back', 'back', undefined, 'main')}</div></section>`,
     { setup: (i) => { if (input.configure(+i)) setupMenu(+i, buttonsMenu); }, plain: (i) => { delete input.maps[input.slots[i].id]; savePrefs(); redraw(); }, back: () => simple('Options', optionsPage) }]);
 }
 /** One question at a time: press this, then this. Skips itself, so a pad with few buttons never gets stuck. */
@@ -643,7 +645,7 @@ const keys = createKeys({ esc }); document.addEventListener('keydown', (e) => { 
 function keysOn(m, dt) {
   const root = activeMenu(), modal = root !== panel;
   if (keys.on && ((panel.hidden && !modal) || !root.contains(keys.field))) keys.shut(); if (keys.on) { const L = input.slots.filter((q) => q.index >= 0), B = { du: BTN.UP, dd: BTN.DOWN, dl: BTN.LEFT, dr: BTN.RIGHT, jump: BTN.CROSS, circle: BTN.CIRCLE, sq: BTN.SQUARE, tri: BTN.TRIANGLE, l1: BTN.L1, r2: BTN.R2 }, far = (k) => L.reduce((a, q) => (Math.abs(q[k] ?? 0) > Math.abs(a) ? q[k] : a), 0); keys.tick({ ...Object.fromEntries(Object.entries(B).map(([k, b]) => [k, L.some((q) => q.prev?.[b])])), mx: far('stickX'), my: -far('stickY') }, dt); /* straight from the controllers: players hear nothing of them while a menu is up */ return true; }
-  const el = document.activeElement; if (!m.ok || mouse || (panel.hidden && !modal) || !root.contains(el) || !isText(el)) return false; const slot = input.slots.find((s) => s.index >= 0); if (!slot) return false; keys.open(el, { loose: true, id: slot.id, send: 'Done' }); return true;
+  const el = document.activeElement; if (!m.ok || mouse || (panel.hidden && !modal) || !root.contains(el) || !isText(el)) return false; const slot = input.slots.find((s, i) => s.index >= 0 && !input.onGlass(i)); if (!slot) return false; keys.open(el, { loose: true, id: slot.id, send: 'Done' }); return true;
 }
 
 /** Hold left or right on a pad to move the slider under the highlight; it speeds up the longer you hold. */
@@ -667,23 +669,10 @@ if (!new URLSearchParams(location.search).has('debug')) { const probe = new Audi
 /** A menu is up: whatever is pressed belongs to it, and the game behind it feels nothing. */
 const covered = () => state !== 'race' || activeMenu() !== panel || (!panel.hidden && !!panel.querySelector('button,input')); input.menuUp = covered;
 let wasLive = false, calm = 0;   // calm: until then a menu that came up by itself takes no yes or no, so nobody hammering a button picks something unseen
-const touchMode = () => {
-  if (state !== 'race' || covered() || stage || !ses || ses.ctx === 'attract') return null;
-  if (input.slots.some((s) => s.index >= 0)) return null;
-  const typing = document.getElementById('typing');
-  if (typing && !typing.hidden) return null;
-  if (ses.ctx === 'hang' || ses.ctx === 'resort') return 'hang';
-  if (ses.ctx === 'crib') return 'shooter';
-  if (ses.party) {
-    if (ses.id === 'kingdom') return null;
-    if (ses.id === 'ops' || ses.id === 'royale') return 'shooter';
-    if (ses.sim?.game?.motor) return 'race';
-    return 'party';
-  }
-  return 'race';
-};
+/** The buttons on the glass: which ones, or null where a menu, a scene or a game with buttons of its own is up. */
+const touchWords = (o) => { if (state !== 'race' || covered() || stage || !ses || ses.ctx === 'attract') return null; const typing = document.getElementById('typing'); return typing && !typing.hidden ? null : layoutOf(ses, o); };
 function tick(dt, time) {
-  const polled = input.poll(); touchPad.update(touchMode(), polled);
+  input.glass = touchPad.frame(touchWords, dt, { real: input.slots.some((s, i) => s.index >= 0 && !input.onGlass(i)), shape: settings }); hud.glass = touchPad.on; const polled = input.poll();
   const { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
