@@ -1,4 +1,4 @@
-// Mingo Kingdom custom trivia CSV picker, template download, and VoxForge status signature helpers.
+// The CSV picker and download for Mingo Kingdom trivia and for basketball rosters, and VoxForge status signature helpers.
 // Keeps desktop IPC, browser Blob/input fallbacks, and error reporting testable in Node as well as the browser.
 export const TEMPLATE_FILENAME = 'mingo-kingdom-template.csv';
 export const BLOB_REVOKE_MS = 60000;
@@ -78,36 +78,38 @@ export function createPackIO({ templateCsv, onImport, toast, desktop = () => glo
     return true;
   }
 
-  async function downloadTemplate() {
+  const downloadTemplate = () => saveText(templateCsv, TEMPLATE_FILENAME, 'template');
+  /** Saves any table under a name. what: how to call it in the messages. */
+  async function saveText(text, name, what = 'table') {
     if (saving) return false;
     const api = desktop?.();
     if (api?.saveCSV) {
       saving = true;
       try {
-        const res = await api.saveCSV(templateCsv, TEMPLATE_FILENAME);
+        const res = await api.saveCSV(text, name);
         if (!res || res.canceled) return false;
         if (res.error) { toast?.(res.error); return false; }
-        toast?.(`Saved template: ${res.name || TEMPLATE_FILENAME}`);
+        toast?.(`Saved ${what}: ${res.name || name}`);
         return true;
       } catch (e) {
-        toast?.(`Could not save template: ${e?.message || 'unknown error'}`);
+        toast?.(`Could not save ${what}: ${e?.message || 'unknown error'}`);
         return false;
       } finally {
         saving = false;
       }
     }
     try {
-      downloadBlobCsv(templateCsv, TEMPLATE_FILENAME, { doc, urlApi, BlobCtor, schedule });
-      toast?.(`Downloaded ${TEMPLATE_FILENAME}`);
+      downloadBlobCsv(text, name, { doc, urlApi, BlobCtor, schedule });
+      toast?.(`Downloaded ${name}`);
       return true;
     } catch (e) {
-      toast?.(`Could not download template: ${e?.message || 'unknown error'}`);
+      toast?.(`Could not download ${what}: ${e?.message || 'unknown error'}`);
       return false;
     }
   }
 
   if (doc) ensureInput();
-  return { pickFile, downloadTemplate, importFile, busy: () => picking || saving };
+  return { pickFile, downloadTemplate, saveText, importFile, busy: () => picking || saving };
 }
 
 /** Formats a duration in seconds for compact UI timers and ETAs. */
