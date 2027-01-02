@@ -1,19 +1,19 @@
 // The people on the maps: friends, nemeses and whoever plays along. Worked out from what each player's own save says, so everybody sees their own friends and foes.
 import { doorstep } from '../resort/rooms.js';
-import { lifeOf } from './townsfolk.js';
+import { citizen, lifeOf } from './townsfolk.js';
 const INK = '#2a0d3f', CREAM = '#fff3d1', hyp = Math.hypot;
 export const MARK = { foe: ['☠', '#ff3b4f', 'nemesis'], friend: ['♥', '#22c777', 'friend'] };
 /** The groups of the big map, in the order of its tabs. */
-export const GROUPS = [['all', 'Everything', null], ['people', 'Friends and foes', ['friend', 'foe']], ['mates', 'Players', ['mate']], ['shops', 'Shops', ['tune', 'wear', 'store', 'gas', 'sell']], ['games', 'Minigames', ['court', 'games', 'venue']], ['races', 'Races', ['board', 'street']], ['todo', 'Things to do', ['act', 'fish', 'thing']]];
+export const GROUPS = [['all', 'Everything', null], ['people', 'Friends and foes', ['friend', 'foe']], ['mates', 'Players', ['mate']], ['shops', 'Shops', ['tune', 'wear', 'store', 'gas', 'sell']], ['games', 'Minigames', ['court', 'venue']], ['races', 'Races', ['board', 'street']], ['todo', 'Things to do', ['act', 'fish', 'thing']]];
 export const inGroup = (o, g) => !GROUPS[g][2] || GROUPS[g][2].includes(o.kind);
 /** Where a player is for the others: at the door of the house they are in, or where their attraction began. */
 export function spotOf(S, o) { if (o.act?.from) return [o.act.from[0], o.act.from[1], o.act.from[2] ?? 0]; const D = S.map?.rooms && doorstep(S, o); return D ?? [o.x, o.z, o.view ?? 0]; }
 /** The other players, as seen by b. */
 export const matesOf = (S, b) => S.birds.filter((o) => o !== b).map((o) => { const [x, z] = spotOf(S, o); return { id: `mate/${o.id}`, kind: 'mate', name: o.name, x, z, ink: o.color, icon: `${o.id + 1}`, i: -1, bird: o }; });
 const tmp = {};
-/** Where somebody you know is right now, or null when they are not around. id: c and a number for a bird of the city, otherwise that of a resident. */
+/** Where somebody you know is right now, or null when they are not around. id: that of a bird of the streets here, or of a resident. */
 export function whereIs(S, id) {
-  if (/^c\d+$/.test(id)) { if (!S.place.city) return null; const L = lifeOf(S, +id.slice(1), tmp); return L.st === 'gone' || !Number.isFinite(L.x) ? null : [L.x, L.z]; }
+  const own = citizen(id); if (own?.world === S.place.id) { const L = lifeOf(S, own.i, tmp); return L.st === 'gone' || !Number.isFinite(L.x) ? null : [L.x, L.z]; }
   const n = S.folk.find((f) => f.bond === id); return n ? [n.x, n.z] : null;
 }
 /** Friends and foes with their places. known: [{ id, name, foe }] */

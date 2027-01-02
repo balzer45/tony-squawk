@@ -1,6 +1,8 @@
 // Everything outside the middle of a hangout: districts, each with something to do, and more of them in every hangout than in the last. Plain data and arithmetic, the same on every computer.
 //   A district is a template at a place with a name. Templates write solids (as in places.js), things to do (things.js) and shiny shrimps, in their own coordinates; the kit turns them to face the middle.
-export const SIZE = [80, 92, 104, 116, 128, 140, 152, 164, 176];
+import { EDGE, PITCH } from './cityGrid.js';
+import { SIZE, WORLDS } from './worlds.js';
+export { SIZE };
 import { LAYOUT, WAS } from './fresh.js';
 import { FUN } from './fun.js';
 import { BEDS, BUILD, HOUSES, PADS, SITES } from './plans.js';
@@ -94,16 +96,16 @@ export const TOLD = { pop: 'Pop every balloon before the time is up', dash: 'Thr
 /** Makes the rest of the hangout P. */
 const BARE = new Map();
 export function grow(P, li, names = NAMES[P.id]) {
-  if (!BARE.has(P.id)) BARE.set(P.id, structuredClone(P)); P.r = SIZE[li] ?? 46; P.districts = []; P.things = []; P.shrimps = []; P.locals = []; P.floors = []; P.paths = []; P.waters ??= []; if (!NAMES[P.id]) return P;
-  const spots = P.city ? theCity().parks.map(([x, z], i) => ({ x, z, a: (i % 4) * (Math.PI / 2), d: Math.hypot(x, z), ring: 0 })) : []; if (!P.city) for (const [x, z] of SITES[P.id](names.length)) spots.push({ x: +x.toFixed(2), z: +z.toFixed(2), a: Math.atan2(x, z), d: Math.hypot(x, z) });
+  if (!BARE.has(P.id)) BARE.set(P.id, structuredClone(P)); P.r = SIZE[li] ?? 46; P.districts = []; P.things = []; P.shrimps = []; P.locals = []; P.floors = []; P.paths = []; P.waters ??= []; const edge = P.id === EDGE; if (!NAMES[P.id]) return P;
+  const spots = edge ? theCity().parks.map(([x, z], i) => ({ x, z, a: (i % 4) * (Math.PI / 2), d: Math.hypot(x, z), ring: 0 })) : []; if (!edge) for (const [x, z] of SITES[P.id](names.length)) spots.push({ x: +x.toFixed(2), z: +z.toFixed(2), a: Math.atan2(x, z), d: Math.hypot(x, z) });
   spots.forEach((o, i) => {
     const [t, name] = names[i % names.length], q = (Math.round(o.a / (Math.PI / 2)) % 4 + 4) % 4, c = [1, 0, -1, 0][q], s = [0, 1, 0, -1][q], m = FUN[t] ? 1 : BUILD[P.id].flip, w = (x0, z, x = x0 * m) => [+(o.x + x * c + z * s).toFixed(2), +(o.z - x * s + z * c).toFixed(2)], D = { t, name, x: o.x, z: o.z, q, i }; P.districts.push(D);
     const e = { id: P.id, v: BUILD[P.id], seed: li * 100 + i * 7 + 1, critter: CRITTER[P.id], w,
-      s: (skin, x, z, hx, hz, h, opt) => P.solids.push([skin, ...w(x, z), ...(hz && q % 2 ? [hz, hx] : [hx, hz]), +h.toFixed(2), { ...opt, d: i, q }]), shrimp: (x, y, z) => { const [a, b] = w(x, z); P.shrimps.push([a, +y.toFixed(2), b]); }, local: (x, z) => { const [a, b] = w(x, z); if (!P.city && P.locals.length < 4 + li * 1.25) P.locals.push({ x: a, z: b, t, name }); }, water: (x, z, r) => P.waters.push([...w(x, z), r]), bounce: (x, z, r, h, up) => P.bounce.push([...w(x, z), r, h, up]), vent: (x, z, r, h) => P.vents.push([...w(x, z), r, h]), floor: (x, z, hx, hz, ink) => P.floors.push([...w(x, z), ...(q % 2 ? [hz, hx] : [hx, hz]), ink]),
+      s: (skin, x, z, hx, hz, h, opt) => P.solids.push([skin, ...w(x, z), ...(hz && q % 2 ? [hz, hx] : [hx, hz]), +h.toFixed(2), { ...opt, d: i, q }]), shrimp: (x, y, z) => { const [a, b] = w(x, z); P.shrimps.push([a, +y.toFixed(2), b]); }, local: (x, z) => { const [a, b] = w(x, z); if (!edge && P.locals.length < 4 + li * 1.25) P.locals.push({ x: a, z: b, t, name }); }, water: (x, z, r) => P.waters.push([...w(x, z), r]), bounce: (x, z, r, h, up) => P.bounce.push([...w(x, z), r, h, up]), vent: (x, z, r, h) => P.vents.push([...w(x, z), r, h]), floor: (x, z, hx, hz, ink) => P.floors.push([...w(x, z), ...(q % 2 ? [hz, hx] : [hx, hz]), ink]),
       thing: (o2) => { const [x, z] = w(...o2.at), N = { y: null, r: 2.4, ...(FUN[t] ? { k: t, o: [o.x, o.z], q } : {}), ...o2, x, z, i: P.things.length, d: i, name }; for (const f of ['spots', 'goals', 'path']) if (N[f]) N[f] = N[f].map((p) => { if (p.length === 2) return w(...p); const [a, b] = w(p[0], p[2]); return [a, p[1], b]; }); for (const f of ['top', 'face', 'home']) if (N[f]) N[f] = w(...N[f]); if (N.hub) { const [a, b] = w(N.hub[0], N.hub[1]); N.hub = [a, b, N.hub[2], N.hub[3]]; } if (N.pose) N.pose = [...w(N.pose[0], N.pose[1]), N.pose[2]]; delete N.at; P.things.push(N); } };
     if (FUN[t]) FUN[t].lay(e); else T[t](e);
   });
-  if (P.city) return cityExtras(P);
+  if (edge) return cityExtras(P);
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   spots.forEach((o, i) => { const inner = o.d < 72 ? null : spots.filter((p) => p.d < o.d - 8 && far(p, o) < o.d - 40).sort((a, b) => far(a, o) - far(b, o))[0]; const f = inner ? [inner.x, inner.z] : [(o.x / o.d) * 40, (o.z / o.d) * 40]; const l = far({ x: f[0], z: f[1] }, o) || 1, cut = (k) => FUN[names[k % names.length]?.[0]] ? 12.6 : 0, a = inner ? cut(spots.indexOf(inner)) / l : 0, b = cut(i) / l, dx = o.x - f[0], dz = o.z - f[1]; P.paths.push([f[0] + dx * a, f[1] + dz * a, o.x - dx * b, o.z - dz * b].map((v) => +v.toFixed(2))); });
   // the running loops, and where the lines from the towers come down
@@ -114,7 +116,7 @@ export function grow(P, li, names = NAMES[P.id]) {
   // what stands between the districts: trees, rocks and lamps, some with a shrimp behind them
   const onPath = (x, z) => P.paths.some(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * u, z - b - (d - b) * u) < 3.4; }), want = Math.round((P.r * P.r - 50 * 50) / 190); let put = 0;
   for (let i = 0; i < want * 5 && put < want; i++) { const a = rnd(i + li * 31) * TAU, d = Math.sqrt(52 * 52 + rnd(i * 1.7 + li) * ((P.r - 6) ** 2 - 52 * 52)), x = +(Math.sin(a) * d).toFixed(2), z = +(Math.cos(a) * d).toFixed(2); if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 17) || onPath(x, z) || P.solids.some((o) => Math.hypot(o[1] - x, o[2] - z) < 4.5) || P.things.some((t) => t.to && Math.hypot(t.to[0] - x, t.to[1] - z) < 4)) continue; const kind = ['treeb', 'treeb', 'rockb', 'lampb', 'treeb'][put % 5], s = 0.8 + rnd(i + 0.3) * 0.7; P.solids.push([kind, x, z, kind === 'rockb' ? 1.5 * s : 0.5, 0, kind === 'rockb' ? 1.7 * s : 6 * s, { s }]); if (put % 6 === 2) P.shrimps.push([x + 2.4, 1, z]); put++; }
-  return P;
+  return townExtras(P);
 }
 /** Which number a thing or a shrimp has now, for a save from before the repeats were replaced. what: 'things' or 'shrimps'. Leaves out what is gone. */
 const WERE = new Map();
@@ -122,14 +124,21 @@ export function moved(P, li, what, list, plan = 0) {
   const was = plan < 2 ? WAS[P.id] : null; if (!(plan < FROM[P.id]) && !was) return list; const key = `${P.id}/${was ? 1 : 2}`; if (!WERE.has(key)) WERE.set(key, grow(structuredClone(BARE.get(P.id)), li, WERE59[P.id].map((q, i) => was?.[i] ?? q)));
   const same = what === 'things' ? (a, b) => a.k === b.k && a.name === b.name && a.x === b.x && a.z === b.z : (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01), old = WERE.get(key)[what]; return list.map((i) => (old[i] ? P[what].findIndex((q) => same(q, old[i])) : -1)).filter((i) => i >= 0);
 }
-/** What the city adds to its parks: rides down from the towers, warm air up to the roofs, shrimps, and races through the streets. */
+/** What the city at the Edge adds to its parks: rides down from the towers, warm air up to the roofs, shrimps, and races through the streets. */
 const RACES = [['Downtown Dash', [57, -66], [[72, -100], [72, -210], [130, -216], [144, -160], [144, -40], [100, 0], [80, -30], [72, -66]]], ['The Skyway Sprint', [-206, -279], [[-252, -288], [-180, -288, 9], [-60, -288, 9], [72, -288, 9], [180, -288, 9], [262, -288], [288, -240], [240, -216], [160, -216]]], ['Around the Bowl', [218, -132], [[249, -144], [288, -105], [327, -144], [288, -183], [249, -144], [288, -105], [327, -144], [288, -183], [249, -144]]], ['Beach Road Blast', [-436, 60], [[-432, 30], [-432, -100], [-432, -230], [-432, -360], [-432, -490], [-432, -620], [-432, -740]]], ['Runway Record', [-62, -853], [[-110, -864], [-200, -864], [-290, -864], [-380, -864], [-290, -864], [-200, -864], [-110, -864]]], ['The Grand Tour', [57, 82], [[72, 100], [144, 72], [288, 72], [432, 40], [432, -140], [432, -330], [430, -504], [330, -504], [216, -504], [144, -560], [40, -576], [-72, -576], [-144, -500], [-144, -400], [-144, -330], [-144, -160], [-100, -72], [-72, -20], [-72, 50], [-20, 72], [50, 72]]], ['Hay Corner Hop', [218, -780], [[216, -800], [260, -792], [360, -792], [430, -792], [432, -720], [380, -720], [300, -720], [216, -720], [216, -770]]], ['Dockside Dodge', [296, 10], [[320, 0], [420, 0], [432, -70], [470, -72], [504, -110], [504, -200], [470, -216], [432, -180], [432, -90], [360, -72], [360, -20]]]];
 /** And out in the country, added later: always after the ones above, so nobody's list of finished things shifts. */
 const FAR_RACES = [['Peach Shore Cruise', [638, -62], [[648, -30], [648, 60], [640, 144], [576, 130], [576, 30], [576, -100], [576, -190], [612, -216], [648, -180], [648, -120], [648, -30]]], ['The Long Way South', [10, -946], [[0, -990], [0, -1090], [40, -1152], [180, -1152], [330, -1152], [480, -1152], [630, -1152], [780, -1152], [864, -1130], [864, -1010], [864, -880]]], ['Swamp Thing', [874, -855], [[864, -890], [864, -1000], [864, -1100], [910, -1152], [1010, -1152], [1110, -1152]]], ['Sugar Rush', [874, -494], [[900, -504], [1000, -504], [1080, -470], [1080, -400], [1080, -340], [1010, -288], [950, -288], [936, -326], [900, -360], [864, -400], [864, -490]]], ['Once Round the Mountain', [874, -154], [[910, -144], [1040, -144], [1152, -120], [1152, 0], [1152, 120], [1040, 144], [900, 144], [864, 110], [864, 0], [864, -110]]]];
 const CLIMB = ['Up Mount Flockmore', [1000, -137], [[1002, -112], [1010, -85], [1020, -60], [1016, -35], [1008, -10], [1012, 8]]];
+const race = (P, name, x, z, path) => { let len = 0, p = [x, 0, z]; for (const g of path) { len += Math.hypot(g[0] - p[0], g[2] - p[2]); p = g; } P.things.push({ k: 'dash', label: `Race: ${name}`, name, x, z, y: 0, r: 2.6, wide: 8, i: P.things.length, d: -1, path, secs: Math.ceil(len / 21 + 9), street: true }); };
+/** What the streets around the other nine add: warm air, shrimps, and races round the blocks. Always after what the hangout itself has, so nobody's list shifts. */
+function townExtras(P) {
+  const C = theCity(); P.vents.push(...C.vents); P.shrimps.push(...C.shrimps);
+  for (const [name, i0, j0, i1, j1] of WORLDS[P.id].runs) { const path = [[i0 * PITCH, 0, j0 * PITCH + 26]], on = (i, j) => path.push([i * PITCH, 0, j * PITCH]); for (let j = j0 + 1; j <= j1; j++) on(i0, j); for (let i = i0 + 1; i <= i1; i++) on(i, j1); for (let j = j1 - 1; j >= j0; j--) on(i1, j); for (let i = i1 - 1; i >= i0; i--) on(i, j0); race(P, name, i0 * PITCH + 11, j0 * PITCH + 11, path); }
+  return P;
+}
 function cityExtras(P) {
   const C = theCity(); for (const T of P.things) if (T.k === 'zip') T.to = [T.x + 19, T.z + 17]; P.vents.push(...C.vents); P.shrimps.push(...C.shrimps);
-  const [top, foot, up] = CLIMB; for (const [name, [x, z], path] of [...RACES, ...FAR_RACES]) { const p3 = path.map(([a, b, y = 0]) => [a, y, b]); let len = 0, p = [x, 0, z]; for (const g of p3) { len += Math.hypot(g[0] - p[0], g[2] - p[2]); p = g; } P.things.push({ k: 'dash', label: `Race: ${name}`, name, x, z, y: 0, r: 2.6, wide: 8, i: P.things.length, d: -1, path: p3, secs: Math.ceil(len / 21 + 9), street: true }); }
+  const [top, foot, up] = CLIMB; for (const [name, [x, z], path] of [...RACES, ...FAR_RACES]) { race(P, name, x, z, path.map(([a, b, y = 0]) => [a, y, b])); }
   P.things.push({ k: 'dash', label: `Race: ${top}`, name: top, x: foot[0], z: foot[1], y: 0, r: 2.6, wide: 8, i: P.things.length, d: -1, path: up.map(([x, z]) => [x, hillAt(x, z), z]), secs: 34 });
   return P;
 }

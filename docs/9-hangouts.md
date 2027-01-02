@@ -1,6 +1,6 @@
 # 9. Hangouts and fishing
 
-[On a LAN](7-lan.md) everybody shares it. One walkable place per chapter, and the home of the campaign: **Continue campaign** puts you there, and so does every finished event. Chat, upgrades, cosmetics, fishing, a basketball court, an arcade of party games and five lost feathers are around you. The pause page has the **codec**, where every scene seen so far can be watched again. The **race board** opens the whole campaign page (leagues, events, garage, story so far, players) over the hangout; after a race you stand right in front of it. Leagues, cups and unlocks work as before. You go home to the furthest hangout you have travelled to.
+[On a LAN](7-lan.md) everybody shares it. One walkable place per chapter, and the home of the campaign: **Continue campaign** puts you there, and so does every finished event. Chat, upgrades, cosmetics, fishing, a basketball court and five lost feathers are around you, and streets with a building for every open minigame lie all around. The pause page has the **codec**, where every scene seen so far can be watched again. The **race board** opens the whole campaign page (leagues, events, garage, story so far, players) over the hangout; after a race you stand right in front of it. Leagues, cups and unlocks work as before. You go home to the furthest hangout you have travelled to.
 
 | Chapter | Place | Only here |
 |---|---|---|
@@ -19,15 +19,16 @@ While Phoenix has the color, the first four are gray too.
 | `places.js` | Where everything stands, as plain data |
 | `hang.js` | Rules: walking, talking, spots, feathers, the save field `hang`, what a catch pays |
 | `people.js` | Residents, regulars and all their lines, chosen by story progress |
-| `kits/` | One file per hangout with everything it is built from: props, toys, ground, lettering, court, cabinets, its edge and its wonder |
+| `kits/` | One file per hangout with everything it is built from: props, toys, ground, lettering, court, homes and trees of its streets, its edge and its wonder |
 | `kit.js` | The brush those files draw with, and the list of them |
 | `scenery.js` | Puts a hangout together from its kit |
+| `worlds.js` | The maps of the nine open worlds before the Edge |
 | `HangSession.js` | Cameras, talk box, signs |
 | `menu.js` | Going in and out, shops, pause, fish log, money. The race board's page is `raceBoard` in `main.js` |
 
 It runs on the party engine (`PartySim`), so up to four players roam in split screen and racing upgrades count. Shops open for whoever pressed the button; the others wait.
 
-## Shops, court and arcade
+## Shops, court and minigames
 
 **Shops** open by talking to the shopkeeper: the last line's button opens the shop, Triangle goes straight there, Circle means not now. A resident with `shop: 'tune'` or `'wear'` is a shopkeeper.
 
@@ -35,7 +36,7 @@ It runs on the party engine (`PartySim`), so up to four players roam in split sc
 
 **The court**, in the hangouts that still have one, is a half court with one ball. The hoop stands over the painted key and faces the camp. The rules are the ones in `src/party/hoops.js`: Square shoots, Cross passes; everybody on the court can pass to you or steal from you. The ball goes back if you walk off with it. Your longest run of baskets is remembered.
 
-**The arcade** has a cabinet per party game: 3 at The Lily Pad, then 6, 10, 14, and all 18 at The Last Camp (`games` in `places.js`). A cabinet opens the normal party screens for one game (`visit` in `src/party/menu.js`), with the usual pay, and then puts you back in front of it.
+**Minigames** are played in buildings of their own, out in the streets: see [The open worlds](#the-open-worlds). There are no arcade machines anywhere. A door opens the normal party screens for one game (`visit` in `src/party/menu.js`), with the usual pay, and then puts you back in front of it. `games` in `places.js` lists which of the long games are open in each chapter; the short ones are open from the start.
 
 ## Who is there
 
@@ -95,9 +96,33 @@ Around the old middle of each hangout lie districts, and each hangout is larger 
 
 **One of a kind.** Every attraction stands in one hangout only: nothing but fishing, the shops and the upgrade spots is ever met twice. `hangout/fun.js` lists what stands where, and each hangout has a file in `hangout/fun/` with its attractions. An attraction is one object: what it lays out, its rules, its camera, its words and its drawing, all in its own coordinates. `test/fun.test.mjs` plays every one of them with a bird that knows how, and checks that standing still wins none. `PLAN` in `grow.js` counts the times the districts were moved, so that old saves keep what still exists.
 
+## The open worlds
+
+Every hangout stands in the middle of an open world: streets, houses you can walk into, shops, traffic, police, birds with a day of their own, street races, gas stations, and one building for every minigame that is open by then. Each world is bigger than the last, and The Edge of the Map is the biggest.
+
+| Chapter | World | Blocks of 72 m | Birds | Buildings for minigames | Street races |
+|---|---|---|---|---|---|
+| 1 | The Lily Pad | 8 by 8 | 75 | 10 | 1 |
+| 2 | Joan's Yard | 9 by 9 | 97 | 13 | 1 |
+| 3 | The Backlot | 10 by 11 | 150 | 18 | 2 |
+| 4 | Federation Square | 12 by 12 | 204 | 24 | 2 |
+| 5 | The Last Camp | 13 by 14 | 268 | 32 | 3 |
+| 6 | The Halfway Motel | 15 by 15 | 356 | 32 | 3 |
+| 7 | Pigeon Post | 16 by 17 | 452 | 32 | 4 |
+| 8 | The Rooftops | 18 by 18 | 608 | 32 | 5 |
+| 9 | Lighthouse Point | 20 by 20 | 762 | 32 | 6 |
+| 10 | The Edge of the Map | 23 by 30 | 1330 | 32 | 14 |
+
+- **`worlds.js`** holds the nine worlds before the Edge as plain data: a map with one letter per block, where each minigame stands (`lots`), jumps, races, names and colors. Its first lines explain the letters. H is the hangout itself, which kept its ground, its districts and everything to do; its circle is the safe zone.
+- **One world at a time.** `cityGrid.js` knows which world is meant. `useWorld(id)` turns to another one, `inWorld(id, f)` looks something up in one and comes back, and `perWorld(make)` keeps what was worked out for each. Everything that `city.js`, `venues.js`, `citySpots.js` and `townsfolk.js` export about the streets changes with it, so never copy such a value into a constant of a module.
+- **Drawing.** `buildTown` in `citySet.js` draws the streets, in the colors of `worlds.js`. What only this place has (homes `z`, the green `u`, the trees round the hangout) comes from the kit, so the look stays its own. What the city builds for it stands in `own`.
+- **Birds.** A bird at the Edge is `c12`, as in older saves, and elsewhere `pond-c12`. Friends and nemeses work in every world, and a nemesis lives in the world where you met.
+- **Old saves** keep what they had: the new races and shrimps were put after the old ones in `things` and `shrimps`. Only ever add at the end.
+- **A new minigame** needs a lot in every world of `worlds.js` from the chapter on where it is open, besides its place at the Edge. `test/worlds.test.mjs` fails until it has one, and checks that every street, door and race can be used.
+
 ## The city at the Edge of the Map
 
-The last hangout is a whole city, about one kilometre each way, around the old plaza: downtown, midtown, old town, the hills, a beach, the docks, a cannery, an airport, a stadium, a farm and a big park, with two raised highways.
+The last and biggest world, around the old plaza. What follows about modes, birds, guns, police and minigames holds in every world; the airport, the highways, the far shops and the secrets are only here: downtown, midtown, old town, the hills, a beach, the docks, a cannery, an airport, a stadium, a farm and a big park, with two raised highways.
 
 **Walking mode and race mode.** You arrive in walking mode, which walks and sprints as in the other hangouts, on streets too. Hold Triangle for race mode: `hangout/drive.js` then runs the real race model everywhere, on streets, grass, sand and up Mount Flockmore, with gears, drift, boost, jumps and the racing upgrades. Hold it again to walk. A street race switches to race mode and back by itself. Little jobs, the basketball court and a gun are always on foot.
 
@@ -133,13 +158,13 @@ A Hothead at full nemesis can start a fight on sight (60%). A Schemer can draw a
 - **Working together.** All of them know only the last place where one of them saw you (`b.seen`). In a fight they spread out round you and hold their fire when a colleague is in the way. Put the gun away and stand still, and they arrest you instead.
 - **Getting away.** Out of sight for 2.5 seconds, they search, each a corner of their own, inside the circle on the map. Stay hidden for 12 to 42 seconds, the longer the more stars, and it is over. Leaving the circle halves the time.
 
-**Playtown.** The ten northern rows of the map. `hangout/venues.js` has thirty-one places, and between them they hold every minigame: stadiums for the ball games, a bar for the quiz, friends' houses for the party and phone games. Each has a building of its own, an arch with its name, a picture on the map and a ring to press the button in. One game opens at once, several open a list. **A new minigame must get a place in `VENUES`;** `test/venues.test.mjs` fails until it has one. The size of the grid is in `cityGrid.js`. New rows are laid after everything else, so that saved shrimps and jobs keep their numbers. Two plots by the Grand Prix House (columns 6 and 7) are still free.
+**Playtown.** The ten northern rows of the map. `hangout/venues.js` has thirty-two places, and between them they hold every minigame: stadiums for the ball games, a bar for the quiz, friends' houses for the party and phone games. Each has a building of its own, an arch with its name, a picture on the map and a ring to press the button in. One game opens at once, several open a list. **A new minigame must get a place in `VENUES`;** `test/venues.test.mjs` fails until it has one. The size of the grid is in `cityGrid.js`. New rows are laid after everything else, so that saved shrimps and jobs keep their numbers. Two plots by the Grand Prix House (columns 6 and 7) are still free.
 
 **Gas stations, far shops and secrets.** `hangout/citySpots.js` has all three. Nine Gulp & Go stations fill the boost of whoever is on the forecourt, in about a second, running or on foot. Five shops are each shaped like what they are about: a top hat downtown, a diving helmet in the Featherbones, a toadstool in the swamp, a boot in Sweetgrass and a kettle in Pine Hollow. Each sells four things that no other shop has (`map` in `data/cosmetics.json`, drawn by `render/hatsCity.js`). Both are on the map. Eight secrets are not: each is something to press or a place to dance, gives everybody in the crew something to wear and 150 SB, and all eight together give The Golden Goose and 1,000 SB more. The keepers of the far shops drop hints. The sixth shop, The Almanac, stands on the plaza and sells what the time of year brings; the tree on its roof and the light over the door change with the month. The same shelf is a tab in every garage and clothes shop.
 
 ## A look of its own
 
-The things you can do are the same kinds everywhere, but no two hangouts share a drawing. Each kit draws its own lamps, seats, shops, trees, fences, stage, court, ball, net, arcade cabinets, balloons, bells, goals and so on, and a test compares all of them.
+The things you can do are the same kinds everywhere, but no two hangouts share a drawing. Each kit draws its own lamps, seats, shops, trees, fences, stage, court, ball, net, homes, balloons, bells, goals and so on, and a test compares all of them.
 
 Each one is larger and grander than the last, and each has a wonder you see from far away. None of them stops at an empty plain: `border` in the kit draws what lies past the last step you can take, such as a reed bed with water and willows behind it at The Lily Pad, and a horizon beyond that. The far part is left out for a camera high above it.
 

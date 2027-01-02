@@ -7,6 +7,7 @@ import { HANG } from '../src/hangout/hang.js';
 import { ALL, crowdOf, lifeOf } from '../src/hangout/townsfolk.js';
 import { MOST, RACK, sight, starsOf } from '../src/hangout/trouble.js';
 import { SEARCH, crime, hunted, postOf, spots } from '../src/hangout/police.js';
+import { BOUNDS, safeAt } from '../src/hangout/city.js';
 import { GUNS } from '../src/party/opsGuns.js';
 import { Listener, Teller } from '../src/net/graph.js';
 
@@ -60,4 +61,4 @@ test('three stars bring barriers with a way past, four the helicopter, two neith
   const at = (heat) => { const s = begin(), b = s.birds[0]; s.spawnAt(b, 0, -140, Math.PI); b.heat = heat; let fences = 0, sky = 0; for (let k = 0; k < 60 * 12; k++) { b.heat = heat; b.due = null; b.hp = 100; b.nab = 0; b.lost = 0; b.vz = -30; b.speed = 30; s.birds[0].x = 0; b.z = -140 - ((k * 0.5) % 700); officerEye(s, b); run(s, 1); fences = Math.max(fences, s.blocks.length); sky += s.sky ? 1 : 0; } return [fences, sky]; }; const officerEye = (s, b) => { if (!s.cops.some((c) => c.st === 'chase')) officer(s, 0, b.z + 20, Math.PI, { st: 'chase', to: 0 }); const c = s.cops.find((q) => q.st === 'chase'); c.x = 5; c.z = b.z + 20; c.see = true; c.look = 9; };
   assert.deepEqual(at(2), [0, 0]); const [f3, s3] = at(3); assert.ok(f3 >= 1 && f3 <= 3); assert.equal(s3, 0); assert.ok(at(4)[1] > 100);
 });
-test('there are no guns in the other hangouts', () => { const s = begin(1, 3), b = s.birds[0]; run(s, 5, { du: true, l2: true, r2: true }); assert.ok(!b.arm && !s.cops); });
+test('the streets of every world have police and can be rough, and every hangout in the middle is a safe zone', () => { for (let li = 0; li < 9; li++) { const s = begin(1, li), b = s.birds[0], P = PLACES[li]; assert.ok(s.cops, P.id); s.spawnAt(b, P.start[0], P.start[1], 0); assert.ok(safeAt(b.x, b.z), P.id); assert.ok(!safeAt(BOUNDS.x0 + 60, BOUNDS.z0 + 60) && !safeAt(BOUNDS.x1 - 60, BOUNDS.z1 - 60), P.id); run(s, 5, { du: true, l2: true, r2: true }); assert.ok(!(b.heat > 0), `${P.id}: nothing starts in the safe zone`); } });

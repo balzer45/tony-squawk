@@ -2,7 +2,7 @@
 import { clamp } from '../core/math.js';
 import { add, call, edge, off, rnd, taking, turnTo, use } from './actKit.js';
 
-const hyp = Math.hypot, { sin, cos, min, max, PI, abs, sign, floor } = Math, Z = 400;
+const hyp = Math.hypot, { sin, cos, min, max, PI, abs, sign, floor } = Math, Z = 1200;
 const nearestTo = (s, o) => taking(s).reduce((a, b) => (!a || hyp(b.x - o.x, b.z - o.z) < hyp(a.x - o.x, a.z - o.z) ? b : a), null);
 
 // ---------- 4. Federation Square: a snowball that takes the town with it

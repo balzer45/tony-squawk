@@ -1,11 +1,12 @@
-// Playtown, the north of the city: a real place for every minigame. Which games you find where, and what each place looks like.
+// A real place for every minigame: at the Edge in Playtown, the north of the city, and in the nine worlds before it wherever worlds.js puts it, as soon as the story has unlocked its game. Which games you find where, and what each place looks like.
 //   A new minigame gets a line in VENUES, or joins one that is there; test/venues.test.mjs fails until it has a place.
-import { OLD_ROWS, PITCH, X0, Z0 } from './cityGrid.js';
+import { OLD_ROWS, PITCH, X0, Z0, onWorld } from './cityGrid.js';
+import { WORLDS } from './worlds.js';
 const { sin, cos, PI, sqrt } = Math;
 
 // at: the first column and row of the block on the map, counted from the south-west corner of Playtown, then how many blocks wide and deep
-const NORTH = Z0 + OLD_ROWS, lot = ([c, r, w = 1, h = 1]) => ({ x: (X0 + c + w / 2) * PITCH, z: (NORTH + r + h / 2) * PITCH, a: (w * PITCH) / 2, b: (h * PITCH) / 2 });
-export const VENUES = [
+const lot = ([c, r, w = 1, h = 1], south) => ({ x: (X0 + c + w / 2) * PITCH, z: (south + r + h / 2) * PITCH, a: (w * PITCH) / 2, b: (h * PITCH) / 2 });
+const PLANS = [
   // the big ones
   { id: 'gridiron', name: 'The Gridbird Bowl', games: ['flootball'], at: [2, 8, 3, 2], icon: '🏈', ink: '#ff9a3d' },
   { id: 'arena', name: 'The Rim', games: ['hoops'], at: [6, 8, 2, 2], icon: '🏀', ink: '#ff7a14' },
@@ -17,7 +18,7 @@ export const VENUES = [
   { id: 'bigegg', name: 'The Big Egg', games: ['flamingoal'], at: [9, 1, 2, 2], icon: '⚽', ink: '#7ff5c0' },
   { id: 'beakiful', name: 'The Beakiful Ground', games: ['soccer'], at: [11, 8, 2, 2], icon: '🥅', ink: '#7ff5c0' },
   { id: 'goose', name: 'Goose Field', games: ['royale'], at: [19, 1, 2, 2], icon: '🪂', ink: '#b45cff' },
-  { id: 'tenevents', name: 'The Bowl', games: ['decathlon'], spot: [288, -83, 0], icon: '🏅', ink: '#ffd21f' },
+  { id: 'tenevents', name: 'The Bowl', games: ['decathlon'], bowl: [10, -3, 2, 2], icon: '🏅', ink: '#ffd21f' },
   // nights out
   { id: 'owl', name: 'The Know-It-Owl', games: ['quiz'], at: [5, 6], icon: '🦉', ink: '#ffd21f' },
   { id: 'tavern', name: 'The Castle Tavern', games: ['kingdom'], at: [9, 6], icon: '🏰', ink: '#ff8fd0' },
@@ -42,8 +43,17 @@ export const VENUES = [
   { id: 'pier', name: 'The Bent Rod', games: ['fishing'], at: [13, 6], icon: '🎣', ink: '#5cc8ff' },
   { id: 'carousel', name: 'The Fast Carousel', games: ['skipBeak'], at: [15, 6], icon: '🎠', ink: '#ff8fd0' },
   { id: 'goldnest', name: 'The Golden Nest', games: ['kingNest'], at: [1, 2], icon: '👑', ink: '#ffd21f' },
-].map((V) => { if (V.spot) return { ...V, door: V.spot, x: V.spot[0], z: V.spot[1] }; const L = lot(V.at); return { ...V, ...L, door: [L.x, L.z - L.b + 13.5, PI] }; });   // everybody comes in from the south, under the sign
-/** The place where a game is played. */
+];
+/** The running track and its stands. In every world it lies somewhere else. */
+export let BOWL = null;
+/** The places of the world of the moment. Everybody comes in from the south, under the sign; only the Bowl is entered from the north. */
+export let VENUES = [];
+const settled = new Map();
+onWorld((id) => {
+  if (!settled.has(id)) { const W = WORLDS[id]; settled.set(id, PLANS.flatMap((V) => { const at = V.bowl ?? V.at, own = W?.lots[V.id]; if (W && !own) return []; const L = own ? lot([...own, at[2], at[3]], Z0) : lot(at, V.bowl ? 0 : Z0 + OLD_ROWS); return [V.bowl ? { ...V, x: L.x, z: L.z + 61, door: [L.x, L.z + 61, 0], ring: { x: L.x, z: L.z, a: 32, b: 46 } } : { ...V, ...L, door: [L.x, L.z - L.b + 13.5, PI] }]; })); }
+  VENUES = settled.get(id); BOWL = VENUES.find((V) => V.ring).ring;
+});
+/** The place where a game is played here, if it is played here. */
 export const venueOf = (game) => VENUES.find((V) => V.games.includes(game));
 export function nearVenue(s, b, try1) { VENUES.forEach((V, i) => { if (Math.abs(b.y) < 1.5) try1('venue', i, V.games.length > 1 ? `Play at ${V.name}` : `Play here: ${V.name}`, V.door[0], V.door[1], 5); }); }
 
