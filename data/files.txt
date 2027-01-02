@@ -1,4 +1,4 @@
-# 0.186.0
+# 0.187.0
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -944,7 +944,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-b1b403df2536886a84a0 23 - data/version.json
+19ad5e44554804d51f48 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22103,7 +22103,7 @@ b12f8621b97b88853f1e 6006 - docs/12-talks.md
 60b3773c1b10fd288450 16533 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-a0fd7f1d1bfe28f39374 85553 - docs/5-roadmap.md
+d8654778a79484b5ce13 85553 - docs/5-roadmap.md
 1317d223177eeaf5935c 94596 - docs/6-party.md
 055e487449b21c09f5f6 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22146,8 +22146,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-6ccbd15b3bbc080b54bf 528 - package-lock.json
-d5ce1276097e7d062b65 882 - package.json
+546cb6137e93ba5242e0 528 - package-lock.json
+f8ebd7cb769ba0dab7c7 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22345,7 +22345,7 @@ c6a529c5d1b79f2a9530 14128 - src/net/camp.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
-64de3fb3ece880cd8077 48718 - src/net/lan.js
+cff202812d03368473a9 48718 - src/net/lan.js
 a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
