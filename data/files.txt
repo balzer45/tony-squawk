@@ -22608,7 +22608,7 @@ da67637b498ca782124e 14503 - src/render/tsl/city.js
 0fd3ee41aec99f54a667 8621 - src/render/tsl/crowd.js
 4c12d86b2a7736d57eec 19256 - src/render/tsl/fx.js
 b4ff40cff17b12bc4b4c 10761 - src/render/tsl/glow.js
-26e36cfa5047c47c52e5 16748 - src/render/tsl/index.js
+faacbb644f36ec068579 16813 - src/render/tsl/index.js
 40c590436162a11dcfd1 28540 - src/render/tsl/ink.js
 4327957378632686b8b7 8787 - src/render/tsl/islands.js
 203c8676e178647e5243 3700 - src/render/tsl/lit.js
@@ -22671,7 +22671,7 @@ ea6daec64bf46b850954 19179 - src/resort/popups.js
 95e6e1fcf95ea550576b 9520 - src/resort/props.js
 7803b0728f8e6a9abe4f 39508 - src/resort/railSet.js
 5bdf437d408bf2b419eb 1592 - src/resort/reach.js
-d8e1280aaca1b57e5a1f 17518 - src/resort/real.js
+97ecfdc0f2d03ea29ccc 17512 - src/resort/real.js
 e0d43b495108542fa540 15837 - src/resort/resort.js
 8fe33f08ca691fafa00f 29553 - src/resort/rides.js
 a4b936445c306472cb98 19700 - src/resort/roomKinds.js
@@ -23046,7 +23046,7 @@ cfbc7a1cb97eb3aa4f44 71 - test/track-volcano.test.mjs
 b97cd4fbd82c2243d2de 11997 - test/triggers.test.mjs
 1a7a6fd1cddb22e31ccb 3091 - test/trip.test.mjs
 61a4b0bf5c24275824e5 12103 - test/trouble.test.mjs
-86a47e576d230a04664d 46114 - test/tsl.test.mjs
+08729a56acce4df3c293 46453 - test/tsl.test.mjs
 3902fb6ab143dffe41ee 3014 - test/unlocks.test.mjs
 c3cb758e4f5afa063bca 12528 - test/update.test.mjs
 20d87349fbd7434e3251 2656 - test/usb.test.mjs

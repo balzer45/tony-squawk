@@ -78,7 +78,7 @@ export const real = (o) => mods.real.realMaterial(o ?? {});
 export const realTiles = (array) => { mods.real.TILES.array = array; };
 /** A leaf card of the resort's trees: `part` true for the small things that thin out right in front of the camera. */
 export const leaf = (map, o) => mods.real.leafMaterial(map, o);
-/** resort/real.js's thin() for a finished node material: guests, carts and trunks right in front of the camera let you look through them. */
+/** resort/real.js's thin(), for any material (three hands a plain one's maskNode on to the node material it makes of it): guests, carts and trunks right in front of the camera let you look through them. */
 export const thin = (mat) => { mat.maskNode = mods.bits.inTheWay().not(); return mat; };
 export const realClock = (now, night, cast) => {
   // real.js's own clock objects, read again for every picture: real.js hands them over only once, when a material is made, so a copy would

@@ -51,7 +51,7 @@ export const wind = (t) => { CLOCK.value = t; };
 /** Leaves right in front of the camera thin out, so no branch ever hides you or the path. */
 export const PART = 'if(length(vViewPosition)<6.5&&smoothstep(2.6,6.5,length(vViewPosition))<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;';
 /** The same for anything else that may come between you and the camera: guests, bands, carts, trunks. */
-export function thin(mat) { if (mat.isNodeMaterial) return TSL.thin(mat); const was = mat.onBeforeCompile, key = mat.customProgramCacheKey?.bind(mat); mat.onBeforeCompile = (s, r) => { was?.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${PART}`); }; mat.customProgramCacheKey = () => `${key?.() ?? ''}/thin`; return mat; }
+export function thin(mat) { if (TSL.usable()) return TSL.thin(mat); const was = mat.onBeforeCompile, key = mat.customProgramCacheKey?.bind(mat); mat.onBeforeCompile = (s, r) => { was?.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${PART}`); }; mat.customProgramCacheKey = () => `${key?.() ?? ''}/thin`; return mat; }
 /** Lays the tiles over a lit material. The geometry says what each part is made of: aKind, a number from KIND, per corner or per copy. kind: one for all instead. round: shapes with bent sides. */
 export function real(mat, { kind = null, round = false, frost = 1, part = false } = {}) {
   const T = stack();

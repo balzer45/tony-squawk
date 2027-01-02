@@ -475,3 +475,9 @@ test('Christmas snow lies on the land of every style, and every style\'s own glo
   assert.equal((code.match(/vec3\( 0\.74, 0\.82, 0\.95 \)/g) ?? []).length, 2, 'once for the first eight styles, once for the rest');
   assert.match(readFileSync(new URL('../src/render/tsl/materials.js', import.meta.url), 'utf8'), /coreGround\(L, vW\.xz, dist\); c\.assign\(out\.xyz\); glow\.assign\(out\.w\)/);
 });
+
+test('guests right in front of the camera thin out on a plain material too', async () => {
+  const { thin } = await import('../src/resort/real.js'), mat = new THREE.MeshStandardMaterial();
+  assert.equal(thin(mat), mat);
+  assert.ok(mat.maskNode?.isNode, 'a plain material is given the mask, which three copies on to its node twin');
+});
