@@ -26,6 +26,8 @@ for (const c of Object.values(CLUBS)) c.wing ??= 'dune';
 export const CLUB_IDS = Object.keys(CLUBS);
 /** Two teams of hopefuls for a showcase on the beach. They belong to no league. */
 Object.assign(CLUBS, { sand: { name: 'Sandbar Skippers', nick: 'Skippers', short: 'SAN', color: '#ffb84d', trim: '#2a0d3f', wing: 'tide' }, shell: { name: 'Shell Beach Shufflers', nick: 'Shufflers', short: 'SHE', color: '#2fb8d8', trim: '#fff3d1', wing: 'dune' } });
+/** The crews at the lot, for street games in a career (careerStreet.js). In no league either. */
+Object.assign(CLUBS, { night: { name: 'The Night Shift', nick: 'Night Shift', short: 'NIT', color: '#ff3f97', trim: '#1d1524', wing: 'tide' }, bins: { name: 'Dumpster Divas', nick: 'Divas', short: 'DIV', color: '#3fae5a', trim: '#f2ffd9', wing: 'dune' }, chains: { name: 'Chain Net Choir', nick: 'Choir', short: 'CHO', color: '#8d97a8', trim: '#14161c', wing: 'dune' }, kiosk: { name: 'Corner Kiosk Kicks', nick: 'Kicks', short: 'KIX', color: '#ffc21f', trim: '#2a1a08', wing: 'dune' }, cones: { name: 'Traffic Cone Crew', nick: 'Cones', short: 'CON', color: '#ff7a1f', trim: '#ffffff', wing: 'dune' }, limos: { name: 'Limousine Flock', nick: 'Limousines', short: 'LIM', color: '#3a2a78', trim: '#ffe27a', wing: 'dune' } });
 // ---------- clubs that players built themselves. They live inside a season's file and join the list while that season is open
 const HEX = /^#[0-9a-f]{6}$/i, plain = (v, n) => `${v ?? ''}`.replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
 /** A built club made safe to show, or null when it has no name. */

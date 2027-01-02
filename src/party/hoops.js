@@ -46,7 +46,7 @@ export function pressure(s, K, b) {
   return 1 - open;
 }
 /** How closely somebody is guarding a shot, 0 to 1. */
-export function crowdedBy(s, K, b) { if (K.pro) return pressure(s, K, b); let c = 0; for (const f of K.foes(s, b)) { const r = f.guarding ? 3.9 : 3.2, d = hyp(f.x - b.x, f.z - b.z); if (d < r && f.stun <= 0) c = Math.max(c, (1 - d / r) * (f.grounded ? 0.75 + (f.hands > 0 ? 0.35 : 0) : 1.2)); } return Math.min(1, c); }
+export function crowdedBy(s, K, b) { if (K.pro) return pressure(s, K, b) * (s.deal?.lot ? 0.6 : 1);   /* nobody at the lot likes to defend */ let c = 0; for (const f of K.foes(s, b)) { const r = f.guarding ? 3.9 : 3.2, d = hyp(f.x - b.x, f.z - b.z); if (d < r && f.stun <= 0) c = Math.max(c, (1 - d / r) * (f.grounded ? 0.75 + (f.hands > 0 ? 0.35 : 0) : 1.2)); } return Math.min(1, c); }
 
 /** Square goes down. Close to the hoop and running it is a dunk, close and slow a lay-up, anywhere else a jump shot. */
 export function wind(s, K, b, h) {
