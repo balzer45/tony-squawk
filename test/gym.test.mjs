@@ -6,6 +6,7 @@ import { GYM, gymOf, gymWords, onChart } from '../src/party/hoopsGym.js';
 import { booths } from '../src/party/booth.js';
 import { quickMatch } from '../src/party/season.js';
 import { makeRng } from '../src/core/rng.js';
+import { BARE, wide } from '../src/party/hoopsCoach.js';
 import { FLOOR } from '../src/party/hoops.js';
 
 const court = (what, n = 1) => { const hs = Array.from({ length: n }, (_, i) => ({ key: `p${i}`, name: `Pal ${i}`, human: i, mods: {} })), M = gymOf(quickMatch({ seed: 'GYM', clubs: ['stilts', 'croakers'], humans: hs, picks: hs.map(() => ({ side: 0, lock: true })), level: 0.6, size: 5, secs: 120, calls: 'street', control: 'bird' }), what); return new PartySim('hoops', M.birds, { seed: 'GYM', extra: { deal: M.deal } }); };
@@ -26,3 +27,4 @@ test('a guard never keeps the ball, and any buttons at all never stop practice',
   for (const what of Object.keys(GYM)) { const R = makeRng(`mash/${what}`), s = court(what, 2); let hold = [{}, {}], lost = 0, most = 0; run(s, 150, (q) => { if (q.tick % 9 === 0) hold = hold.map(() => ({ mx: R.range(-1, 1), my: R.range(-1, 1), ax: R.chance(0.3) ? R.range(-1, 1) : 0, ay: R.chance(0.3) ? R.range(-1, 1) : 0, ...Object.fromEntries(['jump', 'fire', 'dash', 'sq', 'circle', 'tri', 'l1', 'r1', 'l2', 'r2', 'du', 'dd', 'dl', 'dr', 'r3', 'pad'].map((k) => [k, R.chance(0.2)])) })); const H = q.birds[q.ball.by]; lost = H && !H.team ? 0 : lost + 1; most = Math.max(most, lost); return hold; }); assert.equal(s.phase, 'play'); assert.ok(most < 60 * 9, `${what}: ${most / 60} s without the ball`); for (const b of s.birds) assert.ok(Number.isFinite(b.x + b.z + b.pts)); assert.ok(!s.inb && !s.tip && !(s.pause > 0)); }
 });
 test('the picture of the court has the hoop at the bottom and half-way at the top', () => { assert.deepEqual(onChart(FLOOR.CX, 0), [0.5, 0]); assert.equal(onChart(0, 0)[1], 1); assert.ok(onChart(FLOOR.HX, 5)[0] > 0.5); });
+test('without the meter a person has a little more room, and the computers do not', () => { const s = court('guard'), [me, them] = s.birds, h = { x: FLOOR.HX, z: 0, dx: 1, dz: 0 }, at = (b) => wide(s, b, 'jumper', h), a = [at(me), at(them)]; s.bare = true; assert.ok(Math.abs(at(me) / a[0] - BARE) < 1e-9); assert.equal(at(them), a[1]); });

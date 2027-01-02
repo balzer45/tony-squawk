@@ -51,10 +51,12 @@ export function asks(s, b, kind, h, z = zoneOf(b, h)) { const L = [z > 3 ? 'deep
 /** Somebody on this side who makes the others better. */
 const lifted = (s, b) => { let k = 1; for (const m of s.birds) if (m.team === b.team) k = Math.max(k, edge(s, m, 'lift')); return k; };
 const feet = (s, b, kind) => (ONRUN.includes(kind) ? 1 : (1.04 - 0.3 * clamp((b.speed - 2.5) / 8, 0, 1)) * (s.ball.from >= 0 && s.time - s.ball.fromAt < 0.9 ? 1.08 : 1));
+/** Without the meter on the screen (PartySession.js sets s.bare, at one computer only) there is nothing to read but the bird, and a little more room. */
+export const BARE = 1.15;
 /** How wide the perfect moment is, on top of the kind of shot: the spot, tired legs, a good pass, a close finish. */
 export function wide(s, b, kind, h) {
   const z = zoneOf(b, h), pass = s.ball.from >= 0 && s.time - s.ball.fromAt < 1.4 ? s.birds[s.ball.from] : null, of = (L) => L.reduce((n, k) => n * edge(s, b, k), 1), A = asks(s, b, kind, h, z), more = A.slice(1);
-  return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * touchOf(b) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? (b.human < 0 ? 1.52 : 1.32) : z ? 0.74 : 0.88) * edge(s, b, A[0]) * of(more) * lifted(s, b) * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
+  return (s.bare && b.human >= 0 ? BARE : 1) * clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * touchOf(b) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? (b.human < 0 ? 1.52 : 1.32) : z ? 0.74 : 0.88) * edge(s, b, A[0]) * of(more) * lifted(s, b) * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
 }
 /** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. On the bench the breath comes back too.
  *  PartySim fills the tank from the breath a bird had when its feet moved, so the step that then costs it breath leaves the tank a hair above the new ceiling: it is capped here, in the same step. A running bird spends its own and is never touched. */

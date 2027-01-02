@@ -22101,8 +22101,8 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-a7292b35ba08a8b8beef 75282 - docs/5-roadmap.md
-515b8e8a5247600af706 91092 - docs/6-party.md
+6148e3c3f66ae7a8ee3b 75326 - docs/5-roadmap.md
+dc3c9f25968a730ac1f3 91276 - docs/6-party.md
 8ffd40893a9c0f10e9e2 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 99d49603c30d7abe745e 24188 - docs/9-hangouts.md
@@ -22292,7 +22292,7 @@ e63d3020dd787fb22f2e 2295 - src/input/rim.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 d599fc3d26a7f0aca596 3857 - src/input/usb.js
 c3f3b62c366df9282604 5509 - src/input/wheels.js
-2d077ef3d8f31cfb31b9 125668 - src/main.js
+5a7e102c4aff804c1815 126003 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 ce18f98ef37f9b20128b 2624 - src/motor/cameraMenu.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
@@ -22347,8 +22347,8 @@ a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
 15c3862410df67cf79eb 10017 - src/net/wire.js
-9f1525d487945ce7561e 30105 - src/party/PartyHUD.js
-5e831fde3f853b14a48c 33764 - src/party/PartySession.js
+0635df8d294da00d1861 30700 - src/party/PartyHUD.js
+5500486c10c24b39e496 33816 - src/party/PartySession.js
 b09b6857b639dd9c3242 14721 - src/party/PartySim.js
 d6d8338f2cb24282dcc2 24463 - src/party/about.js
 6de73b7e863f47631ab3 12612 - src/party/arena.js
@@ -22443,7 +22443,7 @@ ab0f8c85ad32e9a94e8f 5846 - src/party/hoopsBuilds.js
 3ba9708663608fc1d61a 3870 - src/party/hoopsCam.js
 764e320fe83cd91208fb 6700 - src/party/hoopsCards.js
 f74a72e2581e88c7b1b6 1056 - src/party/hoopsClock.js
-93107987f492b4fd5c29 27499 - src/party/hoopsCoach.js
+2c6e44fb30696b5097f3 27717 - src/party/hoopsCoach.js
 d8591b7892f327fd9093 15347 - src/party/hoopsDrama.js
 f3590b4cb35812e0715b 2987 - src/party/hoopsFeel.js
 c656f9e0bee38d01acbd 31200 - src/party/hoopsFlair.js
@@ -22480,7 +22480,7 @@ e800d90499618befecff 6091 - src/party/loadout.js
 d2daed18df823dfcee28 20497 - src/party/longshot.js
 a5f3b54b65f1d242e585 4362 - src/party/longshotHUD.js
 82ad36249fe9f00574ad 11719 - src/party/longshotSet.js
-87390c41889028770b75 79542 - src/party/menu.js
+55f9ce52f8fe9a1802e5 79696 - src/party/menu.js
 2b6b79ca038a26f7eade 36607 - src/party/miniSets.js
 608085acfbe8683f23b8 29044 - src/party/minis.js
 ae04cb1431d86991e119 27317 - src/party/minis2.js
@@ -22869,7 +22869,7 @@ ccfb8d5fd754690252e1 1948 - test/gfx-yeti2.js
 5efadee8c195e1dfab4e 9921 - test/golf.test.mjs
 abf260ce769222ddec97 4539 - test/gps.test.mjs
 fa0fd6ad94ace85b435e 2117 - test/gpu-probe.test.mjs
-5022e417fa2faf39f586 4232 - test/gym.test.mjs
+d50fc987c317b1b52878 4630 - test/gym.test.mjs
 1167700cff30b477feab 4549 - test/handling.test.mjs
 56228a8b3abc9274c814 5400 - test/hang-acts.test.mjs
 db5a8f8c1b7eb02154ec 1420 - test/hang-check.js
