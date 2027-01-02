@@ -6,7 +6,7 @@
 //   shadeOf()  a depth material for the shadow pass, so a bird that bends is shaded by the shape it really has;
 //   pointAt()  where a point's own sprite is being read, on the backend that is drawing it (gl_PointCoord has no twin in WebGPU).
 // All of it is nodes: nothing here compiles GLSL, and nothing here draws by itself.
-import { Fn, float, smoothstep, abs, positionView, fog, positionGeometry, normalGeometry, referenceAttribute, vec2, vec3, vec4, mat3, screenCoordinate, screenSize, pointUV } from 'three/tsl';
+import { Fn, float, smoothstep, abs, positionView, fog, positionGeometry, normalGeometry, attribute, referenceAttribute, vec2, vec3, vec4, mat3, screenCoordinate, screenSize, screenDPR, pointUV, uv } from 'three/tsl';
 import { NodeMaterial } from 'three/webgpu';
 import * as THREE from 'three';
 import { dither, cut } from './ink.js';
@@ -17,12 +17,12 @@ export const FOG = { near: 190, far: 780 };
 /** Tell the node materials how far the place they are drawn in sees. Called by whoever sets scene.fog. */
 export const fogRange = (near, far) => { if (near > 0 && far > near) { FOG.near = near; FOG.far = far; } };
 
-/** The haze, as the shader stage applies it: the fog colour mixed in by how far the spot is, from the same two numbers. k stretches the
- *  whole thing, so a giant that would stand grey in it comes through. Set the result on material.outputNode, with fog: false on the
+/** The haze, as the shader stage applies it: the fog colour mixed in by how far the spot is, from the same two numbers. k is how much
+ *  of it the thing takes: at a half it is as grey at 400 as the rest is at 200, so a giant that would stand grey in it comes through. Set the result on material.outputNode, with fog: false on the
  *  material so the scene's own fog is not laid on twice. */
 export function fogged(color, k = 1) {
   // The near and far stay plain numbers until the shader is built: a number times a node, worked out at build time, folds to nothing.
-  const near = FOG.near * k, far = FOG.far * k;
+  const near = FOG.near / k, far = FOG.far / k;
   return fog(color, smoothstep(near, far, abs(positionView.z)));
 }
 
@@ -89,7 +89,22 @@ export const flatSpot = (builder) => {
  *  renderer draws a point as one pixel and has no gl_PointCoord at all: the shader is handed 0.5, the middle of the sprite, so the pattern reads
  *  as a solid dot instead of a shader WGSL refuses ("unresolved value gl_PointCoord"). The choice is made as the shader is built, from the
  *  renderer, so the branch the other backend does not draw is never written out. */
-export const pointAt = Fn(({ renderer }) => (renderer.backend.isWebGPUBackend ? vec2(0.5) : pointUV));
+export const pointAt = Fn(({ renderer, object }) => (object && !object.isPoints ? uv() : renderer.backend.isWebGPUBackend ? vec2(0.5) : pointUV));
+
+/** Flecks that keep their size. A WebGPURenderer draws every THREE.Points one pixel wide, on both of its backends, so sparks, dust, petals and
+ *  snow shrank to specks there. This draws the same flecks as small squares turned to the eye, one copy per fleck: `at` is where they stand
+ *  (the caller keeps writing it), `more` what else each one carries. The material is a PointsNodeMaterial whose place is `spot` and whose
+ *  sizeNode comes from `pixels()`. A Sprite, not a Mesh, so that whoever measures or hides a scene's solid things goes on passing it by. */
+export function flecks(at, more, material) {
+  const g = new THREE.InstancedBufferGeometry(), copy = (a) => (a.isInstancedBufferAttribute ? a : new THREE.InstancedBufferAttribute(a.array, a.itemSize));
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute('spot', copy(at)); for (const k in more) g.setAttribute(k, copy(more[k])); g.instanceCount = at.count;
+  const m = new THREE.Sprite(material); m.geometry = g; m.count = at.count; m.frustumCulled = false; m.userData.flecks = true; return m;
+}
+/** Where a fleck stands: its own `spot`, or the point's place when a set still draws Points. */
+export const spot = Fn(({ object }) => (object?.userData?.flecks ? attribute('spot', 'vec3') : positionGeometry))();
+/** A gl_PointSize, in pixels of the picture being drawn, as a PointsNodeMaterial's sizeNode, which three multiplies by the screen's own scale. */
+export const pixels = (n) => n.div(screenDPR);
 
 /** `gl_FragCoord` as the GLSL read it: physical pixels, y measured up from the bottom of the target being drawn. The hashed thinning of a
  *  leaf or a guest and the ordered dither of a beam are read from exactly this, so the same pixels are left out on both backends. */

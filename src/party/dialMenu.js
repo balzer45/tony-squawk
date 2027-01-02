@@ -2,7 +2,7 @@
 import { optRow } from '../ui/picker.js';
 import { DIALS, GRADES, GRADE_IDS, cleanDials, gradeName } from './hoopsSliders.js';
 
-const WHO = { cpu: ['The computers', 'Sides without a player'], you: ['You and your side', 'Every side that somebody here plays for'], all: ['The match itself', 'Fouls and movement, for everybody'] };
+const WHO = { cpu: ['The computers', 'Sides without a player'], you: ['You and your side', 'Every side that somebody here plays for'], all: ['The match itself', 'Fouls, movement and shot timing, for everybody'] };
 let live = null;   // the one that is open: the menu here and the LAN room both have sliders
 /** ctx: show, btn, pickOne, esc, now() (the sliders in use), set(them). */
 export function createDials(ctx) {

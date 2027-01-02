@@ -463,7 +463,7 @@ export class RainbowTrail {
     this.pos = new THREE.BufferAttribute(new Float32Array(n * 6), 3);
     g.setAttribute('position', this.pos); this.uv = new THREE.BufferAttribute(uv, 2); g.setAttribute('uv', this.uv); g.setIndex(idx);
     this.u = { ...TRIP, uPow: { value: 0 }, uMode: { value: mode }, uLen: { value: 8 } };
-    if (usable()) { const up = uniformOf(this.u.uPow, 'float'), um = uniformOf(this.u.uMode, 'float'), ul = uniformOf(this.u.uLen, 'float'); this.mesh = new THREE.Mesh(g, trail(up, um, ul)); this.nodeMat = this.mesh.material; this.nodeMat.userData = { uPow: up, uLen: ul }; this.mesh.frustumCulled = false; return; }
+    if (usable()) { const up = uniformOf(this.u.uPow, 'float'), ul = uniformOf(this.u.uLen, 'float'); this.mesh = new THREE.Mesh(g, trail(up, mode, ul)); this.nodeMat = this.mesh.material; this.nodeMat.userData = { uPow: up, uLen: ul }; this.mesh.frustumCulled = false; return; }
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vU; varying float vNear; void main(){ vU=uv; vec4 m=modelViewMatrix*vec4(position,1.); vNear=smoothstep(1.5,4.5,-m.z); gl_Position=projectionMatrix*m; }',   // vNear: ribbons run back through the camera, so they fade before they can fill the view
@@ -721,7 +721,7 @@ export class Weather {
     // The node twin of the flecks below (render/tsl/fx.js's worldWeather): the same box, the same drift, the same round fleck. That port hands
     // back a bundle of its own ({ mesh, run }), where Weather has always been a { mesh }: the mesh is taken and a run hook, if the port has one,
     // is kept beside it, so scene.add() is never given a plain object (it warned "object not an instance of THREE.Object3D" and drew no flecks).
-    if (usable()) { const w = worldWeather(kind, this.cam), m = w?.mesh ?? w; this.mesh = m?.isPoints ? m : null; this.run = w?.run ?? null; return; }
+    if (usable()) { const w = worldWeather(kind, this.cam), m = w?.mesh ?? w; this.mesh = m?.isObject3D ? m : null; this.run = w?.run ?? null; return; }
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
       uniforms: { ...TRIP, uCam: this.cam, uV: { value: new THREE.Vector3(...S.v) }, uCol: { value: linear(S.col) }, uSize: { value: S.size }, uSway: { value: S.sway }, uPane: PANE },
       vertexShader: `uniform float uTime,uSize,uSway,uPane; uniform vec3 uCam,uV; varying float vA,vH; void main(){ float h=fract(position.x*7.13+position.z*3.7);

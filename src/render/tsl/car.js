@@ -70,8 +70,8 @@ const scheme = (kind) => Fn(([p, art]) => {
 /** The paint: each car's two colours, its livery, the flake of the paint at Christmas, and the dirt of a knock. `sky`: light it with the whole
  *  sky. The GLSL is carModel.js's paintMat(); the clear coat it wrote by hand is a ClearcoatNodeMaterial here. */
 export function paintMaterial(kind, { sky = false } = {}) {
-  const coat = !!sky;
-  const m = (coat ? new MeshPhysicalNodeMaterial({ vertexColors: true, roughness: coat ? 0.36 : 0.3, metalness: coat ? 0.28 : 0.2, side: DoubleSide, clearcoat: 1 }) : new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.2, side: DoubleSide }));
+  const coat = !!sky;   // no vertexColors here or in the carbon: both read the color themselves, and three would multiply it in once more
+  const m = (coat ? new MeshPhysicalNodeMaterial({ roughness: coat ? 0.36 : 0.3, metalness: coat ? 0.28 : 0.2, side: DoubleSide, clearcoat: 1 }) : new MeshStandardNodeMaterial({ roughness: 0.3, metalness: 0.2, side: DoubleSide }));
   const move = carBend(kind)(), nrm = carNormalBend(kind)(), vO = varying(positionGeometry, 'vO'), vA = varying(attribute('toneA', 'vec3'), 'vA'), vB = varying(attribute('toneB', 'vec3'), 'vB');
   const detail = varying(vec3(attribute('mark', 'vec2').x, attribute('mods', 'vec2').y, move.w), 'vDetail'), vSlot = detail.x, vArt = detail.y, vDirt = detail.z;
   m.positionNode = placedFn(() => move.xyz);
@@ -80,7 +80,7 @@ export function paintMaterial(kind, { sky = false } = {}) {
   m.colorNode = Fn(() => {
     const k = schemeOf(vO, vArt);
     vStripe.assign(select(vSlot.greaterThan(2.5), k, select(vSlot.greaterThan(1.5), float(1), float(0))));
-    const c = select(vSlot.greaterThan(2.5), mix(vA, vB, k), select(vSlot.greaterThan(1.5), vB, select(vSlot.greaterThan(0.5), vA, vB))).toVar();
+    const c = select(vSlot.greaterThan(2.5), mix(vA, vB, k), select(vSlot.greaterThan(1.5), vB, select(vSlot.greaterThan(0.5), vA, varying(attribute('color', 'vec3'), 'vColor')))).toVar();
     if (coat) { const flake = fract(sin(dot(floor(vO.mul(260)), vec3(12.9898, 78.233, 37.719))).mul(43758.5453)).mul(0.06).add(0.97); c.mulAssign(flake); }
     // The dirt a knock leaves: the GLSL's `mix(diffuseColor.rgb, vec3(.06), vDirt)`. It is read at each spot by the same bend.
     return mix(c, vec3(0.06), vDirt);
@@ -98,7 +98,7 @@ export function paintMaterial(kind, { sky = false } = {}) {
 /** The carbon and the black trim of a car: woven fibre, matte black, and the trim of a grand car's livery. The GLSL is carModel.js's
  *  carbonMat(); its clearcoat patch is a ClearcoatNodeMaterial here. */
 export function carbonMaterial(kind, { sky = false, weave = null } = {}) {
-  const m = new MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1, side: DoubleSide, clearcoat: 0.55, clearcoatRoughness: 0.2 });
+  const m = new MeshPhysicalNodeMaterial({ roughness: 0.62, metalness: 0.1, side: DoubleSide, clearcoat: 0.55, clearcoatRoughness: 0.2 });
   const move = carBend(kind)(), nrm = carNormalBend(kind)(), vO = varying(positionGeometry, 'vO'), vDirt = varying(move.w, 'vDirt'), vWeave = varying(select(abs(uv().x).add(abs(uv().y)).greaterThan(1e-4), float(1), float(0)), 'vWeave');
   m.positionNode = placedFn(() => move.xyz);
   m.normalNode = varying(Fn((builder) => placedNormal(() => nrm, builder))(), 'vBentNormal').normalize();
