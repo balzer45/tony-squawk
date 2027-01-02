@@ -5,6 +5,12 @@ import { clamp } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { rivalName } from '../game/rivals.js';
 
+/** The five steps of a specialty outside basketball: a kind says what the first three ask for, the last two are for a whole career of it. */
+export const STEPS = ['Bronze', 'Silver', 'Gold', 'Hall of Fame', 'Legend'], marksOf = (P) => [...P[4], ...[1.9, 3.2].map((k) => Number((P[4][2] * k).toPrecision(2)))];
+/** What all the specialties together put on top of each skill: two points a step, and never more than twelve. */
+export const plusOf = (perks, at) => { const plus = {}; for (const [id, P] of Object.entries(perks)) { const n = at(id); if (n) plus[P[1]] = Math.min(12, (plus[P[1]] ?? 0) + n * 2); } return plus; };
+/** In words, how far a specialty is. have: what has been done so far, at: the step, n: the skill it helps. */
+export const stepWord = (P, have, at, n) => { const M = marksOf(P), now = at ? `Now +${at * 2} ${n}` : `Brings +2 ${n}`; return at >= M.length ? `Legend. +${at * 2} ${n}` : `${P[2]}: ${Math.floor(have).toLocaleString('en')} of ${M[at].toLocaleString('en')}. ${now}`; };
 const round = Math.round, pct = (v) => clamp(v, 0, 100), whole = (v, hi) => clamp(Number.isFinite(+v) ? Math.floor(+v) : 0, 0, hi), rec = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v : []);
 export const fresh = () => ({ staff: {}, nest: {}, hist: [], feed: [], run: { g: 0, w: 0, n: 0 }, months: 0, sum: 0, medals: [0, 0, 0] });
 /** The life of a career, made when there is none yet. */
@@ -55,7 +61,7 @@ const SAYS = {
   rest: ['No {me} tonight. I watched the seat.', 'Is {me} all right? Is anybody?'],
 };
 const push = (L, who, text) => { L.feed.unshift({ who, text }); L.feed.length = Math.min(L.feed.length, 8); };
-function post(S, host, g) { const L = lifeOf(S.career), rng = makeRng(`${S.seed}/${S.year}/${S.career.played ?? 0}/${g.foe}/post`), mood = g.out ? 'rest' : g.n >= g.top * 0.8 ? 'great' : g.n >= g.top * 0.45 ? 'good' : 'poor', fill = (t) => t.replaceAll('{me}', host.name(S)).replaceAll('{foe}', g.foe).replaceAll('{line}', g.line ?? 'What a night'); const two = [mood, ...(rng.chance(0.55) ? [g.post ? 'post' : g.won ? 'win' : 'loss'] : [])]; for (const k of two) push(L, rng.pick(VOICES), fill(rng.pick(SAYS[k]))); }
+function post(S, host, g) { const L = lifeOf(S.career), rng = makeRng(`${S.seed}/${S.year}/${S.career.played ?? 0}/${g.foe}/post`), mood = g.out ? 'rest' : g.n >= g.top * 0.8 ? 'great' : g.n >= g.top * 0.45 ? 'good' : 'poor', fill = (t) => t.replaceAll('{me}', host.name(S)).replaceAll('{foe}', g.foe).replaceAll('{line}', g.line ?? 'What a night'); const two = [mood, ...(g.alone ? [] : rng.chance(0.55) ? [g.post ? 'post' : g.won ? 'win' : 'loss'] : [])].slice(0, 2); for (const k of two) push(L, rng.pick(VOICES), fill(rng.pick(SAYS[k]))); }
 
 // ---------- the summer: one thing a year
 /** name, what it does, and the overall strength it asks for. */
@@ -67,9 +73,9 @@ export const canSummer = (S) => lifeOf(S.career).sum !== S.year;
 /** Returns what came of it in words, or ''. */
 export function goSummer(S, host, id) {
   const C = S.career, L = lifeOf(C), q = SUMMERS[id], o = host.overall(S), rng = makeRng(`${S.seed}/${S.year}/summer`); if (!q || !canSummer(S) || o < q[2] || (id === 'give' && C.feathers < 300)) return ''; L.sum = S.year; const more = (n) => { const f = round(n * (1 + boost(C, 'fans'))); C.fans += f; return `${f.toLocaleString('en')} new fans`; };
-  if (id === 'camp') return host.camp(S); if (id === 'legend') return host.caps(S, 2); if (id === 'holiday') { for (const [k, n] of [['chem', 14], ['trust', 6]]) C[k] = pct(C[k] + n); return 'Eleven birds, one tent. Nobody will ever speak of it, and everybody is closer for it.'; }
-  if (id === 'screen') { C.feathers += 500; return `Your lamp was the best thing in it, wrote one critic. 500 feathers and ${more(1500 + C.fans * 0.12)}.`; } if (id === 'give') { C.feathers -= 300; C.trust = pct(C.trust + 4); return `On the first day a very small bird missed forty shots in a row and did not go home. ${more(1000 + C.fans * 0.16)}.`; }
-  const v = o + rng.range(-9, 9), m = v > 93 ? 0 : v > 86 ? 1 : v > 79 ? 2 : -1, fans = more(600 + C.fans * (0.06 + (m < 0 ? 0 : 0.05 * (3 - m)))); if (m < 0) return `Out in the quarter-finals. You sang the anthem very well. ${fans}.`; L.medals[m]++; const pay = round([1500, 800, 400][m] * (1 + boost(C, 'honour'))); C.feathers += pay; C.honours.push({ y: S.year, c: S.club, k: ['gold', 'silver', 'bronze'][m], text: `${['Gold', 'Silver', 'Bronze'][m]} with the national flock` }); host.say(S, `${host.name(S)} brings home ${['gold', 'silver', 'bronze'][m]} with the national flock.`); return `${['Gold! You cried. The whole marsh cried', 'Silver. So close that you can still taste it', 'Bronze, and the best bronze anybody has ever seen'][m]}. ${pay} feathers and ${fans}.`;
+  if (id === 'camp') return host.camp(S); if (id === 'legend') return host.caps(S, 2); if (id === 'holiday' && host.rest) return host.rest(S); if (id === 'holiday') { for (const [k, n] of [['chem', 14], ['trust', 6]]) C[k] = pct(C[k] + n); return 'Eleven birds, one tent. Nobody will ever speak of it, and everybody is closer for it.'; }
+  if (id === 'screen') { C.feathers += 500; return `Your lamp was the best thing in it, wrote one critic. 500 feathers and ${more(1500 + C.fans * 0.12)}.`; } if (id === 'give') { C.feathers -= 300; if (!host.rest) C.trust = pct(C.trust + 4); return `On the first day a very small bird missed forty shots in a row and did not go home. ${more(1000 + C.fans * 0.16)}.`; }
+  const v = o + rng.range(-9, 9), m = v > 93 ? 0 : v > 86 ? 1 : v > 79 ? 2 : -1, fans = more(600 + C.fans * (0.06 + (m < 0 ? 0 : 0.05 * (3 - m)))); if (m < 0) return `Out in the quarter-finals. You sang the anthem very well. ${fans}.`; L.medals[m]++; const pay = round([1500, 800, 400][m] * (1 + boost(C, 'honour'))); C.feathers += pay; C.honours.push({ y: S.year, ...(S.club ? { c: S.club } : {}), k: ['gold', 'silver', 'bronze'][m], text: `${['Gold', 'Silver', 'Bronze'][m]} with the national flock` }); host.say(S, `${host.name(S)} brings home ${['gold', 'silver', 'bronze'][m]} with the national flock.`); return `${['Gold! You cried. The whole marsh cried', 'Silver. So close that you can still taste it', 'Bronze, and the best bronze anybody has ever seen'][m]}. ${pay} feathers and ${fans}.`;
 }
 
 // ---------- a page for every season
@@ -80,7 +86,7 @@ export const lasting = (C) => { const L = C.life; return L ? L.months + L.medals
 /** The twelve greatest before you, and you among them: [{ name, n, what, me }], best first. The same twelve for the whole career. */
 export function greats(S, host) {
   const rng = makeRng(`${S.seed}/greats`), steps = [252, 214, 186, 160, 138, 117, 98, 82, 66, 51, 37, 24], what = ['never once smiled', 'played on one leg for a year', 'had a sandwich named after them', 'was traded for a boat', 'invented the towel wave', 'could not swim', 'retired four times', 'slept standing up before every final', 'owned eleven identical hats', 'spoke only to the ball', 'won a ring and lost it in a lake', 'is now a lighthouse keeper'], used = new Set(), order = [...what].sort((a, b) => makeRng(`${S.seed}/${a}`).next() - makeRng(`${S.seed}/${b}`).next());
-  const L = steps.map((n, i) => { let name = rivalName(rng); while (used.has(name)) name = rivalName(rng); used.add(name); return { name, n: n + rng.int(-6, 6), what: order[i] }; }); return [...L, { name: host.name(S), n: host.legacy(S), what: '', me: true }].sort((a, b) => b.n - a.n || (a.me ? -1 : 1));
+  const L = steps.map((m) => round(m * (host.scale ?? 1))).map((n, i) => { let name = rivalName(rng); while (used.has(name)) name = rivalName(rng); used.add(name); return { name, n: n + rng.int(-6, 6), what: order[i] }; }); return [...L, { name: host.name(S), n: host.legacy(S), what: '', me: true }].sort((a, b) => b.n - a.n || (a.me ? -1 : 1));
 }
 
 /** Makes sense of a life read back from a file. */

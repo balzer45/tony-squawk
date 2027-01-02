@@ -1,6 +1,6 @@
 # Tony Squawk
 
-A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with 45 minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
+A story campaign with a hangout for every chapter, split-screen arcade racing, and a party mode with 46 minigames, a forty-bird battle royale among them, for one to four players. The racers are flamingos; they handle like cars; it is 1976 in there.
 
 ## Play it
 
@@ -94,7 +94,7 @@ PlayStation, Xbox, Switch Pro, 8BitDo and generic controllers all work. Press an
 | [3. Track generation](docs/3-track-generation.md) | Splines, crossing checks, mesh, biomes, hazards, World War Two |
 | [4. Campaign and data](docs/4-campaign-and-data.md) | Leagues, AI, economy, upgrades, garage previews, save format |
 | [5. Roadmap](docs/5-roadmap.md) | What is done, what is next |
-| [6. Party mode](docs/6-party.md) | The 45 minigames, how upgrades help, points and pay |
+| [6. Party mode](docs/6-party.md) | The 46 minigames, how upgrades help, points and pay |
 | [7. LAN games](docs/7-lan.md) | Hosting, joining, keeping computers in step |
 | [8. Story](docs/8-story.md) | When scenes play, the cast, adding a scene |
 | [11. Voices](docs/11-voices.md) | Who speaks, how lines are recorded, the babble |

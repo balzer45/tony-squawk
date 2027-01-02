@@ -46,7 +46,7 @@ import { CLUBS } from '../party/hoopsTeams.js';
 import { iconTip } from '../ui/phone.js';
 import { canFull } from '../ui/fullscreen.js';
 
-export const LAN_VERSION = 131, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 132, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 const lanIp = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|.*\.local$)/.test(location.hostname);
 const cloudHosted = !local && !lanIp;

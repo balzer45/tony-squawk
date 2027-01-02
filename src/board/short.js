@@ -22,9 +22,9 @@ export function poolOf(open) { const own = open.filter((id) => !GAMES[id].teams 
 export const PRESETS = {
   all: ['Everything', 'Every minigame you have opened', null],
   party: ['Party specials', 'The short ones, over in a minute or so', MINI_IDS],
-  simple: ['Simple ones', 'One stick, one or two buttons, understood in five seconds', ['hotTiles', 'shrimpStorm', 'hotEgg', 'skipBeak', 'rollOut', 'bumperNest', 'kingNest', 'paintPond', 'danceOff', 'redLight', 'nests', 'sink', 'bowl', 'walls', 'cargo', 'bounce', 'bonk', 'pump', 'draw', 'cups', 'clock']],
+  simple: ['Simple ones', 'One stick, one or two buttons, understood in five seconds', ['hotTiles', 'shrimpStorm', 'hotEgg', 'skipBeak', 'rollOut', 'bumperNest', 'kingNest', 'paintPond', 'danceOff', 'redLight', 'nests', 'sink', 'bowl', 'walls', 'cargo', 'bounce', 'bonk', 'pump', 'draw', 'cups', 'clock', 'racks']],
   action: ['Action', 'Shoving, shooting and falling off things', ['bumperNest', 'kingNest', 'hotEgg', 'brawl', 'ops', 'royale', 'rollOut', 'bowl', 'walls', 'snow', 'jail', 'trail', 'bonk']],
-  sports: ['Sports day', 'Balls, clubs, hurdles and rods', ['flamingoal', 'hoops', 'baseball', 'tennis', 'golf', 'decathlon', 'longShot', 'fishing']],
+  sports: ['Sports day', 'Balls, clubs, hurdles and rods', ['flamingoal', 'hoops', 'baseball', 'tennis', 'golf', 'decathlon', 'longShot', 'fishing', 'racks']],
   calm: ['Take it easy', 'Nothing that shoots back', ['fishing', 'golf', 'shrimpStorm', 'paintPond', 'danceOff', 'longShot', 'skipBeak', 'herd', 'path', 'count', 'stack', 'cups', 'echo', 'clock', 'quiz', 'kingdom']],
   brains: ['Sharp minds', 'Knowing, remembering, counting, timing and catching the fox', ['path', 'count', 'cups', 'echo', 'clock', 'draw', 'stack', 'sink', 'who', 'quiz', 'kingdom']],
   own: ['Your own choice', 'Tick exactly the ones you want', []],

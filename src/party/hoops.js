@@ -5,7 +5,8 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { bounceStep, glance, strip } from './hoopsBall.js';
 
 // LIFT and PULL match JUMP and G in PartySim. GATHER: how long the feet stay down; let go before that and it was only a fake
-const hyp = Math.hypot, LIFT = 9.6, PULL = 26, GB = 20, GATHER = 0.1;
+export const LIFT = 9.6, PULL = 26, GATHER = 0.1;
+const hyp = Math.hypot, GB = 20;
 /** The full court, in metres: hoop and lines from the middle, the three-point line and the paint from the hoop. The hangouts have a smaller one with ARC. */
 export const FLOOR = { HX: 29, CX: 32.8, CZ: 18, ARC: 12.4, LINE: 7.6, KEYW: 4.2, KEYD: 9 };
 export const RIM = 5, HOLE = 0.62, BALL = 0.44, ARC = 7.4, FREE = 0.62, G = GB;

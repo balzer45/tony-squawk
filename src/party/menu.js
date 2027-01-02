@@ -56,7 +56,7 @@ import { LOCAL_DESKTOP } from '../ui/phone.js';
 
 /** What each control is called on a pad and on both halves of the keyboard. */
 const KEYS = {
-  steerRun: ['Steer. You never stop running', 'Left stick', 'W A S D', 'Arrows'], boing: ['Bounce higher: press as you land', 'Cross', 'Space', 'Right Shift'], bonk: ['Bonk', 'Cross, Square or R2', 'Space or E', 'Right Shift or .'], countUp: ['One more', 'Cross or up', 'Space or W', 'Right Shift or up arrow'], countDown: ['One less', 'Circle or down', 'Left Shift or S', 'Enter or down arrow'],
+  rackShot: ['Shoot: hold, and let go in the green', 'Square or Cross', 'Space or E', 'Right Shift or .'], steerRun: ['Steer. You never stop running', 'Left stick', 'W A S D', 'Arrows'], boing: ['Bounce higher: press as you land', 'Cross', 'Space', 'Right Shift'], bonk: ['Bonk', 'Cross, Square or R2', 'Space or E', 'Right Shift or .'], countUp: ['One more', 'Cross or up', 'Space or W', 'Right Shift or up arrow'], countDown: ['One less', 'Circle or down', 'Left Shift or S', 'Enter or down arrow'],
   pumpUp: ['Pump', 'Cross', 'Space', 'Right Shift'], knot: ['Tie it off', 'Circle or R1', 'Left Shift', 'Enter'], quick: ['Press at the right moment', 'Any button', 'Space, E or Left Shift', 'Right Shift, . or Enter'], dropSlab: ['Drop the slab', 'Cross', 'Space', 'Right Shift'],
   fakeArrow: ['Your secret arrow, and answers', 'D-pad', 'W A S D', 'Arrows'], fakePress: ['Count, hold, or say you have read it', 'Any button', 'Space, E or Left Shift', 'Right Shift, . or Enter'], fakeVote: ['Choose who to vote for, then vote', 'Left stick, then any button', 'A D, then Space', 'Arrows, then Right Shift'], secret: ['Your secret arrow', 'D-pad', 'W A S D', 'Arrows'], grab: ['In the dark, fox only: grab a bird', 'Any button', 'Space, E or Left Shift', 'Right Shift, . or Enter'],
   move: ['Move', 'Left stick', 'W A S D', 'Arrows'], roll: ['Roll', 'Left stick', 'W A S D', 'Arrows'], steer: ['Steer the glide', 'Left stick', 'W A S D', 'Arrows'],
@@ -342,6 +342,7 @@ export function createParty(ctx) {
   const season = createSeason({ ...folk, show, pickOne, btn, item, esc, humans: people, files: ctx.files, adopt: ctx.adopt, toast: ctx.toast, level: rivals, leave: () => begin(['hoops']),
     scene() { ctx.state('menu'); if (!(ctx.stage() instanceof LineupStage)) ctx.setStage(new LineupStage(looks())); },
     kick(job) {
+      if (job.contest) { const M = job.field(people()); field = M.birds; cup = newCup(save(), { players: crew(), level: worthOf(), own: true }, ['racks'], randomSeedName()); cup.season = season; cup.skill = 0.6; cup.arms = { 0: M.extra }; return tipOff(); }
       const hs = people(), V0 = job.sides(hs, (i) => kept[i]), begin = (V) => {
         if (!job.alone || hs.length > 1) kept = V.folk.map((p) => ({ side: p.side, lock: p.lock })); const D = court().dials; cup = newCup(save(), { players: crew(), level: worthOf(), own: true }, ['hoops'], randomSeedName()); cup.season = season; const M = job.field(hs, brains(D), V.folk); field = M.birds; M.deal.dials = D; cup.arms = { 0: { deal: M.deal } }; tipOff();
       }; if (job.alone && hs.length < 2) begin(V0); else sidesHere(sides, V0, { back: () => season.office(), start: begin });
