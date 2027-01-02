@@ -823,6 +823,7 @@ bd570485c2cedecd7bb8 21480 - data/previews/game-hoops.webp
 d880ad44e86caf7d1abd 16162 - data/previews/game-hotEgg.webp
 6b1c3363c6e7944c1417 14690 - data/previews/game-hotTiles.webp
 27aa517a12fc10245e58 12672 - data/previews/game-jail.webp
+a595091e3f7eda5c6260 20660 - data/previews/game-jams.webp
 07d137ea7e54fe5b66cf 15826 - data/previews/game-kingNest.webp
 21141456ce4451726f1d 26932 - data/previews/game-kingdom.webp
 6d20c1b57ca55015c0b3 17952 - data/previews/game-lies.webp
@@ -836,6 +837,7 @@ bd058ceefaa97be2f997 19992 - data/previews/game-paintPond.webp
 f9f351c74e30ba341045 26580 - data/previews/game-pump.webp
 14fcb09d07577a0ab96e 26842 - data/previews/game-quip.webp
 30d3ebc087e7c045304e 31604 - data/previews/game-quiz.webp
+4decf4d5b0e28a763664 25290 - data/previews/game-racks.webp
 185e9bdd5e75fb24d93f 23236 - data/previews/game-redLight.webp
 bde34f693bff3210edcf 17956 - data/previews/game-rollOut.webp
 676ebdd0a0ba5a504a50 23364 - data/previews/game-royale.webp
@@ -22857,7 +22859,7 @@ fd7a8fc745f4eed32a42 3111 - test/gfx-lands.js
 bd53a5175cb3b7c36eb4 2507 - test/gfx-look.js
 7c7b933dacdbf7002df3 2927 - test/gfx-moments.js
 67192d66c351788dbaed 6058 - test/gfx-motor.js
-6856d45104891296c624 9020 - test/gfx-previews.js
+bfc0ffbc601100c1a156 9031 - test/gfx-previews.js
 1605edc81519f5341a4a 2485 - test/gfx-quiz.js
 ba8e5f6d4536b997c979 2145 - test/gfx-turns.js
 e8577be006d96e350cfe 1446 - test/gfx-tv.js
