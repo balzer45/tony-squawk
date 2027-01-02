@@ -23021,7 +23021,7 @@ c3cb758e4f5afa063bca 12528 - test/update.test.mjs
 a02a6f8c86d4a3e08b66 3826 - test/venues.test.mjs
 3f6d70d3b9dd2f083971 2667 - test/voice-lines.js
 c03a7eb753c40e9d673a 4581 - test/voice-wait.test.mjs
-2dc2434ffdbf73ec866d 4642 - test/voices.test.mjs
+d57569729edf0e0cf9e4 4938 - test/voices.test.mjs
 e20b5bff59e3c089f614 8136 - test/voxforge.test.mjs
 da241757f398f82c09e6 3181 - test/war-check.js
 c1408dfed7eb562a8cb6 5000 - test/war.test.mjs
@@ -23053,7 +23053,7 @@ b4411950895b56520377 3388 - tools/quiz.mjs
 92cbe009bde4d40769c6 14037 - tools/resort.mjs
 e85eb3da56a4382ebba4 4622 - tools/sounds.mjs
 107631ec17bff91c63cf 5586 - tools/trivia.mjs
-8548907d702c866638cc 13802 - tools/voices.mjs
+9d8fa51cabceeca3561f 14157 - tools/voices.mjs
 8200a0407956bfc738a9 3732 - tools/worldmusic.py
 f21078f1f3536a416b3d 12589 - update.mjs
 05e7a233b8a8a8f7eb5b 23872 - voxforge.mjs
