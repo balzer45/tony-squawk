@@ -10,16 +10,17 @@ const NPM = 'https://registry.npmjs.org/';
 export const PACKAGES = [
   ['@wllama/wllama', '4.1.0', 'sha512-xth8DsL5/pxqZXf48TiY7Y+kRz/mmpxe8DMwuxeid8Mbzj5NoymuLVk4NpAlHxg2R8eD3bcFJv/IIVqGlF8HxQ==', { 'esm/index.js': 'wllama/index.js', 'esm/wasm/wllama.wasm': 'wllama/wllama.wasm', LICENCE: 'wllama/LICENCE.txt' }],
   ['@wllama/wllama-compat', '4.1.0', 'sha512-GeFY0QcMf96UJowP1vXGGT5Les1ImEKfZLTvu8lqB5BXjckXxW1F4DmuG4iV7tERR+UZ257cHqCjnt13wvGIAw==', { 'wasm/wllama.wasm': 'wllama/compat.wasm' }],
+  ['@wllama/wllama', '2.4.0', 'sha512-KuVHeTUXcqHF01d85q3nWaRSVLpszULNGjO+nx4cyZ8sBjZvKSMViWNCfcs/1w2bqjyegERJzWsrdQSHSEoSlQ==', { 'esm/index.js': 'lite/index.js', 'esm/single-thread/wllama.wasm': 'lite/single.wasm', 'esm/multi-thread/wllama.wasm': 'lite/multi.wasm', LICENCE: 'lite/LICENCE.txt' }],   // for an iPhone or iPad with an older Safari
   ['onnxruntime-web', '1.31.1', 'sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==', { 'dist/ort.wasm.min.mjs': 'ort/ort.wasm.min.mjs', 'dist/ort-wasm-simd-threaded.mjs': 'ort/ort-wasm-simd-threaded.mjs', 'dist/ort-wasm-simd-threaded.wasm': 'ort/ort-wasm-simd-threaded.wasm' }],
   ['@met4citizen/headtts', '2.0.0', 'sha512-fXLWOQ1lauv35YSJEI2/kzeGk4opO3BWOKZlgsNM70JWQab0MOEbhqDKdLZCcZ1bWb7nxMTNmmeOna6Wh+omrw==', { 'modules/language-en-us.mjs': 'reader/language-en-us.mjs', 'modules/language.mjs': 'reader/language.mjs', 'modules/utils.mjs': 'reader/utils.mjs', 'dictionaries/en-us.txt': 'reader/en-us.txt', LICENSE: 'reader/LICENSE.txt' }],
   ['kokoro-js', '1.2.1', 'sha512-oq0HZJWis3t8lERkMJh84WLU86dpYD0EuBPtqYnLlQzyFP1OkyBRDcweAqCfhNOpltyN9j/azp1H6uuC47gShw==', { 'voices/': 'voices/', LICENSE: 'voices/LICENSE.txt' }],
 ];
 export const NOTICE = `What is in this folder, and whose it is:
-wllama 4.1.0, llama.cpp for browsers: MIT, Xuan-Son Nguyen and the llama.cpp authors
+wllama 4.1.0 and 2.4.0, llama.cpp for browsers: MIT, Xuan-Son Nguyen and the llama.cpp authors
 ONNX Runtime Web 1.31.1: MIT, Microsoft
 HeadTTS 2.0.0, the reader: MIT, Mika Suominen; its dictionary is made from CMUdict: BSD, Carnegie Mellon University
 Kokoro-82M voices, from kokoro-js 1.2.1: Apache 2.0, hexgrad
-Fetched only if a player asks for them: Qwen3.5, Apache 2.0, Alibaba Cloud; Kokoro-82M, Apache 2.0, hexgrad
+Fetched only if a player asks for them: Qwen3.5, Apache 2.0, Alibaba Cloud; SmolLM2, Apache 2.0, Hugging Face; Kokoro-82M, Apache 2.0, hexgrad
 `;
 async function tarball([name, version, sha]) {
   const url = `${NPM}${name}/-/${name.split('/').pop()}-${version}.tgz`; let why;
