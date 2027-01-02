@@ -1,4 +1,4 @@
-# 0.178.3
+# 0.179.1
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -944,7 +944,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-5454f176776fb3b37c76 23 - data/version.json
+955b9592df4399c19eeb 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22103,9 +22103,9 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-8adc96691b5cbfc25ced 79411 - docs/5-roadmap.md
-76e18978ab665b276852 92299 - docs/6-party.md
-c8a1056dc117c159c133 11914 - docs/7-lan.md
+001b14647bc6e170f2f1 79890 - docs/5-roadmap.md
+5b4929d5527ebcd274f4 92723 - docs/6-party.md
+a149df1c72f01ee89f4c 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 f39f56ad3bcc5b6c475a 24997 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
@@ -22146,8 +22146,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-43dda9e43f229d3f8397 528 - package-lock.json
-6de2616088b7388a40d4 882 - package.json
+9972e413470c79be9b34 528 - package-lock.json
+0dd8af111c18acce4136 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22344,7 +22344,7 @@ c6a529c5d1b79f2a9530 14128 - src/net/camp.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
-88aafb5c03aed754f9ce 48685 - src/net/lan.js
+997a309934c2f5574e2e 48685 - src/net/lan.js
 a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
@@ -22362,7 +22362,7 @@ d70177aef4aeabed8f10 4825 - src/party/asked.js
 e84783a366db8d2c6190 32129 - src/party/boothTalk.js
 bae88e76e192d58c6fc0 13900 - src/party/brawl.js
 cfe16ef8d29e5ab4edb8 8106 - src/party/brawlSet.js
-0a607902dcd5524e8785 38167 - src/party/career.js
+6a7d8082457a3aec7e52 40704 - src/party/career.js
 2a34568e98da48f2c027 5575 - src/party/careerBadges.js
 bf432b464a139b11d7ec 17948 - src/party/careerFoe.js
 d80aa7ec42790bbd0e81 14308 - src/party/careerLife.js
@@ -22371,7 +22371,8 @@ bf5f26ae6be7034e1bab 7204 - src/party/careerLifeMenu.js
 2dbc68aa7a0b76510fc0 6781 - src/party/careerStars.js
 f13aa4e07921f3a0d3f6 15688 - src/party/careerStories.js
 77f988a12f8cdda383ac 6226 - src/party/careerStreet.js
-4d0c71f8035cfeb0de96 11549 - src/party/careerTalks.js
+ef52b44622826dfc2b4c 11601 - src/party/careerTalks.js
+cd8b4345e8fe351ca767 6010 - src/party/careerYears.js
 1049aa49988ef8537503 17569 - src/party/castleShots.js
 07962790235c2ace5a0c 40954 - src/party/castleShows.js
 5a991d4a3ae0acd937f2 8929 - src/party/chess/board.js
@@ -22437,9 +22438,9 @@ d59a8e7adb24287b757a 6080 - src/party/golfCaddy.js
 139d7bf9b4e786a4fd4c 9263 - src/party/golfHUD.js
 f2f1235053d8005d75a4 41572 - src/party/golfSet.js
 a6c46c4a11ba5d316a91 29128 - src/party/guns.js
-94cc826317ef4c4bf909 31972 - src/party/hoops.js
+11486f08fcda016a7b00 32304 - src/party/hoops.js
 82e52d7d72aa782deb10 7406 - src/party/hoopsBadges.js
-3826cc8854b52c58277b 7770 - src/party/hoopsBall.js
+3350827a89642770ce4b 7790 - src/party/hoopsBall.js
 f264ff1262abfe5bd9ee 4669 - src/party/hoopsBoard.js
 0410325875aeaff8c1dc 18509 - src/party/hoopsBody.js
 ab0f8c85ad32e9a94e8f 5846 - src/party/hoopsBuilds.js
@@ -22450,7 +22451,7 @@ f74a72e2581e88c7b1b6 1056 - src/party/hoopsClock.js
 d8591b7892f327fd9093 15347 - src/party/hoopsDrama.js
 f3590b4cb35812e0715b 2987 - src/party/hoopsFeel.js
 c656f9e0bee38d01acbd 31200 - src/party/hoopsFlair.js
-32c671e799fe5b72966e 67860 - src/party/hoopsGame.js
+fcf99f7c43d0efa696dc 68173 - src/party/hoopsGame.js
 90a11975a6822429f097 5708 - src/party/hoopsGym.js
 fd43ec6f0636370f0ae5 27839 - src/party/hoopsHUD.js
 9b1e7c401bc0e059d064 4010 - src/party/hoopsHustle.js
@@ -22796,7 +22797,7 @@ f62199128b82d79ecd0a 20244 - test/campaign.test.mjs
 8c17a6cddc13123f4001 5924 - test/career-foe.test.mjs
 706942a3503e10f3975e 5873 - test/career-life-sports.test.mjs
 edb506888e2f24e3586a 8261 - test/career-life.test.mjs
-8dd7901f9fd0c077a364 11162 - test/career.test.mjs
+bcbe594f10dc32c762bf 11986 - test/career.test.mjs
 181d43c93d63ccba4e1f 3578 - test/carmodel.test.mjs
 7a1fc232e88fde8110fe 12613 - test/castle-deck.test.mjs
 af6db76bd14dcc5cb574 17125 - test/castle.test.mjs
@@ -22890,7 +22891,7 @@ a9f380c23d962c976b67 7431 - test/hoops-body.test.mjs
 7adf15b01bdc1587d295 5378 - test/hoops-drama.test.mjs
 8728b5b1f597fd5306cd 6913 - test/hoops-feel.test.mjs
 786b1bbd6fd69d4dcc44 3354 - test/hoops-flair.test.mjs
-cdc61bf8467e71f2ab38 5717 - test/hoops-guard.test.mjs
+d49c9fcf5297960eee45 6610 - test/hoops-guard.test.mjs
 95a6a8b1972feb030435 7849 - test/hoops-league.test.mjs
 e8943dfd09d37dfd996f 11896 - test/hoops-motion.test.mjs
 16328950705dc517267e 20093 - test/hoops-moves.test.mjs
