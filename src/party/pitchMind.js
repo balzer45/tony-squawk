@@ -4,6 +4,10 @@ import { GW, MOODS, SHAPES, blocked, dir, dive, far, holder, having, inBox, keep
 import { autoswap, trick } from './pitchPads.js';
 
 const { hypot: hyp, abs, sign, min, max, exp, sin, cos, atan2 } = Math, minds = new WeakMap();
+/** Seconds a player's keeper may hold the ball in the hands before it goes out by itself. Nobody can take it off a keeper, so without this a match could be held still to the end. */
+export const KEEP = 8;
+/** And seconds the ball may stay on one spot before the nearest computer comes right up to it, whoever else is close. */
+export const STAND = 5;
 /** How fast a computer runs compared with a player: the easy ones jog. */
 export const legs = (b) => (b.human >= 0 ? 1 : 0.86 + 0.16 * b.skill);
 /** To where the head has decided to go. */
@@ -16,10 +20,12 @@ export function post(s, b, at = s.ball, ours = having(s) === b.team) {
 }
 export function think(s, dt) {
   let M = minds.get(s); if (!M) minds.set(s, (M = { at: -9, first: [null, null], second: [null, null], want: [null, null] })); if (s.time - M.at > 0.1 || s.play !== M.play) { M.at = s.time; M.play = s.play; duties(s, M); } autoswap(s);
+  const g = s.play === 'live' && s.ball.hand ? holder(s) : null; if (g && g.human >= 0 && !g.chg && g.held.hold > KEEP) { s.say(g, 'Held it too long', '#ffd21f'); release(s, g); }
+  const o = s.ball; if (s.play !== 'live' || !M.rest || hyp(o.x - M.rest.x, o.z - M.rest.z) > 2) M.rest = { x: o.x, z: o.z, t: s.time }; M.stale = s.time - M.rest.t > STAND;
   for (const b of s.birds) { if (b.out || (b.human >= 0 && !(b.seat === 0 && s.ball.by !== b.id && !(s.set?.k === 'pen' && s.pens)))) continue; if (b.seat === 0) { keeping(s, b, dt); if (s.ball.by !== b.id) continue; } if (b.stun > 0 || b.fallen > 0 || b.tk || b.dive) continue; if (s.play === 'live') { if (s.pens) continue; s.ball.by === b.id ? onBall(s, b, dt) : off(s, b, M, dt); } else if (s.play === 'dead') idle(s, b); else setWait(s, b); }
 }
 /** Who goes to the ball, and who stands behind them. */
-function duties(s, M) { const o = s.ball, h = holder(s); for (const t of [0, 1]) { const L = s.side[t].filter((b) => !b.out && b.seat && !(b.fallen > 0)); if (h && h.team === t) { M.first[t] = M.second[t] = null; continue; } const d = dir(s, t), val = h ? (b) => far(b, h) + ((b.x - h.x) * d > 0.5 ? 6 : 0) : (b) => reachAt(s, b).t * 9 + (b.id === o.to ? -4 : 0); const R = L.map((b) => [b, val(b) - (M.first[t] === b ? 0.8 : 0)]).sort((a, b) => a[1] - b[1]); M.first[t] = R[0]?.[0] ?? null; M.second[t] = R[1]?.[0] ?? null; } }
+function duties(s, M) { const o = s.ball, h = holder(s); for (const t of [0, 1]) { const L = s.side[t].filter((b) => !b.out && b.seat && !(b.fallen > 0) && !(M.stale && b.human >= 0)); if (h && h.team === t) { M.first[t] = M.second[t] = null; continue; } const d = dir(s, t), val = h ? (b) => far(b, h) + ((b.x - h.x) * d > 0.5 ? 6 : 0) : (b) => reachAt(s, b).t * 9 + (b.id === o.to ? -4 : 0); const R = L.map((b) => [b, val(b) - (M.first[t] === b ? 0.8 : 0)]).sort((a, b) => a[1] - b[1]); M.first[t] = R[0]?.[0] ?? null; M.second[t] = R[1]?.[0] ?? null; } }
 function idle(s, b) { if (b.joy > 0) { const e = s.after?.x ?? 0, who = s.ball.last >= 0 ? s.birds[s.ball.last] : b, z = sign(who.z || 1) * (s.F.HW - 4); go(b, e * 0.86 + (b.seat % 4) * 1.4, z + (b.seat % 3) * 1.5, b.id === who.id, 0.8); return; } const p = s.next ? post(s, b, s.next, s.next.team === b.team) : { x: b.x, z: b.z }; go(b, p.x, p.z, false, 1.5, 0.7); }
 function setWait(s, b) { const Q = s.set; if (Q.id === b.id) return; if (b.spot) go(b, b.spot.x, b.spot.z, false, 0.6); else { const p = post(s, b, Q, Q.team === b.team); go(b, p.x, p.z, false, 0.8); } }
 
@@ -30,7 +36,7 @@ function off(s, b, M, dt) {
     if (o.to === b.id || M.first[t] === b) { const q = reachAt(s, b, F.HL - abs(b.x) < 18 ? 3.2 : 2); go(b, q.x, q.z, true, 0.15); if (o.y > 2 && !ours) b.plan = null; if (ours && o.pass && q.t < 0.5 && !b.plan) first(s, b); return; }
     if (b.run && b.run.until > s.time) { go(b, b.run.x, b.run.z, true); return; }
   } else if (!ours) {
-    const e = -d, gx = e * F.HL; if (M.first[t] === b) return press(s, b, h, d, dt); const helped = s.help[t] > 0 || !s.side[t].some((q) => q.human >= 0 && !q.solo);
+    const e = -d, gx = e * F.HL; if (M.first[t] === b) return press(s, b, h, d, dt, M.stale); const helped = s.help[t] > 0 || !s.side[t].some((q) => q.human >= 0 && !q.solo);
     if (M.second[t] === b && far(b, h) < 24) { const u = helped ? 2.6 : 6; const [ux, uz] = to(h.x, h.z, gx, 0); go(b, h.x + ux * u + h.vx * 0.3, h.z + uz * u + h.vz * 0.3, far(b, h) > 9, 0.6); if (helped && far(b, o) < 1.7 && b.lost <= 0 && r.chance((0.25 + b.skill) * dt)) tackle(s, b, false); return; }
   }
   const P = post(s, b, o, ours); let { x, z } = P, fast = false;
@@ -48,8 +54,8 @@ function off(s, b, M, dt) {
 }
 const to = (x, z, X, Z) => { const d = hyp(X - x, Z - z) || 1; return [(X - x) / d, (Z - z) / d]; };
 /** Between the ball and the goal, close, and a foot in when it leaves the other's. */
-function press(s, b, h, d, dt) {
-  const o = s.ball, F = s.F, [ux, uz] = to(o.x, o.z, -d * F.HL, o.z * 0.35), D = far(b, h), hot = -h.x * d > F.HL - 28, lead = clamp(D / 14, 0, 0.7), gap = b.solo ? 1.2 : D > 5 ? 1.4 : 0.6 + 1.1 * (1 - b.skill), others = s.side[b.team].some((q) => q.human >= 0 && !q.solo && far(q, h) < 9) && !(s.help[b.team] > 0), g = others ? 4.5 : gap;
+function press(s, b, h, d, dt, stale) {
+  const o = s.ball, F = s.F, [ux, uz] = to(o.x, o.z, -d * F.HL, o.z * 0.35), D = far(b, h), hot = -h.x * d > F.HL - 28, lead = clamp(D / 14, 0, 0.7), gap = stale ? 0.5 : b.solo ? 1.2 : D > 5 ? 1.4 : 0.6 + 1.1 * (1 - b.skill), others = !stale && s.side[b.team].some((q) => q.human >= 0 && !q.solo && far(q, h) < 9) && !(s.help[b.team] > 0), g = others ? 4.5 : gap;
   go(b, h.x + h.vx * lead + ux * g, h.z + h.vz * lead + uz * g, D > 3.2 || hot || h.sprint, 0.15); if (o.hand) { go(b, h.x - d * -8, h.z * 0.6, false, 1); return; } if (others || b.lost > 0 || b.stun > 0) return; const n = far(b, o), side = (b.x - h.x) * sin(h.psi) + (b.z - h.z) * cos(h.psi) > -0.2; if (n < 1.9 && s.rng.chance((side ? 0.5 + 1.15 * b.skill : 0.35) * dt)) tackle(s, b, false); else if (n < 4 && n > 2 && h.sprint && s.rng.chance((hot && !inBox(s, h.x, h.z, b.team) ? 0.45 : 0.2) * dt)) tackle(s, b, true);
 }
 /** The ball is on its way: hit it straight away? */
