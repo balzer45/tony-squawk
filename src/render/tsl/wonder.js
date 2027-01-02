@@ -4,7 +4,7 @@
 // rock, dye, lamp, flesh, crust, mirror, bob, ring), and then the art style has its say. The core styles 0 to 7 are here in full; 8 and up
 // are skins.js's, which keep the GLSL material until that page is ported, exactly as the sky does.
 //   aW: u along, v up, kind, glow per vertex. The haze is the set's own, so a giant stands clear of it instead of being a grey shape.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, atan, length, dot, normalize, select, pow, attribute, varying, positionWorld, positionLocal, normalWorld, cameraPosition, uv, uniform, Discard, screenCoordinate, screenSize, texture } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, atan, length, dot, normalize, select, pow, attribute, varying, positionWorld, positionGeometry, normalWorld, cameraPosition, uv, uniform, Discard, screenCoordinate, screenSize, texture } from 'three/tsl';
 import { MeshStandardNodeMaterial, MeshBasicNodeMaterial, AdditiveBlending } from 'three/webgpu';
 import { shineNode } from './lit.js';
 import * as THREE from 'three';
@@ -111,10 +111,10 @@ export function veil(mode, { hue = 0, power = 1 } = {}) {
 export function portalGlow(body, { uTo, near = null, tun = null, rect = null } = {}) {
   // near is the pane's uNear: how much of the tunnel's picture shows through. Left as null, the pane is only its swirl, as the GLSL draws
   // it while there is no picture yet. tun and rect are the render target and the screen rectangle the tunnel was drawn in.
-  const m = new MeshBasicNodeMaterial({ transparent: !['rim', 'stones', 'pane'].includes(body), depthWrite: !(['beam', 'pane'].includes(body)), side: body === 'beam' ? 2 : 0, fog: false });
+  const m = new MeshBasicNodeMaterial({ transparent: !['rim', 'stones', 'pane'].includes(body), depthWrite: body !== 'beam', side: body === 'beam' ? 2 : 0, fog: false });
   if (body === 'beam') m.blending = AdditiveBlending;
-  const to = (x) => { const s = fract(x).mul(5).toVar(), i = s.floor().toInt().toVar(), j = select(i.equal(4), int(0), i.add(1)); return mix(uTo.element(i), uTo.element(j), smoothstep(0, 1, fract(x))); };
-  const vU = varying(uv(), 'vU'), vN = varying(normalWorld, 'vN'), vP = varying(positionWorld, 'vP'), vL = varying(positionLocal, 'vL');
+  const to = (x) => { const s = fract(x).mul(5).toVar(), i = s.floor().toInt().toVar(), j = select(i.equal(4), int(0), i.add(1)); return mix(uTo.element(i), uTo.element(j), smoothstep(0, 1, s.fract())); };
+  const vU = varying(uv(), 'vU'), vN = varying(normalWorld, 'vN'), vP = varying(positionWorld, 'vP'), vL = varying(positionGeometry, 'vL');
   const eye = normalize(cameraPosition.sub(vP));
   m.colorNode = Fn(() => {
     const at = TRIP.uTime;
