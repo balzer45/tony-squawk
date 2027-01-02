@@ -35,3 +35,11 @@ test('careers from before any of this open and go on, in a league and on tour', 
   const M = { id: 'a', name: 'Old Gus', n: 90 }; assert.ok(league('park', { mentor: M }).career.feathers > 600); assert.ok(tour('ten', { mentor: M }).career.feathers > 600);
 });
 test('whoever plays alone always has three answers', () => { for (const [id, W] of Object.entries(TOUR_TALKS)) assert.equal(W.say.length >= 3, true, id); });
+test('the goals of a game fit the place, differ, and change from game to game', () => {
+  for (const sport of Object.keys(SPORTS)) for (const pos of SPORTS[sport].hero) { const S = league(sport), seen = new Set(); K.hero(S).pos = pos;
+    for (S.day = 0; S.day < 40; S.day++) { const W = K.tonight(S); assert.equal(W, K.tonight(S), 'asked twice, the same goals'); assert.equal(W.length, 3); assert.equal(new Set(W.map((q) => q.k)).size, 3); assert.ok(W.filter((q) => q.max).length < 2); for (const q of W) { assert.ok(SPORTS[sport].cols.includes(q.k), `${sport} ${pos} ${q.k}`); assert.ok(!/%|undefined|NaN/.test(q.text)); seen.add(q.k); } } assert.ok(seen.size > 3, `${sport} ${pos}: ${seen.size}`); }
+  assert.ok(K.wishMet({ k: 'so', n: 0, max: 1 }, { so: 0 })); assert.ok(!K.wishMet({ k: 'so', n: 0, max: 1 }, { so: 1 })); assert.ok(K.wishMet({ k: 'h', n: 1 }, { h: 2 })); assert.ok(!K.wishMet({ k: 'h', n: 1 }, {})); assert.ok(K.wishMet({ k: 'so', n: 1, max: 1 }, { so: 3 }, 3), 'one strikeout in three innings is one'); assert.ok(!K.wishMet({ k: 'so', n: 1, max: 1 }, { so: 6 }, 3));
+});
+test('a coach leans towards a bird who is better than the others in that place', () => {
+  for (const sport of Object.keys(SPORTS)) { const S = league(sport), p = K.hero(S), low = K.due(S); for (const k of Object.keys(p.r)) p.r[k] = 99; assert.ok(K.due(S) > low, sport); assert.ok(low >= 40 && K.due(S) <= 70); }
+});

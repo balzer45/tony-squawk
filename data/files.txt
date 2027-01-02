@@ -1,4 +1,4 @@
-# 0.179.1
+# 0.180.0
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -944,7 +944,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-955b9592df4399c19eeb 23 - data/version.json
+bb12abd13eb19d6958b1 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22103,8 +22103,8 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-001b14647bc6e170f2f1 79890 - docs/5-roadmap.md
-5b4929d5527ebcd274f4 92723 - docs/6-party.md
+ae7fc74d77ba53ac33a5 80306 - docs/5-roadmap.md
+cc266cf7767cfbf9084f 92919 - docs/6-party.md
 a149df1c72f01ee89f4c 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 f39f56ad3bcc5b6c475a 24997 - docs/9-hangouts.md
@@ -22146,8 +22146,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-9972e413470c79be9b34 528 - package-lock.json
-0dd8af111c18acce4136 882 - package.json
+25704d899df2e2cb58ab 528 - package-lock.json
+409c4541561ad2df491d 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22372,7 +22372,7 @@ bf5f26ae6be7034e1bab 7204 - src/party/careerLifeMenu.js
 f13aa4e07921f3a0d3f6 15688 - src/party/careerStories.js
 77f988a12f8cdda383ac 6226 - src/party/careerStreet.js
 ef52b44622826dfc2b4c 11601 - src/party/careerTalks.js
-cd8b4345e8fe351ca767 6010 - src/party/careerYears.js
+1ac3716783b6443b429e 6203 - src/party/careerYears.js
 1049aa49988ef8537503 17569 - src/party/castleShots.js
 07962790235c2ace5a0c 40954 - src/party/castleShows.js
 5a991d4a3ae0acd937f2 8929 - src/party/chess/board.js
@@ -22546,13 +22546,13 @@ ef4a137a7f7c9fa77e26 12812 - src/party/sets.js
 23c7ae68a846d7b54fea 29171 - src/party/setups.js
 799e2e4930e3a2ccf101 7607 - src/party/sides.js
 d57cd576917fa4c07ed7 5722 - src/party/sportBuild.js
-6416ccd8bac99d9fd922 25643 - src/party/sportCareer.js
+af5dd0ee3abe47662edb 27675 - src/party/sportCareer.js
 aa464c1a28d11196f0b5 3844 - src/party/sportClubs.js
 2e382c27bb8e4adb6958 26187 - src/party/sportKinds.js
-054cde9cf2336b13956a 42746 - src/party/sportLeague.js
+59bb59c853fb4f2d27cd 42759 - src/party/sportLeague.js
 6a5ffb3ee64823d7becf 44986 - src/party/sportMenu.js
 7a8089a60969028cec55 12529 - src/party/sportRotation.js
-35d824a6eb582c794b60 8391 - src/party/sportTalks.js
+30073a48c596c8286179 8453 - src/party/sportTalks.js
 653fdca24608d94c5cfa 1951 - src/party/stats.js
 e0ceccfd8f5dcd459dc5 325 - src/party/tape.js
 7aa66bc441acfd91371a 1419 - src/party/teams.js
@@ -22795,7 +22795,7 @@ f62199128b82d79ecd0a 20244 - test/campaign.test.mjs
 5e5cbcc93054a3961e4f 6212 - test/car-feel.test.mjs
 8eb3973aedbbd115b63b 6532 - test/car-panel.test.mjs
 8c17a6cddc13123f4001 5924 - test/career-foe.test.mjs
-706942a3503e10f3975e 5873 - test/career-life-sports.test.mjs
+1817bfbaa80f06d91204 7283 - test/career-life-sports.test.mjs
 edb506888e2f24e3586a 8261 - test/career-life.test.mjs
 bcbe594f10dc32c762bf 11986 - test/career.test.mjs
 181d43c93d63ccba4e1f 3578 - test/carmodel.test.mjs

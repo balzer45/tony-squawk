@@ -91,7 +91,7 @@ export const came = (g) => Math.sign(g.us - g.them || (g.pk ? g.pk[0] - g.pk[1] 
 function enter(S, home, away, r, post) {
   const w = wonBy(r); [home, away].forEach((c, t) => { const T = S.clubs[c]; if (!post) { T.pf += r.score[t]; T.pa += r.score[1 - t]; if (w < 0) T.d++; else if (w === t) T.w++; else T.l++; } T.run = w < 0 ? 0 : w === t ? Math.max(1, T.run + 1) : Math.min(-1, T.run - 1); });
   for (const [id, q] of Object.entries(r.box)) { const p = S.birds[id]; if (!p) continue; const t = post ? (p.po ??= zero(kind(S))) : p.t; for (const k in q) if (k in t) t[k] += q[k]; }
-  if ([home, away].includes(S.club)) { const t = home === S.club ? 0 : 1, pk = r.pens ? { pk: [r.pens[t], r.pens[1 - t]] } : {}; S.log.unshift({ y: S.year, d: S.day, foe: t ? home : away, us: r.score[t], them: r.score[1 - t], home: !t, ...pk, ...(post ? { post: S.out.round } : {}), ...(r.real ? { real: 1 } : {}) }); S.log.length = Math.min(S.log.length, 170); S.last = { box: r.box, us: r.score[t], them: r.score[1 - t], foe: t ? home : away, real: !!r.real, post: !!post, ...pk }; }
+  if ([home, away].includes(S.club)) { const t = home === S.club ? 0 : 1, pk = r.pens ? { pk: [r.pens[t], r.pens[1 - t]] } : {}; S.log.unshift({ y: S.year, d: S.day, foe: t ? home : away, us: r.score[t], them: r.score[1 - t], home: !t, ...pk, ...(post ? { post: S.out.round } : {}), ...(r.real ? { real: 1 } : {}) }); S.log.length = Math.min(S.log.length, 170); S.last = { box: r.box, us: r.score[t], them: r.score[1 - t], foe: t ? home : away, real: !!r.real, k: r.k ?? 1, post: !!post, ...pk }; }
 }
 /** One day for everybody. real: what came of S.club's game when it was played on the field. */
 export function playDay(S, real = null) {
