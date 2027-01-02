@@ -54,7 +54,7 @@ export const YULE = {
 export function free(P, solids, x, z, r) {
   const hyp = Math.hypot; if (hyp(x, z) > P.r - r - 1 || solids.some((o) => (o.hz ? Math.abs(x - o.x) < o.hx + r && Math.abs(z - o.z) < o.hz + r : hyp(x - o.x, z - o.z) < o.hx + r))) return false;
   if ([P.pool, ...(P.waters ?? [])].some((o) => hyp(x - o[0], z - o[1]) < o[2] + r + 0.8) || [...P.ice, ...P.bounce, ...P.vents].some((o) => hyp(x - o[0], z - o[1]) < o[2] + r + 0.8) || Object.values(P.spots).some((o) => hyp(x - o[0], z - o[1]) < o[2] + r + 0.6)) return false;
-  if (hyp(x - P.start[0], z - P.start[1]) < r + 5 || (Math.abs(x - P.court[0]) < COURT_W / 2 + r + 0.8 && Math.abs(z - P.court[1]) < COURT_D / 2 + r + 0.8) || P.cabinets.some((c) => hyp(x - c.x, z - c.z) < r + 2.6) || P.fisher.some((o) => hyp(x - o[0], z - o[1]) < r + 2.4)) return false;
+  if (hyp(x - P.start[0], z - P.start[1]) < r + 5 || (Math.abs(x - P.court[0]) < COURT_W / 2 + r + 0.8 && Math.abs(z - P.court[1]) < COURT_D / 2 + r + 0.8) || P.fisher.some((o) => hyp(x - o[0], z - o[1]) < r + 2.4)) return false;
   if (P.districts.some((o) => hyp(x - o.x, z - o.z) < 14.5 + r)) return false;
   if (P.feathers.some((o) => hyp(x - o[0], z - o[2]) < r + 1) || P.shrimps.some((o) => hyp(x - (o.x ?? o[0]), z - (o.z ?? o[2])) < r + 1) || P.things.some((o) => o.x !== undefined && hyp(x - o.x, z - o.z) < r + (o.r ?? 2) + 1.5) || P.locals.some((o) => hyp(x - (o.x ?? 0), z - (o.z ?? 0)) < r + 1.5)) return false;
   return !P.paths.some(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return hyp(x - a - (c - a) * u, z - b - (d - b) * u) < r + 2.4; });
@@ -63,9 +63,9 @@ export function free(P, solids, x, z, r) {
 export function yuleSpots(P, solids, keep = []) {
   const out = [], all = [...solids, ...keep.map((n) => ({ x: n.x, z: n.z, hx: 0.8, hz: 0 }))], put = (x, z, r, h, k) => { out.push([x, z, r, h, k]); all.push({ x, z, hx: r, hz: 0 }); }, [sx, sz] = P.start;
   /* the tree: as near as it can be to a place well in view of whoever arrives */
-  const hidden = (x, z) => all.some((o) => { if (o.h < 2.6 || o.skin === 'lamp' || o.skin === 'cabinet') return false; const l = Math.hypot(x - sx, z - sz), u = ((o.x - sx) * (x - sx) + (o.z - sz) * (z - sz)) / l; return u > 0 && u < l && Math.abs((o.x - sx) * (z - sz) - (o.z - sz) * (x - sx)) / l < Math.max(o.hx, o.hz) + 1.2; });
+  const hidden = (x, z) => all.some((o) => { if (o.h < 2.6 || o.skin === 'lamp') return false; const l = Math.hypot(x - sx, z - sz), u = ((o.x - sx) * (x - sx) + (o.z - sz) * (z - sz)) / l; return u > 0 && u < l && Math.abs((o.x - sx) * (z - sz) - (o.z - sz) * (x - sx)) / l < Math.max(o.hx, o.hz) + 1.2; });
   let best = null; for (let a = -1.25; a <= 1.25; a += 0.12) for (let d = 13; d < 34; d += 1.5) { const x = sx + Math.sin(a) * d, z = sz + Math.cos(a) * d, m = Math.abs(a) * 9 + Math.abs(d - 19); if ((!best || m < best[0]) && free(P, all, x, z, 3) && !hidden(x, z)) best = [m, x, z]; } if (best) put(best[1], best[2], 2.6, 9, 'tree');
-  const many = P.city ? 12 : Math.round(9 + P.r / 9); for (let i = 0, n = 0; i < 600 && n < many; i++) { const u = (i * 0.618034) % 1, a = i * 2.399963, d = n < 9 ? 11 + u * 32 : 30 + u * (P.r - 34), x = Math.sin(a) * d, z = Math.cos(a) * d - (n < 9 ? 6 : 0); if (!free(P, all, x, z, 1.9)) continue; if (out.some((o) => o[4] !== 'tree' && Math.hypot(o[0] - x, o[1] - z) < 11)) continue; put(+x.toFixed(2), +z.toFixed(2), 1.35, 1.9, n % 2); n++; }
+  const many = P.id === 'edge' ? 12 : Math.round(9 + P.r / 9); for (let i = 0, n = 0; i < 600 && n < many; i++) { const u = (i * 0.618034) % 1, a = i * 2.399963, d = n < 9 ? 11 + u * 32 : 30 + u * (P.r - 34), x = Math.sin(a) * d, z = Math.cos(a) * d - (n < 9 ? 6 : 0); if (!free(P, all, x, z, 1.9)) continue; if (out.some((o) => o[4] !== 'tree' && Math.hypot(o[0] - x, o[1] - z) < 11)) continue; put(+x.toFixed(2), +z.toFixed(2), 1.35, 1.9, n % 2); n++; }
   return out;
 }
 /** Strings of lights from lamp to lamp. */

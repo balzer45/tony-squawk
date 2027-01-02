@@ -68,7 +68,7 @@ const cannon = {
 };
 
 // ---------- 3. The Backlot: Stage Nine, where you are the monster
-export const FILM = { z: 400, half: 43, gate: [-6, 34] }, BLOCKS = [];
+export const FILM = { z: 1200, half: 43, gate: [-6, 34] }, BLOCKS = [];
 for (let i = 0; i < 49; i++) { const x = ((i % 7) - 3) * 11, z = (Math.floor(i / 7) - 3) * 11; if (hyp(x, z) < 6 || rnd(i + 0.2) < 0.12) continue; const tall = rnd(i) ** 1.6 * 7 + 2.4 + max(0, 4 - hyp(x, z) / 9); BLOCKS.push({ x: x + (rnd(i + 0.3) - 0.5) * 1.6, z: FILM.z + z + (rnd(i + 0.6) - 0.5) * 1.6, w: 1.9 + rnd(i + 0.8) * 1.2, d: 1.9 + rnd(i + 0.9) * 1.2, h: tall, hp: Math.round(40 + tall * 9), hue: i % 6 }); }
 export const BOSS_H = 11, SCENES = ['Scene one: flatten the city', 'Scene two: the army arrives', 'Scene three: the rival monster'];
 const onSet = (s) => s.birds.filter((b) => b.act?.id === 'lagoon'), blockAt = (s, x, z, m) => BLOCKS.findIndex((o, i) => s.fun?.hp?.[i] > 0 && abs(x - o.x) < o.w + m && abs(z - o.z) < o.d + m);

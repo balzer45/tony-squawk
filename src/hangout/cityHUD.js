@@ -2,7 +2,7 @@
 import { clamp } from '../core/math.js';
 import { TIERS } from '../ui/HUD.js';
 import { whereAt } from './city.js';
-import { SEA, paintCity } from './cityPic.js';
+import { around, paintCity } from './cityPic.js';
 import { badge, matesOf, onRim, peopleOf } from './mapPeople.js';
 
 const INK = '#2a0d3f', CREAM = '#fff3d1';
@@ -11,7 +11,7 @@ export function crewOnMap(g, S, b, known, cx, cy, r, k, time, here, put) {
   const L = [...peopleOf(S, known), ...matesOf(S, b)], rim = new Set(onRim(L.filter((o) => Math.hypot(...put(o.x, o.z)) > r - 9 * k), ...here)), beat = (time * 0.7) % 1; for (const o of L) { let [px, py] = put(o.x, o.z); const d = Math.hypot(px, py), most = r - 9 * k, out = d > most; if (out && !rim.has(o)) continue; if (out) { px *= most / d; py *= most / d; } badge(g, o, cx + px, cy + py, (out ? 7 : 9) * k, beat); }
 }
 export function cityMap(H, S, b, view, x, y, k, guide, time, known = []) {
-  const g = H.g, r = 74 * k, cx = x + r, cy = y - r, z = (r / 190) * (b.race ? 0.8 : 1.15); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = SEA; g.fill(); g.lineWidth = 5 * k; g.strokeStyle = INK; g.stroke(); g.clip(); g.translate(cx, cy); g.rotate(view.view); g.scale(z, z); g.translate(view.x, view.z); paintCity(g, S, b, view, k / z, { near: [view.x, view.z, r / z + 12], guide, time }); g.restore();   // what is ahead is up
+  const g = H.g, r = 74 * k, cx = x + r, cy = y - r, z = (r / 190) * (b.race ? 0.8 : 1.15); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = around(); g.fill(); g.lineWidth = 5 * k; g.strokeStyle = INK; g.stroke(); g.clip(); g.translate(cx, cy); g.rotate(view.view); g.scale(z, z); g.translate(view.x, view.z); paintCity(g, S, b, view, k / z, { near: [view.x, view.z, r / z + 12], guide, time }); g.restore();   // what is ahead is up
   // home, always on the rim when it is out of sight
   const a = Math.atan2(-view.x, -view.z) - view.view, far = Math.hypot(view.x, view.z), d = Math.min(far * z, r - 8 * k), hx = cx - Math.sin(a) * d, hy = cy - Math.cos(a) * d; g.fillStyle = '#ff3f97'; g.strokeStyle = CREAM; g.lineWidth = 2 * k; g.beginPath(); g.arc(hx, hy, 5.5 * k, 0, 7); g.fill(); g.stroke();
   { const c = Math.cos(view.view), s = Math.sin(view.view); crewOnMap(g, S, b, known, cx, cy, r, k, time, [view.x, view.z], (px, pz) => { const u = -(px - view.x) * z, v = -(pz - view.z) * z; return [u * c - v * s, u * s + v * c]; }); } g.strokeStyle = CREAM; g.lineWidth = 2 * k;

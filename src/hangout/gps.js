@@ -2,7 +2,7 @@
 //   A route: { pts: [[x, z]...], len, turns: [{ at, x, z, way: 'left' | 'right', street }], to: [x, z] }. at: metres from the start. to: the flag itself, which may stand off the street.
 import { COLS, HALF, PITCH, ROWS, X0, Z0, deckUnder, sideStreet, streetName, upStreet } from './city.js';
 
-const hyp = Math.hypot, COLSN = COLS + 1, id = (i, j) => (j - Z0) * COLSN + (i - X0), TURN = 26, BACK = 90;
+const hyp = Math.hypot, id = (i, j) => (j - Z0) * (COLS + 1) + (i - X0), TURN = 26, BACK = 90;
 const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 /** Is there a street from crossing i, j in direction w? */
 const open = (i, j, w) => (w === 0 ? upStreet(i, j) : w === 2 ? upStreet(i, j - 1) : w === 1 ? sideStreet(i, j) : sideStreet(i - 1, j)) && i + WAYS[w][0] >= X0 && i + WAYS[w][0] <= X0 + COLS && j + WAYS[w][1] >= Z0 && j + WAYS[w][1] <= Z0 + ROWS;
@@ -25,7 +25,7 @@ export function route(from, to) {
     if (i === T.i && j === T.j) end(c + T.u + (w === T.w ? 0 : w === T.w + 2 ? 400 : TURN), k); if (i === T.i + WAYS[T.w][0] && j === T.j + WAYS[T.w][1]) end(c + PITCH - T.u + (w === T.w + 2 ? 0 : w === T.w ? 400 : TURN), k);
     for (let n = 0; n < 4; n++) if (n !== (w + 2) % 4 && open(i, j, n)) push(i + WAYS[n][0], j + WAYS[n][1], n, c + PITCH + (n === w ? 0 : TURN), k);
   }
-  if (!best) return null; const cross = []; for (let k = best.k; k !== null && k !== undefined; k = came.get(k)) { const n = Math.floor(k / 4); cross.unshift([((n % COLSN) + X0) * PITCH, (Math.floor(n / COLSN) + Z0) * PITCH]); }
+  if (!best) return null; const cross = []; for (let k = best.k; k !== null && k !== undefined; k = came.get(k)) { const n = Math.floor(k / 4); cross.unshift([((n % (COLS + 1)) + X0) * PITCH, (Math.floor(n / (COLS + 1)) + Z0) * PITCH]); }
   const all = [...first, [S.x, S.z], ...cross, [T.x, T.z]], pts = []; for (const p of all) { const q = pts.at(-1); if (q && hyp(p[0] - q[0], p[1] - q[1]) < 0.5) continue; const o = pts.at(-2); if (o && Math.abs((q[0] - o[0]) * (p[1] - q[1]) - (q[1] - o[1]) * (p[0] - q[0])) < 1e-6 && (q[0] - o[0]) * (p[0] - q[0]) + (q[1] - o[1]) * (p[1] - q[1]) > 0) pts[pts.length - 1] = p; else pts.push(p); }
   const turns = []; let len = 0; for (let k = 1; k < pts.length; k++) { const [a, b, c] = [pts[k - 1], pts[k], pts[k + 1]], l = hyp(b[0] - a[0], b[1] - a[1]); len += l; if (!c) continue; const h = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], m = hyp(c[0] - b[0], c[1] - b[1]), n = [(c[0] - b[0]) / m, (c[1] - b[1]) / m], s = side(h, n); if (Math.abs(s) > 0.5) turns.push({ at: len, x: b[0], z: b[1], way: s > 0 ? 'right' : 'left', street: streetName(b[0] + n[0] * 20, b[1] + n[1] * 20) }); }
   return { pts, len, turns, to: [...to] };

@@ -9,10 +9,10 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as THREE from 'three';
 import { BOWL, PITCH, RUNWAY, HALF } from '../../hangout/city.js';
 /** The order of the ground codes in citySet.js's picture: index + 1 is the code of a cell, so this module reads the same picture. */
-const CODES = ['t', 'm', 'o', 'v', 'b', 'h', 'i', 'q', 'c', 'a', 's', 'f', 'P', 'k', 'g', 'e', 'x', 'y', 'w', 'n', 'r', 'l', 'p', 'M', 'A', 'B', 'C', 'D', 'G', '~'];
+const CODES = ['t', 'm', 'o', 'v', 'b', 'h', 'i', 'q', 'c', 'a', 's', 'f', 'P', 'k', 'g', 'e', 'x', 'y', 'w', 'n', 'r', 'l', 'p', 'M', 'A', 'B', 'C', 'D', 'G', '~', 'z', 'u', 'J', 'H'];
 
-/** The cell picture the ground reads, and the inks in the picture's order. Put in by citySet.js, which makes both for the GLSL already. */
-export const MAPS = { cells: null, inks: null };
+/** The cell picture the ground reads, the inks in the picture's order, the pavement and the tar. edge: whether this is the one world with a sea around it. Put in by citySet.js, which makes both for the GLSL already. */
+export const MAPS = { cells: null, inks: null, walk: new THREE.Color(0.86, 0.80, 0.84), tar: new THREE.Color(0.205, 0.175, 0.275), edge: true };
 /** The city's clock, written each frame beside the GLSL's, so the water laps and the stream flows at one rate on both backends. */
 /** A number the game writes each frame, read in the shader as a uniform: a plain { value } is not a node. */
 export const CLOCK = uniform(0, 'float');
@@ -28,10 +28,10 @@ const every = Fn(([u, stepW, on]) => { const w = fw(u), p = abs(u.mod(stepW).sub
 export function groundMaterial() {
   const m = new MeshStandardNodeMaterial({ roughness: 0.95 }), wet = float(0).toVar(), vG = varying(positionWorld, 'vG').xz;
   const cells = MAPS.cells, inks = uniformArray(MAPS.inks ?? [new THREE.Color('#888888')], 'color'), cellAt = (c) => texture(cells, c.add(32.5).div(64));
-  const ink = Fn(() => {
+  const tone = (c) => vec3(c.r, c.g, c.b), ink = Fn(() => {
     const g = vG.div(PITCH), line = floor(g.add(0.5)), cell = floor(g), d = abs(vG.sub(line.mul(PITCH)));
     const here = cellAt(cell), up = cellAt(vec2(line.x, cell.y)).r, side = cellAt(vec2(cell.x, line.y)).g, code = here.b.mul(255).add(0.5).toInt().toVar(), out = vec3(0).toVar(), far = float(99).toVar();
-    If(code.equal(0).and(vG.y.lessThan(-930).or(vG.x.greaterThan(500))), () => { code.assign(BAY); });
+    if (MAPS.edge) If(code.equal(0).and(vG.y.lessThan(-930).or(vG.x.greaterThan(500))), () => { code.assign(BAY); });
     // The bay and the salt flats, with the swell that runs along the coast.
     If(code.equal(BAY).or(code.equal(LAND)), () => {
       If(code.equal(BAY), () => {
@@ -61,13 +61,13 @@ export function groundMaterial() {
     const walk = max(upTo(dx, select(up.lessThan(0.8), float(8.2), float(11.6))), upTo(dz, select(side.lessThan(0.8), float(8.2), float(11.6))));
     wet.mulAssign(float(1).sub(walk));
     const slab = max(every(vG.x, 2.4, 0.1), every(vG.y, 2.4, 0.1));
-    out.assign(mix(out, vec3(0.86, 0.80, 0.84).mul(float(1).sub(slab.mul(0.10))), select(code.equal(0), float(0), walk)));
+    out.assign(mix(out, tone(MAPS.walk).mul(float(1).sub(slab.mul(0.10))), select(code.equal(0), float(0), walk)));
     const a = upTo(dx, HALF), b = upTo(dz, HALF), road = max(a, b), curb = max(band(dx, HALF, 7.45), band(dz, HALF, 7.45));
     out.assign(mix(out, vec3(0.98, 0.94, 0.86), curb.mul(float(1).sub(road))));
     const ox = a.mul(step(8, dz)), oz = b.mul(step(8, dx)), lines = ox.mul(band(dx, 6.35, 6.6)).add(oz.mul(band(dz, 6.35, 6.6)));
     const dash = ox.mul(step(12.5, dz)).mul(upTo(dx, 0.16)).mul(every(vG.y, 6, 3)).add(oz.mul(step(12.5, dx)).mul(upTo(dz, 0.16)).mul(every(vG.x, 6, 3)));
     const zebra = ox.mul(band(dz, 8.4, 11.6)).mul(every(vG.x, 1.5, 0.75)).mul(step(dz, 20)).add(oz.mul(band(dx, 8.4, 11.6)).mul(every(vG.y, 1.5, 0.75)).mul(step(dx, 20)));
-    out.assign(mix(out, vec3(0.205, 0.175, 0.275), road)); out.assign(mix(out, vec3(1, 0.95, 0.86), clamp(lines.add(zebra), 0, 1).mul(0.92))); out.assign(mix(out, vec3(1, 0.76, 0.12), clamp(dash, 0, 1)));
+    out.assign(mix(out, tone(MAPS.tar), road)); out.assign(mix(out, vec3(1, 0.95, 0.86), clamp(lines.add(zebra), 0, 1).mul(0.92))); out.assign(mix(out, vec3(1, 0.76, 0.12), clamp(dash, 0, 1)));
     // The runway, with its centre line and its bars.
     const rw = vec2(abs(vG.x.sub((RUNWAY.x0 + RUNWAY.x1) / 2)), abs(vG.y.sub(RUNWAY.z))), strip = upTo(rw.x, (RUNWAY.x1 - RUNWAY.x0) / 2).mul(upTo(rw.y, RUNWAY.w));
     out.assign(mix(out, vec3(0.24, 0.22, 0.31), strip));
@@ -93,10 +93,11 @@ export function wallMaterial() {
   const windowState = () => {
     const x = abs(vNo.x).greaterThan(0.5), u = select(x, vB.z, vB.x), wide = select(x, vS.z, vS.x), y = vB.y.add(vS.y.mul(0.5));
     const gap = select(vK.x.greaterThan(1.5), vec2(4.2, 4.4), select(vK.x.greaterThan(0.5), vec2(3.0, 3.4), vec2(3.2, 3.6))).toVar();
-    gap.x.assign(wide.div(max(float(1), floor(wide.div(gap.x)))));
+    gap.x.assign(wide.div(max(float(1), floor(wide.div(gap.x).add(0.01)))));
     const q = vec2(u.add(wide.mul(0.5)), y.sub(0.4)).div(gap), id = floor(q), f = fract(q), w = fwidth(q);
     const side = select(vNo.x.add(vNo.z).greaterThan(0), float(13), float(-13));
-    const h = hsh(id.add(vK.y.mul(7)).add(select(x, float(31), float(0))).add(side));
+    // the seed of a building comes in through the corners, a hair off, and so does its width: rounded, or every dot of a window picks its own light
+    const h = hsh(id.add(floor(vK.y.add(0.5)).mul(7)).add(select(x, float(31), float(0))).add(side));
     const hole = select(vK.x.greaterThan(0.5), vec2(0.27, 0.26), vec2(0.14, 0.2));
     const e = smoothstep(hole.sub(w), hole.add(w), f).mul(float(1).sub(smoothstep(float(1).sub(hole).sub(w), float(1).sub(hole).add(w), f)));
     const near = clamp(float(1.4).sub(max(w.x, w.y).mul(2.2)), 0, 1), area = float(1).sub(hole.x.mul(2)).mul(float(1).sub(hole.y.mul(2)));
