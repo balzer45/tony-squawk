@@ -27,6 +27,9 @@ const QUAD_UV = uvNode();
  *  for every target would build a shader for every target. */
 export function picture() {
   const t = new THREE.Texture(), node = texture(t, QUAD_UV);
+  // Two pictures that hold the same texture on the day the shader is built would be made into one by three, for good: after a race in a style
+  // without glow, the glow's place held the scene itself, and every later race was too bright and had no glow at all.
+  node.mergeable = false;
   return { node, get value() { return node.value; }, set value(v) { node.value = v ?? t; } };
 }
 /** A number a pass reads, written by the game each frame. */

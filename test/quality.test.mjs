@@ -71,3 +71,10 @@ test('views side by side take each light step together, and one over another wai
   log.length = 0; setQuality(PRESETS.low); assert.deepEqual(f.extras(half, taste, 'scene', () => true), [{ shade: null, glow: null }, { shade: null, glow: null }]); assert.equal(log.length, 0); setQuality(PRESETS.high);
 });
 test('shiny things pick up the sky of their place without a slip when there is none yet', () => { const m = shine(new THREE.MeshStandardMaterial(), 0.4); assert.equal(m.envMapIntensity, 0.4); assert.ok('GLOSS_ONLY' in m.defines); m.dispose(); });
+test('the GLSL side leaves the sky\'s brightness out of a marked material, whatever patch it is given', () => {
+  const made = (m) => { const s = { vertexShader: '', fragmentShader: '#include <lights_fragment_maps>' }; m.onBeforeCompile(s); return s.fragmentShader; }, guarded = /#ifndef GLOSS_ONLY\n.*getIBLIrradiance.*\n#endif/;
+  const m = shine(new THREE.MeshStandardMaterial()); assert.match(made(m), guarded);
+  let ran = 0; m.onBeforeCompile = () => { ran++; }; const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was(s, r); ran++; };
+  assert.match(made(m), guarded); assert.equal(ran, 2, 'a patch may call the one before it');
+  const other = shine(new THREE.MeshStandardMaterial()); other.onBeforeCompile = () => { void 'another'; }; assert.notEqual(other.onBeforeCompile.toString(), m.onBeforeCompile.toString(), 'two patches still read as two');
+});
