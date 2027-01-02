@@ -183,6 +183,7 @@
 | 177. 0.171.1: Rex reads every fact | The 306 facts of Flamin' Liars that Rex babbled are recorded with ElevenLabs, so no question of his falls back to babble any more. The list of recordings keeps every older one. | `node tools/voices.mjs --plan` finds nothing left to record; all 306 files decode, and their pitch, loudness and pace lie close to his older lines |
 | 178. 0.172.0: an open world for every chapter | The nine hangouts before the Edge each stand in the middle of an open world now, from 8 by 8 blocks at The Lily Pad to 20 by 20 at Lighthouse Point, in the look and colors of the place: streets, race mode, homes to walk into, shops, traffic, police, 75 to 762 birds with a day of their own, street races, a little map, a big map and the spoken guide. Every minigame that is open by then has a building in each (10 buildings in chapter 1, all 32 from chapter 5 on), and all arcade machines are gone, also from the Edge. Friends and nemeses are made and met in every world. Old saves keep their jobs, shrimps and bonds. Lit windows no longer sparkle dot by dot. Everybody in a LAN room needs this version. | `test/worlds.test.mjs`, `test/hangouts.test.mjs`, `test/trouble.test.mjs`, `test/hang-acts.test.mjs`; all ten worlds looked at in the browser, with one, two and four players |
 | 179. 0.172.1: The board test waits for a real winner | A short basketball match that is level goes on until the next basket, and about one in thirty lasts longer than 200 seconds. The game was right and the test was too impatient: it now allows 600 seconds, and past 200 only a level overtime may still be going. No rule changed. | `test/board.test.mjs` |
+| 180. 0.173.0: light bar of the DualSense | The light bar glows in the body color of its player's flamingo, by cable and Bluetooth, in the same message as the trigger effects, which stay as they were (`src/input/dualsense.js`). A switch of its own, **DualSense light in your color**, in the options. With several pads, trigger effects and light now stay with the right player when seats are swapped. Only a pretend controller has been tried: a real one is still to do. | `test/triggers.test.mjs`; the running game with two pretend DualSense pads and an Xbox pad |
 
 ## Next
 
@@ -193,7 +194,7 @@
 - Minigame rules are tuned against computer players only. Watch which ones people ask to play again.
 - Done when new players finish a first cup without help and still get beaten in league 4.
 
-**DualSense extras.** The light bar in the player's colour, through the same door as the trigger effects.
+**DualSense extras.** The light bar is built (see the table above) but has not met a real controller. Look at it by cable and over Bluetooth, and check that the colors look right. Fine haptics are not used.
 
 **More true shortcuts.** One road has one (row 176). The word `/SHORTCUT` in a share code already looks for room on any circuit, but only the Lucky Strip one has been looked at. Once it feels right: pick roads for more worlds, and decide whether the campaign gets any.
 
