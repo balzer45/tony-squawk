@@ -82,9 +82,11 @@ function converse(s, b, n, c, who, C, inp = {}) { b.talk = { n, c, who, lines: C
 const spotOf = (n) => ({ x: n.x, y: n.y, z: n.z, name: n.name });
 /** Somebody out in the city is stopped. With friends and nemeses switched on that is a real talk, otherwise one line in passing. */
 function stopped(s, b, i, inp) { const C = s.hail?.(i, b); if (!C) return greet(s, b, i); const q = lifeOf(s, i, {}); if (!upset(s, i, 'chat', { a: Math.atan2(b.x - q.x, b.z - q.z), quiet: true })) return; s.wild[i].say = null; converse(s, b, -1, i, { x: q.x, y: 0, z: q.z, name: theFolk()[i].name }, C, inp); }
-/** What you say back: up and down to choose, then the button. */
+/** A cursor says which answer it is on by its number, as an input between 0 and 1: (number + 1) times this. 0 means no cursor. */
+export const ROW = 1 / 20;
+/** What you say back: up and down to choose, or a cursor on the answer itself, then the button. */
 function choosing(s, b, inp, dt, sure) {
-  const T = b.talk, y = inp.du ? 1 : inp.dd ? -1 : inp.my ?? 0, way = y > 0.5 ? -1 : y < -0.5 ? 1 : 0, n = T.ask.length; if (way !== T.way) { T.way = way; T.hold = 0.4; if (way) { T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); } } else if (way && (T.hold -= dt) < 0) { T.hold = 0.15; T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); }
+  const T = b.talk, y = inp.du ? 1 : inp.dd ? -1 : inp.my ?? 0, way = y > 0.5 ? -1 : y < -0.5 ? 1 : 0, n = T.ask.length, at = Math.round((inp.at ?? 0) / ROW) - 1; if (at >= 0 && at < n) { T.way = 0; if (at !== T.pick) { T.pick = at; s.tell(b, 'flip'); } } else if (way !== T.way) { T.way = way; T.hold = 0.4; if (way) { T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); } } else if (way && (T.hold -= dt) < 0) { T.hold = 0.15; T.pick = (T.pick + way + n) % n; s.tell(b, 'flip'); }
   if (!sure || T.t < 0.35) return; if (T.ask[T.pick][0] === 'chat') { T.typing = true; T.t = 0; return; } said(s, b, s.reply?.(T.bond.id, T.ask[T.pick][0], b));
 }
 /** The next words of a talk. C: what bonds.js made of it. */
