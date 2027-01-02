@@ -1,12 +1,13 @@
-// The ten hangouts, one per chapter: where everything stands. Plain data, so the rules can be tested without a screen. Metres; you arrive at `start` facing +z. The shops, the board, the court and the arcade are placed by plans.js.
+// The ten hangouts, one per chapter: where everything stands. Plain data, so the rules can be tested without a screen. Metres; you arrive at `start` facing +z. The shops, the board and the court are placed by plans.js.
 //   solids: [skin, x, z, half width or radius, half depth (0 = round), height, options]. Tops you can reach are walkable.
 //   bounce: [x, z, radius, height, throw]   ice: [x, z, radius]   vents: [x, z, radius, lift height]   water: [x, z, radius]
 //   feathers: [x, y, z], five to find. spots: what you can use.
-//   court: a half court whose hoop stands over the painted key at its outer edge and faces the camp. fisher: [x, z], who buys fish, and [x, z], the counter. games: which party games stand in the arcade.
+//   court: a half court whose hoop stands over the painted key at its outer edge and faces the camp. fisher: [x, z], who buys fish, and [x, z], the counter. games: which party games are open here; each has its building in the streets around (venues.js).
+import { EDGE, useWorld } from './cityGrid.js';
 import { grow } from './grow.js';
 import { PLANS } from './plans.js';
 export const R = 46, COURT_W = 13, COURT_D = 12.4;
-/** Everything the arcades ever got, which is what every town on the road has. */
+/** Every game there is a building for, which is what every town on the road has. */
 const EVERY = ['hoops', 'fishing', 'hotEgg', 'bumperNest', 'rollOut', 'flamingoal', 'danceOff', 'shrimpStorm', 'paintPond', 'golf', 'baseball', 'tennis', 'soccer', 'longShot', 'kingNest', 'hotTiles', 'skipBeak', 'brawl', 'ops', 'royale', 'decathlon', 'flootball', 'flockcar', 'formula', 'quiz', 'kingdom'];
 export const PLACES = [
   { id: 'pond', name: 'The Lily Pad', sub: 'Nana\'s end of the water', biome: 'boardwalk', style: 'liquid', land: ['#57b86a', '#4da860'], water: ['#1a8fb0', '#38bcc4', '#a8f0e4'], tint: { ink: ['#ff8fb8', '#ff5a9e', '#8a5cff', '#1fc7b6', '#ffd34d'], horizon: '#ffb08a' },
@@ -65,24 +66,22 @@ export const PLACES = [
     solids: [['lighthouse', -16, 17, 3.2, 0, 17], ['searock', -9.4, 14.6, 1.7, 0, 1.4], ['searock', -8.4, 19, 1.7, 0, 2.8], ['searock', -10.4, 23.4, 1.7, 0, 4.2], ['searock', -15, 25.4, 2, 0, 5.6], ['boat', -27, 6, 2, 3.8, 1.5], 
       ['jetty', 0, 33.8, 3.6, 2, 3]],
     bounce: [[26.6, -18, 1.9, 0.6, 14]], ice: [], vents: [[26, 25, 1.9, 9]], feathers: [[-15, 6.8, 25.4], [-27, 2.7, 6], [26, 9.4, 25], [26.6, 6.2, -18], [-22.6, 1.2, 17]] },
-  { id: 'edge', city: true, name: 'The Edge of the Map', sub: 'Here be everybody', biome: 'salt', style: 'space', land: ['#ecdcb0', '#e6d5a6'], water: ['#2f8fb8', '#6fd0e0', '#ffffff'], rim: '#a8683a', tint: { horizon: '#5b2a7d' },
+  { id: 'edge', name: 'The Edge of the Map', sub: 'Here be everybody', biome: 'salt', style: 'space', land: ['#ecdcb0', '#e6d5a6'], water: ['#2f8fb8', '#6fd0e0', '#ffffff'], rim: '#a8683a', tint: { horizon: '#5b2a7d' },
     fisher: [[2.6, -0.5], [5.2, -0.5]], games: EVERY,
     pool: [0, 13, 10.5], shop: 'The Contessa\'s trunk', tuner: 'Nana\'s caravan',
     solids: [['fold', -14, 25.5, 2.3, 0, 1.4], ['fold', -8.8, 28, 2, 0, 2.9], ['fold', -3.2, 29.5, 1.9, 0, 4.4, { from: 3.2 }], ['fold', 2.8, 29.8, 1.9, 0, 5.9, { from: 4.7 }], ['pin', 8.8, 28.6, 2, 0, 7.4, { from: 6.4 }], ['serpent', -23, 14, 3, 0, 6], ['compass', 21, 14, 4.6, 0, 0.6], ['table', -8.4, 1, 3.6, 1, 1],
       ['tent', -27.6, 3, 2.4, 0, 3.6], ['tent', 27.6, 3, 2.4, 0, 3.6], ['dragonnest', 17.5, 33.4, 3.8, 2.6, 4]],
     bounce: [], ice: [], vents: [[25, 24, 1.9, 10], [-28.5, 22, 1.9, 9]], feathers: [[8.8, 8.8, 28.6], [25, 10.4, 24], [-28.5, 9.4, 22], [21, 1.8, 14], [-23, 1.2, 9.4]] },
 ];
-/** The one cabinet in every arcade that holds all the short minigames. */
-export const SPECIALS = 'minis';
-/** Puts the shops, the board, the court, the arcade and the small things where this place's own plan wants them. */
+/** Puts the shops, the board, the court and the small things where this place's own plan wants them. */
 for (const P of PLACES) {
   const L = PLANS[P.id], round = (v) => +v.toFixed(2), quarter = (t) => Math.abs(Math.sin(t)) > 0.95, before = ([x, z, hx, hz, , t], far, side = 0) => { const d = (hz ? (quarter(t) ? hx : hz) : hx) + far; return [round(x + Math.sin(t) * d + Math.cos(t) * side), round(z + Math.cos(t) * d - Math.sin(t) * side)]; };
   P.start = L.start; P.court = L.court ?? [0, -5000]; P.pal = L.pal; P.keep = { tune: [...before(L.tune, 3, 1.5), L.tune[5]], wear: [...before(L.wear, 3, -1.5), L.wear[5]] }; P.spots = { tune: [...before(L.tune, 2.4), 3.4], wear: [...before(L.wear, 2.4), 3.4], board: [round(L.board[0] - Math.sin(L.board[1 + 1]) * 1.7), round(L.board[1] - Math.cos(L.board[2]) * 1.7), 2.8] };
   P.solids.push(['tune', ...L.tune.slice(0, 5), { turn: L.tune[5] }], ['wear', ...L.wear.slice(0, 5), { turn: L.wear[5] }], ['board', L.board[0], L.board[1], 2.6, 0.3, 3.4, { turn: L.board[2] + Math.PI }], ...L.lamps.map(([x, z], i) => ['lamp', x, z, 0.6, 0, 6, { i }]), ...L.seats.map(([x, z]) => ['seat', x, z, 1.7, 0.5, 0.8]), ...L.boxes.map(([x, z, w, h]) => ['box', x, z, w, w, h]));
-  const all = [...P.games, SPECIALS]; P.cabinets = all.map((id, i) => { const [x, z, turn] = L.cabs(i, all.length); return { id, x: round(x), z: round(z), turn }; });
-  P.hoop = { x: P.court[0], z: P.court[1] - COURT_D / 2 + 3.4, dx: 0, dz: -1 }; P.solids.push(...(L.court ? [['hoop', P.hoop.x, P.hoop.z - 2.6, 0.35, 0, 6]] : []), ['fishstand', ...P.fisher[1], 1.3, 0.6, 1.1], ...P.cabinets.map((c) => ['cabinet', c.x, c.z, ...(Math.abs(Math.sin(c.turn * 2)) > 0.1 ? [0.8, 0] : quarter(c.turn) ? [0.6, 0.85] : [0.85, 0.6]), 2.7]));
+  P.city = true;   /* streets all around it: see worlds.js */
+  P.hoop = { x: P.court[0], z: P.court[1] - COURT_D / 2 + 3.4, dx: 0, dz: -1 }; P.solids.push(...(L.court ? [['hoop', P.hoop.x, P.hoop.z - 2.6, 0.35, 0, 6]] : []), ['fishstand', ...P.fisher[1], 1.3, 0.6, 1.1]);
 }
-PLACES.forEach((P, li) => grow(P, li));
+PLACES.forEach((P, li) => { useWorld(P.id); grow(P, li); }); useWorld(EDGE);
 export const placeOf = (li) => PLACES[li];
 /** Which fish live where. The gold one turns up anywhere, seldom. */
-export const NAMES = { act: 'Attraction', tune: 'Upgrades', wear: 'Cosmetics', board: 'Race board', fish: 'Fishing', court: 'Flamingsketball', games: 'Party games', sell: 'Sell fish' };
+export const NAMES = { act: 'Attraction', tune: 'Upgrades', wear: 'Cosmetics', board: 'Race board', fish: 'Fishing', court: 'Flamingsketball', sell: 'Sell fish' };

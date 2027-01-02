@@ -298,7 +298,7 @@ export function createParty(ctx) {
   /** The board game keeps its own cards; this file only lends it the table. */
   const board = createBoard({ ...ctx, prefs: P, keys: controlsTable, levelRows, looks, seat: () => seat(), lobby: () => lobby() });
   function leave() { stopVoicePoll(); packNotice = null; card = null; phones.close(); audio.still = false; if (cup?.season) { const at = cup.season; cup = null; return at.office(); } if (!away) return lobby(); const { back } = away; away = null; cup = null; back(); }
-  /** One game from a hangout's arcade, then straight back. */
+  /** One game from a building of a hangout, then straight back. */
   function visit(id, players, name, back) { ctx.cards(); away = { crew: players, name, back }; ctx.crew(players); begin([id]); }
   function open() { away = null; ctx.ensureSave(); ctx.cards(); seat(); lobby(); }
   /** A card with minigames in their groups. The tabs show one group at a time. off(id): why it cannot be played now, or nothing. */

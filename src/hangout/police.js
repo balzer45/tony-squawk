@@ -8,7 +8,7 @@ import { COLS, PITCH, ROWS, SAFE, X0, Z0, cityFloor, cityWalls, safeAt, sideStre
 import { hiddenFrom } from './cover.js';
 import { HEALTH, armed, drop, harm, hurt, inSafe, scare, sees, starsOf, unseen } from './trouble.js';
 
-const hyp = Math.hypot, r2 = (v) => Math.round(v * 100) / 100, W = COLS + 1, key = (i, j) => (j - Z0) * W + (i - X0), fields = new WeakMap();
+const hyp = Math.hypot, r2 = (v) => Math.round(v * 100) / 100, key = (i, j) => (j - Z0) * (COLS + 1) + (i - X0), fields = new WeakMap();
 export const MOST = 14, CALL = 1.4, LOST = 2.5, COMING = 6, SKY = 32;
 const SQUAD = [0, 2, 4, 6, 8, 10], KIT = [null, 'm1911', 'm1911', 'mp5', 'ak', 'ak'], TOUGH = [60, 60, 70, 85, 100, 125], NABBED = 2.6, GAP = 8.6;
 /** How long you have to stay out of sight at each number of stars, and how far from the last sighting they look for you. */
@@ -21,7 +21,7 @@ const about = (c) => c.st !== 'gone' && c.st !== 'leave', walks = (c) => c.st ==
 const next = (i, j) => { const L = []; if (upStreet(i, j)) L.push([i, j + 1]); if (upStreet(i, j - 1)) L.push([i, j - 1]); if (sideStreet(i, j)) L.push([i + 1, j]); if (sideStreet(i - 1, j)) L.push([i - 1, j]); return L.filter(([a, b]) => a >= X0 && a <= X0 + COLS && b >= Z0 && b <= Z0 + ROWS); };
 export const corner = (x, z) => { const i = clamp(Math.round(x / PITCH), X0, X0 + COLS), j = clamp(Math.round(z / PITCH), Z0, Z0 + ROWS); if (next(i, j).length) return [i, j]; let best = null, bd = 1e9; for (let a = X0; a <= X0 + COLS; a++) for (let b = Z0; b <= Z0 + ROWS; b++) { const d = hyp(a * PITCH - x, b * PITCH - z); if (d < bd && next(a, b).length) { bd = d; best = [a, b]; } } return best; };
 /** How many crossings away every corner of town is from this one. */
-function field(s, at) { let M = fields.get(s); if (!M) fields.set(s, (M = new Map())); const k = key(...at); let F = M.get(k); if (F) return F; if (M.size > 80) M.clear(); F = new Int16Array(W * (ROWS + 1)).fill(999); F[k] = 0; const Q = [at]; for (let q = 0; q < Q.length; q++) for (const n of next(...Q[q])) if (F[key(...n)] === 999) { F[key(...n)] = F[key(...Q[q])] + 1; Q.push(n); } M.set(k, F); return F; }
+function field(s, at) { let M = fields.get(s); if (!M) fields.set(s, (M = new Map())); const k = key(...at); let F = M.get(k); if (F) return F; if (M.size > 80) M.clear(); F = new Int16Array((COLS + 1) * (ROWS + 1)).fill(999); F[k] = 0; const Q = [at]; for (let q = 0; q < Q.length; q++) for (const n of next(...Q[q])) if (F[key(...n)] === 999) { F[key(...n)] = F[key(...Q[q])] + 1; Q.push(n); } M.set(k, F); return F; }
 /** The next point on the way to a corner, along the streets, or null when c is there. */
 function toward(s, c, at) {
   const F = field(s, at), far = (n) => hyp(n[0] * PITCH - c.x, n[1] * PITCH - c.z); if (!c.n || far(c.n) < 7) { const here = c.n ?? corner(c.x, c.z); let best = here; if (c.n) for (const n of next(...here)) if (F[key(...n)] < F[key(...best)]) best = n; c.n = best; }

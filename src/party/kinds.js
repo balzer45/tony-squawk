@@ -1,6 +1,5 @@
 // The minigames in nine groups, so that fifty of them stay easy to look through. Every list of minigames uses these. No rules here.
 import { GAMES } from './games.js';
-import { SPECIALS } from '../hangout/places.js';
 
 /** [name, what they have in common, ids]. Every minigame is in exactly one. */
 export const KINDS = {
@@ -18,5 +17,3 @@ export const KIND_IDS = Object.keys(KINDS);
 export const kindOf = (id) => KIND_IDS.find((k) => KINDS[k][2].includes(id));
 /** A list of minigames as groups, empty ones left out: [[kind, name, ids]], by name inside a group. */
 export const grouped = (ids) => KIND_IDS.map((k) => [k, KINDS[k][0], KINDS[k][2].filter((id) => ids.includes(id)).sort((a, b) => GAMES[a].name.localeCompare(GAMES[b].name))]).filter((g) => g[2].length);
-/** What is written on a cabinet. */
-export const cabinetName = (id) => (id === SPECIALS ? 'Party specials' : GAMES[id].name);
