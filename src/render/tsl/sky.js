@@ -100,6 +100,7 @@ const core = (L, ink5, style, v, ang, az, sd, e, g, up, p, c, R) => {
     const rr = ang.mul(9), ri = floor(rr), sg = az.mul(select(ri.lessThan(1), float(0), select(ri.lessThan(3), float(1.9099), float(3.8197)))).add(ri.mod(2).mul(0.5));
     let rose = ink5(hash(vec2(ri, floor(sg).mod(2))).add(ri.mul(0.2)).add(0.1)).mul(1.35);
     rose = mix(rose, vec(0.004, 0.003, 0.01), max(wire(rr, 0.12), select(ri.lessThan(1), float(0), wire(sg, 0.09))));
+    rose = select(ri.lessThan(1), mix(lin(vec(1, 0.93, 0.6)), vec(0.004, 0.003, 0.01), wire(rr, 0.12).mul(step(0.5, rr))), rose);   // the gold glass in the middle is the sun
     c.assign(mix(c, rose, smoothstep(0.557, 0.555, ang)));
   }).Else(() => {
     // the poster sun every plain style shares: scalloped rings around a hot disc, and rays that turn slowly
@@ -126,7 +127,7 @@ export const skyColor = (L, dir) => {
     If(style.lessThanEqual(LAST_CORE_STYLE), () => { k.assign(core(L, ink5, style, v, ang, az, sd, e, g, up, p, k, R)); })
       .Else(() => { const dir = normalize(v.xz.div(max(length(v.xz), 0.02)).toVar()); k.assign(skinSky(L, style, v, ang, az, dir, vec2(dot(v, e), dot(v, g)), e, g, step(0, dot(v, sd)), up, atan(v.x, v.z), asin(clamp(v.y, -1, 1)), k)); });
     // The horizon band, then the dimming every style asks for: space and the painted styles keep their light.
-    const horizon = mix(L.horizon, k, smoothstep(-0.02, 0.16, v.y));
+    const horizon = mix(L.horizon, k, select(style.greaterThan(7), smoothstep(-0.03, 0.012, v.y), smoothstep(-0.02, 0.16, v.y)));   // a painted style goes down to the very edge of the land
     const dim = mix(L.skyDim, float(1), select(style.equal(5).or(style.greaterThan(7)), float(1), select(style.equal(6), smoothstep(0.62, 0.4, ang), smoothstep(0.45, 0.4, R))));
     return horizon.mul(dim);
   })();

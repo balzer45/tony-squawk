@@ -3,8 +3,9 @@
 // One helper, `dots()`, draws every one of them the way the GLSL did: a square turned to the eye, grown to at least one pixel, drawn as a round
 // bright spot with an extra hot core. Each caller writes only where its own dots stand this frame, in the same instructions the GLSL's body
 // had, so a firework bursts and a jet rises on both backends by the same numbers.
-import { Fn, If, float, int, ivec2, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, max, min, pow, sin, cos, dot, length, attribute, varying, positionGeometry, modelViewMatrix, uv, texture, textureLoad, select, instanceColor, Discard } from 'three/tsl';
+import { Fn, If, float, int, ivec2, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, max, min, pow, sin, cos, dot, length, attribute, varying, positionGeometry, modelViewMatrix, cameraProjectionMatrix, positionView, normalize, uv, texture, textureLoad, select, Discard } from 'three/tsl';
 import { MeshBasicNodeMaterial, AdditiveBlending, DoubleSide } from 'three/webgpu';
+import { instanced } from './bits.js';
 import * as THREE from 'three';
 
 /** `fract(sin(n*91.345)*47453.5453)` of the GLSL: one steady number from another. */
@@ -23,7 +24,6 @@ function dots(geometry, body) {
     body({ p, c, s, go, len });
     // A dot right in front of the eye is not drawn: a square grown to fill the view would be a flash.
     const v = modelViewMatrix.mul(vec4(p, 1)).toVar();
-    If(s.lessThanEqual(0).or(v.z.greaterThan(-0.2)), () => { vC.assign(vec3(0)); });
     const least = float(0.0011).mul(v.z.negate()), big = max(s, least);
     c.mulAssign(min(1, s.div(big).mul(s.div(big)).add(0.12)));
     const e = positionGeometry.xy.mul(big).toVar();
@@ -32,8 +32,9 @@ function dots(geometry, body) {
       const d = vec2(modelViewMatrix.mul(vec4(go, 0)).x, modelViewMatrix.mul(vec4(go, 0)).y).toVar(), l = length(d).toVar();
       If(l.greaterThan(1e-4), () => { d.assign(d.div(l)); e.assign(d.mul(positionGeometry.y).mul(big.add(l.mul(len))).add(vec2(d.y.negate(), d.x).mul(positionGeometry.x).mul(big))); });
     });
-    vC.assign(c);
-    return vec4(v.xy.add(e), v.z, v.w);
+    // A dot that is not there this frame goes off the screen, as in the GLSL. vertexNode is the place on the screen, so the lens belongs in it.
+    const gone = s.lessThanEqual(0).or(v.z.greaterThan(-0.2)); vC.assign(select(gone, vec3(0), c));
+    return select(gone, vec4(2, 2, 2, 1), cameraProjectionMatrix.mul(vec4(v.xy.add(e), v.z, v.w)));
   })();
   m.colorNode = Fn(() => {
     const r = dot(vQ, vQ);
@@ -42,8 +43,7 @@ function dots(geometry, body) {
     // The hot core is what makes a firework a spark rather than a disc: the GLSL's a + pow(a,6)*1.4.
     return vec4(vC.mul(a.add(pow(a, 6).mul(1.4))), 1);
   })();
-  m.frustumCulled = false; m.visible = false; m.renderOrder = 5;
-  return m;
+  return m;   // showSet.js hides the mesh until its show is on; hidden here, on the material, it would never be drawn
 }
 
 /** The fireworks of an evening. showSet.js's shells() fills the geometry with every spark's place, way, colour and kind. */
@@ -125,14 +125,11 @@ export function mistMaterial(uT, uOn, tPic) {
  *  (instanceColor). The GLSL is resort/showSet.js's beams(). */
 export function beamMaterial() {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, fog: false });
-  m.vertexColors = true;   // the beam's own colour comes from instanceColor, as the GLSL's `vC=instanceColor` did
   const vY = varying(positionGeometry.y, 'vY');
-  m.colorNode = Fn(() => {
-    const toEye = modelViewMatrix.mul(vec4(positionGeometry, 1)).xyz.negate();
-    // The GLSL's vN: the side of the beam in view space, `normalize(mat3(mm)*vec3(position.x,0.,position.z))`.
-    const n = modelViewMatrix.mul(vec4(positionGeometry.x, 0, positionGeometry.z, 0)).xyz.normalize(), r = abs(dot(n, toEye.normalize()));
-    return vec4(instanceColor.mul(pow(float(1).sub(vY), 1.6)).mul(r.mul(r)).mul(0.34), 1);
-  })();
+  // The GLSL's vN: the side of the beam in view space, `normalize(mat3(mm)*vec3(position.x,0.,position.z))`, each beam turned its own way.
+  const vN = varying(Fn((builder) => { const side = vec4(positionGeometry.x, 0, positionGeometry.z, 0), M = instanced(builder); return normalize(modelViewMatrix.mul(M ? M.mul(side) : side).xyz); })(), 'vBeamN');
+  // three lays the copy's own color (instanceColor) over a colorNode by itself: read here as well, every beam would be squared and dark.
+  m.colorNode = Fn(() => { const r = abs(dot(vN.normalize(), positionView.negate().normalize())); return vec4(vec3(pow(float(1).sub(vY), 1.6).mul(r.mul(r)).mul(0.34)), 1); })();
   return m;
 }
 

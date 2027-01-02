@@ -8,7 +8,7 @@ import { MeshStandardNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
 import { shineNode } from './lit.js';
 import { placedFn, instanced } from './bits.js';
 import * as THREE from 'three';
-import { coreRoad, coreGround, grain, grained, grainedGloss, hash as hashOf, inkWith, lin, liquid as liquidOf, noise, pane as paneOf, lead as leadOf, fbm as fbmOf, wire, bar, blaze, lookIn, VELVET, PRESS, SOOT, CHALK, TRIP } from './ink.js';
+import { coreRoad, coreGround, snowed, grain, grained, grainedGloss, hash as hashOf, inkWith, lin, liquid as liquidOf, noise, pane as paneOf, lead as leadOf, fbm as fbmOf, wire, bar, blaze, lookIn, VELVET, PRESS, SOOT, CHALK, TRIP } from './ink.js';
 import { skinRoad, skinGround, skinProp } from './skins.js';
 import { freshRoad, freshGround, freshProp, isFresh } from './skins2.js';
 
@@ -95,12 +95,13 @@ export function groundMaterialNode() {
   const vW = varying(positionWorld, 'vW');
   const built = Fn((builder) => {
     const L = lookIn(builder), dist = length(vW.sub(cameraPosition)), c = vec3(0).toVar(), glow = float(0.14).toVar();
-    If(L.style.lessThanEqual(LAST_CORE), () => { const out = coreGround(L, vW.xz, dist); c.assign(out.xyz); });
+    If(L.style.lessThanEqual(LAST_CORE), () => { const out = coreGround(L, vW.xz, dist); c.assign(out.xyz); glow.assign(out.w); });
     // Styles 8 to 19 are skins.js's: the same land, in the same order, with the same constants.
     If(L.style.greaterThan(LAST_CORE), () => {
       const near = float(1).sub(smoothstep(90, 260, dist));
       If(isFresh(L.style), () => { const out = freshGround(L, vW.xz, dist, near); c.assign(out.xyz); glow.assign(out.w); })
         .Else(() => { const out = skinGround(L, vW.xz, dist, near); c.assign(out.xyz); glow.assign(out.w); });
+      snowed(L, vW.xz, c, glow);
     });
     return vec4(grained(c, vW.xz.mul(2.2), dist), glow);
   })();

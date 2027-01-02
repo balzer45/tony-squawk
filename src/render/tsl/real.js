@@ -3,13 +3,17 @@
 // migration. The tiles are one stack of pictures, and a spot reads the picture its own kind names: in GLSL a sampler2DArray read with a
 // layer, here texture(array, place, layer), the same read the same way.
 //   aKind: which tile a corner (or a copy) is made of, a number from KIND, unless the whole thing is one kind.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, length, select, attribute, varying, positionWorld, positionLocal, normalWorld, positionView, cameraPosition, cameraProjectionMatrix, modelViewMatrix, texture, screenCoordinate, Discard, normalView, mat3, uniform, uniformArray, dot, atan, sin, sqrt, pow, normalize, cameraViewMatrix, normalViewGeometry } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, length, select, attribute, varying, materialColor, vertexColor, instanceColor, positionWorld, positionLocal, normalWorld, positionView, cameraPosition, cameraProjectionMatrix, modelViewMatrix, texture, screenCoordinate, Discard, normalView, mat3, uniform, uniformArray, dot, atan, sin, sqrt, pow, normalize, cross, dFdx, dFdy, cameraViewMatrix, normalViewGeometry } from 'three/tsl';
 import { MeshStandardNodeMaterial, MeshBasicNodeMaterial, BackSide } from 'three/webgpu';
 import { shineNode } from './lit.js';
 import * as THREE from 'three';
 import { dither } from './ink.js';
 import { uv } from 'three/tsl';
-import { thinning } from './bits.js';
+import { thinning, inTheWay } from './bits.js';
+import { cut } from './ink.js';
+
+/** Kinds from here on are no picture: lit glass 16, something smooth 17, water 18. */
+const PICTURES = 16;
 
 /** The stack of tile pictures (real.js's stack(), made once and shared) and the metres each tile covers. */
 export const TILES = { array: null };
@@ -37,7 +41,7 @@ function laid(vAt, n, k, round) {
       rb.assign(n.cross(rt).normalize()); If(rb.y.lessThan(0), () => { rb.assign(rb.negate()); });
     });
   const span = uniformArray(SPAN, 'float').element(k), u = q.div(span).toVar();
-  If(k.lessThan(SPAN.length), () => {
+  If(k.lessThan(PICTURES), () => {
     tile.assign(texture(TILES.array, u).depth(k));
     If(k.equal(5).or(k.equal(8)).or(k.equal(12)).or(k.equal(14)).or(k.equal(9)).or(k.equal(4)), () => {
       const b = texture(TILES.array, u.yx.mul(0.31).add(0.37)).depth(k); tile.assign(mix(tile, b, select(k.equal(5), float(0.5), float(0.34))));
@@ -47,11 +51,10 @@ function laid(vAt, n, k, round) {
 }
 /** The resort's surface colour: the tile over the mesh's own colour, the mortar in its joints, the weather on it, and the frost at
  *  Christmas. The GLSL is real()'s color_fragment block, whole. */
-export function colourOf(vAt, vUp, k, vView, part, frost) {
-  const n = vUp, { tile, rt, rb } = laid(vAt, n, k, false), own = vec3(1).toVar(), res = own.toVar();
-  if (part) thinning(false);
-  const joint = step(0.5, tile.a).mul(tile.a.sub(0.5)).mul(2), rGloss = select(tile.a.lessThan(0.5), tile.a.mul(2), float(0.04));
-  res.assign(own.mul(tile.r).mul(1.6667));
+export function colourOf(vAt, n, k, vView, own, frost, round) {
+  const { tile } = laid(vAt, n, k, round), res = vec3(own).toVar();
+  const joint = step(0.5, tile.a).mul(tile.a.sub(0.5)).mul(2);
+  res.mulAssign(tile.r.mul(1.6667));
   const mortar = vec3(0.42, 0.39, 0.35);
   res.assign(mix(res, mortar.mul(dot(res, vec3(0.33)).div(0.3).mul(0.9).add(0.4)), joint.mul(0.42).mul(float(1).sub(smoothstep(14, 60, length(vView))))));
   const big = rn(vAt.xz.mul(0.11).add(vAt.y.mul(0.07))).mul(0.6).add(rn(vAt.xz.mul(0.43).add(vAt.y.mul(0.31))).mul(0.4));
@@ -66,18 +69,18 @@ export function colourOf(vAt, vUp, k, vView, part, frost) {
   return res;
 }
 /** The gloss of a resort surface: what the tile says, a little more for water and a window, and frost calms it. */
-export function glossOf(vAt, vUp, k) {
-  const { tile } = laid(vAt, vUp, k, false), g = select(tile.a.lessThan(0.5), tile.a.mul(2), float(0.04)).toVar();
+export function glossOf(vAt, vUp, k, frost = 1, round = false) {
+  const { tile } = laid(vAt, vUp, k, round), g = select(tile.a.lessThan(0.5), tile.a.mul(2), float(0.04)).toVar();
   If(k.equal(16), () => { g.assign(0.95); }).ElseIf(k.equal(18), () => { g.assign(0.97); }).ElseIf(k.equal(17), () => { g.assign(0.72); }).ElseIf(k.equal(0), () => { g.assign(0.42); });
-  const cold = FROST.mul(step(vAt.x, 3000)).mul(smoothstep(0.55, 0.85, vUp.y)).mul(smoothstep(0.40, 0.62, rn(vAt.xz.mul(0.55)).mul(0.55).add(rn(vAt.xz.mul(2.3)).mul(0.3)).add(rn(vAt.xz.mul(9)).mul(0.15))));
+  const cold = FROST.mul(step(vAt.x, 3000)).mul(frost).mul(smoothstep(0.55, 0.85, vUp.y)).mul(smoothstep(0.40, 0.62, rn(vAt.xz.mul(0.55)).mul(0.55).add(rn(vAt.xz.mul(2.3)).mul(0.3)).add(rn(vAt.xz.mul(9)).mul(0.15))));
   If(k.notEqual(16).and(k.notEqual(17)).and(k.notEqual(18)).and(k.notEqual(8)), () => { g.mulAssign(float(1).sub(cold.mul(0.6))); });
   return mix(float(1), float(0.08), g);
 }
 /** The bump of a resort surface, from the slopes the picture packs, and the ripples on water. The GLSL is real()'s
  *  normal_fragment_maps block; a node material takes the normal it draws with, in the world. */
-export function normalOf(vAt, vUp, k) {
-  const n = vUp, { tile, rt, rb } = laid(vAt, n, k, false), out = n.toVar();
-  If(k.lessThan(SPAN.length), () => {
+export function normalOf(vAt, n, k, round = false) {
+  const { tile, rt, rb } = laid(vAt, n, k, round), out = vec3(n).toVar();
+  If(k.lessThan(PICTURES), () => {
     const e = tile.gb.sub(0.5).mul(2); out.assign(n.add(rt.mul(e.x)).add(rb.mul(e.y)).normalize());
   }).ElseIf(k.equal(18), () => {   // water: slow ripples, finer nearer the eye
     const p = vAt.xz, a = vec2(NOW.mul(0.5), NOW.mul(0.32)), e = vec2(0.09, 0), fade = float(1).div(length(positionView).mul(0.02).add(1));
@@ -90,34 +93,41 @@ export function normalOf(vAt, vUp, k) {
 /** The light the castle throws on a wall during the fireworks, added to the glow of a surface. The GLSL is real()'s
  *  emissivemap_fragment block. */
 export function castleGlow(vAt, vUp, tileShade) {
-  const w = float(0).toVar();
+  const w = vec3(0).toVar();
   If(CAST.on.greaterThan(0.01).and(abs(vUp.y).lessThan(0.75)), () => {
     const d = length(vAt.xz.sub(CAST.at.xy));
     If(d.lessThan(CAST.at.z).and(vAt.y.lessThan(45)), () => {
       const q = vec2(atan(vAt.x.sub(CAST.at.x), vAt.z.sub(CAST.at.y)).mul(9), vAt.y.mul(0.34)), kk = floor(CAST.t.div(9)).mod(3);
       const f = select(kk.lessThan(0.5), sin(q.y.mul(2).add(sin(q.x.mul(0.9).add(CAST.t)).mul(1.8)).sub(CAST.t.mul(2.4))).mul(0.5).add(0.5),
         select(kk.lessThan(1.5), smoothstep(0.35, 0.6, rn(q.mul(1.1).add(vec2(CAST.t.mul(0.5), CAST.t.mul(-0.9))))), step(0.5, fract(q.x.mul(0.28).add(q.y.mul(0.22)).sub(CAST.t.mul(0.25))))));
-      w.assign(mix(CAST.a, CAST.b, f).mul(f.mul(0.75).add(0.25)).mul(CAST.on).mul(0.55).mul(float(1).sub(smoothstep(CAST.at.z.mul(0.7), CAST.at.z, d))).mul(tileShade.mul(1.2)));
+      w.assign(mix(CAST.a, CAST.b, f).mul(f.mul(0.75).add(0.25)).mul(CAST.on).mul(0.55).mul(float(1).sub(smoothstep(CAST.at.z.mul(0.7), CAST.at.z, d))).mul(tileShade().mul(1.2)));
     });
   });
   return w;
 }
 /** A window, lit at night: the one thing a wall gives off. */
-export const windowGlow = (vAt, k) => { const w = float(0).toVar(); If(k.equal(16).and(NIGHT.greaterThan(0.01)), () => { const h = rh(floor(vAt.xz.mul(0.4)).add(floor(vAt.y.mul(0.28)).mul(7.3))); w.assign(mix(vec3(1, 0.62, 0.27), vec3(1, 0.8, 0.52), rh(vec2(h, 3.1))).mul(step(0.4, h)).mul(h.mul(0.4).add(0.35)).mul(NIGHT).mul(rn(vAt.xy.mul(3).add(vAt.z)).mul(0.2).add(0.8))); }); return w; };
+export const windowGlow = (vAt, k) => { const w = vec3(0).toVar(); If(k.equal(16).and(NIGHT.greaterThan(0.01)), () => { const h = rh(floor(vAt.xz.mul(0.4)).add(floor(vAt.y.mul(0.28)).mul(7.3))); w.assign(mix(vec3(1, 0.62, 0.27), vec3(1, 0.8, 0.52), rh(vec2(h, 3.1))).mul(step(0.4, h)).mul(h.mul(0.4).add(0.35)).mul(NIGHT).mul(rn(vAt.xy.mul(3).add(vAt.z)).mul(0.2).add(0.8))); }); return w; };
 
 /** The surfaces of the resort, as one lit material. kind: one kind for the whole thing, or null to read aKind per corner. round: shapes with
  *  bent sides. frost: how much frost at Christmas. part: it may stand right in front of the camera, so a few of its pixels thin out.
  *  The GLSL is real() in resort/real.js. */
-export function realMaterial({ kind = null, round = false, frost = 1, part = false } = {}) {
+export function realMaterial({ kind = null, round = false, frost = 1, part = false, flat = false } = {}) {
   // frost is the caller's own share (0 outside Christmas); FROST is the season itself, written by real.js each frame.
-  const m = new MeshStandardNodeMaterial({ roughness: 0.55 });
-  const kk = kind === null ? attribute('aKind', 'float') : float(kind ?? 0), vAt = varying(positionWorld, 'vAt'), vUp = varying(normalWorld.normalize(), 'vUp'), vK = varying(kk, 'vKind');
-  m.colorNode = Fn(() => {
-    // Leaves close to the eye thin out, as the GLSL's discard does: thinning() adds its own discard to this stage.
-    if (part) thinning(); const k = vK.add(0.5).toInt(); return colourOf(vAt, vUp, k, positionView, part, frost); })();
-  m.roughnessNode = Fn(() => { const k = vK.add(0.5).toInt(); return glossOf(vAt, vUp, k); })();
-  m.normalNode = Fn(() => { const k = vK.add(0.5).toInt(); return cameraViewMatrix.transformDirection(normalOf(vAt, vUp, k)); })();   // three reads a normalNode as seen from the camera
-  m.emissiveNode = Fn(() => { const k = vK.add(0.5).toInt(); return windowGlow(vAt, k); })();
+  const m = new MeshStandardNodeMaterial({ roughness: 0.55, flatShading: flat });
+  const kk = kind === null ? attribute('aKind', 'float') : float(kind ?? 0), vAt = varying(positionWorld, 'vAt'), vUp = flat ? null : varying(normalWorld.normalize(), 'vUp'), vK = varying(kk, 'vKind');
+  // Which way the surface faces: a thing with flat sides asks the picture itself, as the GLSL's FLAT_SHADED does.
+  const facing = () => (flat ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vUp)), kindAt = () => vK.add(0.5).toInt();
+  m.colorNode = Fn((builder) => {
+    const k = kindAt().toVar(); if (part) thinning(); else cut(k.equal(8).and(inTheWay()));   // leaves and hedges close to the eye thin out
+    // The paint under the picture: glass, mortar and frost have a color of their own, so the paint comes first and not over the whole of it.
+    let own = materialColor; if (m.vertexColors && builder.geometry?.hasAttribute('color')) own = own.mul(vertexColor().rgb); if (builder.object?.instanceColor) own = own.mul(instanceColor);
+    return colourOf(vAt, facing().toVar(), k, positionView, own, frost, round); })();
+  m.roughnessNode = Fn(() => glossOf(vAt, facing().toVar(), kindAt().toVar(), frost, round))();
+  m.normalNode = Fn(() => cameraViewMatrix.transformDirection(normalOf(vAt, facing().toVar(), kindAt().toVar(), round)))();   // three reads a normalNode as seen from the camera
+  m.emissiveNode = Fn(() => { const k = kindAt().toVar(), n = facing().toVar(); return windowGlow(vAt, k).add(castleGlow(vAt, n, () => laid(vAt, n, k, round).tile.r)); })();
+  // three would lay the corner's and the copy's color over the finished surface once more.
+  const plain = MeshStandardNodeMaterial.prototype.setupDiffuseColor;
+  m.setupDiffuseColor = function (builder) { const o = builder.object, was = this.vertexColors, tint = o?.instanceColor; this.vertexColors = false; if (tint) o.instanceColor = null; try { plain.call(this, builder); } finally { this.vertexColors = was; if (tint) o.instanceColor = tint; } };
   m.userData.anisoTex = TILES.array;
   return shineNode(m);
 }

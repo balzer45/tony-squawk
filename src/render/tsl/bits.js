@@ -50,12 +50,10 @@ export const placedNormal = (bend) => varying(Fn((builder) => { const n = bend(n
 /** Which pixels of a leaf or a guest are left out, exactly as the GLSL has it: only within 6.5 m, about half of them, on a steady pattern
  *  that does not crawl as the camera moves. part skips the check for a surface that is never in the way (real.js's `part`). */
 export function thinning(part = false) {
-  return Fn(() => {
-    if (part) return;
-    const near = positionView.length();
-    cut(near.lessThan(6.5).and(smoothstep(2.6, 6.5, near).lessThanEqual(dither(screenCoordinate))));
-  })();
+  return Fn(() => { if (!part) cut(inTheWay()); })();
 }
+/** Is this pixel one of those? For a material that leaves out only some of its parts. */
+export const inTheWay = () => { const near = positionView.length(); return near.lessThan(6.5).and(smoothstep(2.6, 6.5, near).lessThanEqual(dither(screenCoordinate))); };
 
 /** A depth material for the shadow pass: the same spot a bent bird or car draws with, and no more. bent(p, n) gives the moved spot, as
  *  the GLSL's begin_vertex patch does. Built as a NodeMaterial wearing the depth material's own name, so the WebGL bridge draws it now and

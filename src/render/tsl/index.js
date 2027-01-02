@@ -69,19 +69,18 @@ export const texturedFollowing = (u) => { const t = mods.tsl.texture(u.value ?? 
 /** A Vector4 or Vector2 the game writes as an object, read as a vec4 node that follows it (the pane's screen rectangle). */
 export const vec4Of = (v) => mods.tsl.uniform(v, 'vec4');
 /** A vector uniform the game writes as an object, read as a node array of five (portal.js's uTo). */
-export const inkWheel = (v) => mods.tsl.uniformArray(v.value.map((c) => c.clone()), 'vec3');
+export const inkWheel = (v) => { const n = mods.tsl.uniformArray(v.value.map((c) => c.clone()), 'vec3'), up = n.update.bind(n); n.update = (frame) => { v.value.forEach((c, i) => n.array[i].copy(c)); return up(frame); }; return n; };
 /** The resort's surfaces, and the stack of tile pictures they read, which ResortSession.js hands over once when the tiles are made. */
 export const real = (o) => mods.real.realMaterial(o ?? {});
 export const realTiles = (array) => { mods.real.TILES.array = array; };
 /** A leaf card of the resort's trees: `part` true for the small things that thin out right in front of the camera. */
 export const leaf = (map, o) => mods.real.leafMaterial(map, o);
+/** resort/real.js's thin() for a finished node material: guests, carts and trunks right in front of the camera let you look through them. */
+export const thin = (mat) => { mat.maskNode = mods.bits.inTheWay().not(); return mat; };
 export const realClock = (now, night, cast) => {
-  // real.js's own clock objects, kept as nodes: each frame copies the same numbers the GLSL reads, so a wall's ripples and the castle's
-  // light move at one rate on both backends.
-  let k = clocks.get(now); if (!k) { k = mods.tsl.uniform(0, 'float'); clocks.set(now, k); mods.real.setNow(k); }
-  mods.real.NIGHT.value = night.value; mods.real.CAST.on.value = cast.on.value; mods.real.CAST.t.value = cast.t.value;
-  mods.real.CAST.a.value.copy(cast.a.value); mods.real.CAST.b.value.copy(cast.b.value); mods.real.CAST.at.value.copy(cast.at.value);
-  k.value = now.value;
+  // real.js's own clock objects, read again for every picture: real.js hands them over only once, when a material is made, so a copy would
+  // leave the windows dark at night and the castle without its pictures of light.
+  mods.real.setNow(clock(now)); mods.real.NIGHT.onRenderUpdate(() => night.value); for (const k in mods.real.CAST) mods.real.CAST[k].onRenderUpdate(() => cast[k].value);
 };
 /** The frost the resort asked for: 1 at Christmas, 0 the rest of the year. */
 export const realFrost = (frost) => { mods.real.FROST.value = frost; };
@@ -125,7 +124,7 @@ export const smokePainted = (dice) => mods.fx.smokeMaterial({ painted: true, dic
 export const rubber = () => mods.fx.rubberMaterial();
 /** A number, vector or matrix the game writes as an object, read as a node pointed at it: a uniform whose value IS that object, so one write
  *  paints both backends. */
-export const uniformOf = (u, type) => mods.tsl.uniform(u.value, type);
+export const uniformOf = (u, type) => mods.tsl.uniform(u.value, type).onRenderUpdate(() => u.value);
 /** Rain in a box that follows the camera. t, c and v are nodes the caller keeps up to date. */
 export const rain = (t, c, v) => mods.fx.rainMaterial(t, c, v);
 /** The shade under a car, and the soft patch beside a tyre: kind is 'tyre', 'soft' or 'body'. */
@@ -139,7 +138,7 @@ export const worldWeather = (kind, cam) => mods.fx.worldWeather(kind, cam);
 export const powder = () => mods.fx.powderMaterial();
 /** The resort's shows: the fireworks, the fountains, the bulbs of the parade, the film on the mist and the beams. */
 export const shells = (geo, t) => mods.show.shellDots(geo, t);
-export const fountain = (geo, t, tJ) => mods.show.fountainDots(geo, t, tJ.node);
+export const fountain = (geo, t, tJ) => mods.show.fountainDots(geo, t, tJ);
 export const bulbs = (geo, t, on) => mods.show.bulbDots(geo, t, on);
 export const mist = (t, on, pic) => mods.show.mistMaterial(t, on, pic);
 export const beams = () => mods.show.beamMaterial();
@@ -149,12 +148,8 @@ export const venueSky = (kind, P) => mods.fx.venueSky(kind, P);
  *  own table of {value} objects; every number and every vector in it becomes a node pointed at the very object the game writes, so one write
  *  paints both backends and neither can lag the other. */
 export function tunnelNodes(U) {
-  const t = mods.tsl;
-  return {
-    uNow: t.uniform(U.uNow.value, 'float'), uRun: t.uniform(U.uRun.value, 'float'), uMix: t.uniform(U.uMix.value, 'float'), uStretch: t.uniform(U.uStretch.value, 'float'),
-    uFade: t.uniform(U.uFade.value, 'float'), uWind: t.uniform(U.uWind.value, 'float'), uFlare: t.uniform(U.uFlare.value, 'float'), uOpen: t.uniform(U.uOpen.value, 'float'),
-    uFrom_: t.uniform(U.uFrom_.value, 'float'), uTo_: t.uniform(U.uTo_.value, 'float'), uFrom: inkWheel(U.uFrom), uTo: inkWheel(U.uTo), uHole: t.uniform(U.uHole.value, 'vec3'), uInv: t.uniform(U.uInv.value, 'mat4'),
-  };
+  const t = mods.tsl, live = (k, type) => t.uniform(U[k].value, type).onRenderUpdate(() => U[k].value);   // read again for every picture: a plain number would stay as it was when the tunnel was built
+  return { ...Object.fromEntries(['uNow', 'uRun', 'uMix', 'uStretch', 'uFade', 'uWind', 'uFlare', 'uOpen', 'uFrom_', 'uTo_'].map((k) => [k, live(k, 'float')])), uFrom: inkWheel(U.uFrom), uTo: inkWheel(U.uTo), uHole: live('uHole', 'vec3'), uInv: live('uInv', 'mat4') };
 }
 export const warpWall = (U) => mods.warp.wallMaterial(U);
 export const warpRoad = (U) => mods.warp.roadMaterial(U);
@@ -174,7 +169,7 @@ const clocks = new WeakMap();
 export function clock(u) {
   if (!mods || !u) return null;   // a set that has no such number yet (the pane's tunnel picture before there is one)
   let n = clocks.get(u);
-  if (!n) { n = mods.tsl.uniform(u.value, 'float'); clocks.set(u, n); }
+  if (!n) { n = mods.tsl.uniform(u.value, 'float').onRenderUpdate(() => u.value); clocks.set(u, n); }   // read again for every picture, so a set that forgets syncClock() does not stand still
   // The two are the same number: the game writes the plain object, the node material reads the uniform, and neither can lag the other.
   if (n.value !== u.value) { n.value = u.value; } return n;
 }

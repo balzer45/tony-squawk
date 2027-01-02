@@ -4,7 +4,7 @@
 // The overlay is the one place the game writes a depth of its own: everything outside the hole is put at the far distance (gl_FragDepth = 1.),
 // so the next world stands behind it and the tunnel is laid over the world, not through it. A node material writes that depth through
 // `setupDepth`, the one hook three itself uses for a material's depth, so the same picture is drawn on both backends.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, max, pow, sin, cos, atan, dot, length, varying, positionLocal, positionGeometry, cameraPosition, Discard, select, step, depth } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, max, pow, sin, cos, atan, dot, length, varying, positionLocal, positionGeometry, modelWorldMatrix, cameraPosition, Discard, select, step, depth } from 'three/tsl';
 import { MeshBasicNodeMaterial, DoubleSide, BackSide, AlwaysDepth } from 'three/webgpu';
 
 /** The GLSL's BEND: everything in the tunnel is pushed sideways the same way, more the further off it is, and around the bird it is straight. */
@@ -17,15 +17,16 @@ export const bendFn = (U) => Fn(([p0, wall]) => {
 
 /** The GLSL's LIB: the wheel of the old world's five inks and of the new one's, mixed by how far the jump has got. */
 export const wheelFn = (U) => Fn(([x]) => {
-  const pick = (set, q) => { const s = fract(q).mul(5).toVar(), i = s.floor().toInt().toVar(), j = select(i.equal(4), int(0), i.add(1)); return mix(set.element(i), set.element(j), s.fract()); };
+  const pick = (set, q) => { const s = fract(q).mul(5).toVar(), i = s.floor().toInt().toVar(), j = select(i.equal(4), int(0), i.add(1)); return mix(set.element(i), set.element(j), smoothstep(0, 1, s.fract())); };
   return mix(pick(U.uFrom, x), pick(U.uTo, x), U.uMix);
 });
 
+// vL is always the spot in the tunnel as it was built (positionGeometry): three's positionLocal has been bent already by the time it is read.
 /** The wall: slow clouds of colour and four layers of light streaming past at different speeds. At the start they are stars, then they
  *  stretch. The GLSL is warp.js's wall material. */
 export function wallMaterial(U) {
-  const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
-  const vL = varying(positionLocal, 'vL'), to = wheelFn(U), hash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453))), bend = bendFn(U);
+  const m = new MeshBasicNodeMaterial({ side: BackSide, fog: false });
+  const vL = varying(positionGeometry, 'vL'), to = wheelFn(U), hash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453))), bend = bendFn(U);
   m.positionNode = bend(positionLocal, float(U.uWall)).mul(1);
   m.colorNode = Fn(() => {
     If(vL.z.lessThan(U.uFrom_).or(vL.z.greaterThan(U.uTo_)), () => { Discard(); });
@@ -50,7 +51,7 @@ export function wallMaterial(U) {
 /** The ribbon of light under the feet, bright at the sides, fading away into the distance. The GLSL is warp.js's road material. */
 export function roadMaterial(U) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  const vL = varying(positionLocal, 'vL'), to = wheelFn(U), bend = bendFn(U);
+  const vL = varying(positionGeometry, 'vL'), to = wheelFn(U), bend = bendFn(U);
   m.positionNode = bend(positionLocal, float(0));
   m.colorNode = Fn(() => {
     If(vL.z.lessThan(U.uFrom_).or(vL.z.greaterThan(U.uTo_)), () => { Discard(); });
@@ -63,10 +64,11 @@ export function roadMaterial(U) {
 /** The end of the tunnel: light in the colours of the next world, which clears once that world is there, and a rim that stays. The GLSL is
  *  warp.js's disc material. The disc lies at the end of the tunnel and is bent with it, so its own middle is bent and the circle is laid there. */
 export function discMaterial(U) {
-  const m = new MeshBasicNodeMaterial({ transparent: true, side: DoubleSide, depthWrite: false, fog: false });
-  const vL = varying(positionLocal, 'vL'), to = wheelFn(U), bend = bendFn(U);
+  const m = new MeshBasicNodeMaterial({ transparent: true, side: DoubleSide, fog: false });
+  const vL = varying(positionGeometry, 'vL'), to = wheelFn(U), bend = bendFn(U);
   // The disc's own middle is bent with the tunnel and the circle is laid round it, as the GLSL's `bend(w.xyz)+position` was.
-  m.positionNode = bend(vec3(0, 0, 0), float(0)).add(positionLocal);
+  // three still adds the disc's own place afterwards, so what is added here is only how far the bend carries its middle.
+  const at = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz; m.positionNode = positionGeometry.add(bend(at, float(0))).sub(at);
   m.colorNode = Fn(() => {
     const r = length(vL.xy).div(17), a = atan(vL.y, vL.x).div(6.2832), rim = to(a.mul(2).add(U.uNow.mul(0.08))).mul(1.1).add(0.15), light = to(U.uNow.mul(0.05).add(0.1)).mul(1.15).add(0.22), edge = smoothstep(0.86, 0.97, r);
     return vec4(mix(light, rim, edge), max(float(1).sub(U.uOpen), edge).mul(smoothstep(1, 0.985, r)));
@@ -80,6 +82,7 @@ export function discMaterial(U) {
  *  `uInv` is the camera's own inverse matrix; `uHole` the middle of the hole in the world; `vD` the way the screen goes. */
 export function blankMaterial(U) {
   const m = new MeshBasicNodeMaterial({ depthWrite: true, depthTest: true, depthFunc: AlwaysDepth, fog: false, side: DoubleSide });
+  m.vertexNode = vec4(positionGeometry.xy, 0, 1);   // over the whole screen, wherever the camera is
   // The GLSL's vD: the way the screen goes for this corner, as the camera sees it: b.xyz/b.w - a.xyz/a.w, over the two ends of the ray.
   const vD = varying(Fn(() => {
     const p = positionGeometry.xy, a = U.uInv.mul(vec4(p.x, p.y, -1, 1)).toVar(), b = U.uInv.mul(vec4(p.x, p.y, 1, 1)).toVar();
