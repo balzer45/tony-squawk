@@ -1,7 +1,8 @@
 // A life for every bird of the open world, worked out from who they already are: where they live and work, whom they are related to, what they love, dread and hide. No drawing.
 //   Nothing here is saved, because the same bird always gets the same life. Two birds who are related both know it, and both call each other by the right name.
 import { makeRng } from '../core/rng.js';
-import { theFolk } from './townsfolk.js';
+import { WORLD, inWorld, perWorld } from './cityGrid.js';
+import { citizen, idOf, theFolk } from './townsfolk.js';
 import { whereAt } from './city.js';
 import { TEMPERS } from '../game/bondTalk.js';
 
@@ -12,20 +13,20 @@ const WORRY = ['the rent has gone up', 'a tooth hurts, and the dentist is expens
 const SECRET = ['cannot whistle and fakes it', 'has never actually liked shrimp', 'wears lifts in both shoes', 'once let the parking brake off on purpose', 'keeps every love letter, and all of them are unsent', 'voted for the pigeon', 'is scared of the sea', 'reads other people\'s postcards', 'did not really go to that school', 'dyes the pink', 'cries at car commercials', 'found a wallet once and kept the coupons'], LIKES = ['old jazz records', 'crossword puzzles', 'chess in the park', 'gossip', 'model trains', 'bad detective novels', 'gardening on the windowsill', 'midnight radio', 'fixing clocks', 'karaoke', 'bird calls', 'card tricks'];
 const ELSE = ['looking after the cabins', 'mending nets', 'selling tickets', 'cooking for a crew', 'painting signs', 'driving a delivery cart', 'tuning engines', 'keeping the lamps lit'];
 
-let ties = null;
 /** Who belongs to whom in the city: relatives share a last name, colleagues share a job. Always in pairs, so both sides agree. */
-function family() {
-  if (ties) return ties; const kin = new Map(), mate = new Map(), pair = (L, M) => { for (let i = 0; i + 1 < L.length; i += 2) if (L[i].name !== L[i + 1].name) { M.set(L[i].id, L[i + 1].id); M.set(L[i + 1].id, L[i].id); } }, by = (f) => { const G = new Map(); for (const F of theFolk()) { const k = f(F); if (k) G.set(k, [...(G.get(k) ?? []), F]); } return G.values(); };
-  for (const L of by((F) => F.name.split(' ').at(-1))) pair(L, kin); for (const L of by((F) => (F.fast ? null : F.legs[2]?.does))) pair(L, mate); return (ties = { kin, mate });
-}
+const family = perWorld(() => {
+  const kin = new Map(), mate = new Map(), pair = (L, M) => { for (let i = 0; i + 1 < L.length; i += 2) if (L[i].name !== L[i + 1].name) { M.set(L[i].id, L[i + 1].id); M.set(L[i + 1].id, L[i].id); } }, by = (f) => { const G = new Map(); for (const F of theFolk()) { const k = f(F); if (k) G.set(k, [...(G.get(k) ?? []), F]); } return G.values(); };
+  for (const L of by((F) => F.name.split(' ').at(-1))) pair(L, kin); for (const L of by((F) => (F.fast ? null : F.legs[2]?.does))) pair(L, mate); return { kin, mate };
+});
 export const firstName = (name) => name.split(' ')[0];
-/** The life of a bird. q: { id, name, at }: c12 is somebody of the city, anybody else lives where you met them. day: changes what is on their mind. */
+/** The life of a bird. q: { id, name, at }: c12 is somebody of the city, pond-c12 somebody of another world's streets, anybody else lives where you met them. day: changes what is on their mind. */
 export function storyOf(q, day = 0) {
-  const r = makeRng(`life/${q.id}/${q.name}`), F = /^c\d+$/.test(q.id) ? theFolk()[+q.id.slice(1)] : null, L = { name: q.name, age: q.kind === 'old' ? r.int(61, 84) : r.int(19, 66), food: r.pick(FOOD), hate: r.pick(HATE), pet: r.chance(0.5) ? r.pick(PET) : null, past: r.pick(PAST), hope: r.pick(HOPE), secret: r.pick(SECRET), likes: r.pick(LIKES), kin: null, mate: null };
+  const own = citizen(q.id); if (own && own.world !== WORLD) return inWorld(own.world, () => storyOf(q, day));   /* somebody from another open world keeps the life they have there */
+  const r = makeRng(`life/${q.id}/${q.name}`), F = own && theFolk()[own.i], L = { name: q.name, age: q.kind === 'old' ? r.int(61, 84) : r.int(19, 66), food: r.pick(FOOD), hate: r.pick(HATE), pet: r.chance(0.5) ? r.pick(PET) : null, past: r.pick(PAST), hope: r.pick(HOPE), secret: r.pick(SECRET), likes: r.pick(LIKES), kin: null, mate: null };
   L.worry = WORRY[(r.int(0, WORRY.length - 1) + Math.floor(day / 3)) % WORRY.length];
   if (F) {
     const T = family(), k = T.kin.get(F.id), m = T.mate.get(F.id), P = F.fast ? null : whereAt(F.legs[0].x, F.legs[0].z); L.home = P?.area ?? 'a place near the highway'; L.job = F.fast ? 'driving all over town' : F.legs[2].does; L.lunch = F.fast ? null : F.legs[4].does; L.fun = F.fast ? null : F.legs[6].does; L.now = F.fast ? F.legs[0].does : null;
-    if (k !== undefined) { const a = Math.min(k, F.id), b = Math.max(k, F.id), s = makeRng(`kin/${a}/${b}`), cousins = s.chance(0.35); L.kin = { id: k, name: theFolk()[k].name, rel: cousins ? 'cousin' : isShe(theFolk()[k].name) ? 'sister' : 'brother', does: makeRng(`life/c${k}/${theFolk()[k].name}`).pick(TRAIT), good: s.chance(0.7) }; } if (m !== undefined) { L.mate = theFolk()[m].name; L.mateId = m; }
+    if (k !== undefined) { const a = Math.min(k, F.id), b = Math.max(k, F.id), s = makeRng(`kin/${a}/${b}`), cousins = s.chance(0.35); L.kin = { id: k, name: theFolk()[k].name, rel: cousins ? 'cousin' : isShe(theFolk()[k].name) ? 'sister' : 'brother', does: makeRng(`life/${idOf(k)}/${theFolk()[k].name}`).pick(TRAIT), good: s.chance(0.7) }; } if (m !== undefined) { L.mate = theFolk()[m].name; L.mateId = m; }
   } else { L.home = q.at || 'a small place by the water'; L.job = r.pick(ELSE); }
   return L;
 }

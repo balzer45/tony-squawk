@@ -1,16 +1,18 @@
 // How the hangouts look. The layout in places.js says what stands where; this file knows how to draw each kind of thing, and adds each place's own flourishes.
 import { dressPlace } from './yule.js';
+import { EDGE } from './cityGrid.js';
+import { buildTown } from './citySet.js';
 import * as THREE from 'three';
 import { propMaterial } from '../render/psychedelia.js';
 import { INK, canvas, deckArt, many, mesh, paint, put } from '../party/setkit.js';
 import { fishingKit } from '../party/fishingSet.js';
 import { playful } from '../party/hoopsSet.js';
 import { Bricks } from './bricks.js';
-import { KITS, blob, brush, kitArcade, kitCourt, stuff } from './kit.js';
+import { KITS, blob, brush, kitCourt, stuff } from './kit.js';
 import { COURT_D, COURT_W } from './places.js';
 import { actPose, actSkins, buildAct } from './actSets.js';
 import { buildOutskirts } from './outskirts.js';
-import { BOUNDS } from './city.js';
+import { BOUNDS, useWorld } from './city.js';
 import { roadExtras, roadSkins } from './roadScenery.js';
 
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), tube = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 20) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
@@ -24,7 +26,7 @@ const group = (S, x, z, turn = 0) => { const g = new THREE.Group(); g.position.s
 /** Low plants, reeds, crystals: one shape, many places, kept clear of whatever you use or walk on. */
 function scatter(S, geo, mat, n, inner, outer, { y = 0, s = [0.7, 1.3], seed = 0, lean = 0 } = {}) {
   n = Math.round(n * Math.min(5, (outer / 46) ** 1.4)); const m = many(S.scene, geo, mat, n), P = S.place; let k = 0; for (let i = 0; i < n * 4 && k < n; i++) { const a = rnd(i + seed) * 6.283, d = inner + rnd(i * 1.3 + seed + 0.5) * (outer - inner), x = Math.sin(a) * d, z = Math.cos(a) * d, z1 = s[0] + rnd(i + seed + 0.2) * (s[1] - s[0]);
-    if (P.solids.some((o) => Math.hypot(x - o[1], z - o[2]) < Math.max(o[3], o[4]) + 1.1) || P.districts.some((o) => Math.hypot(x - o.x, z - o.z) < 14.5) || P.paths.some(([a1, b1, c1, d1]) => { const l = (c1 - a1) ** 2 + (d1 - b1) ** 2, u = Math.max(0, Math.min(1, ((x - a1) * (c1 - a1) + (z - b1) * (d1 - b1)) / l)); return Math.hypot(x - a1 - (c1 - a1) * u, z - b1 - (d1 - b1) * u) < 2.2; }) || Object.values(P.spots).some((o) => Math.hypot(x - o[0], z - o[1]) < o[2] + 0.4) || Math.hypot(x - P.pool[0], z - P.pool[1]) < P.pool[2] + 2.4 || [...P.ice, ...P.bounce, ...P.vents].some((o) => Math.hypot(x - o[0], z - o[1]) < o[2] + 0.8) || Math.hypot(x - P.start[0], z - P.start[1]) < 6 || (Math.abs(x - P.court[0]) < COURT_W / 2 + 0.8 && Math.abs(z - P.court[1]) < COURT_D / 2 + 0.8) || P.cabinets.some((c) => Math.abs(x - c.x) < 1.8 && Math.abs(z - c.z) < 3.2) || Math.hypot(x - P.fisher[0][0], z - P.fisher[0][1]) < 1.6) continue; put(m, k++, x, y, z, z1, z1, z1, (rnd(i) - 0.5) * lean, rnd(i + 7) * 6, (rnd(i + 3) - 0.5) * lean); } return m;
+    if (P.solids.some((o) => Math.hypot(x - o[1], z - o[2]) < Math.max(o[3], o[4]) + 1.1) || P.districts.some((o) => Math.hypot(x - o.x, z - o.z) < 14.5) || P.paths.some(([a1, b1, c1, d1]) => { const l = (c1 - a1) ** 2 + (d1 - b1) ** 2, u = Math.max(0, Math.min(1, ((x - a1) * (c1 - a1) + (z - b1) * (d1 - b1)) / l)); return Math.hypot(x - a1 - (c1 - a1) * u, z - b1 - (d1 - b1) * u) < 2.2; }) || Object.values(P.spots).some((o) => Math.hypot(x - o[0], z - o[1]) < o[2] + 0.4) || Math.hypot(x - P.pool[0], z - P.pool[1]) < P.pool[2] + 2.4 || [...P.ice, ...P.bounce, ...P.vents].some((o) => Math.hypot(x - o[0], z - o[1]) < o[2] + 0.8) || Math.hypot(x - P.start[0], z - P.start[1]) < 6 || (Math.abs(x - P.court[0]) < COURT_W / 2 + 0.8 && Math.abs(z - P.court[1]) < COURT_D / 2 + 0.8) || Math.hypot(x - P.fisher[0][0], z - P.fisher[0][1]) < 1.6) continue; put(m, k++, x, y, z, z1, z1, z1, (rnd(i) - 0.5) * lean, rnd(i + 7) * 6, (rnd(i + 3) - 0.5) * lean); } return m;
 }
 
 /** One maker per skin. o: { x, z, hx, hz, h, from }. C: the place's own colors. Return a function to be called each frame, or nothing. */
@@ -79,7 +81,7 @@ const LITTER = {
 };
 const TURN = [Math.PI, -Math.PI / 2, 0, Math.PI / 2], ALIAS = { lampb: 'lamp', crateb: 'box' };
 /** The drawer in a kit for a prop of the layout, if the kit has one. */
-export const drawer = (kit, skin) => { const k = ALIAS[skin] ?? skin.replace(/\d$/, (d) => (skin.startsWith('lamp') ? '' : d)); return k === 'cabinet' || k === 'hoop' ? null : kit.skins[k]; };
+export const drawer = (kit, skin) => { const k = ALIAS[skin] ?? skin.replace(/\d$/, (d) => (skin.startsWith('lamp') ? '' : d)); return k === 'hoop' ? null : kit.skins[k]; };
 /** The land: one color, with the pattern of the place in a second, close one. */
 function kitLand(S, kit, [a, b]) { const t = canvas(1024, 1024, (g, w) => { g.fillStyle = a; g.fillRect(0, 0, w, w); g.fillStyle = b; g.save(); kit.ground(g, w); g.restore(); }); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(16, 16); S.land.material.dispose(); S.land.material = paint('#ffffff', { map: t, roughness: 1 }); }
 export const kitFloor = (kit) => canvas(1024, 1024, (g, w) => { const q = kit.patch; g.fillStyle = q.a; g.fillRect(0, 0, w, w); g.fillStyle = q.b; g.translate(w / 2, w / 2); q.draw(g, w); });
@@ -89,26 +91,28 @@ function bank(p, [kind, c, d = c], r) {
   const n = Math.round(r * (kind === 'bags' ? 5.4 : 4)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, q = p.at(Math.sin(a) * (r + 0.25), 0, Math.cos(a) * (r + 0.25), a), l = (6.2832 * r) / n, k = i % 2 ? c : d, z = rnd(i);
     if (kind === 'pipe') { if (i % 5 === 0) q('tube', '#3a3f46', 0, 0.2, 0, 0.42, 0.36, 0.42, { rz: Math.PI / 2 }); } else if (kind === 'tape') q('box', k, 0, 0.03, 0, l, 0.05, 0.55); else if (kind === 'ice') q('hex', i % 3 ? c : '#bfe6ff', 0, 0.1, 0, 0.5 + z * 0.3, 0.3 + z * 0.4, 0.4); else if (kind === 'gems') q('spike', k, 0, 0.2 + z * 0.2, 0, 0.3, 0.6 + z * 0.7, 0.3, { rz: (z - 0.5) * 0.7 }); else if (kind === 'tile') q('box', k, 0, 0.08, 0, l * 0.96, 0.18, 0.7); else if (kind === 'bags') q('sack', c, 0, 0.18, 0, 0.42, l * 0.5, 0.5, { rz: Math.PI / 2 }); else q(i % 4 ? 'pill' : 'tube', i % 4 ? c : '#4e3a30', 0, i % 4 ? 0.42 : 0.3, 0, i % 4 ? 0.12 : 0.17, i % 4 ? l * 0.56 : 0.7, i % 4 ? 0.12 : 0.17, i % 4 ? { rz: Math.PI / 2 } : {}); }
 }
+/** A flat frame round the streets, from r0 to r1 outside of them. along: how far a picture on it goes before it repeats. */
+function frame(W, r0, r1, along = 60) { const pos = [], uv = [], nor = [], idx = []; for (const [sx, sz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const n = pos.length / 3, a = sx ? W.b : W.a, b = sx ? W.a : W.b; for (const [s, r] of [[-1, r0], [1, r0], [1, r1], [-1, r1]]) { const u = s * (a + r), v = b + r; pos.push(W.x + sx * v + sz * u, 0, W.z + sz * v - sx * u); nor.push(0, 1, 0); uv.push(u / along, (r - r0) / along); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; }
 /** Where a place ends: something you can see, and a world going on behind it. All of it sits in S.far, which is only drawn for those who are in the hangout. */
 function horizon(S, kit, moves) {
-  const P = S.place, far = new THREE.Group(), s = Object.create(S, { scene: { value: far } }), B = new Bricks(far, { size: 260, shade: false, finish: kit.finish }), stand = brush(s, B, kit, moves), W = P.city ? { x: (BOUNDS.x0 + BOUNDS.x1) / 2, z: (BOUNDS.z0 + BOUNDS.z1) / 2, a: (BOUNDS.x1 - BOUNDS.x0) / 2, b: (BOUNDS.z1 - BOUNDS.z0) / 2 } : null, R = W ? (4 * (W.a + W.b)) / 6.2832 : P.r; S.scene.add(far); S.far = far;
-  const disc = (r0, r1, c, y = 0.02) => { const m = mesh(far, new THREE.RingGeometry(r0, r1, 120).rotateX(-Math.PI / 2), paint(c, { roughness: 0.95 }), 0, y, 0, false); m.receiveShadow = true; return m; };
-  // round the edge, each facing the middle; a city has four straight sides
-  const ring = (n, r, f) => { for (let i = 0; i < n; i++) { const u = i / n; if (!W) { const a = u * 6.2832; f(stand(Math.sin(a) * r, 0, Math.cos(a) * r, a + Math.PI), i, a, rnd(i * 1.7 + r)); continue; } const e = r - R, a = W.a + e, b = W.b + e, T = 4 * (a + b); let d = u * T, x, z, t; if (d < 2 * a) [x, z, t] = [-a + d, b, Math.PI]; else if ((d -= 2 * a) < 2 * b) [x, z, t] = [a, b - d, -Math.PI / 2]; else if ((d -= 2 * b) < 2 * a) [x, z, t] = [a - d, -b, 0]; else [x, z, t] = [-a, -b + d - 2 * a, Math.PI / 2]; f(stand(W.x + x, 0, W.z + z, t), i, t, rnd(i * 1.7 + r)); } };
-  const water = (r0, r1, c1, c2) => { if (W) return; const m = mesh(far, new THREE.RingGeometry(r0, r1, 120, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvas(1024, 1024, (g, w) => { g.fillStyle = c1; g.fillRect(0, 0, w, w); g.strokeStyle = c2; g.lineWidth = 7; for (let i = 2; i < 30; i++) { g.beginPath(); for (let a = 0; a <= 6.3; a += 0.03) { const q = (i / 30) * w * 0.5 + Math.sin(a * 14 + i * 2) * 4; g.lineTo(w / 2 + Math.cos(a) * q, w / 2 + Math.sin(a) * q); } g.stroke(); } }) }), 0, 0.03, 0, false); m.receiveShadow = false; };
-  kit.border({ ring, R, water, disc, stand, S: s }); kit.wonder({ stand, S: s, R: W ? 46 : P.r }); B.done();
+  const P = S.place, far = new THREE.Group(), s = Object.create(S, { scene: { value: far } }), B = new Bricks(far, { size: 260, shade: false, finish: kit.finish }), stand = brush(s, B, kit, moves), W = { x: (BOUNDS.x0 + BOUNDS.x1) / 2, z: (BOUNDS.z0 + BOUNDS.z1) / 2, a: (BOUNDS.x1 - BOUNDS.x0) / 2, b: (BOUNDS.z1 - BOUNDS.z0) / 2 }, edge = P.id === EDGE, R = (4 * (W.a + W.b)) / 6.2832, k = edge ? 1 : R / P.r; S.scene.add(far); S.far = far;
+  const disc = (r0, r1, c, y = 0.02) => { const m = mesh(far, frame(W, r0 - R, r1 - R), paint(c, { roughness: 0.95, side: THREE.DoubleSide }), 0, y, 0, false); m.receiveShadow = true; return m; };
+  // round the streets on all four sides, each facing the middle. k: how many times longer that is than the rim of the hangout itself
+  const ring = (n, r, f) => { n = Math.round(n); for (let i = 0; i < n; i++) { const u = i / n, e = r - R, a = W.a + e, b = W.b + e, T = 4 * (a + b); let d = u * T, x, z, t; if (d < 2 * a) [x, z, t] = [-a + d, b, Math.PI]; else if ((d -= 2 * a) < 2 * b) [x, z, t] = [a, b - d, -Math.PI / 2]; else if ((d -= 2 * b) < 2 * a) [x, z, t] = [a - d, -b, 0]; else [x, z, t] = [-a, -b + d - 2 * a, Math.PI / 2]; f(stand(W.x + x, 0, W.z + z, t), i, t, rnd(i * 1.7 + r)); } };
+  const water = (r0, r1, c1, c2) => { if (edge) return; const map = canvas(512, 512, (g, w) => { g.fillStyle = c1; g.fillRect(0, 0, w, w); g.strokeStyle = c2; g.lineWidth = 5; for (let i = 0; i < 8; i++) { g.beginPath(); for (let x = -8; x <= w + 8; x += 8) g.lineTo(x, (i + 0.5) * (w / 8) + Math.sin((x / w) * 12.5664 + i * 2) * 9); g.stroke(); } }); map.wrapS = map.wrapT = THREE.RepeatWrapping; mesh(far, frame(W, r0 - R, r1 - R), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }), 0, -0.3, 0, false).receiveShadow = false; };
+  kit.border({ ring, R, k, water, disc, stand, S: s }); kit.wonder({ stand, S: s, R: edge ? 46 : BOUNDS.z1 }); B.done();
 }
 /** Builds the place around a session. p: story progress. Returns the update and mark functions the session calls. */
 export function buildPlace(S, p) {
-  const P = S.place, K = KITS[P.id], C = [K.trim, K.ink, K.patch.a, K.patch.b], moves = []; S.pumping = 1; kitLand(S, K, P.land); const extra = EXTRA[P.id](S, p); if (extra) moves.push(extra);
+  useWorld(S.place.id); const P = S.place, K = KITS[P.id], C = [K.trim, K.ink, K.patch.a, K.patch.b], moves = []; S.pumping = 1; kitLand(S, K, P.land); const extra = EXTRA[P.id](S, p); if (extra) moves.push(extra);
   const B = new Bricks(S.scene, { finish: K.finish }), stand = brush(S, B, K, moves); let n = 0;
-  S.sim.solids.forEach((o, i) => { const q = P.solids[i]?.[6] ?? {}, f = drawer(K, o.skin); if (o.skin === 'cabinet' || o.skin === 'hoop') return; if (!f) { const g = SKIN[o.skin](S, o, C); if (g) moves.push(g); return; } const turn = q.turn ?? (q.q === undefined ? 0 : TURN[q.q]), side = Math.abs(Math.sin(turn)) > 0.7; f(stand(o.x, 0, o.z, turn), { ...o, o: q, w: side ? o.hz || o.hx : o.hx, d: side ? o.hx : o.hz || o.hx }, n++); });
-  const floor = kitFloor(K); { const m = mesh(S.scene, new THREE.CircleGeometry(13.5, 56).rotateX(-Math.PI / 2), paint('#ffffff', { map: floor, roughness: 0.95 }), 0, P.city ? 0.03 : 0.02, -9); m.castShadow = false; }
+  S.sim.solids.forEach((o, i) => { const q = P.solids[i]?.[6] ?? {}, f = drawer(K, o.skin); if (o.skin === 'hoop') return; if (!f) { const g = SKIN[o.skin](S, o, C); if (g) moves.push(g); return; } const turn = q.turn ?? (q.q === undefined ? 0 : TURN[q.q]), side = Math.abs(Math.sin(turn)) > 0.7; f(stand(o.x, 0, o.z, turn), { ...o, o: q, w: side ? o.hz || o.hx : o.hx, d: side ? o.hx : o.hz || o.hx }, n++); });
+  const floor = kitFloor(K); { const m = mesh(S.scene, new THREE.CircleGeometry(13.5, 56).rotateX(-Math.PI / 2), paint('#ffffff', { map: floor, roughness: 0.95 }), 0, 0.03, -9); m.castShadow = false; }
   const [px, pz, pr] = P.pool; bank(stand(px, 0, pz), K.bank, pr); const kit = fishingKit(S.sim, S.scene, { a: P.water[0], b: P.water[1], c: P.water[2], y: 0.04 });
   for (const [x, z, r, h] of P.bounce) K.skins.bounce(stand(x, 0, z), { r, h }); for (const [x, z, r] of P.vents) K.skins.vent(stand(x, 0, z), { r });
   if (LITTER[P.id]) { const [parts, k, s] = LITTER[P.id]; scatter(S, blob(parts), stuff(K), k, 8, P.r, { s }); }
   const steam = P.vents.length ? many(S.scene, ball(0.5, 10), new THREE.MeshBasicMaterial({ color: K.steam ?? '#ffffff', transparent: true, opacity: 0.4, depthWrite: false }), P.vents.length * 12, false) : null;
-  const play = kitCourt(S, stand, K), act = buildAct(S), fun = playful(S.sim, S), outer = buildOutskirts(S, K, stand, floor); kitArcade(S, stand, K); horizon(S, K, moves); dressPlace(S, stand, B); B.done();
+  const play = kitCourt(S, stand, K), act = buildAct(S), fun = playful(S.sim, S), outer = buildOutskirts(S, K, stand, floor); horizon(S, K, moves); dressPlace(S, stand, B); B.done(); if (P.id !== EDGE) moves.push(buildTown(S, (own) => { const T = new Bricks(S.scene, { size: 180, finish: K.finish }), set = brush(S, T, K, moves); own.forEach(([skin, x, z, turn, hx, hz, h, s], i) => drawer(K, skin)(set(x, 0, z, turn), { x, z, hx, hz, h, from: 0, o: { s }, w: hx, d: hz || hx }, i)); T.done(); }).update);
   const quill = many(S.scene, blob(K.toys.quill), stuff(K), 5, false), halo = many(S.scene, new THREE.TorusGeometry(0.95, 0.035, 8, 32), glow(K.trim, 1.05), 5, false);
   return {
     flair: (i, v, dt, t) => (v.act ? actPose(v, t) : fun?.(i, v, dt, t) ?? null), mark(m) { kit.mark(m); outer?.mark(m); if (m.sound === 'swish' || m.sound === 'slam') play.hoop.swish(); }, update(dt, t, view) {

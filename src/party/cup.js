@@ -38,7 +38,7 @@ export const POINTS = [10, 7, 5, 3, 2, 1], PAY = [300, 220, 160, 110, 80, 60], C
 /** Whoever plays has joined. Catching up with the others is offered, never done unasked: see src/ui/flock.js. */
 export function seatPlayers(save, n) { for (let i = 1; i < n; i++) save.players[i].joined = true; }
 
-/** The chapter whose hangout first has this game in its arcade, 0 to 4. */
+/** The chapter whose hangout first has a building for this game, 0 to 4. */
 export const chapterOf = (id) => PLACES.findIndex((p) => p.games.includes(id));
 /** A minigame opens for good, everywhere in the game, when the campaign reaches a place that has it. No save given: everything counts as open. */
 export const gameOpen = (save, id) => save === undefined || !!GAMES[id]?.mini || (save ? leagueOpen(save, chapterOf(id)) : chapterOf(id) === 0);

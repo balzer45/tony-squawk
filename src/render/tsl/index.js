@@ -41,7 +41,7 @@ export const crowdShade = () => mods.crowd.shadeMaterial();
 export const cityGround = () => mods.city.groundMaterial();
 export const cityWall = () => mods.city.wallMaterial();
 export const cityMountain = () => mods.city.mountainMaterial();
-export const cityMaps = (cells, inks) => { mods.city.MAPS.cells = cells; mods.city.MAPS.inks = inks; };
+export const cityMaps = (cells, inks, walk, tar, edge) => { Object.assign(mods.city.MAPS, { cells, inks, walk, tar, edge }); };
 export const cityTick = (seconds) => { mods.city.CLOCK.value = seconds; };
 /** The shared glow of gear, shoes and hats: the material itself, and the one with moving parts that reads the game's clock. */
 export const gearMaterial = () => mods.glow.glowMaterial();

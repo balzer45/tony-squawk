@@ -8,8 +8,8 @@ import { AGAIN_PAY, JOB_PAY, SHRIMP_PAY } from './things.js';
 import { HangSession } from './HangSession.js';
 import { basketOf, chatWith, folkOf, grayOf, hailed, progress, replied } from './people.js';
 import * as Bonds from '../game/bonds.js';
-import { theFolk } from './townsfolk.js';
-import { PLACES, SPECIALS } from './places.js';
+import { idOf, theFolk } from './townsfolk.js';
+import { PLACES } from './places.js';
 import { BIOMES, giftOf, wareOf } from '../core/data.js';
 import { ALL_EGGS, EGGS, EGG_PAY } from './citySpots.js';
 import * as S from '../story/story.js';
@@ -34,7 +34,7 @@ export function createHang(ctx) {
     Bonds.setBonds(guest ? guest.bonds : ctx.bonds());   /* on a LAN the host's choice counts */
     const L = link(); if (L && !guest) L.sync(); const s = save(), id = P().id, p = progress(s, li), n = s.crew, still = where === 'stay' && !!L && ctx.busy(); if (!still) { ctx.crew(L ? L.here : n); hide(); document.activeElement?.blur(); hud.msg = []; hud.tune(null); } H().been[id] = 1; const found = (H().feathers[id] ??= []), done = ((H().done ??= {})[id] ??= []), got = ((H().shrimp ??= {})[id] ??= []), eggs = (H().eggs ??= []); gifts();
     const at = where ? byBoard(n).map((q, i) => (where === 'stay' && spots?.[C.keyOf(s, i)]) || q) : null, todo = S.nextStep(s), who = guest?.entrants ?? Array.from({ length: n }, (_, i) => ({ ...C.humanEntrant(s, i), kits: undefined, at: at?.[i] })), spec = guest ?? { li, bonds: Bonds.bondsMode(), seed: Math.floor(Math.random() * 1e6), entrants: (L ? L.seat(who) : who).map((e) => ({ ...e, boss: e.human })) };
-    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, done, got, eggs, chat: (m, b) => (m.bond ? hailed(s, li, { id: m.bond, name: m.name }, b.id, { race: !link() }) : chatWith(s, li, m, b.id)), ...(Bonds.bondsOn() ? { hail: (i, b) => hailed(s, li, { id: `c${i}`, name: theFolk()[i].name }, b.id, { race: !link() }), reply: (id, pick, b) => replied(s, id, pick, b.id, { race: !link() }), rival: (i, b) => Bonds.streetFoe(Bonds.birdOf(s, 'c' + i), b.key), grudge: (i, b, what, luck) => grudge(s, i, b.id, what, luck) } : {}), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
+    const ses = (cur = new HangSession(spec.entrants, { place: P(), folk: folkOf(s, li), found, done, got, eggs, chat: (m, b) => (m.bond ? hailed(s, li, { id: m.bond, name: m.name }, b.id, { race: !link() }) : chatWith(s, li, m, b.id)), ...(Bonds.bondsOn() ? { hail: (i, b) => hailed(s, li, { id: idOf(i), name: theFolk()[i].name }, b.id, { race: !link() }), reply: (id, pick, b) => replied(s, id, pick, b.id, { race: !link() }), rival: (i, b) => Bonds.streetFoe(Bonds.birdOf(s, idOf(i)), b.key), grudge: (i, b, what, luck) => grudge(s, i, b.id, what, luck) } : {}), p, gray: grayOf(s, li), next: todo.act === 'done' ? null : todo.title, seed: spec.seed }, kit));
     ses.keepSettings = ctx.savePrefs; ses.voicesOf = ctx.birdVoices; ses.friends = (i) => { const s = save(); if (!s.players[i]) return []; const key = C.keyOf(s, i); return [...Bonds.foeFor(s, key), ...Bonds.friendsOf(s, key)].map((q) => ({ id: q.id, name: q.name, foe: q.foe === key })); }; ses.purse = (i) => { const p = ctx.mine().players[i]; return `${money(p.bucks)}   ${glitter(p.sequins)}`; }; if (where) ses.hello = 0; ctx.setSession(ses, still); L?.hang(ses, spec, where === 'stay'); if (still) return; audio.quiet(true); if (!where) audio.nextSong(BIOMES[P().biome].song ?? null); ctx.state('race'); ctx.persist(); L?.greet();
   }
   /** What a player typed to a bird, from here or from another computer. text null: never mind. The bird thinks about it, and the talk goes on. */
@@ -48,7 +48,7 @@ export function createHang(ctx) {
     for (const b of all) { const box = boxes[b.human], slot = kit.input.slots[b.human], held = slot?.index >= 0; box.show(b.talk.who.name.split(' ')[0], `${b.id}/${b.talk.bond.id}`, ses.talkAt[b.id], !L || L.host, (t) => { if (!L || L.host) typed(b.id, t); else L.tell({ t: 'want', act: 'typed', who: b.human, text: t }); }, held); box.pad(players[b.human], held ? slot.id : null, dt); }
   }
   /** Somebody of the city was run over or shot at, and may well remember it. */
-  function grudge(s, i, who, what, luck) { const id = `c${i}`, q = Bonds.birdOf(s, id) ?? Bonds.meet(s, id, { name: theFolk()[i].name, li, at: P().name }), had = q.foe, R = Bonds.wronged(s, q, C.keyOf(s, who), what, luck); if (R?.turned && !had) tell(who, `${q.name} will never forgive you. You have a nemesis`, '#ff5a5a', 4.5); else if (R && R.was !== R.now && q.seen) tell(who, `${q.name}: ${R.now.toLowerCase()}`, '#ffb09a', 2.4); }
+  function grudge(s, i, who, what, luck) { const id = idOf(i), q = Bonds.birdOf(s, id) ?? Bonds.meet(s, id, { name: theFolk()[i].name, li, at: P().name }), had = q.foe, R = Bonds.wronged(s, q, C.keyOf(s, who), what, luck); if (R?.turned && !had) tell(who, `${q.name} will never forgive you. You have a nemesis`, '#ff5a5a', 4.5); else if (R && R.was !== R.now && q.seen) tell(who, `${q.name}: ${R.now.toLowerCase()}`, '#ffb09a', 2.4); }
   /** The LAN host opened a hangout: the same one here. */
   function visit(spec, stay) { li = spec.li; enter(stay ? 'stay' : spec.entrants[0]?.at ? 'board' : null, spec); }
   const open = (n) => { li = n; spots = null; enter(); };
@@ -70,7 +70,7 @@ export function createHang(ctx) {
     for (const m of list) {
       const b = ses.sim.birds[m.id]; if (!b) continue; const i = m.id, mine = here(b.human);
       if (mine && m.type === 'talked' && m.shop) then = () => ctx.garage(b.human, L ? L.here : save().crew, L ? ctx.settle : () => enter('stay'), m.shop);
-      if (mine && m.type === 'open') then = m.spot === 'game' || m.spot === 'venue' ? () => { const V = VENUES[m.venue], go = (g) => { if (L) return L.want('game', { id: g }, b.human); audio.quiet(false); ctx.play(g, save().crew, P().name, back); }; const list = (V) => ctx.specials((g) => { if (L) ctx.resume(); go(g); }, V); if (V) return V.games.length > 1 || !ctx.gameOpen(V.games[0]) ? list(V) : go(V.games[0]); return m.game === SPECIALS ? list() : go(m.game); } : ctx.board;
+      if (mine && m.type === 'open') then = m.spot === 'venue' ? () => { const V = VENUES[m.venue], go = (g) => { if (L) return L.want('game', { id: g }, b.human); audio.quiet(false); ctx.play(g, save().crew, P().name, back); }; return V.games.length > 1 || !ctx.gameOpen(V.games[0]) ? ctx.houseGames((g) => { if (L) ctx.resume(); go(g); }, V) : go(V.games[0]); } : ctx.board;
       if (!lead) { if (m.type === 'egg') { gifts(m.i); dirty = true; } continue; }
       if (m.type === 'landed') { const r = landFish(H(), m.kind, m.kg, basketOf(save(), i)); pay(i, r.pay); tell(i, `${FISH[m.kind].name}, ${kilos(m.kg)}. ${r.first ? `A new one! ${both(r.pay)}. ` : r.best ? 'Your best yet! ' : ''}${r.room ? `Worth ${r.worth} SB` : 'Basket full: sell to Skipper Gill'}`, r.first ? '#ffd21f' : '#7ff5c0', 2.8); dirty = true; }
       else if (m.type === 'bond') { if (m.act?.pay) { const p = save().players[i]; p.bucks = Math.max(0, p.bucks - m.act.pay); link()?.paid(i, -m.act.pay); } if (m.tip) tell(i, `${m.tip[0]}: ${m.tip[1][0].toLowerCase()}${m.tip[1].slice(1)}`, '#ffd21f', 6); if (m.act?.race && !L) then = () => ctx.grudge(m.act.race, back); dirty = true; }
