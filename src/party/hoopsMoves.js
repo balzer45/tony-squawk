@@ -5,6 +5,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { FLOOR, G as GB, RIM, aimAs, carries, leap, note, slamRange, swipe, SHOTS } from './hoops.js';
 import { boxing, sealed, swim } from './hoopsBody.js';
 import { handOf, launch, pick, wise } from './hoopsPass.js';
+import { FORMS } from './hoopsCards.js';
 import { spend } from './hoopsFeel.js';
 
 const { HX } = FLOOR, hyp = Math.hypot, HOLD = 0.2, STEP = 1 / 60;
@@ -30,7 +31,9 @@ export function iconMenu(s, b, inp, ours) {
   if (!inp.call && (k ? ours && was > 0 && !on && was < HOLD : on && !was)) P.menu = !P.menu; return !!P.menu && !inp.call;
 }
 /** How well a bird reads a pass, 0 to 1: its passing, its passing badges, steady wings. */
-export const passIq = (s, K, b) => clamp(0.5 + ((K.edge?.(s, b, 'pass') ?? 1) * b.S.steady ** 0.4 - 1) * 1.1, 0.08, 1);
+/** A pass thrown by somebody in a tight spot, or out of the own half, listens to badges of its own. */
+const hardPass = (s, K, b) => { if (!K.edge) return 1; const h = K.hoops[s.ball.hoop]; return (!b.grounded || b.aim || near(s, K, b).d < 1.8 ? K.edge(s, b, 'bail') : 1) * (b.x * h.dx < 0 ? K.edge(s, b, 'outlet') : 1); };
+export const passIq = (s, K, b) => clamp(0.5 + ((K.edge?.(s, b, 'pass') ?? 1) * hardPass(s, K, b) ** 0.5 * b.S.steady ** 0.4 - 1) * 1.1, 0.08, 1);
 /** Nothing that is down now counts as a new press later. */
 export const settle = (s, b, inp) => { const P = hands(s, b); for (const k of KEYS) if (inp[k]) { P.t[k] ??= 1; P.used[k] = true; } else delete P.t[k]; P.s = P.s && { ...P.s, done: true }; };
 
@@ -64,7 +67,7 @@ const bite = (f, t, x, z) => { if (f.human < 0) { f.bite = t; f.bx = x; f.bz = z
 export function dribble(s, K, b, kind, r = 0, escape = false) {
   const M = DRIBBLES[kind]; if (!M || b.deke > 0 || b.blown || !b.grounded || b.picked || b.aim || b.slam) return false; const h = K.hoops[s.ball.hoop], d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d, way = r ? Math.sign(r) : -b.hand, side = M.side < 0 ? -way * Math.abs(M.side) : way * M.side, pace = clamp(b.speed / 6.5, 0, 1), pop = escape || kind === 'rush' ? spend(s, b) : 1, g = b.S.turn ** 0.4 * (escape && pop === 1 ? 1.25 : 1) * (0.6 + 0.4 * pace) * (pop < 1 ? 0.85 : 1);   // from a standstill there is nothing to change direction with
   let vx = (fx * M.fwd - fz * side) * g, vz = (fz * M.fwd + fx * side) * g; if (M.stop) { vx = b.vx * 0.25 - fz * side; vz = b.vz * 0.25 + fx * side; } else { vx += b.vx * 0.3; vz += b.vz * 0.3; }
-  b.trip = false; b.vx = vx; b.vz = vz; b.deke = 0.34; b.move = kind; s.moves = (s.moves ?? 0) + 1; b.burst = M.burst * (escape ? 1.3 : 1) * 1.25 * pop; b.keep = M.keep; b.free = Math.max(b.free ?? 0, M.free ?? 0); if (M.turn) { b.spin = 0.4 * M.turn; b.spinBy = way * M.turn; } if (M.swap) b.hand = way; b.wind = Math.max(0, b.wind - 0.09 * (escape ? 1.4 : 1) * (K.edge?.(s, b, 'tire') ?? 1)); s.tell(b, 'squeak');
+  b.trip = false; b.vx = vx; b.vz = vz; b.deke = 0.34; b.move = kind; s.moves = (s.moves ?? 0) + 1; b.burst = M.burst * (escape ? 1.3 : 1) * 1.25 * pop * (K.edge?.(s, b, 'burst') ?? 1); b.keep = M.keep; b.free = Math.max(b.free ?? 0, M.free ?? 0); if (M.turn) { b.spin = 0.4 * M.turn; b.spinBy = way * M.turn; } if (M.swap) b.hand = way; b.wind = Math.max(0, b.wind - 0.09 * (escape ? 1.4 : 1) * (K.edge?.(s, b, 'tire') ?? 1)); s.tell(b, 'squeak');
   b.size = s.time - (b.sizeAt ?? -9) < 0.75 ? Math.min(5, (b.size ?? 0) + 1) : 1; b.sizeAt = s.time; if (escape && b.size > 1) b.burst *= 1 + 0.07 * (b.size - 1); /* rocked to sleep first, then gone */ const v = hyp(vx, vz) || 1; if (!shake(s, K, b, vx / v, vz / v, M.shake * (0.85 + 0.15 * b.size))) note(b, `${M.name}${b.size > 2 ? ` ×${b.size}` : ''}${b.beat > 0 ? ', past!' : ''}`, b.beat > 0 ? '#7ff5c0' : '#ffc9e3'); return true;
 }
 /** Standing with the ball before the first bounce: a sharp step that asks the defender a question. */
@@ -73,8 +76,10 @@ function jab(s, K, b, f, r, h) {
 }
 
 // ---------- shooting
+/** The shots that somebody's own way of shooting (hoopsCards.js FORMS) changes. */
+const OWN = new Set(['jumper', 'fade', 'goto']);
 /** Start a shot, with everything that makes this one easier or harder. */
-export function shootAs(s, K, b, kind, more = {}) { b.spin = 0; aimAs(b, kind, { wide: K.wide?.(s, b, kind) ?? 1, ...more }); b.trip = b.guarding = false; if (more.stick && b.inp) b.inp.shoot = true; return true; }
+export function shootAs(s, K, b, kind, more = {}) { b.spin = 0; aimAs(b, kind, { wide: K.wide?.(s, b, kind) ?? 1, ...more }); if (kind === 'jumper' && K.edge) b.aim.best /= K.edge(s, b, 'quick'); const F = FORMS[b.card?.style?.form]?.[2]; if (F && OWN.has(kind)) { b.aim.best *= F.best ?? 1; b.aim.wide *= F.wide ?? 1; b.aim.cover = F.cover ?? 1; } b.trip = b.guarding = false; if (more.stick && b.inp) b.inp.shoot = true; return true; }
 /** Which shot the shoot button means here and now. */
 function natural(s, K, b, h, by = {}) {
   const d = flat(b, h), to = ((h.x - b.x) * b.vx + (h.z - b.z) * b.vz) / (d || 1); if (!b.grounded) { if (d < 2.9) return leap(s, K, b, h); b.aim = { t: 0, best: Math.max(0.1, b.vy / 26), kind: 'jumper', wide: 1, ...by }; return true; }
@@ -101,7 +106,7 @@ const inPost = (s, K, b, h) => { const q = near(s, K, b); return flat(b, h) < 9.
 function footwork(s, K, b, h, inp) {
   const d = flat(b, h) || 1, fx = (h.x - b.x) / d, fz = (h.z - b.z) / d, f = (inp.wx ?? 0) * fx + (inp.wz ?? 0) * fz, r = (inp.wz ?? 0) * fx - (inp.wx ?? 0) * fz, way = Math.sign(r) || -b.hand, q = near(s, K, b); if (hyp(inp.wx ?? 0, inp.wz ?? 0) < 0.35) return pump(s, K, b);
   const go = (vf, vr, free, text) => { b.vx = fx * vf - fz * vr; b.vz = fz * vf + fx * vr; b.free = free; b.picked = true; b.post = false; b.hand = way; note(b, text, '#ffc9e3'); s.tell(b, 'squeak'); return true; };
-  if (f < -0.6) return go(-12, 0, 0.8, 'Post step back'); if (f > 0.3) { if (q.f && s.rng.chance(clamp(0.5 * b.S.dash / q.f.S.steady * (K.edge?.(s, b, 'push') ?? 1), 0.15, 0.85))) { q.f.vx += -fz * -way * 6; q.f.vz += fx * -way * 6; q.f.snag = 0.4; } return go(9, way * 5, 0.8, 'Drop step'); } return go(2, way * 10, 0.6, 'Post hop');
+  if (f < -0.6) return go(-12, 0, 0.8, 'Post step back'); if (f > 0.3) { if (q.f && s.rng.chance(clamp(0.5 * b.S.dash / q.f.S.steady * (K.edge?.(s, b, 'push') ?? 1) / (K.edge?.(s, q.f, 'brace') ?? 1), 0.15, 0.85))) { q.f.vx += -fz * -way * 6; q.f.vz += fx * -way * 6; q.f.snag = 0.4; } return go(9, way * 5, 0.8, 'Drop step'); } return go(2, way * 10, 0.6, 'Post hop');
 }
 function pump(s, K, b) { b.fake = 0.5; note(b, 'Pump fake', '#ffe9a8'); K.faked?.(s, b); return true; }
 /** The stick with the back to the hoop. */
@@ -123,14 +128,14 @@ const OOP = 9;
 const cutter = (s, K, b, wx, wz) => { const h = K.hoops[s.ball.hoop], L = K.mates(s, b).filter((m) => m.stun <= 0 && !m.out && flat(m, h) < OOP), t = hyp(wx, wz) > 0.3 ? target(s, K, b, wx, wz) : null; return (t && L.includes(t) ? t : L.sort((p, q) => flat(p, h) - flat(q, h))[0]) ?? null; };
 /** Throw it. kind: chest, bounce, wrap, skip, lob, oop, jump, flashy, hand, or auto: whatever gets there. again: change a ball already on its way (the second tap of a double tap). */
 export function send(s, K, b, m, kind = 'chest', { again = false, keep = false, lead = 1 } = {}) {
-  if (!m || (!again && !carries(s, b))) return false; const o = s.ball, h = K.hoops[o.hoop]; let dx = m.x - b.x, dz = m.z - b.z, d = hyp(dx, dz) || 1; const q = near(s, K, b), tight = q.d < 1.8 ? 1 : 0; let calm = 1, ox = 0, oz = 0; const sure = (K.edge?.(s, b, 'pass') ?? 1) * b.S.steady, plain = kind;
+  if (!m || (!again && !carries(s, b))) return false; const o = s.ball, h = K.hoops[o.hoop]; let dx = m.x - b.x, dz = m.z - b.z, d = hyp(dx, dz) || 1; const q = near(s, K, b), tight = q.d < 1.8 ? 1 : 0; let calm = 1, ox = 0, oz = 0; const sure = (K.edge?.(s, b, 'pass') ?? 1) * hardPass(s, K, b) * b.S.steady, plain = kind;
   if (kind === 'auto') { kind = wise(b, m, K.foes(s, b), lead).kind; if (kind !== 'chest' && b.human >= 0) note(b, kind === 'lob' ? 'Over the top' : 'Off the floor', '#ffc9e3'); }
   if (kind === 'smart') { const iq = passIq(s, K, b), w = pick(b, m, K.foes(s, b), iq, s.rng, h); kind = w.kind; lead = w.lead; ox = w.ox; oz = w.oz; calm = 1.25 - 0.5 * iq; const word = { bounce: 'Off the floor', skip: 'Skip pass', wrap: 'Around the body' }[kind]; if (word) note(b, word, '#ffc9e3'); }
   if (!again) { if (kind === 'chest' && d < 2.3) kind = 'hand'; Object.assign(o, { by: -1, last: b.id, x: b.x + (dx / d) * 0.6, z: b.z + (dz / d) * 0.6, y: b.y + handOf(kind) }); }
   // a throw against the way the body faces, or at a full run, is a harder one
   const turned = plain === 'flashy' || kind === 'hand' ? 0 : Math.max(0, -Math.cos(Math.atan2(dx, dz) - b.psi)) * 0.35 + Math.max(0, b.speed - 7) * 0.05, slip = turned + (kind === 'flashy' ? 0.5 : kind === 'skip' ? 0.35 : 0) + tight * (kind === 'chest' || kind === 'skip' ? 0.35 : 0) + Math.max(0, d - 14) * 0.04, a = s.rng.range(0, 6.283), e = (slip * calm * s.rng.range(0, 1.6)) / sure;
   const low = kind === 'bounce' || kind === 'wrap', T = launch(o, b, m, kind, { sure: lead, ex: ox + Math.sin(a) * e, ez: oz + Math.cos(a) * e, hoop: h, again });
-  Object.assign(o, { mode: 'pass', to: m.id, t: again ? 0.15 : 0, pts: 0, lob: kind === 'oop', low, kind });
+  Object.assign(o, { mode: 'pass', to: m.id, t: again ? 0.15 : 0, pts: 0, lob: kind === 'oop', low, kind, hardly: [...(tight || !b.grounded ? ['bail'] : []), ...(b.x * h.dx < 0 ? ['outlet'] : [])] });
   b.aim = null; b.trip = b.picked = b.post = false; b.grab = 0.45; if (kind !== 'flashy' && kind !== 'hand') b.psi = Math.atan2(dx, dz); for (const w of K.mates(s, b)) w.oop = 0; if (kind === 'oop') m.oop = T; m.wants = 0; if (!again) s.tell(b, 'swing', {});
   if (kind === 'flashy') { note(b, 'No look!', '#ffc9e3'); K.style?.(s, b); } if (!keep) K.pilot?.(s, b, m); return true;
 }

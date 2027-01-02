@@ -9,9 +9,11 @@ import { dutyOf } from './hoopsMotion.js';
 import { DEFENCE, OFFENCE, PLAYS, plansFor, TAKES, TIERS, icons, tierOf, zoneOf } from './hoopsCoach.js';
 import { energyOf, playerLabel } from './sportRotation.js';
 import { POPS, jumpCue } from './hoopsFeel.js';
+import { BOOK } from './hoopsBadges.js';
 
 const v3 = new Vector3(), SIGNS = { sony: ['✕', '○', '□', '△'], xbox: ['A', 'B', 'X', 'Y'], nintendo: ['B', 'A', 'Y', 'X'], steam: ['A', 'B', 'X', 'Y'], plain: ['↓', '→', '←', '↑'] }, SIGN_INK = ['#7fb8ff', '#ff8a9a', '#ff9ae0', '#7ff5c0'], TIER_INK = ['#8fd8ff', '#8fd8ff', '#ffc9e3', '#ffd21f', '#ff9a3d', '#ff7a14'];
 
+const BADGE_INK = ['#c98a5a', '#cfd8e2', '#ffd21f', '#7ff5e6', '#ff8ad8'];
 const CREAM = '#fff3d1', INK = '#2a0d3f', PLUM = '#5b2a7d', GOLD = '#ffd21f', FONT = '"Arial Rounded MT Bold",system-ui';
 const box = (g, x, y, w, h, r, col = INK, a = 0.93) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.globalAlpha = 1; };
 const put = (g, t, x, y, z, col = CREAM, align = 'left', most) => { g.font = `${z}px ${FONT}`; g.textAlign = align; g.fillStyle = col; g.fillText(t, x, y, most); };
@@ -81,6 +83,7 @@ function hands(H, ses, cam, w, h, u) {
   const g = H.g, s = ses.sim, L = ses.humans, n = L.length, W = Math.min(262 * u, (w - 16) / n - 10 * u), x0 = (w - (W + 10 * u) * n + 10 * u) / 2; L.forEach((b, i) => { const v = ses.view[b.id], C = jumpCue(s, b), pop = b.pop ?? POPS;
     if (C) { const col = C.now ? '#4fe07f' : CREAM; for (const [r, k, c] of [[1.15, 5, INK], [1.15, 2.5, C.now ? col : PLUM], [1.15 + C.u * 1.9, 7, INK], [1.15 + C.u * 1.9, C.now ? 5 : 3.5, col]]) if (hoop3(g, v, r, cam, w, h)) { g.strokeStyle = c; g.lineWidth = k * u; g.stroke(); } }
     if (pop < POPS - 0.05 && s.side === b.team) { v3.set(v.x, v.y - 0.3, v.z).project(cam); if (v3.z < 1) { const x = ((v3.x + 1) / 2) * w, y = ((1 - v3.y) / 2) * h + 23 * u; for (let k = 0; k < POPS; k++) { const X = x + (k - (POPS - 1) / 2) * 18 * u - 7 * u, full = Math.max(0, Math.min(1, pop - k)); box(g, X - 1.5 * u, y - 1.5 * u, 17 * u, 8 * u, 3 * u, INK, 0.8); g.fillStyle = full < 1 ? '#a5793a' : GOLD; g.fillRect(X, y, 14 * u * full, 5 * u); } } }
+    if (b.shone && s.time - b.shone.t < 2.2 && BOOK[b.shone.id] && !boardOf(s, b)) { const up = (b.read && s.time - b.read.t < 2.6) || (b.due && !(b.fire > 0)), n = BOOK[b.shone.id][0], z = 14 * u, sw = Math.min(W - 66 * u, wOf(g, n, z) + 34 * u), x = x0 + i * (W + 10 * u), y = h - (up ? 138 : 92) * u, a = Math.min(1, (s.time - b.shone.t) * 8); box(g, x, y + (1 - a) * 10 * u, sw, 22 * u, 11 * u, INK, 0.93 * a); g.fillStyle = BADGE_INK[b.tiers?.[b.shone.id] ?? 1]; g.beginPath(); g.arc(x + 13 * u, y + (1 - a) * 10 * u + 11 * u, 6 * u, 0, 7); g.fill(); put(g, fitPx(g, n, sw - 32 * u, z), x + 25 * u, y + (1 - a) * 10 * u + 16 * u, z, CREAM); }
     if (boardOf(s, b)) return; const R = b.read && s.time - b.read.t < 2.6 ? b.read : null, due = b.due && !(b.fire > 0); if (!R && !due) return; const x = x0 + i * (W + 10 * u), y = h - 112 * u, K = W - (b.card?.grade && (s.played ?? 0) >= 25 ? 66 * u : 0), sg = ses.input?.families?.(b.human)[0] ?? 'sony';
     box(g, x, y, K, 40 * u, 12 * u); if (due && !R) { put(g, fitPx(g, 'Takeover ready', K - 24 * u, 16 * u), x + 12 * u, y + 17 * u, 16 * u, '#ff9a3d'); put(g, fitPx(g, padWords('Click the right stick', sg), K - 24 * u, 13 * u), x + 12 * u, y + 33 * u, 13 * u, CREAM); return; }
     put(g, fitPx(g, R.word, K - 24 * u, 16 * u), x + 12 * u, y + 17 * u, 16 * u, R.good ? '#7ff5c0' : R.word === 'Perfect' ? GOLD : '#ff9a8a'); put(g, fitPx(g, `${R.cover < 5 ? 'Wide open' : `${R.cover}% covered`}${R.tempo ? `, ${{ good: 'good rhythm', fast: 'rushed rhythm', slow: 'slow rhythm' }[R.tempo] ?? R.tempo}` : ''}`, K - 24 * u, 13 * u), x + 12 * u, y + 33 * u, 13 * u, R.cover > 55 ? '#ff9a8a' : CREAM); });

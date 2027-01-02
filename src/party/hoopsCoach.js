@@ -8,6 +8,7 @@ import { placeOf, shapeBird } from './hoopsBody.js';
 import { rating } from './hoopsTeams.js';
 import { ceiling, energyOf, legs as energyLegs, playerLabel, touch } from './sportRotation.js';
 import { after, facing } from './hoopsScreen.js';
+import { BOOK, TIERED } from './hoopsBadges.js';
 import { badgesOf, courtCard, giftFrom, levelsFrom, skillsOf } from './hoopsCards.js';
 import { rivalLook, rivalName } from '../game/rivals.js';
 import { settle } from './hoopsMoves.js';
@@ -22,20 +23,21 @@ const { ARC } = FLOOR, hyp = Math.hypot, mates = (s, b) => s.birds.filter((q) =>
 export const OUTS = 6, REST = 3;
 
 // ---------- badges, spots and legs
-/** What each badge does. The numbers multiply the matching edge below. */
-export const BADGES = {
-  deadeye: ['Deadeye', { cover: 0.72 }], limitless: ['Limitless range', { deep: 1.25 }], clutch: ['Clutch', { clutch: 1.3 }], poster: ['Posterizer', { dunk: 1.35 }], chaser: ['Rebound chaser', { board: 1.2 }], anchor: ['Anchor', { block: 1.4 }],
-  ankles: ['Ankle assassin', { break: 1.5 }], handles: ['Handles for days', { tire: 0.65 }], dimer: ['Dimer', { dime: 1.18, pass: 1.4 }], glove: ['Glove', { steal: 1.35 }], unpluck: ['Unpluckable', { hold: 1.5 }], reader: ['Interceptor', { pick: 1.3 }],
-  wall: ['Brick wall', { screen: 1.5 }], bully: ['Bully', { push: 1.4 }], menace: ['Challenger', { contest: 1.2, cut: 1.1 }], touch: ['Soft touch', { soft: 1.25 }],
-};
+/** What each badge does, out of the book in hoopsBadges.js: { id: [name, edges] }. The numbers multiply the matching edge below. */
+export const BADGES = Object.fromEntries(Object.entries(BOOK).map(([id, q]) => [id, [q[0], q[2]]]));
 export { badgesOf };
 /** Takeovers come in five kinds, and each has a meter of its own that good plays fill and bad ones drain. */
 export const TAKES = { shoot: ['Shooting', { cover: 0.65, deep: 1.2 }], finish: ['Finishing', { dunk: 1.4, soft: 1.25 }], play: ['Playmaking', { break: 1.5, hold: 1.6, tire: 0.4, dime: 1.15 }], guard: ['Defence', { steal: 1.4, block: 1.45, contest: 1.2, cut: 1.15 }], board: ['Rebounding', { board: 1.35, push: 1.3 }] };
 export const TIERS = ['Frozen', 'Cold', 'Neutral', 'Warm', 'Hot', 'Takeover'], tierOf = (b) => (b.fire > 0 ? 5 : b.heat < -0.55 ? 0 : b.heat < -0.15 ? 1 : b.heat < 0.3 ? 2 : b.heat < 0.65 ? 3 : 4);
-/** How strong a badge is as bronze, silver, gold and hall of fame. */
-const TIERED = [0.5, 0.85, 1.2, 1.6];
+/** How much one badge of this bird changes one thing. */
+const part = (b, id, what) => { const v = BADGES[id][1][what]; return v ? 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1) : 1; };
 /** How much better than plain a bird is at one thing, from badges, takeover, and how well the ball is looked after. */
-export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) { const v = BADGES[id][1][what]; if (v) k *= 1 + (v - 1) * (b.tiers ? TIERED[b.tiers[id]] ?? 1 : 1); } if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) k *= TAKES[b.take]?.[1][what] ?? 1; if (what === 'hold') k *= b.keep ?? 1; return s.dials ? k * dial(s, b, what) : k; }
+export function edge(s, b, what) { let k = 1; for (const id of b.badges ?? []) k *= part(b, id, what); k = clamp(k, 0.4, 2.2); if (b.gift) k *= b.gift[what] ?? 1; if (b.fire > 0) { const one = TAKES[b.take]?.[1][what] ?? 1, two = TAKES[b.card?.style?.two]?.[1][what]; k *= two !== undefined || (b.card?.style?.two && one !== 1) ? 1 + 0.75 * (one - 1) + 0.75 * ((two ?? 1) - 1) : one; } if (what === 'hold') k *= b.keep ?? 1; return s.dials ? k * dial(s, b, what) : k; }
+/** What keeps a shooter calm with somebody close: the shooter's own badges, more of them at the hoop, and against a bigger bird. */
+export function calm(s, b, near) { let k = edge(s, b, 'cover') * (near ? edge(s, b, 'contact') : 1); if (!near && BIGGER.some((id) => b.badges?.includes(id))) { const f = s.nearest(b, foes(s, b).filter((q) => q.stun <= 0)); if (f && f.d < 4.4 && f.o.S.reach > b.S.reach * 1.03) k *= edge(s, b, 'tall'); } return k; }
+const BIGGER = Object.keys(BADGES).filter((id) => BADGES[id][1].tall);
+/** A badge has just paid off: whoever watches is told, a career counts it, and a small sign shows it on the screen. what: the edges that were at work. Only the strongest badge gets the sign. */
+export function shine(s, b, what) { if (!b?.badges?.length || (b.human < 0 && !b.card?.grade)) return; let best = null, top = 0; for (const id of b.badges) { const k = Math.max(...what.map((w) => Math.abs(part(b, id, w) - 1))); if (!(k > 0)) continue; (b.used ??= {})[id] = (b.used[id] ?? 0) + 1; if (k > top) { top = k; best = id; } } if (best) b.shone = { id: best, t: s.time }; }
 /** Seven places to shoot from: at the rim, left, middle and right inside the arc, and the same beyond it. */
 export function zoneOf(b, h) { const f = (h.x - b.x) * h.dx, r = (b.z - h.z) * h.dx, d = hyp(f, r); return d < 4 ? 0 : (d > ARC ? 4 : 1) + (Math.abs(r) < d * 0.5 ? 1 : r > 0 ? 2 : 0); }
 export const ZONES = ['at the rim', 'left, inside', 'middle, inside', 'right, inside', 'left, deep', 'middle, deep', 'right, deep'];
@@ -43,15 +45,20 @@ export const ZONES = ['at the rim', 'left, inside', 'middle, inside', 'right, in
 export function spotsOf(rng, type) { const Z = Array(7).fill(0); for (let i = 0; i < 3; i++) Z[rng.int(type === 'Sharpshooter' ? 2 : 0, 6)] = 1; for (let i = 0; i < 2; i++) { const k = rng.int(0, 6); if (!Z[k]) Z[k] = -1; } return Z; }
 /** Set feet shoot better than running ones, and a ball that has just arrived better than one that was bounced for a while. Shots made for the move do not mind. */
 const ONRUN = ['floater', 'layup', 'scoop', 'reverse', 'euro', 'through', 'hook', 'fade', 'postfade'];
+const caught = (s) => s.ball.from >= 0 && s.time - s.ball.fromAt < 0.9, KINDS = { float: ['floater'], post: ['hook', 'fade', 'postfade'], fancy: ['scoop', 'reverse', 'euro', 'through'] };
+/** Everything about a shot that a badge may care about, as a list of edges. Badges for one place or one moment only count there. */
+export function asks(s, b, kind, h, z = zoneOf(b, h)) { const L = [z > 3 ? 'deep' : z ? 'mid' : 'rim']; if (kind === 'jumper') { if (!caught(s)) L.push('dribble'); else if (b.speed < 3) L.push('catch'); } if (z > 3 && Math.abs(h.x - b.x) < 5) L.push('corner'); for (const k in KINDS) if (KINDS[k].includes(kind)) L.push(k); if (['floater', 'hook', 'scoop', 'reverse', 'euro', 'through'].includes(kind)) L.push('soft'); if (s.period >= s.deal.periods && s.clock < 40) L.push('clutch'); return L; }
+/** Somebody on this side who makes the others better. */
+const lifted = (s, b) => { let k = 1; for (const m of s.birds) if (m.team === b.team) k = Math.max(k, edge(s, m, 'lift')); return k; };
 const feet = (s, b, kind) => (ONRUN.includes(kind) ? 1 : (1.04 - 0.3 * clamp((b.speed - 2.5) / 8, 0, 1)) * (s.ball.from >= 0 && s.time - s.ball.fromAt < 0.9 ? 1.08 : 1));
 /** How wide the perfect moment is, on top of the kind of shot: the spot, tired legs, a good pass, a close finish. */
 export function wide(s, b, kind, h) {
-  const z = zoneOf(b, h), pass = s.ball.from >= 0 && s.time - s.ball.fromAt < 1.4 ? s.birds[s.ball.from] : null, late = s.period >= s.deal.periods && s.clock < 40 ? edge(s, b, 'clutch') : 1, soft = ['floater', 'hook', 'scoop', 'reverse', 'euro', 'through'].includes(kind) ? edge(s, b, 'soft') : 1;
-  return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * touchOf(b) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? 1.26 * edge(s, b, 'deep') : z ? 0.74 * edge(s, b, 'mid') : 0.88 * edge(s, b, 'rim')) * late * soft * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
+  const z = zoneOf(b, h), pass = s.ball.from >= 0 && s.time - s.ball.fromAt < 1.4 ? s.birds[s.ball.from] : null, of = (L) => L.reduce((n, k) => n * edge(s, b, k), 1), A = asks(s, b, kind, h, z), more = A.slice(1);
+  return clamp(feet(s, b, kind) * (1 + 0.18 * (b.spots?.[z] ?? 0)) * touchOf(b) * (pass ? edge(s, pass, 'dime') : 1) * (z > 3 ? (b.human < 0 ? 1.52 : 1.32) : z ? 0.74 : 0.88) * edge(s, b, A[0]) * of(more) * lifted(s, b) * (b.heat < -0.55 ? 0.9 : 1), 0.5, 1.7);
 }
 /** Legs. A whole match of running takes a starter down to about half; the bench and the breaks bring it back. On the bench the breath comes back too.
  *  PartySim fills the tank from the breath a bird had when its feet moved, so the step that then costs it breath leaves the tank a hair above the new ceiling: it is capped here, in the same step. A running bird spends its own and is never touched. */
-export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) { b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) / b.S.tank ** 0.4, 0, 1); if (!b.sprint) b.wind = Math.min(b.wind ?? 1, ceiling(b)); } for (const T of s.squad) for (const p of T) { p.energy = Math.min(1, p.energy + dt / (all * 0.35)); p.wind = Math.min(ceiling(p), (p.wind ?? 1) + dt / 5); } }
+export function tire(s, dt) { const all = s.deal.secs * s.deal.periods; s.played = (s.played ?? 0) + dt; for (const b of s.birds) b.onFloor = (b.onFloor ?? 0) + dt; for (const b of s.birds) { b.energy = clamp(b.energy - (dt / all) * (0.5 + 0.12 * Math.min(9, b.speed) + 0.6 * b.zip) * tireOf(s, b) * edge(s, b, 'legs') / b.S.tank ** 0.4, 0, 1); if (!b.sprint) b.wind = Math.min(b.wind ?? 1, ceiling(b)); } for (const T of s.squad) for (const p of T) { p.energy = Math.min(1, p.energy + dt / (all * 0.35)); p.wind = Math.min(ceiling(p), (p.wind ?? 1) + dt / 5); } }
 /** The ceiling a bird's sprint can be filled to is what is left in its legs. The sprint itself is PartySim's (the same rule for all four team sports); here only the two places that fill a tank by hand use it. */
 /** Legs: how fast a tired bird still runs, from the shared rotation curve (0.90 to 1.00), so a bird is never slowed twice for the same breath. */
 export const legs = energyLegs;
@@ -77,10 +84,10 @@ export function nextBird(s, b) { if (locked(b)) return null; const o = s.ball, d
 
 // ---------- the bench
 /** Everything that belongs to a player rather than to a place on the court. */
-const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'tend', 'onFloor', 'position', 'pos', 'big', 'start', 'asked', 'wind'];
+const MOVES = ['who', 'name', 'type', 'ovr', 'energy', 'heat', 'take', 'fire', 'blocks', 'reb', 'ast', 'stl', 'tov', 'fouls', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'plus', 'pts', 'best', 'streak', 'badges', 'tiers', 'spots', 'meters', 'owner', 'skill', 'card', 'gift', 'tend', 'onFloor', 'position', 'pos', 'big', 'start', 'asked', 'wind', 'used', 'due'];
 export const LINE = { blocks: 0, reb: 0, ast: 0, stl: 0, tov: 0, fouls: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, plus: 0, pts: 0, best: 0, streak: 0, fire: 0, heat: 0, take: 'shoot', energy: 1 };
 /** Everything a bird carries onto the court: numbers that belong to it, its place on the floor, and how much breath it has left. asked: when it was last swapped, so nobody is pulled about every whistle. */
-const fresh = () => ({ ...LINE, card: null, gift: null, tend: null, tiers: null, onFloor: 0, wind: 1, asked: -99, start: false, position: 'SF', meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
+const fresh = () => ({ ...LINE, card: null, gift: null, tend: null, tiers: null, onFloor: 0, wind: 1, asked: -99, start: false, position: 'SF', used: {}, due: null, meters: { shoot: 0, finish: 0, play: 0, guard: 0, board: 0 } });
 /** A bird from the season brings its own card: how good it is, what kind, and what it does well. */
 const dealt = (c) => (c ? { card: c, gift: c.gift, ovr: c.ovr, type: c.type, badges: c.badges ? c.badges.filter((id) => BADGES[id]) : badgesOf(c.type, c.ovr), tiers: c.tiers ?? null, tend: cleanTend(c.tend) } : {});
 /** Where somebody of that kind would play, for birds that have no place of their own. */

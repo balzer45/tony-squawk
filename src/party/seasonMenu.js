@@ -8,7 +8,7 @@ import { buildClub, inventClub } from './clubMenu.js';
 import { careerTell, createCareer } from './careerMenu.js';
 import { createEditor } from './rosterMenu.js';
 import { playerLabel } from './sportRotation.js';
-import { BADGE_NAMES, TIER } from './career.js';
+import { BADGE_NAMES, TIER, legacy, verdict } from './career.js';
 import * as L from './season.js';
 
 const dot = (c) => `<i class="dot" style="background:${CLUBS[c].color}"></i> `, one = (v) => v.toFixed(1), cent = (v) => (v * 100).toFixed(0), MINS = [1, 2, 3, 5], minutes = (m) => `${m} minute${m > 1 ? 's' : ''} each`;
@@ -51,7 +51,9 @@ export function createSeason(ctx) {
   const head = (p) => [spot(p), p.age, L.overall(p)].filter(Boolean).join(', '), more = (p) => (p.me !== undefined ? 'You' : p.hurt ? `Hurt, ${p.hurt} games` : L.kindOf(p)), stats = (p) => (p.t[0] ? L.line(p.t) : p.car.length ? `Last year ${p.car.at(-1)[3]} points, ${p.car.at(-1)[4]} rebounds, ${p.car.at(-1)[5]} assists` : 'No games yet');
 
   const editor = createEditor({ league: () => S, keep, seat, card, back, btn, item, esc, toast: ctx.toast, pickOne });
-  const career = createCareer({ league: () => S, begin: (N) => { S = N; file = tellOf(S).id; seat(); keep(); }, keep, card: (html, on, id, wide = 'mid') => show(() => [`<section class="card ${wide} tall">${html()}</section>`, on], id), back, btn, item, esc, toast: ctx.toast, pickOne, scene: ctx.scene, long: LONG, mins: MINS, sims: simRows, simWord, humans: ctx.humans, court: (job) => (job.word === false ? ctx.kick(job) : F.kick(job)), foe: F, shelf: () => open('career'), leave: ctx.leave, home: ctx.home ?? 'Back to Flamingsketball',
+  /** Careers on this computer that are over: one of them may show the next one the way. */
+  const retired = async () => { const out = []; for (const f of (await ctx.files.list('career')).filter((q) => /^Retired/.test(q.sub ?? '')).slice(0, 8)) { const N = L.reviveLeague(await ctx.files.load(f.id)); if (N?.career?.stage === 'done') out.push({ id: f.id, name: N.birds.h0.name, n: legacy(N.career), word: verdict(legacy(N.career)) }); } return out.sort((a, b) => b.n - a.n); };
+  const career = createCareer({ retired, league: () => S, begin: (N) => { S = N; file = tellOf(S).id; seat(); keep(); }, keep, card: (html, on, id, wide = 'mid') => show(() => [`<section class="card ${wide} tall">${html()}</section>`, on], id), back, btn, item, esc, toast: ctx.toast, pickOne, scene: ctx.scene, long: LONG, mins: MINS, sims: simRows, simWord, humans: ctx.humans, court: (job) => (job.word === false ? ctx.kick(job) : F.kick(job)), foe: F, shelf: () => open('career'), leave: ctx.leave, home: ctx.home ?? 'Back to Flamingsketball',
     doors: { standings: () => standings(), lead: () => lead(), log: () => log(), news: () => paper(), bracket: () => bracket(), settings: () => settings(), profile: (id, from) => profile(id, from), trophies: () => trophies(), grow: (from) => grow(from) } });
   /** From the rules card of Flamingsketball. what: 'season' or 'career'. */
   async function open(what = 'season') { kind = what === 'career' ? 'career' : 'season'; ctx.scene(); if (kind === 'season') await ctx.adopt?.(L.reviveLeague, tellOf); const all = await ctx.files.list(kind); all.length ? shelf(all) : first(); }

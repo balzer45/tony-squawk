@@ -42,6 +42,6 @@ test('new flamingos join, and an edited league plays on for years', () => {
 });
 test('badges: they follow the skills, can be set by hand to any level, and reach the court and the file', () => {
   const S = L.newLeague({ seed: 'BADGE', games: 31, mins: 2, club: 'stilts', users: [] }), id = S.clubs.stilts.line[0], p = S.birds[id]; E.skills(S, id, Array(12).fill(97)); assert.ok(Object.values(L.badgesFor(p)).every((v) => v === 4)); E.skills(S, id, Array(12).fill(60)); assert.ok(Object.values(L.badgesFor(p)).every((v) => v === 1));
-  assert.equal(E.change(S, id, 'badge:deadeye', 4), ''); assert.equal(E.change(S, id, 'badge:wall', 9), ''); assert.ok(E.change(S, id, 'badge:nope', 2)); const card = L.cardOf(p, S); assert.equal(card.tiers.deadeye, 3); assert.equal(card.tiers.wall, 3); E.change(S, id, 'badge:wall', 0); assert.ok(!L.cardOf(p, S).badges.includes('wall'));
+  assert.equal(E.change(S, id, 'badge:deadeye', 4), ''); assert.equal(E.change(S, id, 'badge:wall', 9), ''); assert.ok(E.change(S, id, 'badge:nope', 2)); const card = L.cardOf(p, S); assert.equal(card.tiers.deadeye, 3); assert.equal(card.tiers.wall, 4); E.change(S, id, 'badge:wall', 0); assert.ok(!L.cardOf(p, S).badges.includes('wall'));
   const raw = JSON.parse(JSON.stringify(S)); raw.birds[id].bt.junk = 3; const N = L.reviveLeague(raw); assert.equal(N.birds[id].bt.deadeye, 4); assert.equal(N.birds[id].bt.junk, undefined);
 });
