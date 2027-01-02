@@ -60,3 +60,10 @@ test('built clubs: safe names, a league of 34, and an expansion draft that leave
   L.as(S, 'x2', () => { const first = L.expoPool(S)[0]; assert.ok(L.expoPick(S, first.p.id)); assert.ok(!L.expoPool(S).some((q) => q.c === first.c), 'one from each club at most'); assert.ok(L.expoScouts(S)); }); assert.equal(S.phase, 'market'); assert.equal(S.clubs.x2.roster.length, 13); assert.equal(S.clubs.x3.roster.length, 12); assert.ok(!L.expand(S, [inventClub(), inventClub()]), 'thirty-six is the most'); L.newYear(S); fine(S); L.skip(S, 'week'); fine(S);
   const g = L.nextGame(S), M = L.entrantsFor(S, hs, 0.5); assert.ok(!CLUBS[g.home].own || M.deal.built[g.home]); useClubs({}); assert.deepEqual(Object.keys(CLUBS).filter((id) => CLUBS[id].own), []); assert.equal(CLUB_IDS.length, 32); assert.ok(L.reviveLeague(JSON.stringify(S))); assert.ok(CLUBS.x2.own); useClubs({});
 });
+test('a goal for one of something reads like one', () => {
+  for (let i = 0; i < 12; i++) { const S = K.newCareer({ seed: `one${i}`, name: 'Tony', pos: i % 5, mins: 1 }); K.sign?.(S, 0); for (let d = 0; d < 20; d++) { S.day = d; for (const q of K.gameAims(S)) assert.ok(!/%|undefined|: \d| 1 (threes|assists|rebounds|shots|times)/.test(q.text), q.text); } }
+});
+test('the summer page with contract offers can name the strength of every club, though birds have stopped playing', () => {
+  let asked = 0, gone = 0; for (let i = 0; i < 5; i++) { const S = pro(`offers${i}`); S.career.deal.years = 1; for (let d = 0; d < 400 && S.phase !== 'over' && !S.career.year; d++) { if (!L.skip(S, 'one') && S.out?.champ !== undefined) break; if (S.career.talk) K.reply(S, 0); } K.summer(S); if (!S.career.offers) continue; for (const q of S.career.offers) { const n = L.strength(S, q.c); assert.ok(n >= 50 && n <= 99, `${n}`); asked++; } gone += L.ids(S).filter((c) => S.clubs[c].line.some((id) => !S.birds[id])).length; }
+  assert.ok(asked > 5, `${asked}`); assert.ok(gone > 0, 'some line-ups still name a bird who is gone');
+});

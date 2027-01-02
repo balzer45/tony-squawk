@@ -88,8 +88,10 @@ export function swapLine(S, a, b) { const L = S.clubs[S.club].line, i = L.indexO
 const MINS = [36, 35, 34, 32, 31, 23, 18, 14, 10, 7];
 /** How good a bird is for the club it plays for: its own number, a little up or down for how it suits the coach. */
 export const useful = (S, c, p) => overall(p) + (p.me === undefined ? fitOf(p, S.clubs[c]?.sys) * 1.8 : 0);
+/** Who plays for a club. In summer the line-up still names birds who stopped or moved on, and nobody has written a new one yet: then the best of who is left. */
+const standing = (S, c) => { const T = S.clubs[c], here = (id) => S.birds[id] && T.roster.includes(id); return T.line.every(here) ? T.line : [...T.roster].filter(here).sort((a, b) => overall(S.birds[b]) - overall(S.birds[a])); };
 /** The strength of a club as it stands, 60 to 99. */
-export const strength = (S, c) => { const L = S.clubs[c].line.slice(0, 8).map((id) => useful(S, c, S.birds[id])), W = [1, 1, 1, 1, 1, 0.6, 0.4, 0.25].slice(0, L.length); return round(L.reduce((n, o, i) => n + o * W[i], 0) / Math.max(1, sum(W, (x) => x))); };
+export const strength = (S, c) => { const L = standing(S, c).slice(0, 8).map((id) => useful(S, c, S.birds[id])), W = [1, 1, 1, 1, 1, 0.6, 0.4, 0.25].slice(0, L.length); return round(L.reduce((n, o, i) => n + o * W[i], 0) / Math.max(1, sum(W, (x) => x))); };
 export const payroll = (S, c) => round(sum(S.clubs[c].roster, (id) => S.birds[id].pay) * 10) / 10;
 
 // ---------- a new league
