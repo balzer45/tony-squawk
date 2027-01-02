@@ -129,9 +129,16 @@ export class Finish {
  *  One name, both backends, and no global shader chunk is edited anywhere. */
 export const GLOSS_ONLY = 'GLOSS_ONLY';
 const glossy = new Set(); let sheen = null;
+/** Keeps the sky's brightness out of a marked GLSL material, whatever patch it is given later: the patch runs, and then the line that adds that
+ *  brightness is left out wherever GLOSS_ONLY stands. The patch keeps its own text, by which three tells two shaders apart. */
+function glossOnly(mat) {
+  const gloss = (f) => Object.assign(function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', () => THREE.ShaderChunk.lights_fragment_maps.replace(/^.*getIBLIrradiance.*$/m, '#ifndef GLOSS_ONLY\n$&\n#endif')); }, { toString: () => `${f}/gloss` });
+  let now = gloss(mat.onBeforeCompile); Object.defineProperty(mat, 'onBeforeCompile', { configurable: true, get: () => now, set: (f) => { now = gloss(f); } });   // wrapped as it is set, so a patch may call the one before it
+}
 /** Marks a lit material as one that reflects. k: how strongly. */
 export function shine(mat, k = 0.6) {
   mat.defines = { ...mat.defines, [GLOSS_ONLY]: '' }; mat.userData = { ...mat.userData, glossOnly: true };   // the node side reads userData, the GLSL side the define
+  if (!mat.isNodeMaterial) glossOnly(mat);
   mat.envMapIntensity = k; mat.envMap = sheen; const ref = new WeakRef(mat); glossy.add(ref); mat.addEventListener('dispose', () => glossy.delete(ref)); return mat;
 }
 /** At night there is less to reflect. k: 1 by day. Only touches what is alive, and gives it all back. */

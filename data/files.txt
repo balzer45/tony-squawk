@@ -22103,7 +22103,7 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-2798557e3bd66f0bc4ab 81086 - docs/5-roadmap.md
+38ebd9909e5eb9174049 82254 - docs/5-roadmap.md
 fe7e74133fd80c7b130e 93159 - docs/6-party.md
 a327566e06f0c3e0a794 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22576,7 +22576,7 @@ f25ec8000c1d3a22b322 19611 - src/party/tourCareer.js
 cd66f7ef8c632e29f553 6873 - src/render/backend.js
 63653c084a3b525a5164 20834 - src/render/dances.js
 2323bb0de675ccbb4f30 23110 - src/render/features.js
-6cf3aad60f70102ab1f7 23339 - src/render/finish.js
+9c6f30a27e5b067ea30a 24216 - src/render/finish.js
 20eadcf9e98439700d48 2746 - src/render/flurry.js
 34cf9ef7566dd4e0483c 8281 - src/render/freshProps.js
 bc81a3aab120146f7489 5030 - src/render/fuse.js
@@ -22605,7 +22605,7 @@ c2950114bfc657822d0c 14552 - src/render/spook.js
 4700e181f4baad440ba2 3613 - src/render/steps.js
 8c8a88c4b8f973406520 5674 - src/render/styleProps.js
 cde2f2329bd851619410 1840 - src/render/styles.js
-b9f26ecf2bd5335d344f 10450 - src/render/tsl/bits.js
+2d7f3cab3c69f1b98ca7 10901 - src/render/tsl/bits.js
 f88b75646fc6ceda942e 16165 - src/render/tsl/car.js
 bea9ca2afa631d07213f 14646 - src/render/tsl/city.js
 0fd3ee41aec99f54a667 8621 - src/render/tsl/crowd.js
@@ -22614,12 +22614,12 @@ b4ff40cff17b12bc4b4c 10761 - src/render/tsl/glow.js
 7dbc15371e39e7beee79 16858 - src/render/tsl/index.js
 40c590436162a11dcfd1 28540 - src/render/tsl/ink.js
 4327957378632686b8b7 8787 - src/render/tsl/islands.js
-203c8676e178647e5243 3700 - src/render/tsl/lit.js
+ffc080d6a8937525a7c8 4077 - src/render/tsl/lit.js
 88b14ccfea41c99f957b 18273 - src/render/tsl/materials.js
 6592ac6b8740c4c3807a 1694 - src/render/tsl/patch.js
 9aefea4886a37ea42c8f 12862 - src/render/tsl/photo.js
 b65d24f022e073032156 19509 - src/render/tsl/plumage.js
-391582443bf9eaa57f0c 40847 - src/render/tsl/post.js
+f5f0db0be6669dca2d69 41135 - src/render/tsl/post.js
 58e429e04b483db6dd72 22695 - src/render/tsl/postRun.js
 27c4265afd6caffaa1e9 17929 - src/render/tsl/real.js
 56195ad08cea78edcbf8 17040 - src/render/tsl/sets.js
@@ -22630,7 +22630,7 @@ ed36ab0624c68daca0eb 18323 - src/render/tsl/skins2.js
 8673b4a9a28cf8f31619 13416 - src/render/tsl/sky.js
 538914eeb6066b18f53f 19862 - src/render/tsl/trail.js
 5643a61096e715119629 8616 - src/render/tsl/warp.js
-54afe980e49434058f11 16201 - src/render/tsl/wonder.js
+f60ea01c595f9eb67dd5 17760 - src/render/tsl/wonder.js
 5090143f206c645f4395 25686 - src/render/war.js
 f2495f3614ed31973377 30962 - src/render/wardrobe.js
 f8296a3734570ff02b94 15275 - src/render/warp.js
@@ -22961,7 +22961,7 @@ e0f45c91539dfa72f160 5045 - test/pins.test.mjs
 e38b0d6660f7bd5f9243 3316 - test/play-campaign.mjs
 914420f40a17f263a06f 1623 - test/play-league.mjs
 a019d5b9347f96fdacae 25361 - test/post.test.mjs
-4e34efb59df6baf2bde7 10277 - test/quality.test.mjs
+d7fa83b87367d3f62843 11150 - test/quality.test.mjs
 3293ac0961524dfaf87f 2341 - test/quit.test.mjs
 1a9d483ff3005ed6e813 2660 - test/quiz-about.test.mjs
 f0781fe3b2b2d1fff69e 5896 - test/quiz-topics.test.mjs
@@ -23050,7 +23050,7 @@ cfbc7a1cb97eb3aa4f44 71 - test/track-volcano.test.mjs
 b97cd4fbd82c2243d2de 11997 - test/triggers.test.mjs
 1a7a6fd1cddb22e31ccb 3091 - test/trip.test.mjs
 61a4b0bf5c24275824e5 12103 - test/trouble.test.mjs
-08729a56acce4df3c293 46453 - test/tsl.test.mjs
+c3893a5c5691dfedd24d 48696 - test/tsl.test.mjs
 3902fb6ab143dffe41ee 3014 - test/unlocks.test.mjs
 c3cb758e4f5afa063bca 12528 - test/update.test.mjs
 20d87349fbd7434e3251 2656 - test/usb.test.mjs

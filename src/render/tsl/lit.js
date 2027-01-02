@@ -3,7 +3,10 @@
 // irradiance += getIBLIrradiance(...)`, so any material shine() marks keeps the gloss its environment adds and loses the extra brightness. That is a
 // rule of the game: reflections may polish a bird, never make it easier to see, so no graphics setting gives a player an edge.
 // A WebGPU renderer has no ShaderChunk and no global chunk surgery, so this file keeps the same promise the other way round: three still adds the gloss, and the sky's DIFFUSE light is taken out of a marked material, material by material.
-import { EnvironmentNode } from 'three/webgpu';
+import { EnvironmentNode, AnalyticLightNode, NodeUpdateType } from 'three/webgpu';
+// three reads a light once per frame. The game sets the lights anew for every view of a split screen (one player in a dark hall, one in the
+// sun), so a light is read again for every picture, as WebGLRenderer does. Without this all views wear the first view's light.
+AnalyticLightNode.prototype.getUpdateType = () => NodeUpdateType.RENDER;
 /** A lit node material that takes its scene's environment, with the sky's brightness kept OUT of it: exactly what the GLSL's `#ifndef GLOSS_ONLY`
  *  did. Only a material shine() marked gets reflections at all in the GLSL world, and those reflect gloss without the sky's diffuse light; this is
  *  what a twin calls when its GLSL half is such a material. A material that is not marked has no environment node, so this is a no-op for it. */
