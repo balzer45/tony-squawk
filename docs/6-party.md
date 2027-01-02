@@ -182,7 +182,7 @@ Left out on purpose or not yet: changing ends at half-time, spoken commentary. T
 
 *Life besides the games* (`careerLife.js`, `careerLifeMenu.js`): people who work for you, a nest, one thing to do every summer, bird of the month, a page for every season, the twelve greatest to pass, and what the flock posts after a game. It sits in `S.career.life`; a sport lends what it needs as `host`. In basketball you also choose how you shoot and what takeover you get (`FORMS` in `hoopsCards.js`, `style` in `career.js`), become captain and change how the club plays, and a retired career can show a new one the way. More to say is in `careerStories.js`. `test/career-life.test.mjs` checks it.
 
-*The all-star weekend* (`careerStars.js`): halfway through the season good shooters and all-stars are asked to the three-point contest, on the court (`racks.js`, the party special Flamin-Swish) or worked out. It happens once a year, lasts a few days, and is never forced on anybody. `test/racks.test.mjs` checks both.
+*The all-star weekend* (`careerStars.js`): halfway through the season good shooters and all-stars are asked to the three-point contest (`racks.js`, the party special Flamin-Swish), and high flyers and all-stars to the dunk contest (`jams.js`, Flam Dunk), on the court or worked out. `SHOWS` in `careerStars.js` has both: who is asked, what it teaches, what a computer makes. Each happens once a year, lasts a few days, and is never forced on anybody. `test/racks.test.mjs` checks both.
 
 **Seasons and careers in Flootball, Beaksball and the Beakiful Game.** All three have the two buttons on their rules card too. One engine serves every sport: `sportKinds.js` says what a sport is (clubs, places, skills, prizes, how a game is worked out and how its numbers read), `sportClubs.js` has 32 schools, 30 towns and 32 soccer clubs, `sportLeague.js` runs the year (calendar, results, playoffs for eight, draft or signing day, contracts, trades under a cap of 60 million, free agents) and `sportCareer.js` the life of one bird, with its talks in `sportTalks.js`. `sportMenu.js` has all the screens. A new sport is one more entry in `SPORTS`.
 
@@ -295,7 +295,7 @@ Whoever is behind can catch up with somebody in the party, under Your flamingos.
 
 **Trade finder.** Season mode, Trades, Trade finder. Say which place, skill and age you want and who may go. It only lists deals the other clubs accept today (`findTrades` in `party/season.js`).
 
-**Party specials.** 22 short minigames (`mini: true`, `MINI_IDS`) were made for this board. They are open from the start, and are also in the party lobby, in LAN rooms and in the friends' houses of every open world. Rules: `minis.js` (running and dodging), `minis2.js` (timing, memory, nerve), `who.js`, `racks.js` (the three-point contest, with a meter from `meter(s, b)`); scenery: `miniSets.js`. Besides the usual hooks they have `sign(s)`, the plate at the top, `badge(s, b)`, words over a bird, `notes(s)`, words over things, and `least`, the fewest birds they need. In the ones marked `mindful` upgrades hardly count.
+**Party specials.** 23 short minigames (`mini: true`, `MINI_IDS`) were made for this board. They are open from the start, and are also in the party lobby, in LAN rooms and in the friends' houses of every open world. Rules: `minis.js` (running and dodging), `minis2.js` (timing, memory, nerve), `who.js`, `racks.js` and `jams.js` (the three-point and the dunk contest, with a meter from `meter(s, b)`); scenery: `miniSets.js`. Besides the usual hooks they have `sign(s)`, the plate at the top, `badge(s, b)`, words over a bird, `notes(s)`, words over things, and `least`, the fewest birds they need. In the ones marked `mindful` upgrades hardly count.
 
 | Name | id | What you do |
 |---|---|---|
@@ -319,6 +319,8 @@ Whoever is behind can catch up with somebody in the party, under Your flamingos.
 | Flimflamingo | `cups` | One nest hides the golden egg. Keep your eye on it while they shuffle, then stand in front of the right one. Being first there helps. |
 | Flamin-Echo | `echo` | Watch the arrows, then press them in the same order. The row gets longer every round. One wrong step ends your round. |
 | Flamin-O'Clock | `clock` | The clock starts, then hides. Press at exactly the right second. Closest wins the round. |
+| Flamin-Swish | `racks` | The three-point contest: five racks, five balls on each, everybody at once. Let go at the very top. The golden ball counts double, and a clean rack is worth two more. |
+| Flam Dunk | `jams` | The dunk contest. Pick a dunk with the stick, take off at the line, let go in the green. Harder dunks score more and forgive less, and one the judges have seen costs seven points. |
 | Flamin-Who? | `who` | The Fibbing Parlor, see below. In the board game and in party mixes, the short version: one of you is a fox in disguise. The flock lights all the lamps. When the lights go out, the fox grabs a bird. Then talk it over, and vote by walking to a name. |
 
 **The Fibbing Parlor.** Everybody gets the same secret task, except the faker, who only learns that they are the faker. On the signal everybody acts at once, then the task is read out and everybody talks it over and votes. All but one have to agree. A case has up to three tasks with the same faker; getting past more of them earns the faker more, catching them early earns the table more.

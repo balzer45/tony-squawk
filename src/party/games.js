@@ -28,6 +28,7 @@ import { FEET } from './minis.js';
 import { NERVE } from './minis2.js';
 import { who } from './who.js';
 import { racks } from './racks.js';
+import { jams } from './jams.js';
 
 const hyp = Math.hypot;
 
@@ -258,7 +259,7 @@ export const TABLE_GAMES = {
   chess: { name: 'Chess', blurb: 'Checkmate the other king. Share a board or challenge a computer rival.',
     how: ['Tap twice or drag a piece to move.', 'Use the stick or D-pad and confirm to pick and place.', 'Back cancels a selection. Flip rotates the board.'] }
 };
-export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, soccer, hoops, golf, decathlon, flockcar, formula, quiz, kingdom, baseball, flootball, tennis, kingNest, danceOff, ...FEET, ...NERVE, racks, who, ...GAB, fowl: fowlGame };
+export const GAMES = { hotTiles, bumperNest, rollOut, shrimpStorm, ops, royale, brawl, hotEgg, longShot, paintPond, fishing, skipBeak, flamingoal, soccer, hoops, golf, decathlon, flockcar, formula, quiz, kingdom, baseball, flootball, tennis, kingNest, danceOff, ...FEET, ...NERVE, racks, jams, who, ...GAB, fowl: fowlGame };
 /** The minigames of the party lobby, the hangouts and the LAN room. */
 export const GAME_IDS = Object.keys(GAMES).filter((id) => !GAMES[id].mini);
 /** The ones only Flamingo Party has. They are open from the start. */

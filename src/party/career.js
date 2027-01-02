@@ -197,7 +197,7 @@ export function askTrade(S, c) {
   C.asked = S.year; const L0 = T.roster.map((id) => S.birds[id]).filter((q) => q.me === undefined && Math.abs(q.pos - p.pos) < 2), top = Math.max(...L0.map((q) => L.overall(q))), swap = L0.filter((q) => L.overall(q) <= o + 6).sort((a, b) => L.overall(b) - L.overall(a))[0]; if (!swap || o < top - 14) { C.trust = pct(C.trust - 8); return { ok: false, why: `The ${CLUBS[c].nick} say no. They want somebody stronger. Coach ${coachOf(S)} heard about it.` }; }
   const from = S.club; L.swapBirds(S, from, c, [ME], [swap.id]); go(S, c); C.deal.club = c; C.trust = clamp(round(48 + (o - top) * 2), 12, 80); C.chem = 35; C.fans = round(C.fans * 0.95); L.settleAll(S); L.say(S, `Trade: ${p.name} (${o}) to the ${CLUBS[c].nick}, ${swap.name} (${L.overall(swap)}) to the ${CLUBS[from].nick}.`); return { ok: true, why: `You are a ${CLUBS[c].nick.replace(/s$/, '')} now.` };
 }
-const WORTH = { ring: 12, mvp: 14, fmvp: 9, dpoy: 6, young: 5, sixth: 4, top: 6, star: 4, three: 2 };
+const WORTH = { ring: 12, mvp: 14, fmvp: 9, dpoy: 6, young: 5, sixth: 4, top: 6, star: 4, three: 2, jam: 2 };
 /** How the hall of fame sees it. */
 export const legacy = (C) => round(C.honours.reduce((n, h) => n + (WORTH[h.k] ?? 0), 0) + C.tot[2] / 900 + C.tot[4] / 450 + C.tot[3] / 550 + Life.lasting(C));
 export const verdict = (n) => (n >= 200 ? 'One of the greatest there has ever been' : n >= 100 ? 'In the Hall of Fame at the first vote' : n >= 50 ? 'In the Hall of Fame' : n >= 18 ? 'A name people remember' : 'A good pro');

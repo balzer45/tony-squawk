@@ -36,7 +36,7 @@ const DUNKS = {
   cradle(u, h) { const a = sin(u * PI * 2) * hump(u, -0.1, 0.95), up = ease(c01((u - 0.7) / 0.3)); return { roll: 0.75 * h * a, twist: -0.7 * h * a, hip: (s) => 0.5 + 0.8 * s * a, knee: () => 1.5 * hump(u, 0, 1), wing: (s) => point(s, 0.5 - h * a * 0.6 * s, mix(0.15, 1, up), 0.9), hold: [-h * a * 1.1, mix(2.3, 3.6, up), 0.95] }; },
 };
 const EASY = ['tomahawk', 'windmill', 'cradle', 'three60', 'underleg'], WILD = ['frontflip', 'seven20', 'windmill', 'cartwheel', 'superman', 'backflip', 'tomahawk', 'underleg', 'three60', 'cradle'], LOBS = ['three60', 'superman', 'tomahawk', 'backflip', 'cartwheel', 'windmill'];
-export const dunkOf = (a) => (a.oop ? pick(LOBS, a.n) : a.T < 0.4 && !a.big ? pick(EASY, a.n) : pick(WILD, a.n));
+export const dunkOf = (a) => a.style ?? (a.oop ? pick(LOBS, a.n) : a.T < 0.4 && !a.big ? pick(EASY, a.n) : pick(WILD, a.n));
 
 /** Shots. w: bending down before the jump, r: how far along to the top, both 0 to 1. */
 function shooting(a, t) {

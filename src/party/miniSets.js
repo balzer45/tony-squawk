@@ -7,11 +7,12 @@ import { INK, C, HIDE, paint, mesh, many, put, canvas, deck, disc, slab, rim, sh
 import { HUES, path, walls } from './minis.js';
 import { cups, echo, stack, trail } from './minis2.js';
 import { racks } from './racks.js';
+import { jams } from './jams.js';
 import { hoopKit } from './hoopsSet.js';
 import { leather } from './arenaSet.js';
 import { Flair, flairOf } from './hoopsFlair.js';
 import { wingHandsHold } from './wingReach.js';
-import { BALL } from './hoops.js';
+import { BALL, RIM } from './hoops.js';
 
 const PI = Math.PI, FAR = [[-34, -6, 34, 1.4], [30, -6, 42, 1.7], [-52, -6, 14, 1.2], [54, -6, 18, 1.3], [6, -6, 60, 2]], hyp = Math.hypot;
 const ball = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 16, 12).scale(sx, sy, sz).translate(x, y, z), cone = (r, h, x, y, z, rx = 0, rz = 0) => new THREE.ConeGeometry(r, h, 12).rotateX(rx).rotateZ(rz).translate(x, y, z), rod = (a, b, h, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(a, b, h, 14).translate(x, y, z), box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -114,6 +115,24 @@ export const MINI_SETS = {
         const mine = new Map(s.birds.map((b) => [racks.rackOf(s, b), b])); places.forEach(([x, z, a], k) => { const b = s.stage === 'walk' || s.stage === 'end' ? null : mine.get(k), left = s.stage === 'end' ? 0 : b ? b.left - (b.aim ? 1 : 0) : racks.BALLS; for (let j = 0; j < left; j++) { const o = (j - 2) * 0.72; drop(x + Math.cos(a) * o, 1.05 + BALL * 0.8, z - Math.sin(a) * o, j === 0); } });
         s.birds.forEach((b, i) => { if (!b.aim || !view[i]) return; const v = view[i], k = clampTo(b.aim.t / racks.BEST), y = v.y + 2.1 + 2.1 * k, out = 0.75 - 0.3 * k, x = v.x + Math.sin(v.psi) * out, z = v.z + Math.cos(v.psi) * out; drop(x, y, z, b.left === 1); if (ses.models?.[i]) wingHandsHold(ses.models[i], x, y, z, v.psi, BALL * 0.85, 0.92, { maxScale: 2.1 }); });
         for (const o of s.balls) { drop(o.x, o.y, o.z, o.gold, o.roll); if (f < 48) put(spots, f++, o.x, 0.05, o.z, 1.4 - Math.min(0.8, o.y * 0.08)); if (o.gold && !o.done) ses.fx.emit(o.x, o.y, o.z, 0, 0.5, 0, 0xffd21f, 0.4, 0); else if (s.birds[o.by].row >= 3 && !o.done) ses.fx.emit(o.x, o.y, o.z, 0, 1, 0, 0xff7a14, 0.4, -2); } rest(balls, n); rest(gold, g); rest(spots, f);
+      },
+    };
+  },
+  jams(s, scene, ses) {
+    const n = s.birds.length, g0 = jams.gap(s), W = Math.max(20, n * g0 + 6), D = 27, wood = canvas(1024, 768, (g, w, h) => {
+      const X = (x) => w / 2 + (x / W) * w, Z = (z) => h / 2 + (z / D) * h; for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#d98f4e' : '#e29a58'; g.fillRect((i * w) / 24, 0, w / 24 + 1, h); }
+      s.birds.forEach((b, i) => { const x = jams.lane(s, i), a = X(x - g0 * 0.42), q = X(x + g0 * 0.42) - a; g.globalAlpha = 0.55; g.fillStyle = b.color; g.fillRect(a, Z(jams.LINE), q, Z(jams.Z + 1.4) - Z(jams.LINE)); g.globalAlpha = 1; g.fillStyle = '#ffd21f'; g.fillRect(a, Z(jams.LINE) - 7, q, 14); }); g.strokeStyle = '#ff3f97'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
+    }); wood.wrapS = THREE.RepeatWrapping; slab(scene, W, D, paint('#ffffff', { map: wood, roughness: 0.35 }), paint(INK)); rim(scene, W, D, paint('#ff3f97'), 0.5); floaters(scene, FAR); const kits = s.birds.map((b, i) => hoopKit(scene, { x: jams.lane(s, i), z: jams.Z, dx: 0, dz: 1 }, { color: b.color })), balls = many(scene, new THREE.SphereGeometry(BALL, 20, 14), paint('#ffffff', { map: leather(), roughness: 0.6 }), n), at = new THREE.Vector3();
+    const all = (ses.flairs = s.birds.map(() => new Flair())), none = { oop: false, aim: '', at: 0, best: 0, deke: -1, move: '', hands: 0, bump: 0, fall: 0, stun: 0, knock: 0, reach: 9, shot: -1, tip: 0, free: 0, age: 99, up: 0, big: true };
+    return {
+      flair(i, v, dt, t) { const b = s.birds[i], air = b.st === 'air', glad = b.st === 'show' && b.t > 0.3 && b.grounded; if (s.phase !== 'play' || (!air && !glad)) return all[i].step(null, dt); return all[i].step(flairOf({ ...none, have: air, hand: b.hand, slam: air ? Math.min(1, b.t / jams.AIR) : -1, T: jams.AIR, style: jams.JAMS[b.style][1], n: i * 7 + s.turn * 3, air: !b.grounded, low: b.y < 0.4, cheer: glad ? (b.got > 10 ? 'slam' : 'victim') : '', age: glad ? b.t - 0.3 : 99 }, t), dt); },
+      mark(m) { if (m.sound === 'slam') { const i = s.birds.findIndex((b, k) => Math.abs(jams.lane(s, k) - m.x) < 0.1); kits[i]?.swish(); } },
+      update(dt, t, view) {
+        for (const k of kits) k.update(dt, t); s.birds.forEach((b, i) => {
+          const v = view[i]; if (!v) return balls.setMatrixAt(i, HIDE); if (b.loose) return put(balls, i, b.loose.x, b.loose.y, b.loose.z); if (b.st === 'show') { const y = RIM - 13 * b.t * b.t; if (b.got > 10) put(balls, i, jams.lane(s, i), Math.max(BALL, y), jams.Z); else balls.setMatrixAt(i, HIDE); return; }
+          const F = all[i], run = b.st === 'run', y = v.y + (run ? 0.5 + 1.5 * Math.abs(Math.cos(t * 9)) : 2.1); at.set(v.x + Math.cos(v.psi) * (run ? 0.8 : 0) + Math.sin(v.psi) * 0.7, y, v.z + Math.cos(v.psi) * 0.7); if (F.grip > 0 && F.hold && ses.models?.[i]) at.lerp(ses.models[i].lean.localToWorld(at.clone().set(...F.hold)), F.grip); put(balls, i, at.x, at.y, at.z, 1, 1, 1, run ? t * 6 : 0);
+          if (ses.models?.[i] && !run) wingHandsHold(ses.models[i], at.x, at.y, at.z, v.psi, BALL * 0.85, 0.92, { maxScale: 2.1 });
+        }); fresh(balls);
       },
     };
   },

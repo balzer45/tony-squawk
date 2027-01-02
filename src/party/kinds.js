@@ -10,7 +10,7 @@ export const KINDS = {
   fights: ['Fights and shoving', 'Knock the others about, or out', ['ops', 'royale', 'brawl', 'bumperNest', 'kingNest', 'snow']],
   dodge: ['Dodge and survive', 'Keep your feet while everything comes at you', ['hotTiles', 'skipBeak', 'hotEgg', 'rollOut', 'redLight', 'bowl', 'walls', 'trail']],
   grab: ['Grab and gather', 'Fetch more than the others', ['shrimpStorm', 'paintPond', 'nests', 'herd', 'cargo', 'jail', 'bounce']],
-  quick: ['Quick beaks', 'Press at the right moment', ['danceOff', 'bonk', 'draw', 'pump', 'stack', 'clock', 'racks']],
+  quick: ['Quick beaks', 'Press at the right moment', ['danceOff', 'bonk', 'draw', 'pump', 'stack', 'clock', 'racks', 'jams']],
   brains: ['Brain games', 'Know it, remember it, count it, catch the fox', ['path', 'sink', 'count', 'cups', 'echo', 'who', 'quiz', 'kingdom']],
 };
 export const KIND_IDS = Object.keys(KINDS);
