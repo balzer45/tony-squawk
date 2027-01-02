@@ -391,6 +391,8 @@ Computers against computers land near real averages: about .250 to .270 at bat, 
 
 Soccer by the real rulebook: eleven or seven a side, halves of 2, 3, 4, 6 or 10 minutes, or a penalty shootout. Throw-ins, corners, goal kicks, offside, fouls, cards, free kicks with a wall, penalties, stoppage time. Flamingoal, the small arcade game with three a side, stays as it is under Arcade sports.
 
+**No standing still.** A keeper in a player's hands lets go of the ball after eight seconds, and when the ball has been on one spot for five seconds the nearest computer goes in for it, also when a player is beside it. The numbers are `KEEP` and `STAND` in `pitchMind.js`.
+
 | File | Job |
 |---|---|
 | `pitch.js` | The match: ball, rules, restarts, keepers, tackles, the camera, the bench |

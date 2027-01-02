@@ -22103,8 +22103,8 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-6148e3c3f66ae7a8ee3b 75326 - docs/5-roadmap.md
-dc3c9f25968a730ac1f3 91276 - docs/6-party.md
+8349bb2d29577684f7fc 75998 - docs/5-roadmap.md
+d44c231a88875b0a47c9 91550 - docs/6-party.md
 8ffd40893a9c0f10e9e2 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 99d49603c30d7abe745e 24188 - docs/9-hangouts.md
@@ -22429,7 +22429,7 @@ c83a80f679ee88228b72 46968 - src/party/gab.js
 aec9e4823b4abc64e777 12037 - src/party/gabSet.js
 779186a7ae1741ae863e 9205 - src/party/gabTalk.js
 ffc69ce3124abca50d5d 26757 - src/party/games.js
-60f4f7beeb82b93b39c9 17421 - src/party/golf.js
+8279954bc48cc02f1da3 17423 - src/party/golf.js
 84629543ec09b4d4f629 9918 - src/party/golfBall.js
 d59a8e7adb24287b757a 6080 - src/party/golfCaddy.js
 0547c8326a333cbb819e 17752 - src/party/golfCourse.js
@@ -22507,7 +22507,7 @@ e0f86a8b90f27dfd5e3d 20307 - src/party/parkSet.js
 98981340969ef37c4a0f 9424 - src/party/pins.js
 60d781a8a328f951228e 58336 - src/party/pitch.js
 e65f42f140867107b275 12160 - src/party/pitchHUD.js
-d4f0a57a2a88edbb8b43 21384 - src/party/pitchMind.js
+5c6a029935a8aac85ca2 22160 - src/party/pitchMind.js
 3e9824a7b7c616213ac4 6840 - src/party/pitchPads.js
 1d53f2aa5fa65ffa797d 17597 - src/party/pitchSet.js
 ba598eb8b059e85fb464 25046 - src/party/quiz.js
@@ -22868,7 +22868,7 @@ b898180f7958c0313f00 2795 - test/gfx-worlds.js
 bb2c7cbcc977f1aa77bf 2869 - test/gfx-yeti.js
 ccfb8d5fd754690252e1 1948 - test/gfx-yeti2.js
 5d68440e07a148b9d7b9 5515 - test/giveaway.test.mjs
-5efadee8c195e1dfab4e 9921 - test/golf.test.mjs
+23dabfbcaa64bfb86cb9 10043 - test/golf.test.mjs
 abf260ce769222ddec97 4539 - test/gps.test.mjs
 fa0fd6ad94ace85b435e 2117 - test/gpu-probe.test.mjs
 d50fc987c317b1b52878 4630 - test/gym.test.mjs
@@ -22991,7 +22991,7 @@ cd855ea577f977eda0e2 3523 - test/sightseeing.js
 d8c3529d4b1714447788 1257 - test/small-park.test.mjs
 34aad88c3a0fe4c744af 915 - test/smear-check.js
 804522458d5f992406a0 1883 - test/snow-physics.test.mjs
-61741f2053575d8ddfbf 9278 - test/soccer.test.mjs
+f9fabeeb8d684c6b39df 11069 - test/soccer.test.mjs
 18d9ee623f82c5bb8a62 8055 - test/solid.test.mjs
 7e363029efbff9a8e78d 6553 - test/sounds.test.mjs
 b5ed1684ad817c34fe59 10328 - test/speech.test.mjs
