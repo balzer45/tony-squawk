@@ -22103,11 +22103,11 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-8349bb2d29577684f7fc 75998 - docs/5-roadmap.md
+250d8c76ea3edacda3f7 76494 - docs/5-roadmap.md
 d44c231a88875b0a47c9 91550 - docs/6-party.md
 8ffd40893a9c0f10e9e2 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
-99d49603c30d7abe745e 24188 - docs/9-hangouts.md
+bbc5e1b48cf954423992 24773 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
 0b863cdd377cd19f8592 1990 - electron-builder.yml
 b7f4e940bb73c8264338 1381 - get-node.ps1
@@ -22206,7 +22206,7 @@ db435558cac307f48948 1945 - src/game/diskSaves.js
 ca255acf26f3d5631094 12610 - src/game/saga.js
 299e72b149db31539e90 10212 - src/game/statsPage.js
 0145d1d994995038f9ea 10784 - src/game/tally.js
-805de86a85c0688b52cc 53272 - src/hangout/HangSession.js
+6a95fb144567ded9855b 53493 - src/hangout/HangSession.js
 ed70bfed692ab5e4038b 1004 - src/hangout/actDraw.js
 a0fccbc5ec257c4147a3 873 - src/hangout/actKit.js
 e10ed377c861bd21eb9f 21578 - src/hangout/actSets.js
@@ -22219,13 +22219,13 @@ c8a1dd145377c4b0b625 22151 - src/hangout/acts3.js
 b51a52fe36565fe34689 24083 - src/hangout/acts4.js
 9aab21aa6c83c28b9f67 17189 - src/hangout/bigmap.js
 ce2eb63989f96d5b066f 4614 - src/hangout/bondHUD.js
-394b0f55c67742b55a93 12364 - src/hangout/bricks.js
+8abf34b117aafcde8bf5 12974 - src/hangout/bricks.js
 ad1c9294da74ae3ee8a5 40862 - src/hangout/city.js
 ecfb4a1a1b1c00d683cc 1474 - src/hangout/cityGrid.js
 b3b72e5a126f375785fe 4389 - src/hangout/cityHUD.js
 4d1897d857eb906c0744 8447 - src/hangout/cityPic.js
 03d76aa6ed95c5578dcc 4611 - src/hangout/cityRooms.js
-b76b5ac7b2a31d183fe0 31788 - src/hangout/citySet.js
+9be86818ac1b859bcfa3 31832 - src/hangout/citySet.js
 3f142bee470b8cc73ade 17697 - src/hangout/citySpots.js
 50bc4c4f421af880d6c8 21404 - src/hangout/country.js
 875fdd3660ed9f95551e 8127 - src/hangout/cover.js
@@ -22274,7 +22274,7 @@ b3ebe685f8fb2075b06e 10226 - src/hangout/mind.js
 1481498585986fe8eff9 8234 - src/hangout/plans.js
 fd9fca4d9185f49308cd 25399 - src/hangout/police.js
 a830aea916ddfdcb2cf6 22051 - src/hangout/roadScenery.js
-75837e0831aa853635e1 28438 - src/hangout/scenery.js
+3aeae4992cf51cfbf4bb 28588 - src/hangout/scenery.js
 c0147ac670a70f190d8c 20315 - src/hangout/smallTalk.js
 e1918d27e4109fb040f0 13799 - src/hangout/things.js
 0e370067571ea4fd913a 11535 - src/hangout/ties.js
@@ -22576,7 +22576,8 @@ cd66f7ef8c632e29f553 6873 - src/render/backend.js
 6cf3aad60f70102ab1f7 23339 - src/render/finish.js
 20eadcf9e98439700d48 2746 - src/render/flurry.js
 34cf9ef7566dd4e0483c 8281 - src/render/freshProps.js
-5ba3d144c68cee2b5c96 2565 - src/render/gear.js
+bc81a3aab120146f7489 5030 - src/render/fuse.js
+934a981b36807b9fad90 3836 - src/render/gear.js
 336b40f8a0b80bcc66b5 25682 - src/render/giants.js
 9db861579ef9f944dd80 29063 - src/render/giants2.js
 4cd612ef58fd0a90f6dc 28115 - src/render/giants3.js
@@ -22603,11 +22604,11 @@ c2950114bfc657822d0c 14552 - src/render/spook.js
 cde2f2329bd851619410 1840 - src/render/styles.js
 a8df3cb5b0d7d53ec2b6 10327 - src/render/tsl/bits.js
 f88b75646fc6ceda942e 16165 - src/render/tsl/car.js
-22690cc6093a1397754d 13820 - src/render/tsl/city.js
+da67637b498ca782124e 14503 - src/render/tsl/city.js
 0fd3ee41aec99f54a667 8621 - src/render/tsl/crowd.js
 4c12d86b2a7736d57eec 19256 - src/render/tsl/fx.js
 a5ea63a43ca4b0dfe137 11087 - src/render/tsl/glow.js
-57c1c509508ff12f88f8 16311 - src/render/tsl/index.js
+b59adf3b3af7b924e312 16541 - src/render/tsl/index.js
 3c2f44a77214a3b1101d 28360 - src/render/tsl/ink.js
 4327957378632686b8b7 8787 - src/render/tsl/islands.js
 203c8676e178647e5243 3700 - src/render/tsl/lit.js
@@ -22841,6 +22842,7 @@ c988f0fae1e11aced822 5449 - test/form.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
 2f939aecc1a746697763 1686 - test/fun.test.mjs
 b0a4fff77b237a2d0a0c 40816 - test/funbots.mjs
+6873730378770c522ccd 3437 - test/fuse.test.mjs
 3e57aac324be19ace4c8 782 - test/fx-files.test.mjs
 3605c5017cca5bd2b3ab 2126 - test/gab-evenings.test.mjs
 a4be7337020323799a9f 2703 - test/gab-night.js
@@ -23012,7 +23014,7 @@ fc80cede0b36a46959c1 5543 - test/strategy.test.mjs
 eb5eeebeca69bdb4cf6a 5069 - test/tally.test.mjs
 bac479571a2d8649a870 1716 - test/tennis-look.js
 6252ee06bcca03959e84 8715 - test/tennis.test.mjs
-d3dd08fe980aba6f8b81 2676 - test/thin.test.mjs
+59f1f103c4b49d063719 4211 - test/thin.test.mjs
 bc8fe2cb70a6d4801ec2 2013 - test/tour-look.js
 1a99c3584297327b8565 1324 - test/tour-strobe.js
 70a19463f22682527550 7540 - test/tour.test.mjs
@@ -23057,7 +23059,7 @@ da241757f398f82c09e6 3181 - test/war-check.js
 c1408dfed7eb562a8cb6 5000 - test/war.test.mjs
 817d08aa3f9b93d22694 13668 - test/web-ai.test.mjs
 19e63b2444ea3a7db7d6 4224 - test/webgl-budget.test.mjs
-a024b35f7d9dd506e58e 26515 - test/webgpu-static.test.mjs
+d5b86d19eb6d27489923 26565 - test/webgpu-static.test.mjs
 e686efd9a2c7b232f276 5456 - test/wheels.test.mjs
 33b8eb6eb2b9c58b84c0 2093 - test/wonders.test.mjs
 dcf87a7400681d1494f7 9114 - test/worlds.test.mjs

@@ -4,7 +4,7 @@
 // walls read the same size and kind per building, so two panes in one city can never disagree.
 // Where the GLSL writes over diffuseColor, a node carries the colour in a variable and writes over that: the branch order is the GLSL's and
 // the last write wins, which is what the GLSL means.
-import { Fn, If, float, int, vec2, vec3, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, dot, cross, select, texture, attribute, varying, positionWorld, positionGeometry, normalLocal, materialColor, instanceColor, uniform, uniformArray, fwidth } from 'three/tsl';
+import { Fn, If, bool, float, int, vec2, vec3, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, dot, cross, select, texture, attribute, varying, positionWorld, positionView, positionGeometry, normalLocal, materialColor, instanceColor, uniform, uniformArray, fwidth } from 'three/tsl';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as THREE from 'three';
 import { BOWL, PITCH, RUNWAY, HALF } from '../../hangout/city.js';
@@ -155,4 +155,11 @@ export function mountainMaterial() {
   return m;
 }
 
-export default { MAPS, CLOCK, groundMaterial, wallMaterial, mountainMaterial };
+/** Treetops and parasols: what of them hangs between the camera and its bird is left out, in a clean round hole. SEE: that bird, as the camera of this view sees it. The GLSL is seeThrough() in render/gear.js. */
+export const SEE = uniform(new THREE.Vector3(0, 0, -1), 'vec3');
+export function seeThroughMaterial(o = {}) {
+  const m = new MeshStandardNodeMaterial({ roughness: 0.75, ...o }), t = clamp(dot(positionView, SEE).div(max(dot(SEE, SEE), 0.01)), 0, 1);
+  m.maskNode = t.greaterThan(0.84).or(length(positionView.sub(SEE.mul(t))).greaterThan(float(1.9).add(float(1).sub(t).mul(1.7)))); m.maskShadowNode = bool(true); return m;
+}
+
+export default { MAPS, CLOCK, groundMaterial, wallMaterial, mountainMaterial, SEE, seeThroughMaterial };
