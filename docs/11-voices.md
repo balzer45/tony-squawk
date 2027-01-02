@@ -1,6 +1,6 @@
 # Voices
 
-Everything the characters say was recorded beforehand and comes with the game: most of it with ElevenLabs, some with Qwen3-TTS on the Mac from written descriptions. Nothing has to be downloaded. Two things are made while you play, and only on a computer that has VoxForge Studio: the town crier and the city birds' own voices (below).
+Everything the characters say was recorded beforehand and comes with the game: most of it with ElevenLabs, some with Qwen3-TTS on the Mac from written descriptions. Nothing has to be downloaded. Two things are made while you play, and only on a computer that has VoxForge Studio, or on the web version by a player who has fetched the voices: the town crier and the city birds' own voices (below).
 
 - `test/voice-lines.js` collects every line of the game. `tools/cast.mjs` says who gets which voice.
 - `node tools/voices.mjs` records what is missing. Run it in a terminal; it asks for your key, keeps it only in memory, shows the cast and the cost, and starts after you type yes. `--plan` only counts.
@@ -24,3 +24,13 @@ The birds of `bondTalk.js` share eight voices made on the Mac with Qwen3-TTS fro
 - **A voice for every bird.** `voiceOf()` in `src/hangout/lives.js` mixes two of the studio's 28 English voices and adds a pitch and a pace, always the same for the same bird. `src/audio/birdVoice.js` has the lines made one at a time. Repeated lines reuse audio only for the same bird and mood. Without the studio the birds keep the recorded voice of their temper, and what the language model writes is babbled.
 - **Cast from its descriptions.** Peregrine Velvet and six shopkeepers were cast from VoxForge's written descriptions and recorded with Qwen3-TTS, so everybody hears them. No voice is a copy of a real person.
 - **Custom Mingo Kingdom packs.** Questions dragged into Mingo Kingdom as a CSV are voiced live on demand through `/voice` (`src/audio/Audio.js` `live()`, wired in `src/party/quizTalk.js`) whenever VoxForge Studio is running, or pre-baked offline into `data/custom-packs/<slug>/` with `node tools/kingdom-pack.mjs <file.csv> --voice=voxforge|qwen`. Without either, the host falls back to Flamingo babble.
+
+## On the web version
+
+The studio is a program, so a browser cannot start it. It runs the same voice model instead: Kokoro-82M (Apache 2.0, 92 MB in 8 bits), with ONNX Runtime Web (MIT). Players fetch it under Options or in Mingo Kingdom; until then the birds keep their recorded tempers and squawks.
+
+- `src/ai/voice.js` answers the questions that `voxforge.mjs` answers on a computer, `src/ai/voiceWorker.js` runs the model beside the game, and `src/ai/speech.js` has the numbers taken from the studio: mixes, pace, height, feelings and the polish at the end. Change them in both places.
+- The studio reads words with eSpeak, which is GPL. The web version uses the reader of HeadTTS (MIT) with the CMU dictionary instead, so a rare name can sound different. British voices read American sounds.
+- `tools/web-ai.mjs` puts the programs, the dictionary and the 28 voices into the web build, from the npm registry, pinned and checked. They are not in the repository.
+- The `_headers` file of the build lets the page use several processor cores. Without it a voice takes twice as long. Nothing may be loaded from another site without thinking of it.
+- A device that needs more than 1.25 seconds for a second of speech switches the voices off by itself.
