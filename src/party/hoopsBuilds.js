@@ -1,5 +1,6 @@
 // What kinds of birds there are for each place on the floor, the systems coaches play, and how well the two go together. Plain data, no screen.
 import { clamp } from '../core/math.js';
+import { inGroup } from './hoopsBadges.js';
 export const SKILLS = { rim: 'Close to the hoop', mid: 'Middle range', three: 'Threes', free: 'Free throws', handle: 'Dribbling', pass: 'Passing', board: 'Rebounds', guard: 'Guarding the ball', protect: 'Guarding the hoop', speed: 'Speed', power: 'Strength', motor: 'Stamina' }, SK = Object.keys(SKILLS);
 export const SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'], SPOT_NAMES = ['Point guard', 'Shooting guard', 'Small forward', 'Power forward', 'Center'];
 /** How a place on the floor leans, in points above or below a bird's level. */
@@ -32,4 +33,4 @@ export const fitWord = (f) => (f > 0.45 ? 'Made for this system' : f > 0.12 ? 'S
 /** A build for a new bird: mostly what the club's coach is after, now and then something nobody expected. */
 export function pickBuild(rng, pos, sys, odd = 0.05) { const special = rng.chance(odd), L = Object.keys(BUILDS).filter((k) => BUILDS[k][1].includes(pos) && (BUILDS[k][3] ?? 0) === +special), like = SYSTEMS[sys]?.[3] ?? [], w = (k) => (like.includes(k) ? 5 : 1); let n = rng.next() * L.reduce((a, k) => a + w(k), 0); for (const k of L) if ((n -= w(k)) <= 0) return k; return L.at(-1); }
 /** Skills and badges that belong together. */
-export const GROUPS = { shoot: ['Shooting', ['mid', 'three', 'free'], ['deadeye', 'limitless', 'clutch']], finish: ['Finishing', ['rim'], ['poster', 'touch', 'bully']], make: ['Playmaking', ['handle', 'pass'], ['ankles', 'handles', 'dimer', 'unpluck']], guard: ['Defence', ['guard', 'protect'], ['glove', 'reader', 'anchor', 'menace']], body: ['Athletics', ['board', 'speed', 'power', 'motor'], ['chaser', 'wall']] };
+export const GROUPS = { shoot: ['Shooting', ['mid', 'three', 'free'], inGroup('shoot')], finish: ['Finishing', ['rim'], inGroup('finish')], make: ['Playmaking', ['handle', 'pass'], inGroup('make')], guard: ['Defence', ['guard', 'protect'], inGroup('guard')], body: ['Athletics', ['board', 'speed', 'power', 'motor'], inGroup('body')] };

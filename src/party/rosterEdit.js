@@ -7,13 +7,13 @@ import { badgeIds } from './career.js';
 import * as L from './season.js';
 
 /** What can be set, from and to, in steps of. */
-export const SPAN = { skill: [25, 99, 1], pot: [25, 99, 1], age: [18, 42, 1], pay: [1, 60, 0.5], years: [1, 5, 1], hurt: [0, 82, 1], badge: [0, 4, 1], tend: [0, 100, 1] }, MOST_FREE = 120;
+export const SPAN = { skill: [25, 99, 1], pot: [25, 99, 1], age: [18, 42, 1], pay: [1, 60, 0.5], years: [1, 5, 1], hurt: [0, 82, 1], badge: [0, 5, 1], tend: [0, 100, 1] }, MOST_FREE = 120;
 const fair = (k, v) => { const [a, b, s] = SPAN[k]; return clamp(Math.round((Number.isFinite(+v) ? +v : a) / s) * s, a, b); };
 export const paid = (S, c) => S.clubs[c].roster.filter((id) => S.birds[id].me === undefined).length;
 export const buildsAt = (pos) => Object.keys(BUILDS).filter((k) => BUILDS[k][1].includes(pos) && BUILDS[k][3] !== 2);
 export const cleanName = (v) => String(v ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 22).trim();
 
-/** One thing about one bird. k: a skill's number 0 to 11, badge:<id> (0 none to 4 Hall of Fame), or name, pos, b, age, pot, pay, years, hurt. Gives back why it cannot be, or ''. */
+/** One thing about one bird. k: a skill's number 0 to 11, badge:<id> (0 none to 5 Legend), or name, pos, b, age, pot, pay, years, hurt. Gives back why it cannot be, or ''. */
 export function change(S, id, k, v) {
   const p = S.birds[id]; if (!p) return 'That bird is gone.'; const own = p.me !== undefined;
   if (Number.isInteger(k)) { if (k < 0 || k >= p.r.length) return 'There is no such skill.'; const r = [...p.r]; r[k] = fair('skill', v); return skills(S, id, r); }
