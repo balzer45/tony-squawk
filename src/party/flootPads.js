@@ -87,6 +87,7 @@ export function atLine(s, b, dt) {
   const D = s.desk[b.human], att = b.team === s.g.off, p = b.inp ?? {}, P = PLAYS[s.pick[s.g.off].list[s.pick[s.g.off].i]], shut = () => { D.menu = ''; D.bird = -1; }; D.see = D.menu ? '' : p.r2 ? 'art' : p.l2 ? 'men' : ''; if (b.tap.r2 && !D.menu) duties(s);
   const act = (k) => { if (k === 'time') return callTime(s, b.team) ? 'gone' : true; if (k === 'plays') { again(s); return 'gone'; } if (k === 'zoom') s.zoom = ((s.zoom ?? 0) + 1) % 3; else if (k === 'sub') substitute(s, b); else if (k === 'flip') flipRun(s, ''); else if (!(k === 'hot' && !(att && P.type === 'pass')) && !(k === 'prot' && P.type !== 'pass')) { D.menu = k; D.i = 0; } return true; };
   if (b.tap.pad) return act('time'); if (s.t < 0.3) return false; const mine = !b.solo || (att && roleOf(s, b) === 'QB'); if (b.solo && !D.menu && !p.l2) { D.see = 'art'; duties(s); }
+  if (att && P.type !== 'pass' && ['hot', 'route', 'back', 'prot'].includes(D.menu)) shut();   // somebody else on the team has changed the play to one without routes
   if (D.menu) {
     if (D.menu === 'prot' && !p.l1 && !D.stay) { shut(); return true; } if (b.tap.r3) { shut(); return true; }
     if (D.menu === 'list') { const L = LISTS[att ? 0 : 1], w = b.push || b.flick || (b.tap.du ? 'u' : b.tap.dd ? 'd' : ''); if (w === 'u' || w === 'd') { D.i = (D.i + (w === 'u' ? -1 : 1) + L.length) % L.length; s.tell(b, 'tick'); } if (b.tap.circle) shut(); else if (b.tap.jump) { const k = L[D.i][0]; shut(); D.stay = true; return act(k); } return true; }

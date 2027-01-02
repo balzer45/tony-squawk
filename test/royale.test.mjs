@@ -61,3 +61,11 @@ test('party rules: forty names, players land in the same flock, and only the par
   const s = new PartySim('royale', field, { seed: next.seed, skill: next.skill, extra: next.extra }); assert.equal(s.birds[0].team, s.birds[1].team); assert.notEqual(s.birds[1].team, s.birds[2].team); s.birds.forEach((b) => { b.fell = 1 + b.id; b.gone = b.out = b.team !== 0; }); run(s); const out = Cup.finishGame(save, cup, s, field); assert.equal(out.rows.length, 40); assert.equal(out.rows.filter((r) => r.points > 0).length, 6); assert.ok(out.rows.filter((r) => r.human >= 0).every((r) => r.rank === 1 && r.paid > 0));
   const two = new PartySim('royale', birds(4, 4), { seed: 'x', skill: 0.6, extra: { flock: 4 } }); assert.ok(new Set(two.birds.map((b) => b.team)).size > 1, 'four friends on their own cannot all be on one side');
 });
+test('a jump up a steep hill lands on the hill: nobody ends up inside it and falls through the island', () => {
+  const s = game(2), b = s.birds[0], I = isle(), r = makeRng('hills'); while (s.phase !== 'play') s.step([]); let tried = 0;
+  for (let n = 0; n < 20000 && tried < 40; n++) {
+    const x = r.range(-800, 800), z = r.range(-800, 800), h = I.height(x, z); if (h < 2) continue; const gx = I.height(x + 1, z) - h, gz = I.height(x, z + 1) - h, m = Math.hypot(gx, gz); if (m < 0.9) continue; tried++;
+    b.fly = null; s.spawnAt(b, x, z, 0, h); b.vx = (gx / m) * 11; b.vz = (gz / m) * 11; for (let i = 0; i < 90; i++) { s.move(b, gx / m, gz / m, { jump: i === 1 }, 1 / 60); assert.ok(b.y > I.land(b.x, b.z) - 0.3, `${x | 0} ${z | 0}: ${(I.land(b.x, b.z) - b.y).toFixed(1)} m inside the hill`); }
+  }
+  assert.ok(tried >= 20, `only ${tried} steep places`);
+});

@@ -83,3 +83,11 @@ test('a sideways pass on a kick return can be stolen, and counts as a lost ball,
       for (const b of s.birds) b.tried = b !== foe; s.step([]); if (P.fumbled?.got === foe.id) { stolen++; assert.equal(P.turned, foe.team !== s.g.off); assert.equal(s.birds.reduce((k, b) => k + b.stat.ints, 0), ints); } } }
   assert.ok(stolen > 0, 'somebody steals one');
 });
+test('nobody at the controls: after two delays in a row the coach calls and snaps, so an overtime still ends; a press gives the play back', () => {
+  for (const seed of ['idle1', 'idle2']) { const s = play(start({ only: 'ot' }, [0], 0.5, seed), 1200 * 60); assert.equal(s.phase, 'done', seed); assert.notEqual(s.g.goals[0], s.g.goals[1]); }
+  const s = start({ only: 'ot' }, [0], 0.5, 'back'); while (s.phase !== 'play') s.step([]); const c = captain(s, 0); s.g.off = 0; s.slow = [2, 2]; s.play = 'call'; s.t = 1; s.pick[0].ok = false; c.was = {}; s.step([{ mx: 0, my: 0, dl: true }]); assert.deepEqual(s.slow, [0, 2]); for (let i = 0; i < 300; i++) s.step([]); assert.equal(s.play, 'call', 'the player has the time of a whole play clock again');
+});
+test('one of a team sets a route while another changes the play to a run: the menu closes, and a press on it breaks nothing', () => {
+  const s = start({ size: 7, sides: 'together', only: 'ot' }, [0, 1], 0.5, 'two'); while (s.phase !== 'play') s.step([]); const b = s.birds.find((q) => q.human === 0), t = b.team, P = s.pick[t], run = P.list.findIndex((id) => PLAYS[id].type === 'run'), e = who(s, t, 'X') ?? who(s, t, 'HB');
+  assert.equal(s.g.off, t); assert.ok(run >= 0); P.i = run; P.ok = true; s.play = 'set'; s.t = 1; s.meter = null; const D = s.desk[0]; Object.assign(D, { menu: 'route', bird: e.id }); b.was = {}; s.step([{ mx: 0, my: 0, r1: true }]); assert.equal(D.menu, ''); assert.equal(D.bird, -1);
+});

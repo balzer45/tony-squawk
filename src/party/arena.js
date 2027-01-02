@@ -86,6 +86,8 @@ export function walls(s, b) {
     if (d > 1e-5) { b.x = cx + (dx / d) * BODY; b.z = cz + (dz / d) * BODY; continue; }
     const ox = k.hx - Math.abs(b.x - k.x), oz = k.hz - Math.abs(b.z - k.z); if (ox < oz) b.x = k.x + Math.sign(b.x - k.x || 1) * (k.hx + BODY); else b.z = k.z + Math.sign(b.z - k.z || 1) * (k.hz + BODY);
   }
+  // A jump up a steep slope rises slower than the hill, and a wall can push a bird into one: back on top of it, or it falls through the island.
+  if (s.land) { const y = s.land(b.x, b.z); if (b.y < y && (!b.grounded || b.y < y - 0.7)) b.y = y; }
 }
 
 /** Waypoints and the best next step between every pair of them. Worked out once per match. s.posts: extra ones, at the foot and head of stairs. */
