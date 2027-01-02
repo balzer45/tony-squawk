@@ -62,3 +62,11 @@ test('three stars bring barriers with a way past, four the helicopter, two neith
   assert.deepEqual(at(2), [0, 0]); const [f3, s3] = at(3); assert.ok(f3 >= 1 && f3 <= 3); assert.equal(s3, 0); assert.ok(at(4)[1] > 100);
 });
 test('the streets of every world have police and can be rough, and every hangout in the middle is a safe zone', () => { for (let li = 0; li < 9; li++) { const s = begin(1, li), b = s.birds[0], P = PLACES[li]; assert.ok(s.cops, P.id); s.spawnAt(b, P.start[0], P.start[1], 0); assert.ok(safeAt(b.x, b.z), P.id); assert.ok(!safeAt(BOUNDS.x0 + 60, BOUNDS.z0 + 60) && !safeAt(BOUNDS.x1 - 60, BOUNDS.z1 - 60), P.id); run(s, 5, { du: true, l2: true, r2: true }); assert.ok(!(b.heat > 0), `${P.id}: nothing starts in the safe zone`); } });
+test('officers chasing somebody through the houses of a small town do not end up running on the spot', () => {
+  for (const [li, q] of [[0, 4], [3, 4], [4, 4]]) {
+    const P = PLACES[li], s = new PartySim('hang', [{ key: 'P0', name: 'B', human: 0 }], { game: HANG, seed: `COP${q}`, extra: { place: P, folk: [], found: [], chat: () => ({ lines: ['x'] }) } }), b = s.birds[0], a = q * 1.05, r = P.r + 45 + q * 25, B = BOUNDS, on = (v, lo, hi) => Math.max(lo + 20, Math.min(hi - 20, Math.round((v * r) / 72) * 72)); s.spawnAt(b, on(Math.sin(a), B.x0, B.x1), on(Math.cos(a), B.z0, B.z1), a); b.walk = true; const was = new Map(); let still = 0;
+    for (let k = 0; k < 3600; k++) { b.heat = 5; b.lost = 0; if (k % 30 === 0) b.hp = 100; if (b.ko) { b.ko = null; b.nab = 0; b.hp = 100; } s.step([{ ...REST, my: 1, ax: k % 400 < 30 ? 0.8 : 0 }]); s.marks.length = 0; b.events.length = 0; if (k % 30) continue;
+      for (const c of s.cops) { if (c.st !== 'chase') continue; const w = was.get(c.id); if (w && Math.hypot(c.x - b.x, c.z - b.z) > 45 && Math.hypot(w[0] - c.x, w[1] - c.z) < 0.3) { if (++w[2] > 8) still++; } else was.set(c.id, [c.x, c.z, 0]); } }
+    assert.ok(still < 12, `${P.id}: ${still} half seconds on the spot`);
+  }
+});
