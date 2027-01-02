@@ -3,7 +3,7 @@ import { clamp, lerp } from '../core/math.js';
 
 /** How tall birds of each place usually are, in inches: [short, tall]. Codes are the ones the sports themselves use. */
 const SIZE = {
-  PG: [73, 78], SG: [74, 80], SF: [78, 85], PF: [81, 88], C: [83, 91],
+  PG: [72, 77], SG: [74, 79], SF: [77, 82], PF: [79, 84], C: [81, 87],
   QB: [73, 80], HB: [68, 74], WR: [72, 80], TE: [76, 83], OL: [76, 85],
   P: [73, 80], CA: [71, 78], IF: [70, 77], OF: [71, 79],
   '1B': [75, 83], '2B': [70, 76], SS: [70, 76], '3B': [74, 80], LF: [71, 78], CF: [70, 78], RF: [72, 79],
@@ -13,7 +13,7 @@ const SIZE = {
 /** How much longer the wings are than the bird is tall, before any individual variation. */
 const SPAN_BONUS = { C: 4, PF: 3, SF: 2, PG: 1, SG: 2, QB: 2, WR: 4, TE: 3, OL: 1, HB: 0, P: 2, CA: 1, IF: 1, OF: 2, GK: 3, DF: 2, MF: 1, FW: 1, default: 2 };
 /** 1 is a balanced bird. Backs and linemen carry more, guards and wingers less. */
-const BUILD = { PG: 0.9, SG: 0.93, SF: 1, PF: 1.12, C: 1.2, QB: 1.04, HB: 0.94, WR: 0.97, TE: 1.12, OL: 1.22, P: 1.02, CA: 1.06, IF: 0.98, OF: 0.97, '1B': 1.1, '2B': 0.94, SS: 0.95, '3B': 1.05, LF: 0.98, CF: 0.94, RF: 1, GK: 1.06, DF: 1.06, MF: 0.95, FW: 0.97, default: 1 };
+const BUILD = { PG: 0.9, SG: 0.93, SF: 1, PF: 1.06, C: 1.12, QB: 1.04, HB: 0.97, WR: 0.97, TE: 1.12, OL: 1.22, P: 1.02, CA: 1.06, IF: 0.98, OF: 0.97, '1B': 1.1, '2B': 0.94, SS: 0.95, '3B': 1.05, LF: 0.98, CF: 0.94, RF: 1, GK: 1.06, DF: 1.06, MF: 0.95, FW: 0.97, default: 1 };
 /** One game unit in each sport, per inch of bird. A basketball rim 10 feet up is 5 units, so 24 inches make one. */
 export const UNIT = { hoops: 1 / 24, floot: 1 / 24, park: 0.42 / 12, pitch: 1 / 24 };
 /** The athletic trim that suits a place: a headband for the quick and the thinkers, leg bands for the strong, wing sleeves for the rangy. */

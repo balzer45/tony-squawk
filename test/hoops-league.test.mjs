@@ -43,3 +43,8 @@ test('computers sprint back on defence, and save their breath the rest of the ti
 test('a basket with a foul on the shot counts, and brings one free throw', () => {
   const M = match(), s = new PartySim('hoops', M.birds, { seed: 'one', extra: { deal: M.deal } }); for (let i = 0; i < 6000 && !(s.side >= 0 && s.ball.mode === 'held' && !s.pause && !s.inb && !s.free && !s.tip); i++) s.step([]); const F = s.birds.find((b) => b.team === 0), q = s.birds.find((b) => b.team === 1); F.fouled = { by: q.id, pts: 2 }; s.ball.mode = 'net'; s.ball.t = 0; s.ball.last = F.id; s.step([]); assert.equal(F.fouled, null); assert.ok(s.free, 'a free throw is waiting'); for (let i = 0; i < 900; i++) s.step([]); assert.ok(!s.birds.some((b) => b.fouled));
 });
+test('everybody has the height and weight of the place they play', () => {
+  const tall = [[72, 76], [75, 79], [78, 81], [80, 84], [82, 86]], heavy = [[165, 212], [184, 236], [203, 242], [216, 263], [224, 276]], mean = [0, 1, 2, 3, 4].map(() => [0, 0, 0]);
+  for (const b of Object.values(LEAGUE).flat()) { const [a, z] = tall[b.pos], [l, h] = heavy[b.pos]; assert.ok(b.tall >= a && b.tall <= z && b.heavy >= l && b.heavy <= h, `${b.name} ${b.pos} ${b.tall} ${b.heavy}`); const m = mean[b.pos]; m[0]++; m[1] += b.tall; m[2] += b.heavy; }
+  for (let p = 1; p < 5; p++) for (const k of [1, 2]) assert.ok(mean[p][k] / mean[p][0] > mean[p - 1][k] / mean[p - 1][0]);
+});

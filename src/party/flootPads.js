@@ -1,4 +1,4 @@
-// What the buttons of Flootball do, laid out like College Football 26 on a PlayStation 5 pad: flicks and holds of the right stick, and everything you can change at the line before the snap.
+// What the buttons of Flootball do, laid out the way most football games do it on a PlayStation 5 pad: flicks and holds of the right stick, and everything you can change at the line before the snap.
 import { clamp, wrapAngle } from '../core/math.js';
 import { CATCHERS, FRONT, GUARDS, LINE, PLAYS, ROLES, ROUTES } from './flootPlays.js';
 import { YD, SIDE, again, arrange, benchOf, bring, captain, callTime, duties, pilot, roleOf, swap, who } from './flootball.js';

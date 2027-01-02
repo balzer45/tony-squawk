@@ -377,6 +377,8 @@ A call is put together from clips: a name, then what happened, then a score or a
 
 `sportBuild.js` uses inches for height and full wingspan. Each sport supplies its own positions and converts to its own playing scale. In Flamingsketball the 10-foot rim is 5 game units high, so 24 inches make one unit. A player's listed size takes priority over the position estimate. The standing measurement excludes hats and crests; a running or crouching bird sits lower.
 
+**Height and weight fit the place.** In our basketball league a point guard is 6'0" to 6'4" and 170 to 210 lb, a shooting guard 6'3" to 6'7", a small forward 6'6" to 6'9", a power forward 6'8" to 7'0", and a center 6'10" to 7'2" and 225 to 275 lb. In Flootball the linemen are the tallest and heaviest, tackles more than the center, and running backs are short and solid (`sizeOf` in `flootball.js`).
+
 Speed and first-step acceleration have separate rating curves. Position, carrying the ball, fatigue and sprinting still matter. The rating curves apply to the sports, not to racing or the other party games.
 
 ## Beaksball at the ballpark
@@ -424,6 +426,10 @@ American football by the 2026 college rulebook. Eleven or seven a side, quarters
 | `flootball.js` | The game on the grass: blocking, throwing, catching, tackling, kicking, and who steers which bird |
 | `flootSet.js`, `flootHUD.js` | The stadium; the score, the play cards and the buttons |
 
+**Schools.** `flootTeams.js` has 136 invented schools in eleven invented conferences, each with its own color and its ratings. Names of real schools, conferences or other games never go in.
+
+**Schools of your own.** A player can bring in a table (CSV, one school a line): Schools of your own, on the card of Flootball. Only School has to be there. Nickname, Conference, Short, Color, Overall, Offense and Defense are read when they are there. At least two schools, at most 200. They take the place of ours in quick play, chosen under Schools. `schoolFile.js` reads, cleans and writes tables, and the screen is the one of the basketball rosters (`rosterFiles.js`). Each is a file of its own (kind `school-season`). A match takes its two schools along, so nobody else on a LAN needs the table. Seasons and careers keep their own 32 schools. We never ship, host or upload real schools. `test/floot-schools.test.mjs` checks all of it.
+
 **Kicks.** The free safety stands deep on every kick-off and punt and is yours, so the ball comes to you; without a hand on the stick the bird walks under it by itself. Caught in your own end zone, stand still for two seconds (or press Square) and it takes a knee: a touchback. Once you have left the end zone that is off, as it would be a safety.
 
 **Rules in it.** Four downs, goal to go, turnover on downs. The clock stops for incompletions and changes of possession, and in the last two minutes of a half for first downs and the sideline. A two-minute time-out, three time-outs a half, a 40-second play clock. After two delay penalties in a row the coach calls and snaps the play for that side, until its player presses something. One foot in bounds is a catch. A runner is down as soon as anything but a foot touches the ground. One or two after a touchdown, and the defense can run a try back for two. Safeties, one-point safeties, touchbacks, muffed and blocked kicks, onside kicks, fair catches and the fair-catch kick. Only the bird that fumbled may take the ball forward on fourth down. A half does not end on a foul by the defense.
@@ -432,9 +438,9 @@ American football by the 2026 college rulebook. Eleven or seven a side, quarters
 
 **Overtime.** Each side gets a series from the 25. From the second round a touchdown has to be followed by a two-point try. From the third round it is only two-point tries.
 
-**Controls.** The layout is College Football 26 on a PlayStation 5 pad, from EA's own list. Receivers 1 to 5, from left to right, are Cross, Circle, Square, Triangle and R1. `readPad` turns a pad or keyboard into that layout, `sense` finds flicks, holds and rolls of the right stick, `atLine` does everything before the snap. On a keyboard T (or [) with a direction is the right stick, E (or .) is L2, Q (or ,) is R2. `test/flootpads.test.mjs` presses all of them.
+**Controls.** The layout is the usual one for football games on a PlayStation 5 pad. Receivers 1 to 5, from left to right, are Cross, Circle, Square, Triangle and R1. `readPad` turns a pad or keyboard into that layout, `sense` finds flicks, holds and rolls of the right stick, `atLine` does everything before the snap. On a keyboard T (or [) with a direction is the right stick, E (or .) is L2, Q (or ,) is R2. `test/flootpads.test.mjs` presses all of them.
 
-What EA does not publish is our own: the menus behind D-pad left, D-pad right, Triangle and R1 on defense, and the buttons on the play cards. A bench of real reserves sits behind every side, one for each place that side puts on the field (five a side in a game with no league behind it, or the league's own; `prepare` in `sportRotation.js`). **D-pad up** at the line brings the warmest one of the same place on for the bird in your hands, keeping the seat, the controller and the place; the same is **Substitution** in the **R3** list, and Circle still swaps two birds who are on the field.
+Where there is no usual way it is our own: the menus behind D-pad left, D-pad right, Triangle and R1 on defense, and the buttons on the play cards. A bench of real reserves sits behind every side, one for each place that side puts on the field (five a side in a game with no league behind it, or the league's own; `prepare` in `sportRotation.js`). **D-pad up** at the line brings the warmest one of the same place on for the bird in your hands, keeping the seat, the controller and the place; the same is **Substitution** in the **R3** list, and Circle still swaps two birds who are on the field.
 
 **At the line.** The menus take the pixels they have: a long name or a long word is cut with an ellipsis, never squeezed, and a bird is named with the place it is playing on that snap (`placeOf`), so a reserve reads as the job he is doing.
 

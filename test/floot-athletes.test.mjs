@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';
-import { flootBuild, flootPos, BUILDS } from '../src/party/flootball.js';
+import { flootBuild, flootPos, sizeOf } from '../src/party/flootball.js';
 import { bodyGait } from '../src/party/sportBuild.js';
 
 const near = (a, b, e) => Math.abs(a - b) <= e;
@@ -13,7 +13,7 @@ const SEAT = ['QB', 'OL', 'WR', 'WR', 'HB', 'OL', 'OL', 'OL', 'OL', 'TE', 'WR'];
 
 test('every seat gets real measurements: a solid frame, reach in inches over 78, and numbers around its job', () => {
   for (let seat = 0; seat < 11; seat++) {
-    const A = build({ seat }), role = SEAT[seat], [hi, wi] = BUILDS[role];
+    const A = build({ seat }), role = SEAT[seat], [hi, wi] = sizeOf({ seat });
     assert.equal(A.role, role, `seat ${seat}`);
     for (const k of ['height', 'span', 'frame', 'reach']) assert.ok(Number.isFinite(A[k]), `${k} at seat ${seat}`);
     assert.ok(A.frame >= 0.85 && A.frame <= 1.25, `frame ${A.frame} at seat ${seat}`);
@@ -22,6 +22,10 @@ test('every seat gets real measurements: a solid frame, reach in inches over 78,
     assert.ok(near(A.height, hi, 1.0), `height ${A.height} by ${role} at seat ${seat}`);
     assert.ok(A.span >= wi - 1.3 && A.span <= wi + 1.3, `span ${A.span} by ${role} at seat ${seat}`);
   }
+});
+
+test('the line and the receivers differ by place: tackles over guards over the center, and a small one in the slot', () => {
+  const tall = (seat) => { let n = 0; for (let i = 0; i < 24; i++) n += flootBuild({ seat, key: `${seat}/${i}` }).height; return n / 24; }; assert.ok(tall(7) > tall(5) + 0.5 && tall(5) > tall(1) + 0.5); assert.ok(tall(2) > tall(10) + 1.5); assert.ok(tall(4) < tall(10) + 0.5);
 });
 
 test('a bird keeps one body across its role swaps, and a listed place wins over its seat', () => {
@@ -62,7 +66,7 @@ test('a whole game gives every bird its build and gait, reach only grows, and fi
     assert.ok(b.S.reach >= 1 && b.S.reach <= 1.16 + 1e-9, `reach ${b.S.reach} is a bonus, never below a plain bird`);
     assert.ok(near(b.S.speed, 1 * b.gait.top, 1e-9) && near(b.S.accel, 1 * b.gait.first, 1e-9), 'first step and top speed are applied to the bird');
   }
-  assert.ok(ol.ath.frame > 1.1 && hb.ath.frame < 1.0, 'lineman heavy, halfback light');
+  assert.ok(ol.ath.frame > 1.1 && hb.ath.frame < 1.02, 'lineman heavy, halfback light');
   assert.ok(ol.gait.first < 1 && hb.gait.first > 1, 'a heavy bird is slower off the mark');
   assert.ok(ol.gait.top < hb.gait.top, 'a heavy bird has less top speed');
   assert.ok(ol.gait.sprint < hb.gait.sprint, 'a heavy bird gains less from a sprint');

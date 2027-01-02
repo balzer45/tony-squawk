@@ -1,11 +1,11 @@
-// Regression tests for Flootball CFB 26 upgrades: 136 FBS flamingo teams, individual player ratings,
+// Regression tests for Flootball: the 136 schools, individual player ratings,
 // 2x sprint stamina with coasting momentum, penalty accept/decline, CPU pre-snap defensive adjustment time,
 // hurry-up (no-huddle) offense, and clean flicker-free stadium/helmet setup.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PartySim } from '../src/party/PartySim.js';
-import { FBS_CONFS, FBS_IDS, FBS_TEAMS, makeRatings, topRatings } from '../src/party/flootTeams.js';
+import { LEAGUES, TEAM_IDS, TEAMS, makeRatings, topRatings } from '../src/party/flootTeams.js';
 import { flootball, captain } from '../src/party/flootball.js';
 import { newGame, previewFoul, settle } from '../src/party/flootRules.js';
 import { SETUPS } from '../src/party/setups.js';
@@ -19,12 +19,12 @@ const makeSim = (humans = [0], floot = {}, seed = 'CFB26') => new PartySim(
   { seed, extra: { floot: { size: 11, mins: 5, sides: 'mixed', only: '', ...floot } } },
 );
 
-test('all 136 FBS CFB 26 flamingo knock-off teams exist with unique ids, names, and individual player ratings', () => {
-  assert.equal(FBS_IDS.length, 136);
-  assert.equal(Object.keys(FBS_TEAMS).length, 136);
+test('all 136 invented schools exist with unique ids, names, and individual player ratings', () => {
+  assert.equal(TEAM_IDS.length, 136);
+  assert.equal(Object.keys(TEAMS).length, 136);
   const names = new Set(), nicks = new Set(), confCounts = new Map();
-  for (const id of FBS_IDS) {
-    const t = FBS_TEAMS[id];
+  for (const id of TEAM_IDS) {
+    const t = TEAMS[id];
     assert.ok(t && t.place && t.nick && t.short && t.color);
     assert.ok(t.ovr >= 65 && t.ovr <= 99, `${id} ovr ${t.ovr}`);
     assert.ok(t.off >= 65 && t.off <= 99 && t.def >= 65 && t.def <= 99);
@@ -34,19 +34,19 @@ test('all 136 FBS CFB 26 flamingo knock-off teams exist with unique ids, names, 
     confCounts.set(t.conf, (confCounts.get(t.conf) ?? 0) + 1);
   }
   assert.ok(nicks.size > 110, 'diverse flamingo-themed nicknames');
-  assert.equal(Object.keys(FBS_CONFS).length, 11);
-  for (const confId of Object.keys(FBS_CONFS)) assert.ok((confCounts.get(confId) ?? 0) >= 2, `conference ${confId} populated`);
+  assert.equal(Object.keys(LEAGUES).length, 11);
+  for (const confId of Object.keys(LEAGUES)) assert.ok((confCounts.get(confId) ?? 0) >= 2, `conference ${confId} populated`);
 
   // Setup menu exposes all 136 teams for Home and Away pickers
   const homeList = SETUPS.flootball.list(SETUPS.flootball.start, 'home');
   const awayList = SETUPS.flootball.list(SETUPS.flootball.start, 'away');
-  assert.equal(homeList.filter((r) => FBS_TEAMS[r[0]]).length, 136);
-  assert.equal(awayList.filter((r) => FBS_TEAMS[r[0]]).length, 136);
+  assert.equal(homeList.filter((r) => TEAMS[r[0]]).length, 136);
+  assert.equal(awayList.filter((r) => TEAMS[r[0]]).length, 136);
 
   // Individual ratings on every bird in a live match
-  const s = makeSim([0], { home: 'ore', away: 'osu' });
-  assert.equal(s.clubs[0].id, 'ore');
-  assert.equal(s.clubs[1].id, 'osu');
+  const s = makeSim([0], { home: 'coppercreek', away: 'glimmerbay' });
+  assert.equal(s.clubs[0].id, 'coppercreek');
+  assert.equal(s.clubs[1].id, 'glimmerbay');
   for (const b of s.birds) {
     assert.ok(b.R && b.R.ovr >= 60 && b.R.ovr <= 99);
     assert.ok(b.R.spd >= 52 && b.R.thp >= 52 && b.R.cth >= 52 && b.R.pbk >= 52 && b.R.mcv >= 52);

@@ -14,8 +14,8 @@ const COLS = {
   ovr: ['Overall', 'ovr', 'rating', 'overallrating'], pot: ['Potential', 'pot'], age: ['Age'], tall: ['Height', 'ht', 'heightin', 'heightinches', 'heightcm'], heavy: ['Weight', 'wt', 'weightlb', 'weightlbs', 'weightkg'], b: ['Style', 'build', 'kind', 'archetype', 'playstyle'],
   ...Object.fromEntries(SK.map((k) => [`s:${k}`, [SKILLS[k], k]])),
 };
-const flat = (t) => `${t ?? ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ''), tidy = (v, n) => `${v ?? ''}`.replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n).trim(), HEADS = Object.entries(COLS).map(([k, L]) => [k, L.map(flat)]);
-const num = (v) => { const n = parseFloat(`${v ?? ''}`.replace(',', '.')); return Number.isFinite(n) ? n : null; };
+export const flat = (t) => `${t ?? ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ''), tidy = (v, n) => `${v ?? ''}`.replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n).trim(), HEADS = Object.entries(COLS).map(([k, L]) => [k, L.map(flat)]);
+export const num = (v) => { const n = parseFloat(`${v ?? ''}`.replace(',', '.')); return Number.isFinite(n) ? n : null; };
 /** 6'7", 6-7, 79 or 201 cm, as inches. */
 export function inches(v) { const t = `${v ?? ''}`.trim(), m = t.match(/^(\d)\s*(?:'|’|-|ft\.?|feet)\s*(\d{1,2}(?:\.\d+)?)?/i), n = m ? +m[1] * 12 + +(m[2] ?? 0) : num(t); if (n === null) return null; return clamp(round(n < 3 ? n * 39.37 : n >= 120 ? n / 2.54 : n), 66, 92); }
 const pounds = (v, kilos) => { const n = num(v); return n === null ? null : clamp(round(kilos || /kg/i.test(v) ? n * 2.2046 : n), 140, 340); };
@@ -65,9 +65,9 @@ export function readRosters(title, text) {
   }
   const rosters = cleanRosters({ v: 1, name: `${title ?? ''}`.replace(/\.[a-z]{2,4}$/i, '').replace(/[_-]+/g, ' '), birds, looks }); return { rosters, clubs: G.length, birds: seen.size, bad };
 }
-const hex = (v) => { const t = `${v ?? ''}`.trim(); return /^[0-9a-f]{6}$/i.test(t) ? `#${t}` : t; };
+export const hex = (v) => { const t = `${v ?? ''}`.trim(); return /^[0-9a-f]{6}$/i.test(t) ? `#${t}` : t; };
 
-const quote = (v) => (/[",\n]/.test(`${v}`) ? `"${`${v}`.replace(/"/g, '""')}"` : `${v}`), feet = (n) => `${Math.floor(n / 12)}'${n % 12}`, HEAD = Object.values(COLS).map((L) => L[0]);
+export const quote = (v) => (/[",\n]/.test(`${v}`) ? `"${`${v}`.replace(/"/g, '""')}"` : `${v}`), feet = (n) => `${Math.floor(n / 12)}'${n % 12}`, HEAD = Object.values(COLS).map((L) => L[0]);
 const lineOf = (C, p, r) => [C.name, C.short, C.color, C.trim, p.name, SPOTS[p.pos], p.ovr, p.pot ?? '', p.age, feet(p.tall), p.heavy, BUILDS[p.b]?.[0] ?? '', ...SK.map((_, i) => r?.[i] ?? '')], table = (L) => [HEAD, ...L].map((r) => r.map(quote).join(',')).join('\r\n') + '\r\n';
 /** The game's own league or a file, as a table to change in a spreadsheet. The skills stay empty: the game works them out from the rating and the style. */
 export const tableOf = (R = null) => table(CLUB_IDS.flatMap((c) => (R?.birds[c] ?? LEAGUE[c]).map((p) => lineOf(R?.looks[c] ?? plainClub(c), p, p.set))));
