@@ -1,4 +1,4 @@
-# 0.174.0
+# 0.174.1
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-2a5973d07260182291b2 23 - data/version.json
+15af155156b6be0e0fcb 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22101,8 +22101,8 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-770ea062cef56225a059 70916 - docs/5-roadmap.md
-b111ef87890354ce99cf 87113 - docs/6-party.md
+598919620147e807ddce 71457 - docs/5-roadmap.md
+1989e746b3bf5491c3a9 87234 - docs/6-party.md
 1acaf8446f06a548a6e9 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 3c09414638ebc01c52a9 23819 - docs/9-hangouts.md
@@ -22144,8 +22144,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-3da2a070962d53d97a89 528 - package-lock.json
-230e312d8402e7071e60 882 - package.json
+400d4dac4928d3532002 528 - package-lock.json
+8a67768c8a0d79cea0b8 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22342,7 +22342,7 @@ b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
 5e831fde3f853b14a48c 33764 - src/party/PartySession.js
 b09b6857b639dd9c3242 14721 - src/party/PartySim.js
 c601eb2cda044598b52a 23544 - src/party/about.js
-3138ead7e3bdc6b72e85 12365 - src/party/arena.js
+6de73b7e863f47631ab3 12612 - src/party/arena.js
 49b14ad0d94845c0b8b1 19316 - src/party/arenaSet.js
 d70177aef4aeabed8f10 4825 - src/party/asked.js
 92b2659fad59baa60db4 23799 - src/party/baseball.js
@@ -22392,12 +22392,12 @@ dc0ec1cf168ae2b47bc4 14756 - src/party/film.js
 e754165869a1a48d2f5d 13820 - src/party/fishing.js
 df05fb6527bbec4693c4 7528 - src/party/fishingSet.js
 85115855b587fad0fc9b 27979 - src/party/flootHUD.js
-2785297351d9c4f1334c 19760 - src/party/flootPads.js
+a37a6c90caae0bf328e1 19927 - src/party/flootPads.js
 4bb1eecb49330b3c4ea8 13359 - src/party/flootPlays.js
 93e294920743ad738b10 16931 - src/party/flootRules.js
 f3df9f2a176dbea2e858 24206 - src/party/flootSet.js
 fe7cb662186a7541dc38 16322 - src/party/flootTeams.js
-dece6072933fbd62197a 123247 - src/party/flootball.js
+3987cae79e07197a1a85 123901 - src/party/flootball.js
 c4fe1fc60ae00cfbb8cf 17635 - src/party/fowl.js
 40ef108ccea9d7d1ac00 8413 - src/party/fowlArt.js
 ee27df2c37f010a07818 3443 - src/party/fowlBank.js
@@ -22808,7 +22808,7 @@ cba8c9876199d5e9c005 6057 - test/flock.test.mjs
 4f96fb3ac251119173b1 5425 - test/floot-athletes.test.mjs
 437955db1a9aa5afb9e8 8989 - test/floot-cfb26.test.mjs
 a9768bfe615dfb330e12 13374 - test/floot-rotation.test.mjs
-bed0a43d5b5b436223f5 17273 - test/flootball.test.mjs
+ff610b6f12b1b3a5d062 18740 - test/flootball.test.mjs
 5bf2a77f2abc4df12c62 15696 - test/flootpads.test.mjs
 13f5871e1d4a3d1843ac 6073 - test/flootstyle.test.mjs
 c992e445820e3b909ce3 13732 - test/force.test.mjs
@@ -22947,7 +22947,7 @@ b5e35c63eca3948f504a 7365 - test/resort-shows.test.mjs
 5afcd7fec56676e97ba8 7361 - test/roll.test.mjs
 4a3ec1da30706316c760 8589 - test/roster-edit.test.mjs
 ec7312039a405f869b9f 19080 - test/rotation-lan.test.mjs
-ccc47e1a5085e378b8f2 8587 - test/royale.test.mjs
+a3b40f9f1dec4e4e8493 9452 - test/royale.test.mjs
 1cf36ead4d5ee2966172 3594 - test/saga-look.js
 d0514bf04526cf040daa 7277 - test/saga.test.mjs
 40826080f48eb06abeaf 4116 - test/same-road.test.mjs

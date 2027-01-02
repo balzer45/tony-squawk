@@ -66,7 +66,7 @@ export const flootball = {
     for (const b of s.birds) { b.position = flootPos(b); b.energy = 1; b.starter = true; b.ath = flootBuild(b); b.gait = bodyGait(b.ath); b.S.speed *= b.gait.top; b.S.accel *= b.gait.first; b.S.reach = clamp(b.S.reach * clamp(b.ath.reach, 1, 1.16), 0.8, 1.5); }
     // The bench, after the teams and s.people exist: the league's own (bench or the reserves alias) if it brought any, otherwise five reserves a side, one for every place that side puts on the field. Energy is a game-long tank, kept apart from the sprint's wind.
     prepare(s, 'floot', lg?.bench ?? lg?.reserves);
-    s.spotx = 0; s.feed = []; s.pc = 40; s.call = null; s.P = null; begin(s, true);
+    s.spotx = 0; s.feed = []; s.pc = 40; s.slow = [0, 0]; s.call = null; s.P = null; begin(s, true);
   },
   step(s, dt) {
     const R = s.g; s.t += dt; for (const b of s.birds) { b.tap = {}; b.flick = b.hold = b.push = ''; if (b.human >= 0) sense(s, b, dt); if (b.hitT > 0) b.hitT -= dt; if (b.swatT > 0) b.swatT -= dt; if (b.burstT > 0) b.burstT -= dt; if (b.moveT > 0 && (b.moveT -= dt) <= 0) b.move = ''; if (b.free > 0) b.free -= dt; if (b.tryT > 0) b.tryT -= dt; if (b.catchT > 0 && (b.catchT -= dt) <= 0) b.catchK = ''; if (b.brokeT > 0) b.brokeT -= dt; if (b.missT > 0) b.missT -= dt; if (b.bumpT > 0) b.bumpT -= dt; if (b.throwT > 0 && (b.throwT -= dt) <= 0) b.throwK = ''; if (b.kickT > 0 && (b.kickT -= dt) <= 0) b.kickK = ''; if (b.shedT > 0 && (b.shedT -= dt) <= 0) b.shedK = ''; if (b.down) b.fallAge = (b.fallAge ?? 0) + dt; else b.fallAge = 0; }
@@ -171,7 +171,7 @@ export function arrange(s, only = -1) {
 function calling(s, dt) {
   const R = s.g; tick(R, dt); s.pc -= dt; if (R.clock <= 0 && timeUp(R).length) { s.admin = true; shout(s, quarterWord(R), '#ffd21f', 2.2); return begin(s); }
   for (const t of [0, 1]) {
-    const P = s.pick[t], c = captain(s, t); if (P.ok) continue; if (!c || (P.list.length === 1 && s.t > 0.8)) { P.ok = true; continue; } const mine = t === R.off, T = P.tabs[P.tab], pages = Math.ceil(T.L.length / 3), step = c.push === 'u' || c.tap.du ? -1 : c.push === 'd' || c.tap.dd ? 1 : 0, side = c.tap.l1 || c.tap.dl ? -1 : c.tap.r1 || c.tap.dr ? 1 : 0;
+    const P = s.pick[t], c = captain(s, t); if (P.ok) continue; if (t === R.off) awake(s, c); if (!c || (P.list.length === 1 && s.t > 0.8)) { P.ok = true; continue; } if (t === R.off && asleep(s) && s.t > 3) { P.ok = true; shout(s, `Coach calls: ${play(s).name}`, '#7fdcff', 1.8); continue; } const mine = t === R.off, T = P.tabs[P.tab], pages = Math.ceil(T.L.length / 3), step = c.push === 'u' || c.tap.du ? -1 : c.push === 'd' || c.tap.dd ? 1 : 0, side = c.tap.l1 || c.tap.dl ? -1 : c.tap.r1 || c.tap.dr ? 1 : 0;
     if (c.tap.pad && s.t > 0.35 && callTime(s, t)) return; if (step && pages > 1) { P.page = (P.page + step + pages) % pages; s.tell(c, 'tick'); } if (side) { P.tab = (P.tab + side + P.tabs.length) % P.tabs.length; P.page = 0; s.tell(c, 'tick'); } if (mine && (c.flick === 'l' || c.flick === 'r' || c.tap.r2)) { P.flip = !P.flip; s.tell(c, 'tick'); }
     if (s.t > 0.35) { const id = cardsOf(P)[['sq', 'jump', 'circle'].findIndex((k) => c.tap[k])]; if (id === 'timeout') { if (callTime(s, t)) return; } else if (id) { P.i = P.list.indexOf(id); P.ok = true; s.tell(c, 'tick'); } }
   }
@@ -185,7 +185,9 @@ function calling(s, dt) {
 function goDeep(s) { const h = captain(s, 1 - s.g.off); if (h && !s.desk[h.human]?.lock) pilot(s, h, team(s, 1 - s.g.off).find((b) => GUARDS[b.seat] === 'FS')); }
 /** A time-out, from the cards or from the line. */
 export function callTime(s, t) { const R = s.g; if (R.mode === 'kick' || R.mode === 'free' || !timeOut(R, t)) return false; begin(s); shout(s, `Time-out, ${sideName(s, t)}`, hue(s, t)); s.pc = 25; return true; }
-function late40(s) { const R = s.g; for (const e of deadFoul(R, 'delay', R.off)) flagged(s, e); shout(s, 'Delay of game', '#ffd21f', 2); s.admin = true; begin(s); }
+/** Nobody at the controls: after two delays in a row the coach calls the play and has it snapped, until the player presses something again. Otherwise an overtime, which has no clock, would never end. */
+const asleep = (s) => s.slow[s.g.off] >= 2, awake = (s, c) => { if (c && (c.push || c.flick || Object.values(c.tap ?? {}).some(Boolean))) s.slow[s.g.off] = 0; };
+function late40(s) { const R = s.g; s.slow[R.off]++; for (const e of deadFoul(R, 'delay', R.off)) flagged(s, e); shout(s, 'Delay of game', '#ffd21f', 2); s.admin = true; begin(s); }
 function flagged(s, e) { if (!e.flag) return; s.flag = s.time + 3; s.mark('ring', s.ball.x, 2.5, s.ball.z, { color: '#ffd21f' }); s.feed.push(e.text); if (s.feed.length > 4) s.feed.shift(); }
 /** Fouls that will happen before the snap or away from the ball are decided here, about as often as in a real game. */
 function plan(s) { const r = s.rng, R = s.g; s.pre = null; if (R.mode === 'kick' || R.mode === 'free') return; const bot = (t) => s.side[t].filter((b) => b.owner < 0); if (r.chance(0.013) && bot(R.off).length) s.pre = { type: 'falseStart', by: R.off, at: 0.6 }; else if (r.chance(0.009) && bot(1 - R.off).length) s.pre = { type: 'encroach', by: 1 - R.off, at: 0.7 }; }
@@ -197,12 +199,13 @@ function ready(s, dt) {
   // Defenders on a stick may creep about; going over the ball before the snap is offside.
   let snap = false; for (const b of [...s.birds]) { if (b.human < 0) continue; if (P.type === 'kick') continue; const used = M && b.team === R.off ? (b.tap.pad && callTime(s, b.team) ? 'gone' : false) : atLine(s, b, dt); if (used === 'gone') return; if (used) continue; if (b.team === R.off) { if (b === c && b.tap.jump) snap = true; continue; }
     const p = b.inp ?? {}; if (hyp(p.wx ?? 0, p.wz ?? 0) > 0.3) { b.hands = true; b.at = null; } if (!b.at) s.move(b, p.wx ?? 0, p.wz ?? 0, { run: false }, dt, { max: pace(s, b) * 0.8, dash: false, jump: false }); if ((b.z - s.los) * s.dir < -2.4) { deadFoul(R, 'encroach', b.team).forEach((q) => flagged(s, q)); shout(s, 'Offside', '#ffd21f', 2.2); s.admin = true; return begin(s); } }
+  awake(s, c); const nap = !!c && asleep(s) && s.t > 4; if (nap && M?.st === 0) M.st = 3;
   if (M) {
     if (M.st === 3) { if (s.t > s.wait) { const k = who(s, R.off, 'QB').skill, r = s.rng; M.p = clamp(M.need + 0.06 + bell(r) * 0.1 * (1.2 - k), 0.2, 1); M.a = bell(r) * (0.62 - 0.4 * k); go(s); } return; }
     // Aim with the left stick. The arrow swings by itself: the first press stops it, and the power fills until you let go, or press again after a tap.
     if (M.st === 0) { const p = c?.inp ?? {}; M.aim = clamp(M.aim + (Math.abs(p.mx ?? 0) > 0.2 ? p.mx : 0) * s.face * s.dir * dt * 0.9, -1, 1); M.t += dt; M.a = Math.sin(M.t * 3.1); if (c?.tap.jump && s.t > 0.3) { M.st = 1; M.a *= 0.9; M.t = 0; M.tap = false; s.tell(c, 'tick'); } }
     else { M.t += dt; M.p = M.t < 1.15 ? M.t / 1.15 : Math.max(0, 2 - M.t / 1.15); const let_go = !c?.inp?.jump; if (!M.tap && let_go && M.t < 0.22) M.tap = true; if (M.tap ? c?.tap.jump : let_go) { M.st = 4; return go(s); } if (M.t > 2.25) { M.p = 0.2; M.st = 4; return go(s); } }
-  } else if (c) { if (snap && s.t > 0.3) { if (s.birds.some((b) => b.team === R.off && b.at)) tell(s, c, 'Wait until everybody is set', '#ffd21f'); else return go(s); } } else if (s.t > s.wait) { const busyDef = !crunchTime(R) && !s.hurry && Object.values(s.desk).some((D) => D.menu && D.menu !== 'guard') && s.t < 7.5 && s.pc > 5; if (!busyDef) return go(s); }
+  } else if (c && !nap) { if (snap && s.t > 0.3) { if (s.birds.some((b) => b.team === R.off && b.at)) tell(s, c, 'Wait until everybody is set', '#ffd21f'); else return go(s); } } else if (s.t > s.wait) { const busyDef = !crunchTime(R) && !s.hurry && Object.values(s.desk).some((D) => D.menu && D.menu !== 'guard') && s.t < 7.5 && s.pc > 5; if (!busyDef) return go(s); }
   if (s.pc <= 0) late40(s);
 }
 /** Changing the play at the line. */
