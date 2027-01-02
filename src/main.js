@@ -89,7 +89,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
 const params = new URLSearchParams(location.search), PREFS = 'flamingo-gp/settings';
 let storage; try { storage = localStorage; storage.getItem('x'); } catch { const m = new Map(); storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }
 
-const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, pvp: false, pvpMelee: 100, pvpGuns: 100, police: 'on', brawlAI: 'standard', fightCam: 'dynamic', bonds: 'on', films: true, killcam: true, court: 'play', meter: 'bar', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, lights: true, touchSize: 1, touchSide: 'right', touchGas: true, curve: 1.5, deadzone: 0.12, slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on', pepVoice: true, crier: true, ownVoices: true, chat: true };
+const settings = { full: true, split: 'horizontal', trip: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mellow' : 'full', gore: true, pvp: false, pvpMelee: 100, pvpGuns: 100, police: 'on', brawlAI: 'standard', fightCam: 'dynamic', bonds: 'on', films: true, killcam: true, court: 'play', meter: 'bar', booth: 'on', size: 1, sound: true, voices: true, music: 'shuffle', metric: false, rumble: 1, triggers: true, lights: true, touchSize: 1, touchSide: 'right', touchGas: true, curve: 1.5, deadzone: 0.12, cursor: 'normal', slot: 0, quick: {}, steady: true, fps: false, hz: 0, pirates: true, gpsVoice: true, pep: 'on', pepVoice: true, crier: true, ownVoices: true, chat: true };
 try { Object.assign(settings, JSON.parse(storage.getItem(PREFS) ?? '{}')); if (settings.pep === 'after') settings.pep = 'on'; } catch { /* corrupt settings: keep defaults */ }
 remember(storage); shareTally(); cleanQuality(settings); firstGraphics(settings, PHONE, PRESETS.mobile);
 const urlGfx = params.get('gfx');
@@ -179,7 +179,8 @@ function put(draw, id) {
   panel.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => { audio.start(); b.focus({ preventScroll: true }); if (b.getAttribute('aria-disabled') === 'true') return audio.ui(false); audio.ui(true, CLICK[b.dataset.do] ?? (b.dataset.do === 'back' ? 'uiBack' : b.hasAttribute('aria-pressed') || b.classList.contains('opt') ? 'uiFlip' : 'uiOk')); const act = () => on[b.dataset.do](b.dataset.arg, b); b.dataset.do === 'back' ? goBack(act) : act(); }));
   const card = panel.querySelector('.card'); if (card && at) card.scrollTop = at.top;
   // On the controller screen nothing starts highlighted, so testing a button there cannot press anything by accident.
-  const was = at?.tag && panel.querySelector(at.tag); (was || (seating ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!at });
+  const was = at?.tag && panel.querySelector(at.tag), stay = same && pointer.free;   // a page drawn again under the cursor leaves it where the stick put it
+  (was || (seating || stay ? null : panel.querySelector('[data-first]') || panel.querySelector('button')))?.focus({ preventScroll: !!at });
 }
 /** Choosing from a list: see src/ui/picker.js. */
 /** Puts a screen up and gives back a handle to redraw it, or to go back to the one before. */
@@ -205,6 +206,7 @@ const OPTIONS = {
   brawlAI: ['Street fight AI (host)', ['standard', 'tough', 'wild'], (v) => ({ standard: 'Standard', tough: 'Tough', wild: 'Wild brawlers' })[v] ?? 'Standard'],
   fightCam: ['Brawl camera', ['dynamic', 'standard'], (v) => (v === 'standard' ? 'Standard' : 'Dynamic (close-in)')],
   gore: ['Blood and gore (Beak Ops)', [true, false], (v) => (v ? 'On' : 'Off')], bonds: ['Friends and nemeses', ['on', 'calm', 'off'], (v) => ({ calm: 'Friends only', off: 'Off' })[v] ?? 'On'], films: ['Cinematics', [true, false], (v) => (v ? 'On' : 'Off')], killcam: ['Killcams (Beak Ops and battle royale)', [true, false], (v) => (v ? 'On' : 'Off')], court: ['Basketball camera', ['play', 'side'], (v) => VIEWS[v] ?? VIEWS.play], meter: ['Basketball shot meter', ['bar', 'ring', 'off'], (v) => ({ ring: 'A ring round the bird', off: 'Off' })[v] ?? 'A bar beside the bird', 'Where you see when to let go of a shot. Without it you watch the wings of your flamingo, and the perfect moment is a little wider. On a LAN it stays as wide as everybody\'s.'], booth: ['Commentary in the ball games', ['on', 'words', 'off'], (v) => BOOTH[v] ?? BOOTH.on], sound: ['Sound', [true, false], (v) => (v ? 'On' : 'Off')], voices: ['Voices', [true, false], (v) => (v ? 'On' : 'Off')], crier: [`Town crier who knows your name${WEB_AI ? '' : ' (VoxForge Studio)'}`, [true, false], (v) => (v ? 'On' : 'Off')], ownVoices: [`A voice of its own for every bird${WEB_AI ? '' : ' (VoxForge Studio)'}`, [true, false], (v) => (v ? 'On' : 'Off')], chat: ['Birds answer typed words in their own words', [true, false], (v) => (v ? 'On' : 'Off')], gpsVoice: ['Spoken directions (open world)', [true, false], (v) => (v ? 'On' : 'Off')], pep: ['Hints from Pep', ['on', 'off'], (v) => (v === 'off' ? 'Off' : 'After a loss')], pepVoice: ['Pep reads her hints aloud', [true, false], (v) => (v ? 'On' : 'Off')], pirates: ['Pirate radio (campaign)', [true, false], (v) => (v ? 'On' : 'Off')], music: ['Race music', ['shuffle', 'band', ...SONG_KEYS, 'off'], (v) => (v === 'off' ? 'No music at all' : v === 'band' ? 'Shuffle the classic songs' : SONGS[v] ? `${SONGS[v].name} (${SONGS[v].feel})` : 'Match the world')], metric: ['Speed', [false, true], (v) => (v ? 'KPH' : 'MPH')], rumble: ['Rumble', [1, 0.5, 0], (v) => ({ 0: 'Off', 0.5: 'Light', 1: 'Full' })[v]],
+  cursor: ['Menu cursor', ['slow', 'normal', 'fast', 'off'], (v) => ({ slow: 'Slow', fast: 'Fast', off: 'Off, step from button to button' })[v] ?? 'Normal'],
   curve: ['Stick response', [1, 1.5, 2.2], (v) => ({ 1: 'Linear', 1.5: 'Smooth', 2.2: 'Precise' })[v]], deadzone: ['Stick deadzone', [0.05, 0.12, 0.2], (v) => `${Math.round(v * 100)}%`],
 };
 /** Graphics. Every choice shows the same birds, cover, shadows and distances: see src/render/quality.js. A row: name, choices, words for a choice, what it does, how much work it is. */
@@ -614,12 +616,12 @@ function results(back = false, told = null) {
 }
 
 // ---------- mouse or controller: whichever was used last. Browsers hide the highlight after a click and never bring it back for a controller, so the game draws its own.
-import { pausePointer } from './ui/pausePointer.js';
+import { PACE, menuPointer } from './ui/menuPointer.js';
 let mouse = false, slid = 0;
 const useMouse = (on) => { mouse = on; slid = 0; document.body.classList.toggle('pad', !on); };
 addEventListener('pointerdown', () => useMouse(true)); addEventListener('pointermove', (e) => { if (!mouse && (slid += Math.abs(e.movementX) + Math.abs(e.movementY)) > 6) useMouse(true); });   // a bumped desk is not a mouse in use
 // ---------- controller focus: move to the nearest control in the pressed direction
-const pointPause = pausePointer(panel, useMouse);
+const pointer = menuPointer(useMouse);
 const activeMenu = () => document.getElementById('cloud-modal') ?? panel;
 function menuNav(m) {
   const root = activeMenu(), modal = root !== panel;
@@ -680,7 +682,7 @@ function tick(dt, time) {
   const { menu: m, seats } = polled, live = state === 'race', players = covered() ? idle() : polled.players, w = roomy(), h = innerHeight; full.pads(input.touched); if (input.touched) soundOn();
   if (wasLive && !live) calm = performance.now() + 350; wasLive = live; if (performance.now() < calm) m.ok = m.back = false;
   if (setupUI) setupUI(dt); if (mouse && input.touched && (live || seating || choosing)) useMouse(false);
-  pointPause(m, dt, state === 'paused' && activeMenu() === panel && !keys.on && !seating && !choosing && !m.pause, mouse);
+  { const root = activeMenu(), free = settings.cursor in PACE; if (covered()) pointer.frame(m, dt, { on: free && (root !== panel || !panel.hidden) && !keys.on && !seating && !choosing && !m.pause, where: root, zoomed: root === panel, mouse, pace: PACE[settings.cursor] }); else pointer.frame(m, dt, { on: false }); }
   if (state !== 'paused') input.only = null; if (activeMenu() !== panel) { if (!keysOn(m, dt)) menuNav(m); } else if (live && m.pause) pause('', m.by, m.typed); else if (seating) runSeats(m, seats, dt); else if (choosing) choosing(seats, m, dt); else if (m.pause && !panel.hidden && panel.querySelector('.pick')) menuNav({ back: true }); else if (keysOn(m, dt)) { /* the keys on the screen have the controller */ } else if (state === 'paused' && m.pause) ses?.ctx === 'lan' ? lan.resume() : resume(); else menuNav(m);
   watchFocus(); crier.tick(dt); nudge(m.push, dt); creator.update(dt, m.turn); story.update(dt); runRadio(dt); runPirates(dt); lan.camp.tick(dt); const shared = ses?.ctx === 'hang' && !!ses.wire;
   const moving = state !== 'waiting' && (state !== 'paused' || !!ses?.wire?.guest || shared);   // a LAN guest's menu cannot stop the race for everyone

@@ -10,6 +10,7 @@ import { calm } from '../party/PartySession.js';
 import { COLORS } from '../party/PartySim.js';
 import { canvas } from '../party/setkit.js';
 import { BIG, BOARDS } from './boards.js';
+import { PACE, PanePointer, paneMouse } from '../ui/menuPointer.js';
 import { BOARD } from '../audio/sounds.js';
 import { hero, opening, speak } from './film.js';
 import { filmHUD } from '../party/film.js';
@@ -114,20 +115,27 @@ export class BoardSession {
 
   // ---------- choosing
   /** The buttons of whoever has to choose, and nobody else's. */
-  buttons(players) {
+  buttons(players, dt = 0) {
     const W = this.G.want, ready = W && this.seen === W && !this.queue.length && !this.beat, fast = players.some((p, i) => i < 4 && p && (p.circle || p.r2)); this.pace = fast && !(ready && this.hooks.mine(W.p) >= 0) ? 3 : 1; this.map = false;
+    const A = this.asks?.key === W ? this.asks : null; if (!A) this.cursor?.hold();
     players.forEach((p, i) => {
-      const H = this.held[i]; if (!H || !p) return; const x = Math.abs(p.mx) > 0.55 ? Math.sign(p.mx) : p.dl ? -1 : p.dr ? 1 : 0, y = Math.abs(p.my) > 0.55 ? Math.sign(p.my) : p.du ? 1 : p.dd ? -1 : 0, ok = !!p.jump, was = { ...H }; Object.assign(H, { ok, back: !!p.circle, x, y }); if (p.tri) this.map = true; if (this.filming && ((ok && !was.ok) || (H.back && !was.back))) this.skipped = true; if (!ready || this.hooks.mine(W.p) !== i || this.sent === W) return;
+      const H = this.held[i]; if (!H || !p) return; if (ready && A && this.hooks.mine(W.p) === i) p = this.pointing(p, i, W, A, dt); const x = Math.abs(p.mx) > 0.55 ? Math.sign(p.mx) : p.dl ? -1 : p.dr ? 1 : 0, y = Math.abs(p.my) > 0.55 ? Math.sign(p.my) : p.du ? 1 : p.dd ? -1 : 0, ok = !!p.jump, was = { ...H }; Object.assign(H, { ok, back: !!p.circle, x, y }); if (p.tri) this.map = true; if (this.filming && ((ok && !was.ok) || (H.back && !was.back))) this.skipped = true; if (!ready || this.hooks.mine(W.p) !== i || this.sent === W) return;
       const n = W.opts.length, go = (d) => { let k = this.pick; for (let q = 0; q < n; q++) { k = (k + d + n) % n; if (!W.opts[k].off) break; } if (k !== this.pick) { this.pick = k; this.audio.ui(); } };
       if (W.kind === 'path' || W.kind === 'rocket') { if ((x || y) && (x !== was.x || y !== was.y)) this.pick = this.toward(W, p.mx || x, p.my || y); } else if (W.kind === 'number') { if (x && x !== was.x) go(x); if (y && y !== was.y) go(-y); } else { if (y && y !== was.y) go(-y); else if (x && x !== was.x) go(x); }
       if (ok && !was.ok) { const o = W.opts[this.pick]; if (o.off) this.audio.ui(false); else { this.audio.ui(); this.sent = W; this.hooks.choose(o.v); } } else if (H.back && !was.back) { const no = W.opts.findIndex((o) => o.v === 'no'); if (no >= 0) this.pick = no; }
     });
   }
+  /** Lists and numbers have the cursor of the menus; for the way on you point at the road itself. Gives back what is left for the buttons. */
+  pointing(p, i, W, A, dt) {
+    const pad = this.input.slots[i]?.index >= 0 && !this.input.onGlass?.(i), pace = PACE[this.settings.cursor ?? 'normal'], to = (k) => { if (k !== this.pick) { this.pick = k; this.audio.ui(true, 'uiMove'); } };
+    if (!pad) { const Q = paneMouse(this.hud, A.rows); if (!Q) return p; to(Q.at); return { ...p, mx: 0, my: 0, jump: Q.click || p.jump }; } if (!pace) return p;
+    const C = (this.cursor ??= new PanePointer()); if (p.du || p.dd || p.dl || p.dr) C.hold(); const at = C.step({ stick: { x: p.mx, y: -p.my }, dt, rows: A.rows, area: A.area, pick: this.pick, key: W, pace, k: A.k }); if (C.free && at >= 0) to(at); return { ...p, mx: 0, my: 0, jump: p.jump && !(C.free && at < 0) };
+  }
   /** The way on that lies closest to where the stick points, as seen on the screen. */
   toward(W, mx, my) { const c = this.cams[0], a = this.birds[W.p], p0 = v3.set(a.x, a.y, a.z).project(c).clone(); let best = this.pick, bs = -9; W.opts.forEach((o, k) => { const n = this.B.nodes[o.node], q = v3.set(n.x, n.y, n.z).project(c), dx = (q.x - p0.x) * c.aspect, dy = q.y - p0.y, l = Math.hypot(dx, dy) || 1, s = (dx * mx + dy * my) / l; if (s > bs) { bs = s; best = k; } }); if (best !== this.pick) this.audio.ui(); return best; }
 
   tick(dt, time, players, live) {
-    this.time += dt; this.sim.time = this.time; if (live) this.buttons(players); dt *= live ? this.pace : 1; this.dt = dt; if (live) this.run.next(); if (this.told && (this.told.t -= dt) <= 0) this.told = null; if (this.aside) { const A = this.aside; A.t -= dt; A.pop = damp(A.pop, A.t > 0 ? 1 : 0, 11, dt); if (A.t < 0 && A.pop < 0.04) this.aside = null; }
+    this.time += dt; this.sim.time = this.time; if (live) this.buttons(players, dt); dt *= live ? this.pace : 1; this.dt = dt; if (live) this.run.next(); if (this.told && (this.told.t -= dt) <= 0) this.told = null; if (this.aside) { const A = this.aside; A.t -= dt; A.pop = damp(A.pop, A.t > 0 ? 1 : 0, 11, dt); if (A.t < 0 && A.pop < 0.04) this.aside = null; }
     if (this.hurry && live && Math.random() < dt * 9) { const x = (Math.random() - 0.5) * 80 * BIG, z = (Math.random() - 0.5) * 60 * BIG, c = [0xff5fd0, 0xffd21f, 0x35c4ff, 0x7ff5c0, 0xff7a14][Math.floor(Math.random() * 5)]; for (let k = 0; k < 14; k++) this.fx.emit(x, 26 + Math.random() * 3, z, Math.sin(k * 0.45) * 8, 2 + Math.random() * 5, Math.cos(k * 0.45) * 8, c, 2, 7); }
     if (this.big) this.big.t += dt; if (this.banner && (this.banner.t += dt) > 1.6) this.banner = null; if (this.slots) this.slots.t += dt; this.floats = this.floats.filter((f) => (f.t += dt) < 1.6);
     this.birds.forEach((b, i) => { if (!b.busy) { const p = this.nest(this.V.people[i].pos, i), d = Math.hypot(p.x - b.x, p.z - b.z); b.speed = d > 0.08 ? Math.min(6, d * 6) : 0; b.x = damp(b.x, p.x, 6, dt); b.z = damp(b.z, p.z, 6, dt); b.y = damp(b.y, p.y, 9, dt); b.stride += (b.speed * dt) / 2.1; const cam = this.cams[0].position; b.psi = lerpAngle(b.psi, d > 0.3 ? Math.atan2(p.x - b.x, p.z - b.z) : Math.atan2(cam.x - b.x, cam.z - b.z), Math.min(1, dt * 4)); } if (b.hop !== undefined) { b.hop += dt; if (b.hop > 0.42) b.hop = undefined; } const hop = b.hop === undefined ? 0 : Math.sin((b.hop / 0.42) * PI) * 1.5, over = this.G.phase === 'over' && !this.queue.length;

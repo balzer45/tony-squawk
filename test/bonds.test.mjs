@@ -51,6 +51,12 @@ test('in every place a waiting nemesis comes to you, says their piece, and you c
     press(sim, { dash: true }); for (let k = 0; k < 5; k++) sim.step(sim.birds.map(() => ({ ...REST }))); assert.equal(b.talk, null, PLACES[li].id); assert.ok(sim.folk.every((n) => n.busy < 0));
   }
 });
+test('a cursor picks the answer it is on, the D-pad goes on from there, and nonsense picks nothing', async () => {
+  const { ROW } = await import('../src/hangout/hang.js'), s = at(0); foe(s); const sim = world(s, 0, 1), b = sim.birds[0], wait = (n, o = {}) => { for (let i = 0; i < n; i++) sim.step(sim.birds.map((_, k) => (k ? { ...REST } : { ...REST, ...o }))); };
+  while (!b.talk && sim.time < 14) wait(1); for (let k = 0; k < 400 && b.talk.i + 1 < b.talk.lines.length; k++) press(sim, { fire: true }); wait(30); const n = b.talk.ask.length;
+  wait(1, { at: 3 * ROW }); assert.equal(b.talk.pick, 2); wait(20, { at: 3 * ROW, my: -1 }); assert.equal(b.talk.pick, 2, 'the stick moves the cursor, not the list'); press(sim, { dd: true }); assert.equal(b.talk.pick, 3 % n); wait(3); wait(3, { at: 1 }); assert.equal(b.talk.pick, 3 % n);
+  const id = b.talk.ask[1][0], was = b.talk.lines; wait(2, { at: 2 * ROW, fire: true }); assert.notEqual(b.talk.lines, was, id); assert.ok(b.talk.lines[0].startsWith('>'));
+});
 test('in a race: they take the place of a rival, say something in the opening film, and lose their nerve at their weak spot', () => {
   const s = newSave(), q = foe(s); B.feel(s, B.meet(s, 'c9', { name: 'Otis Reed' }), 'P1', 80); const ev = C.LEAGUES[0].events[0]; let R, k = 0; do { s.active = null; s.events[ev.id] = { runs: k, best: 3 }; C.startEvent(s, ev.id); R = C.currentRace(s); } while (!R.entrants.some((e) => e.bond === 'c5') && k++ < 20);
   const e = R.entrants.find((x) => x.bond === 'c5'); assert.ok(e.cue.foe && e.cue.before.text && e.cue.won.text && e.cue.lost.text && e.weak); assert.equal(new Set(R.entrants.map((x) => x.key)).size, R.entrants.length); assert.ok(openingOf(R) > openingOf({ entrants: [{}, {}] }));

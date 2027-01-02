@@ -1,4 +1,4 @@
-# 0.185.0
+# 0.187.0
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -944,7 +944,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-c61fd9064f4ec6646e73 23 - data/version.json
+19ad5e44554804d51f48 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22100,10 +22100,10 @@ b7ffc4cdd687af2320aa 3034 - docs/10-updates.md
 ebcf843035cd9ae402ab 5146 - docs/11-voices.md
 b12f8621b97b88853f1e 6006 - docs/12-talks.md
 1c26cd18047675f70def 6897 - docs/13-desktop.md
-23d3dda57a1cfa198eed 15546 - docs/2-physics-and-controllers.md
+60b3773c1b10fd288450 16533 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-9f68374199757eb7b2d7 84914 - docs/5-roadmap.md
+d8654778a79484b5ce13 85553 - docs/5-roadmap.md
 1317d223177eeaf5935c 94596 - docs/6-party.md
 055e487449b21c09f5f6 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22114,7 +22114,7 @@ b7f4e940bb73c8264338 1381 - get-node.ps1
 b412f2bbfcaf7d8f469d 3001 x get-node.sh
 7c93cd940ab2cef59a16 113316 - icon-large.png
 e03833d9ed73a10f9d70 34938 - icon.png
-e219d48ed2465e10f372 34362 - index.html
+c9966e90001b8a0733f7 35060 - index.html
 fecda9c73dbf6de5ca30 9481 - lan-server.mjs
 08e041edefff2a621cab 5250 - launch.mjs
 87b13e1299880ed29cd5 2325 x make-mac-app.sh
@@ -22146,8 +22146,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-b6b6855e26f0309354f5 528 - package-lock.json
-672baaeae0f045ca7283 882 - package.json
+546cb6137e93ba5242e0 528 - package-lock.json
+f8ebd7cb769ba0dab7c7 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22170,8 +22170,8 @@ d82eadea17149587b0be 2839 - src/audio/ghost.js
 ffca22f78738cb23cfe7 26142 - src/audio/songs.js
 ccc5ec414ed9188193ef 31472 - src/audio/sounds.js
 7a5861203bb0bdbc4e83 17079 - src/audio/tunes.js
-2adda697d37f9cb7f974 33835 - src/board/BoardSession.js
-91e522d75466d039273a 18609 - src/board/boardHUD.js
+44f438c0cc687155db9d 34949 - src/board/BoardSession.js
+1246d5743fa5f4bfa94c 19289 - src/board/boardHUD.js
 b5d958f2892d8ae647c2 39328 - src/board/boardSet.js
 461ab9da882e7bf8b5ca 9108 - src/board/boards.js
 346ff2f307e1624da68f 4530 - src/board/film.js
@@ -22206,7 +22206,7 @@ db435558cac307f48948 1945 - src/game/diskSaves.js
 ca255acf26f3d5631094 12610 - src/game/saga.js
 299e72b149db31539e90 10212 - src/game/statsPage.js
 0145d1d994995038f9ea 10784 - src/game/tally.js
-9c4edebcb6734ddd4f3c 54109 - src/hangout/HangSession.js
+0814a68484305e1dfbf5 55889 - src/hangout/HangSession.js
 ed70bfed692ab5e4038b 1004 - src/hangout/actDraw.js
 a0fccbc5ec257c4147a3 873 - src/hangout/actKit.js
 e10ed377c861bd21eb9f 21578 - src/hangout/actSets.js
@@ -22218,7 +22218,7 @@ a4754cfbd788fee46c35 22789 - src/hangout/actSets3.js
 c8a1dd145377c4b0b625 22151 - src/hangout/acts3.js
 b51a52fe36565fe34689 24083 - src/hangout/acts4.js
 871abb83e335f77ed50a 17843 - src/hangout/bigmap.js
-ce2eb63989f96d5b066f 4614 - src/hangout/bondHUD.js
+fead14d38512cb83b372 4814 - src/hangout/bondHUD.js
 ce3abae98409aee674c7 13529 - src/hangout/bricks.js
 ad1c9294da74ae3ee8a5 40862 - src/hangout/city.js
 ecfb4a1a1b1c00d683cc 1474 - src/hangout/cityGrid.js
@@ -22250,7 +22250,7 @@ b1cc7dbe5da821c55bb0 18641 - src/hangout/fun/world.js
 35d684f3254e2c32bb80 7893 - src/hangout/gps.js
 216486709faba5a22072 2418 - src/hangout/gpsTalk.js
 8bf2baa6c5ba8245e397 26855 - src/hangout/grow.js
-8386f89997386d3b22f2 30177 - src/hangout/hang.js
+6269559f7390601a9c4b 30509 - src/hangout/hang.js
 086889e4b001c7279149 8342 - src/hangout/kit.js
 7dd2c5a3a4ada9946226 15818 - src/hangout/kits/apex.js
 5d284e5d5796e3017038 18698 - src/hangout/kits/city.js
@@ -22285,7 +22285,7 @@ e1918d27e4109fb040f0 13799 - src/hangout/things.js
 0d2d1d805c53ec35b57e 49332 - src/hangout/venues.js
 6d0edf1d799ec7dc74b2 17709 - src/hangout/worlds.js
 1df2aa2522782c461c8c 24840 - src/hangout/yule.js
-6431ecc8473de7d6cdc6 21747 - src/input/InputManager.js
+87c87bf1b6b1da8166d6 21817 - src/input/InputManager.js
 199b8acbd0ea27550195 11030 - src/input/dualsense.js
 dd4cb00c939bbe0c0d25 16620 - src/input/force.js
 6a379ba92275282602a4 14152 - src/input/pads.js
@@ -22295,7 +22295,7 @@ fa2bf26cb2d8152f89f7 20658 - src/input/touchPad.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 d599fc3d26a7f0aca596 3857 - src/input/usb.js
 c3f3b62c366df9282604 5509 - src/input/wheels.js
-8d7bf7f63e06a6a757ff 128017 - src/main.js
+8d3be8ad2e819e0cbcc9 128493 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 ce18f98ef37f9b20128b 2624 - src/motor/cameraMenu.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
@@ -22345,11 +22345,11 @@ c6a529c5d1b79f2a9530 14128 - src/net/camp.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
-e8309062c10536a7919a 48718 - src/net/lan.js
+cff202812d03368473a9 48718 - src/net/lan.js
 a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
-15c3862410df67cf79eb 10017 - src/net/wire.js
+bd6a657a5187ae1ffb3d 10087 - src/net/wire.js
 934fb8cf68f822d36acc 30864 - src/party/PartyHUD.js
 5500486c10c24b39e496 33816 - src/party/PartySession.js
 b09b6857b639dd9c3242 14721 - src/party/PartySim.js
@@ -22739,8 +22739,8 @@ a79b7d1e8cae2927983e 2571 - src/ui/fullscreen.js
 68c5ff7d22dcb122f454 13425 - src/ui/installGuide.js
 081018a44860a38cb494 8150 - src/ui/intro.js
 b1742fc26e70fbd4d2e7 6996 - src/ui/keys.js
+2ad9b2f8c2350ed01ffe 11319 - src/ui/menuPointer.js
 597bcdfe8e1b723a6add 1819 - src/ui/padArt.js
-565f41e8d062119cf718 2415 - src/ui/pausePointer.js
 e3582dbe5945c1eb5263 3287 - src/ui/pep.js
 3f45767a6eac93262139 2594 - src/ui/phone.js
 a56eae48fae30976ef19 6702 - src/ui/picker.js
@@ -22790,7 +22790,7 @@ fe18c0d4c210866e86f8 11375 - test/atlas.test.mjs
 b2667b1b22a42967c32f 13758 - test/ballpark.test.mjs
 f5782fcda4b8fba1ed90 700 - test/bench.js
 5573576a84b8d396d2db 13391 - test/board.test.mjs
-2c4fd4de5a04cad9e3cb 9737 - test/bonds.test.mjs
+3d2f8f7e49039085d3bc 10750 - test/bonds.test.mjs
 f0c34e07f549c34fab7d 6300 - test/booth.test.mjs
 54c52128ef6dfc474dd3 6200 - test/browser-harness.js
 d565f3e0e15805cf9db7 2958 - test/camp-check.js
@@ -22932,7 +22932,7 @@ f3b6f44a81cd9589329c 5408 - test/longshot.test.mjs
 f1f9ebbdf286f711fd99 6854 - test/map-people.test.mjs
 e74cd94b428a729eb29c 3895 - test/menu-check.js
 05c7f7851894d44869bd 2856 - test/menu-fit.js
-9112cbaf3fc2211ef424 3243 - test/menu-input.test.mjs
+f63cda64c11faebc0977 5695 - test/menu-input.test.mjs
 149bc3a2dac6c2bd21d9 3982 - test/minis.test.mjs
 a937040738bd9b57483c 3667 - test/mobile.test.mjs
 36ee02e3d67691d4f243 1290 - test/modes.test.mjs
