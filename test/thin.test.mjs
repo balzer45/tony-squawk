@@ -21,11 +21,11 @@ test('a bird far off leaves out its smallest parts, and has them all again close
   const root = new THREE.Group(), big = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2)), dot = new THREE.Mesh(new THREE.SphereGeometry(0.03)); root.add(big, dot); const bird = { root }, seen = () => [big, dot].map((m) => m.layers.mask !== 0);
   thinBird(bird, 5, cam(0)); assert.deepEqual(seen(), [true, true]); thinBird(bird, 50, cam(0)); assert.deepEqual(seen(), [true, false]); thinBird(bird, 5, cam(0)); assert.deepEqual(seen(), [true, true]);
 });
-test('treetops and parasols between a camera and its bird are seen through, walls never', () => {
+test('what is between a camera and its bird is seen through, walls never', () => {
   const scene = new THREE.Scene(), B = new Bricks(scene, { see: true }); B.put('ball', '#00ff00', -4, 1, 0, 2).put('box', '#ff0000', 0, 1, 0, 2).put('tube', '#ffffff', 4, 1, 0, 3, 2, 3, { wall: true }).put('ball', '#ffff00', 8, 1, 0, 1, 1, 1, { glow: 1 }); B.through = true; B.put('box', '#00aa00', 12, 1, 0, 1); B.through = false; B.put('box', '#00aa00', 16, 1, 0, 1); B.done();
-  const open = (m) => m.material.customProgramCacheKey() === 'see-through', M = new THREE.Matrix4(), at = new Map(); for (const m of B.meshes) for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); at.set(Math.round(M.elements[12]), open(m)); }
-  assert.deepEqual([-4, 0, 4, 8, 12, 16].map((k) => at.get(k)), [true, false, false, false, true, false]);
-  const m = B.meshes.find(open), s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <clipping_planes_fragment>' }; m.material.onBeforeCompile(s, {}); assert.match(s.fragmentShader, /discard/);
+  const open = (m) => ({ 'see-through/1.9': 1, 'see-through/1.3': 2 })[m.material.customProgramCacheKey()] ?? 0, M = new THREE.Matrix4(), at = new Map(); for (const m of B.meshes) for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); at.set(Math.round(M.elements[12]), open(m)); }
+  assert.deepEqual([-4, 0, 4, 8, 12, 16].map((k) => at.get(k)), [1, 2, 0, 0, 1, 2], 'crowns get a wide hole, crates a narrow one, walls and lights none');
+  const m = B.meshes.find(open), s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <clipping_planes_fragment>' }; m.material.onBeforeCompile(s, {}); assert.match(s.fragmentShader, /uUp\) > -1\.7 .*discard/);
   for (const x of [10, -30]) { const c = cam(x); c.lookAt(x, 3, -10); c.updateMatrixWorld(); seeTo(c, x, 3, -9); assert.ok(s.uniforms.uSee.value.distanceTo(new THREE.Vector3(0, 0, -9)) < 1e-6, 'each view looks toward its own bird'); }
   assert.ok(!new Bricks(new THREE.Scene()).put('ball', '#fff', 0, 0, 0).done().meshes.some(open), 'only where asked for');
 });

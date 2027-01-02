@@ -155,11 +155,11 @@ export function mountainMaterial() {
   return m;
 }
 
-/** Treetops and parasols: what of them hangs between the camera and its bird is left out, in a clean round hole. SEE: that bird, as the camera of this view sees it. The GLSL is seeThrough() in render/gear.js. */
-export const SEE = uniform(new THREE.Vector3(0, 0, -1), 'vec3');
-export function seeThroughMaterial(o = {}) {
+/** Treetops, parasols and crates: what of them is between the camera and its bird is left out, in a clean round hole. SEE: that bird, UP: the sky, as the camera of this view sees them. The GLSL is seeThrough() in render/gear.js. */
+export const SEE = uniform(new THREE.Vector3(0, 0, -1), 'vec3'), UP = uniform(new THREE.Vector3(0, 1, 0), 'vec3');
+export function seeThroughMaterial(o = {}, r = 1.9, w = 1.7) {
   const m = new MeshStandardNodeMaterial({ roughness: 0.75, ...o }), t = clamp(dot(positionView, SEE).div(max(dot(SEE, SEE), 0.01)), 0, 1);
-  m.maskNode = t.greaterThan(0.84).or(length(positionView.sub(SEE.mul(t))).greaterThan(float(1.9).add(float(1).sub(t).mul(1.7)))); m.maskShadowNode = bool(true); return m;
+  m.maskNode = t.greaterThan(0.84).or(dot(positionView.sub(SEE), UP).lessThanEqual(-1.7)).or(length(positionView.sub(SEE.mul(t))).greaterThan(float(r).add(float(1).sub(t).mul(w)))); m.maskShadowNode = bool(true); return m;
 }
 
-export default { MAPS, CLOCK, groundMaterial, wallMaterial, mountainMaterial, SEE, seeThroughMaterial };
+export default { MAPS, CLOCK, groundMaterial, wallMaterial, mountainMaterial, SEE, UP, seeThroughMaterial };
