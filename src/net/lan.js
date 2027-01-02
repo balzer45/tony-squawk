@@ -7,7 +7,7 @@ import { crewFor, crewWord, openCrew } from '../party/opsCrew.js';
 import { createDials } from '../party/dialMenu.js';
 import { GRADES, GRADE_IDS, brains, cleanDials, gradeName, worth } from '../party/hoopsSliders.js';
 import { quickMatch } from '../party/season.js';
-import { armsOf, setupOf, setupPick, setupRows, sheetHTML } from '../party/setups.js';
+import { armsOf, clubOfSetup, packOf, setupOf, setupPick, setupRows, sheetHTML } from '../party/setups.js';
 import { PACK_PICK_COUNT, getPack, needsCategoryPick } from '../party/customPack.js';
 import { optRow } from '../ui/picker.js';
 import { AI_DATA, BIOMES } from '../core/data.js';
@@ -42,11 +42,10 @@ import { createSides, firstSides, seatBirds, sidesReady, turnSide } from '../par
 import { clip } from '../story/spoken.js';
 import { DEAL } from '../party/hoopsGame.js';
 import { order } from '../party/hoopsOrders.js';
-import { CLUBS } from '../party/hoopsTeams.js';
 import { iconTip } from '../ui/phone.js';
 import { canFull } from '../ui/fullscreen.js';
 
-export const LAN_VERSION = 135, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 136, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 const lanIp = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|.*\.local$)/.test(location.hostname);
 const cloudHosted = !local && !lanIp;
@@ -232,10 +231,10 @@ export function createLan(ctx) {
   const courtLevel = { name: () => gradeName(court()), rows: () => GRADE_IDS.map((g) => [g, GRADES[g][0], GRADES[g][1]]), now: () => court().level, set: (v) => { const o = setupOf(P, 'hoops'); o.level = v; delete o.dials; savePrefs(); }, sliders: (back) => dials.open(back), dials: () => court().dials, worth: () => worth(court()) };
   const courtOff = () => setupOf(P, 'hoops').cast === 'none' && people().length > 1, hoopsLevel = () => (courtOff() ? LEVELS.findIndex((l) => l.off) : courtLevel.worth());
   /** Birds of today's league round the players of this room. */
-  const fromLeague = (us, picks, seed) => { const o = setupOf(P, 'hoops'), D = court().dials, M = quickMatch({ seed, clubs: [o.home, o.away], humans: us.map((e) => (P.cards ? e : { ...e, court: null })), picks, level: brains(D), stars: o.cast === 'stars', size: o.size, secs: o.mins * 60, calls: o.calls, control: o.control, dials: D }); return { kind: 'party', id: 'hoops', extra: { deal: M.deal }, seed: `${seed}/0`, skill: brains(D), level: hoopsLevel(), entrants: M.birds }; };
+  const fromLeague = (us, picks, seed) => { const o = setupOf(P, 'hoops'), D = court().dials, M = quickMatch({ seed, clubs: [o.home, o.away], humans: us.map((e) => (P.cards ? e : { ...e, court: null })), picks, level: brains(D), stars: o.cast === 'stars', size: o.size, secs: o.mins * 60, calls: o.calls, control: o.control, dials: D, pack: packOf(o) }); return { kind: 'party', id: 'hoops', extra: { deal: M.deal }, seed: `${seed}/0`, skill: brains(D), level: hoopsLevel(), entrants: M.birds }; };
   function courtSides(seed) {
     const arms = armsOf(P, 'hoops'), D = { ...DEAL, ...GAMES.hoops.variant({ deal: null }).deal, size: arms.size, clubs: [arms.home, arms.away] };
-    askSides({ back: lobby, make: () => { const us = people(), first = firstSides(us.length, false, D.size), off = courtOff(); return { clubs: D.clubs.map((c) => ({ name: CLUBS[c].name, color: CLUBS[c].color, sub: '' })), folk: us.map((e, i) => { const k = keptSides.get(e.owner.join('/')); return { name: e.name, owner: e.owner, side: k?.side ?? first[i], lock: !!k?.lock, ready: false, birds: [e.name, e.name] }; }), max: D.size, idle: us.length > 1, both: off && us.length > 1 }; },
+    askSides({ back: lobby, make: () => { const us = people(), first = firstSides(us.length, false, D.size), off = courtOff(); return { clubs: D.clubs.map((c) => { const L = clubOfSetup(setupOf(P, 'hoops'), c); return { name: L.name, color: L.color, sub: '' }; }), folk: us.map((e, i) => { const k = keptSides.get(e.owner.join('/')); return { name: e.name, owner: e.owner, side: k?.side ?? first[i], lock: !!k?.lock, ready: false, birds: [e.name, e.name] }; }), max: D.size, idle: us.length > 1, both: off && us.length > 1 }; },
       start(folk) { const all = people(), at = (e) => folk.find((p) => who(p) === e.owner.join('/')), us = all.filter((e) => at(e)?.side >= 0); if (!us.length) return lobby(); if (['league', 'stars'].includes(setupOf(P, 'hoops').cast)) { spec = fromLeague(us, us.map((e) => ({ side: at(e).side, lock: at(e).lock })), seed); return run(spec); } spec = partySpec('hoops', us, { level: hoopsLevel(), own: P.cards, arms, seed }); spec.extra = { ...spec.extra, deal: { ...spec.extra.deal, ...seatBirds(spec.entrants, Object.fromEntries(us.map((e) => [e.key, at(e)])), D.size) } }; run(spec); } });
   }
   /** One minigame for these players, rivals and extras included. */

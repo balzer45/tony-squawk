@@ -42,7 +42,7 @@ export function clipKey(text) {
 export function parseDelimited(text) {
   const clean = String(text ?? '').replace(/^\uFEFF/, '');
   const firstLine = clean.split(/\r?\n/).find((l) => l.trim() && !l.trim().startsWith('#')) ?? '';
-  const sep = firstLine.includes('\t') && !firstLine.includes(',') ? '\t' : firstLine.includes('|') && !firstLine.includes(',') ? '|' : ',';
+  const sep = firstLine.includes('\t') && !firstLine.includes(',') ? '\t' : firstLine.includes('|') && !firstLine.includes(',') ? '|' : firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',';
   const rows = [];
   let row = [], cell = '', q = false, line = 1, rowLine = 1;
   for (let i = 0; i < clean.length; i++) {

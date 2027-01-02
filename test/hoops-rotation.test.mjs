@@ -31,8 +31,8 @@ test('every bird has a place on the floor, starters and bench alike, and it walk
 });
 
 test('a label says who and where once, is cut rather than squeezed, and never needs a column of its own', () => {
-  const b = { name: 'Ivica Zoobeak', position: 'C' };
-  assert.equal(playerLabel(b), 'Ivica Zoobeak, C'); assert.equal(playerLabel(b, 'PF'), 'Ivica Zoobeak, PF');
+  const b = { name: 'Ivica Reedbeak', position: 'C' };
+  assert.equal(playerLabel(b), 'Ivica Reedbeak, C'); assert.equal(playerLabel(b, 'PF'), 'Ivica Reedbeak, PF');
   const cut = playerLabel(b, undefined, 12); assert.ok(cut.length <= 12 && cut.endsWith(', C') && cut.startsWith('Ivica'), cut);
   assert.equal(playerLabel(b, undefined, 6), 'Ivica…', 'with no room for the place, the name alone is cut');
   assert.equal(playerLabel({ name: 'Centre Bird C', position: 'C' }), 'Centre Bird C', 'the place is not said twice');

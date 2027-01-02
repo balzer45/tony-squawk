@@ -37,8 +37,8 @@ export async function pickCsvDialog({ dialog, win, platform = process.platform, 
   try {
     const parent = dialogParent(win, platform);
     const opts = {
-      title: 'Choose a Mingo Kingdom trivia CSV',
-      filters: [{ name: 'Trivia CSV', extensions: ['csv', 'tsv', 'txt'] }, { name: 'All files', extensions: ['*'] }],
+      title: 'Choose a table (CSV)',
+      filters: [{ name: 'Tables', extensions: ['csv', 'tsv', 'txt'] }, { name: 'All files', extensions: ['*'] }],
       properties: ['openFile'],
     };
     const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
@@ -59,9 +59,9 @@ export async function saveCsvDialog({ dialog, win, text, name = DEFAULT_TEMPLATE
   try {
     const parent = dialogParent(win, platform);
     const opts = {
-      title: 'Save Mingo Kingdom trivia template',
+      title: 'Save the table',
       defaultPath: safeCsvName(name),
-      filters: [{ name: 'Trivia CSV', extensions: ['csv'] }],
+      filters: [{ name: 'CSV', extensions: ['csv'] }],
     };
     const r = parent ? await dialog.showSaveDialog(parent, opts) : await dialog.showSaveDialog(opts);
     if (!r || r.canceled || !r.filePath) return { canceled: true };
