@@ -231,9 +231,10 @@ export class Particles {
   constructor(n = 1600) {
     this.n = n; this.i = 0; this.life = new Float32Array(n); this.vel = new Float32Array(n * 3); this.g = new Float32Array(n);
     const geo = new THREE.BufferGeometry();
-    this.pos = new THREE.BufferAttribute(new Float32Array(n * 3).fill(-9999), 3); this.col = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+    const Each = TSL.usable() ? THREE.InstancedBufferAttribute : THREE.BufferAttribute;
+    this.pos = new Each(new Float32Array(n * 3).fill(-9999), 3); this.col = new Each(new Float32Array(n * 3), 3);
     geo.setAttribute('position', this.pos); geo.setAttribute('color', this.col);
-    this.mesh = new THREE.Points(geo, roundPoints()); this.mesh.frustumCulled = false;
+    this.mesh = TSL.usable() ? TSL.flecks(this.pos, { color: this.col }, roundPoints()) : new THREE.Points(geo, roundPoints()); this.mesh.frustumCulled = false;
     this.c = new THREE.Color();
   }
   emit(x, y, z, vx, vy, vz, color, life, g = 12) {
