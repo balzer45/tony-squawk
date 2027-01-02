@@ -101,7 +101,9 @@ export const carShadeOf = (kind) => mods.car.carShadeOf(kind);
 export const warSmoke = () => mods.sets.warSmoke();
 export const starSprite = (map) => mods.sets.star(map);
 export const warMark = (BOMB, uU, uId) => mods.sets.warMark(BOMB, uU, uId);
-/** A world's weather: the round flecks of snow, embers, petals or spray. */
+/** Points that keep their size on a WebGPURenderer (bits.js's flecks()): `at` where they stand, `more` what else each one carries. */
+export const flecks = (at, more, material) => mods.bits.flecks(at, more, material);
+/** The world's sparks, dust and splashes: round flecks in the colours each one carries. */
 export const weather = () => mods.sets.weather();
 /** The painted sky over a car: the node twin of motor/photo.js's skyMesh(). */
 export const photoSky = (kind, P, sun, diceTex) => mods.sets.photoSky(kind, P, sun, diceTex);
@@ -152,8 +154,8 @@ export const warpRoad = (U) => mods.warp.roadMaterial(U);
 export const warpDisc = (U) => mods.warp.discMaterial(U);
 export const warpBlank = (U) => mods.warp.blankMaterial(U);
 /** A bird's ribbon trail: the pattern a look chose, faded at its edge.
- *  uPow, uMode and uLen are the game's own numbers, written each frame. */
-export const trail = (uPow, uMode, uLen) => mods.trail.trailMaterial(uPow, uMode, uLen);
+ *  mode is that look's number; uPow and uLen are the game's own numbers, written each frame. */
+export const trail = (uPow, mode, uLen) => mods.trail.trailMaterial(uPow, mode, uLen);
 /** Whether a node material can be made right now. A caller that gets false uses the GLSL one and is never left with nothing. */
 export const usable = () => mods !== null;
 /** The style clock, kept in step with the frame: psychedelia.js's advanceTrip() calls this, so the node patterns drift at the same speed

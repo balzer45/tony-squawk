@@ -76,7 +76,7 @@ function surface(L, k, q, t, far, at, ink5, vK, melt) {
  *  set's fog it takes, so a giant stands clear of it. melt: 'near' dissolves only right in front of the camera, true for what flies low
  *  over the road. Both mean nothing may stand between the camera and what the player must see. */
 export function wonderMaterial(haze = 0.5, melt = false) {
-  const m = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75, side: 2 });
+  const m = new MeshStandardNodeMaterial({ roughness: 0.75, side: 2 });   // no vertexColors: the surface reads the color itself, and three would multiply it in once more
   const aW = attribute('aW', 'vec4'), vK = varying(aW, 'vK'), vW = varying(positionWorld, 'vW'), vC = varying(attribute('color', 'vec3'), 'vColor');
   // One Fn for both the colour and the glow, so the long pattern is worked out once per spot and both can never disagree.
   const built = Fn((builder) => { const L = lookIn(builder), far = float(1).sub(smoothstep(140, 480, length(vW.sub(cameraPosition)))); return surface(L, vK.z.add(0.5).toInt(), vK.xy, vC, far, TRIP.uTime, inkWith(L), vK, melt); })();
