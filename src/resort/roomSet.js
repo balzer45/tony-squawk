@@ -92,9 +92,9 @@ export const mood = (R) => { const T = KIND_OF[R.kind], P = coat(R), dim = T.dim
 
 /** All doors and rooms. */
 export class RoomSet {
-  constructor(scene, M, compact = () => false) {
+  constructor(scene, M, compact = () => false, { size = 110, thin = null } = {}) {
     this.compact = compact;
-    this.scene = scene; this.M = M; this.made = new Map(); const B = new Bricks(scene, { size: 110, real: realKit() }); this.signs = []; this.showing = new Map();
+    this.scene = scene; this.M = M; this.made = new Map(); const B = new Bricks(scene, { size, thin, real: realKit() }); this.signs = []; this.showing = new Map();
     for (const R of M.rooms) { if (R.x === undefined) continue; const { a } = R, s = sin(a), c = cos(a), P = coat(R), put = (sh, col, u, y, v, w, h, d, o) => B.put(sh, col, R.x + u * c + v * s, y, R.z - u * s + v * c, w, h, d, { ry: a, order: 'YXZ', ...o }); const wood = ['#5a3826', '#3a4a5a', '#6a2a2e', '#2f5a4a', '#7a5a34'][R.i % 5];
       for (const e of [-1, 1]) put('box', P.trim, e * 1.32, 2.15, 0.1, 0.3, 4.3, 0.5, { k: KIND.paint }); put('box', P.trim, 0, 4.4, 0.1, 3.1, 0.34, 0.6, { k: KIND.paint }); for (const e of [-1, 1]) { put('box', wood, e * 0.59, 2.1, 0.1, 1.14, 4.2, 0.2, { k: KIND.panel }); put('box', '#ffe6b0', e * 0.59, 3, 0.23, 0.7, 1.5, 0.04, { glow: 0.55 }); put('ball', '#c9a03c', e * 0.16, 1.9, 0.26, 0.08, 0.08, 0.08, { k: KIND.metal }); } put('box', '#6e675e', 0, 0.05, 0.7, 2.7, 0.1, 1.3, { k: KIND.stone }); put('box', wood, 0, 5, 0.22, 4.2, 0.78, 0.12, { k: KIND.planks }); }
     for (const W of M.stands) { const s = sin(W.a), c = cos(W.a), put = (sh, col, u, y, v, w, h, d, o) => B.put(sh, col, W.x + u * c + v * s, y, W.z - u * s + v * c, w, h, d, { ry: W.a, order: 'YXZ', ...o }), col = ['#c0303c', '#2f7a9a', '#d8952a', '#4a8a4a'][W.i % 4]; put('box', '#efe6d4', 0, 1.6, 0.28, 2.8, 0.16, 0.7, { k: KIND.planks }); put('box', '#3a2a22', 0, 2.5, 0.08, 2.4, 1.7, 0.1); put('box', '#ffe6b0', 0, 2.5, 0.12, 2.2, 1.5, 0.06, { glow: 0.6 }); for (let i = 0; i < 6; i++) put('box', i % 2 ? '#f8f2e4' : col, (i - 2.5) * 0.5, 3.6, 0.62, 0.5, 0.08, 1.3, { rx: 0.42 }); for (let i = 0; i < 3; i++) put('tube', ['#e0506a', '#f0c84a', '#6ab0d8'][i], (i - 1) * 0.6, 1.86, 0.34, 0.11, 0.34, 0.11); }

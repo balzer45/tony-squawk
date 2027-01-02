@@ -27,11 +27,13 @@ function sceneFormat(r) {
 }
 const half = (more) => new RenderTarget(2, 2, { type: HalfFloatType, depthBuffer: false, ...more });
 
-// WebGPU clears the whole attachment before scissoring. Keep earlier panes and convert the bottom-up viewport once.
+// A WebGPURenderer counts a viewport from the top, whether it draws with WebGPU or with its WebGL stand-in, so the bottom-up one is turned over once.
+// (Left as it was on the stand-in, panes landed in each other's place: nobody could tell with two or four players, but with three one pane went stale.)
+// WebGPU also clears the whole attachment before scissoring, so there earlier panes are kept by clearing only for the first.
 function paneDraw(r, target, scene, camera, first = false) {
-  if (!r.backend?.isWebGPUBackend || !target?.scissorTest || (target.viewport.w === target.height && target.viewport.z === target.width)) return r.render(scene, camera);
+  if (!r.backend || !target?.scissorTest || (target.viewport.w === target.height && target.viewport.z === target.width)) return r.render(scene, camera);
   const v = target.viewport, y = v.y, auto = r.autoClear;
-  v.y = target.scissor.y = target.height - y - v.w; r.autoClear = first && auto;
+  v.y = target.scissor.y = target.height - y - v.w; if (r.backend.isWebGPUBackend) r.autoClear = first && auto;
   try { r.render(scene, camera); } finally { r.autoClear = auto; v.y = target.scissor.y = y; }
 }
 

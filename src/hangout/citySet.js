@@ -128,7 +128,7 @@ function sheet(rects, uv = (x, z) => [x, z]) {
 }
 /** The streets around one of the nine hangouts before the Edge. The hangout keeps its own ground, everything else is paved by the city. draw(own): has the place's kit draw what it builds itself. */
 export function buildTown(S, draw) {
-  const scene = S.scene, C = theCity(), I = WORLDS[WORLD].ink, B = new Bricks(scene, { size: 180 }), heart = [], around = [], V = 11.6, e = 4;
+  const scene = S.scene, C = theCity(), I = WORLDS[WORLD].ink, B = new Bricks(scene, { size: 180, thin: S.thin }), heart = [], around = [], V = 11.6, e = 4;
   for (let j = Z0 - 1; j <= Z0 + ROWS; j++) for (let i = X0 - 1; i <= X0 + COLS; i++) {
     const a = Math.max(i * PITCH, BOUNDS.x0 - e), c = Math.min((i + 1) * PITCH, BOUNDS.x1 + e), b = Math.max(j * PITCH, BOUNDS.z0 - e), d = Math.min((j + 1) * PITCH, BOUNDS.z1 + e); if (block(i, j) !== 'H') { around.push([a, b, c, d]); continue; }
     const l = upStreet(i, j) ? V : 0, r = upStreet(i + 1, j) ? V : 0, n = sideStreet(i, j) ? V : 0, f = sideStreet(i, j + 1) ? V : 0; if (n) around.push([a, b, c, b + n]); if (f) around.push([a, d - f, c, d]); if (l) around.push([a, b + n, a + l, d - f]); if (r) around.push([c - r, b + n, c, d - f]); heart.push([a + l, b + n, c - r, d - f]);
@@ -144,7 +144,7 @@ function snow(B, C) {
   for (const o of C.solids) if (BRICK.has(o.kind) && !o.hide && o.hz && o.hx > 2 && o.kind !== 'house' && !(o.from < 1 && stacked.has(`${Math.round(o.x)}/${Math.round(o.z)}`))) B.put('box', '#eef5ff', o.x, o.h + 0.1, o.z, (o.hx - 0.35) * 2, 0.24, (o.hz - 0.35) * 2);
 }
 export function buildCity(S) {
-  const scene = S.scene, C = theCity(), B = new Bricks(scene, { size: 180 }), cx = (BOUNDS.x0 + BOUNDS.x1) / 2, cz = (BOUNDS.z0 + BOUNDS.z1) / 2, w = BOUNDS.x1 - BOUNDS.x0, d = BOUNDS.z1 - BOUNDS.z0;
+  const scene = S.scene, C = theCity(), B = new Bricks(scene, { size: 180, thin: S.thin }), cx = (BOUNDS.x0 + BOUNDS.x1) / 2, cz = (BOUNDS.z0 + BOUNDS.z1) / 2, w = BOUNDS.x1 - BOUNDS.x0, d = BOUNDS.z1 - BOUNDS.z0;
   S.land.position.set(cx, -0.9, cz); S.land.scale.setScalar(4.4); S.land.material.dispose(); S.land.material = paint('#2f9fc4', { roughness: 0.35 });
   const g = mesh(scene, new THREE.PlaneGeometry(w + 8, d + 8).rotateX(-Math.PI / 2), groundPaint(), cx, 0, cz); g.castShadow = false; for (const [x, z, a, b] of [[cx, BOUNDS.z1 + 4, w + 8, 1], [BOUNDS.x1 + 4, (BOUNDS.z1 - 800) / 2, 1, BOUNDS.z1 + 800]]) B.put('box', '#e8d8f0', x, -0.2, z, a, 1.6, b); B.put('box', '#ffffff', BOUNDS.x0 - 8, -0.35, (BOUNDS.z1 - 955) / 2, 14, 0.8, BOUNDS.z1 + 955, {}); for (let i = 0; i < 150; i++) { const u = i * 14, x = u < w ? BOUNDS.x0 + u : BOUNDS.x1, z = u < w ? BOUNDS.z0 : BOUNDS.z0 + u - w; if (z > -900) break; B.put('ball', i % 2 ? '#ff7a14' : '#fff8ea', x, 0.1, z, 0.8); B.put('box', '#fff8ea', x + (u < w ? 7 : 0), 0.05, z + (u < w ? 0 : 7), u < w ? 14 : 0.12, 0.1, u < w ? 0.12 : 14); }
   buildings(scene, C.solids.filter((o) => BRICK.has(o.kind)));
