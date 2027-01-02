@@ -39,10 +39,12 @@ export async function login() {
     try { await call('/v1/shared-voices?page_size=1'); console.log(`Key accepted (${key.length} characters).`); return { call }; } catch (e) { if (![400, 401, 403].includes(e.status)) throw e; if (/key ID/i.test(e.message)) console.log("That was the ID of the key. The key itself starts with sk_ and is shown only once, when it is made."); console.log(`ElevenLabs refused that key (${key.length} characters received): ${e.message}\nTry again right here, or press Return on an empty line to stop.\n`); }
   }
 }
+/** The names for list.json: those it had and those of today's lines, as long as there is a recording. Older ones stay, also when no line asks for them any more. */
+export const listed = (was, now, have) => [...new Set([...was, ...now])].filter(have).sort();
 /** pass: the way in, when a key has been given already and the answer was yes. */
 export async function main(pass) {
   fs.mkdirSync(dir, { recursive: true }); const file = (l) => path.join(dir, `${l.id}.mp3`), have = (l) => fs.existsSync(file(l)) && fs.statSync(file(l)).size > 400;
-  const list = () => { const ids = voiceLines().filter(have).map((l) => l.id).sort(); fs.writeFileSync(path.join(dir, 'list.json'), `${JSON.stringify(ids)}\n`); return ids.length; };
+  const list = () => { const at = path.join(dir, 'list.json'), was = fs.existsSync(at) ? JSON.parse(fs.readFileSync(at, 'utf8')) : [], ids = listed(was, voiceLines().map((l) => l.id), (id) => have({ id })); fs.writeFileSync(at, `${JSON.stringify(ids)}\n`); return ids.length; };
   let todo = voiceLines().filter((l) => (only ? only.includes(l.voice) : !/^(p\d|x-quill|x-dottie|x-mortimer|x-wayward|x-crumple|x-pep|x-ember|x-lush|x-silk|x-index|x-creak|x-sugar|x-ode|x-slate)$/.test(l.voice)) && (opt('redo') || !have(l)));
   const rank = (v) => FIRST.indexOf(v); todo.sort((a, b) => rank(a.voice) - rank(b.voice)); // in case the credits run out half way
   if (opt('sample')) { const seen = new Map(); for (const l of todo) { const b = seen.get(l.voice), good = (x) => Math.abs(x.text.length - 60); if (!b || good(l) < good(b)) seen.set(l.voice, l); } todo = [...seen.values()]; }
