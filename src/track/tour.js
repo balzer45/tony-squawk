@@ -7,7 +7,7 @@ import { Math } from '../core/steady.js';
 export const PORTAL = { r: 23, up: 13.5 };
 /** How many seconds the jump from one world to the next takes. The same for everybody, so it costs nobody a place. */
 export const WARP = 2.3;
-export const roadOf = (track, f) => (track.legs ? track.legs[f.leg ?? 0] : track);
+export const roadOf = (track, f) => { const t = track.legs ? track.legs[f.leg ?? 0] : track; return f.via ? t.cuts[f.via - 1].road : t; };
 /** Can these two birds meet at all? */
 export const together = (a, b) => a.leg === b.leg && !(a.warp > 0) && !(b.warp > 0);
 

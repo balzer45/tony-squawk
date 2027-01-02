@@ -27,8 +27,9 @@ export class HUD {
     // World x is mirrored so that the map turns the same way the camera does.
     const at = (x, z) => [100 - (ox + (x - b.x0) * S), 100 - (oz + (z - b.z0) * S)];
     const path = new Path2D(); for (let i = 0, on = false; i < track.N; i += 2) { const s = i * track.ds; if (track.goal && s > track.goal) break; path[on ? 'lineTo' : 'moveTo'](...at(track.x[i], track.z[i])); on = true; } if (!track.goal) path.closePath();
+    const cut = new Path2D(); for (const q of track.cuts ?? []) for (let s = q.s0; s <= q.u1; s += 4) { const p = q.road.sample(s); cut[s === q.s0 ? 'moveTo' : 'lineTo'](...at(p.x, p.z)); }
     const c = track.sample(track.goal || 0), dx = Math.cos(c.psi) * 30, dz = -Math.sin(c.psi) * 30;
-    return { at, path, line: [at(c.x + dx, c.z + dz), at(c.x - dx, c.z - dz)] };
+    return { at, path, cut, line: [at(c.x + dx, c.z + dz), at(c.x - dx, c.z - dz)] };
   }
   /** Grand Tour: the whole way as one line, a piece for every world in that world's colour, and everybody on it. */
   strip(x, y, w, k, f, sim, birds, colors) {
@@ -54,7 +55,7 @@ export class HUD {
   board(X, Y, W, H, sim, birds, colors) {
     const g = this.g, k = clamp(Math.min(W / 600, H / 420), 0.5, 1.6), rows = sim.ranked, step = Math.min(34 * k, (H - 40 * k) / rows.length), size = step * 0.62, ms = Math.min(W * 0.42, H * 0.72) / 100, first = birds[sim.locals?.().sort((a, b) => a.rank - b.rank)[0]?.id ?? 0], M = this.maps[first.leg ?? 0];
     g.fillRect(X, Y, W, H); g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip();
-    g.save(); g.translate(X + W * 0.29 - 50 * ms, Y + H / 2 - 50 * ms); g.scale(ms, ms); g.lineJoin = 'round'; g.strokeStyle = '#5b2a7d'; g.lineWidth = 9; g.stroke(M.path); g.strokeStyle = CREAM; g.lineWidth = 3.5; g.stroke(M.path);
+    g.save(); g.translate(X + W * 0.29 - 50 * ms, Y + H / 2 - 50 * ms); g.scale(ms, ms); g.lineJoin = 'round'; g.strokeStyle = '#5b2a7d'; g.lineWidth = 9; g.stroke(M.path); g.lineWidth = 6; g.stroke(M.cut); g.strokeStyle = '#ffb52e'; g.lineWidth = 2; g.stroke(M.cut); g.strokeStyle = CREAM; g.lineWidth = 3.5; g.stroke(M.path);
     g.strokeStyle = '#ff1f6b'; g.lineWidth = 3; g.beginPath(); g.moveTo(...M.line[0]); g.lineTo(...M.line[1]); g.stroke();
     for (const o of [...birds].sort((a, b) => a.human - b.human)) { if (o.out || o.leg !== first.leg) continue; const [x, y] = M.at(o.x, o.z); g.beginPath(); g.arc(x, y, o.human >= 0 ? 4.5 : 3, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 1.5; g.strokeStyle = o.human >= 0 ? '#ffffff' : INK; g.stroke(); }
     g.restore();
@@ -114,7 +115,7 @@ export class HUD {
     if (f.draft.t > 0.2 && !f.finished) this.text(f.draft.active ? 'Slipstream! Pull out to slingshot' : 'Drafting…', X + W / 2, by - 32 * k, 16 * k, { align: 'center', color: '#5ff0df' });
     // minimap
     const ms = 1.12 * k, M0 = this.maps[f.leg ?? 0]; g.save(); g.translate(X + m, Y + H - m - 100 * ms); g.scale(ms, ms); g.lineJoin = 'round';
-    g.strokeStyle = INK; g.lineWidth = 9; g.stroke(M0.path); g.strokeStyle = CREAM; g.lineWidth = 4.5; g.stroke(M0.path);
+    g.strokeStyle = INK; g.lineWidth = 9; g.stroke(M0.path); g.lineWidth = 6; g.stroke(M0.cut); g.strokeStyle = '#ffb52e'; g.lineWidth = 2.5; g.stroke(M0.cut); g.strokeStyle = CREAM; g.lineWidth = 4.5; g.stroke(M0.path);
     g.strokeStyle = '#ff1f6b'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(...M0.line[0]); g.lineTo(...M0.line[1]); g.stroke();
     for (const q of sim.stamps ?? []) { if (q.by >= 0 || q.leg !== f.leg) continue; const [x, y] = M0.at(q.x, q.z); g.fillStyle = '#ffd21f'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.rect(x - 4, y - 5, 8, 10); g.fill(); g.stroke(); }
     for (const o of [...birds.filter((b) => b.id !== f.id && !b.out && b.leg === f.leg), f]) { const [x, y] = M0.at(o.x, o.z); if (this.familiar(f, o, x, y, 6)) continue; g.beginPath(); g.arc(x, y, o.human >= 0 ? 6 : 4, 0, 7); g.fillStyle = colors[o.id]; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }

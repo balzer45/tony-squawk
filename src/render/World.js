@@ -4,6 +4,7 @@ import { shine } from './finish.js';
 import { Wonders } from './wonders/index.js';
 import * as THREE from 'three';
 import { awayFrom } from '../track/space.js';
+import { openAt } from '../track/shortcut.js';
 import { MOMENTS, curl, curlAt, overGap } from '../track/moments.js';
 import { Moments } from './moments.js';
 import { offView } from '../track/yeti.js';
@@ -30,8 +31,8 @@ const PAL = { kerbA: 0xff1040, kerbB: 0xfff3f7, wall: 0xf4f1ea, wallB: 0x23b5a8,
 
 const ZERO3 = [[0, 0, 1], [0, 0, 1], [0, 0, 1]];
 
-/** Extrude cross-sections along the spline into one flat-shaded mesh. */
-export function buildTrackMesh(track) {
+/** Extrude cross-sections along the spline into one flat-shaded mesh. only: { i0, n }, just that stretch of a shortcut's lap, for the rest of it is the main road. */
+export function buildTrackMesh(track, only = null) {
   const pos = [], col = [], normal = [], trk = [];
   let kind = KIND.plain;                                   // picks the shader pattern for the quads that follow
   let curled = null;                                       // the loop or wall being built
@@ -46,16 +47,18 @@ export function buildTrackMesh(track) {
     [p, q, r].forEach((v, i) => { pos.push(...v); normal.push(a.x, a.y, a.z); col.push(c.r, c.g, c.b); trk.push(u[i][0], u[i][1], kind, u[i][2]); });
   };
   // d0 < d1 (left to right as you run); wound so the visible face points up or inward.
+  const lift = (l, s) => (typeof l === 'function' ? l(s) : l);
   const quad = (s0, s1, h0, h1, d0, d1, l0, l1, c) => {
-    const A = P(s0, d0(h0), l0, 1e-4), B = P(s0, d1(h0), l1, 1e-4), D = P(s1, d0(h1), l0, -1e-4), E = P(s1, d1(h1), l1, -1e-4);
+    const A = P(s0, d0(h0), lift(l0, s0), 1e-4), B = P(s0, d1(h0), lift(l1, s0), 1e-4), D = P(s1, d0(h1), lift(l0, s1), -1e-4), E = P(s1, d1(h1), lift(l1, s1), -1e-4);
     const up = kind === KIND.wall, uA = [s0, up ? l0 : d0(h0), h0], uB = [s0, up ? l1 : d1(h0), h0], uD = [s1, up ? l0 : d0(h1), h1], uE = [s1, up ? l1 : d1(h1), h1];   // barriers want their height above the road, not how far across it they stand
     tri(A, B, D, c, [uA, uB, uD]); tri(B, E, D, c, [uB, uE, uD]);
   };
   const W = track.shoulder, rng = makeRng(track.seed + '/tint');
   const kerbA = C(PAL.kerbA), kerbB = C(PAL.kerbB), mud = C(SURFACES[track.shoulderType].color), wall = C(PAL.wall), wallB = C(PAL.wallB), skirt = C(PAL.skirt);
   const LANES = 8;
+  const joined = track.cuts || track.main, under = only ? -0.02 : 0;   // where two roads meet the main one lies on top, then the shortcut, then the verges
   const grid = track.tour?.k ? 0 : 2;                      // no start line where a portal lets you out
-  for (let i = 0; i < track.N; i++) {
+  for (let i = only?.i0 ?? 0; i < (only ? only.i0 + only.n : track.N); i++) {
     if (!track.open(i * track.ds)) continue;                   // the removed stretch of a rally stage
     if (track.moments && overGap(track, (i + 0.5) * track.ds)) continue; curled = track.moments ? curlAt(track, (i + 0.5) * track.ds) : null; if (curled?.hops) curled = null; if (curled && MOMENTS[curled.kind].bare) continue;
     const s0 = i * track.ds, s1 = (i + 1) * track.ds, h0 = track.half[i], h1 = track.half[(i + 1) % track.N], mid = s0 + track.ds / 2;
@@ -66,21 +69,22 @@ export function buildTrackMesh(track) {
       const f0 = (k / LANES) * 2 - 1, f1 = ((k + 1) / LANES) * 2 - 1;
       let c = base;
       if (i < grid) c = (i + k) % 2 ? C(0xffffff) : C(0x15151c);
-      quad(s0, s1, h0, h1, (h) => f0 * h, (h) => f1 * h, 0, 0, c);
+      quad(s0, s1, h0, h1, (h) => f0 * h, (h) => f1 * h, under, under, c);
     }
     kind = KIND.plain;
     if (type === 'asphalt' && !onRamp && i > 2 && i % 6 < 3) quad(s0, s1, h0, h1, () => -0.13, () => 0.13, 0.02, 0.02, C(0xf2f2f2));
     const kc = Math.floor(i / 2) % 2 ? kerbA : kerbB, mc = mud.clone().multiplyScalar(0.92 + rng.next() * 0.16);
+    const edge = [-1, 1].map((e) => !joined || !openAt(track, mid, e, -W)), fence = [-1, 1].map((e) => !joined || !openAt(track, mid, e)), low = [-1, 1].map((e) => (joined ? (s) => (openAt(track, s, e, -W) || openAt(track, s, e) ? -0.07 : under) : 0));   // no kerb and no barrier across a mouth
     kind = KIND.kerb;
-    quad(s0, s1, h0, h1, (h) => -h, (h) => -h + 0.6, 0.03, 0.03, kc); quad(s0, s1, h0, h1, (h) => h - 0.6, (h) => h, 0.03, 0.03, kc);
+    if (edge[0]) quad(s0, s1, h0, h1, (h) => -h, (h) => -h + 0.6, 0.03 + under, 0.03 + under, kc); if (edge[1]) quad(s0, s1, h0, h1, (h) => h - 0.6, (h) => h, 0.03 + under, 0.03 + under, kc);
     kind = KIND[track.shoulderType];
-    quad(s0, s1, h0, h1, (h) => -h - W, (h) => -h, 0, 0, mc); quad(s0, s1, h0, h1, (h) => h, (h) => h + W, 0, 0, mc);
+    quad(s0, s1, h0, h1, (h) => -h - W, (h) => -h, low[0], low[0], mc); quad(s0, s1, h0, h1, (h) => h, (h) => h + W, low[1], low[1], mc);
     kind = KIND.wall;
     // Barrier faces and tops, with chevrons on the outside of real bends.
     const k = track.kappa[i], sharp = Math.abs(k) > 1 / 75, stripe = Math.floor(i / 3) % 2 === 0;
     const wl = sharp && k < 0 ? kerbA : stripe ? wall : wallB, wr = sharp && k > 0 ? kerbA : stripe ? wall : wallB;
-    quad(s0, s1, h0, h1, (h) => -h - W - 0.02, (h) => -h - W, 1.1, 0, wl); quad(s0, s1, h0, h1, (h) => h + W, (h) => h + W + 0.02, 0, 1.1, wr);
-    quad(s0, s1, h0, h1, (h) => -h - W - 0.4, (h) => -h - W, 1.1, 1.1, wall); quad(s0, s1, h0, h1, (h) => h + W, (h) => h + W + 0.4, 1.1, 1.1, wall);
+    if (fence[0]) { quad(s0, s1, h0, h1, (h) => -h - W - 0.02, (h) => -h - W, 1.1, 0, wl); quad(s0, s1, h0, h1, (h) => -h - W - 0.4, (h) => -h - W, 1.1, 1.1, wall); }
+    if (fence[1]) { quad(s0, s1, h0, h1, (h) => h + W, (h) => h + W + 0.02, 0, 1.1, wr); quad(s0, s1, h0, h1, (h) => h + W, (h) => h + W + 0.4, 1.1, 1.1, wall); }
     // Embankment down past ground level.
     kind = KIND.skirt;
     if (curled) {   // no ground under it: close it from below; a wall gets a slope to stand on
@@ -89,7 +93,8 @@ export function buildTrackMesh(track) {
       continue;
     }
     const drop = track.moments && track.sample(mid).y > 17 ? -4 : -(track.sample(mid).y + 6);
-    quad(s0, s1, h0, h1, (h) => -h - W - 3.5, (h) => -h - W - 0.4, drop, 1.1, skirt); quad(s0, s1, h0, h1, (h) => h + W + 0.4, (h) => h + W + 3.5, 1.1, drop, skirt);
+    const bare = [-1, 1].map((e, k) => fence[k] && (!joined || !openAt(track, mid, e, 3.5)));   // and no slope of one road lying on the other
+    for (const k of [0, 1]) { const e = k ? 1 : -1, out = bare[k] ? 3.5 : 0.42; if (!fence[k]) continue; if (e < 0) quad(s0, s1, h0, h1, (h) => -h - W - out, (h) => -h - W - 0.4, drop, 1.1, skirt); else quad(s0, s1, h0, h1, (h) => h + W + 0.4, (h) => h + W + out, 1.1, drop, skirt); }
   }
   curled = null;
   // Overlays snap to the sample grid so they hug the road exactly.
@@ -102,16 +107,16 @@ export function buildTrackMesh(track) {
       tri(A, B, D, w, [u(a, r0[0]), u(a, r0[1]), u(b2, r1[0])]); tri(B, E, D, w, [u(a, r0[1]), u(b2, r1[1]), u(b2, r1[0])]);
     }
   };
-  for (const q of track.patches) strip(q.s - q.a, q.s + q.a, (s) => { const e = 1 - ((s - q.s) / q.a) ** 2, w = q.b * Math.sqrt(Math.max(0, e)); return [q.d - w, q.d + w]; }, KIND[q.type], 0.045);
-  for (const q of track.pads) strip(q.s - 2.6, q.s + 2.6, () => [q.d - 1.9, q.d + 1.9], KIND.pad, 0.06, q);
-  for (const q of track.geysers) strip(q.s - 3.2, q.s + 3.2, () => [q.d - 3.2, q.d + 3.2], KIND.geyser, 0.055, q);
-  for (const q of track.splits) for (let i = q.i0; i < q.i1; i++) { // island: striped sides, glowing cap
+  if (!only) for (const q of track.patches) strip(q.s - q.a, q.s + q.a, (s) => { const e = 1 - ((s - q.s) / q.a) ** 2, w = q.b * Math.sqrt(Math.max(0, e)); return [q.d - w, q.d + w]; }, KIND[q.type], 0.045);
+  if (!only) for (const q of track.pads) strip(q.s - 2.6, q.s + 2.6, () => [q.d - 1.9, q.d + 1.9], KIND.pad, 0.06, q);
+  if (!only) for (const q of track.geysers) strip(q.s - 3.2, q.s + 3.2, () => [q.d - 3.2, q.d + 3.2], KIND.geyser, 0.055, q);
+  if (!only) for (const q of track.splits) for (let i = q.i0; i < q.i1; i++) { // island: striped sides, glowing cap
     const a = i * track.ds, b2 = a + track.ds, w0 = track.islandAt(a + 1e-3)?.w ?? 0, w1 = track.islandAt(b2 - 1e-3)?.w ?? 0, H = 1.3;
     const row = (d0, d1, l0, l1, k, c) => { kind = k; const A = P(a, q.d + d0 * w0, l0, 1e-4), B = P(a, q.d + d1 * w0, l1, 1e-4), D = P(b2, q.d + d0 * w1, l0, -1e-4), E = P(b2, q.d + d1 * w1, l1, -1e-4), up = k === KIND.wall, p0 = up ? l0 : d0, p1 = up ? l1 : d1, u = (s, d) => [s, d, 1]; tri(A, B, D, c, [u(a, p0), u(a, p1), u(b2, p0)]); tri(B, E, D, c, [u(a, p1), u(b2, p1), u(b2, p0)]); };
     row(-1, -0.75, 0, H, KIND.wall, wall); row(-0.75, 0.75, H, H, KIND.kerb, wall); row(0.75, 1, H, 0, KIND.wall, wall);
   }
   kind = KIND.plain;
-  for (const r of track.ramps) { // vertical back face of each ramp
+  if (!only) for (const r of track.ramps) { // vertical back face of each ramp
     const c = track.sample(r.s1), W2 = c.half + W, top = [], bot = [];
     for (const d of [-W2, W2]) { top.push(P(r.s1, d, 0, -1e-3)); bot.push(P(r.s1, d, 0, 1e-3)); }
     tri(bot[0], top[0], bot[1], C(0x2b2b38)); tri(top[0], top[1], bot[1], C(0x2b2b38)); tri(bot[0], bot[1], top[0], C(0x2b2b38)); tri(top[0], bot[1], top[1], C(0x2b2b38));
@@ -179,7 +184,7 @@ function gantry(track, s, label) {
 
 function scenery(track, biome) {
   const group = new THREE.Group(), rng = makeRng(track.seed + '/props'), b = track.bounds;
-  const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); return m; };
+  const near = (x, z) => { let m = 1e9; for (let i = 0; i < track.N; i += 3) m = Math.min(m, Math.hypot(x - track.x[i], z - track.z[i])); for (const c of track.cuts ?? []) for (let i = c.i0; i < c.i0 + c.n; i += 3) m = Math.min(m, Math.hypot(x - c.road.x[i], z - c.road.z[i])); return m; };
   const giant = (x, z) => (track.moments && offView(track, x, z) < 48) || (track.landmarks ?? []).some((q) => Math.hypot(q.x - x, q.z - z) < q.room + 6);
   const dug = (track.war?.trenches ?? []).flatMap((q) => { const out = []; for (let s = q.s0; s <= q.s1; s += 5) { const c = track.sample(s), d = trenchAt(track, q, s); out.push([c.x - Math.cos(c.psi) * d, c.z + Math.sin(c.psi) * d]); } return out; }), trench = (x, z, r) => dug.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
   const kinds = [...new Set(biome.props)].map((k) => ({ ...(PROPS[k] ?? STYLE_PROPS[k] ?? LAND_PROPS[k] ?? FRESH_PROPS[k])(), list: [] })), big = [], broad = Math.max(0, Math.max(...track.half) + track.shoulder - 15.5);   // the gaps were measured beside an ordinary road
@@ -198,6 +203,12 @@ function scenery(track, biome) {
     im.computeBoundingSphere(); group.add(im);
   }
   const T = track.tour; if (!T?.k) group.add(gantry(track, 0, track.goal ? 'START' : 'TONY SQUAWK')); if (track.goal && (!T || T.k === T.n - 1)) group.add(gantry(track, track.goal, 'FINISH'));
+  for (const c of track.cuts ?? []) {
+    group.add(gantry(c.road, c.a + 14, 'SHORTCUT'));
+    for (const [from, way] of [[c.ma, 1], [c.mb, -1]]) for (const k of [-1, 1]) {   // a fat post where the two barriers meet, so that the point between the roads is seen in time
+      if (!openAt(track, from - way * 4, k)) continue; let s = from - way * 4; while (openAt(track, s, k)) s += way * 0.25; s += way * 1.6; const q = track.sample(s), d = k * (q.half + track.shoulder + 0.9), post = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1, 2.2, 14), propMaterial(0.1, 0.3, 0.9)); post.position.set(q.x - Math.cos(q.psi) * d, track.heightAt(s, d) + 0.9, q.z + Math.sin(q.psi) * d); group.add(post);
+    }
+  }
   return group;
 }
 
@@ -258,7 +269,7 @@ export class World {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial());
     ground.renderOrder = 800; /* after the road and the scenery, so nothing is spent on ground behind them */ ground.rotation.x = -Math.PI / 2; ground.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
     this.particles = new Particles(); this.weather = new Weather(STYLES[this.style]?.weather ?? biome.weather);
-    this.scene.add(this.sky, ground, buildTrackMesh(track), scenery(track, biome), this.particles.mesh, (this.dress = dressTrack(track, track.biome)), flurry()); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
+    this.scene.add(this.sky, ground, buildTrackMesh(track), ...(track.cuts ?? []).map((c) => buildTrackMesh(c.road, c)), scenery(track, biome), this.particles.mesh, (this.dress = dressTrack(track, track.biome)), flurry()); if (track.landmarks) this.scene.add((this.wonders = new Wonders(track)).group); if (track.moments) this.scene.add((this.moments = new Moments(track, this.particles)).group); if (this.weather.mesh) this.scene.add(this.weather.mesh); if (track.war) this.scene.add((this.war = new WarScene(track, this.particles)).group);
     this.vents = track.geysers.map((g) => { const c = track.sample(g.s); return { g, x: c.x - Math.cos(c.psi) * g.d, y: track.heightAt(g.s, g.d), z: c.z + Math.sin(c.psi) * g.d }; });
   }
   /** A world is always drawn the way that belongs to it. */

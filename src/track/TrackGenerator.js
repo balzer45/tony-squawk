@@ -4,6 +4,7 @@ import { TAU, clamp, lerp, mod, wrapAngle, smoothstep } from '../core/math.js';
 import { makeRng } from '../core/rng.js';
 import { Math, sq } from '../core/steady.js';
 import { HILLS, moreOutlines } from './outlines.js';
+import { linkCuts } from './shortcut.js';
 import { MOMENTS, howMany, lapTime, overGap, planMoments, shapeRoad, stretch } from './moments.js';
 
 export const TRACK_DEFAULTS = Object.freeze({
@@ -343,6 +344,7 @@ export class Track {
   constructor(d) {
     Object.assign(this, d);
     for (const k of ['x', 'y', 'z', 'psi', 'kappa', 'half', 'bank']) this[k] = Float64Array.from(d[k]);
+    if (d.cuts) { this.cuts = d.cuts.map((c) => ({ ...c, road: new Track(c.road) })); linkCuts(this); }   // a road lent by another computer
     this.bounds = { x0: Math.min(...this.x), x1: Math.max(...this.x), z0: Math.min(...this.z), z1: Math.max(...this.z) };
   }
 
@@ -356,7 +358,7 @@ export class Track {
     };
   }
 
-  /** World xz -> (s, d). d is metres right of centre. Searches near out.s only, so shortcuts across the infield cannot register. */
+  /** World xz -> (s, d). d is metres right of centre. Searches near out.s only, so cutting across the infield cannot register. A true shortcut is a road of its own (shortcut.js). */
   project(x, z, out) {
     const hint = Math.round(out.s / this.ds);
     let bi = 0, bd = Infinity;
