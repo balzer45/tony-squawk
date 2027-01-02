@@ -1,6 +1,7 @@
 // Building out of simple shapes in great numbers: every box, tube and ball of a big place goes into a few instanced meshes, one set for each stretch of ground, so what is out of sight costs nothing.
 import * as THREE from 'three';
 import { paint } from '../party/setkit.js';
+import { seeThrough } from '../render/gear.js';
 
 /** A flat outline made solid: 1 deep, standing up, facing +z. */
 const cut = (pts, deep = 1) => { const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -deep / 2); };
@@ -37,6 +38,7 @@ class Thin {
 }
 /** Before one camera looks: what is too small or too far for it is left out. part: how much of the height of the screen its picture has. */
 export function thinOut(list, cam, part = 1) { const k = part / (2 * Math.tan((cam.fov * Math.PI) / 360)); for (const t of list) t.see(cam.position, k); }
+const CROWN = ['ball', 'cone', 'pyr', 'dome', 'leaf', 'spike', 'wedge', 'tube', 'taper'];   // what treetops and parasols are made of
 const CRUMB = 3 / 1080, BOX = new THREE.Vector3();
 /** The same for a bird of many parts, d away: eyelids, toes and buttons smaller than a speck are left out. They go to a layer that no camera looks at, so what hides and shows them for other reasons is not disturbed. */
 export function thinBird(bird, d, cam, part = 1) {
@@ -44,11 +46,11 @@ export function thinBird(bird, d, cam, part = 1) {
 }
 const partsOf = (root) => { root.updateMatrixWorld(true); const L = []; root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.layers.mask !== 1) return; const g = o.geometry; g.boundingBox ?? g.computeBoundingBox(); const q = g.boundingBox.getSize(BOX).toArray(), e = o.matrixWorld.elements, s = [0, 1, 2].map((k) => Math.hypot(e[k * 4], e[k * 4 + 1], e[k * 4 + 2]) * q[k]).sort((a, b) => b - a); L.push([o, Math.sqrt(s[0] * s[1])]); }); return L; };
 export class Bricks {
-  constructor(scene, { size = 90, shade = true, finish = {}, plain = false, real = null, thin = null } = {}) { Object.assign(this, { scene, size, shade, finish, plain, real, thin, frame: null, bins: new Map(), meshes: [] }); }
-  /** One shape, centered at x, y, z. glow: bright whatever the light does. */
-  put(shape, color, x, y, z, sx = 1, sy = sx, sz = sx, { rx = 0, ry = 0, rz = 0, glow = 0, order = 'XYZ', k = 0 } = {}) {
+  constructor(scene, { size = 90, shade = true, finish = {}, plain = false, real = null, thin = null, see = false } = {}) { Object.assign(this, { scene, size, shade, finish, plain, real, thin, see, through: false, frame: null, bins: new Map(), meshes: [] }); }
+  /** One shape, centered at x, y, z. glow: bright whatever the light does. wall: no camera ever looks through it. With see, crowns and parasols are seen through, and with through set, whatever is put. */
+  put(shape, color, x, y, z, sx = 1, sy = sx, sz = sx, { rx = 0, ry = 0, rz = 0, glow = 0, order = 'XYZ', k = 0, wall = false } = {}) {
     M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, order)), S.set(sx, sy, sz)); if (this.frame) { M.premultiply(this.frame); x = M.elements[12]; z = M.elements[14]; }
-    const key = `${shape}/${glow ? 1 : 0}/${Math.floor(x / this.size)}/${Math.floor(z / this.size)}`; let B = this.bins.get(key); if (!B) this.bins.set(key, (B = { shape, glow: !!glow, m: [], c: [], k: [] }));
+    const see = !glow && !wall && (this.through || (this.see && CROWN.includes(shape))), key = `${shape}/${glow ? 1 : see ? 2 : 0}/${Math.floor(x / this.size)}/${Math.floor(z / this.size)}`; let B = this.bins.get(key); if (!B) this.bins.set(key, (B = { shape, glow: !!glow, see, m: [], c: [], k: [] }));
     B.m.push(...M.elements); C.set(color); if (glow) C.multiplyScalar(glow); B.c.push(C.r, C.g, C.b); if (this.real) B.k.push(k); return this;
   }
   /** A shape there are few of gets bigger stretches of ground, so that it is not drawn in a hundred little lots. */
@@ -58,12 +60,13 @@ export class Bricks {
   }
   /** Small round things get a lot of their own, drawn with fewer sides even close by, and do not wait for the big ones beside them. */
   apart(key, B) {
-    const i = B.big.findIndex((v) => v < SMALL), n = B.big.length - i; if (i < 1 || n < 60) return; this.bins.set(`${key}/small`, { shape: B.shape, glow: B.glow, m: B.m.splice(i * 16), c: B.c.splice(i * 3), k: B.k.splice(i), big: B.big.splice(i) });
+    const i = B.big.findIndex((v) => v < SMALL), n = B.big.length - i; if (i < 1 || n < 60) return; this.bins.set(`${key}/small`, { shape: B.shape, glow: B.glow, see: B.see, m: B.m.splice(i * 16), c: B.c.splice(i * 3), k: B.k.splice(i), big: B.big.splice(i) });
   }
   done() {
     const geo = {}, far = {}, R = this.real, mat = [R ? R.flat : paint('#ffffff', this.finish), new THREE.MeshBasicMaterial({ color: '#ffffff' })], flat = R ? R.sharp : paint('#ffffff', { ...this.finish, flatShading: true });   // real: { flat, round, sharp, own, geo }, surfaces that ask each copy what it is made of
+    const clear = [...this.bins.values()].some((B) => B.see) && [seeThrough(this.finish), seeThrough({ ...this.finish, flatShading: true })];
     if (this.thin) { this.gather(); for (const [key, B] of [...this.bins]) { bySize(B); if (PLAIN[B.shape]) this.apart(key, B); } }
-    for (const B of this.bins.values()) { const n = B.c.length / 3, g = (geo[B.shape] ??= (R?.geo[B.shape] || (this.plain && PLAIN[B.shape]) || GEO[B.shape])()); let G = g; if (R && !B.glow) { G = new THREE.BufferGeometry(); G.index = g.index; for (const a in g.attributes) G.setAttribute(a, g.attributes[a]); G.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(B.k), 1)); } const m = new THREE.InstancedMesh(G, B.glow ? mat[1] : R?.own[B.shape] ?? (SHARP.includes(B.shape) ? flat : R && !FLAT.includes(B.shape) ? R.round : mat[0]), n); m.name = B.shape; m.instanceMatrix.array.set(B.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(B.c), 3); m.castShadow = this.shade && !B.glow; m.receiveShadow = !B.glow; m.computeBoundingSphere(); this.scene.add(m); this.meshes.push(m); if (this.thin) this.thin.push(new Thin(m, B, PLAIN[B.shape] && !(R && !B.glow && R.geo[B.shape]) && (far[B.shape] ??= PLAIN[B.shape]()))); }
+    for (const B of this.bins.values()) { const n = B.c.length / 3, g = (geo[B.shape] ??= (R?.geo[B.shape] || (this.plain && PLAIN[B.shape]) || GEO[B.shape])()); let G = g; if (R && !B.glow) { G = new THREE.BufferGeometry(); G.index = g.index; for (const a in g.attributes) G.setAttribute(a, g.attributes[a]); G.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(B.k), 1)); } const m = new THREE.InstancedMesh(G, B.glow ? mat[1] : B.see ? clear[SHARP.includes(B.shape) ? 1 : 0] : R?.own[B.shape] ?? (SHARP.includes(B.shape) ? flat : R && !FLAT.includes(B.shape) ? R.round : mat[0]), n); m.name = B.shape; m.instanceMatrix.array.set(B.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(B.c), 3); m.castShadow = this.shade && !B.glow; m.receiveShadow = !B.glow; m.computeBoundingSphere(); this.scene.add(m); this.meshes.push(m); if (this.thin) this.thin.push(new Thin(m, B, PLAIN[B.shape] && !(R && !B.glow && R.geo[B.shape]) && (far[B.shape] ??= PLAIN[B.shape]()))); }
     this.bins.clear(); return this;
   }
 }

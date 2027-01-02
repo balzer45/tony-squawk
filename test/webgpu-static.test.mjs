@@ -45,7 +45,7 @@ const usesGLSL = (f) => /ShaderMaterial|onBeforeCompile/.test(srcText(f));
  *  (portal, war, warp, yeti, the resort's shows and the car models) is still GLSL and is named in the handback. */
 const PORTED = [
   ['hangout/citySet.js', 'function groundPaint'], ['hangout/citySet.js', 'function wallPaint'], ['hangout/citySet.js', 'function mountain'],
-  ['hangout/crowdSet.js', 'function plumage'], ['hangout/kit.js', 'export function stuff'], ['render/gear.js', 'export const gearMaterial'],
+  ['hangout/crowdSet.js', 'function plumage'], ['hangout/kit.js', 'export function stuff'], ['render/gear.js', 'export const gearMaterial'], ['render/gear.js', 'export function seeThrough'],
   ['render/lively.js', 'export function livelyMaterial'], ['render/wonders/kit.js', 'export function wonderMaterial'], ['render/wonders/kit.js', 'export function veil'],
   ['motor/carModel.js', 'const shadeMat'], ['render/portal.js', 'const glow = '], ['render/war.js', 'const smoke = '], ['render/war.js', 'const starMaterial = '], ['render/war.js', 'class Mark'], ['render/World.js', 'function roundPoints'], ['motor/land.js', 'export function ground'], ['motor/motorSet.js', 'class Smoke'], ['motor/photo.js', 'function skyMesh'],
   ['render/flurry.js', 'function layer'], ['resort/figures.js', 'export const figurePaint'], ['resort/real.js', 'export function real('],
