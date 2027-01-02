@@ -1,3 +1,5 @@
+# Publishes the web version on every push to main: the cloud/ Worker (saves, online rooms) and the Pages site (the game).
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions).
 name: Deploy to Cloudflare
 
 on:
@@ -6,40 +8,72 @@ on:
       - main
   workflow_dispatch:
 
+# A newer push waits for the running deploy, so the Worker and the site are never left on different versions.
 concurrency:
   group: deploy-cloudflare
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # npx keeps Wrangler out of the repository's own node_modules, which holds the 3D library the site is built from.
+  WRANGLER: wrangler@4.177.0
+  SITE_URL: https://tony-squawk.pages.dev
 
 jobs:
   deploy:
     name: Deploy Worker & Pages
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      deployments: write
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
     steps:
+      - name: Check that the Cloudflare secrets are set
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set. Add it under Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          exit $missing
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
+          package-manager-cache: false
+
+      # Build first, so a broken build stops before anything is published.
+      - name: Build cloudflare-pwa bundle (<20,000 files, packed voices)
+        run: |
+          node tools/build-cloudflare-pwa.mjs
+          echo "$GITHUB_SHA" > cloudflare-pwa/deployed-commit.txt
 
       - name: Deploy Cloudflare Worker (Cloud Sync + RoomDO Relay)
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: cloud
-          command: deploy
-
-      - name: Build cloudflare-pwa bundle (<20,000 files, packed voices)
-        run: node tools/build-cloudflare-pwa.mjs
+        working-directory: cloud
+        run: npx --yes "$WRANGLER" deploy
 
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy cloudflare-pwa --project-name=tony-squawk --branch=main
+        run: npx --yes "$WRANGLER" pages deploy cloudflare-pwa --project-name=tony-squawk --branch=main --commit-hash="$GITHUB_SHA"
+
+      - name: Check that web players get this version
+        run: |
+          for try in $(seq 1 12); do
+            live=$(curl -fsS --max-time 20 "$SITE_URL/deployed-commit.txt?try=$GITHUB_RUN_ID-$try" || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "Live: $(cat data/version.json) from $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$SITE_URL does not serve commit $GITHUB_SHA. Check that the Pages project's production branch is main."
+          exit 1
