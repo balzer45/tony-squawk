@@ -1,4 +1,5 @@
 // Offline replies only word the outcome that heard() chose. The host makes the same choice for a LAN guest.
+import { citizen } from './townsfolk.js';
 import { hashString } from '../core/rng.js';
 import { FRIEND } from '../game/bonds.js';
 import { storyOf } from './lives.js';
@@ -77,7 +78,7 @@ function about(q, key, me, t, day, tie) {
 }
 
 export function offline(q, key, me, text, kind, result, day, tie) {
-  if (!/^c\d+$/.test(q.id) || result.turned) return null;
+  if (!citizen(q.id) || result.turned) return null;
   const t = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').trim().replace(/\s+/g, ' ');
   const good = result.good, previous = q.chat?.last?.[key] ?? [];
   let topic;

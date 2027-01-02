@@ -1,5 +1,6 @@
 // Typed talks with the birds: the box you type into, the way to the language model on this computer (talker.mjs) and what a bird is told before it answers (mind.js).
 //   Typing always works. Without the model the birds answer with their written lines, chosen by the same rules of friends and nemeses.
+import { citizen } from './townsfolk.js';
 import * as Bonds from '../game/bonds.js';
 import { storyOf } from './lives.js';
 import { LONGEST, personal, plain, sorted, sorting, spokenOf, telling, typed, grave, HELP } from './mind.js';
@@ -25,8 +26,8 @@ export function createTalk({ on = () => true, call = (o) => fetch('/chat', o) } 
     },
   };
 }
-/** What goes on around a bird of the city at this moment, in a sentence or two. */
-export function scene(sim, id, text = '') { if (!sim?.place?.city || !/^c\d+$/.test(id)) return []; return gossip(sim, +id.slice(1), text); }
+/** What goes on around a bird of the streets at this moment, in a sentence or two. */
+export function scene(sim, id, text = '') { const own = citizen(id); return own && own.world === sim?.place?.id ? gossip(sim, own.i, text) : []; }
 /** From what was typed to what comes back. Changes only this bird. Returns what the talk shows next. */
 export async function converseWith(talk, save, q, key, me, text, o = {}, sim = null) {
   if (grave(text)) return { ...Bonds.replyTo(save, q, key, { R: { from: 0, to: 0 }, good: true, end: false }, HELP, o), plain: true };

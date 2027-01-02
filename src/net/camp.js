@@ -8,6 +8,8 @@ import { FIELD } from '../party/PartySim.js';
 import { cribMatch } from '../story/crib.js';
 import { SCENES } from '../story/script.js';
 import { PLACES } from '../hangout/places.js';
+import { inWorld } from '../hangout/cityGrid.js';
+import { venueOf } from '../hangout/venues.js';
 import { waitWord } from './pace.js';
 import { GuestWire, HostWire } from './wire.js';
 import { cleanTable, packOut, readOut, rosterOf, squads, tableOf, text, viewOf } from './crew.js';
@@ -31,7 +33,7 @@ export function createCamp(ctx, net) {
     event: (m) => { const f = place === 'hang' && C.findEvent(m.id); return f && C.eventOpen(table, m.id) && { text: `picked ${f.ev.name}`, go: () => { if (table.active?.id !== m.id) C.startEvent(table, m.id); ctx.out(ctx.launch); } }; },
     next: () => { const todo = place === 'hang' && S.nextStep(table); return todo && todo.act !== 'done' && { text: `picked ${todo.title}`, go: () => ctx.out(ctx.goNext) }; },
     go: (m) => place === 'hang' && PLACES[m.li] && ctx.hang.reached(m.li) && m.li !== ctx.hang.at && { text: `is taking everybody to ${PLACES[m.li].name}`, go: () => ctx.hang.open(m.li) },
-    game: (m) => { if (place !== 'hang' || !Object.hasOwn(GAMES, m.id) || !(GAMES[m.id].mini || PLACES[ctx.hang.at].cabinets.some((c) => c.id === m.id))) return null; const G = GAMES[m.id], most = G.squad ? net.ROOM : FIELD; if (roster.players.length > most) return { no: `${G.name} takes up to ${most} players` }; return { text: `wants to play ${G.name}`, go: () => { ctx.hang.keep(); arcade(m.id); } }; },
+    game: (m) => { if (place !== 'hang' || !Object.hasOwn(GAMES, m.id) || !(GAMES[m.id].mini || inWorld(PLACES[ctx.hang.at].id, () => venueOf(m.id)))) return null; const G = GAMES[m.id], most = G.squad ? net.ROOM : FIELD; if (roster.players.length > most) return { no: `${G.name} takes up to ${most} players` }; return { text: `wants to play ${G.name}`, go: () => { ctx.hang.keep(); arcade(m.id); } }; },
     on: () => place === 'results' && next && { text: 'is ready to go on', go: () => next() },
     again: () => place === 'results' && again && { text: 'wants another go', go: () => again() },
     yes: () => place === 'offer' && { text: 'wants to play', go: match }, no: () => place === 'offer' && { text: 'says not tonight', go: () => ctx.crib.leave() },

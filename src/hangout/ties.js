@@ -1,20 +1,20 @@
 // What the birds of the city are to each other: relatives, colleagues, friends and rivals, and what they notice of one another out in the street. No drawing.
 //   Who likes whom is part of who they are. It is the same in every game and no player can change it: what you do to one bird changes how that bird feels about you, and nothing else.
 import { makeRng } from '../core/rng.js';
-import { WALKERS, around, crowdOf, doingOf, theFolk, upset } from './townsfolk.js';
+import { perWorld } from './cityGrid.js';
+import { WALKERS, around, crowdOf, doingOf, idOf, theFolk, upset } from './townsfolk.js';
 import { firstName, storyOf } from './lives.js';
 
 const WHY = ['a parking space', 'a borrowed umbrella', 'a game of cards in 1974', 'whose turn it was', 'a pie contest', 'a tuba', 'a very small debt', 'a hat', 'the last shrimp roll', 'a dance partner', 'a hedge', 'a song that was too loud'], HOW = ['since school', 'from the bus', 'from the dance class', 'since a very long queue', 'from the choir', 'from bingo night', 'since the big flood', 'from the pond club'];
-let near = null;
 /** Friends and rivals are made where birds keep running into each other: at the same corner, bench or counter. Always both ways. */
-function neighbors() {
-  if (near) return near; near = new Map(); const grid = new Map(), F = theFolk(), at = (x, z) => `${Math.floor(x / 14)},${Math.floor(z / 14)}`, add = (a, b, t) => { near.set(a, [...(near.get(a) ?? []), { id: b, ...t }]); };
+const neighbors = perWorld(() => {
+  const near = new Map(), grid = new Map(), F = theFolk(), at = (x, z) => `${Math.floor(x / 14)},${Math.floor(z / 14)}`, add = (a, b, t) => { near.set(a, [...(near.get(a) ?? []), { id: b, ...t }]); };
   for (const f of F.slice(0, WALKERS)) for (const L of f.legs) if (L.stay) { const k = at(L.x, L.z); grid.has(k) ? grid.get(k).add(f.id) : grid.set(k, new Set([f.id])); }
   const met = new Set(); for (const ids of grid.values()) { const L = [...ids].sort((a, b) => a - b); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const [a, b] = [L[i], L[j]], key = `${a}/${b}`; if (met.has(key) || F[a].name === F[b].name) continue; met.add(key); if ((near.get(a)?.length ?? 0) >= 14 || (near.get(b)?.length ?? 0) >= 14) continue; const r = makeRng(`tie/${key}`); if (!r.chance(0.62)) continue; const foe = r.chance(0.36), t = foe ? { rel: 'rival', good: false, why: r.pick(WHY) } : { rel: 'friend', good: true, why: r.pick(HOW) }; add(a, b, t); add(b, a, t); } } return near;
-}
+});
 /** Everybody a bird has something to do with, the closest first: [{ id, rel, good, why }]. */
 export function tiesOf(i) {
-  const F = theFolk()[i]; if (!F) return []; const L = storyOf({ id: `c${i}`, name: F.name }), out = []; if (L.kin) out.push({ id: L.kin.id, rel: L.kin.rel, good: L.kin.good, why: '' }); if (L.mate) out.push({ id: L.mateId, rel: 'colleague', good: true, why: '' }); for (const t of neighbors().get(i) ?? []) if (!out.some((o) => o.id === t.id)) out.push(t); return out;
+  const F = theFolk()[i]; if (!F) return []; const L = storyOf({ id: idOf(i), name: F.name }), out = []; if (L.kin) out.push({ id: L.kin.id, rel: L.kin.rel, good: L.kin.good, why: '' }); if (L.mate) out.push({ id: L.mateId, rel: 'colleague', good: true, why: '' }); for (const t of neighbors().get(i) ?? []) if (!out.some((o) => o.id === t.id)) out.push(t); return out;
 }
 export const tieBetween = (a, b) => tiesOf(a).find((t) => t.id === b) ?? null;
 /** The same in words, for the talk: whom to name when somebody asks about friends or enemies. */

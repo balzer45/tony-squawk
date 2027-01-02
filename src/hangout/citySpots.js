@@ -1,10 +1,15 @@
 // Three kinds of places all over the open world: gas stations that fill your boost, shops with things sold nowhere else, and little secrets nobody tells you about outright. Where they are, what they look like and how they work.
 import { today } from '../core/season.js';
+import { EDGE, PITCH, WORLD, X0, Z0, onWorld } from './cityGrid.js';
+import { WORLDS } from './worlds.js';
 const { sin, cos, PI, hypot: hyp } = Math;
 
 // ---------- gas stations
-/** One chain, nine forecourts. You run in from the street in the west and out again on the other side. */
-export const STATIONS = [['Downtown', 16, -419], ['Flotsam Beach', -488, -563], ['Airport', -206, -923], ['Hay Corner', 370, -923], ['Docks', 448, -276.4], ['Port Pelican', 736, -674], ['Sweetgrass', 1042, -350], ['Molasses', 882, -470], ['Featherbones', 154, -1102]].map(([at, x, z]) => ({ name: `Gulp & Go, ${at}`, x, z }));
+/** One chain: nine forecourts at the Edge, and one for every J on the other maps. You run in from the street in the west and out again on the other side. */
+const EDGE_STATIONS = [['Downtown', 16, -419], ['Flotsam Beach', -488, -563], ['Airport', -206, -923], ['Hay Corner', 370, -923], ['Docks', 448, -276.4], ['Port Pelican', 736, -674], ['Sweetgrass', 1042, -350], ['Molasses', 882, -470], ['Featherbones', 154, -1102]].map(([at, x, z]) => ({ name: `Gulp & Go, ${at}`, x, z })), at = new Map();
+/** The gas stations of the world of the moment. */
+export let STATIONS = EDGE_STATIONS;
+onWorld((id) => { if (WORLDS[id] && !at.has(id)) { const L = []; WORLDS[id].map.trim().split('\n').reverse().forEach((row, j) => [...row].forEach((k, i) => { if (k === 'J') L.push({ name: `Gulp & Go${L.length ? ` ${L.length + 1}` : ''}`, x: (X0 + i) * PITCH + 24, z: (Z0 + j) * PITCH + 26 }); })); at.set(id, L); } STATIONS = at.get(id) ?? EDGE_STATIONS; });
 const BAY = [8.4, 6], RATE = 1.1;
 export const stationAt = (b) => (b.y < 3 ? STATIONS.find((G) => Math.abs(b.x - G.x) < BAY[0] && Math.abs(b.z - G.z) < BAY[1]) ?? null : null);
 /** Fills the tank of whoever is on a forecourt, running or on foot: from empty to full in about a second. */
@@ -81,4 +86,4 @@ const EGG = {
   mirror({ d }, x, z) { d('tube', '#ff3f97', x, 0.08, z, 2, 0.08, 2, { glow: 1.05 }); d('star', '#ffd21f', x, 0.14, z, 1.6, 1.6, 0.05, { rx: PI / 2, glow: 1.1 }); },
 };
 /** Puts all of it into the city. H: the helpers of theCity(). Always last, so that nobody's list of shrimps or finished things shifts. */
-export function citySpots(H) { STATIONS.forEach((G) => station(H, G)); for (const [k, S] of Object.entries(STORES)) STORE[k](H, S.x, S.z - 0.8); for (const E of EGGS) EGG[E.id](H, E.x, E.z, E.y); }
+export function citySpots(H) { STATIONS.forEach((G) => station(H, G)); if (WORLD !== EDGE) return; for (const [k, S] of Object.entries(STORES)) STORE[k](H, S.x, S.z - 0.8); for (const E of EGGS) EGG[E.id](H, E.x, E.z, E.y); }

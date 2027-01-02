@@ -1,20 +1,22 @@
 // Friends and nemeses. Every bird you have had to do with is remembered here: its temper, its own morale, how it feels about each player, and what happened between you.
 //   What you do to one bird changes that bird and nobody else. Friends can tell you things about a nemesis, but nothing you do to one makes another one stronger or weaker.
-//   save.bonds = { v, day, next, birds: { id: bird } }. A day is a race, a match or a visit. Ids: c12 the 13th walker of the city, l/pond/2 a local, n7 anybody else.
+//   save.bonds = { v, day, next, birds: { id: bird } }. A day is a race, a match or a visit. Ids: c12 the 13th walker of the city at the Edge, pond-c12 the 13th in the streets of that world, l/pond/2 a local, n7 anybody else.
 import { cleanForm } from '../core/form.js';
 import { makeRng } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { rivalLook } from './rivals.js';
 import { STEPS, cleanTypes, KNOWABLE, learn } from './learned.js';
 import { formOfFolk, lookOfFolk } from '../hangout/folkLook.js';
-import { theFolk } from '../hangout/townsfolk.js';
+import { citizen, theFolk } from '../hangout/townsfolk.js';
+import { EDGE, inWorld } from '../hangout/cityGrid.js';
+import { WORLDS } from '../hangout/worlds.js';
 import { LISTS, TEMPERS, TIPS, YOU } from './bondTalk.js';
 import { clip } from '../story/spoken.js';
 
 export const FRIEND = 55, SOUR = -30, FOE = -100, MOST = 60, AT_ONCE = 3, WEAK = { honk: 'Cannot stand a loud noise up close', shadow: 'Goes to pieces when somebody runs right behind', pass: 'Falls apart for a while after being passed' };
 export const newBonds = () => ({ v: 1, day: 0, next: 1, types: {}, birds: {} });
 const KINDS = Object.keys(TEMPERS), round = Math.round, hash = (t) => { let h = 7; for (const c of String(t)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return Math.abs(h); };
-const MODES = ['on', 'calm', 'off'];
+const MODES = ['on', 'calm', 'off'], PLACE_IDS = [...Object.keys(WORLDS), EDGE];
 /** 'on': everything. 'calm': friends, talks and morale, but nobody becomes a nemesis. 'off': as if none of this were here. */
 let mode = 'on'; export const setBonds = (m) => { mode = MODES.includes(m) ? m : 'on'; }, bondsMode = () => mode, bondsOn = () => mode !== 'off', foesOn = () => mode === 'on';
 const book = (save) => (save.bonds ??= newBonds());
@@ -29,8 +31,8 @@ export function cleanBonds(raw) {
   } return B;
 }
 export const birdOf = (save, id) => save.bonds?.birds?.[id] ?? null, tieOf = (q, key) => round(q?.tie?.[key] ?? 0), lookOf = (q) => dressed(q.look ?? cityLook(q) ?? rivalLook(makeRng(`bond/${q.face}`), Math.max(2, q.li)), q);
-/** Somebody of the city looks the same wherever you meet them again. */
-const cityLook = (q) => { const F = /^c\d+$/.test(q.id) ? theFolk()[+q.id.slice(1)] : null; if (!F || F.name !== q.name) return null; const o = lookOfFolk(F, q.kind), base = rivalLook(makeRng(`bond/${q.face}`), Math.max(2, q.li)); return { ...base, form: { ...base.form, ...formOfFolk(o) } }; };
+/** Somebody of the streets looks the same wherever you meet them again. */
+const cityLook = (q) => { const own = citizen(q.id), o = own && inWorld(own.world, () => { const F = theFolk()[own.i]; return F?.name === q.name ? lookOfFolk(F, q.kind) : null; }); if (!o) return null; const base = rivalLook(makeRng(`bond/${q.face}`), Math.max(2, q.li)); return { ...base, form: { ...base.form, ...formOfFolk(o) } }; };
 /** Every voice is shared by many: each bird speaks a little higher or lower. */
 export const pitchOf = (q) => 0.95 + (hash(q.id + q.name) % 12) / 100;
 /** What happened to somebody can be seen on them. */
@@ -172,8 +174,8 @@ export function played(save, q, key, how, game) {
 const cleanPlayed = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, p]) => p && typeof p.game === 'string').slice(-8).map(([k, p]) => [k, { game: p.game.slice(0, 40), how: Math.sign(p.how) || 0, day: Number.isFinite(p.day) ? Math.max(0, Math.floor(p.day)) : 0 }]));
 /** Whoever is waiting for a word with somebody: the nemesis who steps in your way when you arrive. */
 export const waiting = (save, keys) => foesOf(save).filter((q) => q.due && keys.includes(q.foe)).sort((a, b) => b.grade - a.grade)[0] ?? null;
-/** Friends and foes who are in this hangout today, at most n. */
+/** Friends and foes who are in this hangout today, at most n. Whoever lives in its streets is out there anyway. */
 export function visitors(save, keys, li, n) {
-  if (!bondsOn()) return []; const W = waiting(save, keys), B = book(save), r = makeRng(`visit/${li}/${B.day}`), rest = Object.values(B.birds).filter((q) => q !== W && !(li === 9 && q.id[0] === 'c') && Object.values(q.tie).some((v) => Math.abs(v) >= 20)).sort((a, b) => (a.id < b.id ? -1 : 1)), out = W ? [W] : []; while (out.length < n && rest.length) out.push(rest.splice(r.int(0, rest.length - 1), 1)[0]); return out;
+  if (!bondsOn()) return []; const W = waiting(save, keys), B = book(save), r = makeRng(`visit/${li}/${B.day}`), rest = Object.values(B.birds).filter((q) => q !== W && citizen(q.id)?.world !== PLACE_IDS[li] && Object.values(q.tie).some((v) => Math.abs(v) >= 20)).sort((a, b) => (a.id < b.id ? -1 : 1)), out = W ? [W] : []; while (out.length < n && rest.length) out.push(rest.splice(r.int(0, rest.length - 1), 1)[0]); return out;
 }
 export const temperOf = (q) => T(q), listsOf = () => LISTS;
