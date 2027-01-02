@@ -1,4 +1,4 @@
-# 0.172.1
+# 0.173.0
 ff6a938d51dcd0bb3244 17825 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-a599a21aa28550acdd88 23 - data/version.json
+be9c68ce30ab94f587a3 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22101,9 +22101,9 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-382f81f0a2ecb5ae88ed 68586 - docs/5-roadmap.md
-a3fb1ba13c40f0032de8 86239 - docs/6-party.md
-d2dd07ee4164e9879ac8 11914 - docs/7-lan.md
+37b1c17203a2fbeab2d9 69150 - docs/5-roadmap.md
+b111ef87890354ce99cf 87113 - docs/6-party.md
+1acaf8446f06a548a6e9 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 3c09414638ebc01c52a9 23819 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
@@ -22144,12 +22144,12 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-c7929eb6b5d5881674b4 528 - package-lock.json
-444ca18a63b26682260b 882 - package.json
+319659dddd89e5b402a7 528 - package-lock.json
+2e5223ce2326bed9aeb8 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
-54e6c71839121de38bac 44491 - src/audio/Audio.js
+352023c7dfedcd0b062c 44723 - src/audio/Audio.js
 862b1d4429639b0af463 15614 - src/audio/Band.js
 aec6da7230d75e07b3a3 9763 - src/audio/babble.js
 4cca3afb8c0d69c69523 1735 - src/audio/birdVoice.js
@@ -22333,13 +22333,13 @@ c6a529c5d1b79f2a9530 14128 - src/net/camp.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
-1cee065d74779bda0005 48685 - src/net/lan.js
+3f35dc1650fd22787ec9 48685 - src/net/lan.js
 a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
 15c3862410df67cf79eb 10017 - src/net/wire.js
 239ee13a6df4f7e8c237 29257 - src/party/PartyHUD.js
-e4125974c4c61cb2e8a7 33646 - src/party/PartySession.js
+5e831fde3f853b14a48c 33764 - src/party/PartySession.js
 b09b6857b639dd9c3242 14721 - src/party/PartySim.js
 c601eb2cda044598b52a 23544 - src/party/about.js
 3138ead7e3bdc6b72e85 12365 - src/party/arena.js
@@ -22380,7 +22380,7 @@ f374e9605c02c3ba2bfe 4596 - src/party/cut.js
 bb0b8c63eb36aa5fb623 12700 - src/party/decaHUD.js
 66a2ef7985dbcd134213 33611 - src/party/decaSet.js
 3c3e5008f38d54b6ce9d 6454 - src/party/decathlon.js
-e7a6dfbd9abebc338c45 2912 - src/party/dialMenu.js
+d64dfff71d6c0550ca72 2925 - src/party/dialMenu.js
 f6c2dd75353e1da1aae2 12942 - src/party/director.js
 ed7d834c400f467241dd 32830 - src/party/fake.js
 52d3ea0033db67072523 37147 - src/party/fakeBank.js
@@ -22420,7 +22420,7 @@ d59a8e7adb24287b757a 6080 - src/party/golfCaddy.js
 139d7bf9b4e786a4fd4c 9263 - src/party/golfHUD.js
 110564b560b664db4b28 41383 - src/party/golfSet.js
 a6c46c4a11ba5d316a91 29128 - src/party/guns.js
-6b250ff6c4923699e615 30734 - src/party/hoops.js
+ed9ed942e5f0a56803bf 30914 - src/party/hoops.js
 3826cc8854b52c58277b 7770 - src/party/hoopsBall.js
 f264ff1262abfe5bd9ee 4669 - src/party/hoopsBoard.js
 32b9ce6ca9dfefbb5e5d 18148 - src/party/hoopsBody.js
@@ -22430,13 +22430,14 @@ e4b1b6ae0a5f71227797 5092 - src/party/hoopsCards.js
 f74a72e2581e88c7b1b6 1056 - src/party/hoopsClock.js
 265d03a3c7ef82bcb51e 25704 - src/party/hoopsCoach.js
 d8591b7892f327fd9093 15347 - src/party/hoopsDrama.js
+37fc549fdf7556b4fea3 2964 - src/party/hoopsFeel.js
 9b1e0692edd2a98c15a7 31189 - src/party/hoopsFlair.js
-71a5bf21f7780cfd5e1d 65521 - src/party/hoopsGame.js
-af488604ad65c7e884dc 22179 - src/party/hoopsHUD.js
+640b02afca781001db09 66394 - src/party/hoopsGame.js
+d953ab7c871f49ed5427 24831 - src/party/hoopsHUD.js
 9b1e7c401bc0e059d064 4010 - src/party/hoopsHustle.js
 defd664974648d0d9c70 22956 - src/party/hoopsLeague.js
 4c50fce0ccfd11c4ec77 13786 - src/party/hoopsMotion.js
-04a1ab6c8ab3a1d46e5a 36213 - src/party/hoopsMoves.js
+2daa01d16467d4c28231 38094 - src/party/hoopsMoves.js
 1ae584b035c36b055dc2 6611 - src/party/hoopsOrders.js
 6cc4daa488686c8ff616 7725 - src/party/hoopsPass.js
 a3d98b707ca32e12b8e7 9427 - src/party/hoopsPause.js
@@ -22444,7 +22445,7 @@ db57b8a05baa5b645c2d 19739 - src/party/hoopsPlays.js
 9e3980dcc90ca373efdd 4282 - src/party/hoopsRefs.js
 d95e3b2eb76701e3ecc5 9287 - src/party/hoopsScreen.js
 f27aa15ef61f139f628d 19200 - src/party/hoopsSet.js
-b7f59733622c96c09d72 9199 - src/party/hoopsSliders.js
+2bbb1f56757feb8f95f4 9548 - src/party/hoopsSliders.js
 482e2344034f6ef9f2b9 6466 - src/party/hoopsSpace.js
 70a7249c352f66856ba4 8393 - src/party/hoopsTeams.js
 f8e1c1fcba22a6a0264e 5331 - src/party/hoopsTend.js
@@ -22462,7 +22463,7 @@ e800d90499618befecff 6091 - src/party/loadout.js
 d2daed18df823dfcee28 20497 - src/party/longshot.js
 a5f3b54b65f1d242e585 4362 - src/party/longshotHUD.js
 82ad36249fe9f00574ad 11719 - src/party/longshotSet.js
-5af3cddaf29cf659d988 76995 - src/party/menu.js
+9063df75e59844daa714 77292 - src/party/menu.js
 63a6d7d61fa46a7ac8e4 28865 - src/party/miniSets.js
 608085acfbe8683f23b8 29044 - src/party/minis.js
 ae04cb1431d86991e119 27317 - src/party/minis2.js
@@ -22858,6 +22859,7 @@ d6a844da2bbe7d2b9075 2103 - test/helpers.mjs
 a9f380c23d962c976b67 7431 - test/hoops-body.test.mjs
 043ed51be650315f9365 4764 - test/hoops-cam.test.mjs
 7adf15b01bdc1587d295 5378 - test/hoops-drama.test.mjs
+8728b5b1f597fd5306cd 6913 - test/hoops-feel.test.mjs
 786b1bbd6fd69d4dcc44 3354 - test/hoops-flair.test.mjs
 577b25054434da2b07ca 5576 - test/hoops-guard.test.mjs
 95a6a8b1972feb030435 7849 - test/hoops-league.test.mjs
