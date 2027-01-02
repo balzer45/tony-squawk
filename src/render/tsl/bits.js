@@ -6,7 +6,7 @@
 //   shadeOf()  a depth material for the shadow pass, so a bird that bends is shaded by the shape it really has;
 //   pointAt()  where a point's own sprite is being read, on the backend that is drawing it (gl_PointCoord has no twin in WebGPU).
 // All of it is nodes: nothing here compiles GLSL, and nothing here draws by itself.
-import { Fn, float, smoothstep, abs, length, positionView, fog, positionGeometry, normalGeometry, attribute, referenceAttribute, vec2, vec3, vec4, mat3, screenCoordinate, screenSize, screenDPR, pointUV, uv, varying, transformNormalToView, faceDirection } from 'three/tsl';
+import { Fn, output, reference, float, smoothstep, abs, length, positionView, fog, positionGeometry, normalGeometry, attribute, referenceAttribute, vec2, vec3, vec4, mat3, screenCoordinate, screenSize, screenDPR, pointUV, uv, varying, transformNormalToView, faceDirection } from 'three/tsl';
 import { NodeMaterial } from 'three/webgpu';
 import * as THREE from 'three';
 import { dither, cut } from './ink.js';
@@ -21,9 +21,13 @@ export const fogRange = (near, far) => { if (near > 0 && far > near) { FOG.near 
  *  of it the thing takes: at a half it is as grey at 400 as the rest is at 200, so a giant that would stand grey in it comes through. Set the result on material.outputNode, with fog: false on the
  *  material so the scene's own fog is not laid on twice. */
 export function fogged(color, k = 1) {
-  // The near and far stay plain numbers until the shader is built: a number times a node, worked out at build time, folds to nothing.
-  const near = FOG.near / k, far = FOG.far / k;
-  return fog(color, smoothstep(near, far, abs(positionView.z)));
+  return Fn((builder) => {   // the fog of the scene it is drawn in, as three gives the GLSL: a board has its own far, and a scene with none gets none
+    const f = builder.scene?.fog, ref = (name, type) => reference(name, type, f);
+    if (f?.isFog) return fog(ref('color', 'color'), smoothstep(ref('near', 'float'), ref('far', 'float'), abs(positionView.z).mul(k)));
+    if (builder.scene && builder.renderer?.isWebGPURenderer) return output;
+    // No scene yet (a probe, a test). The near and far stay plain numbers: a number times a node, worked out at build time, folds to nothing.
+    return fog(color, smoothstep(FOG.near / k, FOG.far / k, abs(positionView.z)));
+  })();
 }
 
 /** One uniform, kept on the game's clock. The GLSL reads an object like TRIP.uTime; a node material cannot point at a plain number, so a
@@ -41,7 +45,7 @@ export const instanced = (builder) => (builder.object?.isInstancedMesh === true 
 export const placed = (bend, builder) => { const p = bend(positionGeometry, normalGeometry), M = instanced(builder); return M ? M.mul(p) : p; };
 /** A bent spot and the copy's matrix in one node, for a material's positionNode: the spot is placed where its copy stands, so a bird drawn
  *  many times over stands in the right place. The caller writes the whole chain, so the shader has one place for it. */
-export const placedFn = (bend) => Fn((builder) => { const p = bend(), M = instanced(builder); return M ? M.mul(p) : p; })();
+export const placedFn = (bend) => Fn((builder) => { const M = instanced(builder), p = bend(M); return M ? M.mul(p) : p; })();
 /** The same for a normal, ready for a material's normalNode: bent in the shape's own space, turned by the copy's matrix, and then seen from the
  *  camera, which is how three reads a normalNode. Left in the shape's space, a thing would be lit from a side that swings with the camera. A
  *  sheet seen from behind is turned round, as the GLSL does. */

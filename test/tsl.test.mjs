@@ -481,3 +481,26 @@ test('guests right in front of the camera thin out on a plain material too', asy
   assert.equal(thin(mat), mat);
   assert.ok(mat.maskNode?.isNode, 'a plain material is given the mask, which three copies on to its node twin');
 });
+
+test('two pictures that hold the same texture stay two, so a later race gets its own glow', async () => {
+  const { picture } = await import('../src/render/tsl/post.js'), { MeshBasicNodeMaterial } = await import('three/webgpu'), { uv, vec4 } = await import('three/tsl');
+  const a = picture(), b = picture(), same = new THREE.Texture(); a.value = b.value = same;
+  const m = new MeshBasicNodeMaterial(); m.fragmentNode = vec4(a.node.sample(uv()).rgb.add(b.node.sample(uv().mul(0.5)).rgb).add(a.node.sample(uv().mul(0.3)).rgb), 1);
+  const r = glslOf(m, { geometry: new THREE.PlaneGeometry(2, 2) }); assert.ok(r.ok, r.error);
+  assert.equal((r.code.match(/uniform[^;]*sampler2D/g) ?? []).length, 2, 'each picture keeps a place of its own in the shader, however often it is read');
+});
+
+test('a light is read again for every view, so each player of a split screen has the light of their own place', async () => {
+  await import('../src/render/tsl/lit.js'); const { DirectionalLightNode, HemisphereLightNode, NodeFrame } = await import('three/webgpu');
+  for (const [Node, light] of [[DirectionalLightNode, new THREE.DirectionalLight('#ffffff', 2)], [HemisphereLightNode, new THREE.HemisphereLight('#ffffff', '#000000', 2)]]) {
+    const n = new Node(light), f = new NodeFrame(); f.update(); f.renderId = 1; f.updateNode(n); assert.equal(n.colorNode.value.r, 2);
+    light.intensity = 0.5; f.renderId = 2; f.updateNode(n); assert.equal(n.colorNode.value.r, 0.5, 'the second view of the same frame');
+  }
+});
+
+test('a sculpture keeps the glow of its parts, beats its wings, and takes the haze of the scene it stands in', async () => {
+  const { door } = await phase3(), { Sculpt, K } = await import('../src/render/wonders/kit.js');
+  const S = new Sculpt(); S.ball(1, [0, 0, 0], K.wing, { glow: 0.8 }); const g = S.mesh(door.wonder(1)).geometry, m = door.wonder(1);
+  assert.ok(m.positionNode, 'wings, tentacles and what bobs move in the vertex stage'); assert.ok(door.veil(1).positionNode && door.veil(3).positionNode, 'an aurora waves and a whirl leans'); assert.equal(door.veil(0).positionNode, null);
+  const r = glslOf(m, { geometry: g }); assert.ok(r.ok, r.error); assert.match(r.code, /vK\.w/, 'the glow each part was given is read');
+});
