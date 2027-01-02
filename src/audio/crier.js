@@ -1,5 +1,6 @@
 // Barnaby Bellows, the town crier: the one voice that says the names players give their birds. Nobody could record those, so VoxForge Studio makes his lines on this computer while a race is still being run (voxforge.mjs).
 //   Without the studio he is not there at all. He never talks over anybody, and nobody has to wait for him: a line that is late is left out.
+import { askVoice } from '../ai/home.js';
 export const CRIER = 'arena_shoutcaster', PATIENCE = 7;
 export const CRIES = {
   won: ['{a} wins it! Somebody hold my bell!', 'Hear ye, hear ye! {a} takes the race!', 'It is {a}! {a}, by a beak!', 'First across the line, {a}! I felt the breeze from here!', '{a} has done it! Ring everything that rings!'],
@@ -18,7 +19,7 @@ export function cryFor(order, { party = false, turn = 0 } = {}) {
   if (top[0].human < 0) return pick('beaten', top[0].name, us.reduce((a, b) => (a.rank <= b.rank ? a : b)).name) ?? pick('won', top[0].name); const two = order.find((r) => r.rank === 2); return (two?.human >= 0 && pick('second', top[0].name, two.name)) || pick('won', top[0].name);
 }
 const H = { 'x-tony-squawk': 'voice' };
-export function createCrier(audio, { on = () => true, seek = on, ask = (o) => fetch('/voice', o) } = {}) {
+export function createCrier(audio, { on = () => true, seek = on, ask = askVoice } = {}) {
   let state = 'ask', next = 0, wait = null, turn = Math.floor(Math.random() * 60), at = 0; const loud = () => [...(audio.lips?.values() ?? [])].some((l) => l.on), ready = () => state === 'on' && on() && audio.spoken !== false && !!audio.ctx;
   const look = () => { state = 'asked'; Promise.resolve().then(() => ask({ headers: H })).then((r) => (r.ok ? r.json() : { state: 'none' })).catch(() => ({ state: 'none' })).then((o) => { state = o.state === 'on' ? 'on' : o.state === 'waking' ? 'ask' : 'none'; next = at + 3; }); };
   const make = async (text) => { try { const r = await ask({ method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ speaker: CRIER, text, emotion: 'excited' }) }); return r.ok ? await audio.ctx.decodeAudioData(await r.arrayBuffer()) : null; } catch { return null; } };

@@ -7,16 +7,16 @@ import { LONGEST, personal, plain, sorted, sorting, spokenOf, telling, typed, gr
 import { offline } from './offline.js';
 import { gossip } from './ties.js';
 import { createKeys } from '../ui/keys.js';
-import { LOCAL_DESKTOP } from '../ui/phone.js';
+import { AI_HERE, askChat } from '../ai/home.js';
 
 const H = { 'x-tony-squawk': 'chat' }, LATE = 10000, big = (n) => `${(n / 1e9).toFixed(1)} GB`;
 /** The way to the model. Only the computer that runs the game has one; anywhere else state stays 'never'. */
-export function createTalk({ on = () => true, call = (o) => fetch('/chat', o) } = {}) {
+export function createTalk({ on = () => true, call = askChat } = {}) {
   let info = { state: 'never', got: 0, size: 0 }, at = 0, next = 0, busy = false, seen = false;
-  const send = async (o, signal) => { const r = await call(o ? { method: 'POST', signal, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(o) } : { headers: H }); if (!r.ok) throw new Error('no'); return r.json(); }, look = (o) => { if (!LOCAL_DESKTOP || busy) return; busy = true; seen = true; Promise.resolve().then(() => send(o)).then((q) => { if (q?.state) info = q; }).catch(() => { info = { ...info, state: 'never' }; }).finally(() => { busy = false; }); };
+  const send = async (o, signal) => { const r = await call(o ? { method: 'POST', signal, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(o) } : { headers: H }); if (!r.ok) throw new Error('no'); return r.json(); }, look = (o) => { if (!AI_HERE || busy) return; busy = true; seen = true; Promise.resolve().then(() => send(o)).then((q) => { if (q?.state) info = q; }).catch(() => { info = { ...info, state: 'never' }; }).finally(() => { busy = false; }); };
   return {
-    get info() { return info; }, get ready() { return LOCAL_DESKTOP && on() && ['ready', 'on'].includes(info.state); }, look: () => look(), get: () => look({ do: 'get' }), upgrade: () => look({ do: 'upgrade' }), cancel: () => look({ do: 'cancel' }), remove: () => look({ do: 'remove' }), wake: () => { if (LOCAL_DESKTOP && on() && ['ready', 'on'].includes(info.state)) send({ do: 'wake' }).then(() => look()).catch(() => {}); },
-    tick(dt, open) { if (!LOCAL_DESKTOP) return; at += dt; if (!seen || ((open || info.state === 'getting') && at >= next)) { next = at + 1; look(); } },
+    get info() { return info; }, get ready() { return AI_HERE && on() && ['ready', 'on'].includes(info.state); }, look: () => look(), get: () => look({ do: 'get' }), upgrade: () => look({ do: 'upgrade' }), cancel: () => look({ do: 'cancel' }), remove: () => look({ do: 'remove' }), wake: () => { if (AI_HERE && on() && ['ready', 'on'].includes(info.state)) send({ do: 'wake' }).then(() => look()).catch(() => {}); },
+    tick(dt, open) { if (!AI_HERE) return; at += dt; if (!seen || ((open || info.state === 'getting') && at >= next)) { next = at + 1; look(); } },
     /** The model's words, or null when it has none in time. */
     async ask(o, ms = LATE) {
       if (!on() || !['ready', 'on'].includes(info.state) || ms <= 0) return null;
@@ -40,6 +40,14 @@ export async function converseWith(talk, save, q, key, me, text, o = {}, sim = n
   Bonds.remember(q, key, text, reply ?? R.line.text, own); return Bonds.replyTo(save, q, key, R, reply, o);
 }
 
+/** The same box on the web version, where the browser runs the model (src/ai). Which sizes there are depends on the device. */
+export function webWords(I, ready, esc) {
+  const why = I.why ? `${esc(I.why)} ` : '', more = I.upgrade ? `<button type="button" data-t="upgrade">Get ${I.next} - ${big(I.upgrade)}</button>` : '';
+  if (I.state === 'getting') return `<span>Downloading: ${Math.floor(I.got * 100)}%. Until then the birds use their written answers.</span><button type="button" data-t="cancel">Stop</button>`;
+  if (I.state === 'slow') return `<span>${why}The birds use their written answers.</span>${more}`;
+  if (I.state === 'none') return `<span>${why}Birds can answer in their own words with a language model. It is fetched once, runs in this browser, and nothing you type leaves it.${I.short ? ' This device has little memory, so the game may get slower.' : ''}</span><button type="button" data-t="get">Get ${I.name} - ${big(I.size)}</button>${more}`;
+  return `<span>${why}${ready ? (I.state === 'on' ? `The ${I.name} model is on. It can make mistakes.` : `The ${I.name} model is starting. Until then the birds use their written answers.`) : 'Answers in their own words are switched off in the options.'}</span>${ready ? more : ''}`;
+}
 /** The box. It sits right above the words of the talk, and is only there while somebody is typing. send(text or null). */
 export function createBox(talk, { esc }) {
   const el = document.body.appendChild(Object.assign(document.createElement('form'), { id: 'typing', hidden: true, autocomplete: 'off' })); const keys = createKeys({ esc }); let who = null, send = null, was = '', byHand = false, tight = false, z = 1, pane = '';
@@ -47,7 +55,7 @@ export function createBox(talk, { esc }) {
   const input = el.querySelector('input'), label = el.querySelector('label'), how = el.querySelector('.how'), done = (t) => { const f = send; send = null; f?.(t); };
   el.addEventListener('submit', (e) => { e.preventDefault(); const t = typed(input.value); if (t) done(t); }); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.isTrusted && !e.repeat) { byHand = true; keys.shut(); }   /* somebody types on a real keyboard after all */ if (e.key === 'Escape') { e.preventDefault(); done(null); } }); el.addEventListener('keyup', (e) => e.stopPropagation());
   el.addEventListener('click', (e) => { const k = e.target.dataset?.t; if (k === 'no') done(null); else if (['get', 'upgrade', 'cancel'].includes(k)) { talk[k](); input.focus(); } });
-  const words = (own) => { const I = talk.info, upgrade = I.upgrade ? `<button type="button" data-t="upgrade">Get 4B - ${big(I.upgrade)}</button>` : ''; if (!LOCAL_DESKTOP || !own || I.state === 'never') return ''; if (I.state === 'getting') return `<span>Downloading: ${Math.floor(I.got * 100)}%. Until then the birds use their written answers.</span><button type="button" data-t="cancel">Stop</button>`; if (I.state === 'none') return `<span>${I.why ? `${esc(I.why)} ` : ''}Built-in replies work offline. For more variety choose a local model. 4B uses more memory.${I.short ? ' This computer has little memory, so the game may get slower.' : ''}</span><button type="button" data-t="get">${I.large ? 'Get 4B' : 'Get 2B'} - ${big(I.size)}</button>${upgrade}`; return `<span>${I.why ? esc(I.why) : talk.ready ? (I.large ? 'The larger 4B model is on. Replies can still be wrong.' : '2B is on. The 4B model uses more memory. Both can make mistakes.') : 'Answers in their own words are switched off in the options.'}</span>${talk.ready ? upgrade : ''}`; };
+  const words = (own) => { const I = talk.info; if (I.web) return AI_HERE && own && I.state !== 'never' ? webWords(I, talk.ready, esc) : ''; const upgrade = I.upgrade ? `<button type="button" data-t="upgrade">Get 4B - ${big(I.upgrade)}</button>` : ''; if (!AI_HERE || !own || I.state === 'never') return ''; if (I.state === 'getting') return `<span>Downloading: ${Math.floor(I.got * 100)}%. Until then the birds use their written answers.</span><button type="button" data-t="cancel">Stop</button>`; if (I.state === 'none') return `<span>${I.why ? `${esc(I.why)} ` : ''}Built-in replies work offline. For more variety choose a local model. 4B uses more memory.${I.short ? ' This computer has little memory, so the game may get slower.' : ''}</span><button type="button" data-t="get">${I.large ? 'Get 4B' : 'Get 2B'} - ${big(I.size)}</button>${upgrade}`; return `<span>${I.why ? esc(I.why) : talk.ready ? (I.large ? 'The larger 4B model is on. Replies can still be wrong.' : '2B is on. The 4B model uses more memory. Both can make mistakes.') : 'Answers in their own words are switched off in the options.'}</span>${talk.ready ? upgrade : ''}`; };
   return {
     /** The keys on the screen, for a player with a controller. p: what the controller does. pad: its id, or null without one. They step aside for a real keyboard and come back at the next press. */
     pad(p, id, dt) {

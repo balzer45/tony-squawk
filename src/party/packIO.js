@@ -119,7 +119,7 @@ export function formatDuration(sec) {
 }
 
 /** Summarizes the VoxForge voice setup UI so unchanged polls never redraw the card and text-only updates never rebuild buttons. */
-export function voiceUiState({ studioState, voiceOk = null, voiceReason = '', voiceSetup, baked = 0 }) {
+export function voiceUiState({ studioState, voiceOk = null, voiceReason = '', voiceSetup, baked = 0, web = false }) {
   const busy = ['downloading', 'installing', 'starting'].includes(voiceSetup?.status);
   const voiceBad = studioState === 'on' && voiceOk === false;
   const needsVoices = !busy && (studioState === 'none' || voiceBad);
@@ -135,26 +135,28 @@ export function voiceUiState({ studioState, voiceOk = null, voiceReason = '', vo
     if (elapsed > 0) metaParts.push(`Elapsed ${formatDuration(elapsed)}`);
     if (eta != null) metaParts.push(eta <= 5 ? 'Almost done…' : `~${formatDuration(eta)} left`);
   } else if (studioState === 'checking') {
-    metaParts.push('Checking local voice server…');
+    metaParts.push(web ? 'Looking for the voices…' : 'Checking local voice server…');
   } else if (studioState === 'waking') {
-    metaParts.push('Starting local voice server…');
+    metaParts.push(web ? 'Starting the voices…' : 'Starting local voice server…');
   }
   const meta = metaParts.join(' · ');
   const detail = busy ? String(voiceSetup?.detail ?? '') : '';
   const logs = Array.isArray(voiceSetup?.logs) ? voiceSetup.logs : [];
   const note = busy
-    ? (voiceSetup?.step || 'Setting up VoxForge Studio…')
+    ? (voiceSetup?.step || (web ? 'Fetching the voices…' : 'Setting up VoxForge Studio…'))
     : baked
       ? `Pre-voiced pack ready (${baked} audio clips) — questions pre-buffer during play.`
       : studioState === 'checking'
         ? 'Verifying Kokoro realtime voice AI…'
         : studioState === 'waking'
-          ? 'Starting VoxForge Studio & verifying voice AI…'
+          ? (web ? 'Starting the voices…' : 'Starting VoxForge Studio & verifying voice AI…')
           : studioState === 'on' && voiceOk !== false
             ? 'Voice AI verified (Kokoro realtime) — upcoming questions pre-buffer in the background.'
             : voiceBad
               ? (voiceReason || 'VoxForge Studio is running, but the Kokoro realtime voice AI model is missing.')
-              : 'Install VoxForge Studio (Kokoro voice AI) with "Download voices" for live AI voicing, or pre-voice offline with node tools/kingdom-pack.mjs (babbles otherwise).';
+              : web
+                ? (voiceReason || 'Press "Download voices" (92 MB, once) and the host reads your own questions aloud. They are kept in this browser. Until then he babbles.')
+                : 'Install VoxForge Studio (Kokoro voice AI) with "Download voices" for live AI voicing, or pre-voice offline with node tools/kingdom-pack.mjs (babbles otherwise).';
   const error = voiceSetup?.status === 'error' && voiceSetup?.error
     ? voiceSetup.error
     : voiceBad
