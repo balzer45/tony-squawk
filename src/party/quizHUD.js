@@ -38,7 +38,7 @@ function introHUD(H, s, w, h, u) {
   for (let i = 0; i < C; i++) { g.fillStyle = i === s.nth ? GOLD : i < s.nth ? '#ff8ad0' : '#ffffff40'; g.beginPath(); g.arc(w / 2 + (i - (C - 1) / 2) * 26 * u, bar / 2, (i === s.nth ? 8 : 5.5) * u, 0, 7); g.fill(); } g.globalAlpha = 0.75; H.text(s.nth + 1 < C ? 'Any button: next subject' : 'Any button: start', w - 22 * u, h - bar * 0.34, 17 * u, { align: 'right' }); g.globalAlpha = 1;
 }
 export function quizHUD(H, ses, w, h, u) {
-  const g = H.g, s = ses.sim, st = s.stage, T = (t, x, y, z, o) => H.text(t, x, y, z, o), n = s.birds.length; if (s.phase === 'countdown') return; g.textBaseline = 'alphabetic'; if (presenting(s)) return introHUD(H, s, w, h, u);
+  ses.tiles = null; const g = H.g, s = ses.sim, st = s.stage, tappable = (L) => { if (H.glass) ses.tiles = L.map(([x, y, w, h], k) => ({ b: 'SXTC'[k], x, y, w, h })); }, /* on a touch screen the answers themselves are the buttons */ T = (t, x, y, z, o) => H.text(t, x, y, z, o), n = s.birds.length; if (s.phase === 'countdown') return; g.textBaseline = 'alphabetic'; if (presenting(s)) return introHUD(H, s, w, h, u);
   // everybody's money, under their bird
   const cw = Math.min(200 * u, (w - 24 * u) / n - 8 * u), x0 = w / 2 - ((cw + 8 * u) * n - 8 * u) / 2, cy = h - 70 * u, best = Math.max(...s.birds.map((b) => b.score));
   s.birds.forEach((b, i) => {
@@ -64,8 +64,8 @@ export function quizHUD(H, ses, w, h, u) {
   const q = s.q; if (!q) return; const bet = st === 'wager' || st === 'stakes';
   box(g, X, Y, W, B, 24 * u, 'rgba(42,13,63,.96)', s.who >= 0 ? s.birds[s.who].color : st === 'open' ? MINT : PLUM, 6 * u); heading(g, q.cat, w / 2, Y + 12 * u, W - (q.twice ? 440 : 300) * u, 50 * u, u, '#ffc9e3'); if (q.sub) words(g, q.sub, w / 2, Y + 79 * u, W * 0.88, 26 * u, 22 * u, '#e9c8f5'); if (q.v) T(q.twice ? `Wager ${(s.birds[s.turn].stake || 0).toLocaleString('en-US')}` : q.v, X + W - 24 * u, Y + 48 * u, 28 * u, { align: 'right', color: GOLD });
   const shown = bet || st === 'answer' || st === 'last' || st === 'each' || st === 'tell' || st === 'no'; words(g, bet ? (st === 'wager' ? `${s.birds[s.turn].name}, how much do you dare?` : `The subject: ${q.cat}. How much do you dare?`) : q.q, w / 2, shown ? Y + (q.sub ? (94 * u + B * 0.47) / 2 : B * 0.29) : Y + B * 0.55, W - 90 * u, shown ? (q.sub ? B * 0.47 - 96 * u : B * 0.25) : B * 0.54, (shown ? 42 : 56) * u, CREAM);
-  if (bet) four(g, X + W * 0.06, Y + B * 0.48, W * 0.88, B * 0.49, u, (st === 'wager' ? s.menu : stakes({ score: 0 }, 1000)).map(([t, v]) => [st === 'wager' ? `${t}: ${v.toLocaleString('en-US')}` : t, '']));
-  else if (shown) four(g, X + W * 0.06, Y + B * 0.48, W * 0.88, B * 0.49, u, q.four.map((t, k) => [t, st === 'tell' && k === q.ok ? 'right' : s.shut.includes(k) ? (st === 'no' && k === s.shut.at(-1) ? 'wrong' : 'shut') : st === 'tell' ? 'shut' : '']));
+  if (bet) tappable(four(g, X + W * 0.06, Y + B * 0.48, W * 0.88, B * 0.49, u, (st === 'wager' ? s.menu : stakes({ score: 0 }, 1000)).map(([t, v]) => [st === 'wager' ? `${t}: ${v.toLocaleString('en-US')}` : t, ''])));
+  else if (shown) tappable(four(g, X + W * 0.06, Y + B * 0.48, W * 0.88, B * 0.49, u, q.four.map((t, k) => [t, st === 'tell' && k === q.ok ? 'right' : s.shut.includes(k) ? (st === 'no' && k === s.shut.at(-1) ? 'wrong' : 'shut') : st === 'tell' ? 'shut' : ''])));
   if (st === 'read' && s.left < 1.8) for (const [i, k] of TICKS.entries()) { g.fillStyle = s.left <= k ? GOLD : PLUM; g.beginPath(); g.arc(w / 2 + (i - 1) * 46 * u, Y + B * 0.9, 14 * u, 0, 7); g.fill(); }
   if (st === 'open') { const p = 1 + Math.sin(s.time * 9) * 0.04; words(g, s.birds.some((b) => b.human > 3) ? 'Hit your buzzer!' : 'Any button!', w / 2, Y + B * 0.9, W * 0.5, 40 * u, 30 * u * p, MINT); } if (st !== 'tell' && st !== 'no') clock(g, X, Y + B + 8 * u, W, u, s);
 }
