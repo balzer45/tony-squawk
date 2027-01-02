@@ -3,7 +3,7 @@
 // migration. The tiles are one stack of pictures, and a spot reads the picture its own kind names: in GLSL a sampler2DArray read with a
 // layer, here texture(array, place, layer), the same read the same way.
 //   aKind: which tile a corner (or a copy) is made of, a number from KIND, unless the whole thing is one kind.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, length, select, attribute, varying, positionWorld, positionLocal, normalWorld, positionView, cameraPosition, cameraProjectionMatrix, modelViewMatrix, texture, screenCoordinate, Discard, normalView, mat3, uniform, uniformArray, dot, atan, sin, sqrt, pow, normalize } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, length, select, attribute, varying, positionWorld, positionLocal, normalWorld, positionView, cameraPosition, cameraProjectionMatrix, modelViewMatrix, texture, screenCoordinate, Discard, normalView, mat3, uniform, uniformArray, dot, atan, sin, sqrt, pow, normalize, cameraViewMatrix, normalViewGeometry } from 'three/tsl';
 import { MeshStandardNodeMaterial, MeshBasicNodeMaterial, BackSide } from 'three/webgpu';
 import { shineNode } from './lit.js';
 import * as THREE from 'three';
@@ -23,7 +23,7 @@ export const FROST = uniform(0, 'float'), NIGHT = uniform(0, 'float'), CAST = { 
 /** The two noises the tiles use: a hash and a smooth value noise, laid the way the tile pictures are, so the sun, the rain and the years
  *  land on a wall in the same places. */
 const rh = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
-const rn = Fn(([p]) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(rh(i), rh(i.add(vec2(1, 0))), s.x), mix(rh(i.add(vec2(0, 1))), rh(i.add(1, 1)), s.x), s.y); });
+const rn = Fn(([p]) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(rh(i), rh(i.add(vec2(1, 0))), s.x), mix(rh(i.add(vec2(0, 1))), rh(i.add(vec2(1, 1))), s.x), s.y); });
 
 /** One tile read, and the axes it was laid on. Returns the tile (shade, slope across, slope up, gloss and joint as the picture packs them)
  *  and the two directions the surface runs in, so the bump follows it. The GLSL is the whole of real()'s color_fragment block. */
@@ -116,7 +116,7 @@ export function realMaterial({ kind = null, round = false, frost = 1, part = fal
     // Leaves close to the eye thin out, as the GLSL's discard does: thinning() adds its own discard to this stage.
     if (part) thinning(); const k = vK.add(0.5).toInt(); return colourOf(vAt, vUp, k, positionView, part, frost); })();
   m.roughnessNode = Fn(() => { const k = vK.add(0.5).toInt(); return glossOf(vAt, vUp, k); })();
-  m.normalNode = Fn(() => { const k = vK.add(0.5).toInt(); return normalOf(vAt, vUp, k); })();
+  m.normalNode = Fn(() => { const k = vK.add(0.5).toInt(); return cameraViewMatrix.transformDirection(normalOf(vAt, vUp, k)); })();   // three reads a normalNode as seen from the camera
   m.emissiveNode = Fn(() => { const k = vK.add(0.5).toInt(); return windowGlow(vAt, k); })();
   m.userData.anisoTex = TILES.array;
   return shineNode(m);
@@ -133,14 +133,12 @@ export function skyMaterial(sun, nowU, nightU) {
   const sync = () => { if (nowU) N2.value = nowU.value; if (nightU) NIT.value = nightU.value; };
   const vD = varying(positionLocal, 'vD'), uSun = uniform(sun, 'vec3');
   const h = Fn(([p0]) => { const p = fract(p0.mul(vec2(0.1031, 0.1030))).toVar(); p.addAssign(dot(p, p.yx.add(33.33))); return fract(p.x.add(p.y).mul(p.x)); });
-  const n = Fn(([p]) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(h(i), h(i.add(vec2(1, 0))), s.x), mix(h(i.add(vec2(0, 1))), h(i.add(1, 1)), s.x), s.y); });
+  const n = Fn(([p]) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(h(i), h(i.add(vec2(1, 0))), s.x), mix(h(i.add(vec2(0, 1))), h(i.add(vec2(1, 1))), s.x), s.y); });
   const f = Fn(([p0]) => { const p = p0.toVar(), s = float(0).toVar(), a = float(0.5).toVar(); for (let i = 0; i < 6; i++) { s.addAssign(a.mul(n(p))); p.assign(n(vec2(0)).mul(0).add(n(p.mul(vec2(1.6))))); a.mulAssign(0.5); } return s; });
   void f;
   const fbm6 = Fn(([p0]) => { const p = p0.toVar(), s = float(0).toVar(), a = float(0.5).toVar(); for (let i = 0; i < 6; i++) { s.addAssign(a.mul(n(p))); p.assign(vec2(p.x.mul(1.6).add(p.y.mul(1.2)), p.x.mul(-1.2).add(p.y.mul(1.6))).add(7.3)); a.mulAssign(0.5); } return s; });
   m.vertexNode = Fn(() => { const q = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(positionLocal, 1))); return vec4(q.x, q.y, q.w, q.w); })();
   m.colorNode = Fn(() => {
-    // Leaves close to the eye thin out, as the GLSL's discard does: thinning() adds its own discard to this stage.
-    if (part) thinning();
     const v = normalize(vD), up = max(v.y, 0).toVar(), s = max(dot(v, uSun), 0);
     const c = mix(vec3(0.50, 0.66, 0.84), vec3(0.085, 0.235, 0.56), float(1).sub(pow(2.7182818, up.mul(-3.4)))).toVar();
     c.assign(mix(c, vec3(0.80, 0.83, 0.86), pow(2.7182818, up.mul(-11)).mul(0.62)));
@@ -154,13 +152,13 @@ export function skyMaterial(sun, nowU, nightU) {
       c.assign(mix(c, lit.add(vec3(1, 0.8, 0.55).mul(pow(s, 10).mul(0.25))), k.mul(0.82)));
     });
     c.assign(mix(c, vec3(9, 8, 6.4), smoothstep(0.99955, 0.99982, dot(v, uSun))));
-    If(v.y.lessThan(0), () => { c.assign(mix(c, vec3(0.52, 0.55, 0.56), smoothstep(0, -0.06, v.y))); });
+    If(v.y.lessThan(0), () => { c.assign(mix(c, vec3(0.52, 0.55, 0.56), float(1).sub(smoothstep(-0.06, 0, v.y)))); });
     If(NIT.greaterThan(0.004), () => {
       const low = pow(2.7182818, up.mul(-5)), k = mix(vec3(0.006, 0.010, 0.030), vec3(0.050, 0.042, 0.075), low).add(vec3(0.09, 0.045, 0.02).mul(pow(2.7182818, up.mul(-16)))).toVar();
       const g = v.y.greaterThan(0.02).select(v.xz.div(v.y.add(0.35)).mul(46), vec2(0)), i = floor(g), f2 = fract(g).sub(0.5), rr = h(i), tw = float(0.7).add(sin(N2.mul(2).add(rr.mul(60))).mul(0.3)), o = vec2(h(i.add(7.1)), h(i.add(3.7))).mul(0.6).sub(0.3);
-      k.addAssign(vec3(0.9, 0.95, 1).mul(step(0.86, rr)).mul(smoothstep(0.11, 0.0, length(f2.sub(o)))).mul(tw).mul(rr.sub(0.8)).mul(6).mul(smoothstep(0.02, 0.25, v.y)));
-      const mm = dot(v, uSun); k.addAssign(vec3(0.95, 0.97, 1).mul(1.5).mul(smoothstep(0.99935, 0.99955, mm)).mul(n(v.xy.mul(190)).mul(0.25).add(0.75))).add(vec3(0.12, 0.15, 0.22).mul(pow(max(mm, 0), 180).mul(0.8)));
-      const dusk = NIT.mul(float(1).sub(NIT)).mul(4); c.assign(mix(c, k, NIT)).addAssign(vec3(0.62, 0.23, 0.10).mul(dusk).mul(0.5).mul(pow(2.7182818, up.mul(-4))).mul(pow(s, 2).mul(0.6).add(0.4)));
+      k.addAssign(vec3(0.9, 0.95, 1).mul(step(0.86, rr)).mul(float(1).sub(smoothstep(0, 0.11, length(f2.sub(o))))).mul(tw).mul(rr.sub(0.8)).mul(6).mul(smoothstep(0.02, 0.25, v.y)));
+      const mm = dot(v, uSun); k.addAssign(vec3(0.95, 0.97, 1).mul(1.5).mul(smoothstep(0.99935, 0.99955, mm)).mul(n(v.xy.mul(190)).mul(0.25).add(0.75)).add(vec3(0.12, 0.15, 0.22).mul(pow(max(mm, 0), 180).mul(0.8))));
+      const dusk = NIT.mul(float(1).sub(NIT)).mul(4); c.assign(mix(c, k, NIT)); c.addAssign(vec3(0.62, 0.23, 0.10).mul(dusk).mul(0.5).mul(pow(2.7182818, up.mul(-4))).mul(pow(s, 2).mul(0.6).add(0.4)));
     });
     return vec4(c, 1);
   })();
@@ -171,8 +169,8 @@ export function skyMaterial(sun, nowU, nightU) {
 /** A leaf: a card with real gaps in it, its picture's own light, and the leaves right in front of the camera thinned out. The GLSL is
  *  resort/foliage.js's realKit() leaf material; `map` is the four-leaf sheet, `part` true for the small things that thin before the eye. */
 export function leafMaterial(map, { part = true } = {}) {
-  const m = new MeshStandardNodeMaterial({ side: 2, vertexColors: true, roughness: 0.78, alphaTest: 0.42 });
-  const c = varying(attribute('color', 'vec3'), 'vColor'), at = texture(map, uv()), n = normalView;
+  const m = new MeshStandardNodeMaterial({ side: 2, roughness: 0.78, alphaTest: 0.42 });   // no vertexColors: the card reads its color itself
+  const c = varying(attribute('color', 'vec3'), 'vColor'), at = texture(map, uv());
   m.colorNode = Fn(() => {
     // Leaves close to the eye thin out, as the GLSL's discard does: thinning() adds its own discard to this stage.
     if (part) thinning();
@@ -180,11 +178,10 @@ export function leafMaterial(map, { part = true } = {}) {
     const tw = at, rgb = tw.rgb.div(max(tw.a, 0.25));
     return vec4(c.mul(rgb).mul(1.75), tw.a);
   })();
-  m.opacityNode = at.a;
+  m.normalNode = normalViewGeometry;   // a leaf is lit the same from both sides, as in the GLSL. No opacityNode: three would multiply the picture's own see-through part in twice, and half the leaves would fall
 
   m.userData.leaf = true;
   m.userData.anisoTex = map;
-  void n;
   return m;
 }
 

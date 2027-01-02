@@ -52,7 +52,7 @@ const dressed = (list) => { if (!yule()) return list; const b = new THREE.Box3()
 function hills(s, scene) {
   const I = s.isle, n = SIDE + 1, chunk = 20, col = new THREE.Color(), tmp = new THREE.Color(), H = (i, j) => I.H[clamp(i, 0, SIDE) * n + clamp(j, 0, SIDE)];
   const road = new THREE.DataTexture(Uint8Array.from(I.near, (v) => (v / 30) * 255), Math.sqrt(I.near.length), Math.sqrt(I.near.length), THREE.RedFormat); road.minFilter = road.magFilter = THREE.LinearFilter; road.needsUpdate = true;
-  const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 3 }), 'isle', {
+  const m = TSL.usable() ? TSL.isleGround(road, { half: HALF, cells: Math.sqrt(I.near.length), edge: ROAD }) : patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 3 }), 'isle', {
     uniforms: { uRoad: { value: road } }, vertHead: 'attribute float aBloom; varying vec3 vW; varying float vB;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz; vB=aBloom;', fragHead: 'varying vec3 vW; varying float vB; uniform sampler2D uRoad;',
     // Contour bands, daisies in the meadows, and roads striped like a 1974 tour bus. The road texture holds the distance to the nearest road, so its edges stay sharp.
     frag: /* glsl */`

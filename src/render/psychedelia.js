@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { Q, samples, tune } from './quality.js';
 import { Finish, Surroundings, settle, shine, tasteOf } from './finish.js';
 import { SKIN_GROUND, SKIN_LIB, SKIN_POST, SKIN_PROP, SKIN_SKY, SKIN_TRACK } from './skins.js';
-import { usable, trackNode, groundNode, propNode, plumageNode, skyFor, repaint, setSceneLook, advance, worldWeather, trail, uniformOf } from './tsl/index.js';
+import { usable, trackNode, groundNode, propNode, flameNode, plumageNode, skyFor, repaint, setSceneLook, advance, worldWeather, trail, uniformOf } from './tsl/index.js';
 
 const linear = (c) => { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); };
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn. */
@@ -244,6 +244,7 @@ export function propMaterial(shift, scale = 0.35, glowAmt = 0.25) {
 
 /** Living fire: a lathe whose edge is eaten away by rising noise. H is its height. Slow enough never to flicker. */
 export function flameMaterial(H) {
+  if (usable()) return flameNode(H);   // the node twin of the fire below
   return patch(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), `flame${H}`, {
     vertHead: 'uniform float uTime; varying vec3 vL; varying float vId;', vert: `vL=position; vId=0.; \n#ifdef USE_INSTANCING\n vId=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);\n#endif
       float k=position.y/${H.toFixed(1)}; transformed.x+=k*k*${(H * 0.16).toFixed(2)}*sin(uTime*1.1+vId*30.+k*3.); transformed.z+=k*k*${(H * 0.12).toFixed(2)}*cos(uTime*.9+vId*20.+k*2.5);`,

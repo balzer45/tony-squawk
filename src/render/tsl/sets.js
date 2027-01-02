@@ -2,7 +2,7 @@
 // the rain and the shadow under a car (motor/motorSet.js, photo.js), the venue ground from a car (motor/land.js), and the bouncing crowd of
 // the arena (party/arenaSet.js). Phase 3 of the WebGPU migration.
 // Every number is the GLSL's. Anything that can come between the camera and the path thins out, as the GLSL's hashed pixels do.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, select, attribute, varying, positionWorld, positionView, positionLocal, cameraPosition, cameraProjectionMatrix, modelViewMatrix, referenceAttribute, uniform, uv, texture, Discard, normalize, dot, pow, fwidth, screenCoordinate, screenSize, exp, cross } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, select, attribute, varying, positionWorld, positionView, positionLocal, cameraPosition, cameraProjectionMatrix, modelViewMatrix, referenceAttribute, uniform, uv, texture, Discard, normalize, dot, pow, fwidth, screenCoordinate, screenSize, exp, cross, positionGeometry } from 'three/tsl';
 import { MeshStandardNodeMaterial, MeshBasicNodeMaterial, PointsNodeMaterial, LineBasicNodeMaterial, SpriteNodeMaterial, BackSide } from 'three/webgpu';
 import * as THREE from 'three';
 import { dither, cut, noise, lin, lookIn, TRIP } from './ink.js';
@@ -16,7 +16,7 @@ export const PANE = uniform(1, 'float');
 export function groundMaterial(how = 'grass', white = false) {
   const m = new MeshStandardNodeMaterial({ roughness: 0.92, side: 2 }), P = varying(positionWorld, 'vW').xz;
   const gh = Fn(([p]) => { const q = fract(p.mul(vec2(0.1031, 0.103))); q.addAssign(dot(q, q.yx.add(33.33))); return fract(q.x.add(q.y).mul(q.x).mul(7)); });
-  const gn = Fn(([p]) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(gh(i), gh(i.add(vec2(1, 0))), s.x), mix(gh(i.add(vec2(0, 1))), gh(i.add(1, 1)), s.x), s.y); });
+  const gn = Fn(([p]) => { const i = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(gh(i), gh(i.add(vec2(1, 0))), s.x), mix(gh(i.add(vec2(0, 1))), gh(i.add(vec2(1, 1))), s.x), s.y); });
   // A layer of soft patches that fades before its own pattern can shimmer.
   const lay = Fn(([p, k, w]) => gn(p.mul(k)).sub(0.5).mul(float(1).sub(smoothstep(0.25, 0.7, w.mul(k)))));
   m.colorNode = Fn(() => {
