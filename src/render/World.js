@@ -224,7 +224,7 @@ function roundPoints() {
 
 /** Free everything a finished scene holds on the GPU, including sign textures and shadow maps. */
 export function disposeScene(scene) {
-  scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material ?? []).forEach((m) => { m.map?.dispose(); if (!lastOfKind(m)) m.dispose(); }); if (o.isInstancedMesh || o.isLight) o.dispose(); });
+  scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material ?? []).forEach((m) => { m.map?.dispose(); if (!lastOfKind(m)) m.dispose(); }); if (o.isInstancedMesh || o.isLight) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); });
 }
 
 export class Particles {

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { fuse } from '../src/render/fuse.js';
 import { thinBird } from '../src/hangout/bricks.js';
+import { disposeScene } from '../src/render/World.js';
 
 const bird = () => {
   const root = new THREE.Group(), neck = new THREE.Group(), red = new THREE.MeshStandardMaterial(), blue = new THREE.MeshStandardMaterial(), S = new THREE.SphereGeometry(1, 8, 6), C = new THREE.CylinderGeometry(1, 1, 1, 8); root.position.set(300, 1, -80); root.rotation.y = 0.7; neck.position.y = 2; neck.scale.set(1, 1.3, 0.8); root.add(neck);
@@ -25,3 +26,6 @@ test('far away the smallest pieces are left off the end', () => {
   thinBird(b, 2, cam); assert.equal(n(), all); thinBird(b, 50, cam); assert.ok(n() < all && n() > 0 && lots[0].m.visible); thinBird(b, 5000, cam); assert.equal(lots[0].m.visible, false); thinBird(b, 2, cam); assert.ok(lots[0].m.visible); assert.equal(n(), all);
 });
 test('without node materials a bird is left as it is', () => { const b = bird(); assert.deepEqual(fuse(b.root), []); for (const o of b.bits) assert.equal(o.layers.mask, 1); });
+test('a place that is left gives back the joints too', () => {
+  const b = bird(), scene = new THREE.Scene(), lots = fuse(b.root, true); let gone = 0; scene.add(b.root); lots[0].m.skeleton.computeBoneTexture(); lots[0].m.skeleton.boneTexture.addEventListener('dispose', () => { gone++; }); disposeScene(scene); assert.equal(gone, 1);
+});

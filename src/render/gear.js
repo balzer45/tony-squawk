@@ -22,15 +22,15 @@ export const gearMaterial = () => {
   };
   m.customProgramCacheKey = () => 'gear'; return m;
 };
-/** Treetops and parasols the camera looks through: what of them hangs between it and its bird is left out. SEE: that bird, from the camera. */
-const SEE = { value: new THREE.Vector3(0, 0, -1) };
-export function seeThrough(o) {
-  if (TSL.usable()) return shine(TSL.seeThrough({ color: '#ffffff', ...o }), 0.5);   // the node twin
+/** Things the camera looks through: what of them is between it and its bird is left out, in a round hole r wide at the bird and w wider at the camera. What the bird stands on stays whole. SEE: that bird, UP: the sky, from the camera. */
+const SEE = { value: new THREE.Vector3(0, 0, -1) }, UP = { value: new THREE.Vector3(0, 1, 0) };
+export function seeThrough(o, r = 1.9, w = 1.7) {
+  if (TSL.usable()) return shine(TSL.seeThrough({ color: '#ffffff', ...o }, r, w), 0.5);   // the node twin
   const m = shine(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, ...o }), 0.5), was = m.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.uSee = SEE; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSee;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 p = -vViewPosition; float t = clamp(dot(p, uSee) / max(dot(uSee, uSee), 0.01), 0.0, 1.0); if (t <= 0.84 && length(p - uSee * t) <= 1.9 + 1.7 * (1.0 - t)) discard; }'); };
-  m.customProgramCacheKey = () => 'see-through'; return m;
+  m.onBeforeCompile = (s, q) => { was?.call(m, s, q); s.uniforms.uSee = SEE; s.uniforms.uUp = UP; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSee, uUp;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n{ vec3 p = -vViewPosition; float t = clamp(dot(p, uSee) / max(dot(uSee, uSee), 0.01), 0.0, 1.0); if (t <= 0.84 && dot(p - uSee, uUp) > -1.7 && length(p - uSee * t) <= ${r.toFixed(2)} + ${w.toFixed(2)} * (1.0 - t)) discard; }`); };
+  m.customProgramCacheKey = () => `see-through/${r}`; return m;
 }
-/** Before one camera looks: where its bird is. */
-export function seeTo(cam, x, y, z) { SEE.value.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (TSL.usable()) TSL.seeing(SEE.value); }
+/** Before one camera looks: where the middle of its bird is, 2 above its feet. */
+export function seeTo(cam, x, y, z) { SEE.value.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); UP.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); if (TSL.usable()) TSL.seeing(SEE.value, UP.value); }
 /** Whether node materials are in use, whose meshes may have joints. */
 export const nodesIn = () => TSL.usable();
