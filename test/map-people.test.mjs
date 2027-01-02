@@ -1,8 +1,9 @@
 // Friends, foes and fellow players on the maps, and the categories of the big map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GROUPS, inGroup, matesOf, onRim, peopleOf } from '../src/hangout/mapPeople.js';
-import { Finder } from '../src/hangout/bigmap.js';
+import { GROUPS, apart, inGroup, matesOf, onRim, peopleOf } from '../src/hangout/mapPeople.js';
+import { Finder, named } from '../src/hangout/bigmap.js';
+import { useWorld, whereAt } from '../src/hangout/city.js';
 import { placesOf } from '../src/hangout/mapPlaces.js';
 import { PLACES } from '../src/hangout/places.js';
 
@@ -43,4 +44,19 @@ test('a nearby friend does not hide the direction of another outside the radar',
   const g = new Proxy({ fillText: (icon, x, y) => marks.push([x, y]) }, { get: (o, k) => o[k] ?? (() => {}) });
   crewOnMap(g, S, S.birds[0], known.map((n) => ({ ...n, foe: false })), 0, 0, 40, 1, 0, [0, 0], (x, y) => [x, y]);
   assert.equal(marks.length, 2);
+});
+test('names on the big map are whole: never cut by the edge, never half under a bar', () => {
+  const S = world(), F = finder(S), b = S.birds[0], M = F.at(b), seen = []; let size = 10; const g = new Proxy({ measureText: (t) => ({ width: t.length * size * 0.55 }) }, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  Object.assign(F.ses, { sim: S, view: S.birds.map((q) => ({ ...q, view: 0 })), settings: {}, hud: { g, text: (t, x, y, s, o = {}) => { size = s; if (t && o.align === 'center') seen.push([t, x, y, s, t.length * s * 0.55 / 2]); } } });
+  const had = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => g }) };
+  const names = { ok: 'Cross', zoom: 'L2 R2', step: 'D-pad', tabs: 'L1 R1', talk: 'Triangle', shut: 'Circle' }; let areas = 0;
+  for (const [W, H] of [[1280, 720], [640, 720], [640, 360]]) for (const zoom of [0.8, 1.2, 1.8]) for (let x = -400; x <= 400; x += 80) { seen.length = 0; Object.assign(M, { open: true, zoom, x, z: x / 2, hover: null, list: [], group: 0 }); F.draw(b, 0, 0, W, H, 1, names); for (const [t, tx, ty, s, w] of seen.filter((q) => q[3] === 19)) { areas++; assert.ok(tx - w >= 0 && tx + w <= W, `${t} is cut at ${tx}`); assert.ok(ty - s >= 84 && ty <= H - 35, `${t} is under a bar`); } }
+  assert.ok(areas > 50); globalThis.document = had;
+});
+test('the name of a part of town is written on ground that belongs to it', () => {
+  for (const P of PLACES) { useWorld(P.id); const L = named(); assert.ok(L.length > 2); for (const [q, x, z] of L) if (q !== 'Blue Heron Bay') assert.equal(whereAt(x, z).area, q, `${P.id}: ${q}`); } useWorld(PLACES[9].id);
+});
+test('names of players who stand together are not written over each other', () => {
+  const w = () => 80, L = apart([['a', 100, 50], ['b', 110, 52], ['c', 130, 48], ['d', 400, 50]], w, 20); assert.equal(L.length, 4);
+  for (const a of L) for (const b of L) if (a !== b) assert.ok(Math.abs(a[1] - b[1]) >= 80 || Math.abs(a[2] - b[2]) >= 19.9, `${a} over ${b}`); assert.deepEqual(L.find((q) => q[0] === 'd'), ['d', 400, 50]);
 });

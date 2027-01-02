@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Bricks, thinBird, thinOut } from '../src/hangout/bricks.js';
+import { Bricks, covers, thinBird, thinOut } from '../src/hangout/bricks.js';
 import { seeTo } from '../src/render/gear.js';
 
 const shown = (thin) => thin.flatMap((t) => [t.m, t.far]).filter((m) => m?.visible), cam = (x) => { const c = new THREE.PerspectiveCamera(56, 1.78, 0.1, 2000); c.position.set(x, 3, 0); return c; };
@@ -28,4 +28,9 @@ test('what is between a camera and its bird is seen through, walls never', () =>
   const m = B.meshes.find(open), s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <clipping_planes_fragment>' }; m.material.onBeforeCompile(s, {}); assert.match(s.fragmentShader, /uUp\) > -1\.7 .*discard/);
   for (const x of [10, -30]) { const c = cam(x); c.lookAt(x, 3, -10); c.updateMatrixWorld(); seeTo(c, x, 3, -9); assert.ok(s.uniforms.uSee.value.distanceTo(new THREE.Vector3(0, 0, -9)) < 1e-6, 'each view looks toward its own bird'); }
   assert.ok(!new Bricks(new THREE.Scene()).put('ball', '#fff', 0, 0, 0).done().meshes.some(open), 'only where asked for');
+});
+test('somebody right between a camera and its bird is known, and nobody else', () => {
+  const c = { x: 0, y: 4, z: 0 }, v = { x: 0, y: 0, z: 9 }; assert.ok(covers(c, v, { x: 0.3, y: 0, z: 4 }, 4.6));
+  for (const [x, z, why] of [[2, 4, 'beside the line'], [0, 8.5, 'next to the bird'], [0, 12, 'behind the bird'], [0, -3, 'behind the camera']]) assert.ok(!covers(c, v, { x, y: 0, z }, 4.6), why);
+  assert.ok(!covers({ ...c, y: 12 }, v, { x: 0, y: 0, z: 2 }, 4.6), 'the camera looks over their head'); assert.ok(!covers(v, v, v, 4.6));
 });

@@ -46,6 +46,8 @@ export function thinBird(bird, d, cam, part = 1) {
   const L = (bird.parts ??= partsOf(bird.root)), least = (d * CRUMB * 2 * Math.tan((cam.fov * Math.PI) / 360)) / part; if (bird.least === least) return; bird.least = least; for (const [m, size] of L) m.layers.mask = size < least ? 0 : 1;
   for (const { m, ends, sizes } of bird.lots ?? []) { let n = sizes.length; while (n && sizes[n - 1] < least) n--; m.visible = n > 0; m.geometry.setDrawRange(0, n ? ends[n - 1] : 0); }
 }
+/** Whether somebody at q, this tall, stands right between a camera and its bird v and covers it. */
+export function covers(c, v, q, tall) { const x = v.x - c.x, z = v.z - c.z, n = x * x + z * z, t = n ? ((q.x - c.x) * x + (q.z - c.z) * z) / n : 0; return t > 0 && t < 0.8 && Math.hypot(q.x - c.x - x * t, q.z - c.z - z * t) < 0.9 && c.y + (v.y + 2.5 - c.y) * t < (q.y ?? 0) + tall; }
 const partsOf = (root) => { root.updateMatrixWorld(true); const L = []; root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.layers.mask === 1) L.push([o, sizeOf(o)]); }); return L; };
 export class Bricks {
   constructor(scene, { size = 90, shade = true, finish = {}, plain = false, real = null, thin = null, see = false, peep = false } = {}) { Object.assign(this, { scene, size, shade, finish, plain, real, thin, see, peep, through: false, frame: null, bins: new Map(), meshes: [] }); }
