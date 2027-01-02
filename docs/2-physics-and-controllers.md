@@ -148,7 +148,9 @@ trigger = clamp((v − 0.04) / 0.92, 0, 1)
 | Sports | Basketball: firm while guarding | Stiffens as your breath runs out, a wall when it is gone |
 | Golf | | Pulls harder as the swing winds up |
 
-It needs Chrome or Edge, a page on this computer (`localhost`) and one real click to pick the controller. Effects are only sent when they change, never more than the controller can take, and let go on pause, in menus and when switched off. Rumble works without any of this. The light bar and fine haptics are not used.
+It needs Chrome or Edge, a page on this computer (`localhost`) and one real click to pick the controller. Effects are only sent when they change, never more than the controller can take, and let go on pause, in menus and when switched off. Rumble works without any of this. Fine haptics are not used.
+
+**Light bar (DualSense).** Once a controller is connected for its trigger effects, its light bar glows in the body color of its player's flamingo, in menus too. It travels in the same message as the trigger effects, is sent only when it changes, and goes back to a faint blue when the game closes. *DualSense light in your color* in the options switches it off by itself. With several DualSense pads, each one gets its color once its player has moved a stick, and the color follows when seats are swapped. `glowOf` turns feathers into lamp colors: the lamps mix light, so a color sent as it is would look pale. Over Bluetooth the controller plays a light show of its own when it joins, so the game ends that first, and once more eleven seconds later. Only tried with a pretend controller, not with a real one.
 
 **Paused play.** Move the cursor with the left stick or D-pad. Cross selects the control under the ring or sets a slider at that position. The right stick scrolls long cards. Circle goes back. Mouse movement or a keyboard press hides the ring.
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FX, Triggers, crc32, readSticks, report, sameHands } from '../src/input/dualsense.js';
+import { CALM, FX, Triggers, crc32, glowOf, readSticks, report, sameHands } from '../src/input/dualsense.js';
 import { feelFor, gunFeel, raceFeel, swingFeel } from '../src/input/triggers.js';
 import { GUNS } from '../src/party/opsGuns.js';
 
@@ -36,6 +36,32 @@ test('without permission, or without WebHID, nothing breaks', async () => {
 test('two controllers find their own seats', async () => {
   const a = fake(), b = fake(true), T = new Triggers(seat(2), { getDevices: async () => [a, b], addEventListener() {} }); await wait(5); assert.equal(T.on, 2); for (const d of T.list) d.hello = 0; const pad = (x) => ({ axes: [x, 0, 0, 0], buttons: [] }), pads = [pad(-1), pad(1)], wants = [[FX.push(1, 2), FX.off()], [FX.push(1, 6), FX.off()]];
   await wait(15); T.frame(wants, pads); assert.ok(T.list.every((d) => d.seat < 0)); const say = (d, x) => d.hear({ reportId: 1, data: new DataView(Uint8Array.from([x, 128, 128, 128, 0, 0, ...Array(57).fill(0)]).buffer) }); say(a, 255); say(b, 0); T.frame(wants, pads); assert.deepEqual(T.list.map((d) => d.seat), [1, 0]); assert.equal(b.sent.at(-1)[0], 0x31);
+});
+const PINK = glowOf('#ff3f97'), SKY = glowOf('#19b8ff'), led = (r) => { const at = r[0] === 0x31 ? 2 : 0; return r[1][at + 1] & 4 ? [...r[1].slice(at + 44, at + 47)] : null; };
+test('feathers become lamp colors', () => {
+  assert.deepEqual(glowOf('#ff0000'), [200, 0, 0]); assert.ok(PINK[0] === 200 && PINK[1] < 20 && PINK[2] > 40 && PINK[2] < 90, 'pink, not white'); assert.ok(SKY[2] === 200 && SKY[0] < 5); assert.deepEqual(glowOf('#000000'), [40, 40, 40], 'black still glows');
+  for (const bad of [null, undefined, '', 'pink', '#fff']) assert.equal(glowOf(bad), null); for (const c of ['#2b2350', '#f4f6ff', '#ffffff']) assert.ok(glowOf(c).every((v) => Number.isInteger(v) && v >= 0 && v <= 200));
+});
+test('the light travels beside the trigger effects, and rumble is never touched', () => {
+  const L = FX.push(1, 2), R = FX.snap(3, 5, 6), plain = report(L, R).data, lit = report(L, R, { light: [1, 2, 3] }).data; assert.equal(lit[0], 0x0c, 'neither rumble flag'); assert.equal(lit[1], 4); assert.deepEqual([...lit.slice(44, 47)], [1, 2, 3]); assert.deepEqual([...lit.slice(2, 44)], [...plain.slice(2, 44)]);
+  const air = report(L, R, { blue: true, light: [1, 2, 3] }).data; assert.deepEqual([...air.slice(2, 49)], [...lit]); const sum = crc32([0xa2, 0x31, ...air.slice(0, 73)]); assert.equal(new DataView(air.buffer).getUint32(73, true), sum);
+  const one = report(L, R, { wake: 1 }).data, two = report(L, R, { wake: 2 }).data; assert.deepEqual([one[1], one[38], one[41]], [0, 2, 2]); assert.deepEqual([two[1], two[38], two[41]], [8, 0, 0]);
+});
+for (const blue of [false, true]) test(`the light bar follows the player, ${blue ? 'over Bluetooth' : 'by cable'}`, async () => {
+  const dev = fake(blue), T = new Triggers(seat(1), { getDevices: async () => [dev], addEventListener() {} }), feel = [[FX.push(1, 2), FX.off()]], at = blue ? 2 : 0, go = async (lights, want = feel) => { await wait(15); T.frame(want, [], lights); }; await wait(5);
+  assert.equal(dev.sent.length, 1); assert.equal(led(dev.sent[0]), null); assert.equal(dev.sent[0][1][at + 38], blue ? 2 : 0, 'Bluetooth ends its own light show first'); T.list[0].hello = 0;
+  await go([PINK]); assert.deepEqual(led(dev.sent[1]), PINK); assert.equal(dev.sent[1][1][at + 21], 0x21, 'with the trigger effect'); await go([PINK]); assert.equal(dev.sent.length, 2, 'sent once');
+  await go([PINK], [[FX.push(1, 6), FX.off()]]); assert.equal(dev.sent.length, 3); assert.equal(led(dev.sent[2]), null, 'a new feel leaves the light alone');
+  await go([SKY], null); assert.deepEqual(led(dev.sent[3]), SKY, 'new feathers, also in a menu'); T.level = 0; await go([PINK]); assert.deepEqual(led(dev.sent[4]), PINK, 'without trigger effects'); T.level = 1;
+  T.glow = false; await go([PINK]); assert.deepEqual(led(dev.sent[5]), [...CALM], 'switched off'); await go([PINK]); assert.equal(dev.sent.length, 6); T.glow = true;
+  if (blue) { await go([PINK]); T.list[0].again = 0; await go([PINK]); assert.equal(dev.sent.at(-1)[1][3], 8, 'once more after the show is over'); await go([PINK]); assert.deepEqual(led(dev.sent.at(-1)), PINK); const n = dev.sent.length; await go([PINK]); assert.equal(dev.sent.length, n); }
+  else await go([PINK]); dev.sendReport = async () => { throw new Error('lost'); }; await go([SKY]); await wait(5); dev.sendReport = async (id, data) => { dev.sent.push([id, data]); }; await go([SKY]); assert.deepEqual(led(dev.sent.at(-1)), SKY, 'tried again'); T.rest(); assert.deepEqual(led(dev.sent.at(-1)), [...CALM]);
+});
+test('the light never asked for is never changed', async () => { const dev = fake(), T = new Triggers(seat(1), { getDevices: async () => [dev], addEventListener() {} }); await wait(5); T.list[0].hello = 0; T.glow = false; await wait(15); T.frame([[FX.push(1, 2), FX.off()]], [], [PINK]); T.rest(); assert.ok(dev.sent.length > 2 && dev.sent.every((r) => led(r) === null)); });
+test('two lights, and both follow when the players trade seats', async () => {
+  const a = fake(), b = fake(true), io = seat(2), T = new Triggers(io, { getDevices: async () => [a, b], addEventListener() {} }); await wait(5); for (const d of T.list) d.hello = 0; const pad = (x) => ({ axes: [x, 0, 0, 0], buttons: [] }), pads = [pad(-1), pad(1)], go = async () => { await wait(15); T.frame(null, pads, [PINK, SKY]); };
+  await go(); assert.ok([...a.sent, ...b.sent].every((r) => led(r) === null), 'nobody is told a color before it is known who is who'); const say = (d, x) => d.hear({ reportId: 1, data: new DataView(Uint8Array.from([x, 128, 128, 128, 0, 0, ...Array(57).fill(0)]).buffer) }); say(a, 255); say(b, 0); await go(); await go(); assert.deepEqual(led(a.sent.at(-1)), SKY); assert.deepEqual(led(b.sent.at(-1)), PINK);
+  [io.slots[0].index, io.slots[1].index] = [1, 0]; await go(); assert.deepEqual(led(a.sent.at(-1)), PINK); assert.deepEqual(led(b.sent.at(-1)), SKY);
 });
 test('every game asks for something sensible', () => {
   const ok = (e) => { assert.equal(e.length, 2); for (const q of e) assert.equal(q.length, 11); }; for (const G of Object.values(GUNS)) for (const firing of [true, false]) ok(gunFeel({ gun: 'x', ammo: { x: 3 }, load: 0 }, G, firing)); assert.notDeepEqual(gunFeel({ gun: 'x', ammo: { x: 3 }, load: 0 }, GUNS.m24)[1], gunFeel({ gun: 'x', ammo: { x: 3 }, load: 0 }, GUNS.m1911)[1]); assert.equal(gunFeel({ gun: 'x', ammo: { x: 0 }, load: 0 }, GUNS.ak, true)[1], FX.off(), 'an empty gun goes slack');
