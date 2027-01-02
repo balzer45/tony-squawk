@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { voiceLines } from './voice-lines.js';
-import { CAST as VOICES, choose, wishes } from '../tools/voices.mjs';
+import { CAST as VOICES, choose, listed, wishes } from '../tools/voices.mjs';
 import { CAST } from '../src/story/cast.js';
 import { clip, clipOf, speaker, spoken } from '../src/story/spoken.js';
 import { chatWith, folkOf } from '../src/hangout/people.js';
@@ -29,4 +29,8 @@ test('no two sounds in the audio class share a name, and a recorded line really 
   const { GameAudio } = await import('../src/audio/Audio.js'), a = new GameAudio(), node = () => ({ gain: {}, frequency: {}, connect(x) { return x; }, start() { this.on = true; }, stop() {} }), was = globalThis.fetch; let sec = 0;
   a.ctx = { createBufferSource: node, createGain: node, createBiquadFilter: node, decodeAudioData: async () => ({ duration: 2, getChannelData: () => new Float32Array(9) }) }; a.master = node(); a.lanes = { speech: node() }; a.known = new Set(['x']); a.dir = ''; a.clips = new Map(); a.has = (id) => a.known.has(id);
   try { globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }); assert.equal(a.say('nobody'), false); assert.ok(a.say('x', { wire: true, then: (s) => { sec = s; } })); await new Promise((ok) => setTimeout(ok, 20)); assert.equal(sec, 2); assert.ok(a.talking()); a.hush(); assert.ok(!a.talking()); } finally { globalThis.fetch = was; }
+});
+
+test('the list of recordings keeps the older ones, takes in the new ones, and names nothing without a file', () => {
+  const files = new Set(['old', 'a', 'new']); assert.deepEqual(listed(['old', 'a', 'gone'], ['new', 'a', 'unrecorded'], (id) => files.has(id)), ['a', 'new', 'old']);
 });
