@@ -2,11 +2,11 @@
 // the rain and the shadow under a car (motor/motorSet.js, photo.js), the venue ground from a car (motor/land.js), and the bouncing crowd of
 // the arena (party/arenaSet.js). Phase 3 of the WebGPU migration.
 // Every number is the GLSL's. Anything that can come between the camera and the path thins out, as the GLSL's hashed pixels do.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, select, attribute, varying, positionWorld, positionView, positionLocal, cameraPosition, cameraProjectionMatrix, modelViewMatrix, referenceAttribute, uniform, uv, texture, Discard, normalize, dot, pow, fwidth, screenCoordinate, exp, cross } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, cos, atan, length, select, attribute, varying, positionWorld, positionView, positionLocal, cameraPosition, cameraProjectionMatrix, modelViewMatrix, referenceAttribute, uniform, uv, texture, Discard, normalize, dot, pow, fwidth, screenCoordinate, screenSize, exp, cross } from 'three/tsl';
 import { MeshStandardNodeMaterial, MeshBasicNodeMaterial, PointsNodeMaterial, LineBasicNodeMaterial, SpriteNodeMaterial, BackSide } from 'three/webgpu';
 import * as THREE from 'three';
 import { dither, cut, noise, lin, lookIn, TRIP } from './ink.js';
-import { placedFn, pointAt } from './bits.js';
+import { placedFn, pointAt, spot, pixels } from './bits.js';
 
 /** Point sizes are in screen pixels, so they shrink with the pane being drawn: the GLSL is psychedelia.js's PANE. */
 export const PANE = uniform(1, 'float');
@@ -39,10 +39,10 @@ export function groundMaterial(how = 'grass', white = false) {
  *  big. The GLSL is Smoke's material in motorSet.js. */
 export function smokeMaterial() {
   const m = new PointsNodeMaterial({ transparent: true, depthWrite: false });
-  const vT = varying(attribute('tone', 'vec4'), 'vT'), vS = varying(attribute('size', 'float'), 'vS');
+  const vT = varying(attribute('tone', 'vec4'), 'vT');
   // A puff right in front of the camera is thinned out first, as the GLSL's vT.a *= smoothstep(.6,3.,-m.z) does, so smoke never blinds.
   const alpha = vT.a.mul(smoothstep(0.6, 3, positionView.z.negate())).mul(float(1).sub(length(pointAt().sub(0.5)).mul(2)).max(0).pow(1.4));
-  m.sizeNode = min(vS.mul(800).div(max(positionView.z.negate(), 0.1)).mul(0.5), 360).mul(PANE).mul(0.0035);   // the GLSL's gl_PointSize, in the sprite's own units
+  m.positionNode = spot; m.sizeNode = pixels(min(attribute('size', 'float').mul(screenSize.y).div(max(positionView.z.negate(), 0.1)).mul(cameraProjectionMatrix.element(1).element(1)).mul(0.5), 360));   // the GLSL's gl_PointSize
   m.colorNode = vec4(vT.rgb, alpha);
   return m;
 }
@@ -65,8 +65,9 @@ export function shadowMaterial({ core = 0.58, halo = 0.42, k = 1 } = {}) {
 /** A world's weather: round flecks of snow, embers, petals or spray, in the colours each point carries, and rounded rather than square.
  *  The GLSL is roundPoints() in World.js, which draws a square and throws away what is outside a circle. The size shrinks with the pane. */
 export function weather() {
-  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: true });
-  m.sizeNode = float(0.34).mul(PANE);
+  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: false });
+  // 0.34 m wide as three's own PointsMaterial reckons it (half the picture's height a metre away), and never wider than 26 pixels.
+  m.positionNode = spot; m.sizeNode = pixels(min(screenSize.y.mul(0.17).div(max(positionView.z.negate(), 0.01)), 26).mul(PANE));
   m.colorNode = vec4(varying(attribute('color', 'vec3'), 'vC'), 1);
   m.opacityNode = smoothstep(0.5, 0.46, length(pointAt().sub(0.5)));
   return m;
@@ -102,15 +103,15 @@ export function photoSky(kind, P, sun, diceTex) {
 /** The Christmas snowfall: a box of flakes that goes along with whichever camera draws, falling and drifting as the GLSL does, and a flake
  *  never fills the eyes. The GLSL is flurry.js's layer(); near: the close box, whose flakes fade out sooner. */
 export function snowfall(at, { box = 60, big = [130, 110], near = true } = {}) {
-  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false }), h = varying(fract(positionLocal.x.mul(7.13).add(positionLocal.z.mul(3.7))), 'vH');
+  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false }), h = fract(spot.x.mul(7.13).add(spot.z.mul(3.7)));
   const H = box / 2, q = Fn(() => {
-    const p = positionLocal.add(vec3(0.8, -2.6, 0.4).mul(at).mul(h.mul(0.6).add(0.7)).mul(near ? 1 : 1.7)).toVar();
+    const p = spot.add(vec3(0.8, -2.6, 0.4).mul(at).mul(h.mul(0.6).add(0.7)).mul(near ? 1 : 1.7)).toVar();
     p.x.addAssign(sin(at.mul(h.mul(0.6).add(0.5)).add(h.mul(40))).mul(1.1)); p.z.addAssign(cos(at.mul(h.mul(0.6).add(0.4)).add(h.mul(31))).mul(1.1));
     return p.sub(cameraPosition).add(H).mod(box).sub(H).add(cameraPosition);   // wrapped into its box about the camera
   })();
   m.positionNode = q;
-  m.sizeNode = clamp(PANE.mul(float(big[0]).add(float(big[1]).mul(h))).div(max(positionView.z.negate(), 1)), near ? 2 : 3, near ? 13 : 9).mul(0.00095);
-  const d = length(positionWorld.sub(cameraPosition));
+  m.sizeNode = clamp(PANE.mul(float(big[0]).add(float(big[1]).mul(h))).div(max(positionView.z.negate(), 1)), near ? 2 : 3, near ? 13 : 9); m.sizeNode = pixels(m.sizeNode); m.sizeAttenuation = false;
+  const d = varying(length(positionWorld.sub(cameraPosition)), 'vFar');
   m.colorNode = vec4(vec3(1.05, 1.08, 1.15), smoothstep(H, box * 0.3, d).mul(smoothstep(near ? 2.5 : 14, near ? 7 : 26, d)).mul(0.92));
   m.opacityNode = smoothstep(0.5, 0.25, length(pointAt().sub(0.5)));
   m.frustumCulled = false; m.renderOrder = 900;

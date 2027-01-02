@@ -71,13 +71,14 @@ export function ribbon(mode, u, uLen) {
   return out;
 }
 
-/** A trail's material: the ribbon's pattern, faded at its edge and before it can fill the view. `uPow`, `uMode` and `uLen` are the game's own
- *  numbers, written each frame; the GLSL is psychedelia.js's RainbowTrail. */
-export function trailMaterial(uPow, uMode, uLen) {
+/** A trail's material: the ribbon's pattern, faded at its edge and before it can fill the view. `uPow` and `uLen` are the game's own
+ *  numbers, written each frame; `mode` is a plain number, because ribbon() picks the pattern while the shader is built (a node there matches no
+ *  case, and every bird trailed the last pattern); the GLSL is psychedelia.js's RainbowTrail. */
+export function trailMaterial(uPow, mode, uLen) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, fog: false });
   const vU = varying(uv(), 'vU'), vNear = varying(smoothstep(1.5, 4.5, positionView.z.negate()), 'vNear');
   m.colorNode = Fn(() => {
-    const c = ribbon(int(uMode.add(0.5)), vU, uLen), edge = smoothstep(0, 0.08, vU.y).mul(smoothstep(1, 0.92, vU.y));
+    const c = ribbon(Math.round(mode), vU, uLen), edge = smoothstep(0, 0.08, vU.y).mul(smoothstep(1, 0.92, vU.y));
     // The GLSL's alpha: how much shows, faded at the tip and before the ribbon can reach the camera.
     return vec4(pow(c.rgb, vec3(1.6)).mul(1.2), c.a.mul(uPow).mul(edge).mul(vNear).mul(pow(max(0, float(1).sub(vU.x)), 1.3)).mul(smoothstep(0, 0.07, vU.x)));
   })();

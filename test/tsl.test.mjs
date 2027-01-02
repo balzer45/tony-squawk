@@ -58,7 +58,8 @@ test('the road, the land and the scenery are lit node materials that keep their 
   }
   // The road reads the four numbers the mesh carries and the scene's own colours.
   const track = mats.trackMaterialNode();
-  assert.equal(track.vertexColors, true); assert.equal(track.side, THREE.DoubleSide);
+  // The pattern reads the mesh's colour itself. With vertexColors on, three multiplies it in once more, and every road comes out dark.
+  assert.equal(track.vertexColors, false); assert.equal(track.side, THREE.DoubleSide); assert.match(glslOf(track, { geometry: box(), stage: 'fragment' }).code, /vColor/, 'the start line still reads the mesh');
 });
 
 test('WebGPU rounds the surface number for paint, gloss and grain even a fraction below a whole number', async () => {
@@ -181,7 +182,7 @@ test('the haze a wonder takes is the set\'s own, thinned by how much of it the t
   const line = (haze) => glslOf(door.wonder(haze, false), { geometry: g, stage: 'fragment' }).code.split('\n').find((l) => /mix\( Output\.xyz/.test(l));
   const full = line(1), thin = line(0.45);
   assert.match(full, /smoothstep\( 190(\.0)?, 780/, 'at full haze the wonder fades at the scene\'s own numbers');
-  assert.match(thin, /smoothstep\( 85\.5, 351/, 'a giant that takes less haze stands clear of it, and the far end moves in step');
+  assert.match(thin, /smoothstep\( 422\.2\d*, 1733\.3/, 'as the GLSL\'s vFogDepth*=0.45 has it: a giant that takes less haze stands clear of it, and the far end moves in step');
   assert.doesNotMatch(full + thin, /NaN/, 'no haze number folds to nothing when the shader is built');
 });
 
@@ -292,7 +293,7 @@ test('a point\'s sprite is read on the backend drawing it, so no WGSL is built w
     assert.ok(m, `${name} is a material`);
     const w = wgslOf(m, { geometry: geo, stage: 'fragment', object: new THREE.Points(geo, m) }); assert.ok(w.ok, `${name} builds on a WebGPU renderer: ${w.error}`);
     assert.doesNotMatch(w.code, /gl_PointCoord/, `${name} carries no GLSL builtin into WGSL`);
-    const g = glslOf(m, { geometry: geo, stage: 'fragment' }); assert.ok(g.ok, `${name} builds on the WebGL bridge: ${g.error}`);
+    const g = glslOf(m, { geometry: geo, stage: 'fragment', object: new THREE.Points(geo, m) }); assert.ok(g.ok, `${name} builds on the WebGL bridge: ${g.error}`);
     assert.match(g.code, /gl_PointCoord/, `${name} still draws the round fleck on the WebGL bridge`);
   }
   // Nothing but bits.js names three's pointUV: every point in the game reads its sprite through pointAt().
@@ -311,7 +312,7 @@ test('a world\'s weather is a mesh a scene can take, and the port\'s run hook is
   const warned = [], was = console.warn; console.warn = (...a) => warned.push(a.join(' '));
   try {
     for (const kind of ['snow', 'fireflies', 'glitter']) {
-      const w = new P.Weather(kind); assert.ok(w.mesh?.isPoints, `${kind} is a Points mesh, not the port's bundle`);
+      const w = new P.Weather(kind); assert.ok(w.mesh?.isObject3D && w.mesh.userData.flecks, `${kind} is an object of flecks, not the port's bundle`);
       assert.ok(typeof w.cam?.value?.copy === 'function', `${kind} keeps the camera vector the game writes each frame`);
       assert.equal(w.run, null, `${kind} needs nothing run each frame: the mesh wraps itself about the camera`);
       const s = new THREE.Scene(); s.add(w.mesh); assert.equal(s.children.length, 1, `${kind} goes into a scene`);
@@ -345,4 +346,29 @@ test('the WebGPU arena crowd, motor sky and wet and dry roads reach the renderer
     const m = T.photoSurface('road-' + !!wet, { wet, grainTex: tex, diceTex: tex, uClock: T.uniformOf({ value: 0 }, 'float') });
     const f = wgslOf(m, { geometry: box() }); assert.ok(f.ok, f.error);
   }
+});
+
+test('sparks, petals and snow are drawn at their size on both backends, never as points of one pixel', async () => {
+  // A WebGPURenderer draws THREE.Points one pixel wide. flecks() draws a small square per fleck instead, and its picture is read from that square.
+  const sets = await import('../src/render/tsl/sets.js'), fx = await import('../src/render/tsl/fx.js'), { flecks } = await import('../src/render/tsl/bits.js'), T = await import('three/tsl');
+  const two = (n) => new THREE.InstancedBufferAttribute(new Float32Array(2 * n), n), more = { color: two(3), tone: two(4), size: two(1) };
+  for (const [name, m] of Object.entries({ weather: sets.weather(), snowfall: sets.snowfall(T.uniform(0, 'float')), smoke: sets.smokeMaterial(), smokePainted: fx.smokeMaterial({ painted: true }), worldWeather: fx.worldWeather('snow', new THREE.Vector3()).mesh.material })) {
+    const o = flecks(two(3), more, m); assert.ok(!o.isPoints && o.count === 2, `${name} is a copy per fleck`);
+    for (const [side, build] of [['GLSL', glslOf], ['WGSL', wgslOf]]) {
+      const v = build(m, { geometry: o.geometry, stage: 'vertex', object: o }), f = build(m, { geometry: o.geometry, stage: 'fragment', object: o });
+      assert.ok(v.ok && f.ok, `${name} ${side}: ${v.error ?? f.error}`); assert.match(v.code, /\bspot\b/, `${name} ${side} stands where the game puts it`); assert.doesNotMatch(f.code, /gl_PointCoord/, `${name} ${side} reads its own square`);
+    }
+  }
+});
+
+test('each bird\'s trail draws its own pattern', async () => {
+  const { trailMaterial } = await import('../src/render/tsl/trail.js'), T = await import('three/tsl'), geo = new THREE.PlaneGeometry();
+  geo.setAttribute('aA', new THREE.Float32BufferAttribute(new Float32Array(4), 1));
+  const made = [0, 1, 2, 3, 4].map((mode) => { const r = glslOf(trailMaterial(T.uniform(1, 'float'), mode, T.uniform(1, 'float')), { geometry: geo, stage: 'fragment' }); assert.ok(r.ok, r.error); return r.code; });
+  assert.equal(new Set(made).size, made.length, 'no two of them are the same shader');
+});
+
+test('a material that reads the mesh\'s color itself does not let three multiply it in again', async () => {
+  const W = await import('../src/render/tsl/wonder.js'), C = await import('../src/render/tsl/car.js');
+  for (const [name, m] of Object.entries({ wonder: W.wonderMaterial(), paint: C.paintMaterial('formula'), carbon: C.carbonMaterial('formula') })) assert.equal(m.vertexColors, false, name);
 });

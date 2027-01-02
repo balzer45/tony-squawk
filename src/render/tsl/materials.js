@@ -9,6 +9,7 @@ import { shineNode } from './lit.js';
 import * as THREE from 'three';
 import { coreRoad, coreGround, grain, grained, grainedGloss, hash as hashOf, inkWith, lin, liquid as liquidOf, noise, pane as paneOf, lead as leadOf, fbm as fbmOf, wire, bar, blaze, lookIn, VELVET, PRESS, SOOT, CHALK, TRIP } from './ink.js';
 import { skinRoad, skinGround, skinProp } from './skins.js';
+import { freshRoad, freshGround, freshProp, isFresh } from './skins2.js';
 
 /** How far away fine patterns still show: 1 underfoot, 0 far off. The GLSL fades them the same way, so nothing shimmers at speed. */
 /** The last style with a hand-written branch in the node shaders. skins.js's node twin takes over after it. */
@@ -17,7 +18,7 @@ const nearOf = (vW) => float(1).sub(smoothstep(60, 220, length(vW.sub(cameraPosi
 
 /** The road, the kerbs and the barriers. Reads aTrk: x distance along the road, y across it, z which kind of surface, w half the width. */
 export function trackMaterialNode() {
-  const mat = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  const mat = new MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide });   // no vertexColors: three would lay the mesh's own grey over the finished paint, and every road came out dark. The pattern reads that colour itself.
   // Interpolation can leave a wall just below 7. Round as the GLSL does before choosing its paint, gloss or grain.
   const vTrk = varying(attribute('aTrk', 'vec4'), 'vTrk'), vW = varying(positionWorld, 'vW'), vC = varying(attribute('color', 'vec3'), 'vColor');
   const built = Fn((builder) => {
@@ -41,17 +42,19 @@ export function trackMaterialNode() {
         .ElseIf(kind.equal(15), () => { A.assign(lin(vec3(0.28, 0.24, 0.27))); B.assign(lin(vec3(0.52, 0.46, 0.48))); });
       If(L.style.equal(4), () => { If(kind.equal(4), () => { A.assign(lin(vec3(0.13, 0.34, 0.78))); B.assign(lin(vec3(0.5, 0.78, 0.98))); }).ElseIf(kind.equal(13), () => { A.assign(lin(vec3(0.58, 0.6, 0.86))); B.assign(lin(vec3(0.86, 0.84, 0.98))); }); })
         .ElseIf(kind.equal(4).or(kind.equal(13)), () => { A.assign(A.mul(0.66)); B.assign(B.mul(0.72)); });   // dazzling snow makes every passing line a flash
-      const out = skinRoad(L, kind, s, d, h, vW.y.mul(0.9), vW.y.mul(0.9), vW, A, B, deep, far);
-      c.assign(out.xyz); g.assign(out.w);
+      // A barrier's height above the road is in the place where a road spot has its distance across (World.js's quad()).
+      If(isFresh(L.style), () => { const out = freshRoad(L, kind, s, d, h, d, A, B, deep, far); c.assign(out.xyz); g.assign(out.w); })
+        .Else(() => { const out = skinRoad(L, kind, s, d, h, d, d, vW, A, B, deep, far); c.assign(out.xyz); g.assign(out.w); });
     });
+    If(kind.equal(10), () => { c.assign(vCol); g.assign(0.12); });   // the start line and the marks on the road: as coloured by the mesh, in every style
     // Kerbs are the brightest thing on the ground, so the edge always reads; the warning corners stay the same in every style.
-    If(kind.equal(6), () => {
+    If(kind.equal(6).and(L.style.lessThanEqual(LAST_CORE)), () => {
       const style = L.style, gap = select(style.equal(1), inkWith(L)(s.mul(0.012).sub(TRIP.uTime.mul(0.12))).mul(0.22), select(style.equal(2), lin(vec3(1, 0.93, 0.74)), vec3(1)));
       const dye = select(style.equal(3), L.ink.element(1), select(style.greaterThanEqual(6), L.ink.element(0), inkWith(L)(s.mul(0.012).sub(TRIP.uTime.mul(0.12)))));
       const gap2 = select(style.greaterThanEqual(6), lin(vec3(1, 0.9, select(style.equal(6), float(0.55), float(0.72)))), gap);
       c.assign(mix(gap2, dye, step(0.5, fract(s.mul(0.05))))); g.assign(select(style.equal(1), float(1.5), float(0.75)));
     });
-    If(kind.equal(7), () => {   // barriers
+    If(kind.equal(7).and(L.style.lessThanEqual(LAST_CORE)), () => {   // barriers; the later styles have drawn their own
       const style = L.style, y = vW.y.mul(0.9);
       c.assign(inkWith(L)(s.mul(0.006).add(vW.y.mul(0.09)).sub(TRIP.uTime.mul(0.08)))); g.assign(0.42);
       If(style.equal(1), () => { const w = wire(y.add(sin(s.mul(0.09)).mul(0.25)), 0.16); c.assign(mix(VELVET, c, w)); g.assign(w.mul(1.5).add(0.1)); })
@@ -61,8 +64,8 @@ export function trackMaterialNode() {
       .ElseIf(style.equal(6), () => { const f = fbmOf(vec2(s.mul(0.05), y.mul(0.8).sub(TRIP.uTime.mul(0.35)))); c.assign(blaze(f.mul(0.75).add(sin(s.mul(0.045)).mul(0.15)).add(0.25), L)); g.assign(0.55); })
       .ElseIf(style.equal(7), () => { const row = floor(y.mul(3.2)), b = fract(vec2(s.mul(0.42).add(row.mul(0.5)), y.mul(3.2))).sub(0.5), id = hashOf(vec2(floor(s.mul(0.42).add(row.mul(0.5))), row)); c.assign(mix(lin(vec3(0.78, 0.62, 0.36)), lin(vec3(0.95, 0.82, 0.54)), id.mul(mix(0.4, 1, nearOf(vW))))); c.assign(mix(c, PRESS, smoothstep(0.4, 0.47, max(abs(b.x), abs(b.y))).mul(nearOf(vW)).mul(0.85))); g.assign(0.16); })   // sandbags
       .ElseIf(style.equal(5), () => { const w = smoothstep(0.3, 0.24, length(fract(vec2(s.mul(0.125), y.mul(0.9).add(0.05))).sub(0.5).mul(vec2(2.2, 1)))); c.assign(mix(lin(vec3(0.1, 0.09, 0.2)), inkWith(L)(floor(s.mul(0.125)).mul(0.2)), w.mul(0.9))); g.assign(w.mul(0.9).add(0.12)); });
-      If(vCol.r.greaterThan(0.9).and(vCol.g.lessThan(0.3)), () => { c.assign(mix(vec3(1), lin(vec3(1, 0.1, 0.2)), step(0.5, fract(s.mul(0.05))))); g.assign(0.8); });   // corner warning, same in every style
     });
+    If(kind.equal(7).and(vCol.r.greaterThan(0.9)).and(vCol.g.lessThan(0.3)), () => { c.assign(mix(vec3(1), lin(vec3(1, 0.1, 0.2)), step(0.5, fract(s.mul(0.05))))); g.assign(0.8); });   // corner warning, same in every style
     If(kind.equal(9), () => { const ch = fract(s.add(abs(d).mul(0.7)).mul(0.13).sub(TRIP.uTime.mul(0.5))), nr = smoothstep(9, 24, length(vW.sub(cameraPosition))); c.assign(mix(lin(vec3(0.1, 0.05, 0.2)), lin(vec3(1, 0.78, 0.05)), mix(sin(ch.mul(6.2832)).mul(0.09).add(0.5), smoothstep(0.45, 0.5, ch), nr))); g.assign(0.5); })
     .ElseIf(kind.equal(11), () => { const ch = fract(s.add(abs(d).mul(0.8)).mul(0.45).sub(TRIP.uTime.mul(1.6))), nr = smoothstep(8, 18, length(vW.sub(cameraPosition))); c.assign(mix(lin(vec3(0, 0.25, 0.35)), lin(vec3(0.35, 1, 0.95)), mix(sin(ch.mul(6.2832)).mul(0.12).add(0.6), smoothstep(0.42, 0.5, ch), nr))); g.assign(1.1); })   // boost pad
     .ElseIf(kind.equal(12), () => {   // geyser vent
@@ -94,8 +97,9 @@ export function groundMaterialNode() {
     If(L.style.lessThanEqual(LAST_CORE), () => { const out = coreGround(L, vW.xz, dist); c.assign(out.xyz); });
     // Styles 8 to 19 are skins.js's: the same land, in the same order, with the same constants.
     If(L.style.greaterThan(LAST_CORE), () => {
-      const out = skinGround(L, vW.xz, dist, float(1).sub(smoothstep(90, 260, dist)));
-      c.assign(out.xyz); glow.assign(out.w);
+      const near = float(1).sub(smoothstep(90, 260, dist));
+      If(isFresh(L.style), () => { const out = freshGround(L, vW.xz, dist, near); c.assign(out.xyz); glow.assign(out.w); })
+        .Else(() => { const out = skinGround(L, vW.xz, dist, near); c.assign(out.xyz); glow.assign(out.w); });
     });
     return vec4(grained(c, vW.xz.mul(2.2), dist), glow);
   })();
@@ -116,8 +120,10 @@ export function propMaterialNode(shift = 0.2, scale = 0.35, glowAmt = 0.25) {
     const L = lookIn(builder), style = L.style, an = atan(vL.z, vL.x), r = length(vL.xz).mul(scale).add(vL.y.mul(scale * 0.8)).add(sin(an.mul(3).add(TRIP.uTime.mul(0.6))).mul(0.3).mul(scale).mul(select(style.equal(4), float(0), float(1))));
     const b = r.sub(TRIP.uTime.mul(select(style.equal(4), float(0), float(0.12)))).mul(3), id = floor(b);
     const dye = inkWith(L)(id.mul(0.2).add(vId).add(shift)).toVar(), glow = float(glowAmt).toVar();
-    const sk = Fn(() => skinProp(L, vL, an, b, vId, shift, scale))();
-    If(style.greaterThan(LAST_CORE), () => { dye.assign(sk.xyz); glow.assign(sk.w); })
+    If(style.greaterThan(LAST_CORE), () => {
+      If(isFresh(style), () => { const sk = freshProp(L, vL, an, b, vId, shift, scale); dye.assign(sk.xyz); glow.assign(sk.w); })
+        .Else(() => { const sk = skinProp(L, vL, an, b, vId, shift, scale); dye.assign(sk.xyz); glow.assign(sk.w); });
+    })
     .ElseIf(style.equal(1), () => { const w = wire(b, 0.22); dye.assign(mix(VELVET.add(dye.mul(0.05)), inkWith(L)(floor(b.add(0.5)).mul(0.2).add(vId).add(shift)), w)); glow.assign(w.mul(1.3).add(0.2)); })
     .ElseIf(style.equal(2), () => { dye.assign(mix(dye, PRESS, wire(b, 0.13))); glow.assign(min(glow, 0.5)); })
     .ElseIf(style.equal(7), () => { dye.assign(mix(dye, dye.mul(0.62), step(0.55, fract(b)))); dye.assign(mix(dye, PRESS, wire(b, 0.1))); glow.assign(min(glow, 0.3)); })

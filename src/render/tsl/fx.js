@@ -4,12 +4,12 @@
 // Phase 5 of the WebGPU migration. Every number is the GLSL's own, so nothing is thicker, brighter or faster on one backend:
 //  - the smoke and the powder thin out before they reach the camera, so nothing ever blinds a player;
 //  - the weather wall and the warm air drift on the clock and never step from one colour to the next, so nothing flashes.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, min, max, sin, cos, atan, length, dot, pow, attribute, varying, positionView, positionLocal, modelViewMatrix, cameraProjectionMatrix, uv, select, Discard, texture, vertexIndex, uniform, normalize, step, positionGeometry } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, min, max, sin, cos, atan, length, dot, pow, attribute, varying, positionView, positionLocal, modelViewMatrix, cameraProjectionMatrix, screenSize, uv, select, Discard, texture, vertexIndex, instanceIndex, uniform, normalize, step, positionGeometry } from 'three/tsl';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, PointsNodeMaterial, LineBasicNodeMaterial, DoubleSide } from 'three/webgpu';
 import * as THREE from 'three';
 import { noise, lookIn, TRIP } from './ink.js';
 import { PANE } from './sets.js';
-import { placedFn, pointAt } from './bits.js';
+import { placedFn, pointAt, spot, pixels, flecks } from './bits.js';
 
 /** The ink wheel over one set of colours: the GLSL's `ink()`, kept here so a split-screen pane paints its own world's inks. */
 const inkOf = (L, t) => { const s = fract(t.mul(5)).toVar(), i = s.floor().toInt().toVar(), j = select(i.equal(4), int(0), i.add(1)); return mix(L.ink.element(i), L.ink.element(j), smoothstep(0.15, 0.85, s.fract())); };
@@ -19,18 +19,16 @@ const inkOf = (L, t) => { const s = fract(t.mul(5)).toVar(), i = s.floor().toInt
  *  game writes for how big a point is on this screen (motorSet.js's uH). The GLSL is motor/photo.js's SMOKE and motorSet.js's Smoke; both are
  *  here, because they are one puff drawn two ways. */
 export function smokeMaterial({ painted = false, dice = null, uH = null } = {}) {
-  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false });
-  const vT = varying(attribute('tone', 'vec4'), 'vT'), vS = varying(attribute('size', 'float'), 'vS');
-  // The GLSL's gl_PointSize: min(size*uH/max(-z,.1)*proj[1][1]*.5, 360), where a point material's sizeNode is half the height it covers in
-  // the view, so the projection's own scaling is already in it and only the ratio of the sprite's height to the screen's is left.
-  const h = uH ?? uniform(800, 'float');
-  m.sizeNode = min(vS.mul(h).div(max(positionView.z.negate(), 0.1)), 360).div(PANE).mul(0.0035);
+  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: false });
+  const vT = varying(attribute('tone', 'vec4'), 'vT');
+  // The GLSL's gl_PointSize: min(size*uH/max(-z,.1)*proj[1][1]*.5, 360), where uH is the height of the picture.
+  m.positionNode = spot; m.sizeNode = pixels(min(attribute('size', 'float').mul(uH ?? screenSize.y).div(max(positionView.z.negate(), 0.1)).mul(cameraProjectionMatrix.element(1).element(1)).mul(0.5), 360));
   if (!painted) {
     m.colorNode = vec4(vT.rgb, vT.a.mul(smoothstep(0.6, 3, positionView.z.negate())).mul(pow(max(float(1).sub(length(pointAt().sub(0.5)).mul(2)), 0), 1.4)));
     return m;
   }
   // The painted smoke: the GLSL's vS, fract(gl_VertexID*.618034), turns each puff, and the dice picture gives it its grain.
-  const seed = fract(vertexIndex.toFloat().mul(0.618034));
+  const seed = varying(fract(Fn(({ object }) => (object?.userData?.flecks ? instanceIndex : vertexIndex))().toFloat().mul(0.618034)), 'vSeed');
   const pn = (p) => { const q = floor(p), f = fract(p), s = f.mul(f).mul(float(3).sub(f.mul(2))); return dice ? texture(dice, q.add(s).add(0.5).div(256), 0).r : fract(sin(dot(q.add(s), vec2(12.9898, 78.233))).mul(43758.5453)); };
   m.colorNode = Fn(() => {
     const q = pointAt().sub(0.5).mul(2), a = seed.mul(6.283), c = cos(a), sn = sin(a), r = vec2(c.mul(q.x).sub(sn.mul(q.y)), sn.mul(q.x).add(c.mul(q.y)));
@@ -205,24 +203,22 @@ export function crowdBounce() {
 export function worldWeather(kind, cam) {
   const S = { snow: { n: 1400, v: [1.5, -5, 1], size: 5, col: '#ffffff', sway: 1.2 }, firestorm: { n: 1200, v: [2.6, 4.4, 1.2], size: 5, col: '#ff8a1e', sway: 2 }, embers: { n: 700, v: [1, 3.2, 0.6], size: 5, col: '#ff9a2e', sway: 1.6 }, petals: { n: 420, v: [2.5, -1.6, 1], size: 7, col: '#ffb3dc', sway: 2.4 }, bubbles: { n: 520, v: [0.3, 3.4, 0.2], size: 7, col: '#c8fbff', sway: 1.4 }, confetti: { n: 480, v: [1.6, -2.2, 0.8], size: 8, col: '#fff2dc', sway: 2.6 }, glitter: { n: 620, v: [0.3, -0.9, 0.2], size: 5, col: '#fff6ff', sway: 1.2 }, fireflies: { n: 420, v: [0.4, 0.3, 0.2], size: 6, col: '#b8fff2', sway: 2 } }[kind];
   if (!S) return { mesh: null };
-  const geo = new THREE.BufferGeometry(), p = new Float32Array(S.n * 3).map(() => Math.random() * 80);
-  geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const m = new PointsNodeMaterial({ transparent: true, depthWrite: false });
-  const uCam = uniform(cam, 'vec3'), uV = uniform(new THREE.Vector3(...S.v), 'vec3'), uCol = uniform(new THREE.Color(S.col), 'color'), uSize = uniform(S.size, 'float'), uSway = uniform(S.sway, 'float');
-  const vH = varying(fract(positionLocal.x.mul(7.13).add(positionLocal.z.mul(3.7))), 'vH');
+  const p = new Float32Array(S.n * 3).map(() => Math.random() * 80), m = new PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: false });
+  const uCam = uniform(cam.value ?? cam, 'vec3'), uV = uniform(new THREE.Vector3(...S.v), 'vec3'), uCol = uniform(new THREE.Color(S.col), 'color'), uSize = uniform(S.size, 'float'), uSway = uniform(S.sway, 'float');
+  const vH = varying(fract(spot.x.mul(7.13).add(spot.z.mul(3.7))), 'vH');
   // The GLSL's vertex node, number for number: the flecks fall with their kind's wind, sway on their own clocks, and wrap in their box.
   m.positionNode = Fn(() => {
-    const h = fract(positionLocal.x.mul(7.13).add(positionLocal.z.mul(3.7))), q = positionLocal.add(uV.mul(TRIP.uTime.mul(h.mul(0.6).add(0.7))));
-    q.x.addAssign(sin(TRIP.uTime.mul(h.mul(0.6).add(0.6)).add(h.mul(40))).mul(uSway)); q.z.addAssign(cos(TRIP.uTime.mul(h.mul(0.5).add(0.5)).add(h.mul(31))).mul(uSway));
+    const h = fract(spot.x.mul(7.13).add(spot.z.mul(3.7))), q = spot.add(uV.mul(TRIP.uTime.mul(h.mul(0.6).add(0.7)))).toVar();
+    q.x.addAssign(sin(TRIP.uTime.mul(h.add(0.6)).add(h.mul(40))).mul(uSway)); q.z.addAssign(cos(TRIP.uTime.mul(h.add(0.5)).add(h.mul(31))).mul(uSway));
     return q.sub(uCam).add(40).mod(80).sub(40).add(uCam);
   })();
-  m.sizeNode = clamp(PANE.mul(uSize).mul(22).div(max(positionView.z.negate(), 1)), 1.5, 16).mul(0.0035);
+  m.sizeNode = pixels(clamp(PANE.mul(uSize).mul(22).div(max(positionView.z.negate(), 1)), 1.5, 16));
+  const shown = varying(smoothstep(40, 24, length(positionLocal.sub(uCam))), 'vShown');
   m.colorNode = Fn((builder) => {
     const L = lookIn(builder), ink5 = inkOf(L, vH);
-    return vec4(mix(uCol, ink5, 0.35).mul(1.3), smoothstep(40, 24, length(positionLocal.sub(uCam))).mul(smoothstep(0.5, 0.25, length(pointAt().sub(0.5)))).mul(0.9));
+    return vec4(mix(uCol, ink5, 0.35).mul(1.3), shown.mul(smoothstep(0.5, 0.25, length(pointAt().sub(0.5)))).mul(0.9));
   })();
-  const mesh = new THREE.Points(geo, m); mesh.frustumCulled = false;
-  return { mesh };
+  return { mesh: flecks(new THREE.InstancedBufferAttribute(p, 3), {}, m) };
 }
 
 export default { smokeMaterial, rubberMaterial, rainMaterial, carShadow, warmMaterial, weatherWall, powderMaterial, venueSky, crowdBounce, worldWeather };
