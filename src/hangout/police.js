@@ -69,9 +69,12 @@ function lead(s, c, b) {
 }
 
 /** One step of somebody's legs: toward gx, gz at that pace, round what is in the way, and never onto the plaza. */
+const stuck = new WeakMap();
 function walk(s, c, gx, gz, want, dt, face) {
-  c.v += clamp(want - c.v, -34 * dt, 18 * dt); const ex = gx - c.x, ez = gz - c.z, a = Math.atan2(ex, ez) + c.side;
-  if (hyp(ex, ez) > 0.5) { const ox = c.x, oz = c.z; c.x += Math.sin(a) * c.v * dt; c.z += Math.cos(a) * c.v * dt; if (safeAt(c.x, c.z)) { if (safeAt(ox, oz)) { const k = Math.abs(ox) > Math.abs(oz); c.x = ox + (k ? Math.sign(ox) * 9 * dt : 0); c.z = oz + (k ? 0 : (Math.sign(oz) || 1) * 9 * dt); } else { c.x = ox; c.z = oz; c.v = 0; } } if (cityWalls(c, 0.6)) c.side = clamp(c.side + dt * 4 * (c.id % 2 ? 1 : -1), -2.2, 2.2); else c.side *= Math.exp(-1.6 * dt); c.y = cityFloor(c.x, c.z, c.y); }
+  /* in a nook between two houses, going round one way never ends: no further after a second, and they turn about and try the other way, and after that any way at all */
+  let K = stuck.get(c); if (!K) stuck.set(c, (K = { x: c.x, z: c.z, t: 0, way: c.id % 2 ? 1 : -1, tries: 0, out: 0, a: 0 })); if (want < 3) { K.t = 0; K.x = c.x; K.z = c.z; } else if ((K.t += dt) > 1) { if (hyp(c.x - K.x, c.z - K.z) < 1.5) { K.way = -K.way; K.tries++; c.side = K.way * (1.2 + (K.tries % 3) * 0.9); if (K.tries > 1) { K.out = 1 + K.tries * 0.3; K.a = s.rng.range(-Math.PI, Math.PI); } } else if (!(K.out > 0)) K.tries = Math.max(0, K.tries - 0.5); K.t = 0; K.x = c.x; K.z = c.z; }
+  c.v += clamp(want - c.v, -34 * dt, 18 * dt); const ex = gx - c.x, ez = gz - c.z, a = K.out > 0 && want >= 3 ? K.a : Math.atan2(ex, ez) + c.side; K.out -= dt;
+  if (hyp(ex, ez) > 0.5) { const ox = c.x, oz = c.z; c.x += Math.sin(a) * c.v * dt; c.z += Math.cos(a) * c.v * dt; if (safeAt(c.x, c.z)) { if (safeAt(ox, oz)) { const k = Math.abs(ox) > Math.abs(oz); c.x = ox + (k ? Math.sign(ox) * 9 * dt : 0); c.z = oz + (k ? 0 : (Math.sign(oz) || 1) * 9 * dt); } else { c.x = ox; c.z = oz; c.v = 0; } } if (cityWalls(c, 0.6)) c.side = clamp(c.side + dt * 4 * K.way, -3, 3); else c.side *= Math.exp(-1.6 * dt); c.y = cityFloor(c.x, c.z, c.y); }
   c.a = wrapAngle(c.a + wrapAngle((face ?? (c.v > 0.3 ? a : c.a)) - c.a) * Math.min(1, 9 * dt)); for (const o of s.cops) if (o !== c && o.st !== 'gone') { const q = hyp(c.x - o.x, c.z - o.z); if (q < 1.6 && q > 1e-3) { c.x += ((c.x - o.x) / q) * (1.6 - q) * 0.4; c.z += ((c.z - o.z) / q) * (1.6 - q) * 0.4; } }
 }
 function beat(s, c, dt) {
