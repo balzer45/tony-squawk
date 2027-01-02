@@ -10,6 +10,7 @@ export const DIALS = {
   body: ['Attributes', 'sides', { speed: ['Speed', 'Everybody runs faster'], power: ['Strength', 'Stronger in the post and on screens'], board: ['Rebounding', 'Longer wings for loose balls'], stamina: ['Stamina', 'Tired later'] }],
   tend: ['Tendencies', 'cpu', { iq: ['Basketball sense', 'Quicker and smarter decisions, and better timing'], tThree: ['Threes', 'They shoot from far out more often'], tMid: ['Middle range', 'They shoot from inside the arc more often'], tDrive: ['Drives', 'They go to the hoop more often'], tPost: ['Posting up', 'They play through the big birds'], tPass: ['Passing', 'The ball moves more'], tIso: ['One on one', 'They take you on alone'], tRun: ['Fast breaks', 'They run whenever they can'], tHustle: ['Getting back', 'They sprint home on defence'], tCrash: ['Second chances', 'They go after their own misses'], tSteal: ['Steals', 'They reach more, and foul more'], tBlock: ['Blocks', 'They jump at more shots'] }],
   fouls: ['Fouls', 'all', { fReach: ['Reaching', 'Called more often'], fShot: ['On the shooter', 'Called more often'], fBody: ['Collisions', 'Called more often'] }],
+  time: ['Shot timing', 'all', { strict: ['Only good timing counts', 'In the middle, a badly timed shot can still drop. All the way up, a player\'s jump shot is in the green or it is a miss'] }],
   move: ['Movement', 'all', { pace: ['Pace', 'The whole match runs faster'], quick: ['Quick feet', 'Birds start, stop and turn faster'], sprint: ['Sprinting', 'A bigger difference between running and sprinting'], breath: ['Breath', 'Sprints last longer'] }],
 };
 const OF = Object.fromEntries(Object.values(DIALS).flatMap(([, who, L]) => Object.keys(L).map((k) => [k, who])));
@@ -23,9 +24,11 @@ export const GRADES = {
   super: ['Superstar', 'Every open shot against you goes up. Yours had better be good ones', 86, { inside: 47, mid: 46, three: 46, contest: 46 }, { inside: 53, mid: 54, three: 54, contest: 62, steal: 57, block: 55, board: 56, speed: 52, tHustle: 68, tRun: 60 }],
   hof: ['Hall of Fame', 'The best there ever was, every night. No mercy at all', 98, { inside: 44, mid: 42, three: 41, free: 46, hold: 45, contest: 43, steal: 46 }, { inside: 58, mid: 60, three: 60, dunk: 57, hold: 58, contest: 69, steal: 62, block: 61, pick: 58, board: 60, speed: 55, stamina: 60, tHustle: 80, tRun: 66 }],
 };
+/** From which level on luck runs out. */
+const STRICT = { rookie: 50, semi: 50, pro: 50, star: 75, super: 90, hof: 100 };
 export const GRADE_IDS = Object.keys(GRADES);
 /** All sliders of a level: { you: {}, cpu: {}, all: {} }. */
-export function gradeOf(id) { const G = GRADES[id] ?? GRADES.pro, out = { you: {}, cpu: {}, all: {} }; for (const k of DIAL_IDS) for (const w of whoHas(k)) out[w][k] = (w === 'you' ? G[3][k] : w === 'cpu' ? (k === 'iq' ? G[2] : G[4][k]) : 50) ?? 50; return out; }
+export function gradeOf(id) { const G = GRADES[id] ?? GRADES.pro, out = { you: {}, cpu: {}, all: {} }; for (const k of DIAL_IDS) for (const w of whoHas(k)) out[w][k] = (k === 'strict' ? STRICT[id] : w === 'you' ? G[3][k] : w === 'cpu' ? (k === 'iq' ? G[2] : G[4][k]) : 50) ?? 50; return out; }
 /** Whatever was stored or came over the network, made whole: { level, dials }. level is 'own' once somebody has moved a slider. */
 export function cleanDials(o) { const base = GRADES[o?.level] ? o.level : GRADES[o?.base] ? o.base : 'pro', D = gradeOf(base); let own = false; if (o?.level === 'own') for (const w of Object.keys(D)) for (const k of Object.keys(D[w])) { const v = o.dials?.[w]?.[k]; if (Number.isFinite(v)) { const n = Math.round(clamp(v, 0, 100)); if (n !== D[w][k]) own = true; D[w][k] = n; } } return { level: own ? 'own' : base, base, dials: D }; }
 /** Which level a set of sliders is: the sliders of a match travel without their name. */
