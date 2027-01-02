@@ -1,4 +1,4 @@
-# 0.176.0
+# 0.176.1
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -944,7 +944,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-5d30c655e0dfdca5c0ba 23 - data/version.json
+6aa13e762b4f92c0e0c6 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22103,11 +22103,11 @@ c04a8de718e58c3badd2 5257 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-250d8c76ea3edacda3f7 76494 - docs/5-roadmap.md
+d45bef4774bd51253870 76938 - docs/5-roadmap.md
 d44c231a88875b0a47c9 91550 - docs/6-party.md
 8ffd40893a9c0f10e9e2 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
-bbc5e1b48cf954423992 24773 - docs/9-hangouts.md
+22f18ac66c9174131c82 24929 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
 0b863cdd377cd19f8592 1990 - electron-builder.yml
 b7f4e940bb73c8264338 1381 - get-node.ps1
@@ -22146,8 +22146,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-5d56e3169df00a7e9969 528 - package-lock.json
-7279b23a8d6d020a63a6 882 - package.json
+5c549639727c79aaf1e1 528 - package-lock.json
+62e35ab097fd39fc075a 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22219,7 +22219,7 @@ c8a1dd145377c4b0b625 22151 - src/hangout/acts3.js
 b51a52fe36565fe34689 24083 - src/hangout/acts4.js
 9aab21aa6c83c28b9f67 17189 - src/hangout/bigmap.js
 ce2eb63989f96d5b066f 4614 - src/hangout/bondHUD.js
-8abf34b117aafcde8bf5 12974 - src/hangout/bricks.js
+ba9f44254a9029147628 13144 - src/hangout/bricks.js
 ad1c9294da74ae3ee8a5 40862 - src/hangout/city.js
 ecfb4a1a1b1c00d683cc 1474 - src/hangout/cityGrid.js
 b3b72e5a126f375785fe 4389 - src/hangout/cityHUD.js
@@ -22274,7 +22274,7 @@ b3ebe685f8fb2075b06e 10226 - src/hangout/mind.js
 1481498585986fe8eff9 8234 - src/hangout/plans.js
 fd9fca4d9185f49308cd 25399 - src/hangout/police.js
 a830aea916ddfdcb2cf6 22051 - src/hangout/roadScenery.js
-3aeae4992cf51cfbf4bb 28588 - src/hangout/scenery.js
+80abbe27494e529e8bc1 28612 - src/hangout/scenery.js
 c0147ac670a70f190d8c 20315 - src/hangout/smallTalk.js
 e1918d27e4109fb040f0 13799 - src/hangout/things.js
 0e370067571ea4fd913a 11535 - src/hangout/ties.js
@@ -22569,7 +22569,7 @@ bb8fe1cc34be5569fefe 15825 - src/party/tennisSet.js
 9e973e94c1d060f7e7d9 2448 - src/render/ChaseCamera.js
 02723b103e0afdf8b89d 27828 - src/render/FlamingoModel.js
 1ab85cb0682402ea3d90 13275 - src/render/Stage.js
-4ab9820467be3ff11fa5 30881 - src/render/World.js
+386f5670d63465370029 30924 - src/render/World.js
 cd66f7ef8c632e29f553 6873 - src/render/backend.js
 63653c084a3b525a5164 20834 - src/render/dances.js
 2323bb0de675ccbb4f30 23110 - src/render/features.js
@@ -22577,7 +22577,7 @@ cd66f7ef8c632e29f553 6873 - src/render/backend.js
 20eadcf9e98439700d48 2746 - src/render/flurry.js
 34cf9ef7566dd4e0483c 8281 - src/render/freshProps.js
 bc81a3aab120146f7489 5030 - src/render/fuse.js
-934a981b36807b9fad90 3836 - src/render/gear.js
+3254264ec677686f4bdf 4190 - src/render/gear.js
 336b40f8a0b80bcc66b5 25682 - src/render/giants.js
 9db861579ef9f944dd80 29063 - src/render/giants2.js
 4cd612ef58fd0a90f6dc 28115 - src/render/giants3.js
@@ -22604,11 +22604,11 @@ c2950114bfc657822d0c 14552 - src/render/spook.js
 cde2f2329bd851619410 1840 - src/render/styles.js
 a8df3cb5b0d7d53ec2b6 10327 - src/render/tsl/bits.js
 f88b75646fc6ceda942e 16165 - src/render/tsl/car.js
-da67637b498ca782124e 14503 - src/render/tsl/city.js
+bea9ca2afa631d07213f 14646 - src/render/tsl/city.js
 0fd3ee41aec99f54a667 8621 - src/render/tsl/crowd.js
 4c12d86b2a7736d57eec 19256 - src/render/tsl/fx.js
 a5ea63a43ca4b0dfe137 11087 - src/render/tsl/glow.js
-b59adf3b3af7b924e312 16541 - src/render/tsl/index.js
+310f87d40066fa7151ac 16586 - src/render/tsl/index.js
 3c2f44a77214a3b1101d 28360 - src/render/tsl/ink.js
 4327957378632686b8b7 8787 - src/render/tsl/islands.js
 203c8676e178647e5243 3700 - src/render/tsl/lit.js
@@ -22842,7 +22842,7 @@ c988f0fae1e11aced822 5449 - test/form.test.mjs
 08f2a3c79f8b434ba26c 7338 - test/fresh.test.mjs
 2f939aecc1a746697763 1686 - test/fun.test.mjs
 b0a4fff77b237a2d0a0c 40816 - test/funbots.mjs
-6873730378770c522ccd 3437 - test/fuse.test.mjs
+48e3ba7100472c51cb4c 3830 - test/fuse.test.mjs
 3e57aac324be19ace4c8 782 - test/fx-files.test.mjs
 3605c5017cca5bd2b3ab 2126 - test/gab-evenings.test.mjs
 a4be7337020323799a9f 2703 - test/gab-night.js
@@ -23014,7 +23014,7 @@ fc80cede0b36a46959c1 5543 - test/strategy.test.mjs
 eb5eeebeca69bdb4cf6a 5069 - test/tally.test.mjs
 bac479571a2d8649a870 1716 - test/tennis-look.js
 6252ee06bcca03959e84 8715 - test/tennis.test.mjs
-59f1f103c4b49d063719 4211 - test/thin.test.mjs
+ac4bc45b52e726e256c8 4297 - test/thin.test.mjs
 bc8fe2cb70a6d4801ec2 2013 - test/tour-look.js
 1a99c3584297327b8565 1324 - test/tour-strobe.js
 70a19463f22682527550 7540 - test/tour.test.mjs
