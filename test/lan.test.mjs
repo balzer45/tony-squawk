@@ -5,7 +5,7 @@ import { placeOnTrack } from '../src/sim/FlamingoPhysics.js';
 import { RaceSim, STEP } from '../src/sim/RaceSim.js';
 import { PartySim, STEP as PSTEP } from '../src/party/PartySim.js';
 import { GAMES } from '../src/party/games.js';
-import { trackFromCode } from '../src/track/library.js';
+import { SHORTCUT, trackFromCode } from '../src/track/library.js';
 import { makeRng } from '../src/core/rng.js';
 import { AIDriver } from '../src/sim/AIDriver.js';
 import { AI_DATA } from '../src/core/data.js';
@@ -57,6 +57,14 @@ test('a guest runs through a Grand Tour portal as smoothly as the host does', ()
     if (process.env.SHOW) console.log('portal', delay, { legs: [...r.legs], off: r.off, jerk95: r.jerk95, host95: r.host95, bytes: r.bytes });
     assert.deepEqual([...r.legs], [0, 1], 'once through, and no flicker back'); assert.equal(r.guest.list()[r.me].leg, 1); assert.ok(r.off < 6, `${r.off} m apart`); assert.ok(r.jerk95 < r.host95 * 2 + 0.03, `jerk ${r.jerk95} against ${r.host95}`);
   }
+});
+test('a guest turns into a shortcut and out of it as smoothly as the host does', () => {
+  const track = trackFromCode(SHORTCUT), c = track.cuts[0], back = (s) => s.racers.forEach((r, i) => { const q = c.s0 - 130 - i * 6; placeOnTrack(r, track, q, i % 2 ? 3 : -3); r.dist = q; }), was = AIDriver.prototype.shortcut; AIDriver.prototype.shortcut = () => true;
+  try { for (const delay of [[0.001, 0.004], [0.012, 0.04]]) {
+    const ways = new Set(), make = (seat) => { const s = new RaceSim(track, field(SHORTCUT, 1, 6).map((e, i) => ({ ...e, human: i === 5 ? seat : -1, ...(seat ? {} : { ai: undefined }) })), { laps: 2 }); back(s); return s; }, hand = racer(), r = match(make, { track, hands: (s, t) => { ways.add(s.view.find((v) => v.human === 0)?.via); return hand(s, t); }, delay, secs: 26 });
+    if (process.env.SHOW) console.log('shortcut', delay, { ways: [...ways], off: r.off, jerk95: r.jerk95, host95: r.host95 });
+    assert.deepEqual([...ways].sort(), [0, 1]); assert.equal(r.guest.list()[r.me].via, 0, 'and out again'); assert.ok(r.host.list()[r.me].dist > c.s1); assert.ok(r.off < 6, `${r.off} m apart`); assert.ok(r.jerk95 < r.host95 * 2 + 0.03, `jerk ${r.jerk95} against ${r.host95}`);
+  } } finally { AIDriver.prototype.shortcut = was; }
 });
 test('a guest moves its own bird in Beak Ops, the brawl, the battle royale and Long Shot', () => {
   for (const id of ['ops', 'brawl', 'royale', 'longShot']) for (const delay of [[0.001, 0.004], [0.012, 0.04]]) {

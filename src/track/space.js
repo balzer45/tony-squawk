@@ -2,6 +2,8 @@
 import { FLY, curl, curlAt, overGap } from './moments.js';
 
 const KEEP = new WeakMap();
+/** The road has changed since somebody asked. */
+export const forget = (track) => KEEP.delete(track);
 /** Points along the middle of the shown road, every few metres: { s, x, y, z, w (half its width), curl, fly }. */
 export function shownRoad(track, step = 4) {
   if (KEEP.has(track)) return KEEP.get(track); const out = [], end = track.goal ? track.goal + 60 : track.L;
@@ -10,6 +12,7 @@ export function shownRoad(track, step = 4) {
     if (gap) { const t = (s - gap.a) / FLY.v; o.y = track.sample(gap.a - 1).y + gap.v0 * t - 0.5 * FLY.g * t * t; } if (q) curl(track, s, o);
     out.push({ s, ...o, w: gap ? 5 : c.half + track.shoulder, curl: !!q, fly: !!gap });
   }
+  for (const c of track.cuts ?? []) for (let s = c.a; s < c.b; s += step) { const p = c.road.sample(s); out.push({ s: -1e6, x: p.x, y: p.y, z: p.z, w: p.half + c.road.shoulder, curl: false, fly: false }); }   // a shortcut has no place on the main lap
   KEEP.set(track, out); return out;
 }
 /** Is an upright cylinder (standing on y, r wide, h tall) clear of the shown road? Roads that curl count as wide in every direction. */

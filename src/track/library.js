@@ -1,4 +1,4 @@
-// Share codes: "TOUR/SEED/ALL" is a Grand Tour, with a giant moment in every world; "/WORLDS" is one from when there were seventeen worlds, "/WILD" one from when there were seven, and "TOUR/SEED" one from before there were giant moments. Everything else is "BIOME/SEED", then optionally "/RALLY". A bare seed picks its own biome.
+// Share codes: "TOUR/SEED/ALL" is a Grand Tour, with a giant moment in every world; "/WORLDS" is one from when there were seventeen worlds, "/WILD" one from when there were seven, and "TOUR/SEED" one from before there were giant moments. Everything else is "BIOME/SEED", then optionally "/RALLY", or "/SHORTCUT" for a second road across the infield. A bare seed picks its own biome.
 // Every world has one look, and that look shapes its road. Codes from when a map could wear another map's look still work: they lead to the same seed in the world's own look. "/CLASSIC" is the road the seed made before looks had a say.
 import { BIOMES, STYLES } from '../core/data.js';
 import { hashString, makeRng } from '../core/rng.js';
@@ -6,9 +6,13 @@ import { Track, generateTrack } from './TrackGenerator.js';
 import { planWonders } from './wonders.js';
 import { planWar } from './war.js';
 import { joinLegs } from './tour.js';
+import { addShortcut } from './shortcut.js';
+import { forget } from './space.js';
 
 const KEYS = Object.keys(BIOMES), FIRST = ['salt', 'boardwalk', 'volcano', 'concrete', 'frozen'], SEVEN = [...FIRST, 'fire', 'war'], SEVENTEEN = KEYS.slice(0, 17);   // the worlds there were when old tours were dealt
 export const CLASSIC = 'classic';
+/** The first road with a true shortcut: a big oval on the Lucky Strip, with a sandy road across its infield. */
+export const SHORTCUT = 'CASINO/INFIELD-6/60S/SHORTCUT';
 /** A bare seed's biome. World War Two and World on Fire came later and take one seed in seven and one in six; every other seed keeps the biome it always had. */
 const biomeOf = (seed) => (hashString(seed + '/war') % 7 === 0 ? 'war' : hashString(seed + '/fire') % 6 === 0 ? 'fire' : FIRST[hashString(seed + '/biome') % FIRST.length]);
 const layoutIn = (words, biome) => (words.includes('CLASSIC') ? CLASSIC : BIOMES[biome].style);
@@ -32,10 +36,10 @@ export function parseCode(code) {
   if (parts[0] === 'TOUR' && parts.length > 1) { const by = parts.find((x, i) => i > 1 && x.startsWith('BY-')), via = by && by.slice(3).split('-').map((x) => KEYS.find((k) => k.toUpperCase() === x)).filter(Boolean).slice(0, 7); if (via?.length > 1) return { tour: true, wild: 3, via, seed: parts[1], rally: false, biome: via.at(-1), layout: BIOMES[via.at(-1)].style };
     const wild = parts.includes('ALL', 2) ? 3 : parts.includes('WORLDS', 2) ? 2 : parts.includes('WILD', 2) ? 1 : 0, end = planTour(parts[1], wild).at(-1); return { tour: true, ...(wild ? { wild } : {}), seed: parts[1], rally: false, biome: end.biome, layout: end.layout }; }   // the world it ends in
   const named = KEYS.find((k) => k.toUpperCase() === parts[0]), full = named && parts.length > 1, seed = (full ? parts[1] : parts[0]) || 'PINK-LAGOON-1', biome = full ? named : biomeOf(seed), words = parts.slice(full ? 2 : 1);
-  const layout = layoutIn(words, biome), lap = layout === CLASSIC ? 0 : lapIn(words); return { biome, seed, rally: words.includes('RALLY'), layout, ...(lap ? { lap } : {}) };
+  const layout = layoutIn(words, biome), lap = layout === CLASSIC ? 0 : lapIn(words); return { biome, seed, rally: words.includes('RALLY'), layout, ...(lap ? { lap } : {}), ...(words.includes('SHORTCUT') && !words.includes('RALLY') && layout !== CLASSIC ? { cut: true } : {}) };
 }
 export const near = (n) => LAPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
-export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild, via }) => tour ? `TOUR/${seed}${via ? `/BY-${via.join('-').toUpperCase()}` : ['', '/WILD', '/WORLDS', '/ALL'][wild ?? 0]}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout === CLASSIC ? '/CLASSIC' : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}`;
+export const formatCode = ({ biome, seed, rally, layout, tour, lap, wild, via, cut }) => tour ? `TOUR/${seed}${via ? `/BY-${via.join('-').toUpperCase()}` : ['', '/WILD', '/WORLDS', '/ALL'][wild ?? 0]}` : `${biome.toUpperCase()}/${seed}${rally ? '/RALLY' : ''}${layout === CLASSIC ? '/CLASSIC' : ''}${lap && layout !== CLASSIC ? `/${near(lap)}S` : ''}${cut && !rally && layout !== CLASSIC ? '/SHORTCUT' : ''}`;
 
 /** A longer lap has more corners, not just longer straights. */
 const more = (points) => points.map((n) => Math.round(n * 1.3));
@@ -55,7 +59,7 @@ export const roadMark = (track) => hashString(JSON.stringify(track, (k, v) => { 
 export function lendRoad(code, packed) { const q = JSON.parse(packed); return keep(formatCode(parseCode(code)), q.legs ? joinLegs(q.code, q.seed, q.legs.map((t) => new Track(t))) : new Track(q)); }
 function build(p, key) {
   const t = generateTrack(p.seed, { ...genFor(p.biome, p.layout), biome: p.biome, rally: p.rally, ...(p.lap ? { seconds: p.lap } : {}) });
-  t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); return t;
+  t.biome = p.biome; t.code = key; t.layout = p.layout; planWonders(t, p.biome, { play: p.layout !== CLASSIC }); if (p.biome === 'war') planWar(t, { play: p.layout !== CLASSIC }); if (p.cut) { addShortcut(t, Track); forget(t); } return t;
 }
 export function trackFromCode(code) {
   const p = parseCode(code), key = formatCode(p);

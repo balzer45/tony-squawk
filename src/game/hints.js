@@ -2,6 +2,7 @@
 //   p.pep = { runs: [the last races], said: { 'problem/part': race number }, n: races seen, last: race of her last tip, try: what she last advised }
 import { UPGRADES } from '../core/data.js';
 import { SURFACES } from '../sim/tuning.js';
+import { roadOf } from '../track/tour.js';
 
 /* Save.js reads this file and Campaign.js reads Save.js, so the prices are looked up here and not there */
 const TIERS = UPGRADES.costs.length, upgradeCost = (part, level) => UPGRADES.costs[level] ?? null;
@@ -41,7 +42,7 @@ export class RaceWatch {
       for (const e of L) if (e.type === 'driftEnd' && e.tier === 0 && !hit) add('short');
       W.drift = r.drift?.mode === 'drift'; const surf = SURFACES[r.surface], tank = r.tank / (r.T?.tankMax || 1);
       if (r.grounded && surf?.offroad) add('snow', dt); else if (r.grounded && surf?.rough >= 0.3) add('rough', dt); if (!r.grounded && r.airTime > 0.3) add('air', dt); if (tank < 0.08) add('dry', dt); else if (tank > 0.97) add('hoard', dt);
-      if (r.rank > W.rank && W.t - W.oops > 3 && !r.boosting) { const k = Math.abs(s.track.sample?.(r.s)?.kappa ?? 1); if (W.t < 7) add('start', r.rank - W.rank); else if (r.slope > 0.06) add('hill', r.rank - W.rank); else if (k < 0.004) add('straight', r.rank - W.rank); } W.rank = r.rank;
+      if (r.rank > W.rank && W.t - W.oops > 3 && !r.boosting) { const k = Math.abs((s.track.sample ? roadOf(s.track, r).sample(r.s) : null)?.kappa ?? 1); if (W.t < 7) add('start', r.rank - W.rank); else if (r.slope > 0.06) add('hill', r.rank - W.rank); else if (k < 0.004) add('straight', r.rank - W.rank); } W.rank = r.rank;
     }
   }
   /** What stands out for this player right now, for a word during the race. known: what the last races were like. */

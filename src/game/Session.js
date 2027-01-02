@@ -6,7 +6,7 @@ import { lerp, lerpAngle, clamp } from '../core/math.js';
 import { RaceSim, STEP } from '../sim/RaceSim.js';
 import { SURFACES } from '../sim/tuning.js';
 import { trackFromCode } from '../track/library.js';
-import { together } from '../track/tour.js';
+import { roadOf, together } from '../track/tour.js';
 import { emblem } from '../render/styles.js';
 import { NEAR, hangPortals } from '../render/portal.js';
 import { Warp } from '../render/warp.js';
@@ -83,7 +83,7 @@ export class Session {
       this.snap(); sim.step(live ? players : []); for (const p of players) p.reset = false;
       sim.racers.forEach((r, i) => evs[i].push(...r.events.splice(0)));
     }
-    if (live) { this.book.frame(evs, dt); this.watch.frame(evs, dt); } wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => { return shown(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, v); }); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
+    if (live) { this.book.frame(evs, dt); this.watch.frame(evs, dt); } wire?.push?.(evs, [], real); this.build(this.acc / STEP); wire?.predict?.(this, real); this.show = this.view.map((v) => { return shown(roadOf(this.track, v), v); }); const eyes = this.seats(), awake = new Set((this.wire?.guest ? this.view.filter((v) => eyes.some((e) => e.id === v.id)) : eyes).map((r) => r.leg ?? 0)); awake.add(this.sim.ranked[0].leg ?? 0);
     this.show.forEach((v, i) => {
       const r = sim.racers[i], human = here(r.human) && live;
       const jump = v.warp > 0, at = jump ? eyes.indexOf(r) : -1; this.models[i].root.visible = !r.out && (!jump || at >= 0); if (this.track.legs) this.trails[i].mesh.visible = !jump;
@@ -166,7 +166,7 @@ export class Session {
     return seats.map((r, k) => {
       const [x, y, pw, ph] = rects[k], aspect = (pw * w) / (ph * h); let v = this.view[r.id]; const cam = this.camOf(r);
       if (r.out) v = this.view[this.sim.ranked[0].id];                                // knocked out: watch the leader
-      if (dt || cam.yaw === null) { cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out }); if (!(v.warp > 0)) curlCamera(this.track.legs ? this.track.legs[v.leg ?? 0] : this.track, cam.cam, v.s, cam.at); this.crane(cam); }
+      if (dt || cam.yaw === null) { cam.update(v, dt * (this.slow > 0 ? 0.5 : 1), { lookBack: live && players[r.human]?.lookBack, aspect, wide: aspect > 2.4, finished: v.finished && !r.out }); if (!(v.warp > 0)) curlCamera(roadOf(this.track, v), cam.cam, v.s, cam.at); this.crane(cam); }
       else { cam.cam.aspect = aspect; cam.cam.updateProjectionMatrix(); }
       return { x, y, w: pw, h: ph, camera: cam.cam, seat: r, rush: v.boosting ? 1 : clamp((v.speed - 40) / 30, 0, 0.4), before: () => this.worldOf(v).focus(this.show?.[v.id] ?? v, cam.cam), ...(this.track.legs ? this.through(cam, v, k, aspect) : {}) };
     });
