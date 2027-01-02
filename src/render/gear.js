@@ -32,3 +32,5 @@ export function seeThrough(o) {
 }
 /** Before one camera looks: where its bird is. */
 export function seeTo(cam, x, y, z) { SEE.value.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (TSL.usable()) TSL.seeing(SEE.value); }
+/** Whether node materials are in use, whose meshes may have joints. */
+export const nodesIn = () => TSL.usable();

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { paint } from '../party/setkit.js';
 import { seeThrough } from '../render/gear.js';
+import { sizeOf } from '../render/fuse.js';
 
 /** A flat outline made solid: 1 deep, standing up, facing +z. */
 const cut = (pts, deep = 1) => { const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -deep / 2); };
@@ -39,12 +40,13 @@ class Thin {
 /** Before one camera looks: what is too small or too far for it is left out. part: how much of the height of the screen its picture has. */
 export function thinOut(list, cam, part = 1) { const k = part / (2 * Math.tan((cam.fov * Math.PI) / 360)); for (const t of list) t.see(cam.position, k); }
 const CROWN = ['ball', 'cone', 'pyr', 'dome', 'leaf', 'spike', 'wedge', 'tube', 'taper'];   // what treetops and parasols are made of
-const CRUMB = 3 / 1080, BOX = new THREE.Vector3();
+const CRUMB = 3 / 1080;
 /** The same for a bird of many parts, d away: eyelids, toes and buttons smaller than a speck are left out. They go to a layer that no camera looks at, so what hides and shows them for other reasons is not disturbed. */
 export function thinBird(bird, d, cam, part = 1) {
   const L = (bird.parts ??= partsOf(bird.root)), least = (d * CRUMB * 2 * Math.tan((cam.fov * Math.PI) / 360)) / part; if (bird.least === least) return; bird.least = least; for (const [m, size] of L) m.layers.mask = size < least ? 0 : 1;
+  for (const { m, ends, sizes } of bird.lots ?? []) { let n = sizes.length; while (n && sizes[n - 1] < least) n--; m.visible = n > 0; m.geometry.setDrawRange(0, n ? ends[n - 1] : 0); }
 }
-const partsOf = (root) => { root.updateMatrixWorld(true); const L = []; root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.layers.mask !== 1) return; const g = o.geometry; g.boundingBox ?? g.computeBoundingBox(); const q = g.boundingBox.getSize(BOX).toArray(), e = o.matrixWorld.elements, s = [0, 1, 2].map((k) => Math.hypot(e[k * 4], e[k * 4 + 1], e[k * 4 + 2]) * q[k]).sort((a, b) => b - a); L.push([o, Math.sqrt(s[0] * s[1])]); }); return L; };
+const partsOf = (root) => { root.updateMatrixWorld(true); const L = []; root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.layers.mask === 1) L.push([o, sizeOf(o)]); }); return L; };
 export class Bricks {
   constructor(scene, { size = 90, shade = true, finish = {}, plain = false, real = null, thin = null, see = false } = {}) { Object.assign(this, { scene, size, shade, finish, plain, real, thin, see, through: false, frame: null, bins: new Map(), meshes: [] }); }
   /** One shape, centered at x, y, z. glow: bright whatever the light does. wall: no camera ever looks through it. With see, crowns and parasols are seen through, and with through set, whatever is put. */
