@@ -2,10 +2,12 @@
 // Builds cloudflare-pwa/ from the main repo for Cloudflare Pages deployment:
 // - Copies runtime web assets (index.html, phone.html, icons, src/, data/, Three.js build files)
 // - Packs active data/voice/*.mp3 into <=20 MiB binary packs + packs.json (keeps file count < 20,000)
+// - Fetches the programs that run the language model and the voices in a browser (tools/web-ai.mjs)
 // - Skips non-runtime files and any asset exceeding Cloudflare Pages' 25 MiB per-file limit
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildWebAI } from './web-ai.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'cloudflare-pwa');
@@ -157,6 +159,18 @@ if (fs.existsSync(outIndexPath)) {
   }
   fs.writeFileSync(outIndexPath, rewritten);
 }
+
+// What a browser needs to run the language model and the voices by itself (src/ai)
+console.log(`[ai] ${await buildWebAI(path.join(OUT, 'vendor', 'ai'))} files for models in the browser.`);
+
+// A page that is kept apart from all others may use several processor cores at once, which makes the models two to three times as fast.
+// "credentialless" still lets the page load things from elsewhere, without cookies. Browsers that do not know it go on with one core.
+fs.writeFileSync(path.join(OUT, '_headers'), `/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+/vendor/ai/*
+  Cache-Control: public, max-age=86400
+`);
 
 const { count, totalBytes, maxBytes, maxFile } = auditOutput(OUT);
 console.log(
