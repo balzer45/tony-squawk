@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';
+import { pullAway } from '../src/party/hoopsMoves.js';
 import { COURT } from '../src/party/hoopsGame.js';
 import { FLOOR, GUARD, TOUCH, coverWord, crowdedBy, pressure } from '../src/party/hoops.js';
 const start = (n = 2, people = [0], seed = 'G') => { const s = new PartySim('hoops', Array.from({ length: n }, (_, i) => ({ key: `K${i}`, name: `Bird${i}`, human: people.indexOf(i), mods: {}, look: {}, skill: 0.6 })), { seed, extra: { deal: { size: n / 2, secs: 120 } } }); for (let k = 0; s.phase !== 'play' && k < 900; k++) s.step([]); s.tip = s.inb = null; s.asleep = false; s.front = true; return s; };
@@ -29,4 +30,11 @@ test('a block out of bounds is still the shooter\'s side, unless it goes out off
 test('a defender who is there before the shot bothers it more than one who only arrives during it', () => {
   const s = start(4, [0]), b = s.birds[0], f = s.birds.find((q) => q.team !== b.team); for (const q of s.birds) if (q !== b) put(s, q.id, { x: -20, z: q.id * 3 }); const way = Math.sign(COURT.hoops[b.team].x); put(s, 0, { x: way * 16, z: 0 }); hold(s, 0); const near = () => put(s, f.id, { x: way * 18, z: 0 });
   near(); b.aim = { t: 0, best: 0.5, kind: 'jumper' }; const first = crowdedBy(s, COURT, b); assert.ok(first > 0.4, `${first}`); put(s, f.id, { x: -20, z: 0 }); b.aim = { t: 0, best: 0.5, kind: 'jumper' }; assert.equal(crowdedBy(s, COURT, b), 0); near(); const late = crowdedBy(s, COURT, b); assert.ok(late > 0.2 && late < first, `${late} and ${first}`); put(s, f.id, { x: -20, z: 0 }); assert.equal(crowdedBy(s, COURT, b), 0, 'and whoever leaves is gone');
+});
+test('pulling away from a bird who backs you down: who pushes falls into the gap, who does not is past you', () => {
+  const go = (push, pad, i = 0) => { const s = start(2, [1], `P${i}`), v = s.birds[0], b = s.birds[1], h = COURT.hoops[0], k = Math.sign(h.x); put(s, 0, { x: h.x - k * 7, z: 0, post: true }); put(s, 1, { x: h.x - k * 4.9, z: 0, psi: -k * Math.PI / 2 }); hold(s, 0); v.post = true; let said = false;
+    for (let n = 0; n < 60; n++) { v.mind.t = 9; v.mind.inp = { wx: push ? k : 0, wz: 0, guard: true }; s.think = () => ({ wx: push ? k : 0, wz: 0, guard: true }); s.shot = 15; s.step([null, null].map(() => (n < 45 ? { l2: true } : pad && n < 50 ? { l2: true, ax: k } : { l2: true }))); said ||= b.pullT > s.time; } return { s, v, b, said }; };
+  const A = go(true, true); assert.ok(A.v.shove > 0.3 || A.v.stun > 0, `${A.v.shove}`); assert.ok(A.said, 'the stick towards your hoop with the guard button');
+  const luck = (push) => { let fell = 0, lost = 0; for (let i = 0; i < 40; i++) { const { s, v, b } = go(push, false, i); v.stun = 0; s.ball.by = 0; v.post = true; assert.ok(pullAway(s, COURT, b, v)); assert.ok(!pullAway(s, COURT, b, v), 'not twice in a row'); if (v.stun > 0) fell++; else assert.ok(b.stun > 0 && v.free > 0); if (s.ball.by !== 0) lost++; } return [fell, lost]; };
+  const [fell, lost] = luck(true), calm = luck(false); assert.ok(fell > 12 && fell < 36, `${fell}`); assert.ok(lost > 2 && lost < fell, `${lost}`); assert.deepEqual(calm, [0, 0]);
 });
