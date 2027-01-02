@@ -5,7 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { rivalLook, rivalName } from '../game/Campaign.js';
 import { buildTuning } from '../sim/tuning.js';
 import { partyStats } from './stats.js';
-import { CLUBS, CLUB_IDS, OWN_ID, WINGS, cleanClub, rating, useClubs } from './hoopsTeams.js';
+import { CLUBS, CLUB_IDS, OWN_ID, WINGS, cleanClub, rating, useClubs, cleanLooks } from './hoopsTeams.js';
 import { PLAIN, bodyOf } from './hoopsCards.js';
 import { LEAGUE, shirt } from './hoopsLeague.js';
 import { cleanTend, often, tendsOf } from './hoopsTend.js';
@@ -30,8 +30,8 @@ const hands = (S, c) => runs(S, c) && !S.career;
 export function as(S, club, f) { const was = S.club; if (!runs(S, club)) return undefined; S.club = club; try { return f(); } finally { S.club = was; } }
 const bell = (r) => (r.next() + r.next() + r.next()) / 1.5 - 1, round = Math.round, sum = (L, f) => L.reduce((n, x) => n + f(x), 0), at = (p, k) => p.r[SK.indexOf(k)];
 
-/** One number for a bird in its own place on the floor. */
-export const overall = (p, pos = p.pos) => round(clamp(sum(WEIGH[pos], (w) => w * 0) + p.r.reduce((n, v, i) => n + v * WEIGH[pos][i], 0), 25, 99));
+/** One number for a bird in its own place on the floor. One from an old file that nobody ever gave a place counts as a small forward. */
+export const overall = (p, pos = p.pos ?? 2) => round(clamp(sum(WEIGH[pos], (w) => w * 0) + p.r.reduce((n, v, i) => n + v * WEIGH[pos][i], 0), 25, 99));
 /** What a season of it costs, in millions of shrimp bucks. */
 export const askOf = (p) => { const o = overall(p) + Math.max(0, p.pot - overall(p)) * 0.15 - Math.max(0, p.age - 33) * 1.5; return Math.max(MIN_PAY, round(0.9 * Math.max(0, (o - 60) / 10) ** 3.05 * 10) / 10 + MIN_PAY); };
 /** What a club would give for it. Stars are worth far more than two good birds, the young more than the old. */
@@ -44,7 +44,7 @@ export function hatch(S, rng, { pos, level, age, sys, odd }) {
 /** Somebody from the league as it stands today: always the same skills, whatever the season's seed. q: a line of hoopsLeague.js. */
 export function famous(S, q) {
   const id = `p${S.next++}`, rng = makeRng(`league/${q.name}`), bend = BUILDS[q.b][2], base = q.ovr > 72 ? 72 + (q.ovr - 72) * 0.4 : q.ovr, raw = LEAN[q.pos].map((d, i) => base + d + (bend[SK[i]] ?? 0) + (q.bump[i] ?? 0) * 1.15 + bell(rng) * 2), top = Math.max(...WEIGH[q.pos]), rise = WEIGH[q.pos].map((w, i) => clamp(0.12 + 0.88 * (w / top) ** 0.8 + ((bend[SK[i]] ?? 0) + (q.bump[i] ?? 0)) * 0.03, 0.08, 1.3)), at1 = (d) => raw.map((v, i) => round(clamp(v + d * rise[i], 25, 99)));   /* a great bird is great at what its place asks for, not at everything */ let best = 0, miss = 99; for (let d = -20; d <= 80; d += 0.5) { const m = Math.abs(overall({ r: at1(d), pos: q.pos }) - q.ovr) + Math.abs(d) * 0.001; if (m < miss) { miss = m; best = d; } }
-  const p = { id, name: q.name, pos: q.pos, b: q.b, age: q.age, r: at1(best), pot: 0, hurt: 0, years: 0, pay: 0, exp: Math.max(0, q.age - 20), t: ZERO(), car: [], face: `league/${q.name}`, big: [q.tall, q.heavy], pro: 1, ...(q.tend ? { td: { ...q.tend } } : {}) }; p.pot = round(clamp(overall(p) + (q.age < 27 ? (27 - q.age) * 1.3 * rng.range(0.4, 1.3) : 0), overall(p), 99)); return (S.birds[id] = p);
+  const p = { id, name: q.name, pos: q.pos, b: q.b, age: q.age, r: at1(best), pot: 0, hurt: 0, years: 0, pay: 0, exp: Math.max(0, q.age - 20), t: ZERO(), car: [], face: `league/${q.name}`, big: [q.tall, q.heavy], pro: 1, ...(q.tend ? { td: { ...q.tend } } : {}) }; if (q.set) for (const i in q.set) p.r[i] = q.set[i]; p.pot = Number.isFinite(q.pot) ? Math.max(q.pot, overall(p)) : round(clamp(overall(p) + (q.age < 27 ? (27 - q.age) * 1.3 * rng.range(0.4, 1.3) : 0), overall(p), 99)); return (S.birds[id] = p);
 }
 /** The names in use are only a shortcut while birds are being made; they never go into a save. */
 const named = (S) => { delete S.called; delete S.firsts; };
@@ -95,11 +95,11 @@ export const strength = (S, c) => { const L = standing(S, c).slice(0, 8).map((id
 export const payroll = (S, c) => round(sum(S.clubs[c].roster, (id) => S.birds[id].pay) * 10) / 10;
 
 // ---------- a new league
-/** o: { seed, club, games, mins, injuries, users?, ids?, extra?, cast? }. cast: 'league' (the league as it stands today) or 'made' (everybody made up by chance; clubs that players built always are). users: every club that people run, S.club among them. extra: clubs that players built, see useClubs. */
+/** o: { seed, club, games, mins, injuries, users?, ids?, extra?, cast? }. cast: 'league' (the league as it stands today) or 'made' (everybody made up by chance; clubs that players built always are). users: every club that people run, S.club among them. extra: clubs that players built, see useClubs. pack: rosters from a player's own file (rosterFile.js), instead of ours for the clubs that are in it. */
 export function newLeague(o) {
-  const S = { v: 2, seed: o.seed, club: o.club, users: [...new Set([o.club, ...(o.users ?? [])])], games: LENGTHS[o.games] ? +o.games : 31, mins: o.mins ?? 2, sim: simOf(o), injuries: o.injuries !== false, year: 1, day: 0, phase: 'regular', next: 1, birds: {}, clubs: {}, free: [], days: [], today: {}, offers: [], news: [], out: null, draft: null }, extra = useClubs(o.extra), rng = makeRng(`league/${o.seed}`), all = o.ids ?? [...CLUB_IDS, ...Object.keys(extra)], n = all.length, rank = shuffle([...all], rng), systems = Object.keys(SYSTEMS); if (Object.keys(extra).length) S.extra = extra;
+  const S = { v: 2, seed: o.seed, club: o.club, users: [...new Set([o.club, ...(o.users ?? [])])], games: LENGTHS[o.games] ? +o.games : 31, mins: o.mins ?? 2, sim: simOf(o), injuries: o.injuries !== false, year: 1, day: 0, phase: 'regular', next: 1, birds: {}, clubs: {}, free: [], days: [], today: {}, offers: [], news: [], out: null, draft: null }, extra = useClubs(o.extra, o.pack?.looks), rng = makeRng(`league/${o.seed}`), all = o.ids ?? [...CLUB_IDS, ...Object.keys(extra)], n = all.length, rank = shuffle([...all], rng), systems = Object.keys(SYSTEMS); if (Object.keys(extra).length) S.extra = extra; if (o.pack && o.cast !== 'made') { S.pack = o.pack.name; if (Object.keys(o.pack.looks).length) S.looks = o.pack.looks; }
   for (const c of all) {
-    if (o.cast !== 'made' && LEAGUE[c]) { const T = (S.clubs[c] = blank(CLUBS[c].sys)); for (const q of LEAGUE[c]) { const p = famous(S, q); sign(S, c, p, rng.int(1, 4), 0.88); T.roster.push(p.id); } const much = (CAP * 0.97) / payroll(S, c); if (much < 1) for (const id of T.roster) S.birds[id].pay = Math.max(MIN_PAY, Math.floor(S.birds[id].pay * much * 10) / 10); tidy(S, c); continue; }
+    if (o.cast !== 'made' && LEAGUE[c]) { const T = (S.clubs[c] = blank(CLUBS[c].sys)); for (const q of o.pack?.birds[c] ?? LEAGUE[c]) { const p = famous(S, q); sign(S, c, p, rng.int(1, 4), 0.88); T.roster.push(p.id); } const much = (CAP * 0.97) / payroll(S, c); if (much < 1) for (const id of T.roster) S.birds[id].pay = Math.max(MIN_PAY, Math.floor(S.birds[id].pay * much * 10) / 10); tidy(S, c); continue; }
     // A few clubs are built to win now, a few are starting over, and most are somewhere between.
     const q = 1 - (2 * rank.indexOf(c)) / (n - 1), lift = Math.sign(q) * Math.abs(q) ** 1.4 * 5.5, luck = rng.pick(systems), sys = SYSTEMS[CLUBS[c].sys] ? CLUBS[c].sys : luck, T = (S.clubs[c] = blank(sys)), extra = { post: [3, 4], grind: [4, 1], run: [0, 2], space: [1, 2] }[sys] ?? [2, 3], old = lift > 2 ? [24, 35] : lift < -2 ? [19, 28] : [20, 33];
     [85, 80, 77, 75, 73, 71, 69, 67, 65, 63, 61, 59].forEach((lv, i) => { const p = hatch(S, rng, { pos: i < 5 ? [2, 0, 4, 1, 3][(i + rank.indexOf(c)) % 5] : i < 10 ? i % 5 : extra[i - 10], level: clamp(lv + lift * (i < 6 ? 1 : 0.5) + bell(rng) * 4, 50, 97), age: rng.int(...old), sys }); sign(S, c, p, rng.int(1, 4), 0.88); T.roster.push(p.id); }); tidy(S, c);
@@ -304,7 +304,7 @@ export function newYear(S) {
 export const MOST = 36, SAFE = 8, EXPO = 12;
 /** specs: two built clubs. boss: the bird of a player who leaves to run the first one, or nothing. */
 export function expand(S, specs, boss) {
-  const L = specs.map(cleanClub), n = Object.keys(S.extra ?? {}).length; if (S.phase !== 'market' || L.length !== 2 || L.some((c) => !c) || ids(S).length + 2 > MOST) return false; L[0].wing = 'tide'; L[1].wing = 'dune'; const at1 = L.map((c, i) => { let k = n + i; while (S.extra?.[`x${k}`]) k++; return [`x${k}`, c]; }); S.extra = useClubs({ ...S.extra, ...Object.fromEntries(at1) });
+  const L = specs.map(cleanClub), n = Object.keys(S.extra ?? {}).length; if (S.phase !== 'market' || L.length !== 2 || L.some((c) => !c) || ids(S).length + 2 > MOST) return false; L[0].wing = 'tide'; L[1].wing = 'dune'; const at1 = L.map((c, i) => { let k = n + i; while (S.extra?.[`x${k}`]) k++; return [`x${k}`, c]; }); S.extra = useClubs({ ...S.extra, ...Object.fromEntries(at1) }, S.looks);
   for (const [id, c] of at1) S.clubs[id] = blank(SYSTEMS[c.sys] ? c.sys : 'balance'); say(S, `The league grows to ${ids(S).length} clubs: the ${L[0].name} and the ${L[1].name}.`); if (boss) moveTo(S, boss, at1[0][0]); const [a, b] = at1.map((q) => q[0]); S.expo = { at: 0, order: Array.from({ length: EXPO * 2 }, (_, i) => (i % 4 === 0 || i % 4 === 3 ? a : b)), took: [] }; S.phase = 'expo'; autoExpo(S); return true;
 }
 /** Whom the new clubs may take: every club keeps its best eight safe and loses one bird at most. */
@@ -345,9 +345,9 @@ export function lineUps(S, C, lines, humans, level, picks, more = {}) {
   const first = birds.map((b, i) => i).sort((a, b) => (birds[b].human >= 0) - (birds[a].human >= 0) || (birds[a].human >= 0 ? birds[a].human - birds[b].human : a - b)), by = (L) => first.map((i) => L[i]); return { birds: by(birds), deal: { size, secs: S.mins * 60, periods: 4, calls: 'full', control: 'team', sides: 'together', clubs: C, ...builtOnes(...C), seats: by(seats), cards: by(cards), locks: by(locks), bench, plans: C.map((c) => SYSTEMS[S.clubs[c]?.sys]?.[4] ?? [0, 0]), ...more } };
 }
 /** One match between two clubs of today's league, without a season around it.
- *  o: { seed, clubs: [home, away], humans: entrants, picks: [{ side, lock }] for each of them, level, stars: play as the club's own birds instead of bringing your flamingo, size, secs, calls, control, dials }. */
+ *  o: { seed, clubs: [home, away], humans: entrants, picks: [{ side, lock }] for each of them, level, stars: play as the club's own birds instead of bringing your flamingo, size, secs, calls, control, dials, pack: rosters of the player's own (rosterFile.js) }. */
 export function quickMatch(o) {
-  const S = { v: 2, seed: o.seed, club: '', users: [], birds: {}, clubs: {}, free: [], next: 1, year: 1, mins: o.secs / 60 }; for (const c of new Set(o.clubs)) { const T = (S.clubs[c] = blank(CLUBS[c].sys)); for (const q of LEAGUE[c]) T.roster.push(famous(S, q).id); tidy(S, c); }
+  const S = { v: 2, seed: o.seed, club: '', users: [], birds: {}, clubs: {}, free: [], next: 1, year: 1, mins: o.secs / 60 }; useClubs({}, o.pack?.looks); for (const c of new Set(o.clubs)) { const T = (S.clubs[c] = blank(CLUBS[c].sys)); for (const q of o.pack?.birds[c] ?? LEAGUE[c]) T.roster.push(famous(S, q).id); tidy(S, c); }
   const bird = (id) => S.birds[id], lines = o.clubs.map((c, t) => {
     const L = S.clubs[c].line.map(bird); let five = L.slice(0, 5); if (o.size < 5) five = [2, 0, 4, 3, 1].map((i) => five[i]).slice(0, o.size); const free = five.map((p) => p.pos), own = [];
     if (!o.stars) o.humans.forEach((h, i) => { if (o.picks[i]?.side !== t || own.length >= o.size) return; const q = h.court ?? PLAIN, at1 = [0, 2, 1, 3, 4].find((x) => free.includes(x)) ?? 0; free.splice(free.indexOf(at1), 1); const p = { id: `h${i}`, me: i, name: h.name, pos: at1, r: [...q.r], fix: [...q.r], bt: { ...q.bt }, age: 20, pot: 99, hurt: 0, years: 0, pay: 0 }; S.birds[p.id] = p; own.push(p); });
@@ -356,7 +356,7 @@ export function quickMatch(o) {
   return lineUps(S, o.clubs, lines, o.humans, o.level, o.picks, { size: o.size, secs: o.secs, calls: o.calls, ...(o.control === 'bird' ? { control: 'bird', locks: undefined } : {}), dials: o.dials });
 }
 /** A match takes the clubs it needs along, so the other computers on a LAN know them too. */
-const builtOnes = (...L) => { const own = L.filter((c) => CLUBS[c].own); return own.length ? { built: Object.fromEntries(own.map((c) => [c, CLUBS[c]])) } : {}; };
+const builtOnes = (...L) => { const own = L.filter((c) => CLUBS[c].own || CLUBS[c].worn); return own.length ? { built: Object.fromEntries(own.map((c) => [c, CLUBS[c]])) } : {}; };
 /** The side everybody starts on: with their own club, or watching when it does not play. */
 export function firstPicks(S, humans) { const g = nextGame(S); if (S.career) return humans.map((_, i) => ({ side: g.home === S.club ? 0 : 1, lock: !i })); return humans.map((_, i) => ({ side: [g.home, g.away].findIndex((c) => S.clubs[c].roster.some((id) => S.birds[id].me === i && !S.birds[id].away)), lock: false })); }
 /** Whom a player would be on each side: their own flamingo, or the best bird of the other club. */
@@ -376,7 +376,7 @@ function modern(S) {
 export function reviveLeague(raw) {
   try {
     const S = modern(typeof raw === 'string' ? JSON.parse(raw) : raw); if (S?.v !== 2 || !S.clubs[S.club] || !LENGTHS[S.games] || !['regular', 'playoffs', 'over', 'draft', 'resign', 'market', 'expo'].includes(S.phase) || !Array.isArray(S.users) || !S.users.includes(S.club) || S.users.some((c) => !S.clubs[c])) return null;
-    const extra = useClubs(S.extra); if (Object.keys(extra).length) S.extra = extra; else delete S.extra; if ((S.phase === 'expo') !== !!S.expo) return null;
+    S.looks = cleanLooks(S.looks); if (!Object.keys(S.looks).length) delete S.looks; if (S.pack !== undefined) S.pack = `${S.pack}`.slice(0, 28); const extra = useClubs(S.extra, S.looks); if (Object.keys(extra).length) S.extra = extra; else delete S.extra; if ((S.phase === 'expo') !== !!S.expo) return null;
     for (const c of ids(S)) { const T = S.clubs[c]; if (!CLUBS[c] || (CLUBS[c].own ? !OWN_ID.test(c) : !CLUB_IDS.includes(c)) || !Array.isArray(T.roster) || (!T.roster.length && S.phase !== 'expo') || T.roster.some((id) => !Array.isArray(S.birds[id]?.r) || S.birds[id].r.length !== SK.length || S.birds[id].r.some((v) => !Number.isFinite(v)))) return null; T.line = T.line.filter((id) => T.roster.includes(id)); if (!SYSTEMS[T.sys]) T.sys = 'balance'; if (!FOCUS[T.focus]) T.focus = 'all'; for (const k of ['log', 'past', 'ending']) if (!Array.isArray(T[k])) T[k] = []; }
     for (const p of Object.values(S.birds)) { if (p.fix && !(Array.isArray(p.fix) && p.fix.length === SK.length && p.fix.every(Number.isFinite))) delete p.fix; if (p.td !== undefined) { p.td = cleanTend(p.td); if (!p.td) delete p.td; } if (p.big !== undefined && !(Array.isArray(p.big) && p.big.length === 2 && p.big.every(Number.isFinite))) delete p.big; } for (const p of Object.values(S.birds)) if (p.bt !== undefined) { const all = badgeIds(); if (!p.bt || typeof p.bt !== 'object' || Array.isArray(p.bt)) delete p.bt; else p.bt = Object.fromEntries(Object.entries(p.bt).filter(([id, v]) => all.includes(id) && Number.isFinite(v)).map(([id, v]) => [id, clamp(round(v), 0, 5)])); } if (S.career && !soundCareer(S)) return null; mendBracket(S); S.today = S.today && typeof S.today === 'object' ? S.today : {}; S.free = S.free.filter((id) => S.birds[id]); S.offers = Array.isArray(S.offers) ? S.offers.filter((o) => S.clubs[o?.a] && S.clubs[o.b] && Array.isArray(o.give) && Array.isArray(o.get)) : []; return S;
   } catch { return null; }

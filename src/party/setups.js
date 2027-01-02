@@ -26,7 +26,8 @@ import { COURTS as TENNIS_COURTS, LENGTHS as TENNIS_LEN } from './tennis.js';
 import { SHAPES as LINEUPS } from './pitch.js';
 import { HITTING, PITCHING, SEEING, THROWING } from './park.js';
 import { CLUBS, CLUB_IDS, WINGS, nextClub } from './hoopsTeams.js';
-import { LEAGUE, shirt } from './hoopsLeague.js';
+import { shirt } from './hoopsLeague.js';
+import { birdsIn, clubIn, rosterList, rosterRows, rostersOf } from './rosterFile.js';
 import { GRADES, GRADE_IDS, cleanDials, gradeName } from './hoopsSliders.js';
 import { FBS_CONFS, FBS_IDS, FBS_TEAMS, nextFbsTeam } from './flootTeams.js';
 
@@ -57,8 +58,12 @@ const gabSetup = (id) => ({
 });
 /** Who is on the court in quick play. */
 export const CASTS = { league: ['You and the league', 'Your own flamingo plays with the birds of the club you pick'], stars: ['The league\'s stars', 'You play as the club\'s own birds'], crew: ['The campaign crowd', 'Your flamingo among rivals from the racing world'], none: ['Only the people here', 'No computers at all'] };
+/** Only the league's birds come from a roster. packOf: the player's own file that is in use, or null. */
+const inLeague = (o) => o.cast === 'league' || o.cast === 'stars'; export const packOf = (o) => (inLeague(o) ? rostersOf(o.pack) : null);
+/** What a club is called and wears in quick play. */
+export const clubOfSetup = (o, c) => clubIn(packOf(o)?.id, c);
 /** The clubs, best first, with who plays there. */
-const clubRows = (o, not) => CLUB_IDS.map((id) => [id, o.cast === 'league' || o.cast === 'stars' ? LEAGUE[id].slice(0, 5).reduce((n, p) => n + p.ovr, 0) : 0]).sort((a, b) => b[1] - a[1]).map(([id, n]) => [id, CLUBS[id].name, n ? `${LEAGUE[id].slice(0, 3).map((p) => `${shirt(p.name)} ${p.ovr}`).join(', ')}` : '', { dot: CLUBS[id].color, group: WINGS[CLUBS[id].wing], off: id === not ? 'The home club' : '' }]).sort((a, b) => (a[3].group < b[3].group ? 1 : a[3].group > b[3].group ? -1 : 0));
+const clubRows = (o, not) => CLUB_IDS.map((id) => [id, inLeague(o) ? birdsIn(o.pack, id).slice(0, 5).reduce((n, p) => n + p.ovr, 0) : 0]).sort((a, b) => b[1] - a[1]).map(([id, n]) => [id, clubOfSetup(o, id).name, n ? `${birdsIn(o.pack, id).slice(0, 3).map((p) => `${shirt(p.name)} ${p.ovr}`).join(', ')}` : '', { dot: clubOfSetup(o, id).color, group: WINGS[CLUBS[id].wing], off: id === not ? 'The home club' : '' }]).sort((a, b) => (a[3].group < b[3].group ? 1 : a[3].group > b[3].group ? -1 : 0));
 const fbsRows = (not) => FBS_IDS.map((id) => { const c = FBS_TEAMS[id]; return [id, c.name, `${c.ovr} OVR · ${c.off} OFF / ${c.def} DEF`, { dot: c.color, group: FBS_CONFS[c.conf], off: id === not ? 'The home school' : '' }]; });
 export const SETUPS = {
   ...Object.fromEntries([...GAB_IDS, 'fowl'].map((id) => [id, gabSetup(id)])),
@@ -96,16 +101,16 @@ export const SETUPS = {
     ok: (o) => ['short', 'normal', 'long'].includes(o.len) && !!(SETS[o.set] || getPack(o.set)) && !!LEVELS[o.level] && !!CLOCKS[o.clock] && !!HANDS[o.how] && !!VOICES[o.voice] && Array.isArray(o.cats) && o.cats.every((c) => typeof c === 'string'),
   },
   hoops: {
-    start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'croakers', control: 'team', calls: 'full', cast: 'league', level: 'pro' },
-    rows: (o) => [...(o.cast === 'none' ? [] : [['level', 'Difficulty', gradeName(cleanDials(o))]]), ['cast', 'Who plays', CASTS[o.cast][0]], ['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ['home', 'Home club', CLUBS[o.home].name], ['away', 'Away club', CLUBS[o.away].name], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],
+    start: { v: 2, size: 5, mins: 2, sides: 'mixed', home: 'stilts', away: 'croakers', control: 'team', calls: 'full', cast: 'league', level: 'pro', pack: '' },
+    rows: (o) => [...(o.cast === 'none' ? [] : [['level', 'Difficulty', gradeName(cleanDials(o))]]), ['cast', 'Who plays', CASTS[o.cast][0]], ...(inLeague(o) && (rosterList().length || o.pack) ? [['pack', 'Rosters', packOf(o)?.name ?? (o.pack ? 'A file of your own' : 'The game\'s own league')]] : []), ['size', 'Players', `${o.size} on ${o.size}`], ['mins', 'Quarters', `${o.mins} minute${o.mins > 1 ? 's' : ''} each`], ['home', 'Home club', clubOfSetup(o, o.home).name], ['away', 'Away club', clubOfSetup(o, o.away).name], ['calls', 'Referee', o.calls === 'full' ? 'Calls everything' : 'Street rules']],
     /** The bigger court needs longer quarters, and the old default of one minute was stored just by looking at the card. Once only. */
     renew(o) { if (o.mins === 1) o.mins = 2; },
     /** What each row of the card can be: [[value, name, note, extras]]. */
-    list: (o, k, crew = 1) => ({ level: GRADE_IDS.map((g) => [g, GRADES[g][0], GRADES[g][1]]), cast: Object.entries(CASTS).map(([id, [n, w]]) => [id, n, w, { off: id === 'none' && crew < 2 ? 'Needs two players' : '' }]), size: [[3, '3 on 3'], [5, '5 on 5']], mins: [[1, '1 minute each', 'Over in a flash'], [2, '2 minutes each', 'Time to run some plays'], [3, '3 minutes each'], [5, '5 minutes each', 'The long night']], home: clubRows(o), away: clubRows(o, o.home), calls: [['full', 'Calls everything'], ['street', 'Street rules']] })[k],
+    list: (o, k, crew = 1) => ({ level: GRADE_IDS.map((g) => [g, GRADES[g][0], GRADES[g][1]]), cast: Object.entries(CASTS).map(([id, [n, w]]) => [id, n, w, { off: id === 'none' && crew < 2 ? 'Needs two players' : '' }]), pack: rosterRows(), size: [[3, '3 on 3'], [5, '5 on 5']], mins: [[1, '1 minute each', 'Over in a flash'], [2, '2 minutes each', 'Time to run some plays'], [3, '3 minutes each'], [5, '5 minutes each', 'The long night']], home: clubRows(o), away: clubRows(o, o.home), calls: [['full', 'Calls everything'], ['street', 'Street rules']] })[k],
     /** Choosing a home club moves the other side on if it is the same one. Alike colours are fine: the visitors wear white then. */
     put(o, k, v) { o[k] = v; if (k === 'level') delete o.dials; if (k === 'home' && o.home === o.away) o.away = nextClub(o.away); },
     extra: (o) => ({ deal: { size: o.size, secs: o.mins * 60, periods: 4, sides: o.sides, clubs: [o.home, o.away], control: o.control, calls: o.calls, dials: cleanDials(o).dials } }),
-    ok: (o) => [3, 5].includes(o.size) && [1, 2, 3, 5].includes(o.mins) && CLUB_IDS.includes(o.home) && CLUB_IDS.includes(o.away) && o.home !== o.away && !!CASTS[o.cast] && (o.level === 'own' || !!GRADES[o.level]) && ['team', 'bird'].includes(o.control) && ['full', 'street'].includes(o.calls),
+    ok: (o) => [3, 5].includes(o.size) && [1, 2, 3, 5].includes(o.mins) && CLUB_IDS.includes(o.home) && CLUB_IDS.includes(o.away) && o.home !== o.away && !!CASTS[o.cast] && typeof o.pack === 'string' && (o.level === 'own' || !!GRADES[o.level]) && ['team', 'bird'].includes(o.control) && ['full', 'street'].includes(o.calls),
   },
   rollOut: {
     start: { play: 'levels', level: 0 }, rows: (o) => [['play', 'What to play', o.play === 'levels' ? 'The fifty levels' : 'A road by chance'], ...(o.play === 'levels' ? [['level', 'Level', `${o.level + 1}. ${levelOf(o.level).name}${starsOf(o.level)}`]] : [])],
