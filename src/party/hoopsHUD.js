@@ -10,6 +10,7 @@ import { DEFENCE, OFFENCE, PLAYS, plansFor, TAKES, TIERS, icons, tierOf, zoneOf 
 import { energyOf, playerLabel } from './sportRotation.js';
 import { POPS, jumpCue } from './hoopsFeel.js';
 import { BOOK } from './hoopsBadges.js';
+import { GYM, gymWords, onChart } from './hoopsGym.js';
 
 const v3 = new Vector3(), SIGNS = { sony: ['✕', '○', '□', '△'], xbox: ['A', 'B', 'X', 'Y'], nintendo: ['B', 'A', 'Y', 'X'], steam: ['A', 'B', 'X', 'Y'], plain: ['↓', '→', '←', '↑'] }, SIGN_INK = ['#7fb8ff', '#ff8a9a', '#ff9ae0', '#7ff5c0'], TIER_INK = ['#8fd8ff', '#8fd8ff', '#ffc9e3', '#ffd21f', '#ff9a3d', '#ff7a14'];
 
@@ -37,8 +38,17 @@ function labelPx(g, b, px, z, pos = b?.position) {
 /** What is left in a bird, as a whole number a player can read: 100 is a fresh bird. */
 const left = (b) => Math.round(100 * energyOf(b));
 
+/** On the practice court: what is being practised, and half a court with every shot on it, one for each player. A filled dot went in. */
+function tally(H, s, w, u) {
+  const g = H.g, Y = s.gym, head = `Practice: ${GYM[Y.what][0].toLowerCase()}`, note1 = Y.stops ? `Stopped ${Y.stops === 1 ? 'once' : `${Y.stops} times`}` : '', W = Math.min(w - 20, Math.max(wOf(g, head, 20 * u), wOf(g, note1, 14 * u)) + 40 * u), hh = (note1 ? 54 : 36) * u; box(g, (w - W) / 2, 12 * u, W, hh, 14 * u); put(g, head, w / 2, 36 * u, 20 * u, GOLD, 'center'); if (note1) put(g, note1, w / 2, 56 * u, 14 * u, '#ffc9e3', 'center');
+  const L = s.birds.filter((b) => b.human >= 0); if (Y.what === 'line' || s.phase !== 'play') return; const cw = Math.min(150, 620 / L.length) * u, ch = cw * 0.9, y = 12 * u + (L.length > 1 || w < 900 * u ? hh + 8 * u : 0);
+  L.forEach((b, i) => { const x = w - (L.length - i) * (cw + 8 * u) - 4 * u, D = Y.dots.filter((d) => d.id === b.id), to = (X, Z) => { const [a, c] = onChart(X, Z); return [x + 6 * u + a * (cw - 12 * u), y + 6 * u + c * (ch - 12 * u)]; }; box(g, x, y, cw, ch, 10 * u, INK, 0.85); g.strokeStyle = '#8a5aa8'; g.lineWidth = 1.5 * u; const h = COURT.hoops[0];
+    g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip(); g.beginPath(); for (let k = 0; k <= 24; k++) { const a = -Math.PI / 2 + (k / 24) * Math.PI, [X, Z] = to(h.x - Math.cos(a) * COURT.arc, Math.sin(a) * COURT.arc); if (k) g.lineTo(X, Z); else g.moveTo(X, Z); } g.stroke(); g.restore(); const [hx, hy] = to(h.x, 0); g.beginPath(); g.arc(hx, hy, 3.5 * u, 0, 7); g.strokeStyle = '#ff9a3d'; g.stroke();
+    for (const d of D) { const [X, Z] = to(d.x, d.z); g.beginPath(); g.arc(X, Z, 3.6 * u, 0, 7); if (d.hit) { g.fillStyle = '#7ff5c0'; g.fill(); } else { g.strokeStyle = '#ff9a8a'; g.stroke(); } } if (L.length > 1) put(g, `P${b.human + 1}`, x + 8 * u, y + 17 * u, 13 * u, GOLD); });
+}
 /** The strip at the top: clubs, score, period, clock, shot clock, and who is in the bonus. */
 function bug(H, s, w, u) {
+  if (s.gym) return tally(H, s, w, u);
   const g = H.g, W = Math.min(560 * u, w - 20), x = (w - W) / 2, y = 12 * u, h = 50 * u, mid = 132 * u, side = (W - mid) / 2, c = s.clubs; box(g, x, y, W, h, 14 * u);
   // the side that shoots left stands on the left
   [1, 0].forEach((t, i) => { const X = x + i * (side + mid); g.save(); g.beginPath(); g.roundRect(x, y, W, h, 14 * u); g.clip(); g.fillStyle = c[t].color; g.fillRect(i ? X + side - 9 * u : X, y, 9 * u, h); g.restore(); const has = s.side === t; if (i) { put(g, c[t].short, X + side - 20 * u, y + 32 * u, 23 * u, has ? GOLD : CREAM, 'right'); put(g, `${s.goals[t]}`, X + 14 * u, y + 37 * u, 35 * u); } else { put(g, c[t].short, X + 20 * u, y + 32 * u, 23 * u, has ? GOLD : CREAM); put(g, `${s.goals[t]}`, X + side - 14 * u, y + 37 * u, 35 * u, CREAM, 'right'); }
@@ -56,7 +66,7 @@ function cards(H, ses, w, h, u) {
     // the label takes the pixels the card has, measured, so a long name is cut and never squeezed, at one screen or four
     const tag = n > 1 ? `P${b.human + 1}  ` : '';
     put(g, `${tag}${labelPx(g, b, W - 78 * u - wOf(g, tag, 17 * u), 17 * u)}`, x + 14 * u, y + 21 * u, 17 * u, b.fire > 0 ? '#ff9a3d' : CREAM); put(g, `${b.ovr}`, x + W - 13 * u, y + 21 * u, 17 * u, GOLD, 'right');
-    put(g, fitPx(g, `${b.pts} pts  ${b.reb} reb  ${b.ast} ast`, W * 0.55, 13 * u), x + 14 * u, y + 38 * u, 13 * u, '#ffc9e3'); put(g, fitPx(g, z > 0 ? 'Hot spot' : z < 0 ? 'Cold spot' : T === 5 ? TAKES[b.take][0] : b.fouls > 3 ? `${b.fouls} fouls` : TIERS[T], W * 0.36, 13 * u), x + W - 13 * u, y + 38 * u, 13 * u, z > 0 ? '#ff9a3d' : z < 0 ? '#8fd8ff' : TIER_INK[T], 'right');
+    const Q = s.gym && gymWords(s, b); if (Q) { const e1 = wOf(g, Q[1], 13 * u); put(g, fitPx(g, Q[0], W - 34 * u - e1, 13 * u), x + 14 * u, y + 38 * u, 13 * u, '#ffc9e3'); put(g, Q[1], x + W - 13 * u, y + 38 * u, 13 * u, GOLD, 'right'); } else put(g, fitPx(g, `${b.pts} pts  ${b.reb} reb  ${b.ast} ast`, W * 0.55, 13 * u), x + 14 * u, y + 38 * u, 13 * u, '#ffc9e3'); if (!Q) put(g, fitPx(g, z > 0 ? 'Hot spot' : z < 0 ? 'Cold spot' : T === 5 ? TAKES[b.take][0] : b.fouls > 3 ? `${b.fouls} fouls` : TIERS[T], W * 0.36, 13 * u), x + W - 13 * u, y + 38 * u, 13 * u, z > 0 ? '#ff9a3d' : z < 0 ? '#8fd8ff' : TIER_INK[T], 'right');
     // the whole of what is left, in a line and in a number, red and worded when it runs low
     const X = x + 14 * u, bw = Math.max(18 * u, W - 92 * u); g.fillStyle = PLUM; g.fillRect(X, y + 44 * u, bw, 6 * u); g.fillStyle = low ? '#ff7a7a' : '#7ff5c0'; g.fillRect(X, y + 44 * u, bw * (e / 100), 6 * u);
     put(g, fitPx(g, `${low ? 'Low ' : ''}${e}%`, 74 * u, 12 * u), x + W - 13 * u, y + 51 * u, 12 * u, low ? '#ff7a7a' : '#7ff5c0', 'right'); g.fillStyle = b.fire > 0 ? '#ff7a14' : GOLD; g.fillRect(X, y + 41.5 * u, bw * (b.fire > 0 ? b.fire / 14 : Math.max(0, b.heat)), 2.5 * u); });
@@ -126,7 +136,7 @@ function theatre(H, ses, w, h, u) {
 }
 export function hoopsHUD(H, ses, w, h, u, cam) {
   if (ses.sim.show && ses.sim.phase === 'play') return theatre(H, ses, w, h, u);
-  const s = ses.sim, g = H.g; bug(H, s, w, u); if (cam && s.phase === 'play' && !(s.pause > 0) && !s.free) { hands(H, ses, cam, w, h, u); talk(H, ses, cam, w, h, u); } if (s.phase === 'countdown') return intro(H, s, w, h, u); if (s.phase === 'play') { cards(H, ses, w, h, u); boards(H, ses, w, h, u); }
+  const s = ses.sim, g = H.g; bug(H, s, w, u); if (cam && s.phase === 'play' && !(s.pause > 0) && !s.free) { hands(H, ses, cam, w, h, u); talk(H, ses, cam, w, h, u); } if (s.phase === 'countdown') return s.gym ? undefined : intro(H, s, w, h, u); if (s.phase === 'play') { cards(H, ses, w, h, u); boards(H, ses, w, h, u); }
   if (s.pause > 0 && s.phase === 'play') { const film = ses.set.showing?.(); if (film) { box(g, 20 * u, 84 * u, 250 * u, 58 * u, 14 * u); put(g, '● Replay', 36 * u, 108 * u, 20 * u, '#ff7a7a'); put(g, film.text, 36 * u, 131 * u, 15 * u, CREAM, 'left', 220 * u); return; } if (waiting(s) && ses.humans.length) { const t = `${s.next === 'rest' ? 'Timeout' : 'Break'}: ${Math.ceil(s.pause)}`; box(g, w / 2 - 110 * u, 74 * u, 220 * u, 36 * u, 12 * u); put(g, t, w / 2, 99 * u, 22 * u, GOLD, 'center'); return; } const W = Math.min(720 * u, w - 30), k = Math.min(u, (h - 170 * u) / (2 * (45 + 23 * (s.deal.size + 2 + Math.max(...s.squad.map((L) => L.length)))))), Y = sheetOf(H, s.game.sheet(s), (w - W) / 2, 78 * u, W, k); const b = s.game.star(s), head = 'Best so far: ', tail = `, ${s.game.card(s, b)}${ses.humans.length ? '.  D-pad down: make changes' : ''}`; H.text(`${head}${labelPx(g, b, Math.max(40 * u, w - 40 * u - wOf(g, head + tail, 18 * u)), 18 * u)}${tail}`, w / 2, Math.min(h - 78 * u, Y + 16 * u), 18 * u, { align: 'center', color: GOLD }); }
   const F = s.free && s.birds[s.free.by]; if (F && s.phase === 'play') { const tail = ` at the line: ${Math.max(1, s.free.left)} to go`, t = `${labelPx(g, F, 320 * u - wOf(g, tail, 17 * u), 17 * u)}${tail}`; box(g, w / 2 - 170 * u, 70 * u, 340 * u, 30 * u, 12 * u); put(g, t, w / 2, 91 * u, 17 * u, GOLD, 'center'); }
 }

@@ -4,7 +4,7 @@ import { clip } from '../story/spoken.js';
 import { makeRng } from '../core/rng.js';
 import { ANY, BANKS, CREWS, HALL, REPLY, TOP, bit, greet, word } from './boothTalk.js';
 const LASTS = [9, 7, 2.4, 6, 5], bare = (t) => t.replace(/\[[a-z ]+\]\s*/g, ''), KEEP = 'tony-squawk-booth';
-export const booths = (s) => (s.game.park ? 'baseball' : s.id !== 'baseball' && BANKS[s.id] ? s.id : null);
+export const booths = (s) => (s.deal?.gym ? null : s.game.park ? 'baseball' : s.id !== 'baseball' && BANKS[s.id] ? s.id : null);
 /** The name that is called out: the first word for a computer bird, everything for a player. Digits are said as words. */
 export const nameOf = (b) => (b ? (b.owner >= 0 || b.pilot >= 0 || b.human >= 0 ? b.name : b.name.split(' ')[0].replace(/\d+/g, '')).replace(/\d+/g, (n) => (+n > 0 && +n < 100 ? word(+n) : '')).replace(/\s+/g, ' ').trim() : '');
 export const crewOf = (s) => makeRng(`${s.seed ?? 'game'}/booth`).int(0, 1);
