@@ -4,7 +4,7 @@
 import { clamp, wrapAngle } from '../core/math.js';
 import { athlete } from './sportBuild.js';
 import { FLOOR, G as GB, RIM, carries, lose, note } from './hoops.js';
-import { edge } from './hoopsCoach.js';
+import { edge, shine } from './hoopsCoach.js';
 import { calls } from './hoopsSliders.js';
 
 const hyp = Math.hypot, { CX, CZ } = FLOOR, flat = (b, h) => hyp(h.x - b.x, h.z - b.z);
@@ -41,7 +41,7 @@ export function shapeBird(b) {
 export const mass = (s, b) => b.S.dash ** 1.6 * b.S.steady ** 0.7 * edge(s, b, 'push') ** 0.5 * (b.build?.inferred ? 1 : 0.8 + 0.2 * clamp(b.build?.frame ?? 1, 0.85, 1.25)) * (0.88 + 0.12 * clamp((b.energy ?? 1) / 0.5, 0, 1));
 /** How firmly it stands. A wall set for a screen hardly moves at all, somebody in the air is easy to move. */
 const stance = (b) => (b.screen || b.planted > 0.1 ? 5 : !b.grounded ? 0.6 : b.box ? 1.5 : b.post ? 1.3 : b.deke > 0 ? 0.8 : b.guarding ? 1.25 : 1);
-export const weight = (s, b) => mass(s, b) * stance(b);
+export const weight = (s, b) => mass(s, b) * stance(b) * (b.guarding || b.planted > 0 ? edge(s, b, 'brace') ** 0.7 : 1);
 
 /** Two bodies in the same place. PartySim asks here instead of pushing both of them equally far: the heavier one keeps its ground, both go on at the speed they share, and whoever slides along the other loses a little. n: from a to b. */
 export function press(s, a, b, nx, nz, over) {
@@ -66,11 +66,11 @@ export function bodyUp(s, K, d, h, meet) {
   if (h.bodied > 0 || h.aim || h.slam || h.post || d.stun > 0 || !h.grounded || meet < 2.6) return false; const w = h.inp ?? {}, m = hyp(w.wx ?? 0, w.wz ?? 0); if (m < 0.3) return false;
   const dx = d.x - h.x, dz = d.z - h.z, q = hyp(dx, dz) || 1, sq = (dx * w.wx + dz * w.wz) / (q * m); if (sq < 0.25) return false; h.bodied = 0.7; const mh = weight(s, h) * (h.burst > 0 ? 1.2 : 1), md = weight(s, d) * (d.deke > 0 ? 1.5 : 1), k = md / (md + mh), into = clamp(meet / 8, 0.3, 1.5);
   if (sq > 0.72) {
-    s.bodies = (s.bodies ?? 0) + 1; s.mark('thud', (d.x + h.x) / 2, 1.8, (d.z + h.z) / 2, { sound: 'body', q: clamp(meet / 15, 0.2, 1) }); h.snag = Math.max(h.snag ?? 0, 0.12 + 0.34 * k * into); h.burst = 0; h.wind = Math.max(0, h.wind - 0.14 * k * into); s.tell(h, 'bump', { force: 0.45 }); s.tell(d, 'bump', { force: 0.35 }); note(d, 'Body up', '#7ff5c0'); if (h.safe > 0) return true;
+    s.bodies = (s.bodies ?? 0) + 1; s.mark('thud', (d.x + h.x) / 2, 1.8, (d.z + h.z) / 2, { sound: 'body', q: clamp(meet / 15, 0.2, 1) }); h.snag = Math.max(h.snag ?? 0, 0.12 + 0.34 * k * into); h.burst = 0; h.wind = Math.max(0, h.wind - 0.14 * k * into); s.tell(h, 'bump', { force: 0.45 }); s.tell(d, 'bump', { force: 0.35 }); note(d, 'Body up', '#7ff5c0'); shine(s, d, ['brace', 'cut']); if (h.safe > 0) return true;
     const slip = into * (k * 2) ** 1.5 * (h.wind < 0.2 ? 1.6 : 1) / edge(s, h, 'hold');
     if (s.rng.chance(0.03 * slip * edge(s, d, 'steal') ** 0.5)) { note(h, 'Fumbled!', '#ff9a8a'); h.tov++; h.grab = 0.35; lose(s, h, dx * 1.2 + s.rng.range(-3, 3), 3.5, dz * 1.2 + s.rng.range(-3, 3)); h.grab = 0.45; return true; }
     if (!h.trip && !h.picked && s.rng.chance(0.045 * slip)) { h.picked = true; note(h, 'Picked it up', '#ff9a8a'); }
-  } else if (k < 0.56) { d.snag = Math.max(d.snag ?? 0, 0.3 * (1 - k)); h.burst = Math.max(h.burst, 0.2); s.rides = (s.rides ?? 0) + 1; if (k < 0.44) note(h, 'Through the shoulder', '#7ff5c0'); }
+  } else if (k < 0.56) { d.snag = Math.max(d.snag ?? 0, 0.3 * (1 - k)); h.burst = Math.max(h.burst, 0.2); s.rides = (s.rides ?? 0) + 1; if (k < 0.44) { note(h, 'Through the shoulder', '#7ff5c0'); shine(s, h, ['push']); } }
   return true;
 }
 
@@ -78,7 +78,7 @@ export function bodyUp(s, K, d, h, meet) {
 /** Somebody ran into a screen. How long it holds depends on how flat they hit it, how big the wall is and how fast they came. Low shoulders in the middle of a quick step slip most of it. Whoever never saw it coming feels it in the ribs. */
 export function wall(s, p, q, meet) {
   if ((q.past?.[0] === p.id && s.time < q.past[1]) || q.speed + meet < 2) return; const nx = p.x - q.x, nz = p.z - q.z, d = hyp(nx, nz) || 1, v = hyp(q.vx, q.vz) || 1, dead = clamp((q.vx * nx + q.vz * nz) / (v * d), 0, 1), flush = p.screen.psi === undefined ? 1 : 0.6 + 0.65 * Math.abs(nx * Math.sin(p.psi) + nz * Math.cos(p.psi)) / d;
-  const big = clamp((mass(s, p) / mass(s, q)) ** 0.7 * edge(s, p, 'screen'), 0.6, 2), into = clamp(Math.max(meet, v * dead) / 8, 0.25, 1.6), low = q.deke > 0 || q.hug > 0, sev = flush * big * (0.45 + 0.55 * into) * (low ? 0.4 : 1) / q.S.steady ** 0.5; q.past = [p.id, s.time + 1.5];
+  const big = clamp((mass(s, p) / mass(s, q)) ** 0.7 * edge(s, p, 'screen'), 0.6, 2), into = clamp(Math.max(meet, v * dead) / 8, 0.25, 1.6), low = q.deke > 0 || q.hug > 0, sev = flush * big * (0.45 + 0.55 * into) * (low ? 0.4 : 1) / (q.S.steady ** 0.5 * edge(s, q, 'slip')); if (sev > 0.8) shine(s, p, ['screen']); else if (sev * edge(s, q, 'slip') > 0.8) shine(s, q, ['slip']); q.past = [p.id, s.time + 1.5];
   q.snag = Math.max(q.snag ?? 0, clamp(0.62 * sev, 0.1, 1)); q.vx *= 0.35; q.vz *= 0.35; s.picked = (s.picked ?? 0) + 1; s.tell(p, 'bump', { force: clamp(0.25 * into * 2, 0.2, 0.7) }); s.tell(q, 'bump', { force: clamp(0.35 * sev, 0.2, 1) }); s.mark('thud', q.x, 1.8, q.z, { sound: 'body', q: clamp(0.3 + 0.35 * sev, 0.3, 1) });
   if (low) note(q, 'Slips by', '#ffe9a8'); else if (sev > 1.35 && meet > 6 && s.rng.chance(0.5)) { q.stun = Math.max(q.stun, 0.45); note(q, 'Flattened!', '#ff9a8a'); note(p, 'What a screen!', '#7ff5c0'); s.mark('pow', q.x, 1.6, q.z, { color: p.color }); } else note(q, 'Screened', '#ff9a8a');
 }
@@ -102,7 +102,7 @@ export function boxing(s, K, b, inp) {
   if (!boards(s) || !inp.guard || !b.grounded || b.stun > 0 || b.snag > 0.25) { b.box = null; return false; } const P = expect(s); if (hyp(P.x - b.x, P.z - b.z) < 1.2 && s.ball.mode === 'loose' && s.ball.y < 4.6 && s.ball.vy < 0) { b.box = null; return false; }
   let f = b.box ? s.birds[b.box.on] : null; if (!f || f.out || f.stun > 0 || hyp(f.x - b.x, f.z - b.z) > 3.6) f = K.foes(s, b).filter((q) => !q.out && q.stun <= 0 && hyp(q.x - b.x, q.z - b.z) < 3.4).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]; if (!f) { b.box = null; return false; }
   if (b.box?.on !== f.id) b.box = { on: f.id, t: 0 }; b.box.t += 1 / 60; const dx = P.x - f.x, dz = P.z - f.z, d = hyp(dx, dz) || 1, touching = hyp(f.x - b.x, f.z - b.z) < 2.15, front = ((b.x - f.x) * dx + (b.z - f.z) * dz) / (d * (hyp(b.x - f.x, b.z - f.z) || 1));
-  if (touching && front > 0.35 && !(f.unboxed > s.time)) { if (!f.seal || f.seal.t < s.time) { f.seal = { by: b.id, t: 0 }; if (b.box.t > 0.02 && !b.box.said) { b.box.said = true; s.boxes = (s.boxes ?? 0) + 1; note(b, 'Boxes out', '#7ff5c0'); s.tell(b, 'bump', { force: 0.3 }); s.tell(f, 'bump', { force: 0.3 }); } } f.seal.by = b.id; f.seal.t = s.time + 0.12; }
+  if (touching && front > 0.35 && !(f.unboxed > s.time)) { if (!f.seal || f.seal.t < s.time) { f.seal = { by: b.id, t: 0 }; if (b.box.t > 0.02 && !b.box.said) { b.box.said = true; s.boxes = (s.boxes ?? 0) + 1; shine(s, b, ['seal']); note(b, 'Boxes out', '#7ff5c0'); s.tell(b, 'bump', { force: 0.3 }); s.tell(f, 'bump', { force: 0.3 }); } } f.seal.by = b.id; f.seal.t = s.time + 0.12; }
   return true;
 }
 /** Keeps whoever boxes out between their rival and the ball: a gentle pull to the right place, which the stick can always overrule. */
@@ -112,13 +112,13 @@ export function holdOff(s, dt) {
 export const sealed = (s, b) => !!b.seal && b.seal.t >= s.time;
 /** Getting round somebody who boxes you out: a quick swim to one side. Quick feet against a strong back, and trying again and again only tires. */
 export function swim(s, b, side) {
-  if (!sealed(s, b) || b.swam > 0 || !b.grounded) return false; const p = s.birds[b.seal.by], dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1, k = clamp(0.32 * (b.S.turn * b.S.accel ** 0.5) / (mass(s, p) ** 0.5 * edge(s, p, 'board') ** 0.5), 0.12, 0.75); b.swam = 0.7; b.wind = Math.max(0, b.wind - 0.08); s.tell(b, 'squeak');
-  if (!s.rng.chance(k)) { note(b, 'Held off', '#ff9a8a'); return true; } b.seal = null; b.unboxed = s.time + 0.9; b.vx = (dx / d) * 4 - (dz / d) * side * 7; b.vz = (dz / d) * 4 + (dx / d) * side * 7; p.snag = Math.max(p.snag ?? 0, 0.3); s.swims = (s.swims ?? 0) + 1; note(b, 'Around the box!', '#7ff5c0'); return true;
+  if (!sealed(s, b) || b.swam > 0 || !b.grounded) return false; const p = s.birds[b.seal.by], dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1, k = clamp(0.32 * (b.S.turn * b.S.accel ** 0.5) / (mass(s, p) ** 0.5 * edge(s, p, 'board') ** 0.5 * edge(s, p, 'seal')), 0.12, 0.75); b.swam = 0.7; b.wind = Math.max(0, b.wind - 0.08); s.tell(b, 'squeak');
+  if (!s.rng.chance(k)) { note(b, 'Held off', '#ff9a8a'); shine(s, p, ['seal']); return true; } b.seal = null; b.unboxed = s.time + 0.9; b.vx = (dx / d) * 4 - (dz / d) * side * 7; b.vz = (dz / d) * 4 + (dx / d) * side * 7; p.snag = Math.max(p.snag ?? 0, 0.3); s.swims = (s.swims ?? 0) + 1; note(b, 'Around the box!', '#7ff5c0'); return true;
 }
 /** Who comes down with it. L: [bird, how far from the ball, jumped in time] of everybody who can reach it. Place counts first, then height, timing and strength. Being held off costs most of it. Too close to call, and wings only tip it back up. */
 export function battle(s, K, L) {
   const o = s.ball, worth = ([b, d, well]) => 1.5 - d * 0.75 + (well ? 0.5 : 0) + (b.grounded ? 0 : 0.12) + (b.S.reach - 1) * 0.9 + (b.S.jump - 1) * 0.6 + (edge(s, b, 'board') - 1) * 1.3 + (mass(s, b) - 1.2) * 0.25 - (sealed(s, b) ? 1 : 0) + s.rng.next() * 0.4, R = L.map((q) => [worth(q), q[0]]).sort((p, q) => q[0] - p[0] || p[1].id - q[1].id), top = R[0], next = R.find((q) => q[1].team !== top[1].team);
-  if (next) s.fights = (s.fights ?? 0) + 1; if (next && top[0] - next[0] < 0.16 && (o.taps ?? 0) < 2 && o.y > 2.6) { const b = top[1], a = s.rng.range(0, 6.283); o.taps = (o.taps ?? 0) + 1; o.last = b.id; o.off = true; o.vx = o.vx * 0.3 + Math.sin(a) * 3; o.vz = o.vz * 0.3 + Math.cos(a) * 3; o.vy = s.rng.range(4.5, 7.5); o.t = 0; b.grab = next[1].grab = 0.28; note(b, 'Tips it', '#ffe9a8'); s.mark('thud', o.x, o.y, o.z, { sound: 'thud', q: 0.5 }); return null; }
+  if (next) s.fights = (s.fights ?? 0) + 1; if (next && top[0] - next[0] < 0.16 && (o.taps ?? 0) < 2 && o.y > 2.6) { const b = top[1], a = s.rng.range(0, 6.283); o.taps = (o.taps ?? 0) + 1; o.last = b.id; o.off = true; o.vx = o.vx * 0.3 + Math.sin(a) * 3; o.vz = o.vz * 0.3 + Math.cos(a) * 3; o.vy = s.rng.range(4.5, 7.5); o.t = 0; for (const q of [b, next[1]]) q.grab = 0.28 / edge(s, q, 'again'); note(b, 'Tips it', '#ffe9a8'); s.mark('thud', o.x, o.y, o.z, { sound: 'thud', q: 0.5 }); return null; }
   return top[1];
 }
 /** Climbing over a back to get it. */
