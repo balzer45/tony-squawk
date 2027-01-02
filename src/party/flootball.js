@@ -8,7 +8,7 @@ import { FOULS, HASH, chooseTry, deadFoul, downWord, late, newGame, other, previ
 import { ICONS, atLine, cardsOf, inHand, keyed, lineWork, newAdj, newDesk, readPad, routeOf, sense, tabsOf } from './flootPads.js';
 import { stepOf } from './pace.js';
 import { CATCHERS, COVERS, FLIPPED, FORMS, FRONT, GUARDS, LINE, PACE, PLAYS, ROLES, ROUTES, SITS, callAttack, callDefence, callsFor } from './flootPlays.js';
-import { FBS_TEAMS, makeRatings, ratK } from './flootTeams.js';
+import { TEAMS, makeRatings, ratK, schoolOf } from './flootTeams.js';
 import { athlete, bodyGait } from './sportBuild.js';
 import { autoPick, ceiling, choices, energyOf, legs, load, playerLabel, prepare, recover, rotate, touch } from './sportRotation.js';
 
@@ -34,7 +34,10 @@ const POS_ALIAS = { QB: 'QB', HB: 'HB', WR: 'WR', TE: 'TE', OL: 'OL', C: 'OL', L
 export function flootPos(b) { const raw = (typeof b?.position === 'string' && b.position) || (typeof b?.pos === 'string' && b.pos) || (typeof b?.role === 'string' && b.role) || SEAT_POS[b?.seat] || SEAT_POS[b?.slot]; return POS_ALIAS[raw] ?? 'QB'; }
 /** One bird's measurements: inches for height and span, a frame factor, and reach (span over 78). A listed size on the bird wins; otherwise the job's usual college size is used, and sportBuild.js adds only a small, seeded variation so both ends of a LAN agree. */
 export const BUILDS = { QB: [75, 78], HB: [71, 73], WR: [74, 79], TE: [77, 82], OL: [77, 80] };
-export function flootBuild(b) { const role = flootPos(b), B = BUILDS[role] ?? BUILDS.QB; return athlete(b, role, b?.height ?? B[0], b?.span ?? B[1], b?.frame); }
+/** Not every lineman or receiver is the same size: the center is the shortest of the line, the tackles are the tallest, and the one in the slot is small and quick. */
+const OWN_SIZE = { C: [76, 79], LT: [78, 82], RT: [78, 82], H: [72, 76] };
+export const sizeOf = (b) => OWN_SIZE[ROLES[b?.seat]] ?? BUILDS[flootPos(b)] ?? BUILDS.QB;
+export function flootBuild(b) { const role = flootPos(b), B = sizeOf(b); return athlete(b, role, b?.height ?? B[0], b?.span ?? B[1], b?.frame); }
 
 /** One bird's empty line of numbers in the box score. */
 export const FL_STAT = { cmp: 0, att: 0, pass: 0, pint: 0, car: 0, rush: 0, rec: 0, yds: 0, tds: 0, ptd: 0, tkl: 0, sacks: 0, ints: 0, fg: 0, fga: 0 };
@@ -57,7 +60,7 @@ export const flootball = {
     return { p: [clamp(o.x * 0.6, -24, 24), high, c - f * back], l: [clamp(o.x * 0.75, -30, 30), kick ? 3 : 0, c + f * 13], fov: 48, rate: live ? 4.5 : 6, cut: s.play === 'call' && s.t < 0.05 };
   },
   init(s) {
-    const o = s.game.o ?? { size: 11, mins: 2, sides: 'mixed', only: '' }; const lg = o.league; if (lg) s.clubs = lg.clubs; else if (o.home && o.away && FBS_TEAMS[o.home] && FBS_TEAMS[o.away]) s.clubs = [FBS_TEAMS[o.home], FBS_TEAMS[o.away]]; s.goals = [0, 0]; s.throws = o.throws ?? 'place'; s.side = [[], []]; const folk = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0);
+    const o = s.game.o ?? { size: 11, mins: 2, sides: 'mixed', only: '' }; const lg = o.league; if (lg) s.clubs = lg.clubs; else if (Array.isArray(o.teams) && o.teams.length === 2 && o.teams.every((t) => t?.place)) s.clubs = o.teams.map((t, i) => schoolOf(`s${i}`, t)).map((t, i) => t ?? Object.values(TEAMS)[i]); else if (o.home && o.away && TEAMS[o.home] && TEAMS[o.away]) s.clubs = [TEAMS[o.home], TEAMS[o.away]]; s.goals = [0, 0]; s.throws = o.throws ?? 'place'; s.side = [[], []]; const folk = s.birds.filter((b) => b.human >= 0), rest = s.birds.filter((b) => b.human < 0);
     folk.forEach((b, i) => { b.team = b.corner ?? (o.sides === 'together' ? 0 : i % 2); }); for (const b of rest) b.team = 2; for (const b of folk) s.side[b.team].push(b); for (const b of rest) { const t = s.side[0].length <= s.side[1].length ? 0 : 1; b.team = t; s.side[t].push(b); }
     if (lg) for (const t of [0, 1]) s.side[t].sort((a, b) => a.slot - b.slot); for (const t of [0, 1]) s.side[t].forEach((b, i) => { b.seat = i; b.color = hue(s, t); b.R = makeRatings(`${s.seed}/${t}/${i}`, ROLES[i] ?? 'HB', s.clubs?.[t]?.ovr ?? 82, b.skill); });
     for (const b of s.birds) Object.assign(b, { owner: b.human, pilot: b.human, who: b.id, down: false, eng: -1, engT: 0, free: 0, move: '', moveT: 0, tryT: 0, hands: false, foot: 0, stat: zeroStat(), was: {}, number: 1 + ((b.seat * 17 + b.team * 7) % 98), catchT: 0, catchK: '', brokeT: 0, brokeDir: 1, missT: 0, bumpT: 0, bumpSide: 1, bumpF: 0, throwT: 0, throwK: '', kickT: 0, kickK: '', shedT: 0, shedK: '', fallK: '', fallAge: 0, fallDir: 1, jukeDir: 1, burstT: 0, grabT: 0, wasSprint: false });
@@ -513,7 +516,7 @@ function airborne(s, dt) {
       if (o.lateral) continue;
       tip(s, b, near < 2.4 ? 'Broken up' : 'Dropped', false); return;
     }
-    // Defense pass breakup / interception / play receiver mechanics (CFB 26 style).
+    // Defense pass breakup / interception / play receiver mechanics .
     const line = o.t < o.T * 0.58, atLine = o.t < 0.28 && o.y < 3.4;
     if (atLine && swat && r.chance(0.45 + 0.25 * k)) { tip(s, b, 'Batted down!', true); return; }
     // Play Receiver (Cross): stays on the receiver's body for a knockout hit instead of lunging for an INT.
@@ -546,7 +549,7 @@ function tip(s, b, word, def = false) {
   o.vx = o.vx * 0.15 + ax + bell(r) * 1.4; o.vz = o.vz * 0.15 + az + bell(r) * 1.4; o.vy = def && word === 'Swatted!' ? 1.8 + r.next() * 1.4 : 2.5 + r.next() * 2;
   b.catchT = 0.42; b.catchK = word === 'Dropped' ? 'muff' : 'tip'; s.P.tip = word; s.mark('spat', o.x, o.y, o.z); s.tell(b, 'tick');
 }
-/** Knockout PBU: jarring a freshly caught pass loose right at the catch point (CFB 26 Play Receiver / Hit Stick). */
+/** Knockout PBU: jarring a freshly caught pass loose right at the catch point . */
 function knockout(s, c, d, big, knock) {
   const P = s.P, o = s.ball, r = s.rng;
   if (!P.complete || P.turned || P.t - (P.caughtAt ?? -9) > 0.42) return false;
@@ -592,7 +595,7 @@ function tackles(s, c, dt) {
   const P = s.P, r = s.rng, R = s.g, f = c.team === R.off ? s.dir : -s.dir, qb = c === who(s, R.off, 'QB') && !P.crossed; if (P.kind === 'goal') return; if (P.haul) return hauled(s, c, f, dt);
   for (const d of foes(s, c)) {
     if (!up(d) || d.eng >= 0 || d.tryT > 0 || c.down) continue; const man = d.human >= 0, gap = far(d, c), how = man ? (d.tap.sq ? 'dive' : d.flick === 'u' ? 'big' : d.flick === 'd' ? 'cut' : d.hitT > 0 ? d.hitK : '') : r.chance(0.012) ? 'big' : '', dive = how === 'dive', big = how === 'big', cut = how === 'cut', wrap = how === 'wrap' || how === 'knock', knock = how === 'knock', strip = how === 'strip', all = dive || cut || (man && big), reach = (dive ? 2.9 : big || cut ? 2.1 : wrap ? 1.8 : 1.55) * d.S.reach ** 0.3; if (all) { d.vx += Math.sin(d.psi) * 6; d.vz += Math.cos(d.psi) * 6; s.tell(d, 'dash'); } if (gap > reach) { if (all) { d.tryT = 0.9; d.missT = 0.55; drop(s, d, 0, dive ? 'dive' : cut ? 'cut' : 'big'); d.stun = 0.8; } continue; }    d.tryT = 0.75; const nx = (c.x - d.x) / (gap || 1), nz = (c.z - d.z) / (gap || 1), meet = Math.max(0, (d.vx - c.vx) * nx + (d.vz - c.vz) * nz), mass = (b) => ({ C: 1.3, LG: 1.3, RG: 1.3, LT: 1.3, RT: 1.3, NT: 1.35, DT: 1.3, DE1: 1.2, DE2: 1.2, MLB: 1.1, OLB: 1.08, HB: 1.06, Y: 1.12 })[roleOf(s, b)] ?? 1, behind = (d.z - c.z) * f < -0.4, help = foes(s, c).filter((q) => q !== d && up(q) && q.eng < 0 && far(q, c) < 2.4).length;
-    // Hit right at the catch point can jar the pass loose for a CFB 26 knockout PBU.
+    // Hit right at the catch point can jar the pass loose for a knockout.
     if (knockout(s, c, d, big, knock)) return;
     let p = 0.72 + (d.skill - 0.5) * 0.16 + (man ? 0.06 : 0) + ((d.S.steady * mass(d) * ratK(d.R?.tak, 0.1)) / (c.S.steady * mass(c) * ratK(c.R?.btk, 0.1)) - 1) * 0.3 + meet * 0.012 + help * 0.14 - (c.human >= 0 ? 0.03 : (c.skill - 0.5) * 0.14) - (big ? 0.12 : 0) - (dive ? 0.08 : 0) + (wrap ? 0.1 : 0) - (strip ? 0.14 : 0) + (cut ? 0.03 : 0) + (c.tuck ? 0.03 : 0); const m = c.moveT > 0 ? c.move : ''; if (m === 'truck') p -= behind ? 0.05 : (cut ? -0.12 : big ? 0.12 : 0.34) * clamp((c.S.steady * mass(c) * ratK(c.R?.trk, 0.12)) / (d.S.steady * mass(d)), 0.5, 1.4); if (m === 'stop') p -= meet > 3 || behind ? 0.38 : 0.08; if (m === 'juke') p -= (behind ? 0.12 : 0.48) * ratK(c.R?.elu, 0.1); if (m === 'spin') p -= 0.38 * ratK(c.R?.elu, 0.1); if (m === 'stiff') p -= behind ? 0.08 : 0.32; if (m === 'hurdle') p -= dive || cut ? 0.75 : 0.2; if (qb) p += 0.1;
     if (r.chance(clamp(p, 0.08, 0.985))) {
@@ -710,7 +713,7 @@ function motion(s, dt) {
       for (const q of [b, d]) { q.vx += (mx - q.vx) * Math.min(1, 9 * dt); q.vz += (mz - q.vz) * Math.min(1, 9 * dt); q.x += q.vx * dt; q.z += q.vz * dt; q.speed = hyp(q.vx, q.vz); q.stride += q.speed * dt / stepOf(q.speed); }
       const gx = d.x - b.x, gz = d.z - b.z, g = hyp(gx, gz) || 1, e = (1.5 - g) / 2; b.x -= (gx / g) * e; b.z -= (gz / g) * e; d.x += (gx / g) * e; d.z += (gz / g) * e; b.psi = Math.atan2(gx, gz); d.psi = b.psi + Math.PI; continue; }
     if (b.eng >= 0) continue; let w, own = false; let more = {}; if (b.human >= 0) { const p = b.inp ?? {}; if (hyp(p.wx ?? 0, p.wz ?? 0) > 0.25) b.hands = true; own = b.hands || (b.id === o.by && P.turned && P.free && !P.out0 && b.team !== s.g.off && atOf(s, b.z) >= 100); if (b.id === o.by) { const qb = P.targets.length && !P.gave && !P.crossed && p.l2; w = qb ? { x: 0, z: 0 } : { x: p.wx ?? 0, z: p.wz ?? 0, run: !!p.run && b.move !== 'joy' }; } else { const q = offBall(s, b, dt); if (b.human < 0) continue; own = !!q.w; w = q.w; more = q.more; } } if (!own) w = think(s, b, dt);
-    // CFB 26 momentum & sprint feel: stronger sprint burst, 2x stamina, smooth coasting carryover when stamina runs out, and crisp off-sprint cuts.
+    // Momentum & sprint feel: stronger sprint burst, 2x stamina, smooth coasting carryover when stamina runs out, and crisp off-sprint cuts.
     const sprinting = !!w.run && b.wind > 0.04 && !b.blown;
     if (sprinting && !b.wasSprint && b.wind > 0.18) b.burstT = Math.max(b.burstT, 0.42);
     b.wasSprint = sprinting;
@@ -850,7 +853,7 @@ function dead(s, dt) {
     settleDead(s);
   }
   if (P.settled) {
-    // Hurry-up / No-huddle offense (CFB 26 style): hold/tap Triangle on offense after a play, or CPU crunch-time hurry-up.
+    // Hurry-up / No-huddle offense : hold/tap Triangle on offense after a play, or CPU crunch-time hurry-up.
     const canHurry = !R.over && R.mode === 'play' && R.off === P.wasOff && !P.stop && !P.score && !P.flag;
     if (canHurry) {
       const offCap = captain(s, R.off);
