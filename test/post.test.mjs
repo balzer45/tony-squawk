@@ -194,6 +194,15 @@ test('WebGPU draws top row first, clears once and keeps earlier views and guard 
   post.paint(world, [{ ...panes[1], h: 1 }]); assert.equal(PANE.value, 1);
 });
 
+test('with three players each view lands in its own quarter, also when WebGL stands in for WebGPU', async () => {
+  const { TripPostNode } = await import('../src/render/tsl/postRun.js'), world = new THREE.Scene(), seats = [[0, 0.5], [0.5, 0.5], [0, 0]], where = (backend) => {
+    const shots = [], r = { backend, domElement: { width: 640 }, autoClear: true, setRenderTarget(t) { this.target = t; }, render(scene) { if (this.target?.scissorTest) shots.push([scene === world, this.target.viewport.x / this.target.width, this.target.viewport.y / this.target.height]); } };
+    const post = new TripPostNode(r); post.resize(640, 400); post.around.use = () => {}; post.paint(world, seats.map(([x, y]) => ({ x, y, w: 0.5, h: 0.5, camera: new THREE.PerspectiveCamera(), rush: 0 }))); return shots;
+  };
+  const real = where({ isWebGPUBackend: true }), standIn = where({ isWebGLBackend: true }); assert.deepEqual(standIn, real, 'both count from the top');
+  assert.deepEqual(standIn.slice(0, 3), [[true, 0, 0], [true, 0.5, 0], [true, 0, 0.5]]); for (const [, x, y] of standIn) assert.ok(x < 0.5 || y < 0.5, 'nothing is drawn in, or read from, the quarter nobody has');
+});
+
 test('WebGPU keeps the edge drift without offset colour samples or a previous-frame echo', async () => {
   const { TripPostNode } = await import('../src/render/tsl/postRun.js'), { wgslOf } = await import('./support/nodec.mjs');
   const shader = (isWebGPUBackend) => {
