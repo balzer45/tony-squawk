@@ -28,7 +28,7 @@ const PLANS = [
   // with friends
   { id: 'bea', name: "Bea's Place", games: ['redLight', 'nests', 'sink', 'path', 'bowl', 'walls', 'snow'], at: [1, 6], icon: '🎈', ink: '#ff8fd0' },
   { id: 'otto', name: "Otto's Garage", games: ['herd', 'cargo', 'jail', 'trail', 'bounce', 'bonk', 'count'], at: [4, 4], icon: '🎲', ink: '#5ff0df' },
-  { id: 'twins', name: "The Twins' Treehouse", games: ['pump', 'draw', 'stack', 'cups', 'echo', 'clock'], at: [20, 6], icon: '🌳', ink: '#7ff5c0' },
+  { id: 'twins', name: "The Twins' Treehouse", games: ['pump', 'draw', 'stack', 'cups', 'echo', 'clock', 'racks', 'jams'], at: [20, 6], icon: '🌳', ink: '#7ff5c0' },
   { id: 'couch', name: 'The Big Couch', games: ['quip', 'lies', 'doodle', 'chain', 'tees', 'flock', 'nest', 'acro', 'peck'], at: [6, 4], icon: '📱', ink: '#c9a2ff' },
   // odd jobs and odder hobbies
   { id: 'camp', name: 'Camp Beak Ops', games: ['ops'], at: [19, 4], icon: '🎯', ink: '#8fae5a' },

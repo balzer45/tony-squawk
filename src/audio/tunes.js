@@ -39,7 +39,7 @@ const MOOD = {
 };
 /** The songs of every minigame, by what it feels like to play. Beak Ops and Flockdown have their own thrash, and Flamingo-Go and Sit-Flamin-Go need the band, which can stop on the beat. World on Fire keeps its opera to itself. */
 export const OWN = Object.fromEntries(Object.entries({
-  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk pump jail peck', silly: 'bumperNest herd bowl bounce stack draw doodle chain', groove: 'paintPond kingNest tees flock', drift: 'rollOut longShot clock echo', sneak: 'cups path count who lies', beach: 'shrimpStorm fishing golf cargo snow', show: 'quiz kingdom quip nest acro',
+  rush: 'hotTiles hotEgg skipBeak redLight sink walls trail bonk racks jams pump jail peck', silly: 'bumperNest herd bowl bounce stack draw doodle chain', groove: 'paintPond kingNest tees flock', drift: 'rollOut longShot clock echo', sneak: 'cups path count who lies', beach: 'shrimpStorm fishing golf cargo snow', show: 'quiz kingdom quip nest acro',
   stadium: 'flamingoal hoops decathlon baseball flootball tennis soccer', smash: 'brawl', rock: 'flockcar', grand: 'formula',
   fowl: 'fowl',
 }).flatMap(([m, ids]) => ids.split(' ').map((id) => [id, MOOD[m]])));

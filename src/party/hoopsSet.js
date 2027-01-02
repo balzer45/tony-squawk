@@ -135,7 +135,7 @@ export function hoopsSet(s, scene, ses) {
    sticks: (players, dt) => (low() ? cam.sticks(players, ses.humans.map((b) => b.human), dt) : players), stickYaw: (i) => (low() ? cam.of(i) : 0),
    mark(m) { if (m.sound === 'swish' || m.sound === 'slam') { kits[m.x > 0 ? 0 : 1].swish(); joy = m.sound === 'slam' ? 1.3 : 1; } if (m.sound === 'ooh') joy = 1.2; },
    update(dt, t, view) {
-     joy = s.phase === 'done' ? 1 : Math.max(0.05, joy - dt * 0.45); A.set(joy, t); const n = Math.ceil(s.clock), late = s.clock < 24 && s.goals && Math.abs(s.goals[0] - s.goals[1]) < 5; A.board(s.over ? 'Overtime' : `Quarter ${s.period}`, `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`); const left = s.side >= 0 && s.shot > 0 && !s.free ? `${Math.ceil(s.shot)}` : ''; kits.forEach((k) => { k.update(dt, t); k.clock(left); }); ball.update(dt, t, view, shot); sprawl(s, view, ses.models); officials?.(dt, t);
+     joy = s.phase === 'done' ? 1 : Math.max(0.05, joy - dt * 0.45); A.set(joy, t); const n = Math.ceil(s.clock), late = s.clock < 24 && s.goals && Math.abs(s.goals[0] - s.goals[1]) < 5; A.board(s.gym ? 'Practice' : s.over ? 'Overtime' : `Quarter ${s.period}`, s.gym ? '' : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`); const left = !s.gym && s.side >= 0 && s.shot > 0 && !s.free ? `${Math.ceil(s.shot)}` : ''; kits.forEach((k) => { k.update(dt, t); k.clock(left); }); ball.update(dt, t, view, shot); sprawl(s, view, ses.models); officials?.(dt, t);
      if ((hum -= dt) < 0 && ses.humans.length) { hum = 1.1; ses.audio.party?.(ses.humans[0].human, [{ type: 'murmur', q: clamp(joy + (late ? 0.5 : 0), 0, 1) }]); }
    } };
 }

@@ -8,7 +8,7 @@ import { note } from './hoops.js';
 const hyp = Math.hypot;
 /** Three explosive moves a possession. They come back when the ball changes sides, and one by one for whoever lies low. */
 export const POPS = 3, BACK = 5;
-export const popStep = (s, dt) => { if (s.popSide !== s.side) { if (s.side >= 0) { for (const b of s.birds) b.pop = POPS; s.popSide = s.side; } } else for (const b of s.birds) if ((b.pop ?? POPS) < POPS && b.deke <= 0) b.pop = Math.min(POPS, (b.pop ?? POPS) + dt / BACK); };
+export const popStep = (s, dt) => { if (s.popSide !== s.side) { if (s.side >= 0) { for (const b of s.birds) b.pop = POPS; s.popSide = s.side; } } else for (const b of s.birds) if ((b.pop ?? POPS) < POPS && b.deke <= 0) b.pop = Math.min(POPS, (b.pop ?? POPS) + (dt / BACK) * edge(s, b, 'pops')); };
 /** Takes one. Returns what is left of the move: all of it, or a tired half. */
 export function spend(s, b) { const have = b.pop ?? POPS; if (have < 1) { if (b.human >= 0) note(b, 'No burst left', '#ff9a8a'); return 0.45; } b.pop = have - clamp(edge(s, b, 'tire') ** 0.5, 0.5, 1); return 1; }
 
