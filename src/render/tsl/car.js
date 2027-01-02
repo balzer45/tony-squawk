@@ -4,7 +4,7 @@
 // built from the graph, so this file writes the whole chain: each car's own numbers (its two colours, its livery, its dents, whether its wings
 // are open) arrive as attributes, the bend moves the spot and the normal together, and a clear coat is a real `ClearcoatNodeMaterial` rather
 // than a shader patch. Every number is the GLSL's, so a car is the same shape and the same shade on both backends.
-import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, clamp, floor, fract, abs, min, max, pow, sin, cos, length, dot, normalize, atan, select, attribute, varying, positionGeometry, normalGeometry, positionWorld, normalView, normalWorld, positionView, uv, texture, fwidth, Discard } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, pow, sin, cos, length, dot, normalize, atan, select, attribute, varying, positionGeometry, normalGeometry, positionWorld, normalView, normalWorld, positionView, uv, texture, fwidth, Discard } from 'three/tsl';
 import { MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, MeshBasicNodeMaterial, DoubleSide } from 'three/webgpu';
 import * as THREE from 'three';
 import { shineNode } from './lit.js';
@@ -55,10 +55,10 @@ const scheme = (kind) => Fn(([p, art]) => {
     const side = smoothstep(0.20, 0.30, abs(p.x));
     let k = edge(p.z.sub(2.02).sub(p.y.sub(0.3).mul(0.5)));
     k = max(k, edge(p.z.negate().sub(1.02).sub(p.y.sub(0.55).mul(1.1))));
-    k = max(k, side.mul(edge(p.z.mul(0.13).negate().sub(p.y).add(0.335).add(sin(p.z.mul(2.2)).mul(0.05)))));   // .335-p.z*.13-p.y
+    k = max(k, side.mul(edge(p.z.mul(0.13).negate().sub(p.y).add(0.335).add(sin(p.z.mul(2.2)).mul(0.05)))).mul(step(p.z, 0.44)));   // .335-p.z*.13-p.y, and only behind the nose
     return k;
   }
-  const skirt = edge(p.z.mul(0.035).sub(0.36).negate()), out = float(0).toVar();   // edge(.36-p.z*.035-p.y)
+  const skirt = edge(float(0.36).sub(p.z.mul(0.035)).sub(p.y)), out = float(0).toVar();   // edge(.36-p.z*.035-p.y)
   If(art.lessThan(0.5), () => { out.assign(skirt); })
     .ElseIf(art.lessThan(1.5), () => { out.assign(edge(p.z.sub(0.95).sub(p.y.sub(0.5).mul(0.7)))); })
     .ElseIf(art.lessThan(2.5), () => { out.assign(max(skirt, edge(p.y.sub(0.70)).mul(edge(float(0.70).sub(abs(p.x)))).mul(max(edge(p.z.sub(0.70)), edge(p.z.negate().sub(1.70)))))); })
@@ -75,7 +75,7 @@ export function paintMaterial(kind, { sky = false } = {}) {
   const move = carBend(kind)(), nrm = carNormalBend(kind)(), vO = varying(positionGeometry, 'vO'), vA = varying(attribute('toneA', 'vec3'), 'vA'), vB = varying(attribute('toneB', 'vec3'), 'vB');
   const detail = varying(vec3(attribute('mark', 'vec2').x, attribute('mods', 'vec2').y, move.w), 'vDetail'), vSlot = detail.x, vArt = detail.y, vDirt = detail.z;
   m.positionNode = placedFn(() => move.xyz);
-  m.normalNode = varying(Fn((builder) => placedNormal(() => nrm, builder))(), 'vBentNormal').normalize();
+  m.normalNode = placedNormal(() => nrm);
   const vStripe = float(0).toVar(), schemeOf = scheme(kind);
   m.colorNode = Fn(() => {
     const k = schemeOf(vO, vArt);
@@ -101,7 +101,7 @@ export function carbonMaterial(kind, { sky = false, weave = null } = {}) {
   const m = new MeshPhysicalNodeMaterial({ roughness: 0.62, metalness: 0.1, side: DoubleSide, clearcoat: 0.55, clearcoatRoughness: 0.2 });
   const move = carBend(kind)(), nrm = carNormalBend(kind)(), vO = varying(positionGeometry, 'vO'), vDirt = varying(move.w, 'vDirt'), vWeave = varying(select(abs(uv().x).add(abs(uv().y)).greaterThan(1e-4), float(1), float(0)), 'vWeave');
   m.positionNode = placedFn(() => move.xyz);
-  m.normalNode = varying(Fn((builder) => placedNormal(() => nrm, builder))(), 'vBentNormal').normalize();
+  m.normalNode = placedNormal(() => nrm);
   if (weave) m.bumpMap = weave;
   const vTrim = float(0).toVar();
   m.colorNode = Fn(() => {
@@ -127,7 +127,7 @@ export function glassMaterial(kind) {
   const m = new MeshPhysicalNodeMaterial({ color: '#0e151b', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.6, side: DoubleSide, depthWrite: false });
   const move = carBend(kind)(), nrm = carNormalBend(kind)();
   m.positionNode = placedFn(() => move.xyz);
-  m.normalNode = varying(Fn((builder) => placedNormal(() => nrm, builder))(), 'vBentNormal').normalize();
+  m.normalNode = placedNormal(() => nrm);
   // The GLSL's own opaque_fragment patch: the glass thins where you look through it square on.
   const nv = dot(normalView, positionView.normalize()).abs(); m.opacityNode = clamp(mix(0.34, 0.92, pow(float(1).sub(nv), 4.2).mul(0.94).add(0.06)), 0, 1);
   return shineNode(m);
@@ -138,7 +138,7 @@ export function marksMaterial(sheet, kind) {
   const m = new MeshStandardNodeMaterial({ map: sheet.t, transparent: true, alphaTest: 0.05, roughness: 0.4, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
   const move = carBend(kind)(), nrm = carNormalBend(kind)(), cell = attribute('cell', 'vec4'), word = attribute('word', 'float');
   m.positionNode = placedFn(() => move.xyz);
-  m.normalNode = varying(Fn((builder) => placedNormal(() => nrm, builder))(), 'vBentNormal').normalize();
+  m.normalNode = placedNormal(() => nrm);
   m.map = sheet.t;
   // The board is read in its own cell: the GLSL's `vMapUv=vec2(cell.x+uv.x*cell.z, cell.y+uv.y*cell.w-word*rowDown)`. The uv is worked out in
   // the vertex stage and carried to the fragment, so both stages know it.

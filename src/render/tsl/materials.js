@@ -3,9 +3,10 @@
 // propMaterial() in psychedelia.js; the GLSL stays until every style has been compared with it on both backends. Styles 0 to 7 are drawn
 // here, 8 to 19 by skins.js beside it, so every one of the twenty styles is painted and none comes out black.
 // A material built here keeps its own set of look colours, so two split-screen panes in two worlds cannot repaint each other.
-import { Fn, If, Discard as TSLDiscard, float, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, atan, length, select, varying, attribute, referenceAttribute, positionWorld, positionLocal, normalWorld, cameraPosition } from 'three/tsl';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { Fn, If, Discard as TSLDiscard, float, vec2, vec3, vec4, mix, smoothstep, step, clamp, floor, fract, abs, min, max, sin, atan, length, select, varying, attribute, referenceAttribute, positionWorld, normalWorld, cameraPosition, positionGeometry, cos } from 'three/tsl';
+import { MeshStandardNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
 import { shineNode } from './lit.js';
+import { placedFn, instanced } from './bits.js';
 import * as THREE from 'three';
 import { coreRoad, coreGround, grain, grained, grainedGloss, hash as hashOf, inkWith, lin, liquid as liquidOf, noise, pane as paneOf, lead as leadOf, fbm as fbmOf, wire, bar, blaze, lookIn, VELVET, PRESS, SOOT, CHALK, TRIP } from './ink.js';
 import { skinRoad, skinGround, skinProp } from './skins.js';
@@ -114,7 +115,7 @@ export function propMaterialNode(shift = 0.2, scale = 0.35, glowAmt = 0.25) {
   // A prop drawn many times over keeps its own number, taken from where its instance stands, exactly as the GLSL reads the fourth column
   // of instanceMatrix under #ifdef USE_INSTANCING; a prop drawn once has no such matrix, so its number is 0 as the GLSL's fallback leaves it.
   // Whether a mesh is instanced is fixed when the shader is built, so the choice is made once, not per pixel.
-  const vL = varying(positionLocal, 'vL'), vUp = varying(normalWorld.normalize(), 'vUpNorm');
+  const vL = varying(positionGeometry, 'vL'), vUp = varying(normalWorld.normalize(), 'vUpNorm');
   const vId = varying((Fn((builder) => { if (builder.object?.isInstancedMesh !== true) return float(0); const at = referenceAttribute('instanceMatrix', 'mat4').element(3); return fract(at.x.mul(0.137).add(at.z.mul(0.071))); }))(), 'vId');
   const built = Fn((builder) => {
     const L = lookIn(builder), style = L.style, an = atan(vL.z, vL.x), r = length(vL.xz).mul(scale).add(vL.y.mul(scale * 0.8)).add(sin(an.mul(3).add(TRIP.uTime.mul(0.6))).mul(0.3).mul(scale).mul(select(style.equal(4), float(0), float(1))));
@@ -140,7 +141,19 @@ export function propMaterialNode(shift = 0.2, scale = 0.35, glowAmt = 0.25) {
   mat.colorNode = built.xyz; mat.emissiveNode = built.xyz.mul(built.w); mat.roughnessNode = clamp(float(0.7).sub(Fn((builder) => glossOfProp(lookIn(builder).style))()).add(0.05), 0.12, 1);
   return shineNode(mat);
 }
+/** Living fire, psychedelia.js's flameMaterial(): a lathe whose edge is eaten away by rising noise. H is its height. */
+export function flameMaterialNode(H) {
+  const m = new MeshBasicNodeMaterial({ side: 2 }), t = TRIP.uTime, vL = varying(positionGeometry, 'vL');
+  const own = Fn((builder) => { const M = instanced(builder); if (!M) return float(0); const at = M.element(3); return fract(at.x.mul(0.137).add(at.z.mul(0.071))); }), vId = varying(own(), 'vId');
+  m.positionNode = placedFn(() => { const p = positionGeometry, k = p.y.div(H), id = own(); return p.add(vec3(k.mul(k).mul(H * 0.16).mul(sin(t.mul(1.1).add(id.mul(30)).add(k.mul(3)))), 0, k.mul(k).mul(H * 0.12).mul(cos(t.mul(0.9).add(id.mul(20)).add(k.mul(2.5)))))); });
+  m.colorNode = Fn((builder) => {
+    const L = lookIn(builder), k = vL.y.div(H).toVar(), n = noise(vec2(vL.x.mul(5 / H).add(vId.mul(17)), k.mul(3.2).sub(t.mul(0.95)))).mul(0.55).add(noise(vec2(vL.z.mul(8 / H).add(vId.mul(9)), k.mul(5.5).sub(t.mul(1.3)))).mul(0.45)).toVar();
+    If(k.greaterThan(n.mul(0.95).add(0.30)), () => { TSLDiscard(); });
+    return blaze(clamp(float(1.12).sub(k.mul(0.95)).add(n.sub(0.5).mul(0.55)), 0.42, 1.15), L).mul(select(L.style.equal(3), float(0.8), float(1.1)));
+  })();
+  return m;
+}
 /** Shiny scenery reflects more of the sky: glass, crystal and mirror ball. Only the gloss changes, never how easy a bird is to see. */
 const glossOfProp = (style) => select(style.equal(4), float(0.3), select(style.equal(5), float(0.15), float(0.1)));
 
-export default { trackMaterialNode, groundMaterialNode, propMaterialNode };
+export default { trackMaterialNode, groundMaterialNode, propMaterialNode, flameMaterialNode };

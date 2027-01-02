@@ -372,3 +372,61 @@ test('a material that reads the mesh\'s color itself does not let three multiply
   const W = await import('../src/render/tsl/wonder.js'), C = await import('../src/render/tsl/car.js');
   for (const [name, m] of Object.entries({ wonder: W.wonderMaterial(), paint: C.paintMaterial('formula'), carbon: C.carbonMaterial('formula') })) assert.equal(m.vertexColors, false, name);
 });
+
+test('the golf hole, its sea, the royale\'s hills and plain dots build for both backends, and the patterns reach the picture', async () => {
+  const I = await import('../src/render/tsl/islands.js'), { dots } = await import('../src/render/tsl/fx.js'), v4 = (n) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 1, 1)) });
+  const U = { uSolid: v4(6), uFair: v4(6), uE: v4(12), uR: { value: Array.from({ length: 12 }, () => new THREE.Vector2()) }, uCount: { value: new THREE.Vector3(1, 1, 1) }, uWide: { value: new THREE.Vector2(8, 4) }, uPin: { value: new THREE.Vector2() }, uGlow: { value: 0 }, uTone: { value: Array.from({ length: 8 }, () => new THREE.Color()) } };
+  const sea = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uLit: { value: 0.08 }, uOff: { value: 0 } }, g = box(); g.setAttribute('aBloom', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+  const d = dots({ geometry: g, size: 0.3 });
+  for (const build of [glslOf, wgslOf]) {
+    for (const [name, m, wants] of [['golf', I.golfGround(U), /discard/], ['sea', I.golfWater(sea), /fract/], ['hills', I.isleGround(new THREE.Texture(), { half: 400, cells: 200, edge: 4.5 }), /vColor/]]) { const r = build(m, { geometry: g }); assert.ok(r.ok, `${name}: ${r.error}`); assert.match(r.code, wants, name); assert.equal(m.vertexColors, false, name); }
+    for (const stage of ['vertex', 'fragment']) { const r = build(d.material, { geometry: d.geometry, object: d, stage }); assert.ok(r.ok, r.error); }
+  }
+});
+test('no game patches a lit material in GLSL alone: the default renderer would draw it plain white', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), root = new URL('../src/', import.meta.url);
+  for (const dir of ['party', 'board', 'motor', 'hangout', 'resort']) for (const f of readdirSync(new URL(`${dir}/`, root)).filter((n) => n.endsWith('.js'))) {
+    const s = readFileSync(new URL(`${dir}/${f}`, root), 'utf8'); if (/\bpatch\(new THREE|\.onBeforeCompile\s*=|new THREE\.(ShaderMaterial|Points)\(/.test(s)) assert.match(s, /TSL\.usable\(\)/, `${dir}/${f} has a node twin`);
+  }
+});
+
+test('fire is fire, drawn once or many times over', async () => {
+  const { flameMaterialNode } = await import('../src/render/tsl/materials.js'), m = flameMaterialNode(9), g = new THREE.CylinderGeometry(1, 1, 9);
+  for (const build of [glslOf, wgslOf]) for (const object of [new THREE.Mesh(g, m), new THREE.InstancedMesh(g, m, 2)]) for (const stage of ['vertex', 'fragment']) {
+    const r = build(m, { geometry: g, object, stage }); assert.ok(r.ok, r.error); if (stage === 'fragment') assert.match(r.code, /discard/, 'its edge is eaten away');
+    if (stage === 'vertex' && build === glslOf) assert.ok((r.code.match(/layout\( location = \d+ \) in/g) ?? []).length <= 16, 'WebGL gives a shader 16 attributes and no more');
+  }
+});
+
+test('a car whose paint is lit by the whole sky keeps that light, and a shiny bird does not', async () => {
+  const { shineNode } = await import('../src/render/tsl/lit.js'), { MeshStandardNodeMaterial, EnvironmentNode } = await import('three/webgpu');
+  const kindOf = (marked) => { const m = new MeshStandardNodeMaterial(); m.setupEnvironment = () => new EnvironmentNode(null); shineNode(m); if (!marked) m.userData.glossOnly = false; return m.setupEnvironment({}).constructor.name; };
+  assert.equal(kindOf(true), 'GlossEnvironment'); assert.equal(kindOf(false), 'EnvironmentNode');
+});
+
+test('a bent normal is seen from the camera, as three reads a normalNode', async () => {
+  const { carbonMaterial } = await import('../src/render/tsl/car.js'), { realMaterial } = await import('../src/render/tsl/real.js');
+  const g = box(), n = g.attributes.position.count; for (const [k, size] of [['mark', 2], ['mods', 2], ['dent', 4], ['aKind', 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(n * size), size));
+  const v = glslOf(carbonMaterial('stock'), { geometry: g, stage: 'vertex', lit: true }), line = v.code?.split('\n').find((l) => /vBentNormal = /.test(l)); assert.ok(v.ok, v.error); assert.match(line ?? '', /cameraViewMatrix|normal/i); assert.match(v.code, /cameraViewMatrix/);
+  const f = glslOf(realMaterial(), { geometry: g, lit: true }); assert.ok(f.ok, f.error); assert.match(f.code, /cameraViewMatrix/);
+});
+
+test('every car builds its paint with nothing missing: three only logs a pattern that throws, and draws the car black', async () => {
+  const C = await import('../src/render/tsl/car.js'), said = [], was = console.error; console.error = (...a) => said.push(a.join(' '));
+  const g = box(), n = g.attributes.position.count; for (const [k, size] of [['mark', 2], ['mods', 2], ['dent', 4], ['toneA', 3], ['toneB', 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(n * size), size));
+  try { for (const kind of ['stock', 'grand']) for (const sky of [false, true]) for (const m of [C.paintMaterial(kind, { sky }), C.carbonMaterial(kind, { sky })]) for (const stage of ['vertex', 'fragment']) { const r = glslOf(m, { geometry: g, stage }); assert.ok(r.ok, r.error); } } finally { console.error = was; }
+  assert.deepEqual(said.filter((t) => /TSL|Error/.test(t)), []);
+  // Where the second color starts depends on how high up the car the spot is: .36-p.z*.035-p.y.
+  const code = glslOf(C.paintMaterial('stock'), { geometry: g, stage: 'fragment' }).code; assert.match(code, /0\.36 - \( \S*\.z \* 0\.035 \) \)? - \S*\.y/);
+});
+
+test('every node a shader names is one its file imports: three only logs a missing name, and the sky or the shadow is simply not there', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), T = await import('three/tsl'), dir = new URL('../src/render/tsl/', import.meta.url), names = new Set(Object.keys(T)), lost = [];
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    const s = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
+    // Known: the name stands somewhere as an import or a declaration does, before a comma, a closing bracket or an equals sign.
+    for (const n of new Set([...s.matchAll(/(?<![.\w$])([A-Za-z_]\w*)(?=[.(])/g)].map((m) => m[1]))) if (names.has(n) && !new RegExp(`(?<![.\\w$])${n}\\s*(,|\\}|=(?!=))|\\* as ${n}\\b|(function|const|let) ${n}\\b`).test(s)) lost.push(`${f}: ${n}`);
+    assert.doesNotMatch(s, /\bi\.add\(\d+, \d+\)/, `${f}: add(1, 1) adds two to both halves; vec2(1, 1) is meant`);
+  }
+  assert.deepEqual(lost, []);
+});
