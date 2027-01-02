@@ -1,4 +1,4 @@
-# 0.172.0
+# 0.172.1
 ff6a938d51dcd0bb3244 17825 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-362e0cd0e0617457c67c 23 - data/version.json
+a599a21aa28550acdd88 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22101,7 +22101,7 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-e5e191ae6479c821a74a 68228 - docs/5-roadmap.md
+382f81f0a2ecb5ae88ed 68586 - docs/5-roadmap.md
 a3fb1ba13c40f0032de8 86239 - docs/6-party.md
 d2dd07ee4164e9879ac8 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22144,8 +22144,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-8e3613cbe462a7ae7768 528 - package-lock.json
-db6805d6244f65fb3bfb 882 - package.json
+c7929eb6b5d5881674b4 528 - package-lock.json
+444ca18a63b26682260b 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22759,7 +22759,7 @@ babcbc0857bc3a211d18 60 - test/atlas-3.test.mjs
 fe18c0d4c210866e86f8 11375 - test/atlas.test.mjs
 b2667b1b22a42967c32f 13758 - test/ballpark.test.mjs
 f5782fcda4b8fba1ed90 700 - test/bench.js
-529df28aac15151c41e2 13055 - test/board.test.mjs
+5573576a84b8d396d2db 13391 - test/board.test.mjs
 2c4fd4de5a04cad9e3cb 9737 - test/bonds.test.mjs
 f0c34e07f549c34fab7d 6300 - test/booth.test.mjs
 54c52128ef6dfc474dd3 6200 - test/browser-harness.js
