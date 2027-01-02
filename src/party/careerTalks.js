@@ -1,6 +1,7 @@
 // What people say to you during a career. when(x): may it happen now, who and text: x is what career.js calls around(S). say: [your answer, what they say to that, what it changes].
 // trust: the coach, chem: the locker room, fans, feathers, train: a group of badges, flag: remembered for later. again: may come back another year. The first one in the list that fits is the one that happens.
 import { STORIES } from './careerStories.js';
+import { YEARS } from './careerYears.js';
 const coach = (x) => `Coach ${x.coach}`, agent = (x) => `${x.agent}, your agent`, elder = (x) => x.elder, rival = (x) => x.rival;
 export const TALKS = {
   hello: { when: () => true, who: coach, text: (x) => `So you are ${x.me}. I have watched the tape from the beach eleven times. Six of those were by accident. What do you want from this club?`, say: [
@@ -46,5 +47,5 @@ export const TALKS = {
     ['It is still your team, coach', () => 'It is ours. That is better.', { trust: 6 }], ['Then listen to this play', () => 'That is my play, upside down. It works. I hate it.', { train: 'make', trust: 3 }]] },
   old: { when: (x) => x.S.birds.h0.age >= 32, who: agent, text: () => 'Television called. They want you at the desk one day, with a tie. No hurry. How long do you still want to run?', say: [
     ['Until they carry me off', () => 'I will tell them to bring a big stretcher.', { chem: 4, fans: 3000 }], ['As long as it is fun', () => 'Then a good while yet. I have seen you grin.', { trust: 3 }], ['Tell me about the tie', () => 'It has shrimps on it. They light up.', { fans: 5000 }]] },
-  ...STORIES,
+  ...STORIES, ...YEARS,
 };

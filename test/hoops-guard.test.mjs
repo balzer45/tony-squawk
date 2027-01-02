@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartySim } from '../src/party/PartySim.js';
 import { COURT } from '../src/party/hoopsGame.js';
-import { FLOOR, GUARD, TOUCH, coverWord, pressure } from '../src/party/hoops.js';
+import { FLOOR, GUARD, TOUCH, coverWord, crowdedBy, pressure } from '../src/party/hoops.js';
 const start = (n = 2, people = [0], seed = 'G') => { const s = new PartySim('hoops', Array.from({ length: n }, (_, i) => ({ key: `K${i}`, name: `Bird${i}`, human: people.indexOf(i), mods: {}, look: {}, skill: 0.6 })), { seed, extra: { deal: { size: n / 2, secs: 120 } } }); for (let k = 0; s.phase !== 'play' && k < 900; k++) s.step([]); s.tip = s.inb = null; s.asleep = false; s.front = true; return s; };
 const put = (s, i, o) => Object.assign(s.birds[i], { y: 0, vx: 0, vy: 0, vz: 0, grounded: true, stun: 0, hands: 0, grab: 0, aim: null, slam: null }, o), hold = (s, i) => { Object.assign(s.ball, { by: i, last: i, mode: 'held', t: 0, off: false }); s.side = s.birds[i].team; }, quiet = (s) => { for (const b of s.birds) b.events.length = 0; s.marks.length = 0; };
 const at = (gap, o = {}, turn = 0) => { const s = start(); put(s, 0, { x: 14, z: 0 }); put(s, 1, { x: 14 + gap * Math.cos(turn), z: gap * Math.sin(turn), ...o }); return pressure(s, COURT, s.birds[0]); };
@@ -25,4 +25,8 @@ test('a block out of bounds is still the shooter\'s side, unless it goes out off
   const s = out(1); assert.equal(s.inb.team, 0); assert.ok(s.shot > 5 && s.shot < 10, 'and the shot clock goes on'); assert.match(s.call.text, /off Bird1$/); assert.equal(out(0).inb.team, 1);
   const w = start(4, [0]); put(w, 0, { x: 14, z: 0, y: 1, grounded: false }); put(w, 1, { x: 15, z: 0, y: 2, vy: 3, grounded: false }); put(w, 2, { x: -5, z: 9 }); put(w, 3, { x: -5, z: -9 }); Object.assign(w.ball, { by: -1, last: 0, mode: 'shot', how: 'jumper', pts: 2, hoop: 0, t: 0.25, x: 14.6, z: 0, y: 5, vx: 4, vz: 0, vy: 4 }); w.side = 0; const luck = w.rng.chance; w.rng.chance = (p) => p >= 0.1; /* the block itself works: this is about what comes after */ w.step([]); w.rng.chance = luck; assert.equal(w.ball.mode, 'loose'); assert.equal(w.ball.last, 1, 'the blocker touched it last');
   Object.assign(w.ball, { t: 0.3, x: 8, z: 0, y: 2, vx: -6, vz: 0, vy: 0 }); put(w, 0, { x: 7.4, z: 0, grab: 1 }); put(w, 1, { x: 20, z: 0 }); w.step([]); assert.equal(w.ball.last, 0, 'now it is off the shooter'); assert.ok(w.ball.vx > 0);
+});
+test('a defender who is there before the shot bothers it more than one who only arrives during it', () => {
+  const s = start(4, [0]), b = s.birds[0], f = s.birds.find((q) => q.team !== b.team); for (const q of s.birds) if (q !== b) put(s, q.id, { x: -20, z: q.id * 3 }); const way = Math.sign(COURT.hoops[b.team].x); put(s, 0, { x: way * 16, z: 0 }); hold(s, 0); const near = () => put(s, f.id, { x: way * 18, z: 0 });
+  near(); b.aim = { t: 0, best: 0.5, kind: 'jumper' }; const first = crowdedBy(s, COURT, b); assert.ok(first > 0.4, `${first}`); put(s, f.id, { x: -20, z: 0 }); b.aim = { t: 0, best: 0.5, kind: 'jumper' }; assert.equal(crowdedBy(s, COURT, b), 0); near(); const late = crowdedBy(s, COURT, b); assert.ok(late > 0.2 && late < first, `${late} and ${first}`); put(s, f.id, { x: -20, z: 0 }); assert.equal(crowdedBy(s, COURT, b), 0, 'and whoever leaves is gone');
 });
