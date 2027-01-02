@@ -24,7 +24,7 @@ const TSL = [
   'render/tsl/index.js',   // the one door: the switch, and the lazy loading that keeps three/webgpu out of the ordinary boot
   'render/tsl/ink.js',     // the shared library: ink wheel, noise, grain, and the road and land patterns of the core styles
   'render/tsl/sky.js',     // makeSky
-  'render/tsl/materials.js',   // trackMaterial, groundMaterial, propMaterial
+  'render/tsl/materials.js', 'render/tsl/islands.js',   // trackMaterial, groundMaterial, propMaterial
   'render/tsl/patch.js',   // the lit-material patch
   'render/tsl/post.js',    // every pass of TripPost and Finish, with the strobe guard
   'render/tsl/postRun.js', // the node twin of TripPost and Finish: same targets, order and pane scissor
@@ -161,7 +161,7 @@ test('the node side of Phase 2 exists, is TSL only, and is never in the ordinary
   const door = /^import [^;]*from '[^']*tsl\/index\.js'/m;
   const eager = srcFiles.filter((f) => !f.startsWith('render/tsl/') && /from '[^']*tsl\/(?!index\.js)[a-z]+\.js'/.test(srcText(f)));
   assert.deepEqual(eager, [], 'the node code is reached only through the door, which loads it on demand');
-  assert.deepEqual(srcFiles.filter((f) => !f.startsWith('render/tsl/') && door.test(srcText(f))).sort(), ['board/BoardSession.js', 'hangout/citySet.js', 'hangout/crowdSet.js', 'hangout/kit.js', 'motor/carModel.js', 'motor/land.js', 'motor/motorSet.js', 'motor/photo.js', 'party/PartySession.js', 'party/arenaSet.js', 'party/isleSet.js', 'party/longshotSet.js', 'render/Stage.js', 'render/World.js', 'render/flurry.js', 'render/gear.js', 'render/lively.js', 'render/portal.js', 'render/psychedelia.js', 'render/war.js', 'render/warp.js', 'render/wonders/kit.js', 'render/yeti.js', 'resort/figures.js', 'resort/foliage.js', 'resort/real.js', 'resort/showSet.js'], 'only the files that build a world or a set, and so need the node twin of a material, talk to the door; each does so with a static import of a few hundred bytes');
+  assert.deepEqual(srcFiles.filter((f) => !f.startsWith('render/tsl/') && door.test(srcText(f))).sort(), ['board/BoardSession.js', 'board/boardSet.js', 'hangout/citySet.js', 'hangout/crowdSet.js', 'hangout/kit.js', 'motor/carModel.js', 'motor/land.js', 'motor/motorSet.js', 'motor/photo.js', 'party/PartySession.js', 'party/arenaSet.js', 'party/golfSet.js', 'party/isleSet.js', 'party/longshotSet.js', 'render/Stage.js', 'render/World.js', 'render/flurry.js', 'render/gear.js', 'render/lively.js', 'render/portal.js', 'render/psychedelia.js', 'render/war.js', 'render/warp.js', 'render/wonders/kit.js', 'render/yeti.js', 'resort/figures.js', 'resort/foliage.js', 'resort/icons.js', 'resort/real.js', 'resort/showSet.js'], 'only the files that build a world or a set, and so need the node twin of a material, talk to the door; each does so with a static import of a few hundred bytes');
   for (const f of srcFiles.filter((f) => f.endsWith('.js') && !f.startsWith('render/tsl/') && !f.startsWith('vendor/'))) assert.doesNotMatch(srcText(f), /from 'three\/(webgpu|tsl)(\.js)?'/, `${f} must not pull the WebGPU build into the ordinary page`);
   assert.match(read('src/main.js'), /back\.kind === 'webgpu' \|\| back\.requested === 'nodes'[\s\S]{0,160}prepareTSL/, 'a WebGPU backend, and ?gpu=nodes, load the node materials before the first scene');
 });

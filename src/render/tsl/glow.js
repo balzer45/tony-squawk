@@ -60,7 +60,7 @@ export function hatSpot(at) {
 export function livelyMaterial(at) {
   const m = glowMaterial(), move = hatSpot(at);
   m.positionNode = placedFn(() => move(positionGeometry, false));
-  m.normalNode = Fn((builder) => placedNormal((n) => move(n, true), builder))();
+  m.normalNode = placedNormal((n) => move(n, true));
   return m;
 }
 
@@ -117,7 +117,7 @@ export function figureMaterial(at) {
       });
   });
   m.positionNode = placedFn(() => { const p = positionGeometry.toVar(), n = normalGeometry.toVar(); pose(p, n); return p; });
-  m.normalNode = placedFn(() => { const p = positionGeometry.toVar(), n = normalGeometry.toVar(); pose(p, n); return n; });
+  m.normalNode = placedNormal(() => { const p = positionGeometry.toVar(), n = normalGeometry.toVar(); pose(p, n); return n; });
   // The resort's own wear: a row of feathers over the gear's colour and glow.
   const c = varying(attribute('color', 'vec3'), 'vColor'), g = varying(attribute('aGlow', 'float'), 'vGlow'), own = vOwn;
   m.colorNode = Fn(() => {
