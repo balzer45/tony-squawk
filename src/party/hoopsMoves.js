@@ -2,7 +2,7 @@
 // It sits on top of hoops.js, which knows what a ball does. The hangout courts stay with the simple buttons.
 //   More of K, used here: pilot(s,b,m) (control goes along with the ball), wide(s,b,kind) (how kind this spot is to this shooter), team(s,b,hit,T) (plays, screens, coaching), hack(s,b,v), icons(s,b)
 import { clamp, wrapAngle } from '../core/math.js';
-import { FLOOR, G as GB, RIM, aimAs, carries, leap, note, slamRange, swipe, SHOTS } from './hoops.js';
+import { FLOOR, G as GB, RIM, aimAs, carries, leap, lose, note, slamRange, swipe, SHOTS } from './hoops.js';
 import { boxing, sealed, swim } from './hoopsBody.js';
 import { handOf, launch, pick, wise } from './hoopsPass.js';
 import { FORMS } from './hoopsCards.js';
@@ -235,8 +235,16 @@ const raised = (inp) => { const x = Math.abs(inp.sx ?? 0), y = Math.abs(inp.sy ?
 function defend(s, K, b, inp, E, G, H, P) {
   b.screen = null; const v = H && K.foes(s, b).includes(H) ? H : null; if (b.icons) return choose(s, K, b, inp, E, P);
   if (inp.plant && b.grounded) { b.planted = (b.planted ?? 0) + STEP; return true; } b.planted = 0; if (b.human >= 0 && E.swap.hit && K.nextBird) { const m = K.nextBird(s, b); if (m) { P.used.swap = true; K.pilot(s, b, m, true); return true; } }
+  if (G && inp.guard && G.f > 0.7 && v && pullAway(s, K, b, v)) return true;
   if (G && !(raised(inp) && G.type === 'hold') && (inp.guard || inp.run) && b.deke <= 0 && !b.blown && b.grounded) { const h = K.hoops[K.hoop(s, b)], d = flat(b, h) || 1, far = d > 14, fx = far ? h.dx : (h.x - b.x) / d, fz = far ? h.dz : (h.z - b.z) / d, x = fx * G.f - fz * G.r, z = fz * G.f + fx * G.r; cutoff(s, K, b, x, z, !!inp.run && !inp.guard); return true; }
   if (raised(inp) || inp.hands > 0) b.hands = 1; if (E.steal.hold && v && b.human >= 0 && hyp(v.x - b.x, v.z - b.z) < 2.6 && K.hack) { P.used.steal = true; K.hack(s, b, v); return true; } if (E.steal.hit) { swipe(s, K, b); return true; } return false;
+}
+/** Stepping away from a bird who leans on you with its back. One who is pushing falls into the gap and may lose the ball; one who is not has you out of the way. True if it was tried. */
+export function pullAway(s, K, b, v) {
+  const h = K.hoops[v.team], dx = h.x - b.x, dz = h.z - b.z, d = hyp(dx, dz) || 1; if (!v.post || v.aim || v.stun > 0 || b.stun > 0 || b.deke > 0 || b.blown || !b.grounded || hyp(v.x - b.x, v.z - b.z) > 3.1 || (b.pullT ?? 0) > s.time) return false;
+  b.pullT = s.time + 2.5; b.deke = 0.5; b.hug = Math.max(b.hug ?? 0, 0.5); const way = (dx * (v.z - b.z) - dz * (v.x - b.x)) > 0 ? 1 : -1; b.vx = (dx / d) * 5 - (dz / d) * 5 * way; b.vz = (dz / d) * 5 + (dx / d) * 5 * way; s.tell(b, 'squeak');
+  const leans = s.time - (v.shoveAt ?? -9) < 0.15 ? clamp((v.shove ?? 0) / 0.5, 0, 1) : 0; if (!s.rng.chance(clamp(leans * 0.6 * (K.edge?.(s, b, 'brace') ?? 1) * b.S.turn / v.S.steady, 0, 0.85))) { b.stun = 0.4; v.free = 0.9; note(b, leans ? 'No luck' : 'Out of the way', '#ff9a8a'); return true; }
+  v.post = false; v.stun = 0.75; v.vx = (dx / d) * 5; v.vz = (dz / d) * 5; note(b, 'Pulled away!', '#7ff5c0'); note(v, 'Off balance', '#ff9a8a'); s.tell(v, 'bump', { force: 0.4 }); if (s.rng.chance(clamp(0.45 / (K.edge?.(s, v, 'hold') ?? 1), 0.1, 0.6))) { v.tov++; v.streak = 0; lose(s, v, (dx / d) * 5, 4, (dz / d) * 5); } return true;
 }
 /** Cutting somebody off. The long one is a lunge: it can knock the ball loose, and it can miss by a mile. */
 export function cutoff(s, K, b, x, z, lunge = false) {

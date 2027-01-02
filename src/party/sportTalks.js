@@ -1,5 +1,6 @@
 // The talks of a career outside basketball. x: see around() in sportCareer.js. Every answer: [what you say, what they say to that, what it changes].
 import { TEAM_STORIES } from './careerStories.js';
+import { TEAM_YEARS } from './careerYears.js';
 const coach = (x) => x.coach, agent = (x) => x.agent, elder = (x) => x.elder, rival = (x) => x.rival, press = () => 'Beak Weekly', cook = () => 'The cook in the canteen', mum = () => 'Your mother';
 export const SPORT_TALKS = {
   hello: { who: coach, when: (x) => x.C.played >= 1, text: (x) => `So you are ${x.me}. I asked for somebody taller. Then I saw you run into the wall and get up again. What do you want from me?`, say: [['Tell me when I am bad', (x) => `Good. You were bad today. See? It works already. ${x.K.lead ? 'We start at six.' : ''}`, { trust: 6 }], ['Give me the ball', () => 'Everybody wants the ball. The ball is one. You are many. Do the sum.', { trust: -2, fans: 200 }], ['Where is the shower?', () => 'There is a lake. We are flamingos.', { chem: 5 }]] },
@@ -18,5 +19,5 @@ export const SPORT_TALKS = {
   kids: { who: press, when: (x) => x.C.fans > 9000, text: () => 'A school has named its goat after you. The goat has eaten the scoreboard. Will you visit?', say: [['Of course', () => 'The goat wore a little shirt. Half of a little shirt, by the end.', { fans: 1500 }], ['Send a new scoreboard', () => 'They are up. The goat is looking at them.', { fans: 1000, feathers: -40 }], ['Only if the goat trains with us', () => 'Fastest bird on your team, says the coach. It is not even a bird.', { chem: 6, fans: 500 }]] },
   rival2: { who: rival, again: true, when: (x) => x.C.rivalled[0] >= 2 && x.meets, text: () => 'I have thought about it. I cannot stand you. But when you are not there, nobody makes me run this fast.', say: [['Same here', () => 'Good. Then we understand each other. I will crush you.', { trust: 3, fans: 400 }], ['Is that a compliment?', () => 'It is a warning with a ribbon on it.', { chem: 4 }], ['Come and play for us', () => 'And share a locker room with your socks? Never.', { fans: 700 }]] },
   star: { who: coach, when: (x) => x.role >= 4, text: () => 'I used to tell you where to stand. Now I ask you where you would like to stand. Do not get used to it. Where would you like to stand?', say: [['Where the team needs me', () => 'I will have that on a cup. For my desk.', { trust: 4, chem: 6 }], ['In the middle of everything', () => 'Of course you would.', { fans: 900 }], ['Next to you, coach', () => 'There is something in my eye. It is a feather. Go away.', { trust: 8 }]] },
-  ...TEAM_STORIES,
+  ...TEAM_STORIES, ...TEAM_YEARS,
 };

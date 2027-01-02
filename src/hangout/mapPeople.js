@@ -26,3 +26,5 @@ export function badge(g, o, x, y, r, beat = 0, hot = false) {
   g.fillStyle = INK; g.beginPath(); g.arc(x, y, r * 1.38, 0, 7); g.fill(); g.fillStyle = hot ? '#ffd21f' : CREAM; g.beginPath(); g.arc(x, y, r * 1.2, 0, 7); g.fill(); g.fillStyle = o.ink; g.beginPath(); g.arc(x, y, r * 0.98, 0, 7); g.fill();
   g.font = `bold ${r * (o.kind === 'mate' ? 1.35 : 1.45)}px "Arial Rounded MT Bold",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = r * 0.3; g.strokeStyle = INK; g.fillStyle = '#ffffff'; if (o.kind === 'mate') g.strokeText(o.icon, x, y + r * 0.06); g.fillText(o.icon, x, y + r * 0.06); g.restore();
 }
+/** Names over heads, [who, x, y] each: where two would be written over each other, one moves up a line. wide(who): how long the name is. */
+export function apart(list, wide, line) { const put = []; for (const [o, x, y0] of [...list].sort((a, b) => b[2] - a[2])) { let y = y0; for (let i = 0; i < put.length; i++) { const [q, u, v] = put[i]; if (Math.abs(u - x) < (wide(q) + wide(o)) / 2 && Math.abs(v - y) < line - 0.01) { y = v - line; i = -1; } } put.push([o, x, y]); } return put; }
