@@ -1,5 +1,6 @@
 // The talks of a career on a tour. x: see around() in tourCareer.js. Every answer: [what you say, what they say to that, what it changes: calm, body, fans, feathers].
 import { ALONE_STORIES } from './careerStories.js';
+import { TOUR_YEARS } from './careerYears.js';
 const coach = (x) => x.coach, agent = (x) => x.agent, rival = (x) => x.rival, press = () => 'Beak Weekly', mum = () => 'Your mother', driver = () => 'The bus driver', fan = () => 'A very small fan';
 export const TOUR_TALKS = {
   hello: { who: coach, when: (x) => x.C.starts >= 1, text: (x) => `I have trained eleven champions. You are not one of them, ${x.me}. Yet. What do you need most?`, say: [['Work', () => 'Good. We start at five. I will bring the cold water.', { calm: 5, body: -4 }], ['Confidence', () => 'You are the best bird I have trained today. There. It is still early.', { calm: 9 }], ['Breakfast', () => 'A practical bird. I can work with practical.', { body: 8 }]] },
@@ -16,5 +17,5 @@ export const TOUR_TALKS = {
   major: { who: coach, when: (x) => x.C.majors >= 1, text: () => 'I said you were not one of them. I have come to correct the number. Twelve.', say: [['We did it together', () => 'Do not. I have a reputation. My eyes are only wet because of the wind.', { calm: 12 }], ['Now for thirteen', () => 'You are thirteen? No. Oh. Yes. Five in the morning, then.', { calm: 6, body: -3 }], ['Say it again', () => 'Twelve. Twelve, twelve, twelve. That is enough. Twelve.', { calm: 9 }]] },
   one: { who: press, when: (x) => x.rank === 1, text: () => 'There is nobody above you now. How is the view?', say: [['Windy', () => 'We have booked you for the weather report.', { fans: 2000 }], ['I can see my mother\'s house', () => 'She was waving. We have a photograph.', { fans: 1500, calm: 6 }], ['Everybody is looking at my feet', () => 'They are very good feet.', { calm: 8 }]] },
   old: { who: agent, when: (x) => x.age >= 34, text: () => 'The mattress company has called again. This time for a rocking chair. I did not know how to tell you.', say: [['How much?', () => 'A lot. It rocks by itself. It is a little frightening.', { feathers: 500 }], ['I am not old', () => 'That is what I said! Then I said "pardon?", because my hearing is going too.', { calm: 6 }], ['Is it comfortable?', () => 'I fell asleep in the meeting.', { body: 10, feathers: 250 }]] },
-  ...ALONE_STORIES,
+  ...ALONE_STORIES, ...TOUR_YEARS,
 };

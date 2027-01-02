@@ -13,7 +13,7 @@ import { TOUR_TALKS } from '../src/party/tourTalks.js';
 
 const league = (sport, o = {}) => { const S = K.newCareer({ sport, seed: 'life', name: 'Tony', games: +Object.keys(SPORTS[sport].long)[0], clock: SPORTS[sport].clock0, injuries: false, ...o }); K.answerLetter(S, 1); Object.defineProperty(S, 'after', { value: K.careerNight, enumerable: false }); return S; };
 const year = (S) => { for (let i = 0; i < 400 && S.phase !== 'over'; i++) { L.skip(S, 'one'); if (S.career.talk) K.reply(S, 0); } return K.summer(S); };
-const tour = (kind, o = {}) => TK.newCareer({ tour: kind, seed: 'life', name: 'Tony', level: 0.5, len: TOURS[kind].len0, build: 0, ...o }), yearOn = (S) => { for (let i = 0; i < 900 && S.phase !== 'over'; i++) { if (S.ev) { T.play(S); TK.careerNight(S); } else if (S.career.body < 34 || T.entry(S, 'h0').length > 1) TK.rest(S); else { T.enter(S, ['h0']); T.settleIn(S); } if (S.career.talk) TK.reply(S, 0); } return TK.summer(S); };
+const tour = (kind, o = {}) => TK.newCareer({ tour: kind, seed: 'life', name: 'Tony', level: 1, len: TOURS[kind].len0, build: 0, ...o }), yearOn = (S) => { for (let i = 0; i < 900 && S.phase !== 'over'; i++) { if (S.ev) { T.play(S); TK.careerNight(S); } else if (S.career.body < 34 || T.entry(S, 'h0').length > 1) TK.rest(S); else { T.enter(S, ['h0']); T.settleIn(S); } if (S.career.talk) TK.reply(S, 0); } return TK.summer(S); };
 
 for (const sport of Object.keys(SPORTS)) test(`${SPORTS[sport].name}: a year leaves a page, posts and points, and the summer brings something`, () => {
   const S = league(sport), C = S.career; C.feathers = 9000; for (const id of ['trainer', 'press', 'mind', 'manager']) assert.ok(Life.hire(C, id)); for (const id of ['hall', 'pond']) assert.ok(Life.build(C, id)); const caps = { ...C.caps }; year(S); assert.equal(C.life.hist.length, 1); const h = C.life.hist[0]; assert.ok(h.line.every((q) => q.length === 2 && q[1] && !/undefined|NaN/.test(q[1])), JSON.stringify(h)); assert.ok(C.life.feed.length > 1 && C.life.feed.every((f) => !/undefined|NaN|[{}]/.test(f.text)));
@@ -42,4 +42,12 @@ test('the goals of a game fit the place, differ, and change from game to game', 
 });
 test('a coach leans towards a bird who is better than the others in that place', () => {
   for (const sport of Object.keys(SPORTS)) { const S = league(sport), p = K.hero(S), low = K.due(S); for (const k of Object.keys(p.r)) p.r[k] = 99; assert.ok(K.due(S) > low, sport); assert.ok(low >= 40 && K.due(S) <= 70); }
+});
+test('on tour: every goal can be met by a round that was played, and by nothing else', () => {
+  const B = TOURS, bird = (o) => ({ team: 0, ...o });
+  { const a = bird({ stat: { ace: 1, win: 5, hot: 1, save: 1 } }), b = { team: 1, stat: { ace: 0, win: 4, hot: 0, save: 0 } }, s = { goals: [2, 1], birds: [a, b] }, t = B.ace.book(s, a), u = B.ace.book(s, b); assert.deepEqual([t.w, t.clear, t.more, t.both, t.show], [1, 1, 1, 1, 1]); assert.deepEqual([u.w, u.clear, u.more, u.both, u.show], [0, 0, 0, 0, 0]); }
+  { const a = { card: [3, 4, 5] }, b = { card: [6, 4, 5] }, s = { round: { from: 0 }, birds: [a, b] }, t = B.tee.book(s, a, () => 4), u = B.tee.book(s, b, () => 4); assert.deepEqual([t.even, t.start, t.last, t.twice, t.best], [1, 1, 0, 1, 1]); assert.deepEqual([u.even, u.start, u.last, u.twice, u.best], [0, 0, 0, 0, 0]); }
+  { const a = { pts: [900, 800, 860] }, b = { pts: [600, 700, 700] }, c = { pts: [700, 900, 800] }, d = { pts: [800, 790, 800] }, s = { birds: [a, b, c, d] }, t = B.ten.book(s, a), u = B.ten.book(s, b); assert.deepEqual([t.steady, t.open, t.close, t.mean, t.three, t.most], [1, 1, 1, 1, 1, 1]); assert.deepEqual([u.steady, u.open, u.close, u.mean, u.three, u.most], [0, 0, 0, 0, 0, 0]); }
+  const wrote = { ace: B.ace.book({ goals: [0, 0], birds: [] }, bird({ stat: { ace: 0, win: 0, hot: 0, save: 0 } })), tee: B.tee.book({ round: { from: 0 }, birds: [] }, { card: [4] }, () => 4), ten: B.ten.book({ birds: [] }, { pts: [1] }) };
+  for (const [id, X] of Object.entries(B)) { assert.ok(X.wishes.length > 8, id); for (const [k, n, text, many] of X.wishes) { assert.ok(Number.isFinite(wrote[id][k]), `${id} ${k}`); assert.equal(many !== undefined, text.includes('%'), text); if (!many) assert.equal(n, 1); } }
 });
