@@ -1,5 +1,5 @@
-# 0.173.1
-ff6a938d51dcd0bb3244 17825 - AGENTS.md
+# 0.174.0
+b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
 5c349448f06aed959e6f 445 x Play.command
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-f37f17f388382b7bd7b2 23 - data/version.json
+2a5973d07260182291b2 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22098,10 +22098,10 @@ b7ffc4cdd687af2320aa 3034 - docs/10-updates.md
 84c32bf4d32bccef5318 3686 - docs/11-voices.md
 fb28395fe332836c713c 4356 - docs/12-talks.md
 1c26cd18047675f70def 6897 - docs/13-desktop.md
-8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
+c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-d15e1d613bcabd04ede2 70250 - docs/5-roadmap.md
+770ea062cef56225a059 70916 - docs/5-roadmap.md
 b111ef87890354ce99cf 87113 - docs/6-party.md
 1acaf8446f06a548a6e9 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22144,8 +22144,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-a1bebb3b5617a71285ff 528 - package-lock.json
-50272bad10937274638a 882 - package.json
+3da2a070962d53d97a89 528 - package-lock.json
+230e312d8402e7071e60 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22275,7 +22275,7 @@ e1918d27e4109fb040f0 13799 - src/hangout/things.js
 6d0edf1d799ec7dc74b2 17709 - src/hangout/worlds.js
 1df2aa2522782c461c8c 24840 - src/hangout/yule.js
 02053bfcc157500ec570 20515 - src/input/InputManager.js
-fa7da6f236dcd1f86710 8944 - src/input/dualsense.js
+199b8acbd0ea27550195 11030 - src/input/dualsense.js
 dd4cb00c939bbe0c0d25 16620 - src/input/force.js
 d56d85ddc5a82be6d3d2 13307 - src/input/pads.js
 e63d3020dd787fb22f2e 2295 - src/input/rim.js
@@ -22283,7 +22283,7 @@ e63d3020dd787fb22f2e 2295 - src/input/rim.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 d599fc3d26a7f0aca596 3857 - src/input/usb.js
 c3f3b62c366df9282604 5509 - src/input/wheels.js
-6e608a7a2b7a922c883d 123544 - src/main.js
+d6b97e6387cd437bdadd 124198 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 ce18f98ef37f9b20128b 2624 - src/motor/cameraMenu.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
@@ -23014,7 +23014,7 @@ cfbc7a1cb97eb3aa4f44 71 - test/track-volcano.test.mjs
 74216129f1bca381bb3f 67 - test/track-war.test.mjs
 658158a5734e3b4c2399 69 - test/track-works.test.mjs
 30b499cccecfc3165b45 4921 - test/track.test.mjs
-062fd7ab0f63377ea1f5 7134 - test/triggers.test.mjs
+b97cd4fbd82c2243d2de 11997 - test/triggers.test.mjs
 1a7a6fd1cddb22e31ccb 3091 - test/trip.test.mjs
 eadb922211be0473fd74 10869 - test/trouble.test.mjs
 937aeb5bc041b58eae65 33287 - test/tsl.test.mjs

@@ -157,7 +157,6 @@ Plain JavaScript modules, no framework, no TypeScript, no bundler. Keep it that 
 The list of requests is empty right now, so work on what the user asks. Do not invent large features. If they ask for ideas, these are open:
 
 - True shortcuts: separate roads across the infield (`docs/5-roadmap.md`, "Next").
-- The light bar of PlayStation controllers in the color of the player.
 - Faults the user finds while playing. These always come first.
 
 **Leave these alone unless the user asks for exactly that,** because a mistake here loses saves or breaks every player's game: `update.mjs`, `launch.mjs`, `saves.mjs`, `tools/files.mjs`, `data/files.txt`, the save format, `data/voice`, `data/music`, the starters for Mac, Windows and Linux.
