@@ -1,4 +1,4 @@
-# 0.174.2
+# 0.174.3
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-e5f8a1ff7fba7a615130 23 - data/version.json
+3c7ec181ddb5fbb65c51 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22101,7 +22101,7 @@ fb28395fe332836c713c 4356 - docs/12-talks.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-c8079cc9ed2759fe88ca 72090 - docs/5-roadmap.md
+339cd2a25fd34f055d76 73331 - docs/5-roadmap.md
 1989e746b3bf5491c3a9 87234 - docs/6-party.md
 1acaf8446f06a548a6e9 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22144,8 +22144,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-cf91fc2a09245fc5c150 528 - package-lock.json
-3c23d92ef76d5f1a0e6c 882 - package.json
+15cbd0ed62e92c36cd5f 528 - package-lock.json
+772d43274e750d7a1049 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -22161,7 +22161,7 @@ bbc3b0fab332e43b9be4 31271 - src/audio/sounds.js
 d602b156fa060fe4988a 17068 - src/audio/tunes.js
 2adda697d37f9cb7f974 33835 - src/board/BoardSession.js
 91e522d75466d039273a 18609 - src/board/boardHUD.js
-a3e50ed36172aafd50b6 39345 - src/board/boardSet.js
+b5d958f2892d8ae647c2 39328 - src/board/boardSet.js
 461ab9da882e7bf8b5ca 9108 - src/board/boards.js
 346ff2f307e1624da68f 4530 - src/board/film.js
 88d940fbea02f77ec051 18707 - src/board/menu.js
@@ -22418,7 +22418,7 @@ aec9e4823b4abc64e777 12037 - src/party/gabSet.js
 d59a8e7adb24287b757a 6080 - src/party/golfCaddy.js
 0547c8326a333cbb819e 17752 - src/party/golfCourse.js
 139d7bf9b4e786a4fd4c 9263 - src/party/golfHUD.js
-110564b560b664db4b28 41383 - src/party/golfSet.js
+f2f1235053d8005d75a4 41572 - src/party/golfSet.js
 a6c46c4a11ba5d316a91 29128 - src/party/guns.js
 ed9ed942e5f0a56803bf 30914 - src/party/hoops.js
 3826cc8854b52c58277b 7770 - src/party/hoopsBall.js
@@ -22451,7 +22451,7 @@ f27aa15ef61f139f628d 19200 - src/party/hoopsSet.js
 f8e1c1fcba22a6a0264e 5331 - src/party/hoopsTend.js
 18216bc9cd989089d8a9 6135 - src/party/hoopsZone.js
 2e653c724502a1bae76a 18530 - src/party/isle.js
-95d4cada206214e5d0b9 25614 - src/party/isleSet.js
+346795f1192cc423675b 25713 - src/party/isleSet.js
 6a6a2cddc823811b13db 8593 - src/party/jokes.js
 e45f526e3fe0c5d5b322 8213 - src/party/killcam.js
 f8d7993c0945bac8766c 1879 - src/party/kinds.js
@@ -22570,7 +22570,7 @@ ac74a29a3a0f2aedbf5d 14546 - src/render/landProps.js
 1243fa7da6aa761eb522 36852 - src/render/moments.js
 2107707e65cc8a6fdd0b 7434 - src/render/portal.js
 cdfb9db6429d727fc7a9 6223 - src/render/portrait.js
-5b3f82b7c0f996e3e75e 88571 - src/render/psychedelia.js
+4d379612ca1c1ebc755b 88656 - src/render/psychedelia.js
 c533a424b95cdaf75a2c 6878 - src/render/quality.js
 30d14abd10002914a714 6722 - src/render/santa.js
 1f490bc2e5e43f4edd61 30478 - src/render/skins.js
@@ -22581,24 +22581,25 @@ c2950114bfc657822d0c 14552 - src/render/spook.js
 4700e181f4baad440ba2 3613 - src/render/steps.js
 8c8a88c4b8f973406520 5674 - src/render/styleProps.js
 cde2f2329bd851619410 1840 - src/render/styles.js
-981f91fd09274518dd00 9951 - src/render/tsl/bits.js
-89468a454c091775b263 16361 - src/render/tsl/car.js
+a8df3cb5b0d7d53ec2b6 10327 - src/render/tsl/bits.js
+f88b75646fc6ceda942e 16165 - src/render/tsl/car.js
 22690cc6093a1397754d 13820 - src/render/tsl/city.js
 0fd3ee41aec99f54a667 8621 - src/render/tsl/crowd.js
-704ab2d07f8821b992ac 18501 - src/render/tsl/fx.js
-ba09d5a0117b25f3f6b2 11111 - src/render/tsl/glow.js
-6e18e84b871a78056285 15633 - src/render/tsl/index.js
+4c12d86b2a7736d57eec 19256 - src/render/tsl/fx.js
+a5ea63a43ca4b0dfe137 11087 - src/render/tsl/glow.js
+57c1c509508ff12f88f8 16311 - src/render/tsl/index.js
 3c2f44a77214a3b1101d 28360 - src/render/tsl/ink.js
-f4da89868d8fc9fcaf16 3601 - src/render/tsl/lit.js
-7bae09226a97d908cfdb 16857 - src/render/tsl/materials.js
+4327957378632686b8b7 8787 - src/render/tsl/islands.js
+203c8676e178647e5243 3700 - src/render/tsl/lit.js
+390b84ceb7c0b4e16c7c 18212 - src/render/tsl/materials.js
 6592ac6b8740c4c3807a 1694 - src/render/tsl/patch.js
 9aefea4886a37ea42c8f 12862 - src/render/tsl/photo.js
 b65d24f022e073032156 19509 - src/render/tsl/plumage.js
 391582443bf9eaa57f0c 40847 - src/render/tsl/post.js
 58e429e04b483db6dd72 22695 - src/render/tsl/postRun.js
-2708802cbd5cf9ac7d00 16442 - src/render/tsl/real.js
-88c313eb9a6ae25512e7 17016 - src/render/tsl/sets.js
-9013d274fc77dc131c13 10584 - src/render/tsl/show.js
+97331fca41fafb2f93db 16665 - src/render/tsl/real.js
+56195ad08cea78edcbf8 17040 - src/render/tsl/sets.js
+7eda3c0228fabeb37e0f 10590 - src/render/tsl/show.js
 99a2a767ee181b4b3e62 25200 - src/render/tsl/skins.js
 ed36ab0624c68daca0eb 18323 - src/render/tsl/skins2.js
 73bfcfbdbf3f0dc1055e 35846 - src/render/tsl/skinsSky.js
@@ -22636,7 +22637,7 @@ beab288520c05c78eed7 5382 - src/resort/ground.js
 41a490cb3881dda9d347 20445 - src/resort/hallSet.js
 3f87bcb41b5dc28232ac 4785 - src/resort/halls.js
 d2ba2b0a493833193d9e 22267 - src/resort/houses.js
-7d6a46b5fba5c09b660f 24965 - src/resort/icons.js
+782e3e640585a1ac048d 24957 - src/resort/icons.js
 5ebdc01e94b2ced2576a 6613 - src/resort/indoorView.js
 2aa5841519e3b2b6a989 4246 - src/resort/lands.js
 25ee65a7b17416a24126 12920 - src/resort/map.js
@@ -23018,7 +23019,7 @@ cfbc7a1cb97eb3aa4f44 71 - test/track-volcano.test.mjs
 b97cd4fbd82c2243d2de 11997 - test/triggers.test.mjs
 1a7a6fd1cddb22e31ccb 3091 - test/trip.test.mjs
 61a4b0bf5c24275824e5 12103 - test/trouble.test.mjs
-937aeb5bc041b58eae65 33287 - test/tsl.test.mjs
+65bc28aeea0b87f46cbc 39855 - test/tsl.test.mjs
 3902fb6ab143dffe41ee 3014 - test/unlocks.test.mjs
 c3cb758e4f5afa063bca 12528 - test/update.test.mjs
 20d87349fbd7434e3251 2656 - test/usb.test.mjs
