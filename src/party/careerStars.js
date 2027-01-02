@@ -18,7 +18,7 @@ export function invited(S) { const p = K.hero(S), n = shot(p); return S.stars?.i
 /** The five you have to beat: who shoots best, with a little luck in who feels like coming. */
 export function rivals(S) { const rng = makeRng(`${S.seed}/${S.year}/contest`); return L.ids(S).flatMap((c) => S.clubs[c].roster.map((id) => [S.birds[id], c])).filter(([p]) => p.me === undefined && !(p.hurt > 0)).map(([p, c]) => [p, c, shot(p) + rng.range(0, 7)]).sort((a, b) => b[2] - a[2]).slice(0, FIELD - 1).map(([p, c]) => ({ p, c, n: shot(p) })); }
 /** How good a computer shoots with a number like that, and how wide your own perfect moment is. Badges for shooting from far away help a little. */
-export const skillOf = (n) => clamp((n - 40) / 62, 0.15, 0.96), wideOf = (S) => clamp(0.72 + (shot(K.hero(S)) - 50) * 0.0125 + 0.03 * (K.badgeAt(S.career, 'limitless') + K.badgeAt(S.career, 'deadeye')), 0.6, 1.55);
+export const skillOf = (n) => clamp((n - 33) / 82, 0.15, 0.82), wideOf = (S) => clamp(0.72 + (shot(K.hero(S)) - 50) * 0.0125 + 0.03 * (K.badgeAt(S.career, 'limitless') + K.badgeAt(S.career, 'deadeye')), 0.6, 1.55);
 /** Everybody on the floor: the people at this computer first, then shooters of the league. */
 export function field(S, humans) {
   const R = rivals(S), names = new Set(), call = (t) => { const [a, b] = t.split(' '), n = names.has(a) ? b || `${a}2` : a; names.add(n); return n; }; names.add(K.hero(S).name); const birds = [{ ...humans[0], name: K.hero(S).name, mods: {} }, ...humans.slice(1, FIELD).map((h) => ({ ...h, mods: {} })), ...R.slice(0, FIELD - humans.length).map(({ p, n }) => ({ key: p.id, human: -1, name: call(p.pro ? shirt(p.name) : p.name), look: L.lookOf(p), mods: {}, skill: skillOf(n) }))];

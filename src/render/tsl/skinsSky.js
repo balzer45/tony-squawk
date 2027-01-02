@@ -9,7 +9,7 @@ import { knit, scales, facet, khatam, washes, beast, caust, WASHI, PENCIL, SHEET
  *  looked at, A0: the angle about the upright, el: the height, c: the colour so far. Returns the colour. */
 export const skinSky = (L, style, v, ang, az, dir, f, e, g, fr, up, A0, el, c0) => {
   const ink5 = inkWith(L), c = c0.toVar(), at = TRIP.uTime;
-  If(style.lessThanEqual(15), () => {   // skins.js's styles: 8, 10 to 15
+  If(style.lessThanEqual(15).and(style.notEqual(9)), () => {   // skins.js's styles: 8, 10 to 15
     If(style.equal(8), () => {   // a paper theatre: a sun of stacked rosettes, clouds on strings, seven rows of hills
       c.assign(mix(lin(vec3(1, 0.9, 0.74)), lin(vec3(0.5, 0.8, 0.9)), smoothstep(0.05, 0.75, v.y)));
       for (let i = 0; i < 5; i++) {

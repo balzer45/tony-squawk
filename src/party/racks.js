@@ -25,12 +25,12 @@ export const racks = {
   },
   /** A ball has reached the rim. */
   land(s, o) {
-    const b = s.birds[o.by]; o.done = true; if (o.in) { const n = o.gold ? 2 : 1; b.score += n; b.all++; b.row++; o.vx *= 0.1; o.vz *= 0.1; o.vy = -7; s.mark('ring', HOOP.x, RIM, HOOP.z, { color: o.gold ? '#ffd21f' : b.color, sound: 'swish' }); if (o.rack.n !== undefined && ++o.rack.n === BALLS) { b.score += 2; s.say(b, 'Clean rack! +2', '#ffd21f'); s.tell(b, 'driftTier', { tier: 2 }); } else if (b.row === 3) { s.say(b, 'On fire!', '#ff9a4d'); s.tell(b, 'driftTier', { tier: 1 }); } else s.say(b, `+${n}`, o.gold ? '#ffd21f' : '#7ff5c0'); }
+    const b = s.birds[o.by]; o.done = true; if (o.in) { const n = o.gold ? 2 : 1; b.score += n; b.all++; b.row++; o.vx *= 0.1; o.vz *= 0.1; o.vy = -7; s.mark('ring', HOOP.x, RIM, HOOP.z, { color: o.gold ? '#ffd21f' : b.color, sound: 'swish' }); if (o.rack.n !== undefined && ++o.rack.n === BALLS) { b.score += 2; s.say(b, 'Clean rack! +2', '#ffd21f'); s.tell(b, 'driftTier', { tier: 2 }); } else if (b.row === 3) s.tell(b, 'driftTier', { tier: 1 }); }
     else { const a = s.rng.range(0, 6.28); b.row = 0; o.vx = Math.sin(a) * 4; o.vz = Math.cos(a) * 4 - 2; o.vy = s.rng.range(3, 6); s.mark('spark', o.x, RIM, o.z, { color: '#ff9a4d', sound: 'clank' }); }
   },
   let(s, b) {
     const off = b.aim.t - BEST, w = window(s, b), good = Math.abs(off) <= w, hit = s.rng.chance(luck(Math.abs(off), w)), gold = b.left === 1, x = b.x + Math.sin(b.psi) * 0.5, z = b.z + Math.cos(b.psi) * 0.5, y = b.y + 4.3, T = FLIGHT, a = s.rng.range(0, 6.28), r = hit ? 0 : 0.75 + Math.min(1, Math.abs(off) * 4) * s.rng.range(0.1, 0.6), tx = HOOP.x + Math.sin(a) * r, tz = HOOP.z + Math.cos(a) * r; b.aim = null; b.left--; b.rest = 0.42 / b.S.recharge ** 0.5; b.shotAt = s.time; b.plan = null; if (good) b.perfect++; if (b.left === BALLS - 1) b.rack = { n: 0 };
-    s.balls.push({ id: ++s.made, by: b.id, gold, in: hit, done: false, rack: b.rack, t: 0, x, y, z, vx: (tx - x) / T, vz: (tz - z) / T, vy: (RIM - y + 0.5 * G * T * T) / T, roll: 0 }); s.say(b, good ? 'Perfect!' : off < 0 ? 'Early' : 'Late', good ? '#7ff5c0' : '#ffe9a8'); s.tell(b, good ? 'green' : 'toss', {});
+    s.balls.push({ id: ++s.made, by: b.id, gold, in: hit, done: false, rack: b.rack, t: 0, x, y, z, vx: (tx - x) / T, vz: (tz - z) / T, vy: (RIM - y + 0.5 * G * T * T) / T, roll: 0 }); b.word = good ? 'Perfect!' : off < 0 ? 'Early' : 'Late'; s.tell(b, good ? 'green' : 'toss', {});
   },
   own(s, b, inp, dt) {
     const down = b.human >= 0 ? !!(inp.jump || inp.dash || inp.fire || inp.sq) : racks.mind(s, b, dt); b.soon = down && !b.was ? 0.3 : (b.soon ?? 0) - dt; b.was = down; b.speed = 0;   /* soon: a press just before the next ball is in hand still counts */
@@ -41,7 +41,7 @@ export const racks = {
   },
   /** A computer holds the button for about as long as it is good. */
   mind(s, b, dt) { if (s.stage !== 'shoot' || !b.left) return false; if (b.aim) return b.aim.t < BEST + b.plan; if (b.rest > 0 || !b.grounded) { b.wait = undefined; return false; } b.wait ??= s.rng.range(0.02, 0.1) + (1.1 - b.skill) * 0.34; if ((b.wait -= dt) > 0) return false; b.wait = undefined; b.plan = Math.max(-0.28, Math.min(0.26, bell(s.rng) * (1.32 - b.skill) * 0.17)); return !b.was; },
-  over: (s) => !!s.stop, bot: () => ({}), badge: (s, b) => (b.row >= 3 ? `${b.score}, hot` : `${b.score}`), sign: (s) => [s.stage === 'walk' ? 'Next rack!' : s.stage === 'end' ? 'Hands off!' : `Rack ${s.turn} of ${TURNS}`, s.stage === 'shoot' ? `${Math.ceil(Math.max(0, s.until - s.time))}` : '', s.stage === 'shoot' ? '#7ff5c0' : '#ffd21f'],
+  over: (s) => !!s.stop, bot: () => ({}), /** Over the bird: how the last shot was let go, then the points. */ badge: (s, b) => (b.word && s.time - b.shotAt < 0.7 ? b.word : b.row >= 3 ? `${b.score}, hot` : `${b.score}`), sign: (s) => [s.stage === 'walk' ? 'Next rack!' : s.stage === 'end' ? 'Hands off!' : `Rack ${s.turn} of ${TURNS}`, s.stage === 'shoot' ? `${Math.ceil(Math.max(0, s.until - s.time))}` : '', s.stage === 'shoot' ? '#7ff5c0' : '#ffd21f'],
   /** For the meter beside a bird: how far along, where the perfect moment begins and ends, all 0 to 1. */
   meter(s, b) { if (!b.aim) return null; const all = GATHER + BEST + LATE, w = window(s, b), at = (t) => clamp01((t + GATHER) / all); return { k: at(b.aim.t), from: at(BEST - w), to: at(BEST + w) }; },
 };
