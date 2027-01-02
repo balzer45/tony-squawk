@@ -4,7 +4,7 @@ import { PartySim, STEP } from '../src/party/PartySim.js';
 import { GAMES } from '../src/party/games.js';
 import { FX } from '../src/input/dualsense.js';
 import { swingFeel } from '../src/input/triggers.js';
-import { UP, capOf, hole, overPar } from '../src/party/golf.js';
+import { UP, capOf, hole, overPar, toPar } from '../src/party/golf.js';
 import { CLUBS, PUTT } from '../src/party/golfBall.js';
 import { COUNT, FLAG, MILL, PARS, holeAt, shut } from '../src/party/golfCourse.js';
 const field = (n, human = 0, mods = {}) => Array.from({ length: n }, (_, i) => ({ key: `B${i}`, name: `B${i}`, human: i < human ? i : -1, mods, skill: 0.6 }));
@@ -53,7 +53,7 @@ test('once every player has holed out the rivals finish too, and nobody waits', 
 });
 test('the scorecard adds up, the lowest score wins, and the same seed plays the same round', () => {
   const play = () => { const s = begin(6, 0, { from: 6, holes: 12 }, 'CARD'); until(s, () => s.phase === 'done', () => [], 1500); return s; }, s = play(), T = s.game.sheet(s); assert.equal(T.length, 2); const pars = PARS.slice(6, 18).reduce((a, b) => a + b, 0);
-  for (const b of s.birds) { assert.equal(b.card.length, 12); const sum = b.card.reduce((a, v) => a + v, 0); assert.equal(b.score, sum); assert.equal(overPar(s, b), sum - pars); const rows = T.map((t) => t.rows.find((r) => r.cells[0] === b.name).cells); assert.equal(rows[0].at(-1) + rows[1].at(-2), sum); assert.ok(String(rows[1].at(-1)).startsWith(`${sum} (`)); }
+  for (const b of s.birds) { assert.equal(b.card.length, 12); const sum = b.card.reduce((a, v) => a + v, 0); assert.equal(b.score, sum); assert.equal(overPar(s, b), sum - pars); const rows = T.map((t) => t.rows.find((r) => r.cells[0] === b.name).cells); assert.equal(rows[0].at(-1) + rows[1].at(-3), sum); assert.equal(rows[1].at(-2), sum); assert.equal(rows[1].at(-1), toPar(sum - pars)); for (const q of T) for (const r of q.rows) assert.equal(r.cells.length, q.heads.length); }
   const L = s.ranked; for (let i = 1; i < L.length; i++) assert.ok(L[i - 1].score <= L[i].score); assert.deepEqual(play().birds.map((b) => b.card), s.birds.map((b) => b.card)); assert.ok(GAMES.golf.time > 0);
 });
 test('a round is a full eighteen, or a part of it, and a party picks three holes', async () => {
