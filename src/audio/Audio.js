@@ -9,7 +9,7 @@ import { BIOMES } from '../core/data.js';
 import { HOMES, Jukebox, TUNES } from './tunes.js';
 import { WARP } from '../track/tour.js';
 import { Foley } from './foley.js';
-import { LOCAL_DESKTOP } from '../ui/phone.js';
+import { AI_HERE, askVoice } from '../ai/home.js';
 /** How far to turn a recording up or down, so that everybody in the story is about equally loud. Loud peaks may only just reach the top. */
 export function loudness(d) { let peak = 0, sum = 0, n = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.01) { sum += a * a; n++; } } return n ? Math.min(4, 0.17 / Math.sqrt(sum / n), 1.25 / peak) : 1; }
 /** The volume sliders. Each is a share of the normal mix: 1 is how the game is meant to sound. */
@@ -165,10 +165,10 @@ export class GameAudio {
   async makeLive({ who = 'x-rex', text, url, voice, emotion = null }) {
     const decode = async (r) => { if (!r?.ok) return null; const buf = await this.ctx.decodeAudioData(await r.arrayBuffer()); buf.level = loudness(buf.getChannelData(0)); buf.live = true; return buf; };
     if (url) { try { const b = await decode(await fetch(url)); if (b) return b; } catch { /* try live studio */ } }
-    if (LOCAL_DESKTOP) {
+    if (AI_HERE) {
       try {
         const hostVoice = voice ?? { blend: { bm_george: 0.65, am_michael: 0.35 }, speed: 1.02, pitch: 0, low: true, british: false };
-        const b = await decode(await fetch('/voice', { method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ voice: hostVoice, text: String(text ?? '').slice(0, 240), emotion }) }));
+        const b = await decode(await askVoice({ method: 'POST', headers: { 'x-tony-squawk': 'voice', 'content-type': 'application/json' }, body: JSON.stringify({ voice: hostVoice, text: String(text ?? '').slice(0, 240), emotion }) }));
         if (b) return b;
       } catch { /* studio not running */ }
     }
