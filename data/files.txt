@@ -1,4 +1,4 @@
-# 0.170.0
+# 0.171.0
 ff6a938d51dcd0bb3244 17825 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -942,7 +942,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-bf57da6c3668e643e164 23 - data/version.json
+629978543733cbe0e60d 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -21793,11 +21793,11 @@ b7ffc4cdd687af2320aa 3034 - docs/10-updates.md
 fb28395fe332836c713c 4356 - docs/12-talks.md
 1c26cd18047675f70def 6897 - docs/13-desktop.md
 8b238126d8d4a54c1da6 14120 - docs/2-physics-and-controllers.md
-f2b7d62a88a60272d115 17600 - docs/3-track-generation.md
+c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-cde40d6e6f873061466c 66129 - docs/5-roadmap.md
+9542bd284c6c878d0649 66929 - docs/5-roadmap.md
 bec61a3ab807e6866ab5 86227 - docs/6-party.md
-91a09f0aacabe0cab49a 11657 - docs/7-lan.md
+541e2baf0a27690d5efc 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
 3e2e5a2818d146c403da 20980 - docs/9-hangouts.md
 613eb2205047d50d7b81 18230 - docs/the-book.md
@@ -21838,8 +21838,8 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-9a0711a8d5b4eb20b7b1 528 - package-lock.json
-e348032b3e1501d8abd8 882 - package.json
+be3f2108770e718c99c4 528 - package-lock.json
+24689732f15e366b155f 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
@@ -21872,7 +21872,7 @@ df373592b21bb80f0752 1465 - src/core/parts.js
 3dc8c3d5963db11faae2 4115 - src/core/steady.js
 bc120be9c2d2675b7c3b 23122 - src/game/Campaign.js
 ca0ae7b6df7adb4b0e7a 10443 - src/game/Save.js
-dd966e9f3eea5a845d6d 18721 - src/game/Session.js
+1af8198075b88c64a0ad 18655 - src/game/Session.js
 3150a950946e825c5f97 4015 - src/game/atlas.js
 15c8beda83d4b2cbd46b 3774 - src/game/atlasPlan.js
 11584dd03a5a153a9ac4 2388 - src/game/attributes.js
@@ -21882,7 +21882,7 @@ f8cec29ca4a6776cd0e0 6128 - src/game/courtFiles.js
 db435558cac307f48948 1945 - src/game/diskSaves.js
 5da816a7c2588d163c2f 5258 - src/game/field.js
 410d796126fc5f8c78c4 6422 - src/game/flock.js
-521a66c3953842d401eb 9300 - src/game/hints.js
+8ad6b7c6ff891d9bcb13 9378 - src/game/hints.js
 52df4b43ecabf7fff7a6 3891 - src/game/learned.js
 4e029bae72b750a30d33 8412 - src/game/raceFilm.js
 910096ea4904dfc86305 1300 - src/game/rivals.js
@@ -21976,7 +21976,7 @@ e63d3020dd787fb22f2e 2295 - src/input/rim.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 d599fc3d26a7f0aca596 3857 - src/input/usb.js
 c3f3b62c366df9282604 5509 - src/input/wheels.js
-18ea61c17d88e11b60c1 122798 - src/main.js
+2fb5f7e0ffa60e2ef4b0 123651 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 ce18f98ef37f9b20128b 2624 - src/motor/cameraMenu.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
@@ -22026,7 +22026,7 @@ c6613ca1728144b9bef1 5522 - src/motor/wheelTune.js
 1297ef1ff69046dc9ac9 5713 - src/net/club.js
 284852287b9f707f3067 8213 - src/net/crew.js
 7ccedef5aba35b7181f9 4339 - src/net/graph.js
-dad7268f59d36693aec1 48389 - src/net/lan.js
+239a5a48575f7ede51b1 48685 - src/net/lan.js
 a72088a052ecb2b5b9ff 713 - src/net/names.js
 024e5f6ee4c88a7dccef 2085 - src/net/pace.js
 b8a3eb1b47a9f3b96a64 11218 - src/net/party.js
@@ -22241,7 +22241,7 @@ a7dcd90b07e764e947da 30587 - src/party/tourMenu.js
 9e973e94c1d060f7e7d9 2448 - src/render/ChaseCamera.js
 02723b103e0afdf8b89d 27828 - src/render/FlamingoModel.js
 1ab85cb0682402ea3d90 13275 - src/render/Stage.js
-3e2fdf46f076fa18f195 28662 - src/render/World.js
+d029e510ae86972344d7 30753 - src/render/World.js
 cd66f7ef8c632e29f553 6873 - src/render/backend.js
 63653c084a3b525a5164 20834 - src/render/dances.js
 2323bb0de675ccbb4f30 23110 - src/render/features.js
@@ -22312,7 +22312,7 @@ d18ab6467b115b0180c0 17067 - src/render/wonders/index.js
 f336cc47669c8adad737 26501 - src/render/wonders/styled.js
 8370605a70687f20b555 13773 - src/render/wonders/warbirds.js
 191e8eb6e98e69048dcb 21776 - src/render/yeti.js
-7a36ea2bf3e0533e6669 21589 - src/render/yule.js
+fbf25ff95d873c86dec7 21934 - src/render/yule.js
 7a2ea9c2b8d4235aa08b 34550 - src/resort/ResortSession.js
 4c1a3c6cfa2b4b2d6209 12972 - src/resort/arrival.js
 e912e429d439fdb8f33f 12604 - src/resort/caves.js
@@ -22358,8 +22358,8 @@ d736f40946120f44b3c6 12871 - src/resort/theatre.js
 93349749b0dd18e6fe1d 10117 - src/resort/walkers.js
 a7bbadac1411c2dd8739 35518 - src/resort/wareSet.js
 a4e317a81896932c80b7 16014 - src/resort/wares.js
-a89ee99fe3f48290c4f0 11351 - src/sim/AIDriver.js
-12651b840162d9f3215a 20591 - src/sim/FlamingoPhysics.js
+d71089c4de043a0f546d 12041 - src/sim/AIDriver.js
+5217d21c146592837495 20901 - src/sim/FlamingoPhysics.js
 5970edc7a92bcd91673e 10364 - src/sim/RaceSim.js
 38a50e502c83c4e3b3b4 4350 - src/sim/tuning.js
 77ce74f77f3c43179eb4 11073 - src/story/SceneStage.js
@@ -22384,17 +22384,18 @@ f845b11d55416106b691 42987 - src/story/script.js
 65c0bfe1a15083375c49 15239 - src/story/story.js
 e4f01ed336f4c6772042 51570 - src/story/things.js
 28c170adc08d72b0f566 7697 - src/story/yuletide.js
-373cd85c3db7a00033b5 29980 - src/track/TrackGenerator.js
-aef912779623045c784b 7580 - src/track/library.js
+e9248892215dc17a24e5 30213 - src/track/TrackGenerator.js
+978572ce8a627a0af0f3 8100 - src/track/library.js
 03a9f15097ed05a20a82 26056 - src/track/moments.js
 0735ec5b23020a158b6a 14696 - src/track/outlines.js
 84912b0201b3d12cdc79 3041 - src/track/quest.js
-8941123b89d8ed7fe5ba 2038 - src/track/space.js
-65e522762ed583a16c1e 3247 - src/track/tour.js
+f77584f441d83b4bde12 12277 - src/track/shortcut.js
+4832e2abc5f754498e89 2393 - src/track/space.js
+649dbc43b6273345d6df 3303 - src/track/tour.js
 eb1c724e51740286928b 8546 - src/track/war.js
 f4a9fa5f8b875548d31d 21784 - src/track/wonders.js
 7c05531cb890da72fb1d 7655 - src/track/yeti.js
-37d8fc3daac6e51e4e6c 15906 - src/ui/HUD.js
+dc07ef065e36f67f3dba 16295 - src/ui/HUD.js
 11a75916cc6bd58b6015 9126 - src/ui/creator.js
 3ebbbd394c1c006bb3db 1660 - src/ui/dots.js
 fdd962959fd896daa6b3 7154 - src/ui/flock.js
@@ -22571,7 +22572,7 @@ c63c2739b0401d6f272c 11505 - test/kingdom.test.mjs
 a52610be7d89333f102d 16297 - test/lan-campaign.test.mjs
 350496b46639134bf947 3052 - test/lan-check.js
 646e397386206d3d1a83 3418 - test/lan-door.test.mjs
-d11b13110ff3154b07cb 13234 - test/lan.test.mjs
+597dccc248f1e52bded2 14503 - test/lan.test.mjs
 cd619b94d8e9dc3d832b 63 - test/league-1.test.mjs
 a5f4aa9ff35ed1a24926 63 - test/league-10.test.mjs
 6986b2ae21c4e43779ce 63 - test/league-2.test.mjs
@@ -22640,7 +22641,7 @@ ec7312039a405f869b9f 19080 - test/rotation-lan.test.mjs
 ccc47e1a5085e378b8f2 8587 - test/royale.test.mjs
 1cf36ead4d5ee2966172 3594 - test/saga-look.js
 d0514bf04526cf040daa 7277 - test/saga.test.mjs
-c8a4b967b6d83350ef46 4098 - test/same-road.test.mjs
+40826080f48eb06abeaf 4116 - test/same-road.test.mjs
 0e5fd58f6b8ccaa5c633 5258 - test/save-copies.test.mjs
 c7c00fd0e29bfefb2bec 5606 - test/saves.test.mjs
 6460c28bfa6a15e1fe37 3098 - test/scale.test.mjs
@@ -22649,6 +22650,7 @@ d0318aaa0dfa775f9a56 5098 - test/season-labels.test.mjs
 f00715b5f7146dcd9181 7276 - test/seasons.test.mjs
 9d608da4781da95de4a6 3969 - test/seats.test.mjs
 69bc1ebe296e8f0077ee 3959 - test/setup.test.mjs
+2276b0b22c251bd997e8 6830 - test/shortcut.test.mjs
 fd2e34f17d5eb0e6c5ed 4166 - test/sides.test.mjs
 cd855ea577f977eda0e2 3523 - test/sightseeing.js
 d8c3529d4b1714447788 1257 - test/small-park.test.mjs

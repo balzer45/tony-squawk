@@ -7,6 +7,7 @@ import { dodge } from '../track/wonders.js';
 import { takeCover } from '../track/war.js';
 import { snowLane } from '../track/yeti.js';
 import { roadOf, together } from '../track/tour.js';
+import { cutAhead, spotOn } from '../track/shortcut.js';
 
 export class AIDriver {
   constructor(arch, level, key) {
@@ -32,6 +33,9 @@ export class AIDriver {
     return this.out;
   }
 
+  /** Does it take the shortcut this lap? The bolder the bird, the likelier. */
+  shortcut(f) { const key = `cut/${f.lap}`; if (!this.choice.has(key)) this.choice.set(key, this.rng.chance(0.2 + 0.6 * this.a.risk)); return this.choice.get(key); }
+
   /** Can the road ahead be taken without drifting, at the speed a boost will bring? */
   easesOff(f, track, side, v, grip) {
     for (let s = v * 0.2; s < v * 1.5; s += 5) if (side * track.sample(f.s + s).kappa * v * v > grip * (0.8 + s * 0.006)) return false;
@@ -54,8 +58,11 @@ export class AIDriver {
     return s / v;
   }
 
-  think(f, sim) {
-    const track = roadOf(sim.track, f), A = this.a, Lv = this.l, T = f.T, v = Math.max(f.speed, 4), o = this.out;
+  think(me, sim) {
+    let track = roadOf(sim.track, me), f = me; const cut = cutAhead(track, me.s);
+    // ---- a shortcut ahead: decide once per lap, then look down that road instead. Up to the mouth the two are one.
+    if (cut && this.shortcut(me)) { f = Object.create(me); track = cut.road; if (me.s > cut.s0) Object.assign(f, spotOn(track, me.x, me.z, cut.s0, cut.a + 8)); }
+    const A = this.a, Lv = this.l, T = f.T, v = Math.max(f.speed, 4), o = this.out;
     const q = track.splits.find((x) => { const g = mod(x.s0 - f.s, track.L); return g < 90 || (f.s > x.s0 - 5 && f.s < x.s1); });
     const inside = q && f.s > q.s0 - 12 && f.s < q.s1;
     // ---- racing line: swing wide before the bend, clip the inside, unwind.
@@ -77,7 +84,7 @@ export class AIDriver {
     // ---- traffic: tuck in behind when hunting a tow, otherwise move to the freer side
     let tow = null;
     for (const r of sim.racers) {
-      if (r === f || r.out || !together(r, f)) continue;
+      if (r === me || r.out || !together(r, f) || (r.via !== f.via && track.main && r.s > cut?.s0)) continue;
       let gap = r.s - f.s; if (gap > track.L / 2) gap -= track.L; else if (gap < -track.L / 2) gap += track.L;
       if (gap < 0.5 || gap > 34) continue;
       const lastLap = f.lap >= sim.laps && !(f.leg < sim.track.legs?.length - 1);

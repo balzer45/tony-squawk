@@ -46,7 +46,7 @@ import { CLUBS } from '../party/hoopsTeams.js';
 import { iconTip } from '../ui/phone.js';
 import { canFull } from '../ui/fullscreen.js';
 
-export const LAN_VERSION = 127, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
+export const LAN_VERSION = 128, ROOM = 8;                   // everybody runs the same rules; ROOM: flamingos with a person behind them
 const local = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
 const lanIp = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|.*\.local$)/.test(location.hostname);
 const cloudHosted = !local && !lanIp;
@@ -174,7 +174,7 @@ export function createLan(ctx) {
   }
 
   // ---------- the room
-  const title = () => (P.play === 'campaign' ? 'Campaign' : P.play === 'board' ? night.title() : P.play === 'race' ? `Race: ${ctx.modes[quick.mode]}${quick.mode === 'tour' ? '' : `, ${quick.biome === 'any' ? 'any map' : BIOMES[quick.biome].name}`}` : P.play === 'ops' ? `Beak Ops: ${MODES[O.mode]?.name ?? 'any mode'}, ${MAPS[O.map]?.name ?? 'any map'}` : P.play === 'royale' ? `${GAMES.royale.name}: ${FLOCKS[R.flock].toLowerCase()}` : GAMES[P.play].name);
+  const title = () => (P.play === 'campaign' ? 'Campaign' : P.play === 'board' ? night.title() : P.play === 'race' ? `Race: ${ctx.modes[quick.mode]}${quick.mode === 'tour' ? '' : ctx.cutOn(quick) ? ', the shortcut road' : `, ${quick.biome === 'any' ? 'any map' : BIOMES[quick.biome].name}`}` : P.play === 'ops' ? `Beak Ops: ${MODES[O.mode]?.name ?? 'any mode'}, ${MAPS[O.map]?.name ?? 'any map'}` : P.play === 'royale' ? `${GAMES.royale.name}: ${FLOCKS[R.flock].toLowerCase()}` : GAMES[P.play].name);
   /** How many birds the chosen mode and map take. Left to chance, the usual twelve in two teams. */
   const squadNow = () => { const G = GAMES.ops.variant({ mode: MODES[O.mode] ? O.mode : 'tdm', map: MAPS[O.map] ? O.map : 'estate' }); return { most: G.squad, teams: G.teams }; };
   const cap = () => (P.play === 'board' ? MOST : P.play === 'race' || P.play === 'campaign' ? ROOM : GAMES[P.play].squad || (P.play === 'hoops' && setupOf(P, 'hoops').size === 5) ? ROOM : FIELD);
@@ -196,8 +196,8 @@ export function createLan(ctx) {
   }
   function raceMenu() {
     const turn = (k, title, rows) => () => tune({ title, rows, now: () => quick[k], set: (v) => { quick[k] = v; } }, raceMenu), modes = ctx.modesFor({ players: Math.max(2, seats().length), bots: !LEVELS[P.level].off }).filter((m) => m !== 'duel'); if (!modes.includes(quick.mode)) quick.mode = 'circuit';
-    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${quick.mode === 'tour' ? `<p>${ctx.modeNotes.tour}. Every run has a new route.</p>` : `${opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}`}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${quick.mode === 'tour' ? '' : `${opt('Laps', quick.laps, 'laps')}${quick.mode === 'drift' ? '' : opt('Lap length', ctx.lapWord({ ...quick, classic: false }), 'lap')}`}${btn('Done', 'back', undefined, 'main')}</div></section>`,
-      { mode: turn('mode', 'Event', () => modes.map((m) => [m, ctx.modes[m], ctx.modeNotes[m], { see: `mode:${m}` }])), biome: turn('biome', 'Biome', () => ctx.biomeRows('Surprise us', 'A different map every race')), league: turn('league', 'Rivals and upgrades', ctx.leagueRows), laps: turn('laps', 'Laps', ctx.lapRows), lap: turn('lap', 'Lap length', ctx.lapLengths), back: lobby }], 'lan-race');
+    show(() => [`<section class="card mid tall"><h2>The race</h2><div class="stack">${opt('Event', ctx.modes[quick.mode], 'mode')}${quick.mode === 'tour' ? `<p>${ctx.modeNotes.tour}. Every run has a new route.</p>` : `${['drift', 'rally'].includes(quick.mode) ? '' : opt('Shortcut road', ctx.cutOn(quick) ? 'On' : 'Off', 'cut', true)}${ctx.cutOn(quick) ? '' : opt('Biome', quick.biome === 'any' ? 'Surprise us' : BIOMES[quick.biome].name, 'biome')}`}${opt('Rivals and upgrades', C.LEAGUES[quick.league].name, 'league')}${quick.mode === 'tour' ? '' : `${opt('Laps', quick.laps, 'laps')}${quick.mode === 'drift' || ctx.cutOn(quick) ? '' : opt('Lap length', ctx.lapWord({ ...quick, classic: false }), 'lap')}`}${btn('Done', 'back', undefined, 'main')}</div></section>`,
+      { mode: turn('mode', 'Event', () => modes.map((m) => [m, ctx.modes[m], ctx.modeNotes[m], { see: `mode:${m}` }])), biome: turn('biome', 'Biome', () => ctx.biomeRows('Surprise us', 'A different map every race')), league: turn('league', 'Rivals and upgrades', ctx.leagueRows), laps: turn('laps', 'Laps', ctx.lapRows), lap: turn('lap', 'Lap length', ctx.lapLengths), cut: () => { quick.cut = ctx.cutOn(quick) ? null : ctx.SHORTCUT; savePrefs(); raceMenu(); }, back: lobby }], 'lan-race');
   }
 
   /** Whose campaign it is, and what everybody gets out of it. */

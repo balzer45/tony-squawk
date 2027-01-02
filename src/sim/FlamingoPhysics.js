@@ -2,6 +2,7 @@
 // Heading psi: forward = (sin psi, cos psi) in xz. Positive yaw turns LEFT, so steer (+right) is negated.
 import { clamp, lerp, damp, dampAngle, wrapAngle, smoothstep, DEG } from '../core/math.js';
 import { FLY, overGap, sticky } from '../track/moments.js';
+import { gained, groundOn, takeWay } from '../track/shortcut.js';
 import { SURFACES, BURSTS, SLINGSHOT, PAD, LAUNCH, BASE, buildTuning } from './tuning.js';
 
 export const NO_INPUT = Object.freeze({
@@ -19,7 +20,7 @@ export function createFlamingo(id, opts = {}) {
     boost: { t: 0, mul: 1, tier: 0 }, tank: 0.35, nitro: false,
     draft: { t: 0, active: false, target: -1 },
     fly: 0, rise: 0, riseV: 0, near: 0, settleT: 0, revT: 0, stuckT: 0, wrongT: 0,
-    padT: 0, s: 0, d: 0, dist: 0, surface: 'asphalt',
+    padT: 0, s: 0, d: 0, dist: 0, via: 0, surface: 'asphalt',
     stats: { topSpeed: 0, driftDist: 0, driftScore: 0, airTime: 0, wallHits: 0, resets: 0 },
     events: [],
   };
@@ -210,7 +211,7 @@ export function stepFlamingo(f, inp, dt, track) {
   track.project(f.x, f.z, f);
   let ds = f.s - sPrev;
   if (ds > track.L / 2) ds -= track.L; else if (ds < -track.L / 2) ds += track.L;
-  f.dist += ds;
+  if (track.cuts || track.main) { const was = track; track = takeWay(f, was); f.dist += gained(was, sPrev, track, f.s); } else f.dist += ds;   // on a road with a shortcut: which of the two is it on now?
 
   // ---- barriers
   const c = track.sample(f.s);
@@ -291,7 +292,7 @@ export function stepFlamingo(f, inp, dt, track) {
       f.slope = slope; f.airTime = 0;
     }
   }
-  f.surface = track.surfaceAt(f.s, f.d);
+  f.surface = track.cuts || track.main ? groundOn(track, f) : track.surfaceAt(f.s, f.d);
 
   // ---- bookkeeping
   f.speed = Math.hypot(f.vx, f.vz);

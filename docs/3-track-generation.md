@@ -147,6 +147,16 @@ Geysers erupt for 1.1 s every 4 to 6.5 s and bubble for 0.9 s first. They throw 
 
 Original roads get scenery only. Nothing regular passes overhead more often than every 20 m, or it would strobe. `test/bench.js` measures frame rate and strobe for any map.
 
+## True shortcuts
+
+The word `/SHORTCUT` in a share code adds a second road across the infield, if there is room for one. `src/track/shortcut.js` finds the place, draws the road and holds the rules. One road is offered in the menus (`SHORTCUT` in `library.js`); any other code is untried.
+
+- **Two laps.** `track.cuts[0].road` is a whole lap of its own: the main road up to `s0`, the shortcut, and the main road again from `s1`. So rivals look ahead along it like along any road.
+- **Which road a bird is on** is `f.via`: 0 for the main road, 1 for the shortcut. `roadOf(track, f)` gives the road, and `f.s` and `f.d` belong to it. Ask `roadOf`, never the track itself, whenever you use a bird's `s`.
+- **Mouths.** Where the two overlap, `takeWay()` puts a bird on the road it is deeper inside, so there is no edge to hit between them. The main road is laid flat there, and the barriers, kerbs and Christmas lights leave a gap (`openAt`).
+- **Distance.** `progress()` turns a place on either road into metres of the main road. `dist`, laps and ranking use only that. Going back and forth through a mouth earns nothing.
+- A shortcut never skips a giant moment, and its mouths keep clear of ramps, pads and everything else on the road.
+
 ## World War Two
 
 `src/track/war.js` holds the rules, `src/render/war.js` draws them. Two flamingo armies, pink and blue. No real flags, insignia or gore.
