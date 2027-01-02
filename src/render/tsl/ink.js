@@ -210,6 +210,16 @@ export const coreRoad = (L, k, s, d, h, y, deep, vW, base) => {
   });
   return vec4(out.color, out.glow);
 };
+/** Christmas snow on the land, in every style: c and glow are changed in place. */
+export const snowed = (L, w, c, glow) => {
+  const style = L.style;
+  // Snow: drifts that lie still, so nothing blinks.
+  If(L.snow.greaterThan(0), () => {
+    const q = fbm(w.mul(0.028).add(7)), a = q.fwidth().mul(1.5).add(0.004), e = smoothstep(a.negate().add(0.53), a.add(0.53), q).mul(select(style.equal(6), float(0.55), float(0.86)));
+    c.assign(mix(c, vec3(0.74, 0.82, 0.95).mul(select(style.equal(1).or(style.equal(5)), float(0.5), float(0.82))).mul(smoothstep(0.53, 0.68, q).mul(0.2).add(0.9)), e));
+    glow.assign(mix(glow, 0.1, e));
+  });
+};
 /** The land under everything: the ground patterns of styles 0 to 7, and the snow that lies still at Christmas. w: world xz, dist: distance
  *  from the eye. base: the colour to start from, if the caller has one. Returns vec4: the colour in xyz, the glow in w. */
 export const coreGround = (L, w, dist, base) => {
@@ -252,12 +262,7 @@ export const coreGround = (L, w, dist, base) => {
     c.assign(mix(c, ink5(hash(floor(w.mul(0.045))).add(TRIP.uTime.mul(0.02))), smoothstep(0.02, -0.02, f).mul(near).mul(0.85)));
     const q = fract(w.mul(0.045)).sub(0.5); c.assign(mix(c, lin(vec3(1, 0.93, 0.6)), smoothstep(0.11, 0.09, length(q)).mul(near)));
   });
-  // Snow: drifts that lie still, so nothing blinks.
-  If(L.snow.greaterThan(0), () => {
-    const q = fbm(w.mul(0.028).add(7)), a = q.fwidth().mul(1.5).add(0.004), e = smoothstep(a.negate().add(0.53), a.add(0.53), q).mul(select(style.equal(6), float(0.55), float(0.86)));
-    c.assign(mix(c, vec3(0.74, 0.82, 0.95).mul(select(style.equal(1).or(style.equal(5)), float(0.5), float(0.82))).mul(smoothstep(0.53, 0.68, q).mul(0.2).add(0.9)), e));
-    glow.assign(mix(glow, 0.1, e));
-  });
+  snowed(L, w, c, glow);
   return vec4(out.color, out.glow);
 };
 /** A node that is written once per build, however many places read it: a long pattern would otherwise be inlined into every use. */

@@ -430,3 +430,54 @@ test('every node a shader names is one its file imports: three only logs a missi
   }
   assert.deepEqual(lost, []);
 });
+
+const showGeo = (sizes) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry()); g.instanceCount = 2; for (const [k, s] of sizes) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(2 * s).fill(0.4), s)); return g; };
+test('the fireworks, the fountains and the bulbs are really on the screen: not hidden, seen through the lens, and with their table', async () => {
+  const { door } = await phase3(), table = new THREE.DataTexture(new Float32Array(4 * 2 * 4), 4, 2, THREE.RGBAFormat, THREE.FloatType), uT = door.clock({ value: 1 }), uOn = door.clock({ value: 1 });
+  const G = { shells: showGeo([['aA', 4], ['aV', 4], ['aC', 4], ['aD', 2]]), fountain: showGeo([['aA', 4], ['aS', 2]]), bulbs: showGeo([['aP', 3], ['aC', 3], ['aD', 1]]) };
+  for (const [name, m] of [['shells', door.shells(G.shells, uT)], ['fountain', door.fountain(G.fountain, uT, table)], ['bulbs', door.bulbs(G.bulbs, uT, uOn)]]) {
+    assert.equal(m.visible, true, `${name}: only the mesh is hidden between shows`); builds(m, G[name], name);
+    assert.match(glslOf(m, { geometry: G[name], stage: 'vertex' }).code, /cameraProjectionMatrix \* vec4/, `${name}: vertexNode is the place on the screen`);
+  }
+  assert.match(glslOf(door.fountain(G.fountain, uT, table), { geometry: G.fountain, stage: 'vertex' }).code, /texelFetch/);
+});
+
+test('whatever the game writes as a number is read again for every picture, so no window stays dark and no tunnel stands still', async () => {
+  const { door } = await phase3(), real = await import('../src/render/tsl/real.js'), V = () => ({ value: new THREE.Vector3() }), C = () => ({ value: new THREE.Color() });
+  const follows = (n, set, want, what) => { set(); n.update({}); assert.deepEqual(n.value, want, what); };
+  const u = { value: 1 }; follows(door.clock(u), () => { u.value = 7; }, 7, 'a clock nobody syncs'); const k = { value: 0 }; follows(door.uniformOf(k, 'float'), () => { k.value = 3; }, 3, 'uniformOf');
+  const now = { value: 0 }, night = { value: 0 }, cast = { at: V(), on: { value: 0 }, t: { value: 0 }, a: C(), b: C() }; door.realClock(now, night, cast);
+  follows(real.NIGHT, () => { night.value = 0.8; }, 0.8, 'the windows at night'); follows(real.CAST.on, () => { cast.on.value = 1; }, 1, 'the light on the castle'); follows(real.NOW, () => { now.value = 9; }, 9, 'the water');
+  const U = { ...Object.fromEntries(['uNow', 'uRun', 'uMix', 'uStretch', 'uFade', 'uWind', 'uFlare', 'uOpen', 'uFrom_', 'uTo_'].map((n) => [n, { value: 0 }])), uFrom: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uTo: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uHole: V(), uInv: { value: new THREE.Matrix4() } }, N = door.tunnelNodes(U);
+  for (const n of ['uNow', 'uRun', 'uStretch', 'uTo_']) follows(N[n], () => { U[n].value = 5; }, 5, `the tunnel's ${n}`);
+  builds((await import('../src/render/tsl/warp.js')).wallMaterial({ ...N, uWall: 1 }), box(), 'wall'); U.uTo.value[2].set(0.1, 0.2, 0.3); N.uTo.update({}); assert.deepEqual(N.uTo.array[2].toArray(), [0.1, 0.2, 0.3], 'the colors of the next world');
+});
+
+test('the tunnel hides its own far bends, and the black laid over the next world covers the whole screen', async () => {
+  const { door } = await phase3(), W = await import('../src/render/tsl/warp.js'), P = { value: 0 }, V = () => ({ value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }), N = door.tunnelNodes({ uNow: P, uRun: P, uMix: P, uStretch: P, uFade: P, uWind: P, uFlare: P, uOpen: P, uFrom_: P, uTo_: P, uFrom: V(), uTo: V(), uHole: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() } });
+  const wall = W.wallMaterial({ ...N, uWall: 1 }), blank = W.blankMaterial(N), g = new THREE.PlaneGeometry(2, 2); for (const [m, what] of [[wall, 'wall'], [W.roadMaterial(N), 'road'], [W.discMaterial(N), 'disc'], [blank, 'blank']]) builds(m, g, what);
+  assert.equal(wall.depthWrite, true); assert.match(glslOf(blank, { geometry: g, stage: 'vertex' }).code, /gl_Position = vec4\( position\.xy, 0\.0, 1\.0 \)|vec4\( position\.xy, 0\.0, 1\.0 \)/);
+  for (const body of ['rim', 'stones', 'pane']) assert.equal(door.portal(body, { uTo: N.uTo }).depthWrite, true, `${body}: the sky is painted last, over whatever left no depth`);
+});
+
+test('a resort surface: paint goes under glass and frost, flat sides ask the picture, and the castle can light it', async () => {
+  const { door } = await phase3(), real = await import('../src/render/tsl/real.js'); real.TILES.array = new THREE.DataArrayTexture(new Uint8Array(4 * 16 * 16 * 16), 16, 16, 16);
+  const g = box(); g.setAttribute('aKind', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+  const m = door.real({}); m.vertexColors = true; const f = glslOf(m, { geometry: g }).code, d = f.split('\n').filter((l) => /DiffuseColor = /.test(l))[0]; assert.match(f, /vColor|v_color|color/i); assert.doesNotMatch(d ?? '', /\* *v?_?[cC]olor/); assert.equal(m.vertexColors, true, 'put back after the build');
+  const said = [], was = console.error; console.error = (...a) => said.push(a.join(' ')); let sharp; try { const s = door.real({ flat: true }); sharp = glslOf(s, { geometry: g }).code; glslOf(s, { geometry: g, stage: 'vertex' }); } finally { console.error = was; }
+  assert.match(sharp, /dFdx/); assert.deepEqual(said.filter((t) => /TSL/.test(t)), []);
+  const glow = (code) => code.includes('0.34') && code.includes('0.28'); assert.ok(glow(f), 'the pictures of light on the castle and the lit windows');
+  const guest = door.thin(door.gearMaterial()); assert.ok(guest.maskNode, 'guests right in front of the camera let you look through them');
+});
+
+test('Christmas snow lies on the land of every style, and every style\'s own glow reaches the land', async () => {
+  const { groundMaterialNode } = await import('../src/render/tsl/materials.js'), { readFileSync } = await import('node:fs'), code = glslOf(groundMaterialNode(), { geometry: box() }).code;
+  assert.equal((code.match(/vec3\( 0\.74, 0\.82, 0\.95 \)/g) ?? []).length, 2, 'once for the first eight styles, once for the rest');
+  assert.match(readFileSync(new URL('../src/render/tsl/materials.js', import.meta.url), 'utf8'), /coreGround\(L, vW\.xz, dist\); c\.assign\(out\.xyz\); glow\.assign\(out\.w\)/);
+});
+
+test('guests right in front of the camera thin out on a plain material too', async () => {
+  const { thin } = await import('../src/resort/real.js'), mat = new THREE.MeshStandardMaterial();
+  assert.equal(thin(mat), mat);
+  assert.ok(mat.maskNode?.isNode, 'a plain material is given the mask, which three copies on to its node twin');
+});

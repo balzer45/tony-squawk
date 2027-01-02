@@ -30,7 +30,7 @@ export function gymStep(s, dt, K, line) {
   const Y = s.gym, o = s.ball, us = people(s); if (!us.length) return; Y.t += dt; s.shot = s.long; s.side = 0; for (const b of s.birds) { b.energy = 1; b.fouled = null; } const B = Y.back;
   if (B) { const b = s.birds[B.to]; B.t += dt; if (o.by >= 0) { Y.back = null; if (o.by !== B.to) bounceBack(s, b, K); } else if (B.t >= FLY + 0.1) { Y.back = null; give(s, K, b); } else { o.mode = 'pass'; o.to = b.id; o.last = b.id; aimAt(s, b, Math.max(0.06, FLY - B.t)); } return; }
   const H = o.by >= 0 ? s.birds[o.by] : null; if (H && !H.team) { Y.lost = 0; if (Y.what === 'line') line(H); return; }
-  Y.lost = (Y.lost ?? 0) + dt; if (H) { if (Y.lost > 0.5) { Y.stops++; note(H, 'Stopped!', '#ff9a8a'); next(); } return; }   /* the guard has it */
+  Y.lost = (Y.lost ?? 0) + dt; if (H) { if (Y.lost > 0.5) { if (!Y.wait) { Y.stops++; note(H, 'Stopped!', '#ff9a8a'); } next(); } return; }   /* the guard has it */
   if (o.mode === 'net' ? o.t > 0.6 : s.out || (o.mode === 'loose' && Y.lost > (Y.what === 'shoot' ? 1.5 : 2.4))) next();
   function next() { if (Y.what === 'guard') { const b = us[(Y.turn + 1) % us.length]; if (hyp(K.hoops[0].x - b.x, b.z) < ARC && (Y.wait = (Y.wait ?? 0) + dt) < 3.5) { if (Y.wait <= dt) note(b, 'Back out past the arc', '#ffd21f'); return; } } Y.wait = 0; Y.lost = 0; const b = nextUp(s); if (Y.what === 'line') { Object.assign(o, { mode: 'loose', pts: 0, missed: false }); line(b); } else bounceBack(s, b, K); }
 }
