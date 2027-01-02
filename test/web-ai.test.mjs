@@ -6,7 +6,7 @@ import test from 'node:test';
 import { LARGE, MODEL } from '../talker.mjs';
 import { NOTICE, PACKAGES } from '../tools/web-ai.mjs';
 import { CHAT, VOICE } from '../src/ai/models.js';
-import { createWebTalker, guess } from '../src/ai/chat.js';
+import { createWebTalker, guess, modern } from '../src/ai/chat.js';
 import { createWebVoices } from '../src/ai/voice.js';
 import { fits, voiceShelf } from '../src/ai/home.js';
 import { sha256 } from '../src/ai/sha256.js';
@@ -22,20 +22,20 @@ function shelf(...have) { const S = { files: new Set(have.map((m) => m.file)), c
 const notes = (o = {}) => ({ o, get: (k) => o[k] ?? null, set(k, v) { if (v === null) delete o[k]; else o[k] = v; } });
 /** A model that answers at a given speed. */
 const brain = (ms, log = [], word = 'flamingo') => async (file, o) => { log.push(['start', file.m.name, o.gpu]); return { stop: () => log.push(['stop']), ask: async (q, signal) => { log.push(['ask', q]); if (signal) await tick(1); if (signal?.aborted) throw new Error('stopped'); return { text: /Repeat/.test(q.messages[0].content) ? word : 'I had soup.', timings: { prompt_n: 200, prompt_ms: ms * 0.8, predicted_n: 24, predicted_ms: ms * 0.2 } }; } }; };
-const talker = (o) => createWebTalker({ probe: async () => false, note: notes(), phone: false, memory: 8, ...o }), ask = async (t, o) => (await t.serve(o && post(o))).json();
+const talker = (o) => createWebTalker({ probe: async () => false, note: notes(), phone: false, apple: false, lean: false, page: null, memory: 8, ...o }), ask = async (t, o) => (await t.serve(o && post(o))).json();
 
 test('the models are the ones of the installed game, pinned and free to pass on', () => {
   for (const [a, b] of [[CHAT.mid, MODEL], [CHAT.large, LARGE]]) for (const k of ['file', 'url', 'size', 'sha']) assert.equal(a[k], b[k]);
   for (const m of [...Object.values(CHAT), VOICE]) { assert.match(m.sha, /^[0-9a-f]{64}$/); assert.match(m.url, /^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/resolve\/[0-9a-f]{40}\//); assert.ok(m.size > 5e7); }
   for (const [name, version, sha] of PACKAGES) { assert.match(version, /^\d+\.\d+\.\d+$/); assert.match(sha, /^sha512-[A-Za-z0-9+/]{86}==$/); assert.ok(NOTICE.includes(version), name); }
-  const b = readFileSync(new URL('../tools/build-cloudflare-pwa.mjs', import.meta.url), 'utf8'); assert.match(b, /Cross-Origin-Opener-Policy: same-origin/); assert.match(b, /Cross-Origin-Embedder-Policy: credentialless/);
+  const b = readFileSync(new URL('../tools/build-cloudflare-pwa.mjs', import.meta.url), 'utf8'); assert.match(b, /Cross-Origin-Opener-Policy: same-origin/); assert.match(b, /Cross-Origin-Embedder-Policy: require-corp/);
 });
 test('the fingerprint is right for every length, in pieces of any size', () => {
   for (const n of [0, 1, 55, 56, 63, 64, 65, 119, 120, 1000, 70001]) { const b = randomBytes(n), h = sha256(); for (let i = 0; i < n; i += 777) h.update(b.subarray(i, i + 777)); assert.equal(h.hex(), createHash('sha256').update(b).digest('hex'), `${n}`); }
 });
 test('only a device that can take it is offered a model', () => {
   const all = { secure: true, files: true, worker: true, wasm: true, phone: false }; assert.ok(fits({ ...all, memory: 8 })); assert.ok(fits(all)); assert.ok(!fits({ ...all, memory: 2 })); assert.ok(!fits({ ...all, secure: false })); assert.ok(!fits({ ...all, files: false }));
-  assert.ok(!fits({ ...all, phone: true }), 'an iPhone does not say how much it has'); assert.ok(!fits({ ...all, phone: true, memory: 4 })); assert.ok(fits({ ...all, phone: true, memory: 8 }));
+  assert.ok(!fits({ ...all, memory: 3 })); assert.ok(fits({ ...all, memory: 4 }));
 });
 test('a model is fetched when asked for, starts, answers, and goes again', async () => {
   const S = shelf(), log = [], t = talker({ store: S, start: brain(1000, log) }); let I = await ask(t); assert.equal(I.state, 'none'); assert.equal(I.name, '0.8B'); assert.equal(S.calls.length, 0, 'nothing by itself'); assert.equal((await ask(t, { do: 'ask', messages: [{ role: 'user', content: 'hi' }] })).text, null);
@@ -85,3 +85,12 @@ test('what the web version says about it fits the web version', () => {
   const esc = (s) => String(s).replace(/</g, '&lt;'), I = { web: true, name: '0.8B', size: CHAT.small.size, next: '', upgrade: 0, why: '', got: 0.4 }; assert.match(webWords({ ...I, state: 'none' }, false, esc), /data-t="get">Get 0\.8B - 0\.5 GB/); assert.match(webWords({ ...I, state: 'getting' }, false, esc), /40%/); assert.match(webWords({ ...I, state: 'slow', why: '<b>' }, false, esc), /&lt;b>/); assert.match(webWords({ ...I, state: 'on', next: '2B', upgrade: 1.28e9 }, true, esc), /is on.*Get 2B/);
   for (const studioState of ['none', 'checking', 'waking', 'on']) { const u = voiceUiState({ studioState, voiceSetup: {}, web: true }); assert.doesNotMatch(u.note + u.meta, /VoxForge|server|node /); }
 });
+test('phones get the small model, and a page that was closed by force leaves it off', async () => {
+  const hand = { phone: true, apple: true, memory: undefined }; let I = await ask(talker({ ...hand, store: shelf() })); assert.equal(I.name, CHAT.tiny.name); assert.equal(I.size, CHAT.tiny.size); assert.ok(I.short);
+  assert.equal((await ask(talker({ phone: true, memory: 4, store: shelf() }))).name, '360M'); assert.equal((await ask(talker({ phone: true, memory: 8, store: shelf() }))).name, '0.8B');
+  let seen = null; const page = Object.assign(new EventTarget(), { hidden: false }), N = notes(), t = talker({ ...hand, lean: true, page, note: N, store: shelf(CHAT.tiny), start: async (f, o) => { seen = o; return brain(500)(f, o); } }); assert.equal((await ask(t, { do: 'wake' })).on, true); assert.deepEqual(seen, { gpu: false, lean: true, pocket: true });
+  I = await ask(t); assert.equal(I.state, 'on'); assert.equal(I.sorts, false); assert.equal(I.next, '', 'an older Safari stays with the small one'); assert.equal(N.o['chat-live'], 'tiny');
+  const after = talker({ ...hand, note: notes({ 'chat-live': 'tiny' }), store: shelf(CHAT.tiny), start: brain(500) }); I = await ask(after); assert.equal(I.state, 'slow'); assert.ok(I.again); assert.match(I.why, /closed while/); await ask(after, { do: 'again' }); assert.equal((await ask(after, { do: 'wake' })).on, true);
+  page.hidden = true; page.dispatchEvent(new Event('visibilitychange')); assert.equal((await ask(t)).state, 'ready', 'asleep while nobody looks'); assert.equal(N.o['chat-live'] ?? null, null);
+});
+test('which build a browser can run', () => { assert.ok(modern({ Suspending: 1, validate: () => true })); assert.ok(!modern({ validate: () => true })); assert.ok(!modern({ Suspending: 1, validate: () => false })); });

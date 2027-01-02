@@ -33,4 +33,4 @@ The studio is a program, so a browser cannot start it. It runs the same voice mo
 - The studio reads words with eSpeak, which is GPL. The web version uses the reader of HeadTTS (MIT) with the CMU dictionary instead, so a rare name can sound different. British voices read American sounds.
 - `tools/web-ai.mjs` puts the programs, the dictionary and the 28 voices into the web build, from the npm registry, pinned and checked. They are not in the repository.
 - The `_headers` file of the build lets the page use several processor cores. Without it a voice takes twice as long. Nothing may be loaded from another site without thinking of it.
-- A device that needs more than 1.25 seconds for a second of speech switches the voices off by itself.
+- A device that needs more than 1.25 seconds for a second of speech switches the voices off by itself. On a phone they also sleep while the page is not looked at, and stay off after the page was closed by force, until the player asks for them again.

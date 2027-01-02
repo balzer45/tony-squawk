@@ -164,10 +164,10 @@ if (fs.existsSync(outIndexPath)) {
 console.log(`[ai] ${await buildWebAI(path.join(OUT, 'vendor', 'ai'))} files for models in the browser.`);
 
 // A page that is kept apart from all others may use several processor cores at once, which makes the models two to three times as fast.
-// "credentialless" still lets the page load things from elsewhere, without cookies. Browsers that do not know it go on with one core.
+// "require-corp" and not the milder "credentialless", because Safari only knows this one. The page itself loads everything from its own address; what it asks of other addresses (models, online games) says by itself that it may be used.
 fs.writeFileSync(path.join(OUT, '_headers'), `/*
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless
+  Cross-Origin-Embedder-Policy: require-corp
 /vendor/ai/*
   Cache-Control: public, max-age=86400
 `);

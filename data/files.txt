@@ -1,4 +1,4 @@
-# 0.182.1
+# 0.183.0
 b84fc9bed084e0c1809d 17754 - AGENTS.md
 079dc75bdd97b043b7ad 2344 - CHANGELOG.md
 381bfd313e51d78d5b00 16136 - GEMINI.md
@@ -944,7 +944,7 @@ b79309e684e45170eeaf 80329 - data/rooms.json
 85cce968f5e6cf027bf5 7280741 - data/stockfish/stockfish-17.1-lite-single-03e3232.wasm
 944fdfa486f4391bf85a 7847 - data/styles.json
 a33e2a67a451d2383f13 6593 - data/upgrades.json
-65a222fa5a2bea65f330 23 - data/version.json
+7deb8c1e3e2fa6df8ca8 23 - data/version.json
 afb38ff675ef071f4f6c 192 - data/video/README.txt
 954e5b5eea9479acfd7e 65322831 - data/video/Tony-Squawk-Redline.webm
 992a7b7fe99ea343633c 18812 - data/voice/0001nmy0409msl.mp3
@@ -22097,13 +22097,13 @@ c41de129391d2e686bfd 4200 - desktop/csvDialog.mjs
 6e29529dfb2d79739734 10876 - desktop/taskbar.mjs
 2e54bfb9ecf943097aa7 19747 - docs/1-architecture.md
 b7ffc4cdd687af2320aa 3034 - docs/10-updates.md
-87857e641134f371c72c 4999 - docs/11-voices.md
-c04a8de718e58c3badd2 5257 - docs/12-talks.md
+ebcf843035cd9ae402ab 5146 - docs/11-voices.md
+b12f8621b97b88853f1e 6006 - docs/12-talks.md
 1c26cd18047675f70def 6897 - docs/13-desktop.md
 c7280f6d7f8538f1b1a6 14913 - docs/2-physics-and-controllers.md
 c4cfbde6d7e523d7752c 18834 - docs/3-track-generation.md
 edf4bee68a9530f91a45 17069 - docs/4-campaign-and-data.md
-d14d30fc62ec6dbad2d4 82629 - docs/5-roadmap.md
+562dfbcc0d7cd7afbd9e 83084 - docs/5-roadmap.md
 fe7e74133fd80c7b130e 93159 - docs/6-party.md
 a327566e06f0c3e0a794 11914 - docs/7-lan.md
 92537e36e073d4650d81 4742 - docs/8-story.md
@@ -22146,19 +22146,19 @@ bcedf5d02069be1169fd 1091162 - node_modules/three/build/three.nodes.js
 e6bdf1728bac0e2a2cda 41512 - node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 5fa31dbe0ed1d357f811 3818 - node_modules/three/package.json
 c71866103a0ddbd43a6f 1866 - nvidia.mjs
-74240552460efca1e003 528 - package-lock.json
-a4e66496f2b5c0122a39 882 - package.json
+fb435c5fdae48b34ea12 528 - package-lock.json
+1c5eb02e1d7bd3ff7212 882 - package.json
 6aa670c29884df653159 51398 - phone.html
 8a8bdddb73efb3807bad 8928 - saves.mjs
 99d22bad950f53b84054 7717 - server.mjs
-7000ce9e1293cffe475a 8346 - src/ai/chat.js
+9ef0c8152755c7e24971 11454 - src/ai/chat.js
 30a1beaf933b0df453fb 3595 - src/ai/getWorker.js
-e7f508010e204ce9a788 3016 - src/ai/home.js
-f4feaf2e491512fcb9a1 1788 - src/ai/models.js
+3b63a307665c002912b8 3256 - src/ai/home.js
+53cd72fa1b67d20f2870 2115 - src/ai/models.js
 bdb1634ffd3c3ca352b7 2202 - src/ai/sha256.js
 ffbf246ff168733851ee 8322 - src/ai/speech.js
 3e113de35b0630403030 2053 - src/ai/store.js
-c0d7590c1862bde34da1 6518 - src/ai/voice.js
+cfa0057c9c69031a8a62 6935 - src/ai/voice.js
 926e3f49d20751af6f2c 2168 - src/ai/voiceWorker.js
 b57f0a999bb368f939c7 44713 - src/audio/Audio.js
 862b1d4429639b0af463 15614 - src/audio/Band.js
@@ -22281,7 +22281,7 @@ e1918d27e4109fb040f0 13799 - src/hangout/things.js
 759357aa1b287997c509 23872 - src/hangout/townsfolk.js
 6606fe6de754a1487ca3 19323 - src/hangout/trouble.js
 39a916e2623c4690dba5 17340 - src/hangout/troubleSet.js
-2f3cc818c1fd0ebcebfb 11374 - src/hangout/typing.js
+2a540b614f55c1a1bd27 11527 - src/hangout/typing.js
 0d2d1d805c53ec35b57e 49332 - src/hangout/venues.js
 6d0edf1d799ec7dc74b2 17709 - src/hangout/worlds.js
 1df2aa2522782c461c8c 24840 - src/hangout/yule.js
@@ -22294,7 +22294,7 @@ e63d3020dd787fb22f2e 2295 - src/input/rim.js
 e2e6ad758c9a5584d933 3658 - src/input/triggers.js
 d599fc3d26a7f0aca596 3857 - src/input/usb.js
 c3f3b62c366df9282604 5509 - src/input/wheels.js
-5a7e102c4aff804c1815 126003 - src/main.js
+0b0c20770c59ff47aafe 127703 - src/main.js
 8ee83e4472519bab5eda 1167 - src/motor/brakeSign.js
 ce18f98ef37f9b20128b 2624 - src/motor/cameraMenu.js
 3d3ae7057432f35506c3 49808 - src/motor/carModel.js
@@ -23061,7 +23061,7 @@ d57569729edf0e0cf9e4 4938 - test/voices.test.mjs
 e20b5bff59e3c089f614 8136 - test/voxforge.test.mjs
 da241757f398f82c09e6 3181 - test/war-check.js
 c1408dfed7eb562a8cb6 5000 - test/war.test.mjs
-817d08aa3f9b93d22694 13668 - test/web-ai.test.mjs
+2632a677a78712aaf4f6 15390 - test/web-ai.test.mjs
 19e63b2444ea3a7db7d6 4224 - test/webgl-budget.test.mjs
 d5b86d19eb6d27489923 26565 - test/webgpu-static.test.mjs
 e686efd9a2c7b232f276 5456 - test/wheels.test.mjs
@@ -23071,7 +23071,7 @@ dcf87a7400681d1494f7 9114 - test/worlds.test.mjs
 e18dfe8b15a401fd7ff9 4916 - test/yule-look.js
 c0260341cfca8c854738 3629 - test/yule-shop.test.mjs
 d339943f1dfd7ab6d141 8217 - test/yule.test.mjs
-b9541b04f79a2b036440 6567 - tools/build-cloudflare-pwa.mjs
+bef64227ef8b3d9a386c 6667 - tools/build-cloudflare-pwa.mjs
 38897b25e40187e08080 6273 - tools/cast.mjs
 04c7594384b3d6a18cf0 4689 - tools/desktop.mjs
 e9bc6c893e0e87eb1702 1470 - tools/files.mjs
@@ -23092,7 +23092,7 @@ b4411950895b56520377 3388 - tools/quiz.mjs
 e85eb3da56a4382ebba4 4622 - tools/sounds.mjs
 107631ec17bff91c63cf 5586 - tools/trivia.mjs
 9d8fa51cabceeca3561f 14157 - tools/voices.mjs
-4a0a92d49a99bf183165 4460 - tools/web-ai.mjs
+bb2762706d75fdde6fb9 4853 - tools/web-ai.mjs
 8200a0407956bfc738a9 3732 - tools/worldmusic.py
 f21078f1f3536a416b3d 12589 - update.mjs
 05e7a233b8a8a8f7eb5b 23872 - voxforge.mjs
